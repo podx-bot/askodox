@@ -15196,6 +15196,35 @@
           "AskodoxMoreBelow"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "A marketplace result (Amazon / Flipkart / Meesho) for one product opens that product's own page; a store search or category page is used only when the store gave no product page for the request.",
+      "flags": {},
+      "history": [],
+      "id": "marketplace_product_page_first",
+      "name": "Marketplace cards open the product page",
+      "purpose": "A shopping card must not land the person on a store search page (owner's friend's phone test).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_universal_external_result_service.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

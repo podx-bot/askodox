@@ -1,4 +1,4 @@
-from app.services.universal_external_result_service import UniversalExternalResultService
+from app.services.universal_external_result_service import UniversalExternalResultService, UniversalOnlineFallbackService
 
 
 def test_normal_destination_is_used_when_no_affiliate_mapping_exists():
@@ -73,3 +73,33 @@ def test_mapping_order_is_preserved_for_relevance():
         "https://first.example",
         "https://duplicate.example",
     ]
+
+def _marketplace_rows(rows):
+    def search(query, limit):
+        return rows
+    search.configured = True
+    search.last_error = False
+    return search
+
+
+def test_marketplace_card_opens_a_product_page_not_a_search_page():
+    from app.services.universal_external_result_service import is_listing_page
+    rows = [
+        {"url": "https://www.amazon.in/s?k=gaming+phone", "title": "gaming phone - Buy Online at Best Prices", "snippet": "Shop gaming phone price from Rs 14,999"},
+        {"url": "https://www.amazon.in/Acme-Phone-128GB/dp/B0TEST1234", "title": "Acme Phone 128GB - Buy Online", "snippet": "Acme Phone price Rs 14,999 buy"},
+    ]
+    service = UniversalOnlineFallbackService(_marketplace_rows(rows))
+    items = service.marketplaces(category="product", subject="gaming phone",
+                                 sites={"amazon": ("amazon.in", "Amazon.in")})
+    assert [item["destination_url"] for item in items] == ["https://www.amazon.in/Acme-Phone-128GB/dp/B0TEST1234"]
+    assert service.filtered.get("listing_page") == 1
+    assert is_listing_page("https://www.flipkart.com/search?q=phone")
+    assert not is_listing_page("https://www.flipkart.com/acme-phone/p/itm123?pid=MOB1")
+
+
+def test_marketplace_keeps_a_listing_page_when_the_store_gave_no_product_page():
+    rows = [{"url": "https://www.flipkart.com/search?q=gaming+phone", "title": "gaming phone - Buy Online", "snippet": "gaming phone price Rs 14,999 buy"}]
+    service = UniversalOnlineFallbackService(_marketplace_rows(rows))
+    items = service.marketplaces(category="product", subject="gaming phone",
+                                 sites={"flipkart": ("flipkart.com", "Flipkart")})
+    assert len(items) == 1

@@ -263,6 +263,19 @@ _STORE_HOSTS = ("amazon.in", "flipkart.com", "croma.com", "reliancedigital.in", 
 _STORE_EDITORIAL_PATH = re.compile(r"(//(blog|blogs|stories|news)\.|/(blog|blogs|stories|story|article|articles|news|guides?)/)",
                                    re.IGNORECASE)
 _PRODUCT_PATH = re.compile(r"/(dp|gp/product|p|product|products|item|buy|listing|ad|ads)/", re.IGNORECASE)
+# A store's own SEARCH / CATEGORY page ("amazon.in/s?k=", "flipkart.com/search?q=", "...-pr?sid=", "/b/", "/browse/"):
+# it lists many things, so a card for ONE product must never open it while a real product page is known.
+_LISTING_PATH = re.compile(
+    r"(/s\?|/s/|/search\b|/browse\b|/category\b|/categories\b|/collections?\b|/b/|/b\?|-pr\?|/pr\?|"
+    r"[?&](?:k|q|query|keyword|searchterm)=)",
+    re.IGNORECASE,
+)
+
+
+def is_listing_page(url: str) -> bool:
+    """True for a store search / category page (not one product's own page)."""
+    text = str(url or "")
+    return bool(_LISTING_PATH.search(text)) and not _PRODUCT_PATH.search(text)
 _ARTICLE_WORDS = re.compile(
     r"\b(review|reviews|vs\.?|versus|best (?!prices?\b|deals?\b|offers?\b|rates?\b)\d*|top \d+|buying guide|how to|what is|explained|news|"
     r"comparison|compared|tips|guide to|blog|opinion|ranked)\b",
@@ -652,12 +665,23 @@ class UniversalOnlineFallbackService:
         taken: dict[str, int] = {}
         results: list[dict[str, Any]] = []
         self.marketplace_hits: dict[str, int] = {platform: 0 for platform in sites}
+        # Owner phone test 2026-11-28: a product card opened a store's search page, not the product. A row for ONE
+        # product comes from a product page; a search / category page is used only when that store gave no product page.
+        def _platform_of(row: dict[str, Any]) -> str | None:
+            row_host = _host(str(row.get("url") or ""))
+            return next((pid for pid, (site, _) in sites.items()
+                         if row_host == site or row_host.endswith("." + site)), None)
+
+        with_product = {_platform_of(row) for row in rows if _PRODUCT_PATH.search(str(row.get("url") or ""))}
+        rows = sorted(rows, key=lambda row: is_listing_page(str(row.get("url") or "")))
         for row in rows:
             host = _host(str(row.get("url") or ""))
-            platform = next((pid for pid, (site, _) in sites.items()
-                             if host == site or host.endswith("." + site)), None)
+            platform = _platform_of(row)
             if platform is None:
                 continue  # the engine ignored the site restriction for this row
+            if is_listing_page(str(row.get("url") or "")) and platform in with_product:
+                self._drop("listing_page")
+                continue
             self.marketplace_hits[platform] += 1
             if taken.get(platform, 0) >= per_site:
                 continue
