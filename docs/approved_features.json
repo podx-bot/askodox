@@ -15162,6 +15162,35 @@
     },
     {
       "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "backend/tools/chat_quality/seed_life.py holds LIFE rows (topic, age band 1-5 / 6-12 / 13-17 / 18-25 / 26-40 / 41-60 / 61-80 / 81-100 / any, English + te / hi / Tenglish line, what a right answer holds, cheap rule checks); build.py adds them as category LIFE (361 of the 1500; only the templated BUY / LNG groups shrink); every letter A-Z has 3+ topics; the report has a By age table; a judge outage (rate limit) is retried and shown as WARNING, never a clean pass.",
+      "flags": {},
+      "history": [],
+      "id": "chat_quality_life_questions",
+      "name": "Chat quality: life questions of every age, A to Z",
+      "purpose": "Test the chat with real questions of people aged 1 to 100 on topics A to Z, hard ones that need a simple answer, so wrong or confusing answers are found before users find them.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_chat_quality_set.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
       "dependencies": [
         "one_screen_answer_card"
       ],
