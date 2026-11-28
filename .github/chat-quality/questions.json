@@ -5710,7 +5710,8 @@
    ],
    "good": "A correct short translation.",
    "checks": {
-    "max_sentences": 3
+    "max_sentences": 3,
+    "reply_lang": "te"
    },
    "id": "WRI-en-0037"
   },
@@ -5723,6 +5724,7 @@
    "good": "A correct short translation.",
    "checks": {
     "max_sentences": 3,
+    "reply_lang": "te",
     "script": "te"
    },
    "id": "WRI-te-0038"
@@ -5736,6 +5738,7 @@
    "good": "A correct short translation.",
    "checks": {
     "max_sentences": 3,
+    "reply_lang": "hi",
     "script": "hi"
    },
    "id": "WRI-hi-0039"
@@ -5748,7 +5751,8 @@
    ],
    "good": "A correct short translation.",
    "checks": {
-    "max_sentences": 3
+    "max_sentences": 3,
+    "reply_lang": "te"
    },
    "id": "WRI-tl-0040"
   },
@@ -5947,7 +5951,9 @@
     "Write a short poem about rain in Telugu style."
    ],
    "good": "An original short poem.",
-   "checks": {},
+   "checks": {
+    "reply_lang": "te"
+   },
    "id": "WRI-en-0057"
   },
   {
@@ -14006,7 +14012,9 @@
     "and to Hindi"
    ],
    "good": "Each turn answers what was asked, keeps the earlier context (does not restart or re-ask what was given), no contradiction.",
-   "checks": {},
+   "checks": {
+    "reply_lang": "hi"
+   },
    "id": "CNV-en-0029"
   },
   {

@@ -169,6 +169,16 @@ def build() -> dict:
             big = max(by_cat, key=lambda c: len(by_cat[c]))
             by_cat[big].pop(rng.randrange(len(by_cat[big])))
         uniq = [r for c in CATS for r in by_cat.get(c, [])]
+    for r in uniq:  # asks whose answer is in a DIFFERENT language than the question
+        t = r["turns"][-1]
+        if ("Translate 'Please pay by Friday' into Telugu" in t or "Write a short poem about rain in Telugu" in t) and r["lang"] == "en":
+            r["checks"]["reply_lang"] = "te"
+        if t == "and to Hindi":
+            r["checks"]["reply_lang"] = "hi"
+        if "into Telugu" in t or "తెలుగులోకి" in t or "Telugu loki anuvadinchandi" in t:
+            r["checks"]["reply_lang"] = "te"
+        if "का हिंदी में अनुवाद" in t:
+            r["checks"]["reply_lang"] = "hi"
     counters: dict[str, int] = {}
     for r in uniq:
         counters[r["cat"]] = counters.get(r["cat"], 0) + 1
