@@ -92,3 +92,23 @@ def test_a_limit_on_length_drops_the_details_after_more():
     assert ac.trim_to_asked_length(letter, "Write a leave letter in few lines.") == letter
     plain = "Blue.\n[[more]]\n## Why\n- scatter"
     assert ac.trim_to_asked_length(plain, "Why is the sky blue?") == plain
+
+
+def test_app_facts_are_given_to_the_brain_and_cover_every_seeded_app_question():
+    from app.services import app_facts, askodox_self
+    from tools.chat_quality import seed_app
+    block = askodox_self.prompt_block()
+    assert "VERIFIED ASKODOX FACTS" in block
+    for row in seed_app.APP:  # every verified answer of the app-question seed is in the brain's facts
+        assert row[-1] in block, row[0]
+    assert len({f[0] for f in app_facts.FACTS}) == len(app_facts.FACTS)
+
+
+def test_app_terms_make_a_question_about_the_app_not_the_web():
+    from app.services import askodox_self as s
+    assert s.is_about_app("What is Live Work in the app?")
+    assert s.is_about_app("app లో baaki ela pettali?")
+    assert s.is_about_app("What does ASKODOX do?")
+    assert not s.is_about_app("What is the warranty of iPhone 15 in this app store?")
+    assert not s.is_about_app("How to apply for an MGNREGA job card?")
+    assert not s.is_about_app("Live work from home jobs in Hyderabad")

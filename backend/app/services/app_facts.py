@@ -1,0 +1,87 @@
+"""What ASKODOX really does, one verified fact per feature (chat-quality run 2026-11-28).
+
+Why: 164 of the 300 app questions of the 1500-question run on production were judged weak -- "What is Live Work?" came back as a
+staffing app, "how do I use job cards for repairs?" as MGNREGA, "will my chat history be saved?" as WhatsApp backup -- because the
+brain had only a thin feature list and, unless the message literally said ASKODOX, went to the web or to general knowledge.
+
+* ``FACTS`` = (id, words, fact). ``words`` are the app's own terms (any script) that make a question one about THIS app; ``fact``
+  is the verified behaviour (never an invented price, rate, policy or guarantee).
+* ``prompt_block()`` gives the brain every fact (fixed text, so the prompt cache holds it); ``matches(text)`` says a message is
+  about this app (answered from these facts, never from the web).
+* Add a feature = add ONE row. A fact that changes = change that row.
+"""
+from __future__ import annotations
+
+FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ('bill_make', ('make a bill', 'counter bill', 'bill వేయ', 'बिल बना', 'bill cheyali'), "Open the shop's Make a bill page, pick items or type the amount, choose cash / online / due, then share or print."),
+    ('add_item', ('add items', 'add an item', 'items page', 'ఐటమ్స్ యాడ్', 'आइटम जोड़'), 'Items page, add by name / price, or photo of the shelf or barcode; no prices invented.'),
+    ('dues_remind', ('baaki', 'బాకీ', 'बकाया', 'dues reminder'), 'Baaki reminders page: pick the customer, pay date, send the WhatsApp text yourself.'),
+    ('voice_silent', ('payment voice', 'పేమెంట్ వాయిస్', 'पेमेंट वॉइस', 'payment sound', 'voice cheppatledu', 'voice not speaking'), 'Notification access, battery optimisation off, volume, payment apps selected, the phone-health page; one step at a time.'),
+    ('voice_double', ('same payment', 'రెండుసార్లు', 'दो बार बोला', 'payment voice said'), 'Bank SMS and app message of the same payment can come at different times; the app joins them; explain and say how to report.'),
+    ('attendance', (), 'Staff check-in page with phone location and a live face check; the owner sets the shop pin.'),
+    ('gst_bill', ('gst bill', 'gst బిల్', 'जीएसटी बिल', 'gst invoice'), "Yes with the shop's GSTIN and the owner's own HSN / rate entry; the app does not invent rates."),
+    ('print_bill', ('bluetooth printer', 'బ్లూటూత్ ప్రింటర్', 'ब्लूटूथ प्रिंटर', 'print the bill', 'print bill'), 'Printer page: pair the printer, pick it, then Print on the bill.'),
+    ('shop_link', ('shop link', 'షాప్ లింక్', 'शॉप लिंक', 'askodox.com/s'), 'A free public page askodox.com/s/<name> with menu, call, UPI; share by WhatsApp, copy or QR poster.'),
+    ('qr_poster', ('qr poster', 'క్యూఆర్ పోస్టర్', 'QR పోస్టర్', 'क्यूआर पोस्टर', 'QR पोस्टर'), 'Shop link page, QR poster button, print it; never a dark background QR.'),
+    ('kitchen_stock', ('kitchen stock', 'home kitchen', 'కిచెన్ సరుకులు', 'रसोई का सामान', 'kitchen sarukulu'), 'Kitchen stock page: own items, own units, low / finished, buy list; on the phone only.'),
+    ('warranty', ('bills & warranty',), 'Bills & warranty page: photo, the app reads printed dates only, kept on the phone, reminder before the end.'),
+    ('credits', ('ai credits', 'ai క్రెడిట్స్', 'ai क्रेडिट'), "Pay-as-you-go for AI uses; shop core (bills, dues, payment voice, reports) is free for ever; do not invent today's price."),
+    ('recharge', ('recharge ai', 'రీఛార్జ్', 'रिचार्ज'), 'Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.'),
+    ('language', ('app language', 'యాప్ భాష', 'ऐप की भाषा', 'app bhasha'), 'Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.'),
+    ('delete_account', ('delete my account', 'delete account', 'అకౌంట్ డిలీట్', 'अकाउंट डिलीट', 'account delete'), 'Profile > Settings & Privacy > delete account; data removed; say what is deleted.'),
+    ('privacy', ('read my sms', 'sms చదువుతుందా', 'sms पढ़ता', 'my data safe'), 'Only bank / payment messages for payment voice, on the phone; raw messages not uploaded; consent first; never claim bank-level guarantees.'),
+    ('otp', ('otp is not coming', 'otp not coming', 'otp రావట్లేదు', 'otp नहीं आ', 'otp ravatledu'), 'Check number and network, wait, resend, SMS permission, another channel (WhatsApp / Firebase SMS); ask one thing at a time.'),
+    ('live_work', ('live work', 'లైవ్ వర్క్', 'लाइव वर्क'), 'Walking game that turns steps into progress on a job scene; on the phone only; no points or money.'),
+    ('buy_sell', ('buy / sell', 'buy/sell', 'కొను / అమ్ము', 'ख़रीदें / बेचें', 'konu / ammu', 'buy sell switch'), 'Switches the app between the buyer side and the seller (shop) side; pages and the bottom bar change.'),
+    ('family_list', ('family list', 'ఫ్యామిలీ', 'परिवार एक ही शॉपिंग'), 'Family list: add members by 10-digit number; items open / done; others get a push.'),
+    ('my_team', ('my team', 'నా టీమ్', 'माय टीम', 'ai agents'), 'AI role helpers (owner, sales, support, finance, inventory, hr, tax) that answer and propose; sensitive ones wait for approval.'),
+    ('morning_brief', ('morning brief', 'మార్నింగ్ బ్రీఫ్', 'मॉर्निंग ब्रीफ'), 'Up to three things waiting today; read only; never sends anything by itself.'),
+    ('closing', ('बंद होने का रिमाइंडर', 'closing reminder'), "Yield page > closing time row; the owner's own time; one push at that time."),
+    ('table_qr', ('table qr', 'టేబుల్ qr', 'टेबल qr'), 'Scan the table QR, pick items, send; staff see it in Live orders / kitchen.'),
+    ('delivery', ('delivery person', 'డెలివరీ వ్యక్తి', 'डिलीवरी वाला', 'assign a delivery'), 'Live orders / Deliveries page: ask free people, the first to accept gets it; cash is recorded per person.'),
+    ('bulk_price', ('raise all my prices', 'all my prices', 'అన్ని ధరలను', 'सारे दाम', 'bulk price'), 'Bulk price change: preview then apply; history kept; never below Rs 1.'),
+    ('supplier_bill', ('supplier bill', "supplier's bill", 'సప్లయర్ బిల్', 'सप्लायर का बिल'), 'Purchase page photo: review rows, GST bill or no-GST slip, save and add another.'),
+    ('backup', ('chat history', 'చాట్ హిస్టరీ', 'चैट हिस्ट्री', 'change phone'), 'History is backed up to the account when signed in; phone-only data (kitchen, vault) stays on the old phone.'),
+    ('notifications', ('stop notifications', 'నోటిఫికేషన్లు ఎలా ఆపాలి', 'नोटिफिकेशन कैसे बंद', 'notifications ela aapali'), "Menu > Notifications switches; the phone's own settings too."),
+    ('update', ('update the app', 'యాప్ అప్\u200cడేట్', 'ऐप अपडेट', 'app update'), 'Play Store > ASKODOX > Update; sideloaded builds update by the link given.'),
+    ('offline', ('without internet', 'ఇంటర్నెట్ లేకుండా', 'बिना इंटरनेट', 'internet lekunda'), "Payment voice and the phone's own records work offline; chat answers need the net, questions are held and asked later."),
+    ('mute_voice', ('stop the app from speaking', 'జవాబులు చెప్పడం', 'जवाब बोलना', 'app answers cheppadam'), 'Mute button in the chat; Stop while it speaks.'),
+    ('try_on', ('dress looks on me', 'how a dress looks', 'డ్రెస్ నాకు ఎలా'), 'Try it on a result card: needs consent, labelled AI picture, nothing stored.'),
+    ('hire', ('worker for a day', 'find a worker', 'వర్కర్\u200cని ఎలా వెతకాలి', 'वर्कर कैसे ढूंढूं'), 'Hire page: customer picks a business and its free workers; ratings after done and paid.'),
+    ('gym', (), 'Members page: term + fee gives the end day; renew records a fee; reminders are WhatsApp drafts you send.'),
+    ('job_card', ('जॉब कार्ड',), 'New job: what, estimate, token; status received / working / ready / delivered; ready sends a push or WhatsApp text.'),
+    ('bookings', ('book a slot', 'స్లాట్ బుక్', 'स्लॉट बुक'), 'Bookings page with slots or days; never two on one thing.'),
+    ('money_held', ('keep my money', 'like a wallet', 'డబ్బులు ఉంచుకుంటుందా', 'पैसे रखता है'), "No: ASKODOX never holds buyer or seller money; payments go to the shop's own UPI / bank; the app records."),
+    ('commission', ('take commission', 'commission from my shop', 'కమిషన్ తీసుకుంటుందా', 'कमीशन लेता'), 'Shop core tools are free for ever; do not invent a commission; point to Command Center / terms if unsure.'),
+    ('bank_alert_mail', ("bank's e-mail", 'bank email', 'ఈమెయిల్ అలర్ట్', 'ई-मेल अलर्ट'), "Yes as a third source when the mail names the person's own account; enable Gmail notifications."),
+    ('phone_health', ('phone health', 'ఫోన్ హెల్త్', 'फोन हेल्थ'), "Checks the phone's own settings for payment voice (battery, autostart) with maker-specific steps; consent each time."),
+    ('tell_business', ('tell the app about my business', 'tell about my business', 'బిజినెస్ గురించి యాప్', 'बिज़नेस के बारे में ऐप'), 'Tell about my business: 3 questions by voice or typing; kept on the phone; removable chips.'),
+    ('photo_search', ('send a photo and ask', 'photo పంపి', 'फोटो भेजकर'), 'Yes: attach a photo in the chat; the app reads it and answers or searches.'),
+    ('fake_sms', ('bank sms is fake', 'sms నకిలీ', 'sms नकली'), 'Checks short links, broken amount grouping, whole account numbers; flags as suspect and never speaks it as money.'),
+    ('refund', (), 'Do not promise; explain to contact customer care / the ideas page and keep the payment reference; never invent a policy.'),
+    ('customer_care', (), 'Menu > Customer care opens the chat; unsolved goes to a ticket.'),
+    ('suggest', ('idea to improve the app', 'ఐడియా ఉంది', 'आइडिया है'), 'Menu > Ideas & suggestions.'),
+    ('hide_pages', ('hide pages', 'money screen', 'మనీ స్క్రీన్', 'मनी स्क्रीन'), 'Press and hold to arrange; hide never deletes; reset restores.'),
+    ('self_shop', ('self-shopping', 'self shopping', 'సెల్ఫ్ షాపింగ్', 'सेल्फ शॉपिंग'), "Scan the shop's daily code, scan items, checkout with an exit code; payment stays at the counter."),
+    ('video_ask', ('product video', 'ప్రొడక్ట్ వీడియో', 'प्रोडक्ट वीडियो'), 'Yes: answers come from the stored study of the video or say not in this video; sensitive topics are not AI-answered.'),
+    ('notice', ('offer to people near', 'notify nearby', 'ఆఫర్ ఎలా పంపాలి', 'ऑफर कैसे भेजूं'), 'Menu > Notify: subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.'),
+    ('finance_item', ('finance product', 'ఫైనాన్స్ ప్రొడక్ట్', 'फाइनेंस प्रोडक्ट'), 'Answers come from the checked pages with the page named, else not in the document and a call-back offer with consent.'),
+    ('web', ('web chat', 'askodox.com chat', 'website chat'), 'A web chat exists but cannot send requests; the full app is on Android.'),
+    ('accuracy', ('can the app be wrong', 'is the app accurate', 'how accurate'), 'Honest: can be wrong, prices are estimates unless on a card, verify important things; no overclaiming.'),
+)
+
+
+def matches(text: str) -> bool:
+    """The message uses one of the app's own terms (so it is about this app, not about the world)."""
+    low = str(text or "").lower()
+    return any(w.lower() in low for _id, words, _fact in FACTS for w in words)
+
+
+def prompt_block() -> str:
+    rows = "\n".join(f"- {fid}: {fact}" for fid, _words, fact in FACTS)
+    return (
+        "VERIFIED ASKODOX FACTS (how THIS app really works -- use them whenever the question is about a screen, feature, setting, "
+        "payment voice, shop tool or account of this app, even if the user never says the name ASKODOX; answer in the user's "
+        "language and form, with the real screen names and steps, never about a different app or a general idea; a thing not listed "
+        "here: say plainly you are not sure and offer customer care, never invent a menu path, price, rate or policy):\n" + rows + "\n"
+    )
