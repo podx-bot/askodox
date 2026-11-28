@@ -6,6 +6,8 @@ import 'package:podx/features/companion/askodox_companion.dart';
 import 'package:podx/features/companion/companion_hub.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/config/theme/app_theme.dart';
+import 'package:podx/config/theme/askodox_look.dart';
+import 'package:podx/shared/widgets/askodox_inner_theme.dart';
 import 'package:podx/core/auth/auth_controller.dart';
 import 'package:podx/core/auth/auth_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
@@ -389,7 +391,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('APK 1274: Orders is readable in the real app theme (dark mode) -- empty and with orders',
+  testWidgets('APK 1274: Orders is readable in the real app theme (cream look) -- empty and with orders',
       (tester) async {
     double contrast(Color a, Color b) {
       final la = a.computeLuminance() + .05, lb = b.computeLuminance() + .05;
@@ -405,7 +407,7 @@ void main() {
     Color backgroundBehind(Finder f) {
       final material = tester.element(f).findAncestorWidgetOfExactType<Material>();
       if (material?.color != null && material!.color!.a > 0) return material.color!;
-      return const Color(0xFF1F2432); // the shell background (new look)
+      return AskodoxLook.bg; // the shell background (new look)
     }
 
     for (final orders in [_Orders(), _Orders()..mine = [_order('9', 'PLACED')]]) {
@@ -425,9 +427,9 @@ void main() {
       await tester.pumpWidget(UncontrolledProviderScope(
         key: UniqueKey(),
         container: container,
-        // The real app forces ThemeMode.dark (white text by default).
+        // The real app uses ThemeMode.light with the inner theme (app.dart).
         child: MaterialApp.router(
-            theme: AppTheme.light, darkTheme: AppTheme.dark, themeMode: ThemeMode.dark, routerConfig: router),
+            theme: askodoxInnerTheme(AppTheme.light), darkTheme: AppTheme.dark, themeMode: ThemeMode.light, routerConfig: router),
       ));
       await tester.pumpAndSettle();
       final texts = [
