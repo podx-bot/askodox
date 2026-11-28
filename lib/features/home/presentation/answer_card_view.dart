@@ -637,9 +637,11 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
       Expanded(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(text,
-              overflow: TextOverflow.fade,
-              style: const TextStyle(fontSize: 15, height: 1.5, color: Color(0xFFBCCDE6))),
+          // Owner phone 2026-11-28 (a friend's test): text under the card's height was faded away with no way to
+          // reach it. It scrolls now, and a small arrow says there is more below.
+          child: AskodoxMoreBelow(
+              key: ValueKey('askodoxAnswerCardNote-${tab.id}'),
+              child: Text(text, style: const TextStyle(fontSize: 15, height: 1.5, color: Color(0xFFBCCDE6)))),
         ),
       ),
     ]);
@@ -675,7 +677,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
         key: ValueKey('askodoxAnswerCardItem-${tab.id}-$i'),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
-        child: _fit(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: AskodoxMoreBelow(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (steps)
             Container(
               width: 32,
@@ -698,17 +700,11 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
             )
           else if (item.title.isNotEmpty)
             Text(item.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: _ink, height: 1.3)),
-          if (item.sub.isNotEmpty)
-            Text(item.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _muted)),
+          if (item.sub.isNotEmpty) Text(item.sub, style: const TextStyle(fontSize: 13, color: _muted)),
           if (item.body.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(item.body,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14.5, height: 1.45, color: Color(0xFFBCCDE6))),
+            Text(item.body, style: const TextStyle(fontSize: 14.5, height: 1.45, color: Color(0xFFBCCDE6))),
           ],
         ])),
       ),
@@ -1123,6 +1119,63 @@ Future<void> askodoxShowCardHelp(BuildContext context, String kind, {required St
       ),
     ),
   );
+}
+
+/// [child] that scrolls when it is taller than its room; a small arrow shows while there is more below (a first-time
+/// person does not know to scroll -- owner phone 2026-11-28, a letter looked finished where it was cut).
+class AskodoxMoreBelow extends StatefulWidget {
+  const AskodoxMoreBelow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<AskodoxMoreBelow> createState() => _AskodoxMoreBelowState();
+}
+
+class _AskodoxMoreBelowState extends State<AskodoxMoreBelow> {
+  final _scroll = ScrollController();
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(covariant AskodoxMoreBelow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (!mounted || !_scroll.hasClients) return;
+    final more = _scroll.position.extentAfter > 4;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(
+          child: SingleChildScrollView(controller: _scroll, primary: false, child: widget.child),
+        ),
+        if (_more)
+          const Positioned(
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Icon(Icons.keyboard_arrow_down_rounded,
+                  key: Key('askodoxMoreBelow'), size: 26, color: _blue),
+            ),
+          ),
+      ]);
 }
 
 /// The card while the answer is still being written: the spoken part grows, a quiet bar shows the rest is coming.

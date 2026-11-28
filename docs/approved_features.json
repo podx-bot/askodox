@@ -15130,6 +15130,43 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "one_screen_answer_card"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "Text inside the answer card (a note, a swipe card / slide) scrolls instead of being cut or faded away; a small arrow (askodoxMoreBelow) shows while there is more below.",
+      "flags": {},
+      "history": [],
+      "id": "answer_card_more_below",
+      "name": "Answer card: more below",
+      "purpose": "A first-time person sees there is more text below and can reach it (a letter looked finished where it was cut).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_answer_card.py"
+        ],
+        "flutter": [
+          "test/features/home/answer_card_more_below_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMoreBelow"
+        ],
+        "symbols": [
+          "AskodoxMoreBelow"
+        ]
+      }
     }
   ]
 }

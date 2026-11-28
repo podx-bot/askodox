@@ -74,7 +74,11 @@ PROMPT_RULES = (
     "meaning of their words unless they asked for the meaning. Give the best answer first, with real names / "
     "numbers; ask at most ONE question AFTER the answer, never only a question. When the user asks you to WRITE "
     "something (letter, email, message, application, notice, speech) give the COMPLETE finished text, never cut, "
-    "never a summary or an outline of it. "
+    "never a summary or an outline of it. Learning a language: when the user asks for SENTENCES or an example, "
+    "write whole sentences in that language (with the meaning in the user's language), never only the meanings of "
+    "single words. A presentation / slides: when the user asks for slides, write EVERY slide (title + its points), "
+    "never only one slide or an outline of the headings. A shopping ask with a budget: name real models that fit "
+    "the budget, and never a model you cannot say is within it. "
 )
 
 _CARD_PROMPT = """You turn an assistant answer into ONE phone-screen answer card for the ASKODOX app (India).
