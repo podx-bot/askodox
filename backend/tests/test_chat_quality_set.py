@@ -127,3 +127,22 @@ def test_runner_plays_a_conversation_against_a_fake_chat(tmp_path):
     res = {"id": q["id"], "cat": "CNV", "lang": "te", "turns": q["turns"], "replies": replies, "fails": [], "judge": None, "pass": True}
     md = runner.report([res], tmp_path)
     assert "1/1 passed" in md and (tmp_path / "failures.csv").exists()
+
+def test_life_questions_cover_every_age_and_every_letter():
+    """Owner 2026-11-29: questions of people aged 1 to 100, topics A to Z, hard ones that need a simple answer."""
+    life = [q for q in _data()["questions"] if q["cat"] == "LIFE"]
+    assert len(life) >= 300
+    assert {"1-5", "6-12", "13-17", "18-25", "26-40", "41-60", "61-80", "81-100", "any"} <= {q["age"] for q in life}
+    letters = {}
+    for row in {q["topic"] for q in life}:
+        letters[row[0].upper()] = letters.get(row[0].upper(), 0) + 1
+    missing = [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if letters.get(c, 0) < 3]
+    assert not missing, f"fewer than 3 topics for letters {missing}"
+    assert sum(1 for q in life if q["lang"] != "en") >= 150  # each question is also asked in te / hi / Tenglish
+
+
+def test_a_judge_outage_is_never_a_clean_pass(tmp_path):
+    res = {"id": "X-en-1", "cat": "GEN", "lang": "en", "turns": ["q"], "replies": [_ok("An answer.")], "fails": [], "judge": None,
+           "judge_issue": "judge_unavailable: http 429", "pass": True}
+    md = runner.report([res], tmp_path)
+    assert "could not grade 1 of 1" in md and "NOT judged" in md

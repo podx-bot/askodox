@@ -16,6 +16,7 @@ import concurrent.futures as cf
 import csv
 import json
 import os
+import random
 import re
 import statistics
 import sys
@@ -154,13 +155,22 @@ def judge(q: dict, replies: list[dict], key: str, model: str) -> tuple[int | Non
     body = {"model": model, "max_tokens": 120, "messages": [{"role": "user", "content": JUDGE_PROMPT.format(convo="\n".join(convo), good=q.get("good", ""))}]}
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(), method="POST",
                                  headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = json.loads(r.read())["content"][0]["text"]
-        data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
-        return int(data["score"]), str(data.get("issue", ""))[:200]
-    except Exception as e:  # noqa: BLE001
-        return None, f"judge_unavailable: {repr(e)[:80]}"
+    last = ""
+    for attempt in range(5):  # rate limits (429) and busy answers (5xx) are normal under parallel load: wait and try again
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                raw = json.loads(r.read())["content"][0]["text"]
+            data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+            return int(data["score"]), str(data.get("issue", ""))[:200]
+        except urllib.error.HTTPError as e:
+            last = f"http {e.code}"
+            if e.code not in (408, 409, 429, 500, 502, 503, 504, 529):
+                break
+            time.sleep(2 * (attempt + 1) + random.random())
+        except Exception as e:  # noqa: BLE001
+            last = repr(e)[:80]
+            time.sleep(1 + attempt)
+    return None, f"judge_unavailable: {last}"
 
 
 def select(data: dict, args: argparse.Namespace) -> list[dict]:
@@ -176,7 +186,6 @@ def select(data: dict, args: argparse.Namespace) -> list[dict]:
         i, n = (int(x) for x in args.slice.split("/"))
         qs = [q for k, q in enumerate(qs) if k % n == i % n]
     if args.n and args.n < len(qs):
-        import random
         qs = random.Random(args.seed).sample(qs, args.n)
     return qs
 
@@ -192,7 +201,7 @@ def report(results: list[dict], out: Path) -> str:
             w.writerow([r["id"], r["cat"], r["lang"], ";".join(r["fails"]), r.get("judge"), " / ".join(r["turns"])[:300], (r["replies"][-1]["text"] or r["replies"][-1].get("error") or "")[:500]])
     total = len(results)
     ok = total - len(failed)
-    by = lambda k: {v: [r for r in results if r[k] == v] for v in sorted({r[k] for r in results})}  # noqa: E731
+    by = lambda k: {v: [r for r in results if r.get(k) == v] for v in sorted({r[k] for r in results if r.get(k)})}  # noqa: E731
     lines = [f"# Chat quality: {ok}/{total} passed ({100 * ok / max(total, 1):.1f}%)", ""]
     lat = [r["replies"][-1]["ms"] for r in results if r["replies"][-1]["http"] == 200]
     if lat:
@@ -201,8 +210,14 @@ def report(results: list[dict], out: Path) -> str:
     if not scores:
         lines.append("Judge: off (no ANTHROPIC_API_KEY) -- these marks are RULES only; they do not say an answer is correct.")
     if scores:
-        lines.append(f"Judge average: {sum(scores) / len(scores):.2f} / 5 over {len(scores)} answers")
-    for title, key in (("By category", "cat"), ("By language", "lang")):
+        lines.append(f"Judge average: {sum(scores) / len(scores):.2f} / 5 over {len(scores)} of {total} answers")
+    ungraded = [r for r in results if r.get("judge") is None and (r.get("judge_issue") or "").startswith("judge_unavailable")]
+    if ungraded:  # never let a judge outage look like a clean pass
+        why = sorted({r["judge_issue"] for r in ungraded})[:3]
+        lines.append(f"WARNING: the AI judge could not grade {len(ungraded)} of {total} answers ({'; '.join(why)}). Rules passed, correctness NOT judged.")
+    for title, key in (("By category", "cat"), ("By language", "lang"), ("By age of the asker (LIFE questions)", "age")):
+        if key == "age" and not by("age"):
+            continue
         lines += ["", f"## {title}", "", "| | passed | total |", "|---|---|---|"]
         for k, rs in by(key).items():
             lines.append(f"| {k} | {sum(1 for r in rs if r['pass'])} | {len(rs)} |")
@@ -254,7 +269,7 @@ def main() -> int:
                 fails.append(f"judge:{issue or 'low score'}")
         elif key and fails:
             score, issue = judge(q, replies, key, model)
-        return {"id": q["id"], "cat": q["cat"], "lang": q["lang"], "turns": q["turns"], "replies": replies, "fails": fails, "judge": score,
+        return {"id": q["id"], "cat": q["cat"], "lang": q["lang"], "turns": q["turns"], "replies": replies, "fails": fails, "judge": score, "age": q.get("age"),
                 "judge_issue": issue, "pass": not fails}
 
     results: list[dict] = []
