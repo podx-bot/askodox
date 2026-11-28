@@ -1,0 +1,57 @@
+name: Chat quality
+
+# Plays the 1500-question set (.github/chat-quality/questions.json: many subjects, 14 languages / scripts, doubts about
+# the app, shop questions, safety, odd inputs, multi-turn) against the REAL chat and marks every answer.
+# Rules always; an AI judge too when the repository secret ANTHROPIC_API_KEY exists. Nightly = one fifth of the set
+# (the whole set every five nights); by hand = any size.  Report = the run summary + the artifact (failures.csv).
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Server to test (blank = production)
+        default: ''
+      n:
+        description: How many questions (0 = all 1500)
+        default: '0'
+      cat:
+        description: Only these categories, e.g. APP,SAF (blank = all)
+        default: ''
+      lang:
+        description: Only these languages, e.g. te,hi (blank = all)
+        default: ''
+  schedule:
+    - cron: '30 20 * * *'   # 02:00 IST
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play the questions
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ github.event.inputs.base }}
+          N: ${{ github.event.inputs.n }}
+          CAT: ${{ github.event.inputs.cat }}
+          LANGS: ${{ github.event.inputs.lang }}
+        run: |
+          set -e
+          base="${BASE:-https://podx-ai-connect-production-3279.up.railway.app}"
+          args="--base $base --workers 3 --out chat-quality-report"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            args="$args --slice $(( $(date +%j | sed 's/^0*//') % 5 ))/5"
+          else
+            [ "${N:-0}" != "0" ] && args="$args --n $N"
+            [ -n "$CAT" ] && args="$args --cat $CAT"
+            [ -n "$LANGS" ] && args="$args --lang $LANGS"
+          fi
+          python3 backend/tools/chat_quality/runner.py $args
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-quality-report
+          path: chat-quality-report
