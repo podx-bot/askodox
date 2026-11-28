@@ -41,9 +41,9 @@ String _statusLabel(BuildContext context, String raw) {
 }
 
 Color _statusColor(String raw) => switch (raw.toUpperCase()) {
-      'ACCEPTED' || 'FULFILLED' || 'CLOSED' => const Color(0xFF74D083),
-      'REJECTED' || 'CANCELLED' || 'DISPUTED' => const Color(0xFFFEA294),
-      _ => const Color(0xFFD1B14F),
+      'ACCEPTED' || 'FULFILLED' || 'CLOSED' => const Color(0xFF2B8239),
+      'REJECTED' || 'CANCELLED' || 'DISPUTED' => const Color(0xFFCF2F17),
+      _ => const Color(0xFF897024),
     };
 
 class MyOrdersScreen extends ConsumerStatefulWidget {
@@ -269,7 +269,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
       decoration: BoxDecoration(
         color: AskodoxLook.sheet,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF4A526B)),
+        border: Border.all(color: const Color(0xFFEBD9BF)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -294,13 +294,13 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           if (quantityLabel != null)
             Text(quantityLabel,
                 style: const TextStyle(
-                    color: Color(0xFFAEB9D0),
+                    color: Color(0xFF57432F),
                     fontWeight: FontWeight.w600,
                     fontSize: 13)),
           if (amountLabel != null)
             Text(amountLabel,
                 style: const TextStyle(
-                    color: Color(0xFFF7F9FC),
+                    color: Color(0xFF2B1A0B),
                     fontWeight: FontWeight.w800,
                     fontSize: 13)),
         ]),
@@ -308,7 +308,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           const SizedBox(height: 4),
           Text('${order.createdAt!.toLocal()}'.split('.').first,
               style: const TextStyle(
-                  color: Color(0xFF8F99A7),
+                  color: Color(0xFF7A5E42),
                   fontSize: 11,
                   fontWeight: FontWeight.w600)),
         ],
@@ -320,7 +320,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
                     'కొనుగోలుదారు గమనిక: ${order.buyerNote}')
                 : order.buyerNote!,
             style: const TextStyle(
-                color: Color(0xFFB6C5DC),
+                color: Color(0xFF4E3C2A),
                 fontSize: 12.5,
                 fontStyle: FontStyle.italic),
           ),
@@ -337,23 +337,23 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
               padding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF263224),
+                color: const Color(0xFFFDF5E9),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.call, size: 16, color: Color(0xFF74D083)),
+                const Icon(Icons.call, size: 16, color: Color(0xFF2B8239)),
                 const SizedBox(width: 8),
                 Text(
                   isSeller
                       ? _t(context, 'Buyer: $contact', 'కొనుగోలుదారు: $contact')
                       : _t(context, 'Seller: $contact', 'విక్రేత: $contact'),
                   style: const TextStyle(
-                      color: Color(0xFF74D083),
+                      color: Color(0xFF2B8239),
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.copy, size: 14, color: Color(0xFF74D083)),
+                const Icon(Icons.copy, size: 14, color: Color(0xFF2B8239)),
               ]),
             ),
           ),
@@ -383,7 +383,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           if (_actionError != null) ...[
             Text(_actionError!,
                 style: const TextStyle(
-                    color: Color(0xFFFEA294),
+                    color: Color(0xFFCF2F17),
                     fontSize: 12,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),

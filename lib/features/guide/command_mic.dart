@@ -177,7 +177,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
         final editing = _phase == _Phase.editing;
         return Card(
           key: const Key('askodoxCommandHeard'),
-          color: const Color(0xFF232F3D),
+          color: const Color(0xFFE1E7EE),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -219,7 +219,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
           key: const Key('askodoxCommandMic'),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
-            backgroundColor: listening ? const Color(0xFFFE9488) : scheme.primary,
+            backgroundColor: listening ? const Color(0xFFCF2A17) : scheme.primary,
           ),
           onPressed: reading ? null : (listening ? () => unawaited(_stop()) : () => unawaited(_listen())),
           icon: reading

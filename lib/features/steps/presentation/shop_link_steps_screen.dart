@@ -287,7 +287,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
             buttonKey: const Key('askodoxShopLinkSend'),
             label: te ? 'WhatsApp లో పంపు' : 'Send on WhatsApp',
             icon: Icons.send_rounded,
-            color: const Color(0xFF75D48B),
+            color: const Color(0xFF29843E),
             onPressed: _link['enabled'] == false ? null : _sendWhatsApp,
           ),
         ),
@@ -476,7 +476,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
             key: const Key('askodoxShopLinkSms'),
             icon: Icons.sms_rounded,
             label: te ? 'SMS కార్డ్' : 'SMS card',
-            color: const Color(0xFF81C6FB),
+            color: const Color(0xFF1576C1),
             onTap: enabled ? _sms : null),
         AskodoxStepRoundAction(
             key: const Key('askodoxShopLinkOpen'),
@@ -489,7 +489,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       AskodoxStepBlocks([
         (te ? 'ఈ రోజు చూసినవాళ్లు' : 'Seen today', '$today', askodoxStepInfo),
         (te ? '7 రోజుల్లో' : 'Last 7 days', '$views', askodoxStepInk),
-        (te ? 'ఆర్డర్లు (7 రో.)' : 'Orders (7 d)', '$orders', const Color(0xFF75D48B)),
+        (te ? 'ఆర్డర్లు (7 రో.)' : 'Orders (7 d)', '$orders', const Color(0xFF29843E)),
       ]),
       const SizedBox(height: 10),
       // Phase 2 (owner 2026-11-25): how many people installed ASKODOX from this shop's link (a number only).

@@ -39,7 +39,7 @@ IconData askodoxTableAskIcon(String key) => switch (key) {
 
 /// The veg / non-veg / egg mark printed on Indian menus: a square with a dot (green / red / brown).
 Widget askodoxFoodDot(String type) {
-  final color = type == 'veg' ? const Color(0xFF7CD3A2) : (type == 'egg' ? const Color(0xFFFB9E6A) : const Color(0xFFFEA195));
+  final color = type == 'veg' ? const Color(0xFF2B8251) : (type == 'egg' ? const Color(0xFFC15315) : const Color(0xFFCF2C17));
   return Container(
     width: 14,
     height: 14,
@@ -460,7 +460,7 @@ class _AskodoxOrderDeskScreenState extends ConsumerState<AskodoxOrderDeskScreen>
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF3C2A02), Color(0xFF45202F)]),
+            gradient: const LinearGradient(colors: [Color(0xFFF9EFDA), Color(0xFFF0DEE5)]),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(children: [
@@ -477,7 +477,7 @@ class _AskodoxOrderDeskScreenState extends ConsumerState<AskodoxOrderDeskScreen>
                         if ('${welcome['favourite'] ?? ''}'.isNotEmpty)
                           te ? 'మీ ఇష్టం: ${welcome['favourite']}' : 'Your usual: ${welcome['favourite']}',
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFFB4BED1))),
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
               ]),
             ),
           ]),
@@ -850,7 +850,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                         key: const Key('askodoxOrderPayCash'),
                         style: OutlinedButton.styleFrom(
                             minimumSize: const Size.fromHeight(52),
-                            backgroundColor: o['pay_choice'] == 'cash' ? const Color(0xFF0E3721) : null),
+                            backgroundColor: o['pay_choice'] == 'cash' ? const Color(0xFFDCF6E8) : null),
                         onPressed: () => _choose('cash', payLink),
                         icon: const Icon(Icons.payments_outlined),
                         label: Text(o['pay_choice'] == 'cash' ? (te ? '✓ క్యాష్' : '✓ Cash') : (te ? 'క్యాష్' : 'Cash')),
@@ -882,7 +882,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                       key: const Key('askodoxOrderThanks'),
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: const Color(0xFF382C14), borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         if ('${o['thanks'] ?? ''}'.isNotEmpty)
                           Text('🙏 ${o['thanks']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -890,7 +890,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                           if (o['can_rate'] == true)
                             TextButton.icon(
                               key: const Key('askodoxOrderRate'),
-                              icon: const Icon(Icons.star_rounded, color: Color(0xFFF59E0B)),
+                              icon: const Icon(Icons.star_rounded, color: Color(0xFF9C6811)),
                               label: Text(te ? 'రేటింగ్ ఇవ్వండి' : 'Rate'),
                               onPressed: () async {
                                 if (await askodoxAskRating(context, ref, widget.orderId)) unawaited(_load());
@@ -913,7 +913,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                     key: const Key('askodoxOrderStage'),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: waiting ? const Color(0xFF3C2A0D) : (closed ? const Color(0xFF402526) : const Color(0xFF1A3429)),
+                      color: waiting ? const Color(0xFFF7ECDA) : (closed ? const Color(0xFFEDE1E1) : const Color(0xFFE1F0EA)),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(children: [
@@ -925,7 +925,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                           style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
-                              color: waiting ? const Color(0xFFFFA980) : (closed ? const Color(0xFFFEA195) : const Color(0xFF7CD3A2)))),
+                              color: waiting ? const Color(0xFFC54F16) : (closed ? const Color(0xFFCF2C17) : const Color(0xFF2B8251)))),
                       if (waiting)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
@@ -958,17 +958,17 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                                   },
                                   size: 22,
                                   color: switch (st.state) {
-                                    AskodoxStepState.done => const Color(0xFF7CD3A2),
-                                    AskodoxStepState.now => const Color(0xFFFB9E6A),
-                                    AskodoxStepState.next => const Color(0xFF9099A8),
+                                    AskodoxStepState.done => const Color(0xFF2B8251),
+                                    AskodoxStepState.now => const Color(0xFFC15315),
+                                    AskodoxStepState.next => const Color(0xFF795D41),
                                   }),
                               const SizedBox(width: 10),
                               Expanded(
                                   child: Text(askodoxOrderStepName(st.stage, te),
                                       style: TextStyle(
                                           fontWeight: st.state == AskodoxStepState.next ? FontWeight.w500 : FontWeight.w800,
-                                          color: st.state == AskodoxStepState.next ? const Color(0xFFB4BED1) : null))),
-                              Text(askodoxClockWords(st.at, te), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB4BED1))),
+                                          color: st.state == AskodoxStepState.next ? const Color(0xFF54402D) : null))),
+                              Text(askodoxClockWords(st.at, te), style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
                             ]),
                           ),
                       ]),
@@ -988,9 +988,9 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                                       style: TextStyle(decoration: i['status'] == 'unavailable' ? TextDecoration.lineThrough : null)),
                                   if (i['status'] == 'unavailable')
                                     Text(te ? 'ఇది ఈ రోజు లేదు' : 'Not available today',
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFFFEA195)))
+                                        style: const TextStyle(fontSize: 12, color: Color(0xFFCF2C17)))
                                   else if ('${i['note'] ?? ''}'.isNotEmpty)
-                                    Text('${i['note']}', style: const TextStyle(fontSize: 12, color: Color(0xFFB4BED1))),
+                                    Text('${i['note']}', style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
                                 ]),
                               ),
                               Text(askodoxPaise(askodoxPosInt(i['price_paise']) * (i['qty'] as num).round()),
@@ -1012,7 +1012,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
                                 balance > 0
                                     ? '${te ? 'ఇంకా కట్టాల్సింది' : 'Still to pay'}: ${askodoxPaise(balance)}'
                                     : (te ? 'కట్టేశారు ✓' : 'Paid ✓'),
-                                style: TextStyle(color: balance > 0 ? const Color(0xFFFB9E6A) : const Color(0xFF7CD3A2))),
+                                style: TextStyle(color: balance > 0 ? const Color(0xFFC15315) : const Color(0xFF2B8251))),
                           ),
                       ]),
                     ),
@@ -1172,7 +1172,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(children: [
-                    Icon(askodoxTableAskIcon('${r['kind']}'), size: 18, color: const Color(0xFFAFC8FC)),
+                    Icon(askodoxTableAskIcon('${r['kind']}'), size: 18, color: const Color(0xFF1753CF)),
                     const SizedBox(width: 8),
                     Expanded(child: Text('${r['text']}'.isNotEmpty ? '${r['text']}' : '${r['label']}')),
                     Text(
@@ -1184,7 +1184,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: r['status'] == 'done' ? const Color(0xFF7CD3A2) : const Color(0xFFFB9E6A))),
+                            color: r['status'] == 'done' ? const Color(0xFF2B8251) : const Color(0xFFC15315))),
                   ]),
                 ),
             ]),

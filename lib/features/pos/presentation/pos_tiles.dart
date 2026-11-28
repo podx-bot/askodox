@@ -49,8 +49,8 @@ class AskodoxPosProductTile extends ConsumerWidget {
   final int inCartMilli;
 
   static const _colors = [
-    Color(0xFF354963), Color(0xFF0E3721), Color(0xFF372D02), Color(0xFF422136),
-    Color(0xFF3E4665), Color(0xFF03362F), Color(0xFF3F2903), Color(0xFF362545),
+    Color(0xFFDCE3EC), Color(0xFFDCF6E8), Color(0xFFF9F3DB), Color(0xFFEFDFE9),
+    Color(0xFFDDDFEA), Color(0xFFDBF9F5), Color(0xFFF8EDDA), Color(0xFFE7DFEE),
   ];
 
   @override
@@ -90,7 +90,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                   child: Container(
                     key: const Key('askodoxPosTileNumber'),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xE6F7F9FC), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: const Color(0xE62B1A0B), borderRadius: BorderRadius.circular(8)),
                     child: Text('${askodoxPosInt(product['item_no'])}',
                         style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11.5, fontWeight: FontWeight.w800)),
                   ),
@@ -101,7 +101,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                   right: 4,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFF69C97E), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: const Color(0xFF2B823E), borderRadius: BorderRadius.circular(10)),
                     child: Text(askodoxQty(inCartMilli, ''),
                         style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
@@ -117,7 +117,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                 Text('${te ? 'స్టాక్' : 'Stock'} ${askodoxQty(askodoxPosInt(stock), '${product['unit']}')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: low ? const Color(0xFFFEA195) : const Color(0xFFB1B9C8))),
+                    style: TextStyle(fontSize: 10.5, color: low ? const Color(0xFFCF2C17) : const Color(0xFF5A4530))),
             ]),
           ),
         ]),
@@ -361,7 +361,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 height: 64,
                 child: photo != null
                     ? Image.memory(photo, fit: BoxFit.cover)
-                    : Container(color: const Color(0xFF1F2432), child: const Icon(Icons.image_outlined)),
+                    : Container(color: const Color(0xFFFFF6E8), child: const Icon(Icons.image_outlined)),
               ),
             ),
             const SizedBox(width: 10),

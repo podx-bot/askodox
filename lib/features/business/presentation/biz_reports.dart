@@ -17,12 +17,12 @@ import 'biz_hub.dart';
 /// colours, bars instead of tables, and "వినండి" reads it out. Every problem shows WHY (from the shop's own rows) and
 /// one thing to do, with a button that opens the page where it is fixed.
 
-const _green = Color(0xFF7CD3A2);
-const _red = Color(0xFFFEA195);
-const _orange = Color(0xFFFB9E6A);
-const _blue = Color(0xFFAFC8FC);
-const _purple = Color(0xFFCDBAFF);
-const _muted = Color(0xFFB9C5D5);
+const _green = Color(0xFF2B8251);
+const _red = Color(0xFFCF2C17);
+const _orange = Color(0xFFC15315);
+const _blue = Color(0xFF1753CF);
+const _purple = Color(0xFF4A17CF);
+const _muted = Color(0xFF4F3D2B);
 
 final askodoxReportDayProvider = FutureProvider.autoDispose.family<AskodoxJson, (String, String)>(
     (ref, k) => ref.watch(askodoxPosRepositoryProvider).reportDay(k.$1, date: k.$2));
@@ -106,7 +106,7 @@ class _AskodoxBizReportsScreenState extends ConsumerState<AskodoxBizReportsScree
                   key: Key('askodoxReportTab-$k'),
                   label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
                   selected: _tab == k,
-                  selectedColor: const Color(0xFF4F3E68),
+                  selectedColor: const Color(0xFFE2DCEA),
                   onSelected: (_) => setState(() => _tab = k),
                 ),
               ),
@@ -437,7 +437,7 @@ class _Bars extends StatelessWidget {
             Expanded(
               child: Container(
                 height: 22,
-                decoration: BoxDecoration(color: const Color(0xFF1F2432), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(8)),
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: top == 0 ? 0 : (r.$2 / top).clamp(0.02, 1.0),
@@ -486,7 +486,7 @@ class _HourChart extends StatelessWidget {
                     Container(
                       height: 86 * askodoxPosInt(h['bills']) / top,
                       decoration: BoxDecoration(
-                          color: askodoxPosInt(h['hour']) == askodoxPosInt(busiest) ? _red : const Color(0xFF465587),
+                          color: askodoxPosInt(h['hour']) == askodoxPosInt(busiest) ? _red : const Color(0xFFD7DCEA),
                           borderRadius: BorderRadius.circular(4)),
                     ),
                   ]),
@@ -530,7 +530,7 @@ class _DayChart extends StatelessWidget {
                   child: Container(
                     height: 116 * askodoxPosInt(d['paise']) / top,
                     decoration: BoxDecoration(
-                        color: askodoxPosInt(d['paise']) == top ? _green : const Color(0xFF26664B),
+                        color: askodoxPosInt(d['paise']) == top ? _green : const Color(0xFFD9F1E7),
                         borderRadius: BorderRadius.circular(3)),
                   ),
                 ),

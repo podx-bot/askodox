@@ -11,8 +11,8 @@ class AskodoxOfflineAskStrip extends StatelessWidget {
   final String lang;
   final void Function(String question) onAsk;
 
-  static const _ink = Color(0xFFFEA56F);
-  static const _paper = Color(0xFF402804);
+  static const _ink = Color(0xFFBC5415);
+  static const _paper = Color(0xFFF8ECDA);
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AskodoxNet>(

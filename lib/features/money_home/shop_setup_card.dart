@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../pos/data/pos_repository.dart';
 
-const _green = Color(0xFF77D49F);
+const _green = Color(0xFF2A8450);
 
 /// The kinds of shop offered first (the server's own templates; "Other" = general). The kind decides which pages the
 /// Seller side shows (a hotel gets tables + kitchen) and the ready catalogue.
@@ -150,7 +150,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
               _error == 'states'
                   ? (te ? 'రాష్ట్రాల లిస్ట్ రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.' : 'Could not load the states. Check the internet.')
                   : (te ? 'షాప్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The shop was not saved. Try again.'),
-              style: const TextStyle(color: Color(0xFFFEA293))),
+              style: const TextStyle(color: Color(0xFFCF3117))),
         ),
       FilledButton.icon(
         key: const Key('askodoxShopSetupStart'),
@@ -166,7 +166,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           te
               ? 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.'
               : 'Next: add your QR / UPI and turn on the payment sound -- both are among the shop pages. ASKODOX never holds your money.',
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFFB4BED1))),
+          style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
     ]);
   }
 }

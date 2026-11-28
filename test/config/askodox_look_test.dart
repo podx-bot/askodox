@@ -8,11 +8,11 @@ import 'package:podx/shared/widgets/askodox_inner_theme.dart';
 void main() {
   test('the new look is the app look', () {
     expect(askodoxNewLookOn, isTrue);
-    expect(AppTheme.light.brightness, Brightness.dark);
+    expect(AppTheme.light.brightness, Brightness.light);
     expect(AskodoxLook.sheet, AskodoxLook.cardA);
   });
 
-  testWidgets('paper stays dark on white inside the dark app', (tester) async {
+  testWidgets('paper stays dark on white inside the app', (tester) async {
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.light,
         home: const Scaffold(body: AskodoxPaper(child: ColoredBox(color: AskodoxLook.paperWhite, child: Text('bill'))))));

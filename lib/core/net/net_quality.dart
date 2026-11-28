@@ -138,14 +138,14 @@ class AskodoxLiteBanner extends StatelessWidget {
             child: Container(
               key: Key('askodoxLiteBanner-${net.name}'),
               width: double.infinity,
-              color: const Color(0xFF402804),
+              color: const Color(0xFFF8ECDA),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               child: Row(children: [
-                Icon(off ? Icons.wifi_off_rounded : Icons.network_check_rounded, size: 18, color: const Color(0xFFFEA56F)),
+                Icon(off ? Icons.wifi_off_rounded : Icons.network_check_rounded, size: 18, color: const Color(0xFFBC5415)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(text,
-                      style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: Color(0xFFFEA56F))),
+                      style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: Color(0xFFBC5415))),
                 ),
               ]),
             ),
@@ -184,7 +184,7 @@ class _AskodoxLiteImageState extends State<AskodoxLiteImage> {
                 alignment: Alignment.bottomRight,
                 child: Padding(
                   padding: EdgeInsets.all(2),
-                  child: Icon(Icons.download_for_offline_rounded, size: 16, color: Color(0xFFADAEFD)),
+                  child: Icon(Icons.download_for_offline_rounded, size: 16, color: Color(0xFF1719CF)),
                 ),
               ),
             ]),

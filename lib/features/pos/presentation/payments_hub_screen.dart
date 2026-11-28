@@ -27,11 +27,11 @@ class AskodoxPaymentsHubScreen extends ConsumerStatefulWidget {
   ConsumerState<AskodoxPaymentsHubScreen> createState() => _AskodoxPaymentsHubScreenState();
 }
 
-const _ink = Color(0xFFF7F9FC);
-const _muted = Color(0xFFB3BED5);
-const _line = Color(0xFF4A526B);
-const _blue = Color(0xFFA3C0FC);
-const _green = Color(0xFF7CD3A2);
+const _ink = Color(0xFF2B1A0B);
+const _muted = Color(0xFF523F2C);
+const _line = Color(0xFFEBD9BF);
+const _blue = Color(0xFF1753CF);
+const _green = Color(0xFF2B8251);
 
 /// "₹2,450" with Indian digit grouping (paise -> whole rupees).
 String askodoxRupees(int paise) {
@@ -185,8 +185,8 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
     final te = askodoxPosTe(context);
     final shops = _shops;
     return Scaffold(
-      backgroundColor: const Color(0xFF1F2432),
-      appBar: AppBar(backgroundColor: const Color(0xFF1F2432), elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
+      backgroundColor: const Color(0xFFFFF6E8),
+      appBar: AppBar(backgroundColor: const Color(0xFFFFF6E8), elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
       body: SafeArea(
         top: false,
         child: shops == null
@@ -328,7 +328,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
               const SizedBox(height: 8),
               Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: _ink)),
               const SizedBox(height: 2),
-              Text(sub, key: subKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFFB9C5D5))),
+              Text(sub, key: subKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
             ]),
           ),
         ),
@@ -415,12 +415,12 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           for (var i = 0; i < latest.length; i++)
             Container(
               key: ValueKey('askodoxPaymentsHubEvent-${latest[i]['id']}'),
-              decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF1F2432)))),
+              decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(children: [
                 CircleAvatar(
                   radius: 19,
-                  backgroundColor: const Color(0xFF242D44),
+                  backgroundColor: const Color(0xFFDFE4EE),
                   child: Text(initials('${latest[i]['source_label'] ?? ''}'),
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _blue)),
                 ),
@@ -446,7 +446,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
             onTap: () => context.push(shopId == 'me' ? '/me/payments/phone' : '/me/payment-alerts/$shopId/history'),
             child: Container(
               width: double.infinity,
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF1F2432)))),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
               padding: const EdgeInsets.all(14),
               child: Text(te ? 'అన్నీ చూడండి' : 'See all',
                   textAlign: TextAlign.center,

@@ -100,8 +100,8 @@ const askodoxCompanyLinks = <(String, IconData, String, String, String)>[
   ('privacy', Icons.privacy_tip_outlined, 'Privacy', 'ప్రైవసీ', 'https://askodox.com/privacy/'),
 ];
 
-const _buyerColor = Color(0xFFADAEFD);
-const _sellerColor = Color(0xFF77D49F);
+const _buyerColor = Color(0xFF1719CF);
+const _sellerColor = Color(0xFF2A8450);
 
 /// ☰ (owner 2026-11-22): a box that drops from the TOP, in the side's colour (purple = Buyer, green = Seller).
 /// - Buyer: the person's name, phone and address (✏ edits them);
@@ -117,7 +117,7 @@ class AskodoxHeaderMenuButton extends ConsumerWidget {
         key: const Key('askodoxHeaderMenu'),
         tooltip: te ? 'మెనూ' : 'Menu',
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.menu_rounded, color: Color(0xFFF7F9FC)),
+        icon: const Icon(Icons.menu_rounded, color: Color(0xFF2B1A0B)),
         onPressed: () async {
           final route = await showGeneralDialog<String>(
             context: context,
@@ -286,13 +286,13 @@ class AskodoxMenuBox extends ConsumerWidget {
               ),
               _grid([
                 for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : en, url),
-              ], const Color(0xFFC0CDE0), pick),
+              ], const Color(0xFF473626), pick),
               const SizedBox(height: 12),
               if (signedIn)
                 OutlinedButton.icon(
                   key: const ValueKey('askodoxMenu-signout'),
                   style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFFEA293), minimumSize: const Size.fromHeight(46)),
+                      foregroundColor: const Color(0xFFCF3117), minimumSize: const Size.fromHeight(46)),
                   onPressed: () => pick(askodoxSignOutMenuValue),
                   icon: const Icon(Icons.logout_rounded),
                   label: Text(te ? 'లాగ్ అవుట్' : 'Logout'),
@@ -348,7 +348,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFFF7F9FC))),
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF2B1A0B))),
                     ]),
                   ),
                 ),
@@ -466,12 +466,12 @@ class _HeaderCard extends StatelessWidget {
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFFF7F9FC))),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF2B1A0B))),
                   for (final l in lines)
                     Text(l,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFB9C5D5))),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF4F3D2B))),
                 ]),
               ),
               Container(
@@ -501,7 +501,7 @@ class AskodoxHeaderGuideButton extends StatelessWidget {
         key: const Key('askodoxHeaderScreenGuide'),
         tooltip: te ? 'స్క్రీన్ గైడ్' : 'Screen Guide',
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.assistant_navigation, color: Color(0xFFF7F9FC)),
+        icon: const Icon(Icons.assistant_navigation, color: Color(0xFF2B1A0B)),
         onPressed: () => askodoxShowScreenGuide(context, te: te),
       );
 }
@@ -529,7 +529,7 @@ void askodoxShowScreenGuide(BuildContext context, {required bool te}) {
                   te
                       ? 'ప్రచురించడం, తొలగించడం, చెల్లించడం లేదా సున్నితమైన వివరాలు పంపే ముందు మీ నిర్ధారణ అడుగుతాను. OTP / కార్డ్ / ఆధార్ / PAN స్క్రీన్లలో గైడ్ ఆగుతుంది.'
                       : 'I ask before publishing, deleting, paying or sending sensitive details. The guide pauses on OTP, card, Aadhaar and PAN screens.',
-                  style: const TextStyle(color: Color(0xFFB4BED1), fontSize: 12.5)),
+                  style: const TextStyle(color: Color(0xFF54402D), fontSize: 12.5)),
             ),
             AskodoxGuideList(te: te, onStarted: () => Navigator.of(sheet).pop()),
           ]),

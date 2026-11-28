@@ -145,9 +145,9 @@ class _Stat extends StatelessWidget {
 }
 
 Color askodoxSeverityColor(String severity) => switch (severity) {
-      'red' => const Color(0xFFFB978D),
-      'green' => const Color(0xFF83D283),
-      _ => const Color(0xFFF18D57),
+      'red' => const Color(0xFFCF2817),
+      'green' => const Color(0xFF2D862D),
+      _ => const Color(0xFFC15215),
     };
 
 class _InsightCard extends StatelessWidget {
