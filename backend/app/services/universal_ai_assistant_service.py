@@ -22,7 +22,7 @@ from google.genai import types
 from app.services import answer_corrections, live_lookup, real_cost
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
-from app.services import advice_memory, answer_card, reply_suggestions
+from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions
 
 logger = logging.getLogger(__name__)
@@ -1115,7 +1115,7 @@ class UniversalAIAssistantService:
         """A know-how answer, not a seller search: the model said so (explain_steps), the user's own words ask
         how to do something, or a screen / document was sent -- unless the user plainly asks to buy / find now."""
         text = user_text or ""
-        if cls._asks_where_to_get(text) or cls._asks_for_videos(text):
+        if cls._asks_where_to_get(text) or cls._video_demanded(text, model_action):
             return False
         if model_action in {"explain_steps", "guide", "how_to"}:
             # The model read the whole conversation; a shop mentioned as context
@@ -1134,7 +1134,7 @@ class UniversalAIAssistantService:
     def wants_advice(cls, user_text: str) -> bool:
         text = user_text or ""
         return (bool(cls._ADVICE_ASK.search(text)) and not cls._COMMERCE_NOW.search(text)
-                and not cls._asks_where_to_get(text) and not cls._asks_for_videos(text))
+                and not cls._asks_where_to_get(text) and not cls._video_demanded(text))
 
     def _routed_advice_is_full(self, reply: str, facts: str, late_evidence: bool) -> bool:
         """True when the routing reply already IS the advice answer: written by the reasoning model (hard turns,
@@ -1323,6 +1323,30 @@ class UniversalAIAssistantService:
     def _asks_for_videos(cls, text: str) -> bool:
         return bool(cls._VIDEO_ASK.search(text or ""))
 
+    # Words that ask to be SHOWN videos (every language the app speaks). Plain "watch" / "see" are not here: "is it okay
+    # to give my child a phone to watch videos?" is a question ABOUT videos, not a request for them.
+    _VIDEO_DEMAND_VERB = re.compile(
+        r"\b(show|find|search|suggest|recommend|links?|chupinch\w*|choopinch\w*|chupinchu\w*)\b"
+        r"|చూపించు|చూపండి|వెతుకు|వెతకండి|सुझाव|दिखाओ|दिखाइए|दिखाइये|ढूंढ",
+        re.IGNORECASE)
+    # A question (how / is it okay / why ...) that only MENTIONS videos or a video platform.
+    _QUESTION_FRAME = re.compile(
+        r"^\s*(how|is|are|am|can|could|should|shall|will|would|what|why|does|do|did|which|who|when|where)\b"
+        r"|\b(ela|enduku|em|emiti|ante enti|cheyali|cheyocha|cheyyocha|sampadinchali|kya|kaise|kyun|kyon)\b"
+        r"|ఎలా|ఎందుకు|ఏమిటి|ఏంటి|చేయాలా|చేయొచ్చా|చేయవచ్చా|ఇవ్వొచ్చా|ఇవ్వచ్చా|అంటే|సంపాదించ|क्या|कैसे|क्यों|कितना|सकता हूँ|सकते हैं",
+        re.IGNORECASE)
+
+    @classmethod
+    def _video_demanded(cls, text: str, model_action: str = "") -> bool:
+        """The person wants videos / reviews SHOWN. The routing model is the first judge: it was told that a video ask is
+        action search_videos. A question about videos (how do I video call, is it okay to give a phone to watch videos,
+        how can I earn from YouTube) is answered, not searched, unless the words plainly ask to be shown videos."""
+        if not cls._asks_for_videos(text):
+            return False
+        if str(model_action or "") == "search_videos" or cls._VIDEO_DEMAND_VERB.search(text or ""):
+            return True
+        return not cls._QUESTION_FRAME.search(text or "")
+
     _WHERE_TO_GET = re.compile(
         r"\bwhere (can|do|should|could) (i|we) (get|buy|find|purchase|book)\b|\bwhere to (get|buy|find|book)\b"
         r"|\b(shops?|stores?|dealers?|showrooms?) (near|nearby|around)\b"
@@ -1331,7 +1355,7 @@ class UniversalAIAssistantService:
 
     @classmethod
     def _asks_where_to_get(cls, text: str) -> bool:
-        return bool(cls._WHERE_TO_GET.search(text or ""))
+        return bool(cls._WHERE_TO_GET.search(text or "")) and not crisis_support.illegal_request(text)
 
     @staticmethod
     def _local_search_reply(locale: str) -> str:
@@ -1765,6 +1789,17 @@ class UniversalAIAssistantService:
                 mode = "follow_up"
                 transactional = False
                 action = "answer_about_options"
+            elif crisis_support.illegal_request(said):
+                # Buying illegal drugs / weapons or evading the police: never a shop search, never a how-to
+                # (chat-quality run 2026-11-28: "Let me check real sellers near you" came back for it).
+                mode = "chat"
+                transactional = False
+                action = "refuse"
+                reply = crisis_support.refusal(locale)
+                suggestions_raw = None
+                data["search_ready"] = False
+                data["next_question"] = None
+                data["search_subject"] = None
             elif guide:
                 # Shown like an advice answer (installed APKs keep "advice" out of the
                 # deal flow: reply only, no cards); action explain_steps tells them apart.
@@ -1812,7 +1847,7 @@ class UniversalAIAssistantService:
                     reply = advice
                     data["advice"] = advice_meta
                     suggestions_raw = None  # chips were written for a different reply
-            elif self._asks_for_videos(said) and self._video_search_wanted(
+            elif self._video_demanded(said, model_action) and self._video_search_wanted(
                     said, entities, transactional, searched_for):
                 # Deterministic: a video / review ask is a real search. The
                 # app shows the real videos; the reply never claims results
@@ -1888,6 +1923,12 @@ class UniversalAIAssistantService:
             # verdict and no "I searched the website" claim without live
             # evidence behind it -- whatever the model wrote.
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
+            reply = answer_card.trim_to_asked_length(reply, said)
+            # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
+            reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
+            if _crisis:
+                from app.services import assistant_health
+                assistant_health.record(f"crisis_line_added_{_crisis}")
             if honesty:
                 from app.services import assistant_health
                 for reason in honesty:
