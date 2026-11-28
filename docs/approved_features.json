@@ -15254,6 +15254,39 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "The whole app uses the cream and teal look (option C of the design canvas): warm cream page, white cards with a thin warm line, one saffron accent, deep teal highlights, dark brown text. Tokens live only in AskodoxLook; paper, art and camera screens are untouched.",
+      "flags": {},
+      "history": [],
+      "id": "cream_teal_look",
+      "name": "Cream and teal look for the whole app",
+      "purpose": "Owner chose option C on 2026-11-29: clear dark text on a light warm page instead of the dark look.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/config/askodox_look_test.dart",
+          "test/config/raw_colour_guard_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "AskodoxLook",
+          "askodoxLookTheme"
+        ]
+      }
     }
   ]
 }

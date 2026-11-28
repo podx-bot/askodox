@@ -68,8 +68,8 @@ class AskodoxGuideReminderChips extends ConsumerWidget {
                 onLongPress: () => control.dismiss(r, forever: true),
                 child: InputChip(
                   key: ValueKey('askodoxGuideReminder-${r.ref}'),
-                  backgroundColor: const Color(0xFF392C01),
-                  avatar: const Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFFE7B26B)),
+                  backgroundColor: const Color(0xFFF9F2DB),
+                  avatar: const Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFFA2681A)),
                   label: Text(
                       r.kind == 'setup'
                           ? (te ? 'సెటప్ మిగిలింది: ${r.text}' : 'Setup left: ${r.text}')

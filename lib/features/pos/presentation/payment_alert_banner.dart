@@ -153,18 +153,18 @@ class _AskodoxPaymentAlertBannerState extends ConsumerState<AskodoxPaymentAlertB
     final broken = health != AskodoxAlertHealth.off;
     return Material(
       key: const Key('askodoxPaymentAlertBanner'),
-      color: broken ? const Color(0xFF603D3E) : const Color(0xFF372D02),
+      color: broken ? const Color(0xFFEADEDE) : const Color(0xFFF9F3DB),
       child: InkWell(
         onTap: () => context.push('/me/payments/phone'),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
           child: Row(children: [
             Icon(broken ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                color: broken ? const Color(0xFFFEA195) : const Color(0xFFFB9E6A), size: 20),
+                color: broken ? const Color(0xFFCF2C17) : const Color(0xFFC15315), size: 20),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(askodoxAlertHealthText(health, te),
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFF7F9FC)))),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF2B1A0B)))),
             TextButton(
                 key: const Key('askodoxPaymentAlertBannerFix'),
                 onPressed: () => context.push('/me/payments/phone'),

@@ -67,11 +67,11 @@ class _AskodoxOfflineVoiceCardState extends ConsumerState<AskodoxOfflineVoiceCar
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: ok ? const Color(0xFF1C3428) : const Color(0xFF3C2A0D),
+        color: ok ? const Color(0xFFE2EFE8) : const Color(0xFFF7ECDA),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(children: [
-        Icon(ok ? Icons.offline_bolt : Icons.wifi_off, color: ok ? const Color(0xFF7CD3A2) : const Color(0xFFFB9E6A)),
+        Icon(ok ? Icons.offline_bolt : Icons.wifi_off, color: ok ? const Color(0xFF2B8251) : const Color(0xFFC15315)),
         const SizedBox(width: 10),
         Expanded(child: Text(te ? label.$2 : label.$1, style: const TextStyle(fontSize: 13))),
         if (!ok && s['supported'] != false)

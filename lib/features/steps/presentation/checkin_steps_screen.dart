@@ -15,7 +15,7 @@ import '../domain/step_logic.dart' show askodoxDistanceM, askodoxDistanceText;
 import 'live_face_screen.dart';
 import 'step_kit.dart';
 
-const _purple = Color(0xFFBCACFB);
+const _purple = Color(0xFF3C17CF);
 
 /// `/biz/:id/staff/checkin` (owner 2026-11-22, "3 steps"; owner AND staff mark their own): ① one big round button
 /// (I'm in / I'm leaving, by today's state) ② WHERE: the phone's real location inside the shop's radius (owner
@@ -286,7 +286,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
     return switch (_phase) {
       'no_location' => note(
           Icons.location_off_rounded,
-          const Color(0xFFFB9E6A),
+          const Color(0xFFC15315),
           te
               ? 'హాజరుకి మీరు ఎక్కడ ఉన్నారో కావాలి. ఫోన్ లొకేషన్ ఆన్ చేసి ASKODOX కి అనుమతి ఇవ్వండి.'
               : 'Attendance needs where you are. Turn on the phone\'s location and allow ASKODOX.',
@@ -307,13 +307,13 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
           ]),
       'no_pin' => note(
           Icons.wrong_location_rounded,
-          const Color(0xFFFB9E6A),
+          const Color(0xFFC15315),
           te ? 'ఓనర్ ఇంకా షాప్ లొకేషన్ పెట్టలేదు. ఓనర్ కి చెప్పండి — హాజరు సెటప్ లో ఒక్కసారి పెడితే చాలు.'
               : 'The owner has not set the shop location yet. Tell the owner — once in Attendance setup.',
           [button('askodoxCheckInBack', te ? 'సరే' : 'OK', () => setState(() => _step = 1), main: false)]),
       'far' => note(
           Icons.near_me_disabled_rounded,
-          const Color(0xFFFB9E6A),
+          const Color(0xFFC15315),
           te
               ? 'షాప్ కి ${askodoxDistanceText(_distance ?? 0)} దూరం (అనుమతి $radius m). బయట పని అయితే ఓనర్ ని అడగండి — ఓనర్ కి వెంటనే తెలుస్తుంది.'
               : '${askodoxDistanceText(_distance ?? 0)} from the shop (allowed $radius m). Field work? Ask the owner — they are told at once.',
@@ -324,7 +324,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
             }),
             button('askodoxCheckInBack', te ? 'వెనక్కి' : 'Back', () => setState(() => _step = 1), main: false),
           ]),
-      'error' => note(Icons.error_outline_rounded, const Color(0xFFFEA195), _problem, [
+      'error' => note(Icons.error_outline_rounded, const Color(0xFFCF2C17), _problem, [
           button('askodoxCheckInRetry', te ? 'మళ్ళీ' : 'Try again', () => _go(_action)),
           button('askodoxCheckInBack', te ? 'వెనక్కి' : 'Back', () => setState(() => _step = 1), main: false),
         ]),
@@ -385,7 +385,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
               boxShadow: [BoxShadow(color: Color(0xFF000000), spreadRadius: 16), BoxShadow(color: Color(0xFF000000), spreadRadius: 32)],
             ),
             child: Material(
-              color: action == 'out' ? const Color(0xFFFEA195) : _purple,
+              color: action == 'out' ? const Color(0xFFCF2C17) : _purple,
               shape: const CircleBorder(),
               child: InkWell(
                 key: Key('askodoxCheckInStepsGo-$action'),

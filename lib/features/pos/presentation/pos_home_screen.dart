@@ -346,11 +346,11 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
                 style: const TextStyle(fontSize: 12.5),
               ),
               if ('${askodoxPosMap(b['rules'])['einvoice_note'] ?? ''}'.isNotEmpty)
-                Text('${askodoxPosMap(b['rules'])['einvoice_note']}', style: const TextStyle(fontSize: 12, color: Color(0xFFFB9E6A))),
+                Text('${askodoxPosMap(b['rules'])['einvoice_note']}', style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
               if (_pending > 0 || _rejected > 0)
                 Card(
                   key: const Key('askodoxPosQueue'),
-                  color: const Color(0xFF382B1A),
+                  color: const Color(0xFFF1E9E0),
                   child: ListTile(
                     leading: const Icon(Icons.cloud_off_outlined),
                     title: Text(te ? '$_pending బిల్లులు పంపాలి' : '$_pending bills waiting to send'),

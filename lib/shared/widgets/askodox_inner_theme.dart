@@ -7,12 +7,12 @@ import '../../core/ui/ui_switches.dart';
 /// The look of every inner page (redesign, owner 2026-11-13: "all inner pages in this model").
 /// Soft grey page, white cards with a thin border and round corners, dark-navy text and primary
 /// buttons, blue links. Home is NOT wrapped (owner: Home stays as it is).
-const askodoxInnerBg = Color(0xFF1F2432);
-const askodoxInnerInk = Color(0xFFF7F9FC);
-const askodoxInnerMuted = Color(0xFFB3BED5);
-const askodoxInnerLine = Color(0xFF4A526B);
-const askodoxInnerBlue = Color(0xFFA3C0FC);
-const askodoxInnerGreen = Color(0xFF7CD3A2);
+const askodoxInnerBg = Color(0xFFFFF6E8);
+const askodoxInnerInk = Color(0xFF2B1A0B);
+const askodoxInnerMuted = Color(0xFF523F2C);
+const askodoxInnerLine = Color(0xFFEBD9BF);
+const askodoxInnerBlue = Color(0xFF1753CF);
+const askodoxInnerGreen = Color(0xFF2B8251);
 
 ThemeData askodoxInnerTheme(ThemeData base) {
   if (askodoxNewLookOn) return askodoxLookTheme();
@@ -56,7 +56,7 @@ ThemeData askodoxInnerTheme(ThemeData base) {
       titleTextStyle: TextStyle(fontFamilyFallback: askodoxFontFallback, fontSize: 15, fontWeight: FontWeight.w700, color: askodoxInnerInk),
       subtitleTextStyle: TextStyle(fontFamilyFallback: askodoxFontFallback, fontSize: 12.5, color: askodoxInnerMuted),
     ),
-    dividerTheme: const DividerThemeData(color: Color(0xFF1F2432), thickness: 1, space: 1),
+    dividerTheme: const DividerThemeData(color: Color(0xFFFFF6E8), thickness: 1, space: 1),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: askodoxInnerInk,
@@ -70,7 +70,7 @@ ThemeData askodoxInnerTheme(ThemeData base) {
       style: OutlinedButton.styleFrom(
         foregroundColor: askodoxInnerInk,
         minimumSize: const Size(48, 46),
-        side: const BorderSide(color: Color(0xFF4A526B)),
+        side: const BorderSide(color: Color(0xFFEBD9BF)),
         shape: RoundedRectangleBorder(borderRadius: radius14),
         textStyle: const TextStyle(fontFamilyFallback: askodoxFontFallback, fontWeight: FontWeight.w700),
       ),
@@ -81,14 +81,14 @@ ThemeData askodoxInnerTheme(ThemeData base) {
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       filled: true,
       fillColor: AskodoxLook.sheet,
-      border: OutlineInputBorder(borderRadius: radius14, borderSide: const BorderSide(color: Color(0xFF4A526B))),
-      enabledBorder: OutlineInputBorder(borderRadius: radius14, borderSide: const BorderSide(color: Color(0xFF4A526B))),
+      border: OutlineInputBorder(borderRadius: radius14, borderSide: const BorderSide(color: Color(0xFFEBD9BF))),
+      enabledBorder: OutlineInputBorder(borderRadius: radius14, borderSide: const BorderSide(color: Color(0xFFEBD9BF))),
       focusedBorder: OutlineInputBorder(borderRadius: radius14, borderSide: const BorderSide(color: askodoxInnerBlue, width: 1.5)),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => AskodoxLook.sheet),
       trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? askodoxInnerGreen : const Color(0xFF9498A2)),
+          (s) => s.contains(WidgetState.selected) ? askodoxInnerGreen : const Color(0xFF7A5E42)),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     expansionTileTheme: const ExpansionTileThemeData(

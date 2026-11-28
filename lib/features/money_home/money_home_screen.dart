@@ -22,9 +22,9 @@ import 'one_touch.dart';
 import 'payment_voice_sheet.dart';
 import 'shop_setup_card.dart';
 
-const _buyerColor = Color(0xFFADAEFD);
-const _sellerColor = Color(0xFF77D49F);
-const _ink = Color(0xFFF7F9FC);
+const _buyerColor = Color(0xFF1719CF);
+const _sellerColor = Color(0xFF2A8450);
+const _ink = Color(0xFF2B1A0B);
 
 /// "Money" on the bottom bar, in BOTH sides (owner 2026-11-22):
 /// - Buyer side = the person's own money: one card (this month in / out + the latest two) and their pages;
@@ -237,17 +237,17 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       onTap: () => context.push('/money?owner=me&lock=1'),
       title: te ? 'నా డబ్బు · ఈ నెల' : 'My money · this month',
       numbers: [
-        (te ? 'వచ్చింది' : 'In', askodoxPaise(totals.inPaise), const Color(0xFF66CA82)),
-        (te ? 'పోయింది' : 'Out', askodoxPaise(totals.outPaise), const Color(0xFFFF9C8D)),
+        (te ? 'వచ్చింది' : 'In', askodoxPaise(totals.inPaise), const Color(0xFF2B8244)),
+        (te ? 'పోయింది' : 'Out', askodoxPaise(totals.outPaise), const Color(0xFFCF2F17)),
       ],
       lines: [
         for (final i in latest)
           (i.title.isEmpty ? (te ? 'పేమెంట్' : 'Payment') : i.title, '${i.direction == 'in' ? '+' : '−'}${askodoxPaise(i.amountPaise)}',
-              i.direction == 'in' ? const Color(0xFF66CA82) : const Color(0xFFFF9C8D)),
+              i.direction == 'in' ? const Color(0xFF2B8244) : const Color(0xFFCF2F17)),
         if (latest.isEmpty)
           (m?.enabled == true
               ? (te ? 'ఇంకా పేమెంట్లు రాలేదు' : 'No payments yet')
-              : (te ? 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి' : 'Turn on Payment voice to see them here'), '', const Color(0xFFB4BED1)),
+              : (te ? 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి' : 'Turn on Payment voice to see them here'), '', const Color(0xFF54402D)),
       ],
     );
   }
@@ -261,8 +261,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         numbers: const [],
         lines: [
           (te ? 'ఆర్డర్ల స్థితి, ఫాలో చేసే షాప్‌లు, వాటి అప్‌డేట్స్ — అన్నీ ఇక్కడ.' : 'Order status, shops you follow and their updates — all here.',
-              '', const Color(0xFFB4BED1)),
-          (te ? 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.' : 'Money, bills and accounts are under "Money".', '', const Color(0xFFB4BED1)),
+              '', const Color(0xFF54402D)),
+          (te ? 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.' : 'Money, bills and accounts are under "Money".', '', const Color(0xFF54402D)),
         ],
       );
 
@@ -279,7 +279,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     PopupMenuItem<String> heading(String text) => PopupMenuItem(
         enabled: false,
         height: 30,
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFB4BED1))));
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF54402D))));
     return _card(
       key: Key(_side ? 'askodoxShopPageCard' : 'askodoxMoneyHomeCard'),
       color: _sellerColor,
@@ -310,19 +310,19 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       numbers: _side
           ? [
               (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-                  const Color(0xFFAFC8FC)),
+                  const Color(0xFF1753CF)),
             ]
           : [
         (te ? 'ఈ రోజు అమ్మకం' : 'Today', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
-            const Color(0xFF66CA82)),
+            const Color(0xFF2B8244)),
         (te ? 'బాకీ' : 'Dues', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
-            const Color(0xFFFB9E6A)),
+            const Color(0xFFC15315)),
         (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-            const Color(0xFFAFC8FC)),
+            const Color(0xFF1753CF)),
       ],
       lines: _side
           ? [(te ? 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్' : 'Orders, items, staff, customers, settings', '',
-              const Color(0xFFB4BED1))]
+              const Color(0xFF54402D))]
           : const [],
     );
   }
@@ -374,7 +374,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         for (final (label, value, c) in numbers)
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFFB4BED1))),
+                              Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -467,7 +467,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                       width: i == page ? 18 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                          color: i == page ? color : const Color(0xFF9498A2), borderRadius: BorderRadius.circular(4)),
+                          color: i == page ? color : const Color(0xFF7A5E42), borderRadius: BorderRadius.circular(4)),
                     ),
                 ]),
               ),
@@ -645,7 +645,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           child: Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(color: Color(0xFFB4BED1), shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: Color(0xFF54402D), shape: BoxShape.circle),
             child: const Icon(Icons.remove_rounded, size: 16, color: AskodoxLook.sheet),
           ),
         ),
@@ -771,7 +771,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           width: 56,
           height: 56,
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: const Color(0xFF4A526B), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(16)),
           child: GridView.count(
             crossAxisCount: 2,
             mainAxisSpacing: 3,
@@ -859,7 +859,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                               ? 'పట్టుకుని బయటకు లాగితే పేజీ స్క్రీన్ మీదకు వస్తుంది; లోపలే లాగితే వరుస మారుతుంది.'
                               : 'Hold and drag a page out to put it on the screen; inside the folder to change its place.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFFB4BED1))),
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
                       const SizedBox(height: 6),
                       GridView(
                         gridDelegate:
@@ -1138,7 +1138,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               te
                   ? 'పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే ఉంటుంది, మిగతావి జరుగుతాయి. అంచుకి = తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదిలి "ఫోల్డర్‌లో పెట్టు". "−" = దాచు.'
                   : 'Hold and drag: it stays where you drop it, the others shift. Edge = next screen. Folder: press, hold, let go → "Put in a folder". "−" = hide.',
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFFB4BED1))),
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
         ])),
           ),
         ),

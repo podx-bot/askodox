@@ -115,7 +115,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
               button: true,
               label: te ? 'అడగండి' : 'Ask',
               child: Material(
-                color: const Color(0xFF81CEA8),
+                color: const Color(0xFF2B8257),
                 elevation: 3,
                 shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(left: Radius.circular(22))),
                 child: InkWell(
@@ -246,7 +246,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
             Container(
               key: const Key('askodoxAskAnswer'),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFF1F2432), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(12)),
               child: Text(_answer!, style: const TextStyle(fontSize: 15, height: 1.4)),
             ),
           ],

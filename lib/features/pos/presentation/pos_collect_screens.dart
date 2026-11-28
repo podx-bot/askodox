@@ -396,7 +396,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
         ListTile(
           key: ValueKey('askodoxPayMethod-${m['id']}'),
           leading: CircleAvatar(
-            backgroundColor: const Color(0xFF242D44),
+            backgroundColor: const Color(0xFFDFE4EE),
             child: Icon(m['kind'] == 'bank' ? Icons.account_balance : Icons.qr_code_2, color: _payBlue, size: 20),
           ),
           title: Text(
@@ -419,7 +419,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
         ),
       ListTile(
         leading: const CircleAvatar(
-          backgroundColor: Color(0xFF1F2432),
+          backgroundColor: Color(0xFFFFF6E8),
           child: Icon(Icons.account_balance_outlined, color: _payMuted, size: 20),
         ),
         title: Text(hasBank ? (te ? 'మరో బ్యాంక్ ఖాతా' : 'Another bank account') : (te ? 'బ్యాంక్ ఖాతా' : 'Bank account'),
@@ -435,7 +435,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
     return _payPaper(
       child: Column(children: [
         for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: Color(0xFF1F2432)),
+          if (i > 0) const Divider(height: 1, color: Color(0xFFFFF6E8)),
           rows[i],
         ],
       ]),
@@ -443,21 +443,21 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
   }
 }
 
-const _payBg = Color(0xFF1F2432);
-const _payInk = Color(0xFFF7F9FC);
-const _payMuted = Color(0xFFB3BED5);
-const _payBlue = Color(0xFFA3C0FC);
+const _payBg = Color(0xFFFFF6E8);
+const _payInk = Color(0xFF2B1A0B);
+const _payMuted = Color(0xFF523F2C);
+const _payBlue = Color(0xFF1753CF);
 /// A white card that is also a Material, so list rows inside keep their ink.
 Widget _payPaper({required Widget child}) => Material(
       color: AskodoxLook.sheet,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF4A526B))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFEBD9BF))),
       child: child,
     );
 
 final _payCard = BoxDecoration(
   color: AskodoxLook.sheet,
-  border: Border.all(color: const Color(0xFF4A526B)),
+  border: Border.all(color: const Color(0xFFEBD9BF)),
   borderRadius: BorderRadius.circular(20),
 );
 
@@ -732,9 +732,9 @@ class _AskodoxPosCollectScreenState extends ConsumerState<AskodoxPosCollectScree
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: switch ('${current['status']}') {
-                                'matched' => const Color(0xFFFB9E6A),
-                                'confirmed' => const Color(0xFF75D48B),
-                                _ => const Color(0xFFA0BFFF),
+                                'matched' => const Color(0xFFC15315),
+                                'confirmed' => const Color(0xFF29843E),
+                                _ => const Color(0xFF1753CF),
                               })),
                       if (current['status'] == 'pending' || current['status'] == 'matched')
                         Wrap(spacing: 8, children: [
@@ -813,7 +813,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 18, color: const Color(0xFFFFA980)),
+            Icon(icon, size: 18, color: const Color(0xFFC54F16)),
             const SizedBox(width: 8),
             Expanded(child: Text(te ? tel : en, style: const TextStyle(fontSize: 12))),
           ]),
@@ -823,7 +823,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
     // the optional ways stay folded under "More" so the page stays neat.
     return Material(
       key: Key(forBuyer ? 'askodoxPayOptionsNoticeBuyer' : 'askodoxPayOptionsNotice'),
-      color: const Color(0xFF352D0F),
+      color: const Color(0xFFF5F0DD),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(forBuyer ? 10 : 16)),
       child: Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),

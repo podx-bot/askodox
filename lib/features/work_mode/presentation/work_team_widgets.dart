@@ -12,9 +12,9 @@ import '../data/work_team_repository.dart';
 import '../domain/work_mode_plan.dart';
 import 'work_scene.dart';
 
-const _ink = Color(0xFFF7F9FC);
-const _green = Color(0xFF6DCF9B);
-const _muted = Color(0xFFB3BFCA);
+const _ink = Color(0xFF2B1A0B);
+const _green = Color(0xFF2B8254);
+const _muted = Color(0xFF58432F);
 
 /// Where a new person gets the app (shared with every invite and result).
 const askodoxAppDownloadLink = 'https://askodox.com/app/';
@@ -299,7 +299,7 @@ class _AskodoxWorkTeamCardState extends ConsumerState<AskodoxWorkTeamCard> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(Icons.circle, size: 9, color: m.active ? _green : const Color(0xFF8D9BA1)),
+                Icon(Icons.circle, size: 9, color: m.active ? _green : const Color(0xFF7E6144)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('${m.name}${m.me ? (te ? ' (మీరు)' : ' (you)') : ''}',
@@ -318,8 +318,8 @@ class _AskodoxWorkTeamCardState extends ConsumerState<AskodoxWorkTeamCard> {
                 child: LinearProgressIndicator(
                   value: m.steps / maxSteps,
                   minHeight: 7,
-                  backgroundColor: const Color(0xFF143525),
-                  color: m.me ? _green : const Color(0xFF8EC0F5),
+                  backgroundColor: const Color(0xFFDFF3E9),
+                  color: m.me ? _green : const Color(0xFF1770CF),
                 ),
               ),
             ]),
@@ -344,7 +344,7 @@ class _AskodoxWorkTeamCardState extends ConsumerState<AskodoxWorkTeamCard> {
       children.add(Text(
         key: const Key('askodoxWorkTeamProblem'),
         askodoxWorkTeamProblemText(problem, te),
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFFFE9B90), fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: 12.5, color: Color(0xFFCF2917), fontWeight: FontWeight.w700),
       ));
     }
     return Container(
@@ -447,7 +447,7 @@ class _AskodoxWorkResultCardState extends ConsumerState<AskodoxWorkResultCard> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0F3D2E), Color(0xFF1F8A5B)]),
+                  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFDBF6ED), Color(0xFFD1F5E5)]),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

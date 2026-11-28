@@ -24,25 +24,25 @@ class AskodoxBizTone {
 }
 
 const askodoxBizTones = <String, AskodoxBizTone>{
-  'orders': AskodoxBizTone(Color(0xFF242D43), Color(0xFFAFC8FC)),
-  'money': AskodoxBizTone(Color(0xFF1A3429), Color(0xFF7CD3A2)),
-  'menu': AskodoxBizTone(Color(0xFF3F280D), Color(0xFFFB9E6A)),
-  'staff': AskodoxBizTone(Color(0xFF332842), Color(0xFFCDBAFF)),
-  'customers': AskodoxBizTone(Color(0xFF412331), Color(0xFFFBA1BF)),
-  'settings': AskodoxBizTone(Color(0xFF1F2432), Color(0xFFC0CDE0)),
-  'reports': AskodoxBizTone(Color(0xFF332842), Color(0xFFCDBAFF)),
-  'teal': AskodoxBizTone(Color(0xFF113437), Color(0xFF7DCCE9)),
-  'pink': AskodoxBizTone(Color(0xFF412331), Color(0xFFFBA1BF)),
-  'gray': AskodoxBizTone(Color(0xFF1F2432), Color(0xFFC0CDE0)),
-  'blue': AskodoxBizTone(Color(0xFF242D43), Color(0xFFAFC8FC)),
-  'green': AskodoxBizTone(Color(0xFF1A3429), Color(0xFF7CD3A2)),
-  'orange': AskodoxBizTone(Color(0xFF3F280D), Color(0xFFFB9E6A)),
-  'purple': AskodoxBizTone(Color(0xFF332842), Color(0xFFCDBAFF)),
+  'orders': AskodoxBizTone(Color(0xFFE0E4EE), Color(0xFF1753CF)),
+  'money': AskodoxBizTone(Color(0xFFE1F0EA), Color(0xFF2B8251)),
+  'menu': AskodoxBizTone(Color(0xFFF7EADA), Color(0xFFC15315)),
+  'staff': AskodoxBizTone(Color(0xFFE6E1ED), Color(0xFF4A17CF)),
+  'customers': AskodoxBizTone(Color(0xFFEEE0E7), Color(0xFFCF1754)),
+  'settings': AskodoxBizTone(Color(0xFFFFF6E8), Color(0xFF473626)),
+  'reports': AskodoxBizTone(Color(0xFFE6E1ED), Color(0xFF4A17CF)),
+  'teal': AskodoxBizTone(Color(0xFFDDF3F5), Color(0xFF1B7DA1)),
+  'pink': AskodoxBizTone(Color(0xFFEEE0E7), Color(0xFFCF1754)),
+  'gray': AskodoxBizTone(Color(0xFFFFF6E8), Color(0xFF473626)),
+  'blue': AskodoxBizTone(Color(0xFFE0E4EE), Color(0xFF1753CF)),
+  'green': AskodoxBizTone(Color(0xFFE1F0EA), Color(0xFF2B8251)),
+  'orange': AskodoxBizTone(Color(0xFFF7EADA), Color(0xFFC15315)),
+  'purple': AskodoxBizTone(Color(0xFFE6E1ED), Color(0xFF4A17CF)),
 };
 
-const _ink = Color(0xFFF7F9FC);
-const _muted = Color(0xFFB9C5D5);
-const _askPurple = Color(0xFFCDBAFF);
+const _ink = Color(0xFF2B1A0B);
+const _muted = Color(0xFF4F3D2B);
+const _askPurple = Color(0xFF4A17CF);
 
 /// What kind of business decides a few names inside the groups (never the groups themselves).
 enum AskodoxBizKind { food, service, retail }
@@ -189,9 +189,9 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         strip: (h) {
           final o = askodoxPosMap(h['orders']);
           return [
-            ('New', 'కొత్తవి', '${askodoxPosInt(o['new'])}', const Color(0xFFAFC8FC)),
-            (food ? 'Cooking' : 'In progress', food ? 'వంటలో' : 'జరుగుతున్నవి', '${askodoxPosInt(o['cooking'])}', const Color(0xFFFB9E6A)),
-            ('Done', 'పూర్తి', '${askodoxPosInt(o['done'])}', const Color(0xFF7CD3A2)),
+            ('New', 'కొత్తవి', '${askodoxPosInt(o['new'])}', const Color(0xFF1753CF)),
+            (food ? 'Cooking' : 'In progress', food ? 'వంటలో' : 'జరుగుతున్నవి', '${askodoxPosInt(o['cooking'])}', const Color(0xFFC15315)),
+            ('Done', 'పూర్తి', '${askodoxPosInt(o['done'])}', const Color(0xFF2B8251)),
           ];
         },
         history: ('Order history', 'ఆర్డర్ల చరిత్ర', 'Search by date, table, customer', 'తేదీ, టేబుల్, కస్టమర్‌తో వెతకండి', 'orders.incoming'),
@@ -234,9 +234,9 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         strip: (h) {
           final s = askodoxPosMap(h['split']);
           return [
-            ('Cash', 'క్యాష్', _rs(s['cash_paise']), const Color(0xFF7CD3A2)),
-            ('Online', 'ఆన్‌లైన్', _rs(s['online_paise']), const Color(0xFFAFC8FC)),
-            ('Dues', 'బాకీ', _rs(askodoxPosMap(h['dues'])['paise']), const Color(0xFFFB9E6A)),
+            ('Cash', 'క్యాష్', _rs(s['cash_paise']), const Color(0xFF2B8251)),
+            ('Online', 'ఆన్‌లైన్', _rs(s['online_paise']), const Color(0xFF1753CF)),
+            ('Dues', 'బాకీ', _rs(askodoxPosMap(h['dues'])['paise']), const Color(0xFFC15315)),
           ];
         },
         history: ('Bill history', 'బిల్లుల చరిత్ర', 'Number, customer, date · ✏ same-day edit',
@@ -289,12 +289,12 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         strip: (h) {
           final m = askodoxPosMap(h['menu']);
           return [
-            ('Items', 'ఐటమ్స్', '${askodoxPosInt(m['items'])}', const Color(0xFFFB9E6A)),
-            ('Sections', 'విభాగాలు', '${askodoxPosInt(m['sections'])}', const Color(0xFFAFC8FC)),
+            ('Items', 'ఐటమ్స్', '${askodoxPosInt(m['items'])}', const Color(0xFFC15315)),
+            ('Sections', 'విభాగాలు', '${askodoxPosInt(m['sections'])}', const Color(0xFF1753CF)),
             if (food || askodoxPosInt(m['low_stock']) == 0)
-              ('No section', 'విభాగం లేనివి', '${askodoxPosInt(m['no_section'])}', const Color(0xFFFEA195))
+              ('No section', 'విభాగం లేనివి', '${askodoxPosInt(m['no_section'])}', const Color(0xFFCF2C17))
             else
-              ('Low stock', 'స్టాక్ తక్కువ', '${askodoxPosInt(m['low_stock'])}', const Color(0xFFFEA195)),
+              ('Low stock', 'స్టాక్ తక్కువ', '${askodoxPosInt(m['low_stock'])}', const Color(0xFFCF2C17)),
           ];
         },
         tiles: [
@@ -312,9 +312,9 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
     AskodoxBizGroupSpec('staff', Icons.groups_outlined, 'Staff & attendance', 'సిబ్బంది & హాజరు',
         sub: (h, te) => te ? '${askodoxPosInt(h['staff'])} మంది' : '${askodoxPosInt(h['staff'])} people',
         strip: (h) => [
-              ('Staff', 'సిబ్బంది', '${askodoxPosInt(h['staff'])}', const Color(0xFFCDBAFF)),
-              ('Calls answered', 'పిలుపులు ఉన్నవి', '${askodoxPosInt(h['calls'])}', const Color(0xFFFB9E6A)),
-              ('Payment sounds', 'పేమెంట్ సౌండ్', '${askodoxPosInt(h['sounds'])}', const Color(0xFF7CD3A2)),
+              ('Staff', 'సిబ్బంది', '${askodoxPosInt(h['staff'])}', const Color(0xFF4A17CF)),
+              ('Calls answered', 'పిలుపులు ఉన్నవి', '${askodoxPosInt(h['calls'])}', const Color(0xFFC15315)),
+              ('Payment sounds', 'పేమెంట్ సౌండ్', '${askodoxPosInt(h['sounds'])}', const Color(0xFF2B8251)),
             ],
         tiles: const [
           AskodoxBizTileSpec('staff.people', Icons.badge_outlined, 'Staff & roles', 'సిబ్బంది & పాత్రలు',
@@ -334,9 +334,9 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
           final r = askodoxPosMap(h['reviews']);
           return [
             ('Rating', 'రేటింగ్', r['average'] is num ? '★ ${(r['average'] as num).toStringAsFixed(1)}' : '—',
-                const Color(0xFFFB9E6A)),
-            ('Reviews', 'రివ్యూలు', '${askodoxPosInt(r['count'])}', const Color(0xFFFBA1BF)),
-            ('To answer', 'జవాబు ఇవ్వాలి', '${askodoxPosInt(r['unanswered'])}', const Color(0xFFAFC8FC)),
+                const Color(0xFFC15315)),
+            ('Reviews', 'రివ్యూలు', '${askodoxPosInt(r['count'])}', const Color(0xFFCF1754)),
+            ('To answer', 'జవాబు ఇవ్వాలి', '${askodoxPosInt(r['unanswered'])}', const Color(0xFF1753CF)),
           ];
         },
         tiles: [
@@ -430,7 +430,7 @@ class AskodoxBizScaffold extends StatelessWidget {
       children: children,
     );
     return Scaffold(
-      backgroundColor: const Color(0xFF1F2432),
+      backgroundColor: const Color(0xFFFFF6E8),
       appBar: AppBar(
         backgroundColor: tone.bg,
         surfaceTintColor: tone.bg,
@@ -603,7 +603,7 @@ class AskodoxBizHistoryRow extends StatelessWidget {
         child: Material(
           color: AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF4A526B))),
+              borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFEBD9BF))),
           child: InkWell(
             key: const Key('askodoxBizHistory'),
             borderRadius: BorderRadius.circular(14),
@@ -611,7 +611,7 @@ class AskodoxBizHistoryRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(children: [
-                const Icon(Icons.history, color: Color(0xFFC0CDE0)),
+                const Icon(Icons.history, color: Color(0xFF473626)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -619,7 +619,7 @@ class AskodoxBizHistoryRow extends StatelessWidget {
                     Text(sub, style: const TextStyle(fontSize: 11.5, color: _muted)),
                   ]),
                 ),
-                const Icon(Icons.chevron_right, color: Color(0xFF9299A4)),
+                const Icon(Icons.chevron_right, color: Color(0xFF7A5E42)),
               ]),
             ),
           ),
@@ -728,7 +728,7 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
           decoration: BoxDecoration(
             color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xFF4F3D6C), width: 1.5),
+            border: Border.all(color: const Color(0xFFE1DBEB), width: 1.5),
             boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 2))],
           ),
           child: Row(children: [
@@ -806,18 +806,18 @@ class AskodoxBizHubBody extends ConsumerWidget {
         final orders = askodoxPosMap(hub['orders']);
         final quick = <(String, IconData, String, Color, String?)>[
           if (askodoxBizAllowed('sell', business)) ('money.bill', Icons.calculate_outlined, te ? 'బిల్లు చేయి' : 'Make a bill',
-              const Color(0xFF7CD3A2), 'askodoxBizQuick-bill'),
+              const Color(0xFF2B8251), 'askodoxBizQuick-bill'),
           ('orders.incoming', Icons.receipt_long_outlined,
               '${te ? 'ఆర్డర్లు' : 'Orders'}${askodoxPosInt(orders['new']) > 0 ? ' ${askodoxPosInt(orders['new'])}' : ''}',
-              const Color(0xFFAFC8FC), 'askodoxBizQuick-orders'),
-          ('orders.qr', Icons.qr_code_2, te ? 'QR చూపు' : 'Show QR', const Color(0xFFC0CDE0), 'askodoxBizQuick-qr'),
+              const Color(0xFF1753CF), 'askodoxBizQuick-orders'),
+          ('orders.qr', Icons.qr_code_2, te ? 'QR చూపు' : 'Show QR', const Color(0xFF473626), 'askodoxBizQuick-qr'),
         ].where((q) => askodoxRouteShownNow(askodoxBizRoute(businessId, q.$1))).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AskodoxBizStrip(cells: [
-            (te ? 'ఈ రోజు అమ్మకం' : "Today's sales", askodoxPaise(askodoxPosInt(sales['paise'])), const Color(0xFF7CD3A2)),
-            (te ? 'బాకీ' : 'Dues', askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])), const Color(0xFFFB9E6A)),
+            (te ? 'ఈ రోజు అమ్మకం' : "Today's sales", askodoxPaise(askodoxPosInt(sales['paise'])), const Color(0xFF2B8251)),
+            (te ? 'బాకీ' : 'Dues', askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])), const Color(0xFFC15315)),
             (te ? 'పేమెంట్ సౌండ్' : 'Payment sound', te ? '${askodoxPosInt(hub['sounds'])} సార్లు' : '${askodoxPosInt(hub['sounds'])}×',
-                const Color(0xFFAFC8FC)),
+                const Color(0xFF1753CF)),
           ]),
           const SizedBox(height: 10),
           Row(children: [
@@ -841,7 +841,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
           if (askodoxBizAllowed('reports', business)) ...[
             const SizedBox(height: 10),
             Material(
-              color: const Color(0xFF332842),
+              color: const Color(0xFFE6E1ED),
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
                 key: const Key('askodoxBizReportsCard'),
@@ -855,12 +855,12 @@ class AskodoxBizHubBody extends ConsumerWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(te ? 'రిపోర్ట్స్ & అనాలిటిక్స్' : 'Reports & analytics',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFFCDBAFF))),
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF4A17CF))),
                         Text(te ? 'ఈ రోజు ఎలా ఉంది, సమస్యలు + కారణాలు, సలహాలు, వినండి' : 'How today went, problems + why, what to do, listen',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFFB9C5D5))),
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
                       ]),
                     ),
-                    const Icon(Icons.chevron_right, color: Color(0xFFCDBAFF)),
+                    const Icon(Icons.chevron_right, color: Color(0xFF4A17CF)),
                   ]),
                 ),
               ),
@@ -889,9 +889,9 @@ class AskodoxBizHubBody extends ConsumerWidget {
           TextButton.icon(
             key: const Key('askodoxBizIdea'),
             onPressed: () => context.push('/me/ideas?about=business'),
-            icon: const Icon(Icons.lightbulb_outline, color: Color(0xFFE0B467)),
+            icon: const Icon(Icons.lightbulb_outline, color: Color(0xFF986C1F)),
             label: Text(te ? 'మీ ఐడియా చెప్పండి — ఏది ఇంకా సులువుగా ఉండాలి?' : 'Tell us your idea — what should be easier?',
-                style: const TextStyle(color: Color(0xFFE0B467), fontWeight: FontWeight.w800)),
+                style: const TextStyle(color: Color(0xFF986C1F), fontWeight: FontWeight.w800)),
           ),
         ]);
       },

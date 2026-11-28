@@ -133,7 +133,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
         Builder(
           builder: (ctx) => FilledButton.icon(
             key: Key('askodoxDuesStepsWhatsApp-${r['invoice_id']}'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF63CBBB), minimumSize: const Size.fromHeight(54)),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2B8275), minimumSize: const Size.fromHeight(54)),
             onPressed: () {
               Navigator.pop(ctx);
               unawaited(_whatsApp(r));

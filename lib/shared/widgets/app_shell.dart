@@ -34,11 +34,11 @@ import '../../features/work_mode/data/work_mode_store.dart';
 import '../../features/work_mode/domain/live_work_status.dart';
 import '../../features/work_mode/domain/work_mode_plan.dart';
 
-const _navInk = Color(0xFFF7F9FC);
-const _navAccent = Color(0xFFA7B5FE);
+const _navInk = Color(0xFF2B1A0B);
+const _navAccent = Color(0xFF1734CF);
 // Buy / sell switch (owner 2026-11-21): purple = Buyer side, green = Seller side.
-const _buyerColor = Color(0xFFADAEFD);
-const _sellerColor = Color(0xFF77D49F);
+const _buyerColor = Color(0xFF1719CF);
+const _sellerColor = Color(0xFF2A8450);
 
 /// The customer shell. Every bottom item has ONE distinct purpose:
 /// Home (ask ASKODOX) · Explore (past conversations and saved options) ·
@@ -216,7 +216,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
     // Header + bottom bar keep the original light look; inner pages get the redesign theme.
     return Theme(data: AppTheme.light, child: Scaffold(
-      backgroundColor: const Color(0xFF1F2432),
+      backgroundColor: const Color(0xFFFFF6E8),
       appBar: AppBar(
         backgroundColor: AskodoxLook.sheet,
         foregroundColor: _navInk,
@@ -326,7 +326,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
                         },
                         key: ValueKey('askodoxLocationSource-$source'),
                         size: 18,
-                        color: source == 'stale' ? const Color(0xFFEEA150) : const Color(0xFF8EB7FF)),
+                        color: source == 'stale' ? const Color(0xFFAA6013) : const Color(0xFF175ACF)),
                   );
                 }),
                 const SizedBox(width: 2),
@@ -504,7 +504,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
       // Owner 2026-11-23: the switch touched the screen edge and "అమ్ము" was cut on curved / rounded screens -- the
       // bar keeps clear of both edges.
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFF4A526B)))),
+      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFEBD9BF)))),
       child: Row(children: [
         _item('askodoxNavHome', currentBranch == 0, Icons.home_outlined, Icons.home_rounded, isTe ? 'హోమ్' : 'Home', onHome),
         _liveWorkItem(),
@@ -525,7 +525,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: live.listening ? const Color(0xFFFD8A86) : (seller ? _sellerColor : _buyerColor),
+                  color: live.listening ? const Color(0xFFCF1D17) : (seller ? _sellerColor : _buyerColor),
                   border: Border.all(color: AskodoxLook.sheet, width: 3),
                   boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12)],
                 ),
@@ -722,7 +722,7 @@ class _LiveWorkDotState extends State<_LiveWorkDot> with SingleTickerProviderSta
         width: 14,
         height: 14,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: Color(0xFFFF9C8D), shape: BoxShape.circle),
+        decoration: const BoxDecoration(color: Color(0xFFCF2F17), shape: BoxShape.circle),
         child: const Text('!', style: TextStyle(color: AskodoxLook.sheet, fontSize: 10, height: 1, fontWeight: FontWeight.w900)),
       );
     }
@@ -731,7 +731,7 @@ class _LiveWorkDotState extends State<_LiveWorkDot> with SingleTickerProviderSta
       key: Key(live ? 'askodoxNavLiveWorkDot-live' : 'askodoxNavLiveWorkDot-idle'),
       width: 10,
       height: 10,
-      decoration: BoxDecoration(color: live ? const Color(0xFF66CA82) : const Color(0xFF9298AB), shape: BoxShape.circle),
+      decoration: BoxDecoration(color: live ? const Color(0xFF2B8244) : const Color(0xFF775B40), shape: BoxShape.circle),
     );
     if (!live) return dot;
     return FadeTransition(opacity: Tween<double>(begin: 1, end: 0.25).animate(_blink), child: dot);

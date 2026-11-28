@@ -323,11 +323,11 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     return ListView(padding: const EdgeInsets.fromLTRB(16, 2, 16, 12), children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: const Color(0xFF1F2432), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: const Color(0xFF222C4A),
+            backgroundColor: const Color(0xFFDEE2F0),
             child: Text(_nameOf(person).characters.first.toUpperCase(),
                 style: const TextStyle(color: askodoxStepInfo, fontWeight: FontWeight.w800, fontSize: 18)),
           ),
@@ -380,7 +380,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
               key: const Key('askodoxDuesStepsReceipt'),
               icon: Icons.send_rounded,
               label: te ? 'రసీదు పంపు' : 'Send receipt',
-              color: const Color(0xFF75D48B),
+              color: const Color(0xFF29843E),
               onTap: _receipt),
         ]),
       ]);

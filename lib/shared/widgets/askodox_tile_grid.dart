@@ -99,7 +99,7 @@ class AskodoxTileGrid extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: TextButton.icon(
           key: ValueKey('askodoxArrange-$section'),
-          style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: const Color(0xFFB1B9C8)),
+          style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: const Color(0xFF5A4530)),
           onPressed: () => askodoxArrangeSection(context, section, layoutTitle ?? '', [
             for (final t in this.tiles) AskodoxLayoutItem(id: t.id, title: t.title, icon: t.icon),
           ]),
@@ -131,7 +131,7 @@ class AskodoxTileGrid extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: candidate.isEmpty ? null : Border.all(color: const Color(0xFF95B9FD), width: 2),
+            border: candidate.isEmpty ? null : Border.all(color: const Color(0xFF1757CF), width: 2),
           ),
           child: card,
         ),
@@ -211,10 +211,10 @@ class _TileCard extends StatelessWidget {
                       margin: const EdgeInsets.only(top: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF382B1A),
+                        color: const Color(0xFFF1E9E0),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(tile.badge!, style: const TextStyle(fontSize: 10.5, color: Color(0xFFFCA991))),
+                      child: Text(tile.badge!, style: const TextStyle(fontSize: 10.5, color: Color(0xFFCF4017))),
                     ),
                 ]),
               ),
@@ -243,7 +243,7 @@ class _PinButton extends ConsumerWidget {
       visualDensity: VisualDensity.compact,
       iconSize: 18,
       tooltip: pinned ? (te ? 'చాట్ పైనుంచి తీసేయి' : 'Remove from above the chat') : (te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat'),
-      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? const Color(0xFF95B9FD) : const Color(0xFF9299A4)),
+      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? const Color(0xFF1757CF) : const Color(0xFF7A5E42)),
       onPressed: () => askodoxOfferChatPin(context, mine),
     );
   }
