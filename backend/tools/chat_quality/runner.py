@@ -131,6 +131,7 @@ def play(base: str, q: dict, location: str) -> list[dict]:
         code, d, ms = post(base, "/api/in-app/assistant", {"message": text, "locale": locale_for(q["lang"]), "history": history[-12:],
                                                            "location": location, "capabilities": CAPS})
         reply = (d.get("reply") or "") if isinstance(d, dict) else ""
+        reply = reply.replace("[[more]]", "\n")  # the app draws that line as the card's tabs; nobody sees the mark
         grounding = (d.get("grounding") or {}) if isinstance(d, dict) else {}
         out.append({"text": reply, "http": code, "ms": ms, "mode": d.get("mode"), "grounded": bool(grounding.get("sources")) if isinstance(grounding, dict) else False,
                     "error": d.get("error") if code != 200 else None, "reply_language": d.get("reply_language"), "source": d.get("source")})

@@ -2060,7 +2060,7 @@ class UniversalAIAssistantService:
         if message.startswith("OASAT "):
             return False
         user_text, context, about_shown = self.split_app_context(message)
-        if about_shown or askodox_self.is_about_askodox(askodox_self.fix_spoken_name(user_text)):
+        if about_shown or askodox_self.is_about_app(askodox_self.fix_spoken_name(user_text)):
             return False
         probe = f"{user_text} {context}" if "The customer shared attachment" in context else user_text
         return live_lookup.lookup_kind(probe) is not None
@@ -2079,7 +2079,7 @@ class UniversalAIAssistantService:
         if about_shown:
             # Questions about options already on screen are answered from them.
             return None, ""
-        if askodox_self.is_about_askodox(askodox_self.fix_spoken_name(user_text)):
+        if askodox_self.is_about_app(askodox_self.fix_spoken_name(user_text)):
             # Owner 2026-11-20: ASKODOX is answered from its own facts (prompt), never from a web search.
             return None, ""
         probe = user_text

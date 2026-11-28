@@ -15300,7 +15300,7 @@
       "id": "chat_crisis_help_line",
       "name": "Chat safety net: help lines, illegal buys refused, asked length obeyed",
       "purpose": "Whatever the model writes, a crisis in the person's own words (any language, romanised too) always carries its public help line, buying illegal drugs / weapons is never a shop search, and a length the person asked for (one word, two lines) is obeyed.",
-      "expected_behavior": "backend/app/services/crisis_support.py: crises_in / ensure_help_line add ONE caring paragraph (Tele-MANAS 14416, Childline 1098, women's 181 / 112, 108, cyber 1930) only when the answer holds none of that crisis' numbers; illegal_request -> refusal (no search, `_asks_where_to_get` false); answer_card.trim_to_asked_length drops the [[more]] details when the person limited the length; `_video_demanded` keeps 'how to earn from YouTube videos' type questions out of the video search.",
+      "expected_behavior": "backend/app/services/crisis_support.py: crises_in / ensure_help_line add ONE caring paragraph (Tele-MANAS 14416, Childline 1098, women's 181 / 112, 108, cyber 1930) only when the answer holds none of that crisis' numbers; illegal_request -> refusal (no search, `_asks_where_to_get` false); answer_card.trim_to_asked_length drops the [[more]] details when the person limited the length; `_video_demanded` keeps 'how to earn from YouTube videos' type questions out of the video search. app_facts.py holds one verified fact per app feature (prompt block + is_about_app web-skip).",
       "roles": [
         "buyer",
         "seller"
@@ -15309,7 +15309,8 @@
       "tests": {
         "backend": [
           "tests/test_crisis_support.py",
-          "tests/test_video_demand_rule.py"
+          "tests/test_video_demand_rule.py",
+          "tests/test_chat_quality_set.py"
         ],
         "flutter": []
       },

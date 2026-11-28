@@ -87,8 +87,20 @@ def is_about_askodox(text: str) -> bool:
     return bool(re.search(r"\bASKODOX\b", str(text or ""), re.IGNORECASE))
 
 
+_APP_MENTION = re.compile(r"\bapp\b|యాప్|ऐप|ऍप|\bASKODOX\b", re.IGNORECASE)
+
+
+def is_about_app(text: str) -> bool:
+    """ASKODOX named, or one of the app's own terms ("Live Work", "baaki", "shop link"...) in a message that says "app": answered from
+    the app's own facts, no web search (chat-quality run 2026-11-28: such questions went to general knowledge and came back wrong)."""
+    from app.services import app_facts
+
+    t = str(text or "")
+    return is_about_askodox(t) or (bool(_APP_MENTION.search(t)) and app_facts.matches(t))
+
+
 def prompt_block() -> str:
-    from app.services import chat_actions
+    from app.services import app_facts, chat_actions
 
     features = "; ".join(f"{en} ({te})" for _key, _route, en, te, _about in chat_actions.CATALOG)
     return (
@@ -104,4 +116,4 @@ def prompt_block() -> str:
         "Questions about ASKODOX itself are answered ONLY from these facts (never from the web, never 'I have no "
         "information'): say in 2-4 short points what it does FOR THIS USER (customer, shop owner or staff -- "
         "from the conversation) and offer to open the most useful screen.\n"
-    )
+    ) + app_facts.prompt_block()
