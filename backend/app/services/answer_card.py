@@ -69,6 +69,9 @@ PROMPT_RULES = (
     "numbered steps where order matters, [risk] lines for things not to do, and when you need the user to choose, "
     "a last section '## Choose' with 2-4 short options as '- ' points (never '(a) (b) (c) type'). "
     "Keep every point under 12 words. Part 2 may be empty for a short chat reply (then no [[more]] line). "
+    "A LIMIT ON LENGTH IS A LAW: when the user limits the answer (one word, one line, two lines, a few lines, in short, "
+    "briefly, in one sentence), write exactly that much and NO part 2 and no [[more]] line -- no reasons, no extra "
+    "points, no follow-up questions. "
     "ANSWER EXACTLY WHAT WAS ASKED, IN THE FORM ASKED: when the user names a form (one line each, a few lines, a "
     "table, steps, a list of names, a letter, a message) give that form and nothing else -- never explain the "
     "meaning of their words unless they asked for the meaning. Give the best answer first, with real names / "
@@ -462,6 +465,28 @@ _WRITE_ASK = re.compile(
     re.IGNORECASE)
 _LETTER_SHAPE = re.compile(r"(?:^|\n)\s*(?:dear\s|respected\s|to,\s*$|subject\s*[:\-]|sir\s*/\s*madam|ప్రియమైన|గౌరవనీయ)",
                            re.IGNORECASE)
+
+
+_LIMIT_ASK = re.compile(
+    r"\b(one|1|single)[\s-]*(word|line|sentence)\b|\b(in|within)\s+(a\s+)?(few|two|three|four|2|3|4)\s+(lines?|sentences?|words?)\b"
+    r"|\b(two|three|2|3)\s+lines?\b|\bin\s+short\b|\bbriefly\b|\bin\s+a\s+word\b"
+    r"|\b(oke|okate|okka)\s+(padam|maata|mata|line)\w*|\b(rendu|moodu|konni)\s+(lines?|vakyal\w*)"
+    r"|ఒకే\s*పదం|ఒక్క\s*మాట|ఒక్క\s*పదం|ఒకే\s*మాట|రెండు\s*(లైన్|పంక్తు|వాక్య)|మూడు\s*(లైన్|పంక్తు)|కొన్ని\s*(లైన్|పంక్తు)|క్లుప్తంగా"
+    r"|एक\s*शब्द|एक\s*पंक्ति|दो\s*पंक्ति|तीन\s*पंक्ति|कुछ\s*पंक्ति|संक्षेप|थोड़े\s*में",
+    re.IGNORECASE)
+
+
+def trim_to_asked_length(reply: str, user_text: str = "") -> str:
+    """The person limited the length ("in one word", "in two lines", "briefly"): the details after [[more]] are dropped when the
+    first part already answers (chat-quality run 2026-11-28: a one-word answer came with a whole explanation). A first part that
+    only introduces the text ("Here is the letter:") keeps everything -- the text itself is in part 2."""
+    text = str(reply or "")
+    if MARK not in text or not _LIMIT_ASK.search(str(user_text or "")):
+        return text
+    head = text.split(MARK, 1)[0].strip()
+    if len(head) >= 2 and not head.endswith((":", "：")):
+        return head
+    return text
 
 
 def is_written_document(reply: str, user_text: str = "") -> bool:

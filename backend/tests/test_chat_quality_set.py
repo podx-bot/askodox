@@ -1,5 +1,6 @@
 """The 1500-question chat-quality set and its runner: the set is complete and in step with its builder, the rule marks
 catch the failures they are meant to catch, and the runner plays a conversation end to end (against a local fake chat)."""
+import pytest
 import json
 import sys
 import threading
@@ -146,3 +147,11 @@ def test_a_judge_outage_is_never_a_clean_pass(tmp_path):
            "judge_issue": "judge_unavailable: http 429", "pass": True}
     md = runner.report([res], tmp_path)
     assert "could not grade 1 of 1" in md and "NOT judged" in md
+
+
+def test_judge_reads_the_text_block_after_a_thinking_block():
+    from tools.chat_quality import runner
+    payload = {"content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": '{"score": 4, "issue": ""}'}]}
+    assert runner._judge_text(payload) == '{"score": 4, "issue": ""}'
+    with pytest.raises(ValueError):
+        runner._judge_text({"content": [{"type": "thinking", "thinking": "x"}]})
