@@ -276,6 +276,8 @@ def main() -> int:
     with cf.ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
         for n, res in enumerate(ex.map(one, qs), 1):
             results.append(res)
+            if not res["pass"]:  # printed at once: a run cut off by the time limit still leaves its failures in the log
+                print(f"  FAIL {res['id']} {';'.join(res['fails'])[:160]} :: {res['turns'][-1][:80]!r} -> {(res['replies'][-1]['text'] or res['replies'][-1].get('error') or '')[:200]!r}", flush=True)
             if n % 25 == 0:
                 print(f"  {n}/{len(qs)} done, {sum(1 for r in results if r['pass'])} passed", flush=True)
     md = report(results, Path(args.out))

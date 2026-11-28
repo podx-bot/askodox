@@ -19,6 +19,9 @@ on:
       lang:
         description: Only these languages, e.g. te,hi (blank = all)
         default: ''
+      slice:
+        description: 'One part of the set, e.g. 0/5 (answers one fifth; run 0/5 to 4/5 side by side = the whole set in about 40 minutes)'
+        default: ''
   schedule:
     - cron: '30 20 * * *'   # 02:00 IST
 
@@ -38,16 +41,18 @@ jobs:
           N: ${{ github.event.inputs.n }}
           CAT: ${{ github.event.inputs.cat }}
           LANGS: ${{ github.event.inputs.lang }}
+          SLICE: ${{ github.event.inputs.slice }}
         run: |
           set -e
           base="${BASE:-https://podx-ai-connect-production-3279.up.railway.app}"
-          args="--base $base --workers 3 --out chat-quality-report"
+          args="--base $base --workers 5 --out chat-quality-report"
           if [ "${{ github.event_name }}" = "schedule" ]; then
             args="$args --slice $(( $(date +%j | sed 's/^0*//') % 5 ))/5"
           else
             [ "${N:-0}" != "0" ] && args="$args --n $N"
             [ -n "$CAT" ] && args="$args --cat $CAT"
             [ -n "$LANGS" ] && args="$args --lang $LANGS"
+            [ -n "$SLICE" ] && args="$args --slice $SLICE"
           fi
           python3 backend/tools/chat_quality/runner.py $args
       - uses: actions/upload-artifact@v4
