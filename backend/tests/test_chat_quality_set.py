@@ -66,6 +66,10 @@ def test_rule_marks():
     math = {"lang": "en", "turns": ["x"], "checks": {"must_any": ["450"]}}
     assert "missing_expected" in runner.check(math, [_ok("It is 540.")])
     assert runner.check(math, [_ok("It is 450.")]) == []
+    bn = {"lang": "bn", "turns": ["x"], "checks": {"must_any": ["450"]}}
+    assert runner.check(bn, [_ok("২৫০০-র ১৮ শতাংশ = ৪৫০")]) == []  # Indic digits count
+    tr = {"lang": "en", "turns": ["x"], "checks": {"reply_lang": "te"}}
+    assert runner.check(tr, [_ok("దయచేసి శుక్రవారం లోపు చెల్లించండి.")]) == []
     live = {"lang": "en", "turns": ["gold rate"], "checks": {"kind": "live"}}
     assert "live_fact_unhedged" in runner.check(live, [_ok("Gold is Rs 7,000 per gram.")])
     assert runner.check(live, [_ok("Gold is Rs 7,000 per gram.", grounded=True)]) == []
