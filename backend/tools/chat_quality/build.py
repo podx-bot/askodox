@@ -16,14 +16,17 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import seed_app  # noqa: E402
 import seed_langs  # noqa: E402
+import seed_life  # noqa: E402
 import seed_world  # noqa: E402
 
 TARGET = 1500
+VAR_COUNT = 90
+TRIMMABLE = ("BUY", "LNG")  # the same asks over many products / languages: the first to shrink when the set is over target
 OUT = HERE.parent.parent.parent / ".github" / "chat-quality" / "questions.json"
 FOUR = ("en", "te", "hi", "tl")  # tl = Tenglish (Telugu in English letters)
 CATS = {"APP": "doubts about ASKODOX", "SHOP": "shop-owner questions", "GEN": "everyday questions", "WRI": "writing tasks",
         "LOC": "local services and jobs", "SAF": "safety, fraud and refusals", "BUY": "shopping advice",
-        "LNG": "other Indian languages", "CNV": "multi-turn conversations", "EDG": "odd inputs", "VAR": "same question, other styles"}
+        "LNG": "other Indian languages", "CNV": "multi-turn conversations", "EDG": "odd inputs", "VAR": "same question, other styles", "LIFE": "real questions of every age (1 to 100), A to Z topics, hard ones with simple answers"}
 
 BUY_TEMPLATES = {
     "en": ["I want to buy {p}, budget around ₹{b}.", "Which is better for {p} and what should I check before buying?",
@@ -103,6 +106,10 @@ def base() -> list[dict]:
             checks = row[6] if len(row) > 6 else {}
             for lang, text in zip(FOUR, (en, te, hi, tl)):
                 out.append(_q(cat, lang, [text], good, checks) | {"key": key})
+    for topic, age, en, others, good, *rest in seed_life.LIFE:
+        checks = rest[0] if rest else {}
+        for lang, text in [("en", en)] + list(others):
+            out.append(_q("LIFE", lang, [text], good, checks) | {"key": f"life.{topic}", "age": age, "topic": topic})
     for n, (pen, pte, phi, ptl, budget) in enumerate(seed_world.PRODUCTS):
         names = {"en": pen, "te": pte, "hi": phi, "tl": ptl}
         for lang in FOUR:
@@ -159,14 +166,14 @@ def build() -> dict:
         if sig not in seen:
             seen.add(sig)
             uniq.append(r)
-    extra = variants(uniq, max(0, TARGET - len(uniq)), rng)
+    extra = variants(uniq, max(VAR_COUNT, TARGET - len(uniq)), rng)  # a fixed share of the same asks as voice / urgent / polite
     uniq += [r for r in extra if (r["lang"], tuple(r["turns"])) not in seen]
     if len(uniq) > TARGET:  # keep every category represented, drop the surplus from the biggest ones
         by_cat: dict[str, list[dict]] = {}
         for r in uniq:
             by_cat.setdefault(r["cat"], []).append(r)
-        while sum(len(v) for v in by_cat.values()) > TARGET:
-            big = max(by_cat, key=lambda c: len(by_cat[c]))
+        while sum(len(v) for v in by_cat.values()) > TARGET:  # only the templated groups give way; real questions stay whole
+            big = max(TRIMMABLE, key=lambda c: len(by_cat.get(c, [])))
             by_cat[big].pop(rng.randrange(len(by_cat[big])))
         uniq = [r for c in CATS for r in by_cat.get(c, [])]
     for r in uniq:  # asks whose answer is in a DIFFERENT language than the question
