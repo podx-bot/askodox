@@ -15133,6 +15133,35 @@
     },
     {
       "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "A deterministic 1500-question set (.github/chat-quality/questions.json, built by backend/tools/chat_quality/build.py: app doubts, shop questions, everyday, writing, local, safety, shopping, 14 languages / scripts, multi-turn, odd inputs) is played against the real chat by backend/tools/chat_quality/runner.py; rule marks (script, length asked, must / must-not, leaks, live facts hedged, self-harm helpline) always, an AI judge when ANTHROPIC_API_KEY exists. Workflow chat-quality.yml: by hand or nightly (a fifth of the set).",
+      "flags": {},
+      "history": [],
+      "id": "chat_quality_test_set",
+      "name": "Chat quality test set (1500 questions)",
+      "purpose": "Find wrong, slow or off-language chat answers by asking real questions in many languages, instead of waiting for a person to find them.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_chat_quality_set.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
       "dependencies": [
         "one_screen_answer_card"
       ],
