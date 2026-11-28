@@ -271,7 +271,9 @@ def test_school_routes_are_reachable_over_http(api):
     assert kid.status_code == 200, kid.text
     sid = kid.json()["id"]
     assert c.get(base, headers=h).json()["classes"][0]["students"][0]["name"] == "Child"
-    assert c.get(f"{base}/today", headers=h).json()["problems"][0]["key"] == "unmarked"
+    # Sunday has no register to mark (pos_school: `sunday`), so the problem list is empty that day.
+    problems = c.get(f"{base}/today", headers=h).json()["problems"]
+    assert not problems or problems[0]["key"] == "unmarked"
     assert c.post(f"{base}/classes/{cls}/register", headers=h, json={"absent": [sid]}).json()["absent"] == 1
     gate = c.post(f"{base}/students/{sid}/gate", headers=h, json={"kind": "pickup", "who_name": "Someone Else"}).json()
     assert gate["listed"] is False
