@@ -6190,8 +6190,12 @@ class _AskodoxPrimaryHomeScreenState
           controller: _controller,
           focusNode: _focusNode,
           enabled: !_sending,
-          textInputAction: TextInputAction.send,
-          onSubmitted: (_) => _sendFromComposer(),
+          // Owner phone 2026-11-28 (a friend's test): Enter sent the message at once, so nobody could write a letter or
+          // a list line by line. Enter now starts the next line (the box grows to 5 lines); the round up-arrow sends.
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          minLines: 1,
+          maxLines: 5,
           cursorColor: const Color(0xFFA9B2FB),
           style: const TextStyle(
             color: _ink, fontSize: 16, fontWeight: FontWeight.w600),
