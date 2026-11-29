@@ -15571,6 +15571,35 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "chat_think_deeper_offer",
+      "name": "Chat: offer to think deeper on hard questions",
+      "purpose": "Answers start on the fast model; a hard / advice answer offers ONE chip 'think deeper?' in the person's language and letters; tapping it answers the previous question again on the strongest model with its thinking on.",
+      "expected_behavior": "deep_think.should_offer (planner level hard or mode advice, not already deep) -> chip deep_think.chip appended to suggestions. A message matching deep_think.asked -> previous user question re-answered via the advice path, _REQUEST.deep: strongest model, no thinking-off field, 12000 tokens / 150 s; decision carries deep: true.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_deep_think.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
