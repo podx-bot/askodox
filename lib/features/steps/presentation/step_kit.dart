@@ -46,8 +46,8 @@ class AskodoxStepScaffold extends StatelessWidget {
     this.bottom,
     this.onBack,
     this.more = const [],
-    this.color = askodoxStepGreen,
-    this.background = AskodoxLook.sheet,
+    this.color = AskodoxLook.accent,
+    this.background = AskodoxLook.bg,
   });
 
   final String title;
@@ -135,7 +135,7 @@ class AskodoxStepScaffold extends StatelessWidget {
 
 /// The 1·2·3 bar: where am I in this job.
 class AskodoxStepBar extends StatelessWidget {
-  const AskodoxStepBar({super.key, required this.step, this.total = 3, this.color = askodoxStepGreen});
+  const AskodoxStepBar({super.key, required this.step, this.total = 3, this.color = AskodoxLook.accent});
   final int step;
   final int total;
   final Color color;
@@ -199,7 +199,7 @@ class AskodoxStepBottom extends StatelessWidget {
     this.buttonKey,
     this.outline = false,
     this.onSpoken,
-    this.color = askodoxStepGreen,
+    this.color = AskodoxLook.accent,
     this.busy = false,
   });
 
@@ -224,8 +224,9 @@ class AskodoxStepBottom extends StatelessWidget {
       ),
       if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: 22)],
     ]);
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
-    final child = busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: AskodoxLook.sheet)) : text;
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    final onColor = color == AskodoxLook.accent ? AskodoxLook.onAccent : null;
+    final child = busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: onColor ?? AskodoxLook.sheet)) : text;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
       decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
@@ -247,19 +248,24 @@ class AskodoxStepBottom extends StatelessWidget {
         if (label != null)
           Expanded(
             child: SizedBox(
-              height: 58,
+              height: 56,
               child: outline
                   ? OutlinedButton(
                       key: buttonKey,
                       style: OutlinedButton.styleFrom(
-                          foregroundColor: color, side: BorderSide(color: color, width: 2), shape: shape),
+                          foregroundColor: onColor == null ? color : AskodoxLook.accentText,
+                          side: BorderSide(color: onColor == null ? color : AskodoxLook.accentText, width: 2),
+                          shape: shape),
                       onPressed: busy ? null : onPressed,
                       child: busy ? CircularProgressIndicator(strokeWidth: 2.4, color: color) : text,
                     )
                   : FilledButton(
                       key: buttonKey,
                       style: FilledButton.styleFrom(
-                          backgroundColor: color, disabledBackgroundColor: const Color(0xFFEBD9BF), shape: shape),
+                          backgroundColor: color,
+                          foregroundColor: onColor,
+                          disabledBackgroundColor: const Color(0xFFEBD9BF),
+                          shape: shape),
                       onPressed: busy ? null : onPressed,
                       child: child,
                     ),
@@ -601,12 +607,18 @@ class AskodoxStepPersonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final letter = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     final (bg, fg) = _palette[name.hashCode.abs() % _palette.length];
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFFFF6E8)))),
-        child: Row(children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: AskodoxLook.sheet,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            child: Row(children: [
           if (photoUrl.isEmpty)
             CircleAvatar(
               radius: 25,
@@ -641,6 +653,8 @@ class AskodoxStepPersonRow extends StatelessWidget {
           if (action != null) ...[action!, const SizedBox(width: 4)],
           Text(amount, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: amountColor)),
         ]),
+          ),
+        ),
       ),
     );
   }
