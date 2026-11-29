@@ -163,7 +163,9 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
     await story.setPicks([for (final (id, _, _) in askodoxStoryKinds) if (_kinds.contains(id)) id]);
     if (!mounted) return;
     await _markDone(ref);
-    if (mounted) Navigator.of(context).maybePop();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await Navigator.of(context).maybePop();
   }
 
   Future<void> _notNow() async {
