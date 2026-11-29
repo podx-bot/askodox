@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../config/theme/askodox_look.dart';
 import '../../features/guide_session/guide_reminders.dart';
 import '../../features/morning_brief/morning_brief_screen.dart';
 import '../../features/pos/data/pos_repository.dart';
@@ -171,7 +172,16 @@ Future<void> askodoxOfferChatPin(BuildContext context, AskodoxChatPin pin) async
     showDragHandle: true,
     builder: (sheet) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(title: Text(pin.label(te), style: const TextStyle(fontWeight: FontWeight.w800))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Row(children: [
+            const Icon(Icons.push_pin_rounded, color: AskodoxLook.accentText),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(pin.label(te),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
+          ]),
+        ),
         if (pinned && current.indexWhere((p) => p.id == pin.id) > 0)
           ListTile(
             key: const Key('askodoxChatPinEarlier'),
@@ -194,12 +204,17 @@ Future<void> askodoxOfferChatPin(BuildContext context, AskodoxChatPin pin) async
             onTap: () => Navigator.pop(sheet, 'remove'),
           )
         else if (current.length < askodoxChatPinsMax)
-          ListTile(
-            key: const Key('askodoxChatPinAdd'),
-            leading: const Icon(Icons.push_pin),
-            title: Text(te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat'),
-            subtitle: Text(te ? 'గరిష్టంగా $askodoxChatPinsMax' : 'Up to $askodoxChatPinsMax'),
-            onTap: () => Navigator.pop(sheet, 'add'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: FilledButton(
+              key: const Key('askodoxChatPinAdd'),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: () => Navigator.pop(sheet, 'add'),
+              child: Text(te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            ),
           )
         else ...[
           ListTile(
