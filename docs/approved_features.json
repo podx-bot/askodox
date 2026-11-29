@@ -15542,6 +15542,35 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "chat_never_silent_on_crisis",
+      "name": "Chat: a crisis never gets an empty answer",
+      "purpose": "When the model answers in plain words instead of JSON, the words are used; when no model answers at all, a crisis or illegal-buying ask still gets its fixed help line / refusal in the letters the person typed.",
+      "expected_behavior": "_plain_reply_as_decision turns JSON-less prose into a chat reply (half-written JSON never shown). Route: decision None + crisis_support.safe_reply_when_silent -> reply with source 'safety' (romanised Telugu / Hindi lines for English-letter input).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_crisis_support.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

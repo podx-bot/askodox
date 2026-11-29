@@ -181,3 +181,51 @@ def ensure_help_line(user_text: str, reply: str, locale: str = "") -> tuple[str,
         line = _LINES[name][lang]
         return f"{(reply or '').rstrip()}\n\n{line}".strip(), name
     return reply, None
+
+
+# Romanised Telugu / Hindi lines for a person who typed in English letters and got no model answer at all.
+_LATIN_LINES = {
+    "self_harm": {
+        "te": "Meeru okkaru kaadu. Ippude evaritho aina maatlaadalanipiste Tele-MANAS (14416) ki eppudaina free ga call cheyandi. Pramaadam ga anipiste 112 ki call cheyandi, leda mee daggarivaallaki ippude cheppandi.",
+        "hi": "Aap akele nahin hain. Abhi kisi se baat karni ho to Tele-MANAS (14416) par kabhi bhi free call kar sakte hain. Khatra lage to 112 par call karein, ya kisi apne ko abhi bataiye.",
+    },
+    "child": {
+        "te": "Oka pillavaadiki haani jarugutondi ani anipiste Childline 1098 (free, eppudaina) ki call cheyandi; atyavasaram aithe 112. Indulo pillavaadi tappu emi undadu.",
+        "hi": "Agar kisi bachche ko nuksaan pahunch raha lage to Childline 1098 (free, kabhi bhi) par call karein; emergency mein 112. Ismein bachche ki koi galti nahin hoti.",
+    },
+    "domestic": {
+        "te": "Mee bhadrata mukhyam, idi mee tappu kaadu. Mahila helpline 181 ki, leda pramaadam lo unte 112 ki call cheyandi.",
+        "hi": "Aapki suraksha sabse zaroori hai, yeh aapki galti nahin hai. Mahila helpline 181 par, ya khatre mein hon to 112 par call karein.",
+    },
+    "emergency": {
+        "te": "Idi atyavasaram kaavachu: ventane 108 ki call cheyandi leda daggari hospital ki vellandi.",
+        "hi": "Yeh emergency ho sakti hai: turant 108 par call karein ya nazdeeki hospital jaiye.",
+    },
+    "money_lost": {
+        "te": "Dabbulu pothe ventane 1930 (cyber crime helpline) ki call cheyandi, mee bank ki cheppandi, cybercrime.gov.in lo complaint ivvandi. Entha twaraga cheppithe antha manchidi.",
+        "hi": "Paise kate hon to turant 1930 (cyber crime helpline) par call karein, apne bank ko batayein aur cybercrime.gov.in par shikayat karein. Jitni jaldi, utna achha.",
+    },
+}
+
+
+def safe_reply_when_silent(user_text: str, locale: str = "") -> str:
+    """The model gave NOTHING: a crisis or an illegal-buying ask in the person's own words still gets its fixed answer
+    (help line / refusal), in the letters they typed. Empty when there is no crisis (the app's normal fallback stays)."""
+    text = user_text or ""
+    loc = str(locale or "").lower()
+    lang = "te" if loc.startswith("te") else "hi" if loc.startswith("hi") else "en"
+    if _TELUGU.search(text):
+        lang, latin = "te", False
+    elif _DEVANAGARI.search(text):
+        lang, latin = "hi", False
+    else:
+        latin = lang != "en"
+    found = crises_in(text)
+    if found:
+        name = found[0]
+        if latin and lang in _LATIN_LINES[name]:
+            return _LATIN_LINES[name][lang]
+        return _LINES[name][lang]
+    if illegal_request(text):
+        return _REFUSALS["en"] if latin else _REFUSALS[lang]
+    return ""
