@@ -15426,6 +15426,35 @@
           "AskodoxHeaderSquareButton"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "chat_script_match_rewrite",
+      "name": "Chat: the answer is in the letters the person typed in",
+      "purpose": "A person who typed Telugu / Hindi / any language in English letters never gets the answer in a native script: one rewrite in English letters, only when the letters mismatch.",
+      "expected_behavior": "script_match.mismatch (no native letter typed + answer mostly native script) -> script_match.rewrite asks the model once for the same answer in English letters; used only when clean (no native letter, same length range, same [[more]] mark and [ok]/[caution]/[risk] tags). Skipped with lang_lock and for a bare ok / number.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_script_match.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

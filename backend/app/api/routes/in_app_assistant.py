@@ -252,6 +252,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             source="fallback",
         )
 
+    if "lang_lock" not in capabilities and isinstance(decision.get("reply"), str):
+        # Typed in English letters but answered in a native script (the model ignored the SCRIPT RULE): one
+        # rewrite in English letters, only then. A language the person chose (lang_lock) is never touched.
+        from app.services import script_match
+        decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
+
     entities = decision.get("entities") or {}
     subject = str(entities.get("subject") or "").strip() or None
     buying_guide: dict[str, Any] | None = None
