@@ -796,6 +796,11 @@ this file, don't trust it blindly.
   relying on it — this line is updated after each merge, but git is truth.
 
 ## Non-negotiable process rules
+- API MONEY (owner 2026-11-29: Rs 10k/month Claude, Rs 4,000 of it on TEST runs; ~40 chat-quality runs in two days,
+  102.5M tokens / week): chat-quality = ONE run at a time (workflow concurrency), max 100 questions and max 3 hand runs a
+  day unless the owner agrees (`full_ok` = owner-yes), judge = Haiku. Never start parallel slices or a full 1500 run on
+  your own; prefer `--cat` / `--ids` re-runs of the failed questions. Production chat already routes Haiku (easy) /
+  Sonnet (hard) -- check the "hard" share before blaming production.
 - The product owner has **no shell/terminal access**. Every code change is
   delivered as a single plain-text instruction file with clearly labeled
   file boundaries (a start-of-file marker naming the path and whether it's

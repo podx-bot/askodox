@@ -285,7 +285,7 @@ def main() -> int:
         print("no --base: nothing to run (use CHAT_QUALITY_BASE)")
         return 2
     key = "" if args.no_judge else os.environ.get("ANTHROPIC_API_KEY", "")
-    model = os.environ.get("CHAT_QUALITY_JUDGE_MODEL", "claude-sonnet-5-5")
+    model = os.environ.get("CHAT_QUALITY_JUDGE_MODEL", "claude-haiku-5-5")
     print(f"{len(qs)} questions -> {args.base}; judge {'on (' + model + ')' if key else 'off (rules only)'}", flush=True)
 
     def one(q: dict) -> dict:
