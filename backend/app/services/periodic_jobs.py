@@ -261,6 +261,16 @@ def _closing_reminder(container: Any) -> Any:
     return {"due": len(items), "pushed": sent}
 
 
+def _correction_agent(container: Any) -> Any:
+    """Night agent: drafts fixes for new wrong-answer reports + proposes general rules (staff approve)."""
+    from app.api.routes.platform import platform
+    from app.services import correction_agent
+
+    ai = getattr(container, "universal_ai_assistant_service", None)
+    writer = (lambda prompt: ai.write_text(prompt, max_tokens=3000)) if ai and getattr(ai, "any_model", False) else None
+    return correction_agent.run(platform(container), writer)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -268,4 +278,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("payalert_missed", 60.0, _payalert_missed), ("dues_followup", 3600.0, _dues_followup),
             ("expiry_alerts", 3600.0, _expiry_alerts), ("studio_reminders", 1800.0, _studio_reminders),
             ("shop_activity", 21600.0, _shop_activity), ("ai_cost_guard", 1800.0, _ai_cost_guard),
-            ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder)]
+            ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
+            ("correction_agent", 21600.0, _correction_agent)]

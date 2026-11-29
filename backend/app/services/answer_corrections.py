@@ -28,7 +28,8 @@ from app.services.pii_mask import mask_sensitive
 
 RESOURCE = "answer_corrections"
 REASONS = ("wrong", "outdated", "not_helpful", "other")
-SOURCES = ("button", "typed")
+SOURCES = ("button", "typed", "agent")
+MAX_GENERAL = 4
 MAX_LESSONS = 3
 _CACHE_SECONDS = 60
 
@@ -94,7 +95,8 @@ def _approved(pf: Any) -> list[dict[str, Any]]:
             corrected = str(data.get("corrected") or "").strip()
             if row.get("status") == "APPROVED" and corrected and not row.get("archived"):
                 rows.append({"id": row.get("id"), "question": str(data.get("question") or ""), "corrected": corrected,
-                             "words": content_words(data.get("question"))})
+                             "words": content_words(data.get("question")),
+                             "everyone": str(data.get("scope") or "") == "everyone"})
     except Exception:
         rows = []
     _cache.update(at=now, db=db, rows=rows)
@@ -108,11 +110,15 @@ def clear_cache() -> None:
 def lessons_for(pf: Any, question: str, *, limit: int = MAX_LESSONS) -> list[str]:
     """Approved corrections that are about the same thing as ``question`` (shared content words),
     best match first -- as short lines for the brain prompt."""
+    general = [f"General lesson (applies to every answer): {r['corrected'][:300]}"
+               for r in _approved(pf) if r.get("everyone")][:MAX_GENERAL]
     asked = content_words(question)
     if not asked:
-        return []
+        return general
     scored = []
     for row in _approved(pf):
+        if row.get("everyone"):
+            continue
         shared = asked & row["words"]
         if not shared:
             continue
@@ -121,13 +127,13 @@ def lessons_for(pf: Any, question: str, *, limit: int = MAX_LESSONS) -> list[str
             continue
         scored.append((len(shared) / max(1, len(row["words"])), len(shared), row))
     scored.sort(key=lambda s: (-s[0], -s[1]))
-    return [f"Q: {r['question'][:200]} -> correct answer: {r['corrected'][:400]}" for _, _, r in scored[:limit]]
+    return general + [f"Q: {r['question'][:200]} -> correct answer: {r['corrected'][:400]}" for _, _, r in scored[:limit]]
 
 
 def prompt_block(lessons: list[str] | None) -> str:
     if not lessons:
         return ""
-    lines = "\n".join(f"- {line}" for line in lessons[:MAX_LESSONS])
+    lines = "\n".join(f"- {line}" for line in lessons[:MAX_LESSONS + MAX_GENERAL])
     return ("STAFF-CHECKED CORRECTIONS (an earlier ASKODOX answer was wrong; staff wrote the right one). When the user "
             "asks about the same thing, follow these over your own memory and do not repeat the old mistake:\n"
             f"{lines}\n")

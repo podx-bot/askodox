@@ -15755,6 +15755,33 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "admin"
+      ],
+      "expected_behavior": "Every 6 h, when 3+ NEW wrong-answer reports are unread, ONE model call drafts the correct answer per report (agent_draft) and proposes up to 3 general rules (source agent, scope everyone, status NEW) from 3+ reports of the same kind of mistake. Nothing goes live without staff Approve; approved 'everyone' rules join every answer's lessons (max 4).",
+      "flags": {},
+      "history": [],
+      "id": "correction_night_agent",
+      "name": "Night agent learns from people's corrections",
+      "purpose": "Owner 2026-11-29: language mistakes cannot be fixed word by word; learn from users, staff decide.",
+      "roles": [
+        "admin"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_correction_agent.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
