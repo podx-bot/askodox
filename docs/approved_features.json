@@ -15349,6 +15349,35 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "chat_busy_provider_retry",
+      "name": "Chat: a busy AI provider is asked again, never an empty reply",
+      "purpose": "A 429 / 503 / 529 from the AI provider at a spike gets a short wait (its retry-after, max 6 s) and up to 3 more tries, so the person does not get an empty answer.",
+      "expected_behavior": "universal_ai_assistant_service._call_claude and _stream_claude retry BUSY_STATUS (429, 503, 529) BUSY_RETRIES times with _busy_wait before failing over; the chat-quality judge uses its own model (claude-sonnet-5-5) so it does not share the chat model rate limit.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_guide_mode_claude_brain.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
