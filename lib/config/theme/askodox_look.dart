@@ -84,10 +84,10 @@ ThemeData askodoxLookTheme() {
     surfaceTint: Colors.transparent,
     outline: AskodoxLook.line,
   );
-  final radius14 = BorderRadius.circular(14);
+  final radius14 = BorderRadius.circular(16);
   final fieldBorder = OutlineInputBorder(
     borderRadius: radius14,
-    borderSide: const BorderSide(color: AskodoxLook.line),
+    borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5),
   );
   const label = TextStyle(
     fontFamily: AskodoxLook.font,
@@ -129,9 +129,19 @@ ThemeData askodoxLookTheme() {
       margin: const EdgeInsets.symmetric(vertical: 6),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AskodoxLook.line),
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AskodoxLook.line, width: 1.5),
       ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AskodoxLook.cardA,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AskodoxLook.cardA,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
     dividerTheme: const DividerThemeData(color: AskodoxLook.line, thickness: 1, space: 1),
     listTileTheme: const ListTileThemeData(
@@ -164,7 +174,7 @@ ThemeData askodoxLookTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: text,
         minimumSize: const Size(48, 48),
-        side: const BorderSide(color: AskodoxLook.line),
+        side: const BorderSide(color: AskodoxLook.line, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: radius14),
         textStyle: label,
       ),
@@ -185,13 +195,13 @@ ThemeData askodoxLookTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AskodoxLook.cardB,
+      fillColor: AskodoxLook.cardA,
       hintStyle: const TextStyle(fontFamilyFallback: askodoxFontFallback, color: AskodoxLook.muted),
       border: fieldBorder,
       enabledBorder: fieldBorder,
       focusedBorder: OutlineInputBorder(
         borderRadius: radius14,
-        borderSide: const BorderSide(color: AskodoxLook.accent, width: 1.5),
+        borderSide: const BorderSide(color: AskodoxLook.accentText, width: 2),
       ),
     ),
     switchTheme: SwitchThemeData(
