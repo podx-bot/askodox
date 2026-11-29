@@ -282,7 +282,7 @@ class AskodoxMenuBox extends ConsumerWidget {
         key: const Key('askodoxMenuBox'),
         color: AskodoxLook.sheet,
         elevation: 8,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           bottom: false,
@@ -332,7 +332,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                 OutlinedButton.icon(
                   key: const ValueKey('askodoxMenu-signout'),
                   style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFCF3117), minimumSize: const Size.fromHeight(46)),
+                      foregroundColor: const Color(0xFFCF3117), minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
                   onPressed: () => pick(askodoxSignOutMenuValue),
                   icon: const Icon(Icons.logout_rounded),
                   label: Text(te ? 'లాగ్ అవుట్' : 'Logout'),
@@ -340,7 +340,7 @@ class AskodoxMenuBox extends ConsumerWidget {
               else
                 FilledButton.icon(
                   key: const ValueKey('askodoxMenu-signin'),
-                  style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size.fromHeight(46)),
+                  style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                   onPressed: () => pick('/onboarding?signin=1'),
                   icon: const Icon(Icons.login_rounded),
                   label: Text(te ? 'సైన్ ఇన్' : 'Sign in'),
