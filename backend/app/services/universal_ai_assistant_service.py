@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions
+from app.services import askodox_self, chat_actions, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -1286,7 +1286,7 @@ class UniversalAIAssistantService:
     def _advise(self, user_text: str, history: list[dict[str, str]], locale: str, location: str,
                 advice_ledger: list[dict[str, Any]] | None = None,
                 capabilities: list[str] | None = None, user_memory: list[str] | None = None,
-                evidence: str = "", lessons: list[str] | None = None,
+                evidence: str = "", lessons: list[str] | None = None, reading: str = "",
                 guide: bool = False, attachment_facts: str = "", on_text: Any = None) -> tuple[str, Any]:
         """A full advisory answer (decision mode): goal, decision-critical
         gaps, reasoning, numbers, risks, alternatives, recommendation, why,
@@ -1328,6 +1328,7 @@ class UniversalAIAssistantService:
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
             + answer_corrections.prompt_block(lessons)
+            + romanized_reading.prompt_block(reading)
             + f"Conversation so far JSON: {json.dumps(history, ensure_ascii=False)}\n"
             + "Knowledge honesty: never call a product, model or event fake, non-existent or not released from "
             "memory (your knowledge has a cutoff); only live evidence below may say that -- otherwise say it could not "
@@ -1709,6 +1710,7 @@ class UniversalAIAssistantService:
         capabilities: list[str] | None = None,
         user_memory: list[str] | None = None,
         lessons: list[str] | None = None,
+        reading: str = "",
         on_text: Any = None,
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
@@ -1823,7 +1825,7 @@ class UniversalAIAssistantService:
             + advice_memory.prompt_block(ledger)
             + _reply_language_rule(locale, self.own_words(message)) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
-            + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) +
+            + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + (f"Already searched for (the options now on screen): "
                f"{json.dumps(searched_for, ensure_ascii=False)[:1500]}\n" if searched_for else "")
@@ -1888,7 +1890,7 @@ class UniversalAIAssistantService:
             t0 = time.monotonic()
             prepared_guide, _meta = self._advise(
                 said_early, compact_history, locale, clean_location, ledger, capabilities,
-                user_memory=user_memory, lessons=lessons,
+                user_memory=user_memory, lessons=lessons, reading=reading,
                 evidence=runtime_block + "\n" + (grounding_block or ""),
                 guide=True, attachment_facts=facts_early, on_text=on_text)
             answer_ms = int((time.monotonic() - t0) * 1000)
@@ -2008,7 +2010,7 @@ class UniversalAIAssistantService:
                 else:
                     t0 = time.monotonic()
                     answer, _meta = self._advise(said, compact_history, locale, clean_location, ledger,
-                                                 capabilities, user_memory=user_memory, lessons=lessons,
+                                                 capabilities, user_memory=user_memory, lessons=lessons, reading=reading,
                                                  evidence=runtime_block + "\n" + (grounding_block or ""),
                                                  guide=True, attachment_facts=facts, on_text=on_text)
                     answer_ms = int((time.monotonic() - t0) * 1000)
@@ -2030,7 +2032,7 @@ class UniversalAIAssistantService:
                     advice, advice_meta = "", None
                 else:
                     advice, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
-                                                       user_memory=user_memory, lessons=lessons,
+                                                       user_memory=user_memory, lessons=lessons, reading=reading,
                                                        evidence=runtime_block + "\n" + (grounding_block or ""),
                                                        on_text=on_text)
                 if advice:

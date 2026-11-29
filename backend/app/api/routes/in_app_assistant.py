@@ -221,6 +221,14 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         lessons = _lessons(container, payload.message)
         if lessons and _accepts(service.decide, "lessons"):
             extra["lessons"] = lessons
+        # Owner 2026-11-29 ("kotta" read as Kottayam): English-letter Indian language -> the same words in native
+        # script go to the brain so it reads the MEANING (one Sarvam transliteration call, no word lists).
+        if _accepts(service.decide, "reading"):
+            from app.services import romanized_reading
+            api_key = str(getattr(getattr(container, "settings", None), "sarvam_api_key", "") or "")
+            reading = romanized_reading.read(api_key, user_words, payload.locale)
+            if reading:
+                extra["reading"] = reading
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = on_text
         decision = service.decide(
