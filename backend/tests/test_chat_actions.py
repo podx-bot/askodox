@@ -138,7 +138,11 @@ def _shop_page_names():
     if not src.exists():
         pytest.skip("app sources not in this checkout")
     text = src.read_text(encoding="utf-8")
-    names = {t: (en, te) for t, en, te in re.findall(r"  '([^']+)': \('([^']+)', '([^']+)'\),", text)}
+    q = r"'((?:[^'\\]|\\.)+)'"
+    names = {
+        t: (en.replace("\\'", "'"), te.replace("\\'", "'"))
+        for t, en, te in re.findall(r"  " + q + r": \(" + q + r", " + q + r"\),", text)
+    }
     tools = dict(re.findall(r"  '([^']+)': '(/[^']+)',", text))
     biz = (lib / "features" / "business" / "presentation" / "biz_hub.dart").read_text(encoding="utf-8")
     body = biz[biz.index("String askodoxBizRoute"):biz.index("class AskodoxBizTileSpec")]
