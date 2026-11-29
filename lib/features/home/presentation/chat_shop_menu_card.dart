@@ -1,3 +1,4 @@
+import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -469,7 +470,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   if (m['available'] == true)
                     Container(
                       decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(18)),
+                          border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(18)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         InkWell(
                           key: Key('askodoxChatShopMenuLess-${m['id']}'),
@@ -522,7 +523,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
             const SizedBox(height: 4),
             FilledButton(
               key: const Key('askodoxChatShopMenuSend'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: count == 0 || _busy ? null : _send,
               child: Text(count == 0
                   ? (te ? 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి' : 'Add items, or say them below')
