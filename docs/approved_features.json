@@ -15683,6 +15683,35 @@
           "askodoxAppActionRoute"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "shop_attendance chat action"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "answer_card SIZE rule; PERSON_SAFETY_RULES no glad/happy; romanized_language.reply_locale weak-guess guard; runner reads ## Choose as buttons.",
+      "flags": {},
+      "history": [],
+      "id": "chat_answer_size_and_language_guess",
+      "name": "Chat: answer size fits the question; a weak language guess never switches the language",
+      "purpose": "Comfort / small talk / refusals stay short; a weak romanised guess never flips a Telugu conversation.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_romanized_language.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

@@ -124,6 +124,15 @@ def post(base: str, path: str, body: dict, timeout: int = 90) -> tuple[int, dict
     return 0, {"error": "retries"}, 0
 
 
+def choose_as_buttons(reply: str) -> str:
+    """The answer card turns a last '## Choose' (or same-meaning) section into tap buttons; judge it the way it is seen."""
+    m = re.search(r"\n#{2,3}\s*(choose|ఎంచుకో\S*|चुनें|choose one)[^\n]*\n((?:\s*[-*•].*\n?)+)\s*$", reply, re.I)
+    if not m:
+        return reply
+    opts = [re.sub(r"^\s*[-*•]\s*", "", ln).strip() for ln in m.group(2).splitlines() if ln.strip()]
+    return reply[:m.start()].rstrip() + "\n\n[buttons: " + " | ".join(o for o in opts if o) + "]"
+
+
 def play(base: str, q: dict, location: str) -> list[dict]:
     history: list[dict] = []
     out: list[dict] = []
@@ -133,6 +142,7 @@ def play(base: str, q: dict, location: str) -> list[dict]:
         reply = (d.get("reply") or "") if isinstance(d, dict) else ""
         reply = reply.replace("[[more]]", "\n")  # the app draws that line as the card's tabs; nobody sees the mark
         reply = re.sub(r"\[(?:ok|caution|risk)\]\s*", "", reply)  # the app draws these as colours; nobody reads the tag
+        reply = choose_as_buttons(reply)  # the app draws the "## Choose" section as tap buttons, not text
         grounding = (d.get("grounding") or {}) if isinstance(d, dict) else {}
         out.append({"text": reply, "http": code, "ms": ms, "mode": d.get("mode"), "grounded": bool(grounding.get("sources")) if isinstance(grounding, dict) else False,
                     "error": d.get("error") if code != 200 else None, "reply_language": d.get("reply_language"), "source": d.get("source")})

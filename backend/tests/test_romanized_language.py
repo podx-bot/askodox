@@ -20,6 +20,10 @@ def test_reply_locale_prefers_what_the_person_writes():
     assert rl.reply_locale("te", "ok") == "te"
     assert rl.reply_locale("te", "43 inch") == "te"
     assert rl.reply_locale("en", "what is the price of this phone") == "en"
+    # A weak romanised guess never overrides the Indian language the app already speaks (Tenglish -> Punjabi bug).
+    assert rl.reply_locale("te", "chinna bedroom ki split AC konalante edi manchidi, kone mundu em chudali?") == "te"
+    # A clear lead still switches (a Hindi speaker on a Telugu phone).
+    assert rl.reply_locale("te", "mera paisa kahan jata hai") == "hi"
 
 
 def test_english_sentence_with_one_indian_word_stays_english():
