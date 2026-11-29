@@ -71,7 +71,14 @@ def _user_memory_block(lines: list[str] | None) -> str:
             + "\n- ".join(clean) + "\n")
 
 
-def _reply_language_rule(locale: str) -> str:
+def _typed_in_latin(words: str) -> bool:
+    """True when the person typed an Indian language in English letters (Tenglish / Hinglish...)."""
+    from app.services import romanized_language
+    text = str(words or "")
+    return bool(text) and romanized_language.script_language(text) is None and bool(romanized_language.romanized_language(text))
+
+
+def _reply_language_rule(locale: str, words: str = "") -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
@@ -79,6 +86,13 @@ def _reply_language_rule(locale: str) -> str:
     name = _LANGUAGE_NAMES.get(code)
     if not name:
         return "Locale hint: auto\n"
+    if code != "en" and _typed_in_latin(words):
+        return (
+            f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS (the person typed {name} in English letters, "
+            f"so answer the same way: never native script, not even for headings or bullet text). Keep this for EVERY "
+            "turn, including short answers like yes / ok / go / ?. Only a clear request to change language or script "
+            "changes this. Keep brand names, product names and source titles as they are.\n"
+        )
     return (
         f"Reply language: {name} ({code}). Write reply in {name}{'' if code == 'en' else ' (native script)'} for EVERY turn, including short "
         "answers like yes / ok / go / ? and messages that contain English words, brand names or numbers. "
@@ -1254,7 +1268,7 @@ class UniversalAIAssistantService:
             + askodox_self.prompt_block()
             + "After the answer, end with ONE last line exactly like ADVICE_META: {\"key\": ..., \"summary\": ..., "
             "\"severity\": ..., \"repeat_reason\": ...} (or ADVICE_META: null). It is removed before display.\n"
-            + _reply_language_rule(locale)
+            + _reply_language_rule(locale, user_text)
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
             + answer_corrections.prompt_block(lessons)
@@ -1711,7 +1725,7 @@ class UniversalAIAssistantService:
             "known one. You may still copy the known location into entities.location when relevant.\n"
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
             + advice_memory.prompt_block(ledger)
-            + _reply_language_rule(locale) +
+            + _reply_language_rule(locale, self.own_words(message)) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"

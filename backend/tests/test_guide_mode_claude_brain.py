@@ -331,3 +331,14 @@ def test_busy_wait_follows_retry_after_but_is_capped():
     assert svc.UniversalAIAssistantService._busy_wait(SimpleNamespace(headers={"retry-after": "2"}), 0) == 2.0
     assert svc.UniversalAIAssistantService._busy_wait(SimpleNamespace(headers={"retry-after": "60"}), 0) == 6.0
     assert svc.UniversalAIAssistantService._busy_wait(SimpleNamespace(headers={}), 1) == 3.0
+
+
+def test_reply_script_follows_the_script_the_person_typed():
+    """Chat-quality run 2026-11-29: 57 of 59 Tenglish questions got Telugu-script answers because the language rule said
+    'native script'. English-letter Telugu / Hindi gets an English-letter reply; real Telugu script keeps native script."""
+    rule = svc._reply_language_rule
+    assert "ENGLISH LETTERS" in rule("te", "shop link ante enti, ela share cheyali?")
+    assert "ENGLISH LETTERS" in rule("hi", "mera paisa kab milega, kya karna hai")
+    assert "native script" in rule("te", "షాప్ లింక్ అంటే ఏమిటి?")
+    assert "native script" in rule("te", "ok")
+    assert "ENGLISH LETTERS" not in rule("en", "how do I share my shop link")
