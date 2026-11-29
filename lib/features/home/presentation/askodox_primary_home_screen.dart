@@ -5971,14 +5971,33 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxChatShopMenuCard(card: shopMenu, te: te),
             if (_chatBillByTurn[index] case final bill? when !turn.isUser) AskodoxChatBillCard(card: bill, te: te),
             if (_appActionByTurn[index - 1] case final appAction? when !turn.isUser && _shopMenuByTurn[index - 1] == null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Wrap(spacing: 8, children: [
-                  ActionChip(
+              // Canvas answer card: the page the person asked for, one big saffron button to open it.
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: AskodoxLook.sheet,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AskodoxLook.line)),
+                child: Row(children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.apps_rounded, color: AskodoxLook.accentText),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Text(appAction.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w800))),
+                  const SizedBox(width: 10),
+                  FilledButton(
                     key: ValueKey('askodoxAppAction-${appAction.key}'),
-                    avatar: const Icon(Icons.open_in_new_rounded, size: 18),
-                    label: Text(te ? '${appAction.label} తెరవండి' : 'Open ${appAction.label}'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
                     onPressed: () => context.push(appAction.route),
+                    child: Text(te ? 'తెరవండి' : 'Open'),
                   ),
                 ]),
               ),
