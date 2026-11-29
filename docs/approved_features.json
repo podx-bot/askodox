@@ -15724,6 +15724,37 @@
           "askodoxOrderSplitPerson"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "chat_quality_test_set"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "An Indian language typed in English letters is transliterated into its native script (Sarvam /transliterate, one call, cached, 2.5 s limit, best effort) and handed to the brain as 'the same message in its own script' so words are read by meaning (kotta = new, not Kottayam). Language = word detector, else the conversation locale unless mostly English. Reply script rules unchanged.",
+      "flags": {},
+      "history": [],
+      "id": "romanized_meaning_reading",
+      "name": "Read English-letter Indian languages by meaning",
+      "purpose": "Owner 2026-11-29: word-by-word fixes cannot scale; read the meaning first for every language.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_romanized_reading.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
