@@ -132,6 +132,7 @@ def play(base: str, q: dict, location: str) -> list[dict]:
                                                            "location": location, "capabilities": CAPS})
         reply = (d.get("reply") or "") if isinstance(d, dict) else ""
         reply = reply.replace("[[more]]", "\n")  # the app draws that line as the card's tabs; nobody sees the mark
+        reply = re.sub(r"\[(?:ok|caution|risk)\]\s*", "", reply)  # the app draws these as colours; nobody reads the tag
         grounding = (d.get("grounding") or {}) if isinstance(d, dict) else {}
         out.append({"text": reply, "http": code, "ms": ms, "mode": d.get("mode"), "grounded": bool(grounding.get("sources")) if isinstance(grounding, dict) else False,
                     "error": d.get("error") if code != 200 else None, "reply_language": d.get("reply_language"), "source": d.get("source")})

@@ -340,5 +340,7 @@ def test_reply_script_follows_the_script_the_person_typed():
     assert "ENGLISH LETTERS" in rule("te", "shop link ante enti, ela share cheyali?")
     assert "ENGLISH LETTERS" in rule("hi", "mera paisa kab milega, kya karna hai")
     assert "native script" in rule("te", "షాప్ లింక్ అంటే ఏమిటి?")
+    # the detector's word table cannot know every sentence: the rule itself tells the model to follow the letters typed
+    assert "English letters" in rule("te", "money screen lo pages ni maarchocha, daachocha?")
     assert "native script" in rule("te", "ok")
     assert "ENGLISH LETTERS" not in rule("en", "how do I share my shop link")
