@@ -175,7 +175,12 @@ def judge(q: dict, replies: list[dict], key: str, model: str) -> tuple[int | Non
             with _JUDGE_SLOTS:
                 with urllib.request.urlopen(req, timeout=60) as r:
                     payload = json.loads(r.read())
-            data = json.loads(re.search(r"\{.*\}", _judge_text(payload), re.S).group(0))
+            found = re.search(r"\{.*\}", _judge_text(payload), re.S)
+            if not found:  # the judge answered in words, not the JSON: ask again
+                last = "no JSON in the judge's answer"
+                time.sleep(2)
+                continue
+            data = json.loads(found.group(0))
             return int(data["score"]), str(data.get("issue", ""))[:200]
         except urllib.error.HTTPError as e:
             detail = ""
@@ -279,7 +284,7 @@ def main() -> int:
         print("no --base: nothing to run (use CHAT_QUALITY_BASE)")
         return 2
     key = "" if args.no_judge else os.environ.get("ANTHROPIC_API_KEY", "")
-    model = os.environ.get("CHAT_QUALITY_JUDGE_MODEL", "claude-haiku-5-5")
+    model = os.environ.get("CHAT_QUALITY_JUDGE_MODEL", "claude-sonnet-5-5")
     print(f"{len(qs)} questions -> {args.base}; judge {'on (' + model + ')' if key else 'off (rules only)'}", flush=True)
 
     def one(q: dict) -> dict:

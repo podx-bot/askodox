@@ -839,6 +839,13 @@ class UniversalAIAssistantService:
             if getattr(response, "status_code", 200) == 400 and self._refused_thinking(
                     chosen, 400, str(getattr(response, "text", "") or "")):
                 response = post()
+            for attempt in range(self.BUSY_RETRIES):
+                # A busy provider (429 rate limit / 503 / 529 overloaded) is normal at a spike: wait a moment and ask
+                # again instead of sending the person an empty answer.
+                if getattr(response, "status_code", 200) not in self.BUSY_STATUS:
+                    break
+                time.sleep(self._busy_wait(response, attempt))
+                response = post()
             response.raise_for_status()
             data = response.json()
             text = "".join(str(block.get("text") or "") for block in (data.get("content") or [])
@@ -865,8 +872,20 @@ class UniversalAIAssistantService:
                            chosen, type(exc).__name__, status, kind, detail)
             return ""
 
+    BUSY_STATUS = (429, 503, 529)
+    BUSY_RETRIES = 3
+
+    @staticmethod
+    def _busy_wait(response: Any, attempt: int) -> float:
+        """Seconds to wait before asking a busy provider again: its own retry-after (capped), else 1.5 s x attempt."""
+        try:
+            asked = float((getattr(response, "headers", None) or {}).get("retry-after") or 0)
+        except (TypeError, ValueError):
+            asked = 0.0
+        return min(6.0, asked if asked > 0 else 1.5 * (attempt + 1))
+
     def _stream_claude(self, prompt: str, chosen: str, max_tokens: int, timeout: float, on_text: Any,
-                       cache_upto: int = 0) -> str:
+                       cache_upto: int = 0, _attempt: int = 0) -> str:
         """Claude Messages API with ``stream: true`` (server-sent events). Same answer as the
         plain call; each text delta goes to ``on_text`` as it arrives."""
         parts: list[str] = []
@@ -877,6 +896,7 @@ class UniversalAIAssistantService:
         first_token_ms = -1
         usage: dict[str, Any] = {}
         refused = False
+        busy_wait = 0.0
         try:
             with self.http.stream(
                 "POST", "https://api.anthropic.com/v1/messages",
@@ -890,9 +910,11 @@ class UniversalAIAssistantService:
                     response.read()
                     if self._refused_thinking(chosen, response.status_code, str(getattr(response, "text", "") or "")):
                         refused = True
+                    elif response.status_code in self.BUSY_STATUS and _attempt < self.BUSY_RETRIES:
+                        busy_wait = self._busy_wait(response, _attempt)
                     else:
                         response.raise_for_status()
-                for line in ([] if refused else response.iter_lines()):
+                for line in ([] if (refused or busy_wait) else response.iter_lines()):
                     if not line or not line.startswith("data:"):
                         continue
                     try:
@@ -914,6 +936,10 @@ class UniversalAIAssistantService:
                     elif kind == "error":
                         err = event.get("error") or {}
                         raise RuntimeError(f"stream error {err.get('type')}: {str(err.get('message'))[:200]}")
+            if busy_wait:
+                time.sleep(busy_wait)
+                return self._stream_claude(prompt, chosen, max_tokens, timeout, on_text, cache_upto=cache_upto,
+                                           _attempt=_attempt + 1)
             if refused:
                 return self._stream_claude(prompt, chosen, max_tokens, timeout, on_text, cache_upto=cache_upto)
             text = "".join(parts).strip()

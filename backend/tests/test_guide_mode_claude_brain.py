@@ -304,3 +304,30 @@ def test_timing_line_reaches_the_deploy_log(capsys):
     brain.decide("Udyam registration ela cheyali?", locale="te")
     line = capsys.readouterr().out
     assert "ASKODOX BRAIN TIMING: path=guide_fast" in line and "answer_ms=" in line
+
+
+def test_busy_provider_is_asked_again_before_giving_up(monkeypatch):
+    """Chat-quality run 2026-11-29: 458 of 1500 answers came back EMPTY because a 429 (rate limit) was never retried.
+    A busy provider (429 / 503 / 529) gets a short wait and another try, so a spike does not become an empty reply."""
+    monkeypatch.setattr(svc.time, "sleep", lambda _s: None)
+    brain, _, _ = _brain(claude=True)
+    answers = [429, 529, 200]
+    seen = []
+
+    class _Busy(_Http):
+        def post(self, url, *, headers=None, json=None, timeout=None):
+            code = answers.pop(0) if answers else 200
+            seen.append(code)
+            if code != 200:
+                return _Resp({"error": {"type": "rate_limit_error", "message": "slow down"}}, status=code)
+            return _Resp({"content": [{"type": "text", "text": "HELLO AGAIN"}], "stop_reason": "end_turn"})
+
+    brain.http = _Busy()
+    assert brain._call_claude("hi") == "HELLO AGAIN"
+    assert seen == [429, 529, 200]
+
+
+def test_busy_wait_follows_retry_after_but_is_capped():
+    assert svc.UniversalAIAssistantService._busy_wait(SimpleNamespace(headers={"retry-after": "2"}), 0) == 2.0
+    assert svc.UniversalAIAssistantService._busy_wait(SimpleNamespace(headers={"retry-after": "60"}), 0) == 6.0
+    assert svc.UniversalAIAssistantService._busy_wait(SimpleNamespace(headers={}), 1) == 3.0
