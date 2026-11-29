@@ -36,7 +36,7 @@
  "lib/features/guide_session/guide_reminders.dart": 2,
  "lib/features/guide_session/guide_session_screen.dart": 6,
  "lib/features/home/presentation/answer_card_view.dart": 85,
- "lib/features/home/presentation/askodox_primary_home_screen.dart": 101,
+ "lib/features/home/presentation/askodox_primary_home_screen.dart": 81,
  "lib/features/home/presentation/attachment_menu.dart": 3,
  "lib/features/home/presentation/chat_bill_card.dart": 4,
  "lib/features/home/presentation/chat_first_home_host.dart": 1,
