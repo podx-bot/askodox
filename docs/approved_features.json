@@ -15600,6 +15600,48 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "shop_setup_card.dart shows the chosen kind's kit card (askodoxShopKitItems) with 'Use this' (askodoxShopSetupStart, saffron 56 px) and 'Change'; the delivery new job is one white card (askodoxDeliveryJobCard) with the UPI note; the finance answer is one white card (askodoxFinanceAnswerCard); the language sheet ends with a help card (How to use? = screen guide, Tell a problem = care chat).",
+      "flags": {},
+      "history": [],
+      "id": "canvas_kit_jobs_finance_help",
+      "name": "Kit / Jobs / Finance / Help pages in the cream + teal canvas style",
+      "purpose": "Canvas screens Kit, Jobs, Finance and Help (artifact 7f8db322) applied to the real pages: shop setup kit card, delivery new-job card, finance answer card, language + help sheet.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/money_home/shop_kit_items_test.dart",
+          "test/features/pos/delivery_jobs_test.dart",
+          "test/features/finance/finance_item_screen_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxShopKit",
+          "askodoxShopSetupChange",
+          "askodoxDeliveryJobCard",
+          "askodoxDeliveryMoneyNote",
+          "askodoxFinanceAnswerCard",
+          "askodoxHelpCard",
+          "askodoxHelpHowTo",
+          "askodoxHelpProblem"
+        ],
+        "symbols": [
+          "askodoxShopKitItems"
+        ]
+      }
     }
   ]
 }

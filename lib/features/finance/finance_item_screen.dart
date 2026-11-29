@@ -277,17 +277,36 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
     final answer = _answer ?? const <String, Object?>{};
     final found = answer['found'] == true;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
-      Text('${answer['answer'] ?? ''}',
-          key: const ValueKey('askodoxFinanceAnswer'),
-          style: const TextStyle(fontSize: 18, height: 1.4, color: askodoxStepInk, fontWeight: FontWeight.w600)),
+      // Canvas "Finance" (owner 2026-11-29): the answer is ONE white card -- teal title, the answer, where it came from,
+      // and the plain note at the foot.
+      Container(
+        key: const ValueKey('askodoxFinanceAnswerCard'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: AskodoxLook.sheet,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AskodoxLook.line, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_t('Answer', 'జవాబు'),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+          const SizedBox(height: 10),
+          Text('${answer['answer'] ?? ''}',
+              key: const ValueKey('askodoxFinanceAnswer'),
+              style: const TextStyle(fontSize: 18, height: 1.4, color: askodoxStepInk, fontWeight: FontWeight.w600)),
+          if (found) ...[
+            const SizedBox(height: 10),
+            AskodoxStepPill(askodoxFinanceSourceLabel(answer, _te), key: const ValueKey('askodoxFinanceSource')),
+          ],
+          if (found && '${answer['not_advice'] ?? ''}'.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('${answer['not_advice']}',
+                key: const ValueKey('askodoxFinanceNotAdvice'),
+                style: const TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
+          ],
+        ]),
+      ),
       const SizedBox(height: 12),
-      if (found) ...[
-        Align(
-            alignment: Alignment.centerLeft,
-            child: AskodoxStepPill(askodoxFinanceSourceLabel(answer, _te), key: const ValueKey('askodoxFinanceSource'))),
-        const SizedBox(height: 12),
-        _note('${answer['not_advice'] ?? ''}'),
-      ] else ...[
+      if (!found) ...[
         Container(
           key: const ValueKey('askodoxFinanceCallCard'),
           padding: const EdgeInsets.all(14),

@@ -262,13 +262,23 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   }
 
   Widget _card(bool te) {
+    // Canvas "Jobs" (owner 2026-11-29): the new job is ONE white card -- each filled box gets a teal ✓.
     Widget box(TextEditingController c, String label, Key key, {bool money = false}) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: TextField(
-            key: key,
-            controller: c,
-            keyboardType: money ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-            decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), prefixText: money ? '₹ ' : null),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: c,
+            builder: (context, v, _) => TextField(
+              key: key,
+              controller: c,
+              keyboardType: money ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+              decoration: InputDecoration(
+                labelText: label,
+                prefixText: money ? '₹ ' : null,
+                suffixIcon: v.text.trim().isEmpty
+                    ? null
+                    : const Icon(Icons.check_rounded, color: AskodoxLook.accentText, size: 20),
+              ),
+            ),
           ),
         );
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -281,7 +291,6 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         onSubmitted: _read,
         decoration: InputDecoration(
           hintText: te ? 'ఒక్క లైన్ లో చెప్పండి / టైప్ చేయండి' : 'Say or type it in one line',
-          border: const OutlineInputBorder(),
           suffixIcon: IconButton(
               key: const Key('askodoxDeliveryRead'),
               icon: const Icon(Icons.auto_fix_high_rounded),
@@ -289,24 +298,46 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      Row(children: [
-        Expanded(child: box(_from, te ? 'ఎక్కడి నుంచి (ఖాళీ = షాప్)' : 'From (empty = shop)', const Key('askodoxDeliveryFrom'))),
-        const SizedBox(width: 8),
-        Expanded(child: box(_to, te ? 'ఎక్కడికి' : 'To', const Key('askodoxDeliveryTo'))),
-      ]),
-      box(_item, te ? 'ఏమిటి' : 'What', const Key('askodoxDeliveryItem')),
-      Row(children: [
-        Expanded(child: box(_collect, te ? 'కస్టమర్ కట్టాల్సింది' : 'Collect', const Key('askodoxDeliveryCollect'), money: true)),
-        const SizedBox(width: 8),
-        Expanded(child: box(_fee, te ? 'వెళ్ళేవాళ్ళకి' : 'To the rider', const Key('askodoxDeliveryFee'), money: true)),
-      ]),
+      Container(
+        key: const Key('askodoxDeliveryJobCard'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+        decoration: BoxDecoration(
+            color: AskodoxLook.sheet,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AskodoxLook.line, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(te ? 'కొత్త పని' : 'New job',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
+          const SizedBox(height: 10),
+          box(_item, te ? 'పని / ఏమిటి' : 'Work / what', const Key('askodoxDeliveryItem')),
+          Row(children: [
+            Expanded(child: box(_from, te ? 'ఎక్కడి నుంచి (ఖాళీ = షాప్)' : 'From (empty = shop)', const Key('askodoxDeliveryFrom'))),
+            const SizedBox(width: 8),
+            Expanded(child: box(_to, te ? 'ఎక్కడికి' : 'To', const Key('askodoxDeliveryTo'))),
+          ]),
+          Row(children: [
+            Expanded(child: box(_fee, te ? 'వెళ్ళేవాళ్ళకి' : 'To the rider', const Key('askodoxDeliveryFee'), money: true)),
+            const SizedBox(width: 8),
+            Expanded(child: box(_collect, te ? 'కస్టమర్ కట్టాల్సింది' : 'Collect', const Key('askodoxDeliveryCollect'), money: true)),
+          ]),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        child: Text(
+            te
+                ? 'కస్టమర్ డబ్బు UPI తో నేరుగా మీ ఖాతాకే వస్తుంది. ASKODOX డబ్బు పట్టుకోదు.'
+                : 'The customer\'s money comes by UPI straight to your account. ASKODOX never holds it.',
+            key: const Key('askodoxDeliveryMoneyNote'),
+            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      ),
       if (_km != null)
         Container(
           key: const Key('askodoxDeliveryRoute'),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            const Icon(Icons.route_rounded, color: Color(0xFF0F5E63)),
+            const Icon(Icons.route_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Flexible(
               child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : 'min'}'}',
