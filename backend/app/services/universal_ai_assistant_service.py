@@ -93,11 +93,18 @@ def _reply_language_rule(locale: str, words: str = "") -> str:
             "turn, including short answers like yes / ok / go / ?. Only a clear request to change language or script "
             "changes this. Keep brand names, product names and source titles as they are.\n"
         )
+    if code == "en":
+        return (f"Reply language: {name} ({code}). Write reply in {name} for EVERY turn, including short answers like "
+                "yes / ok / go / ? and messages that contain brand names or numbers. Only a clear request to change "
+                "language changes this. Keep brand names, product names and source titles as they are.\n")
     return (
-        f"Reply language: {name} ({code}). Write reply in {name}{'' if code == 'en' else ' (native script, UNLESS the person wrote their latest message in English letters: then answer in the same language in English letters, never native script)'} for EVERY turn, including short "
-        "answers like yes / ok / go / ? and messages that contain English words, brand names or numbers. "
-        "Only a clear request to change language changes this. Keep brand names, product names and source "
-        "titles as they are.\n"
+        f"Reply language: {name} ({code}) for EVERY turn, including short answers like yes / ok / go / ? and messages "
+        "that contain English words, brand names or numbers. SCRIPT RULE (look at the letters of the person's latest "
+        f"message): typed in ENGLISH LETTERS (e.g. 'shop link ante enti, ela share cheyali?') -> answer in {name} written "
+        "in English letters too, with NO native-script character anywhere, headings and bullets included; typed in "
+        f"{name} script -> answer in native script. A bare ok / yes / number keeps the script used so far. Only a "
+        "clear request to change language changes this. Keep brand names, product names and source titles as "
+        "they are.\n"
     )
 
 # The Conversation Decision Brain's state + search-readiness rules. Generic
