@@ -784,7 +784,7 @@ class UniversalAIAssistantService:
     def _model_for(self, level: str, *, answer: bool = False) -> str:
         """simple -> the fast model (routing) / reasoning model (written answers); medium -> reasoning; hard -> the
         hard model (= the reasoning model unless staff set ANTHROPIC_HARD_MODEL)."""
-        if level == "hard":
+        if level == "hard" or getattr(_REQUEST, "deep", False):
             return self.anthropic_hard_model
         if level == "medium" or answer:
             return self.anthropic_reasoning_model
@@ -855,7 +855,8 @@ class UniversalAIAssistantService:
     @classmethod
     def _quick_thinking(cls, model: str) -> dict[str, Any]:
         name = str(model or "").lower()
-        if name in cls._THINKING_REFUSED:
+        if name in cls._THINKING_REFUSED or getattr(_REQUEST, "deep", False):
+            # Think deeper (owner 2026-11-29): the person asked for it -- the model keeps its own thinking on.
             return {}
         if "haiku" in name:
             return {"thinking": {"type": "disabled"}}
@@ -1276,7 +1277,8 @@ class UniversalAIAssistantService:
         """True when the routing reply already IS the advice answer: written by the reasoning model (hard turns,
         ``_decision_json``), long enough to be a whole answer, with no attachment to read and no evidence that arrived
         after it was written. Otherwise the advisor writes it (quality: the fast model never writes advice)."""
-        return (getattr(_REQUEST, "level", "") == "hard" and not facts and not late_evidence
+        return (getattr(_REQUEST, "level", "") == "hard" and not getattr(_REQUEST, "deep", False)
+                and not facts and not late_evidence
                 and len(str(reply or "").strip()) >= self.FULL_ADVICE_CHARS)
 
     FULL_ADVICE_CHARS = 400
@@ -1338,8 +1340,10 @@ class UniversalAIAssistantService:
         # Guide and advice answers both use the reasoning model: quality is compulsory in
         # every language (owner 2026-11-10); Haiku gave no measurable speed gain (#307).
         gate = _VisibleText(on_text) if on_text is not None else None
+        deep = bool(getattr(_REQUEST, "deep", False))
         text = self._call_claude(prompt, model=self._model_for(getattr(_REQUEST, "level", ""), answer=True),
-                                 max_tokens=3072, temperature=0.3, timeout=90.0, on_text=gate)
+                                 max_tokens=12000 if deep else 3072, temperature=0.3,
+                                 timeout=150.0 if deep else 90.0, on_text=gate)
         if gate is not None and text:
             gate.flush()
         streamed = bool(text) and gate is not None and gate.shown
@@ -1723,6 +1727,14 @@ class UniversalAIAssistantService:
         clean = askodox_self.fix_spoken_name(str(message or "").strip())
         if not clean or not self.any_model:
             return None
+        # Think deeper (owner 2026-11-29): "think deeper" (the offered chip, or the same words) answers the PREVIOUS
+        # question again on the strongest model with its thinking on.
+        from app.services import deep_think
+        _REQUEST.deep = False
+        deep_question = deep_think.previous_question(history) if deep_think.asked(self.own_words(clean)) else ""
+        if deep_question:
+            _REQUEST.deep = True
+            clean = askodox_self.fix_spoken_name(deep_question)
         clean_location = str(location or "").strip()[:300]
         ledger = advice_memory.sanitize_ledger(advice_given)
 
@@ -1850,7 +1862,9 @@ class UniversalAIAssistantService:
         plan_started = time.monotonic()
         plan = self._plan(clean, compact_history)
         plan_ms = int((time.monotonic() - plan_started) * 1000)
-        _REQUEST.level = plan.get("level", "")
+        _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")
+        if getattr(_REQUEST, "deep", False):
+            plan = {**plan, "level": "hard"}
         _REQUEST.strong = _needs_strong_model(said_early, locale, capabilities)
         if early is not None and (plan.get("search") or plan.get("level") == "hard"):
             early.drop()
@@ -2004,7 +2018,7 @@ class UniversalAIAssistantService:
                 data["search_ready"] = False
                 data["next_question"] = None
                 data["search_subject"] = None
-            elif self.wants_advice(said):
+            elif getattr(_REQUEST, "deep", False) or self.wants_advice(said):
                 mode = "advice"
                 transactional = False
                 action = "advise"
@@ -2122,6 +2136,10 @@ class UniversalAIAssistantService:
             # clarify_need already shows its own option chips in the app.
             suggestions = ([] if action == "clarify_need" or suggestions_raw is None
                            else reply_suggestions.clean(suggestions_raw, reply=reply))
+            deep_turn = bool(getattr(_REQUEST, "deep", False))
+            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn):
+                offer = deep_think.chip(said, locale)
+                suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
             # Where the time goes (no user text, no keys): one line per answer.
             # print, like "ASKODOX IMAGE BRAIN": the app logger's INFO lines never reach Railway.
             print(f"ASKODOX BRAIN TIMING: path={path} action={action} level={plan.get('level', '') or '-'} "
@@ -2146,6 +2164,7 @@ class UniversalAIAssistantService:
                 **({"grounding": grounding} if grounding is not None else {}),
                 **({"honesty": honesty} if honesty else {}),
                 **({"suggestions": suggestions} if suggestions else {}),
+                **({"deep": True} if deep_turn else {}),
             }
         except Exception:
             # Previously silent -- this made every AI-call failure (bad API
