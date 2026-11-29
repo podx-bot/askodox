@@ -71,7 +71,7 @@ final askodoxBizRoutes = <GoRoute>[
       path: '/biz/:id/staff/today',
       builder: (c, s) => s.uri.queryParameters['full'] == '1'
           ? AskodoxBizAttTodayScreen(businessId: s.pathParameters['id']!)
-          : AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!)),
+          : AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!, said: s.uri.queryParameters['say'] ?? '')),
   GoRoute(
       path: '/biz/:id/staff/checkin',
       builder: (c, s) => s.uri.queryParameters['full'] == '1'

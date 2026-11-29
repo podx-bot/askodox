@@ -15642,6 +15642,47 @@
           "askodoxShopKitItems"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "shop_attendance chat action"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "askodoxAppActionRoute adds ?say=<words> to /my-shop/attendance; AskodoxAttendanceStepsScreen(said:) shows AskodoxSaidAttendanceCard: one named person on the list -> askodoxSaidAttMark marks P; nobody named -> add card (name / phone / role / day pay, filled by /api/pos/form-fill) -> askodoxSaidAttSave = POST members + PUT staff/{ref}/pay (day) + POST attendance/mark P. Nothing saved before the button.",
+      "flags": {},
+      "history": [],
+      "id": "chat_staff_add_attendance",
+      "name": "Chat attendance for a worker not on the list (add, then mark present)",
+      "purpose": "Canvas StaffAdd: 'X came today, mark attendance' marks a listed worker in one tap or adds a new worker inline and marks them present.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/steps/staff_steps_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSaidAttOne",
+          "askodoxSaidAttMark",
+          "askodoxSaidAttAdd",
+          "askodoxSaidAttSave",
+          "askodoxSaidAttSkip",
+          "askodoxSaidAttDone"
+        ],
+        "symbols": [
+          "askodoxSaidStaff",
+          "askodoxSaidStaffPhone",
+          "AskodoxSaidAttendanceCard",
+          "askodoxAppActionRoute"
+        ]
+      }
     }
   ]
 }

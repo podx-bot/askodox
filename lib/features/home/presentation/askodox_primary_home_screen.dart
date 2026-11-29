@@ -111,6 +111,11 @@ bool askodoxSpeakTypedReplies = false;
 /// The route to open for a chat request: a new bill carries the spoken items (with a number in them) so the bill
 /// screen starts with them in its review sheet ("chicken biryani 2, cash bill").
 String askodoxAppActionRoute(String route, String said) {
+  // Canvas StaffAdd (owner 2026-11-29): today's attendance gets the words too, so the page can mark or add the person.
+  final isAttendance = route == '/my-shop/attendance' || RegExp(r'^/biz/[^/]+/staff/today$').hasMatch(route);
+  if (isAttendance && said.trim().isNotEmpty) {
+    return Uri(path: route, queryParameters: {'say': said.trim()}).toString();
+  }
   final isSale = route == '/my-shop/sale' || RegExp(r'^/pos/[^/]+/sale$').hasMatch(route);
   if (!isSale || !RegExp(r'\d').hasMatch(said)) return route;
   return Uri(path: route, queryParameters: {'say': said.trim()}).toString();
@@ -6024,7 +6029,8 @@ class _AskodoxPrimaryHomeScreenState
                   FilledButton(
                     key: ValueKey('askodoxAppAction-${appAction.key}'),
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
-                    onPressed: () => context.push(appAction.route),
+                    onPressed: () => context.push(askodoxAppActionRoute(
+                        appAction.route, index > 0 && _turns[index - 1].isUser ? _turns[index - 1].text : '')),
                     child: Text(te ? 'తెరవండి' : 'Open'),
                   ),
                 ]),
