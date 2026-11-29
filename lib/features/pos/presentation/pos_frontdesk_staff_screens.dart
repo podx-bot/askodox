@@ -1084,31 +1084,15 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
 
   Widget _addTab(List<AskodoxJson> items, bool te) {
     return ListView(key: const Key('askodoxDeskMenuAdd'), padding: const EdgeInsets.all(14), children: [
-              Text(te ? 'చెప్పండి లేదా రాయండి: "మటన్ బిర్యానీ 250 ఈ రోజు మాత్రమే, చికెన్ బిర్యానీ 170, టీ 10"' : 'Say or type: "mutton biryani 250 today only, chicken biryani 170, tea 10"'),
-              // Owner 2026-11-19: bulk upload -- rows copied from Excel / Google Sheets / a CSV file are read as a table.
-              Text(
-                  te
-                      ? 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.'
-                      : 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.',
-                  key: const Key('askodoxDeskMenuBulkHint'),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('askodoxDeskMenuText'),
-                controller: _text,
-                minLines: 3,
-                maxLines: 8,
-                decoration: InputDecoration(border: const OutlineInputBorder(), suffixIcon: askodoxBoxMic(context, _text)),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(key: const Key('askodoxDeskMenuParse'), onPressed: _parse, child: Text(te ? 'చూపించు (ఇంకా సేవ్ కాదు)' : 'Preview (not saved yet)')),
-              const SizedBox(height: 8),
-              Text(te ? 'లేదా మెనూ ఫోటో తీయండి — పేర్లు, రేట్లు అన్నీ చదివి చూపిస్తాను. మీరు సరిచూసి సేవ్ చేయండి.' : 'Or photograph the menu — I read every item with its price. You check, then save.',
-                  style: const TextStyle(fontSize: 12.5)),
+              Text(te ? 'ఐటెమ్ / మెనూ ఫోటో తీయండి — పేర్లు, రేట్లు అన్నీ చదివి నింపుతాను. మీరు సరిచూసి సేవ్ చేయండి.' : 'Photograph the item or menu — I read every name and price. You check, then save.',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(children: [
                 Expanded(
-                    child: OutlinedButton.icon(
+                    child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                         key: const Key('askodoxDeskMenuPhotoCamera'),
                         onPressed: _reading ? null : () => _photo('camera'),
                         icon: const Icon(Icons.photo_camera_outlined),
@@ -1127,6 +1111,26 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                   onPressed: _reading ? null : () => _shelf('camera'),
                   icon: const Icon(Icons.shelves),
                   label: Text(te ? 'షెల్ఫ్ / కౌంటర్ ఫోటో — ప్యాకెట్లు అన్నీ ఫోటోలతో' : 'Shelf / counter photo — every pack with its photo')),
+              const Divider(height: 24),
+              Text(te ? 'లేదా చెప్పండి / రాయండి: "మటన్ బిర్యానీ 250 ఈ రోజు మాత్రమే, చికెన్ బిర్యానీ 170, టీ 10"' : 'Or say / type: "mutton biryani 250 today only, chicken biryani 170, tea 10"'),
+              // Owner 2026-11-19: bulk upload -- rows copied from Excel / Google Sheets / a CSV file are read as a table.
+              Text(
+                  te
+                      ? 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.'
+                      : 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.',
+                  key: const Key('askodoxDeskMenuBulkHint'),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('askodoxDeskMenuText'),
+                controller: _text,
+                minLines: 3,
+                maxLines: 8,
+                decoration: InputDecoration(border: const OutlineInputBorder(), suffixIcon: askodoxBoxMic(context, _text)),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(key: const Key('askodoxDeskMenuParse'), onPressed: _parse, child: Text(te ? 'చూపించు (ఇంకా సేవ్ కాదు)' : 'Preview (not saved yet)')),
+              const SizedBox(height: 8),
               if (_reading) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator(key: Key('askodoxDeskMenuReading'))),
               if (_reading)
                 Padding(
@@ -1169,7 +1173,12 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                     onChanged: (v) => setState(() => _rateBp = v ?? 0),
                   ),
                 const SizedBox(height: 8),
-                FilledButton(key: const Key('askodoxDeskMenuSave'), onPressed: _import, child: Text(te ? 'మెనూలో సేవ్ చేయండి' : 'Save to the menu')),
+                FilledButton(
+                    key: const Key('askodoxDeskMenuSave'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                    onPressed: _import, child: Text(te ? 'మెనూలో సేవ్ చేయండి' : 'Save to the menu')),
               ],
               const Divider(height: 28),
               // Owner 2026-11-17: one tap -> AI reads the item names and suggests sections + veg / non-veg; nothing is
