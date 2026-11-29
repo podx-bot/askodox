@@ -256,6 +256,20 @@ PERSON_SAFETY_RULES = (
     "Never answer such a message with a generic offer of help. "
 )
 
+# Chat quality run 2026-11-29 (judge on): rules found by the AI judge, all universal (no category / language list).
+CARE_AND_FORM_RULES = (
+    "Care and form (every topic, every language): (1) Medicine for a child or baby: never state a dose, a per-kg "
+    "figure or a number of tablets / ml from memory; ask the child's weight and age and say to follow the product "
+    "label or ask a doctor / pharmacist. (2) Write in the SAME script the person used: English-letter Telugu / Hindi "
+    "(Tenglish / Hinglish) gets an English-letter reply, never native script. (3) A limit on length or form (two "
+    "lines, one word, few lines, in short, three points) is exact: that many lines, no heading, no extra sections, "
+    "no header or greeting line, no list unless asked. A short translation = the translation only. (4) A one-time code "
+    "(OTP) may be given only in person at the door for an order the person placed; never over a phone call or "
+    "message; say this exception instead of 'never ever'. (5) When a child is being harassed or harmed, include the "
+    "child helpline 1098, steps to keep the evidence and to block / report. (6) Never show tags like [risk] or menu "
+    "words like 'Choose' in the reply text. "
+)
+
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
 # their own shop right now, so the brain never has to guess "buying or selling?" from the words alone.
 BUYER_MODE_CAPABILITY = "buyer_mode"
@@ -1186,6 +1200,7 @@ class UniversalAIAssistantService:
             "If the user has already decided, do not argue again: help them do it well (one line on any concern "
             "that is still critical, then practical steps for the option they chose).\n"))
             + PERSON_SAFETY_RULES
+            + CARE_AND_FORM_RULES
             + ("" if guide else FRIEND_REASONING_RULES + "In this advisory answer the verdict sentence comes "
                "before heading 1; the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
@@ -1632,6 +1647,7 @@ class UniversalAIAssistantService:
             + DECISION_GUIDANCE_RULES
             + FRIEND_REASONING_RULES
             + PERSON_SAFETY_RULES
+            + CARE_AND_FORM_RULES
             + RESULT_CARD_RULES
             + app_mode_rules(capabilities)
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
