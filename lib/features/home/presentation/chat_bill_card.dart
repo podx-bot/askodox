@@ -151,8 +151,8 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
           color: AskodoxLook.sheet,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFEBD9BF))),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${widget.card['shop_name'] ?? ''} · ${te ? 'బిల్లు' : 'Bill'}',
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -175,7 +175,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
         const Divider(),
         Row(children: [
           Expanded(child: Text(te ? 'మొత్తం' : 'Total', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-          Text(_rupees(_total), key: const Key('askodoxChatBillTotal'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(_rupees(_total), key: const Key('askodoxChatBillTotal'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: AskodoxLook.accentText)),
         ]),
         if (bill == null && _lines.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -204,7 +204,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
           const SizedBox(height: 8),
           FilledButton.icon(
             key: const Key('askodoxChatBillMake'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : _make,
             icon: const Icon(Icons.receipt_long),
             label: Text(te ? 'బిల్లు చేయి' : 'Make bill', style: const TextStyle(fontWeight: FontWeight.w800)),
