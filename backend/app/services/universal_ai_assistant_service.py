@@ -82,11 +82,23 @@ def _reply_language_rule(locale: str, words: str = "") -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
+    from app.services import romanized_language
+    rule = _reply_language_rule_base(locale, words)
+    if romanized_language.names_a_language(words):
+        # Chat-quality run 2026-11-29: "translate into Telugu" / "poem in Telugu" came back in English letters.
+        rule += ("A translation or a text the person asks for IN A NAMED LANGUAGE is written in that language's own "
+                 "native script (Telugu in Telugu script, Hindi in Devanagari ...), whatever script the question used; "
+                 "only your explanation around it follows the reply language.\n")
+    return rule
+
+
+def _reply_language_rule_base(locale: str, words: str = "") -> str:
+    from app.services import romanized_language
     code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
     name = _LANGUAGE_NAMES.get(code)
     if not name:
         return "Locale hint: auto\n"
-    if code != "en" and _typed_in_latin(words):
+    if code != "en" and _typed_in_latin(words) and not romanized_language.names_a_language(words):
         return (
             f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS (the person typed {name} in English letters, "
             f"so answer the same way: never native script, not even for headings or bullet text). Keep this for EVERY "
