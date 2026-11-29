@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
 
@@ -102,6 +103,23 @@ class ProfileMemoryScreen extends ConsumerWidget {
                           'మీకు మాత్రమే. OTP, పాస్‌వర్డ్, కార్డ్ నంబర్లు ఎప్పుడూ నిల్వ చేయం. మీ అనుమతి లేకుండా ఏదీ పబ్లిష్ / షేర్ చేయం.')),
                       onChanged: (on) => act(() => repo.setEnabled(on)),
                     ),
+                    // Canvas "Saved" (owner 2026-11-29): one plain line on who sees it and how to forget.
+                    Container(
+                      key: const Key('askodoxMemoryOnlyYou'),
+                      margin: const EdgeInsets.only(top: 4, bottom: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                          color: AskodoxLook.sheet,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AskodoxLook.line, width: 1.5)),
+                      child: Row(children: [
+                        const Icon(Icons.lock_outline_rounded, color: AskodoxLook.accentText),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(t('Only you see these. Say "forget this" any time.',
+                                'ఇవి మీకు మాత్రమే. ఎప్పుడైనా ‘ఇది మర్చిపో’ అనండి.'))),
+                      ]),
+                    ),
                     if (items.isEmpty)
                       Padding(
                         key: const Key('askodoxMemoryEmpty'),
@@ -113,7 +131,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 12, bottom: 4),
                         child: Text(roleLabel(entry.key, te),
                             key: ValueKey('askodoxMemoryRole-${entry.key}'),
-                            style: Theme.of(context).textTheme.titleSmall),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                       ),
                       for (final item in entry.value)
                         Card(
