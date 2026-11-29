@@ -1,4 +1,3 @@
-import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -287,7 +287,6 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
             buttonKey: const Key('askodoxShopLinkSend'),
             label: te ? 'WhatsApp లో పంపు' : 'Send on WhatsApp',
             icon: Icons.send_rounded,
-            color: const Color(0xFF29843E),
             onPressed: _link['enabled'] == false ? null : _sendWhatsApp,
           ),
         ),
@@ -448,11 +447,23 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     return ListView(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), children: [
       Center(child: enabled ? const AskodoxStepDoneMark(size: 96) : const Icon(Icons.link_off_rounded, size: 80, color: askodoxStepBad)),
       const SizedBox(height: 16),
-      SelectableText(
-        _url.replaceFirst('https://', ''),
-        key: const Key('askodoxShopLinkUrl'),
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: enabled ? _tone : askodoxStepMuted),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        decoration: BoxDecoration(
+            color: AskodoxLook.sheet,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AskodoxLook.line, width: 1.5)),
+        child: Row(children: [
+          Icon(Icons.link_rounded, color: enabled ? AskodoxLook.accentText : askodoxStepMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SelectableText(
+              _url.replaceFirst('https://', ''),
+              key: const Key('askodoxShopLinkUrl'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: enabled ? AskodoxLook.text : askodoxStepMuted),
+            ),
+          ),
+        ]),
       ),
       const SizedBox(height: 6),
       Text(
