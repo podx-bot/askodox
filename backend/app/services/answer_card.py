@@ -476,6 +476,25 @@ _LIMIT_ASK = re.compile(
     re.IGNORECASE)
 
 
+_INLINE_HEADING = re.compile(r"[ \t]+(#{2,3} )")
+_INLINE_BULLET = re.compile(r"(?<=[.!?:)])[ \t]+([-•*])[ \t]+(?=\S)")
+
+
+def tidy_layout(text: str) -> str:
+    """Puts each heading, bullet and numbered step back on its own line (owner 2026-11-29, Tenglish sample: the model
+    sometimes writes "## Steps\n1. Open Profile. 2. Go to Settings. ## Note - one" on ONE line and the answer reads as
+    a wall of text). Only splits after a sentence end; never touches prices, times or decimals ("Rs 2.5", "10.30")."""
+    out: list[str] = []
+    for line in str(text or "").split("\n"):
+        line = _INLINE_HEADING.sub(lambda m: "\n" + m.group(1), line)
+        line = _INLINE_BULLET.sub(lambda m: "\n- ", line)
+        nums = [int(n) for n in re.findall(r"(?:^|(?<=[.!?:)])\s)(\d{1,2})\.\s", line)]
+        if len(nums) >= 2 and nums == list(range(nums[0], nums[0] + len(nums))):
+            line = re.sub(r"(?<=[.!?:)])[ \t]+(\d{1,2}\.\s)", lambda m: "\n" + m.group(1), line)
+        out.append(line)
+    return "\n".join(out)
+
+
 def trim_to_asked_length(reply: str, user_text: str = "") -> str:
     """The person limited the length ("in one word", "in two lines", "briefly"): the details after [[more]] are dropped when the
     first part already answers (chat-quality run 2026-11-28: a one-word answer came with a whole explanation). A first part that

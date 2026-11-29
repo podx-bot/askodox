@@ -15484,6 +15484,35 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "chat_tidy_layout_and_note",
+      "name": "Chat: steps on their own lines, live-source note only for live facts",
+      "purpose": "Answers never arrive as one wall of text, and a how-to answer is not followed by an unrelated 'could not verify with live sources' note.",
+      "expected_behavior": "answer_card.tidy_layout splits inline headings / bullets / numbered steps after a sentence end (prices, times, decimals untouched). The unverified note is added only when the person's own words need a live fact (_needs_lookup), in the letters they typed.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_answer_card.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
