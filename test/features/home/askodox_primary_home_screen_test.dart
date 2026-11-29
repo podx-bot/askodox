@@ -43,7 +43,7 @@ void main() {
     await tester.pump();
 
     // Owner 2026-11-04: ONE tap on the companion starts listening (no ring).
-    await tester.tap(find.byKey(const Key('askodoxHomeOrb')));
+    await tester.tap(find.byKey(const Key('askodoxComposerMic')));
     await tester.pump();
 
     // Main Chat voice records in-app for the Sarvam-first backend

@@ -339,11 +339,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       selected: roles.owned.contains(role),
                                       side: role == roles.active
                                           ? const BorderSide(
-                                              color: Color(0xFF175ACF), width: 2)
+                                              color: Color(0xFF0F5E63), width: 2)
                                           : null,
                                       avatar: role == roles.active
                                           ? const Icon(Icons.bolt_rounded,
-                                              size: 18, color: Color(0xFF175ACF))
+                                              size: 18, color: Color(0xFF0F5E63))
                                           : null,
                                       label: Text(role == roles.active
                                           ? '${askodoxUserRoleLabel(role, telugu: _te)} · ${t('Active now', 'ఇప్పుడు యాక్టివ్')}'
@@ -509,7 +509,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             SwitchListTile(
               key: const Key('askodoxVoiceModeSwitch'),
               dense: true,
-              secondary: const Icon(Icons.graphic_eq_rounded, color: Color(0xFF175ACF)),
+              secondary: const Icon(Icons.graphic_eq_rounded, color: Color(0xFF0F5E63)),
               title: Text(t('Always speak replies', 'ప్రతి జవాబు వాయిస్‌లో'), style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(t('Off: replies follow how you ask -- typed gets text, mic gets voice. On: every reply is spoken.',
                   'ఆఫ్: మీరు ఎలా అడిగితే అలా -- type చేస్తే text, mic లో అడిగితే voice. ఆన్: ప్రతి జవాబు వినిపిస్తుంది.')),
@@ -523,7 +523,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               SwitchListTile(
                 key: const Key('askodoxTestModeSwitch'),
                 dense: true,
-                secondary: const Icon(Icons.bug_report_outlined, color: Color(0xFF175ACF)),
+                secondary: const Icon(Icons.bug_report_outlined, color: Color(0xFF0F5E63)),
                 title: Text(t('Test Mode (staff)', 'Test Mode (staff)'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(t('Records this phone\'s screens, replies, voice and errors for the team. Turns off by itself in 7 days.',
                     'ఈ phone లో screens, జవాబులు, voice, errors team కోసం record అవుతాయి. 7 రోజుల్లో దానంతట అదే off అవుతుంది.')),
@@ -661,7 +661,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       children: [
                         Row(children: [
                           const Icon(Icons.system_update_alt_rounded,
-                              color: Color(0xFF175ACF)),
+                              color: Color(0xFF0F5E63)),
                           const SizedBox(width: 10),
                           Expanded(
                               child: Text(t('App Update', 'యాప్ అప్డేట్'),
@@ -765,7 +765,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: SizedBox(
               height: 44,
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(icon, size: 18, color: on ? const Color(0xFF175ACF) : const Color(0xFF57432F)),
+                Icon(icon, size: 18, color: on ? const Color(0xFF0F5E63) : const Color(0xFF57432F)),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(label,
@@ -826,9 +826,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 key: const Key('askodoxProfileGuide'),
-                icon: const Icon(Icons.face_retouching_natural, color: Color(0xFF1719CF)),
+                icon: const Icon(Icons.face_retouching_natural, color: Color(0xFF0F5E63)),
                 label: Text(t('Guide: fill my profile', 'గైడ్: నా ప్రొఫైల్ నింపడం'),
-                    style: const TextStyle(color: Color(0xFF1719CF), fontWeight: FontWeight.w800)),
+                    style: const TextStyle(color: Color(0xFF0F5E63), fontWeight: FontWeight.w800)),
                 onPressed: () {
                   final flow = askodoxGuideById('screen_profile_details');
                   if (flow != null) ref.read(askodoxGuideProvider.notifier).start(flow);
@@ -843,7 +843,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             decoration: BoxDecoration(
                 color: AskodoxLook.sheet,
                 borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: const Color(0xFFDEE2EA))),
+                border: Border.all(color: const Color(0xFFEBD9BF))),
             child: Row(children: [
               const Icon(Icons.search_rounded, color: Color(0xFF57432F)),
               const SizedBox(width: 8),
@@ -898,7 +898,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Card(
                 key: const Key('askodoxProfileSearchNone'),
                 child: ListTile(
-                  leading: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF175ACF)),
+                  leading: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF0F5E63)),
                   title: Text(t('Not in Profile — ask ASKODOX', 'ప్రొఫైల్‌లో లేదు — ASKODOX ని అడగండి')),
                   subtitle: Text('"$query"'),
                   onTap: () {
@@ -940,7 +940,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         child: ActionChip(
                           key: ValueKey('askodoxProfileRecent-${e.id}'),
                           visualDensity: VisualDensity.compact,
-                          avatar: Icon(e.icon, size: 15, color: const Color(0xFF175ACF)),
+                          avatar: Icon(e.icon, size: 15, color: const Color(0xFF0F5E63)),
                           label: Text(t(e.en, e.te), style: const TextStyle(fontSize: 12.5)),
                           onPressed: () {
                             _remember(e.id);

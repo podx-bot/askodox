@@ -327,7 +327,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
         child: Row(children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: const Color(0xFFDEE2F0),
+            backgroundColor: const Color(0xFFEBD9BF),
             child: Text(_nameOf(person).characters.first.toUpperCase(),
                 style: const TextStyle(color: askodoxStepInfo, fontWeight: FontWeight.w800, fontSize: 18)),
           ),

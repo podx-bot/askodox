@@ -218,9 +218,9 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
         key: const Key('askodoxVideoFactSheet'),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFE2E4ED),
+          color: const Color(0xFFEBD9BF),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFDADEEC)),
+          border: Border.all(color: const Color(0xFFEBD9BF)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_pick(lang, 'FROM THE VIDEO', 'వీడియోలో ఉన్నది', 'वीडियो में'),

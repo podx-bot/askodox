@@ -100,7 +100,7 @@ const askodoxCompanyLinks = <(String, IconData, String, String, String)>[
   ('privacy', Icons.privacy_tip_outlined, 'Privacy', 'ప్రైవసీ', 'https://askodox.com/privacy/'),
 ];
 
-const _buyerColor = Color(0xFF1719CF);
+const _buyerColor = Color(0xFF0F5E63);
 const _sellerColor = Color(0xFF2A8450);
 
 /// ☰ (owner 2026-11-22): a box that drops from the TOP, in the side's colour (purple = Buyer, green = Seller).
@@ -108,16 +108,39 @@ const _sellerColor = Color(0xFF2A8450);
 /// - Seller: the shop's name and address (✏ edits the shop), plus "My shops";
 /// - then the person's own things (history, language, location, notifications, AI Credits, settings, feedback, idea),
 ///   the company's pages (customer care, contact, about, terms, privacy) and Sign in / Logout.
+/// A white rounded square on the teal header (design canvas: 46 px, radius 14, thin warm line).
+class AskodoxHeaderSquareButton extends StatelessWidget {
+  const AskodoxHeaderSquareButton({super.key, required this.tooltip, required this.icon, required this.onPressed});
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: tooltip,
+        child: Material(
+          color: AskodoxLook.sheet,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AskodoxLook.line)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onPressed,
+            child: SizedBox(width: 46, height: 46, child: Icon(icon, size: 24, color: AskodoxLook.text)),
+          ),
+        ),
+      );
+}
+
 class AskodoxHeaderMenuButton extends ConsumerWidget {
   const AskodoxHeaderMenuButton({super.key, required this.te});
   final bool te;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+  Widget build(BuildContext context, WidgetRef ref) => AskodoxHeaderSquareButton(
         key: const Key('askodoxHeaderMenu'),
         tooltip: te ? 'మెనూ' : 'Menu',
-        visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.menu_rounded, color: Color(0xFF2B1A0B)),
+        icon: Icons.menu_rounded,
         onPressed: () async {
           final route = await showGeneralDialog<String>(
             context: context,
@@ -195,6 +218,10 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
     context.go('/');
     return;
   }
+  if (route == '/' || route == '/money-home' || route == '/mode') {
+    context.go(route); // shell tabs: never a page on top
+    return;
+  }
   if (route == askodoxSettingsMenuValue || route == '/profile') {
     ref.read(askodoxProfileViewProvider.notifier).state = route == askodoxSettingsMenuValue ? 'settings' : 'me';
     context.go('/profile'); // a bottom-bar tab, not a page on top
@@ -216,6 +243,12 @@ class AskodoxMenuBox extends ConsumerWidget {
     void pick(String value) => Navigator.of(context).pop(value);
 
     final mine = <(String, IconData, String, String)>[
+      // Chat-first (owner 2026-11-29): the places the bottom bar used to hold.
+      ('askodoxMenu-home', Icons.chat_bubble_outline_rounded, te ? 'హోమ్ చాట్' : 'Home chat', '/'),
+      ('askodoxMenu-livework', Icons.directions_walk_rounded, te ? 'లైవ్ వర్క్' : 'Live Work', '/work'),
+      ('askodoxMenu-money', Icons.account_balance_wallet_outlined, te ? 'మనీ' : 'Money', '/money-home'),
+      ('askodoxMenu-side', seller ? Icons.storefront_outlined : Icons.shopping_bag_outlined,
+          seller ? (te ? 'నా షాప్' : 'My shop') : (te ? 'నా కొనుగోళ్లు' : 'My buying'), '/mode'),
       ('askodoxMenu-saved', Icons.history_rounded, te ? 'చరిత్ర' : 'History', '/watchlist'),
       ('askodoxMenu-newchat', Icons.add_comment_outlined, te ? 'కొత్త చాట్' : 'New chat', askodoxNewChatMenuValue),
       ('askodoxMenu-language', Icons.language_rounded, te ? 'భాష' : 'Language', askodoxLanguageMenuValue),
@@ -260,12 +293,19 @@ class AskodoxMenuBox extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 0),
                 child: Row(children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
-                    child: Text(seller ? (te ? 'అమ్ము' : 'Sell') : (te ? 'కొను' : 'Buy'),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 12)),
-                  ),
+                  _SidePill(
+                      key: const Key('askodoxMenuSide-buy'),
+                      text: te ? 'కొను' : 'Buy',
+                      active: !seller,
+                      color: _buyerColor,
+                      onTap: () => askodoxSetSellerMode(ref, false)),
+                  const SizedBox(width: 6),
+                  _SidePill(
+                      key: const Key('askodoxMenuSide-sell'),
+                      text: te ? 'అమ్ము' : 'Sell',
+                      active: seller,
+                      color: _sellerColor,
+                      onTap: () => askodoxSetSellerMode(ref, true)),
                   const Spacer(),
                   IconButton(
                     key: const Key('askodoxMenuClose'),
@@ -543,4 +583,35 @@ void askodoxShowScreenGuide(BuildContext context, {required bool te}) {
 void askodoxStartNewChat(WidgetRef ref, BuildContext context) {
   ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.newConversation();
   context.go('/');
+}
+
+/// One half of the buy / sell switch in the menu: the side in use is filled in its colour.
+class _SidePill extends StatelessWidget {
+  const _SidePill({super.key, required this.text, required this.active, required this.color, required this.onTap});
+  final String text;
+  final bool active;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: active,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40, minWidth: 64),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+                color: active ? color : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: active ? color : AskodoxLook.line)),
+            child: Text(text,
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, fontSize: 13, color: active ? AskodoxLook.sheet : AskodoxLook.text)),
+          ),
+        ),
+      );
 }

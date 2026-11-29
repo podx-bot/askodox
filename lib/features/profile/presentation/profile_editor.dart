@@ -694,8 +694,8 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
               key: ValueKey('profileRole-${role.name}'),
               visualDensity: VisualDensity.compact,
               selected: roles.owned.contains(role),
-              side: role == roles.active ? const BorderSide(color: Color(0xFF175ACF), width: 2) : null,
-              avatar: role == roles.active ? const Icon(Icons.bolt_rounded, size: 18, color: Color(0xFF175ACF)) : null,
+              side: role == roles.active ? const BorderSide(color: Color(0xFF0F5E63), width: 2) : null,
+              avatar: role == roles.active ? const Icon(Icons.bolt_rounded, size: 18, color: Color(0xFF0F5E63)) : null,
               label: Text(role == roles.active
                   ? '${askodoxUserRoleLabel(role, telugu: widget.telugu)} · ${_t('Active now', 'ఇప్పుడు యాక్టివ్')}'
                   : askodoxUserRoleLabel(role, telugu: widget.telugu)),
@@ -749,7 +749,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
       color: AskodoxLook.sheet,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: open ? const Color(0xFF175ACF) : const Color(0xFFEBD9BF)),
+        side: BorderSide(color: open ? const Color(0xFF0F5E63) : const Color(0xFFEBD9BF)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -760,7 +760,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              Icon(s.icon, color: const Color(0xFF175ACF)),
+              Icon(s.icon, color: const Color(0xFF0F5E63)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -820,7 +820,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
     final roleBoxes = sections.where((s) => s.id.startsWith('role-') || s.id == 'business').toList();
 
     Widget mini(({String id, IconData icon, String title, String status, bool done}) s) => Material(
-          color: _open == s.id ? const Color(0xFFDFE4EF) : AskodoxLook.sheet,
+          color: _open == s.id ? const Color(0xFFEBD9BF) : AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             key: ValueKey('askodoxEditMini-${s.id}'),
@@ -829,7 +829,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Row(children: [
-                Icon(s.icon, size: 20, color: const Color(0xFF175ACF)),
+                Icon(s.icon, size: 20, color: const Color(0xFF0F5E63)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -873,7 +873,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
               decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFDEE2EA))),
+                  border: Border.all(color: const Color(0xFFEBD9BF))),
               child: Row(children: [
                 Expanded(
                   child: TextField(

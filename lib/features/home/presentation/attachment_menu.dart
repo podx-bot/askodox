@@ -60,8 +60,8 @@ class AskodoxAttachButton extends StatelessWidget {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: const Color(0xFFE2DFEE),
-                        child: Icon(icon(c), color: const Color(0xFF172BCF)),
+                        backgroundColor: const Color(0xFFEBD9BF),
+                        child: Icon(icon(c), color: const Color(0xFF0F5E63)),
                       ),
                       const SizedBox(height: 6),
                       Text(label(c, lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
@@ -81,6 +81,6 @@ class AskodoxAttachButton extends StatelessWidget {
         key: const Key('askodoxAttachButton'),
         tooltip: switch (lang) { 'te' => 'జత చేయండి', 'hi' => 'जोड़ें', _ => 'Attach' },
         onPressed: enabled ? () => _open(context) : null,
-        icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF172BCF), size: 28),
+        icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF0F5E63), size: 28),
       );
 }

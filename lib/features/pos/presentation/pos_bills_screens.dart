@@ -314,7 +314,7 @@ class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScr
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(te ? '🖨 ప్రింట్ చేయాలి' : '🖨 Not printed yet',
                                     key: Key('askodoxBillNotPrinted-${b['id']}'),
-                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF3C17CF))),
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
                               ),
                             if (b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0)
                               Padding(

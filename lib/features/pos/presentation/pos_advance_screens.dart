@@ -486,7 +486,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
                                 margin: const EdgeInsets.only(top: 8),
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                    color: const Color(0xFFE1E7EE), borderRadius: BorderRadius.circular(8)),
+                                    color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(8)),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(_ask(e, '${shop['shop']}', te), style: const TextStyle(fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 6),

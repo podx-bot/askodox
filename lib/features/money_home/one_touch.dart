@@ -215,11 +215,11 @@ class AskodoxBuyerOneTouch extends ConsumerWidget {
         _Touch('askodoxOneTouch-again', te ? 'మళ్ళీ అదే · ${again.shop}' : 'Same again · ${again.shop}', Icons.replay_rounded,
             const Color(0xFF2B8262), () => context.push(again.route)),
       if (signedIn)
-        _Touch('askodoxOneTouch-family', te ? 'ఇంటి లిస్ట్' : 'Family list', Icons.checklist_rounded, const Color(0xFF3C17CF),
+        _Touch('askodoxOneTouch-family', te ? 'ఇంటి లిస్ట్' : 'Family list', Icons.checklist_rounded, const Color(0xFF0F5E63),
             () => context.push('/me/family-list')),
       _Touch('askodoxOneTouch-now', te ? 'ఇప్పుడే కావాలి' : 'Need it now', Icons.bolt_rounded, const Color(0xFFCF4417),
           () => _ask(ref, context, te ? 'దగ్గర్లో ఇప్పుడు తెరిచి ఉన్న షాప్‌లు చూపించు' : 'Show shops near me that are open now')),
-      _Touch('askodoxOneTouch-compare', te ? 'ధర పోల్చు' : 'Compare price', Icons.bar_chart_rounded, const Color(0xFF1757CF),
+      _Touch('askodoxOneTouch-compare', te ? 'ధర పోల్చు' : 'Compare price', Icons.bar_chart_rounded, const Color(0xFF0F5E63),
           () => _ask(ref, context, te ? 'ఈ ఐటమ్ దగ్గర్లో ఎక్కడ తక్కువ ధరకు దొరుకుతుంది?' : 'Where nearby is this item cheapest?')),
       _Touch('askodoxOneTouch-problem', te ? 'సమస్య చెప్పు' : 'Report a problem', Icons.report_gmailerrorred_rounded,
           const Color(0xFFCF3117), () => _ask(ref, context, askodoxCareOpening(te))),
@@ -297,7 +297,7 @@ class _AskodoxSellerOneTouchState extends ConsumerState<AskodoxSellerOneTouch> {
         _Touch('askodoxOneTouch-stock', te ? 'స్టాక్ లేదు' : 'Out of stock', Icons.remove_shopping_cart_rounded, const Color(0xFFCF3117),
             () => go('/desk/$_id/menu')),
       if (may('products'))
-        _Touch('askodoxOneTouch-prices', te ? 'ధరలు మార్చు' : 'Change prices', Icons.price_change_rounded, const Color(0xFF3C17CF),
+        _Touch('askodoxOneTouch-prices', te ? 'ధరలు మార్చు' : 'Change prices', Icons.price_change_rounded, const Color(0xFF0F5E63),
             () => go('/pos/$_id/prices')),
       if (may('collect') || may('customers'))
         _Touch('askodoxOneTouch-dues', te ? 'బాకీ గుర్తు' : 'Baaki reminders', Icons.notifications_active_rounded, const Color(0xFFC15315),
@@ -309,7 +309,7 @@ class _AskodoxSellerOneTouchState extends ConsumerState<AskodoxSellerOneTouch> {
         _Touch('askodoxOneTouch-offer', te ? 'ఫ్లాష్ ఆఫర్' : 'Flash offer', Icons.local_offer_rounded, const Color(0xFFCF4417),
             () => go('/notices/new')),
       if (owner)
-        _Touch('askodoxOneTouch-share', te ? 'షాప్ షేర్' : 'Share shop', Icons.share_rounded, const Color(0xFF1757CF), () => go('/pos/$_id/link')),
+        _Touch('askodoxOneTouch-share', te ? 'షాప్ షేర్' : 'Share shop', Icons.share_rounded, const Color(0xFF0F5E63), () => go('/pos/$_id/link')),
     ];
     final shown = [
       for (final t in touches)

@@ -381,7 +381,7 @@ class _SuggestionNote extends StatelessWidget {
     final missing = [for (final m in (suggested['not_established'] as List? ?? const [])) '$m'];
     return Card(
       key: const ValueKey('video-suggestions'),
-      color: const Color(0xFFE3E1EC),
+      color: const Color(0xFFEBD9BF),
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

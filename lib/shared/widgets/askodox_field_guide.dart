@@ -30,7 +30,7 @@ class AskodoxFieldGuideButton extends StatelessWidget {
     return IconButton(
       tooltip: telugu ? 'ఇక్కడ ఏం రాయాలి?' : 'What goes here?',
       visualDensity: VisualDensity.compact,
-      icon: const Icon(Icons.help_outline, size: 20, color: Color(0xFF175ACF)),
+      icon: const Icon(Icons.help_outline, size: 20, color: Color(0xFF0F5E63)),
       onPressed: () => askodoxShowFieldGuide(
         context,
         title: telugu ? titleTe : titleEn,
@@ -55,7 +55,7 @@ Future<void> askodoxShowFieldGuide(BuildContext context, {required String title,
             if (askodoxGuidesOn)
               const AskodoxMascot(size: 34)
             else
-              const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFF1753CF), size: 28),
+              const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFF0F5E63), size: 28),
             const SizedBox(width: 10),
             Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
           ]),
@@ -66,7 +66,7 @@ Future<void> askodoxShowFieldGuide(BuildContext context, {required String title,
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFE2E6ED), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(10)),
               child: Text('${telugu ? 'ఉదాహరణ' : 'Example'}: $example', style: const TextStyle(fontSize: 13.5)),
             ),
           ],

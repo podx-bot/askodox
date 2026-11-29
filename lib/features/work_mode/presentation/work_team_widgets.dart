@@ -319,7 +319,7 @@ class _AskodoxWorkTeamCardState extends ConsumerState<AskodoxWorkTeamCard> {
                   value: m.steps / maxSteps,
                   minHeight: 7,
                   backgroundColor: const Color(0xFFDFF3E9),
-                  color: m.me ? _green : const Color(0xFF1770CF),
+                  color: m.me ? _green : const Color(0xFF0F5E63),
                 ),
               ),
             ]),

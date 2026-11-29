@@ -256,7 +256,7 @@ class _CoverPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF1719CF));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0F5E63));
     final clear = Paint()..blendMode = BlendMode.clear;
     for (final p in points) {
       canvas.drawCircle(p, 18, clear);

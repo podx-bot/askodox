@@ -304,9 +304,9 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         Container(
           key: const Key('askodoxDeliveryRoute'),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: const Color(0xFFE1E7EE), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            const Icon(Icons.route_rounded, color: Color(0xFF1753CF)),
+            const Icon(Icons.route_rounded, color: Color(0xFF0F5E63)),
             const SizedBox(width: 8),
             Flexible(
               child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : 'min'}'}',

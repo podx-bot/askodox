@@ -46,7 +46,7 @@ class AskodoxAnswerCardView extends StatefulWidget {
 
 const _ink = Color(0xFF2B1A0B);
 const _muted = Color(0xFF4E3C2A);
-const _blue = Color(0xFF1757CF);
+const _blue = Color(0xFF0F5E63);
 const _night = Color(0xFF2B1A0B);
 
 String askodoxCardText(String key, String language) {
@@ -151,22 +151,22 @@ IconData askodoxCardDontIcon(String icon) => switch (icon) {
     };
 
 /// Background colours of the swipe cards, in turn.
-const _cardColors = [Color(0xFFDFF3EC), Color(0xFFE1E7EE), Color(0xFFFDF3E5), Color(0xFFF1E9E0)];
-const _cardInks = [Color(0xFF29843E), Color(0xFF1753CF), Color(0xFF3A17CF), Color(0xFFCF4417)];
+const _cardColors = [Color(0xFFDFF3EC), Color(0xFFEBD9BF), Color(0xFFFDF3E5), Color(0xFFF1E9E0)];
+const _cardInks = [Color(0xFF29843E), Color(0xFF0F5E63), Color(0xFF0F5E63), Color(0xFFCF4417)];
 
 ({Color bg, Color fg, Color border}) _toneColors(String tone) => switch (tone) {
       'ok' => (bg: const Color(0xFFDFF3EC), fg: const Color(0xFF2B8243), border: const Color(0xFF2B823E)),
       'warn' => (bg: const Color(0xFFF1E9E0), fg: const Color(0xFFCF4017), border: const Color(0xFFB35C14)),
       'danger' => (bg: const Color(0xFFFDF3E6), fg: const Color(0xFFCF2B17), border: const Color(0xFFCF2A17)),
-      _ => (bg: const Color(0xFFE1E7EE), fg: const Color(0xFF1752CF), border: const Color(0xFFDADDEC)),
+      _ => (bg: const Color(0xFFEBD9BF), fg: const Color(0xFF0F5E63), border: const Color(0xFFEBD9BF)),
     };
 
 ({Color bg, Color fg}) _markColors(String? kind) => switch (kind) {
-      'money' => (bg: const Color(0xFFDCE3EC), fg: const Color(0xFF1752CF)),
-      'sender' => (bg: const Color(0xFFFCEDD7), fg: const Color(0xFF3917CF)),
+      'money' => (bg: const Color(0xFFEBD9BF), fg: const Color(0xFF0F5E63)),
+      'sender' => (bg: const Color(0xFFFCEDD7), fg: const Color(0xFF0F5E63)),
       'link' => (bg: const Color(0xFFEADEDE), fg: const Color(0xFFCF2B17)),
       'date' => (bg: const Color(0xFFF9F3DB), fg: const Color(0xFFC54F16)),
-      'number' => (bg: const Color(0xFFD8EDF8), fg: const Color(0xFF1579C1)),
+      'number' => (bg: const Color(0xFFBFE9E4), fg: const Color(0xFF0F5E63)),
       _ => (bg: Colors.transparent, fg: const Color(0xFF463626)),
     };
 
@@ -287,7 +287,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
             button: true,
             label: widget.speaking ? _t('stop') : _t('listen'),
             child: Material(
-              color: widget.speaking ? const Color(0xFF172ECF) : _night,
+              color: widget.speaking ? const Color(0xFF0F5E63) : _night,
               shape: const CircleBorder(),
               child: InkWell(
                 key: const Key('askodoxAnswerCardVoice'),
@@ -782,7 +782,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                         ? FilledButton(
                             key: ValueKey('askodoxAnswerCardFollowAction-$i'),
                             style: FilledButton.styleFrom(
-                                backgroundColor: look.border == const Color(0xFFDADDEC) ? _blue : look.border,
+                                backgroundColor: look.border == const Color(0xFFEBD9BF) ? _blue : look.border,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 padding: const EdgeInsets.symmetric(horizontal: 6)),
                             onPressed: () => _run(action),
@@ -869,7 +869,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                 style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: on ? AskodoxLook.sheet : (danger ? const Color(0xFFCF2B17) : const Color(0xFF1752CF)))),
+                    color: on ? AskodoxLook.sheet : (danger ? const Color(0xFFCF2B17) : const Color(0xFF0F5E63)))),
             ),
           ),
         ),

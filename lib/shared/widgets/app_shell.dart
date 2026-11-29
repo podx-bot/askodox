@@ -1,7 +1,5 @@
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/mode_names.dart';
-import 'askodox_hub_icons.dart';
-import 'askodox_logo.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -14,16 +12,13 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/home/application/conversation_archive.dart';
-import '../../features/home/domain/conversation_language.dart';
 import '../../features/home/presentation/question_mic.dart';
 import '../../features/location/application/location_controller.dart';
-import '../../features/location/domain/geo_models.dart';
 import '../../features/notifications/application/askodox_notifications.dart';
 import '../../features/pos/presentation/payment_alert_banner.dart';
 import '../../services/in_app_messaging.dart';
 import '../../services/push_registration.dart';
 import 'header_menu.dart';
-import '../../features/guide/guide_switch.dart';
 import '../../features/staff/askodox_staff_access.dart';
 import '../../config/theme/app_theme.dart';
 import 'askodox_inner_theme.dart';
@@ -35,15 +30,18 @@ import '../../features/work_mode/domain/live_work_status.dart';
 import '../../features/work_mode/domain/work_mode_plan.dart';
 
 const _navInk = Color(0xFF2B1A0B);
-const _navAccent = Color(0xFF1734CF);
+const _navAccent = Color(0xFF0F5E63);
 // Buy / sell switch (owner 2026-11-21): purple = Buyer side, green = Seller side.
-const _buyerColor = Color(0xFF1719CF);
+const _buyerColor = Color(0xFF0F5E63);
 const _sellerColor = Color(0xFF2A8450);
 
 /// The customer shell. Every bottom item has ONE distinct purpose:
 /// Home (ask ASKODOX) · Explore (past conversations and saved options) ·
 /// centre "Ask" (one tap = speak; attachments are on the chat's "+") · Orders (what happened to my requests) ·
 /// Profile (me, roles, settings). The header bell opens Orders too.
+/// Chat-first (owner 2026-11-29): no bottom bar. Home is the chat; everything else opens from the menu or from the chat.
+const bool askodoxChatFirstShell = true;
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.shell, super.key});
 
@@ -198,9 +196,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final shell = widget.shell;
     final lang = Localizations.localeOf(context).languageCode;
     final isTe = lang == 'te';
-    final locationState = ref.watch(locationControllerProvider);
-    final locationLabel = locationState.headerLocation ?? (isTe ? 'లొకేషన్ ఎంచుకోండి' : 'Choose location');
-    final updates = ref.watch(askodoxUpdatesProvider).valueOrNull?.length ?? 0;
     final seller = ref.watch(askodoxSellerModeProvider);
     final work = ref.watch(askodoxWorkControllerProvider);
     final clock = ref.watch(askodoxWorkClockProvider)();
@@ -217,179 +212,35 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // Header + bottom bar keep the original light look; inner pages get the redesign theme.
     return Theme(data: AppTheme.light, child: Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
+      // CHAT-FIRST HEADER (owner 2026-11-29, design canvas option C "Home chat"): a teal bar with ONLY the menu, the name and
+      // a new chat. Location, language, notifications, Live Work, Money and the buy / sell side live in the menu (header_menu.dart).
       appBar: AppBar(
-        backgroundColor: AskodoxLook.sheet,
-        foregroundColor: _navInk,
+        backgroundColor: AskodoxLook.accentText,
+        foregroundColor: AskodoxLook.sheet,
         elevation: 0,
-        // The coloured line under the header says which side the app is on (purple = Buyer, green = Seller).
-        shape: Border(bottom: BorderSide(color: seller ? _sellerColor : _buyerColor, width: 3)),
         automaticallyImplyLeading: false,
-        centerTitle: false,
-        // Header (Navigator UX): Menu · ASKODOX · Screen Guide · location ·
-        // language · notifications. Menu is a sheet over existing routes
-        // (never a drawer); Home itself stays clean -- no shortcut grid.
-        titleSpacing: 0,
+        centerTitle: true,
+        toolbarHeight: 74,
+        titleSpacing: 14,
         title: Row(children: [
           AskodoxHeaderMenuButton(te: isTe),
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: AskodoxLogo(size: 26),
-          ),
-          // Phase 1 (owner 2026-11-09): the ASKODOX word + the Work Mode game button. A Phase 2 build adds Talk and
-          // Radio beside it and drops the word to make room (owner 2026-11-08). On a narrow phone they shrink to fit.
           Expanded(
-            child: Row(children: [
-              if (!askodoxPhase2)
-                Flexible(
-                  child: FittedBox(
-                    key: const Key('askodoxHeaderWordmark'),
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('ASKODOX',
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(color: _navInk, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
-                      const SizedBox(width: 6),
-                      // Owner 2026-11-22: the side the app is on, beside the name (it shrinks with the name on a
-                      // narrow phone, so the header never overflows).
-                      Container(
-                        key: const Key('askodoxHeaderModeChip'),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                            color: seller ? _sellerColor : _buyerColor, borderRadius: BorderRadius.circular(10)),
-                        child: Text(askodoxSideName(seller: seller),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: const TextStyle(color: AskodoxLook.sheet, fontSize: 12, fontWeight: FontWeight.w800)),
-                      ),
-                      // Owner 2026-11-23: the guide ON / OFF switch, inside the same box so a narrow phone shrinks it too.
-                      const SizedBox(width: 6),
-                      const AskodoxGuideChip(),
-                    ]),
-                  ),
-                ),
-              // Owner 2026-11-21: the game moved to the bottom bar ("Live Work"); the header keeps Talk / Radio
-              // (with the game beside them) only in a Phase 2 build.
-              if (askodoxPhase2)
-                const Flexible(
-                  child: FittedBox(
-                    key: Key('askodoxHeaderHub'),
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: AskodoxHubIcons(color: _navAccent),
-                  ),
-                ),
-              // New chat, right on Home (owner 2026-11-09: it used to need an app restart).
-              if (shell.currentIndex == 0)
-                IconButton(
-                  key: const Key('askodoxHeaderNewChat'),
-                  tooltip: isTe ? 'కొత్త చాట్' : 'New chat',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  icon: const Icon(Icons.add_comment_outlined, size: 21, color: _navInk),
-                  onPressed: () => askodoxStartNewChat(ref, context),
-                ),
-            ]),
-          ),
-          InkWell(
-            key: const Key('askodoxLocationChip'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => context.push('/location'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                // Stale = the last detected place, not a fresh fix (GPS off,
-                // permission revoked): shown in amber with a tooltip.
-                // GPS place (crosshair) vs a place the user picked (pin) vs
-                // an old detected place (amber, stale) -- never confused.
-                Builder(builder: (context) {
-                  final gps = locationState.defaultLocation?.type == SavedLocationType.currentLocation;
-                  final source = locationState.stale
-                      ? 'stale'
-                      : gps
-                          ? 'gps'
-                          : (locationState.hasPlace ? 'manual' : 'none');
-                  return Tooltip(
-                    message: switch (source) {
-                      'stale' => locationState.message ?? 'Last detected place',
-                      'gps' => isTe ? 'ఫోన్ GPS ప్రకారం ప్రస్తుత స్థానం' : 'Current location (phone GPS)',
-                      'manual' => isTe ? 'మీరు ఎంచుకున్న స్థానం' : 'Place you chose',
-                      _ => '',
-                    },
-                    child: Icon(
-                        switch (source) {
-                          'stale' => Icons.location_disabled_rounded,
-                          'gps' => Icons.my_location_rounded,
-                          _ => Icons.location_on_rounded,
-                        },
-                        key: ValueKey('askodoxLocationSource-$source'),
-                        size: 18,
-                        color: source == 'stale' ? const Color(0xFFAA6013) : const Color(0xFF175ACF)),
-                  );
-                }),
-                const SizedBox(width: 2),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 84),
-                  child: Text(
-                    locationLabel,
+            child: Center(
+              child: FittedBox(
+                key: const Key('askodoxHeaderWordmark'),
+                fit: BoxFit.scaleDown,
+                child: const Text('ASKODOX',
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: _navInk, fontSize: 12, fontWeight: FontWeight.w800),
-                  ),
-                ),
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: _navInk),
-              ]),
+                    softWrap: false,
+                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+              ),
             ),
           ),
-          // Owner 2026-11-23: the language chip makes room for the guide switch (language is in the ☰ menu).
-          if (askodoxPhase2) PopupMenuButton<String>(
-            key: const Key('askodoxLanguageChip'),
-            tooltip: isTe ? 'భాష' : 'Language',
-            onSelected: (code) => askodoxApplyLanguage(ref, code),
-            itemBuilder: (context) => [
-              for (final (code, name) in askodoxLanguageChoices)
-                PopupMenuItem(value: code, key: ValueKey('askodoxLanguage-$code'), child: Text(name)),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.language_rounded, size: 18, color: _navInk),
-                const SizedBox(width: 2),
-                Text(
-                  // The language ASKODOX is actually answering in (lock >
-                  // preferred > automatic), not only the UI locale.
-                  switch (ref.watch(askodoxReplyLanguageProvider)) {
-                    'te' => 'తెలుగు',
-                    'hi' => 'हिन्दी',
-                    'ta' => 'தமிழ்',
-                    'kn' => 'ಕನ್ನಡ',
-                    'ml' => 'മലയാളം',
-                    'mr' => 'मराठी',
-                    'bn' => 'বাংলা',
-                    'gu' => 'ગુજરાતી',
-                    'pa' => 'ਪੰਜਾਬੀ',
-                    'or' => 'ଓଡ଼ିଆ',
-                    'ur' => 'اردو',
-                    'as' => 'অসমীয়া',
-                    _ => 'EN'
-                  },
-                  style: const TextStyle(color: _navInk, fontSize: 12, fontWeight: FontWeight.w800),
-                ),
-              ]),
-            ),
-          ),
-          IconButton(
-            key: const Key('askodoxHeaderBell'),
-            tooltip: isTe ? 'నోటిఫికేషన్లు' : 'Notifications',
-            visualDensity: VisualDensity.compact,
-            onPressed: () => shell.goBranch(3, initialLocation: true),
-            icon: Badge(
-              isLabelVisible: updates > 0,
-              label: Text(updates > 9 ? '9+' : '$updates'),
-              child: const Icon(Icons.notifications_none_rounded, color: _navInk),
-            ),
+          AskodoxHeaderSquareButton(
+            key: const Key('askodoxHeaderNewChat'),
+            tooltip: isTe ? 'కొత్త చాట్' : 'New chat',
+            icon: Icons.add_rounded,
+            onPressed: () => askodoxStartNewChat(ref, context),
           ),
         ]),
       ),
@@ -438,7 +289,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             ),
           ),
       ]),
-      bottomNavigationBar: _PrimaryBottomBar(
+      bottomNavigationBar: askodoxChatFirstShell ? null : _PrimaryBottomBar(
         currentBranch: shell.currentIndex,
         isTe: isTe,
         seller: seller,

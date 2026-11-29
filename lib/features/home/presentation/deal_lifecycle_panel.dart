@@ -408,11 +408,11 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
       decoration: BoxDecoration(
         color: const Color(0xFFFDF3E5),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFDEDCEA)),
+        border: Border.all(color: const Color(0xFFEBD9BF)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.handshake_outlined, size: 18, color: Color(0xFF172BCF)),
+          const Icon(Icons.handshake_outlined, size: 18, color: Color(0xFF0F5E63)),
           const SizedBox(width: 6),
           Expanded(
             child: Text(

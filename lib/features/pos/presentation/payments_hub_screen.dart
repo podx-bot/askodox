@@ -30,7 +30,7 @@ class AskodoxPaymentsHubScreen extends ConsumerStatefulWidget {
 const _ink = Color(0xFF2B1A0B);
 const _muted = Color(0xFF523F2C);
 const _line = Color(0xFFEBD9BF);
-const _blue = Color(0xFF1753CF);
+const _blue = Color(0xFF0F5E63);
 const _green = Color(0xFF2B8251);
 
 /// "₹2,450" with Indian digit grouping (paise -> whole rupees).
@@ -420,7 +420,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
               child: Row(children: [
                 CircleAvatar(
                   radius: 19,
-                  backgroundColor: const Color(0xFFDFE4EE),
+                  backgroundColor: const Color(0xFFEBD9BF),
                   child: Text(initials('${latest[i]['source_label'] ?? ''}'),
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _blue)),
                 ),

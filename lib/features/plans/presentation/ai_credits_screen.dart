@@ -371,7 +371,7 @@ class AskodoxAiBarsCard extends StatelessWidget {
                     '$resets కి మళ్ళీ నిండుతుంది. దాచుకోలేరు.')),
           if (free['on'] == true) const SizedBox(height: 14),
           _bar(context, const Key('askodoxAiBarPack'), t('Your pack', 'మీ ప్యాక్'),
-              pack['has'] == true ? (pack['percent_left'] as num?)?.toInt() ?? 0 : 0, const Color(0xFF1757CF),
+              pack['has'] == true ? (pack['percent_left'] as num?)?.toInt() ?? 0 : 0, const Color(0xFF0F5E63),
               pack['has'] == true
                   ? t("Used after today's free part. No other limit.", 'ఈ రోజు free అయ్యాక ఇది వాడతాం. ఏ limit లేదు.')
                   : t('No pack yet. Recharge below to keep going after the free part.',

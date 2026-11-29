@@ -758,7 +758,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 10, bottom: 4),
                         child: Text(g.isEmpty ? (te ? 'విభాగం లేనివి' : 'No section') : g,
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF3917CF))),
+                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF0F5E63))),
                       ),
                       for (final r in rows.where((r) => '${r['menu_group']}' == g))
                         Row(children: [
@@ -1176,7 +1176,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
               // saved until the owner checks the preview.
               if (items.length > 1)
                 Material(
-                  color: const Color(0xFFE4E0ED),
+                  color: const Color(0xFFEBD9BF),
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     key: const Key('askodoxDeskMenuAiSort'),
@@ -1189,7 +1189,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(te ? 'AI తో సర్దు' : 'Sort with AI', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF3917CF))),
+                            Text(te ? 'AI తో సర్దు' : 'Sort with AI', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0F5E63))),
                             Text(
                                 te
                                     ? 'బిర్యానీలు, స్టార్టర్స్, డ్రింక్స్… విభాగాలు + వెజ్ / నాన్-వెజ్ AI సూచిస్తుంది. మీరు చూసి సేవ్ చేయండి.'
@@ -1200,7 +1200,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                         if (_sorting)
                           const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
                         else
-                          const Icon(Icons.chevron_right, color: Color(0xFF3917CF)),
+                          const Icon(Icons.chevron_right, color: Color(0xFF0F5E63)),
                       ]),
                     ),
                   ),

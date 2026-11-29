@@ -88,7 +88,7 @@ Color _statusColor(AskodoxJson e) => e['test'] == true
         'provider_verified' => const Color(0xFF29843E),
         'ambiguous' => const Color(0xFFC15315),
         'failed' => const Color(0xFFCF2C17),
-        _ => const Color(0xFF1753CF),
+        _ => const Color(0xFF0F5E63),
       };
 
 /// The live strip at the top of the shop dashboard: the latest payment alert at a glance (or how to turn it on).
@@ -162,9 +162,9 @@ class _AskodoxPosPaymentAlertStripState extends ConsumerState<AskodoxPosPaymentA
     final (stEn, stTe) = last == null ? ('', '') : askodoxPaymentStatusLabel(last);
     return Card(
       key: const Key('askodoxPayAlertStrip'),
-      color: const Color(0xFFE1E7EE),
+      color: const Color(0xFFEBD9BF),
       child: ListTile(
-        leading: Icon(_listener ? Icons.volume_up : Icons.volume_off_outlined, color: _listener ? const Color(0xFF1753CF) : const Color(0xFFCF2C17)),
+        leading: Icon(_listener ? Icons.volume_up : Icons.volume_off_outlined, color: _listener ? const Color(0xFF0F5E63) : const Color(0xFFCF2C17)),
         title: Text(last == null
             ? (te ? 'ఇంకా పేమెంట్ అలర్ట్ రాలేదు' : 'No payment alert yet')
             : '${askodoxRupees(last['amount_paise'])} · ${askodoxPayAlertTime(last['detected_at'])} · ${last['source_label']}'),
@@ -976,17 +976,17 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       }),
       const SizedBox(height: 12),
       Material(
-        color: const Color(0xFFE0E4EE),
+        color: const Color(0xFFEBD9BF),
         borderRadius: BorderRadius.circular(14),
         child: ListTile(
           key: const ValueKey('askodoxPayAlertOpen-history'),
-          leading: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF1753CF)),
+          leading: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF0F5E63)),
           title: Text(te ? 'వచ్చిన డబ్బు, చరిత్ర అంతా "నా డబ్బు" లోనే' : 'Money and history are all in "My money"',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
           subtitle: Text(te
               ? 'గత 24 గం: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (నోటిఫికేషన్‌లో అందినవి)'
               : 'Last 24 h: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (received in notifications)'),
-          trailing: Text(te ? 'తెరువు ›' : 'Open ›', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1753CF))),
+          trailing: Text(te ? 'తెరువు ›' : 'Open ›', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0F5E63))),
           onTap: () => context.push('/money'),
         ),
       ),

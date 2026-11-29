@@ -5644,8 +5644,6 @@ void main() {
 
     final container = ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)));
     container.read(askodoxInAppFloatProvider.notifier).setEnabled(true);
-    await tester.tap(find.byKey(const Key('askodoxHeaderBell')));
-    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('askodoxFloatingCompanion')));
     await shot('06_floating_companion');
   });
@@ -5781,7 +5779,7 @@ class _ScriptedClient implements ApiClient {
 /// message).
 Finder _companion() => find.byKey(const Key('askodoxCompanionStage')).evaluate().isNotEmpty
     ? find.byKey(const Key('askodoxCompanionStage'))
-    : find.byKey(const Key('askodoxHomeOrb'));
+    : find.byKey(const Key('askodoxComposerMic'));
 
 /// The old companion ring is gone (owner, 2026-11-04): photos / video /
 /// files / camera come from the composer's "+", Type is the message box,

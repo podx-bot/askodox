@@ -11,7 +11,7 @@ const askodoxInnerBg = Color(0xFFFFF6E8);
 const askodoxInnerInk = Color(0xFF2B1A0B);
 const askodoxInnerMuted = Color(0xFF523F2C);
 const askodoxInnerLine = Color(0xFFEBD9BF);
-const askodoxInnerBlue = Color(0xFF1753CF);
+const askodoxInnerBlue = Color(0xFF0F5E63);
 const askodoxInnerGreen = Color(0xFF2B8251);
 
 ThemeData askodoxInnerTheme(ThemeData base) {

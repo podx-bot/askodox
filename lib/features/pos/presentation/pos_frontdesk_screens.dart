@@ -1172,7 +1172,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(children: [
-                    Icon(askodoxTableAskIcon('${r['kind']}'), size: 18, color: const Color(0xFF1753CF)),
+                    Icon(askodoxTableAskIcon('${r['kind']}'), size: 18, color: const Color(0xFF0F5E63)),
                     const SizedBox(width: 8),
                     Expanded(child: Text('${r['text']}'.isNotEmpty ? '${r['text']}' : '${r['label']}')),
                     Text(

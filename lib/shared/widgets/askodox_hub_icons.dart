@@ -92,7 +92,7 @@ class _AskodoxLiveGameButtonState extends State<AskodoxLiveGameButton> with Sing
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF2B8254), Color(0xFF1769CF)]),
+            gradient: const LinearGradient(colors: [Color(0xFF2B8254), Color(0xFF0F5E63)]),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [

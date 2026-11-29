@@ -131,7 +131,7 @@ class AskodoxTileGrid extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: candidate.isEmpty ? null : Border.all(color: const Color(0xFF1757CF), width: 2),
+            border: candidate.isEmpty ? null : Border.all(color: const Color(0xFF0F5E63), width: 2),
           ),
           child: card,
         ),
@@ -243,7 +243,7 @@ class _PinButton extends ConsumerWidget {
       visualDensity: VisualDensity.compact,
       iconSize: 18,
       tooltip: pinned ? (te ? 'చాట్ పైనుంచి తీసేయి' : 'Remove from above the chat') : (te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat'),
-      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? const Color(0xFF1757CF) : const Color(0xFF7A5E42)),
+      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? const Color(0xFF0F5E63) : const Color(0xFF7A5E42)),
       onPressed: () => askodoxOfferChatPin(context, mine),
     );
   }
