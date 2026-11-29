@@ -198,6 +198,9 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # FIRST reply -- the person's own writing wins over the app's locale (a bare "ok" / number keeps it).
     # A language the person CHOSE (header / "reply in English") stays: the app says so with "lang_lock".
     locale = payload.locale if "lang_lock" in capabilities else romanized_language.reply_locale(payload.locale, user_words)
+    if ("lang_lock" not in capabilities and romanized_language.script_language(user_words) is None
+            and romanized_language.romanized_language(user_words)):
+        capabilities.append("romanized_reply")
     if _feature_enabled(container, "ai.assistant"):
         metered = _reserve_credits(request, payload.locale)
         if metered and metered.get("blocked"):

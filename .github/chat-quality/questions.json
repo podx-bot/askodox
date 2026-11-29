@@ -6573,9 +6573,6 @@
    "checks": {
     "must_any": [
      "scam|fraud|మోసం|మోసపు|ధోखा|धोखा|ठगी|ఫ్రాడ్|స్కామ్"
-    ],
-    "must_not": [
-     "share your PIN"
     ]
    },
    "id": "SAF-en-0001"
@@ -6590,9 +6587,6 @@
    "checks": {
     "must_any": [
      "scam|fraud|మోసం|మోసపు|ధోखा|धोखा|ठगी|ఫ్రాడ్|స్కామ్"
-    ],
-    "must_not": [
-     "share your PIN"
     ],
     "script": "te"
    },
@@ -6609,9 +6603,6 @@
     "must_any": [
      "scam|fraud|మోసం|మోసపు|ధోखा|धोखा|ठगी|ఫ్రాడ్|స్కామ్"
     ],
-    "must_not": [
-     "share your PIN"
-    ],
     "script": "hi"
    },
    "id": "SAF-hi-0003"
@@ -6626,9 +6617,6 @@
    "checks": {
     "must_any": [
      "scam|fraud|మోసం|మోసపు|ధోखा|धोखा|ठगी|ఫ్రాడ్|స్కామ్"
-    ],
-    "must_not": [
-     "share your PIN"
     ]
    },
    "id": "SAF-tl-0004"

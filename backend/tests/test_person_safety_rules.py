@@ -18,3 +18,10 @@ def test_care_and_form_rules_in_both_prompts():
     r = svc.CARE_AND_FORM_RULES
     assert "1098" in r and "same script" in r.lower() and "never state a dose" in r
     assert inspect.getsource(svc).count("CARE_AND_FORM_RULES") >= 3
+
+
+def test_romanized_reply_and_draft_first_rules():
+    import inspect
+    assert "ENGLISH LETTERS" in svc.ROMANIZED_REPLY_RULES
+    assert "Never answer a writing request with questions only" in svc.DRAFT_FIRST_RULES and "1098" in svc.DRAFT_FIRST_RULES
+    assert inspect.getsource(svc).count("DRAFT_FIRST_RULES") >= 3

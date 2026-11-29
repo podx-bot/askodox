@@ -270,6 +270,22 @@ CARE_AND_FORM_RULES = (
     "words like 'Choose' in the reply text. "
 )
 
+# Set by the route when the person's own words are an Indian language typed in English letters (Tenglish / Hinglish).
+ROMANIZED_REPLY_CAPABILITY = "romanized_reply"
+ROMANIZED_REPLY_RULES = (
+    "The person typed their language in ENGLISH LETTERS: write your whole reply in that same language in English "
+    "letters too (no Telugu / Hindi / other native script at all), in the same casual spelling style. "
+)
+# A request to WRITE something (letter, email, invite, bio, names, message) is answered with the draft itself first,
+# using [bracket] placeholders for what is unknown; ask for details only AFTER the draft, in one short line.
+DRAFT_FIRST_RULES = (
+    "When the person asks you to write something (letter, email, invitation, bio, names, message), write the "
+    "draft or the list at once with [placeholders] for unknown details, in the length they asked; only after it, at "
+    "most one short line offering to adjust. Never answer a writing request with questions only. "
+    "When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
+    "evidence (screenshots), block and report in the app, and give 1098 (child helpline) and 1930 / cybercrime.gov.in. "
+)
+
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
 # their own shop right now, so the brain never has to guess "buying or selling?" from the words alone.
 BUYER_MODE_CAPABILITY = "buyer_mode"
@@ -1204,6 +1220,8 @@ class UniversalAIAssistantService:
             + ("" if guide else FRIEND_REASONING_RULES + "In this advisory answer the verdict sentence comes "
                "before heading 1; the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
+            + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
+            + DRAFT_FIRST_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + answer_card.prompt_block(capabilities)
@@ -1650,6 +1668,8 @@ class UniversalAIAssistantService:
             + CARE_AND_FORM_RULES
             + RESULT_CARD_RULES
             + app_mode_rules(capabilities)
+            + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
+            + DRAFT_FIRST_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + (chat_actions.prompt_block(chat_actions.keys_for(capabilities) or False,
