@@ -15782,6 +15782,51 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "voice_business_onboarding"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "With askodoxAboutYouChip on (main.dart) and no story picks / not dismissed, chip askodoxAboutYouChip sits above the chat; it opens AskodoxAboutYouCard: name -> work words (form filler, one yes box per askodoxStoryKinds entry) -> summary 'N kinds of work' with tap-able kinds -> askodoxAboutYouSave saves the name to the profile (signed in, changed only) and the kinds via AskodoxStoryController.setPicks; 'Not now' hides the chip for good. Nothing saved before Save.",
+      "flags": {},
+      "history": [],
+      "id": "chat_about_you_interview",
+      "name": "First-run 'about you' interview card (name, kinds of work, save these?)",
+      "purpose": "Canvas Interview: ASKODOX learns the person's name and kinds of work once, so the help that fits their work comes first.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/business_story/about_you_interview_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAboutYouChip",
+          "askodoxAboutYou",
+          "askodoxAboutYouName",
+          "askodoxAboutYouWork",
+          "askodoxAboutYouSummary",
+          "askodoxAboutYouSave",
+          "askodoxAboutYouChange",
+          "askodoxAboutYouNotNow"
+        ],
+        "symbols": [
+          "askodoxAboutYouChip",
+          "AskodoxAboutYouCard",
+          "askodoxAboutYouKindsFrom",
+          "askodoxOpenAboutYou"
+        ]
+      }
     }
   ]
 }

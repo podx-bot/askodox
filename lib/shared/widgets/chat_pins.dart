@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../features/business_story/about_you_interview.dart';
 import '../../features/guide_session/guide_reminders.dart';
 import '../../features/morning_brief/morning_brief_screen.dart';
 import '../../features/pos/data/pos_repository.dart';
@@ -337,7 +338,13 @@ class AskodoxChatPinStrip extends ConsumerWidget {
     if (state.pins.isEmpty && live.isEmpty) {
       return const Column(
           mainAxisSize: MainAxisSize.min,
-          children: [AskodoxMorningBriefChipStrip(), AskodoxVaultChipStrip(), AskodoxClosingChipStrip(), AskodoxGuideReminderChips()]);
+          children: [
+            AskodoxAboutYouChipStrip(),
+            AskodoxMorningBriefChipStrip(),
+            AskodoxVaultChipStrip(),
+            AskodoxClosingChipStrip(),
+            AskodoxGuideReminderChips()
+          ]);
     }
     final te = _te(context);
     final control = ref.read(askodoxChatPinsProvider.notifier);
@@ -357,6 +364,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
       );
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
+      const AskodoxAboutYouChipStrip(),
       const AskodoxMorningBriefChipStrip(),
       const AskodoxVaultChipStrip(),
       const AskodoxClosingChipStrip(),

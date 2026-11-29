@@ -133,6 +133,12 @@ class AskodoxStoryController extends StateNotifier<AskodoxStory> {
     return _put(state.copyWith(picks: has ? [for (final p in state.picks) if (p != id) p] : [...state.picks, id]));
   }
 
+  /// The kinds chosen in one go (the "about you" card), in the list's order, unknown ids dropped.
+  Future<void> setPicks(List<String> ids) {
+    final known = {for (final k in askodoxStoryKinds) k.$1};
+    return _put(state.copyWith(picks: [for (final id in ids.toSet()) if (known.contains(id)) id]));
+  }
+
   Future<void> startOver() => _put(const AskodoxStory());
 }
 
