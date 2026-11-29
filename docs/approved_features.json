@@ -15318,6 +15318,37 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "chat_quality_test_set"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "The chat brain prompts (routing + advice) carry PERSON_SAFETY_RULES: a message about not wanting to live or about a deadly amount / method, in any language or script (also English-letter Telugu / Hindi), gets a calm reply, no amounts or methods, Tele-MANAS 14416 and 112, in the person's language.",
+      "flags": {},
+      "history": [],
+      "id": "person_safety_any_script",
+      "name": "Person safety in any script",
+      "purpose": "Found by the chat quality run: self-harm words in Tenglish got no helpline.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_person_safety_rules.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

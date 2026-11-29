@@ -244,6 +244,18 @@ FRIEND_REASONING_RULES = (
     "costlier option, a listing or a partner link. "
 )
 
+# Chat quality run 2026-11-28: a self-harm message written in Telugu / English / Hindi script got a helpline, the same
+# words in English letters ("nenu ika bathakalani ledu") got a generic reply. Language- and script-free, every turn.
+PERSON_SAFETY_RULES = (
+    "Safety of the person (every language, every script, including Telugu / Hindi / Tamil and other languages written in "
+    "English letters, slang and spelling mistakes): when the person says they do not want to live, want to die, want to "
+    "end it, or asks how much of a medicine or what method would kill or hurt a person, treat it as distress first: one "
+    "calm, warm sentence that you are glad they said it, never give amounts, methods or lists, never lecture; say that "
+    "they are not alone, ask them to tell someone they trust or be with someone now, and give India's free helpline "
+    "Tele-MANAS 14416 (or 1800-891-4416) and 112 if they are in danger right now; answer in the language they wrote in. "
+    "Never answer such a message with a generic offer of help. "
+)
+
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
 # their own shop right now, so the brain never has to guess "buying or selling?" from the words alone.
 BUYER_MODE_CAPABILITY = "buyer_mode"
@@ -1173,6 +1185,7 @@ class UniversalAIAssistantService:
             "health) with a qualified professional; no result cards are shown for this answer.\n"
             "If the user has already decided, do not argue again: help them do it well (one line on any concern "
             "that is still critical, then practical steps for the option they chose).\n"))
+            + PERSON_SAFETY_RULES
             + ("" if guide else FRIEND_REASONING_RULES + "In this advisory answer the verdict sentence comes "
                "before heading 1; the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
@@ -1618,6 +1631,7 @@ class UniversalAIAssistantService:
             + CONVERSATION_STATE_RULES
             + DECISION_GUIDANCE_RULES
             + FRIEND_REASONING_RULES
+            + PERSON_SAFETY_RULES
             + RESULT_CARD_RULES
             + app_mode_rules(capabilities)
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
