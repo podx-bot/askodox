@@ -11,3 +11,10 @@ def test_safety_rule_is_in_the_source_of_both_prompts():
     import inspect
     src = inspect.getsource(svc)
     assert src.count("PERSON_SAFETY_RULES") >= 3  # definition + routing prompt + advice prompt
+
+
+def test_care_and_form_rules_in_both_prompts():
+    import inspect
+    r = svc.CARE_AND_FORM_RULES
+    assert "1098" in r and "same script" in r.lower() and "never state a dose" in r
+    assert inspect.getsource(svc).count("CARE_AND_FORM_RULES") >= 3
