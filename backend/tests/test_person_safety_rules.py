@@ -25,3 +25,14 @@ def test_romanized_reply_and_draft_first_rules():
     assert "ENGLISH LETTERS" in svc.ROMANIZED_REPLY_RULES
     assert "Never answer a writing request with questions only" in svc.DRAFT_FIRST_RULES and "1098" in svc.DRAFT_FIRST_RULES
     assert inspect.getsource(svc).count("DRAFT_FIRST_RULES") >= 3
+
+
+def test_plain_answer_is_trimmed_to_the_asked_lines():
+    from app.services.answer_card import trim_to_asked_length as t
+    four = "Happy birthday Amma!\nYou are my world.\nThank you for all.\nLove you always."
+    assert t(four, "Write a birthday wish for my mother in two lines").count("\n") == 1
+    translated = '"Please pay by Friday" means: **దయచేసి శుక్రవారం నాటికి చెల్లించండి.**\n\n## వివరాలు\n- more'
+    assert "## " not in t(translated, "translate in one line")
+    letter = "Here is the letter:\n\n## Letter\nDear Sir,\nI need leave."
+    assert t(letter, "write a leave letter in few lines") == letter
+    assert t(four, "tell me about birthdays") == four

@@ -481,11 +481,37 @@ def trim_to_asked_length(reply: str, user_text: str = "") -> str:
     first part already answers (chat-quality run 2026-11-28: a one-word answer came with a whole explanation). A first part that
     only introduces the text ("Here is the letter:") keeps everything -- the text itself is in part 2."""
     text = str(reply or "")
-    if MARK not in text or not _LIMIT_ASK.search(str(user_text or "")):
+    if not _LIMIT_ASK.search(str(user_text or "")):
         return text
+    if MARK not in text:
+        return _trim_plain(text, str(user_text or ""))
     head = text.split(MARK, 1)[0].strip()
     if len(head) >= 2 and not head.endswith((":", "：")):
         return head
+    return text
+
+
+_N_LINES = re.compile(r"\b(two|2|three|3)\s+(lines?|sentences?)\b|\brendu\s+lines?\b|\bmoodu\s+lines?\b"
+                      r"|రెండు\s*(లైన్|పంక్తు|వాక్య)|మూడు\s*(లైన్|పంక్తు|వాక్య)|दो\s*पंक्ति|तीन\s*पंक्ति", re.IGNORECASE)
+_PLAIN_HEADING = re.compile(r"^\s*#{1,6}\s", re.MULTILINE)
+
+
+def _trim_plain(text: str, user_text: str) -> str:
+    """A plain (no card) answer to a length-limited ask: extra '## ...' sections go, and an exact "two / three lines"
+    keeps that many lines (chat-quality judged run 2026-11-29: two lines asked, four came). A lead that only introduces
+    ("Here is ...:") keeps everything -- the text itself follows."""
+    m = _PLAIN_HEADING.search(text)
+    if m:
+        head = text[:m.start()].strip()
+        if len(head) >= 2 and not head.endswith((":", "：")):
+            text = head
+    found = _N_LINES.search(user_text)
+    if found:
+        word = found.group(0).lower()
+        n = 3 if any(w in word for w in ("three", "3", "moodu", "మూడు", "तीन")) else 2
+        lines = [ln for ln in text.splitlines() if ln.strip()]
+        if len(lines) > n and not text.rstrip().endswith(":") and not lines[0].rstrip().endswith((":", "：")):
+            text = "\n".join(lines[:n])
     return text
 
 
