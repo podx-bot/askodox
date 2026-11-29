@@ -49,3 +49,9 @@ def test_tags_must_survive_the_rewrite():
     ok = "[risk] Mosam kavachchu, OTP cheppakandi, link nokkakandi, bank ki call cheyandi."
     assert script_match.rewrite(_Service(ok), "otp adigaaru ivvocha", first) == ok
     assert script_match.rewrite(_Service(ok.replace("[risk] ", "")), "otp adigaaru ivvocha", first) == first
+
+
+def test_a_few_native_words_inside_an_english_letter_answer_also_mismatch():
+    mixed = "Chennai ki parcel pampadaniki courier options ఉన్నాయి. Destination kuda cheppandi."
+    assert script_match.mismatch("repu Chennai ki parcel pampali.", mixed)
+    assert not script_match.mismatch("repu Chennai ki parcel pampali.", "Chennai ki parcel pampadaniki courier options unnayi.")

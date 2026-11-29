@@ -5,8 +5,8 @@ Owner 2026-11-29 (chat-quality run, Tenglish): a person who types Telugu / Hindi
 after the prompt rule said otherwise -- the small model sometimes ignores it. This is the safety net behind
 that rule, universal for every language and every topic (no word list, no category):
 
-* ``mismatch`` -- the person's own words hold NO native-script letter, and the answer is mostly native
-  script. Pure letter counting; nothing is guessed from words.
+* ``mismatch`` -- the person's own words hold NO native-script letter, and the answer holds native-script
+  letters (all of it, or a few words mixed into English letters). Pure letter counting; nothing is guessed from words.
 * ``rewrite`` -- ONE extra model call, only when the check above fires, asks the model to write the SAME
   answer in English letters (the language the person typed in, or plain English when they typed English).
   The rewrite is used only when it is clean (no native letters left, same length range, same ``[[more]]``
@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 
 _MARK = "[[more]]"
 _TAG = re.compile(r"\[(?:ok|caution|risk)\]", re.I)
-_LATIN = re.compile(r"[A-Za-z]")
 _WORDS = re.compile(r"[A-Za-z]{2,}")
 _URL = re.compile(r"https?://\S+")
 
@@ -46,8 +45,7 @@ def mismatch(user_words: str, reply: str) -> bool:
     if _native_letters(typed) or len(_WORDS.findall(typed)) < 2:
         return False  # real native script typed, or a bare "ok" / number: the script so far stays
     native = _native_letters(answer)
-    latin = len(_LATIN.findall(answer))
-    return native >= 12 and native > latin
+    return native >= 4  # mostly native OR a Latin answer with native words mixed in: both break the person's script
 
 
 def _prompt(user_words: str, reply: str) -> str:
