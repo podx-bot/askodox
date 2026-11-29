@@ -881,7 +881,7 @@
       ],
       "ui": {
         "keys": [
-          "askodoxLocationChip",
+          "askodoxMenu-location",
           "askodoxHeaderMenu",
           "askodoxHeaderScreenGuide"
         ],
@@ -901,6 +901,10 @@
         {
           "pr": "post-1312",
           "change": "duplicate companion Location removed"
+        },
+        {
+          "pr": "chat-first-design",
+          "change": "location control moved from the header chip into the menu row askodoxMenu-location (owner 2026-11-29 chat-first design)"
         }
       ]
     },
