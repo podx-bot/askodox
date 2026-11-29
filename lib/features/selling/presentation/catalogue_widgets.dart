@@ -76,7 +76,7 @@ class AskodoxCatalogueCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.storefront_rounded, color: Color(0xFF1719CF)),
+            const Icon(Icons.storefront_rounded, color: Color(0xFF0F5E63)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(template.name(lang), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),

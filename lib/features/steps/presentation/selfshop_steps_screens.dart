@@ -438,7 +438,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
                     _section('askodoxSelfShopCheckStepsNotBilled', te ? 'లిస్ట్‌లో లేవు (బిల్ కాలేదు)' : 'Not on the list (not billed)',
                         const Color(0xFFEADEDE), askodoxPosList(check['not_billed']), te),
                     _section('askodoxSelfShopCheckStepsCount', te ? 'ఒకటి కంటే ఎక్కువ — లెక్క చేతితో' : 'More than one — count by hand',
-                        const Color(0xFFE1E7EE), askodoxPosList(check['count_by_hand']), te),
+                        const Color(0xFFEBD9BF), askodoxPosList(check['count_by_hand']), te),
                     _section('askodoxSelfShopCheckStepsMatched', te ? 'సరిపోయాయి' : 'Matched', const Color(0xFFE2EFE7),
                         askodoxPosList(check['matched']), te),
                     Padding(

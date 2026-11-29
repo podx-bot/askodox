@@ -184,7 +184,7 @@ class _AskodoxLiteImageState extends State<AskodoxLiteImage> {
                 alignment: Alignment.bottomRight,
                 child: Padding(
                   padding: EdgeInsets.all(2),
-                  child: Icon(Icons.download_for_offline_rounded, size: 16, color: Color(0xFF1719CF)),
+                  child: Icon(Icons.download_for_offline_rounded, size: 16, color: Color(0xFF0F5E63)),
                 ),
               ),
             ]),

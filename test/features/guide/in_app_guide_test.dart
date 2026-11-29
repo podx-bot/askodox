@@ -113,7 +113,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxGuideTakeMe')));
     await _tick(tester);
     await _tick(tester);
-    expect(_text(tester), 'Tap your place at the top.');
+    expect(_text(tester), 'Tap the menu at the top, then your place.');
     await tester.tap(find.byKey(const Key('askodoxGuideStop')));
     await tester.pump();
     expect(container.read(askodoxGuideProvider), isNull);

@@ -313,7 +313,7 @@ class _AskodoxGuidedFieldState extends ConsumerState<AskodoxGuidedField> {
                 Text(line, key: const Key('askodoxFieldHelpText'), style: const TextStyle(fontSize: 14.5, height: 1.35)),
                 const SizedBox(height: 8),
                 Text(widget.guide.example(te),
-                    style: const TextStyle(fontSize: 13.5, color: Color(0xFF1719CF), fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F5E63), fontWeight: FontWeight.w700)),
                 if (widget.guide.optional) ...[
                   const SizedBox(height: 6),
                   Text(te ? 'ఇది ఐచ్ఛికం -- ఖాళీగా వదిలేయొచ్చు.' : 'This one is optional -- you may leave it empty.',

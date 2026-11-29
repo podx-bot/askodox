@@ -51,6 +51,8 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxLanguageBox-te')), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('askodoxLanguageBox-')),
         findsNWidgets(23));
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxLanguageBox-te')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('askodoxLanguageBox-te')));
     await _settle(tester);
 

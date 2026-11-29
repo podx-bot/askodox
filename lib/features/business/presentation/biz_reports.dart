@@ -20,8 +20,8 @@ import 'biz_hub.dart';
 const _green = Color(0xFF2B8251);
 const _red = Color(0xFFCF2C17);
 const _orange = Color(0xFFC15315);
-const _blue = Color(0xFF1753CF);
-const _purple = Color(0xFF4A17CF);
+const _blue = Color(0xFF0F5E63);
+const _purple = Color(0xFF0F5E63);
 const _muted = Color(0xFF4F3D2B);
 
 final askodoxReportDayProvider = FutureProvider.autoDispose.family<AskodoxJson, (String, String)>(
@@ -106,7 +106,7 @@ class _AskodoxBizReportsScreenState extends ConsumerState<AskodoxBizReportsScree
                   key: Key('askodoxReportTab-$k'),
                   label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
                   selected: _tab == k,
-                  selectedColor: const Color(0xFFE2DCEA),
+                  selectedColor: const Color(0xFFEBD9BF),
                   onSelected: (_) => setState(() => _tab = k),
                 ),
               ),
@@ -486,7 +486,7 @@ class _HourChart extends StatelessWidget {
                     Container(
                       height: 86 * askodoxPosInt(h['bills']) / top,
                       decoration: BoxDecoration(
-                          color: askodoxPosInt(h['hour']) == askodoxPosInt(busiest) ? _red : const Color(0xFFD7DCEA),
+                          color: askodoxPosInt(h['hour']) == askodoxPosInt(busiest) ? _red : const Color(0xFFEBD9BF),
                           borderRadius: BorderRadius.circular(4)),
                     ),
                   ]),

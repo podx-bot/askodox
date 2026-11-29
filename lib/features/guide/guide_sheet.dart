@@ -292,7 +292,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 key: const Key('askodoxWelcomeGuide'),
                 margin: const EdgeInsets.only(top: 10),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFE2E6ED), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(10)),
                 child: Text(
                   te
                       ? 'ASKODOX కి స్వాగతం! ఏ పేజీలోనైనా సందేహం వస్తే ఎడమ వైపు ఉన్న ఈ "చెప్పు" బటన్ నొక్కండి — ఆ పేజీలో ఏం చేయాలో చెబుతుంది; పైన మైక్ నొక్కి ఏం కావాలో చెబితే అదే చేస్తుంది.'
@@ -307,9 +307,9 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: const Color(0xFFDFE4EF),
+                    backgroundColor: const Color(0xFFEBD9BF),
                     child: Text('${i + 1}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF175ACF))),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F5E63))),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(step, style: const TextStyle(fontSize: 14.5, height: 1.35))),
@@ -357,7 +357,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
             Container(
               padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
               decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFDBE0EC))),
+                  border: Border.all(color: const Color(0xFFEBD9BF))),
               child: Row(children: [
                 Expanded(
                   child: TextField(
@@ -386,7 +386,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFE2E6ED), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(10)),
                 child: Text(_answer!, style: const TextStyle(fontSize: 14.5, height: 1.35)),
               ),
             if (_answerFlow != null)

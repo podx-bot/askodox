@@ -340,7 +340,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(te ? 'ఇది మీ షాప్ — కస్టమర్లకు ఇలాగే కనిపిస్తుంది.' : 'This is your shop — customers see it like this.',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1753CF))),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
             ),
           if ('${prof['description'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 10),

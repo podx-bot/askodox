@@ -29,7 +29,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
   final bool expanded;
 
   static const _ink = Color(0xFF2B1A0B);
-  static const _accent = Color(0xFF175ACF);
+  static const _accent = Color(0xFF0F5E63);
 
   @override
   Widget build(BuildContext context) {

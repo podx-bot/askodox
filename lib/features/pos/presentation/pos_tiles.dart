@@ -49,8 +49,8 @@ class AskodoxPosProductTile extends ConsumerWidget {
   final int inCartMilli;
 
   static const _colors = [
-    Color(0xFFDCE3EC), Color(0xFFDCF6E8), Color(0xFFF9F3DB), Color(0xFFEFDFE9),
-    Color(0xFFDDDFEA), Color(0xFFDBF9F5), Color(0xFFF8EDDA), Color(0xFFE7DFEE),
+    Color(0xFFEBD9BF), Color(0xFFDCF6E8), Color(0xFFF9F3DB), Color(0xFFEFDFE9),
+    Color(0xFFEBD9BF), Color(0xFFDBF9F5), Color(0xFFF8EDDA), Color(0xFFEBD9BF),
   ];
 
   @override

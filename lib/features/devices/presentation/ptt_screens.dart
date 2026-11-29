@@ -375,7 +375,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _talking ? const Color(0xFFCF2A17) : (_sending ? Colors.grey : const Color(0xFF175ACF)),
+                color: _talking ? const Color(0xFFCF2A17) : (_sending ? Colors.grey : const Color(0xFF0F5E63)),
               ),
               child: Text(
                 _talking ? (te ? 'మాట్లాడుతున్నారు' : 'Talking') : (_sending ? (te ? 'పంపుతోంది' : 'Sending') : (te ? 'పట్టుకుని మాట్లాడండి' : 'Hold to talk')),

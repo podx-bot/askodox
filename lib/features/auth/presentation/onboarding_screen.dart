@@ -1267,23 +1267,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const SizedBox(height: 20),
         Text(_t('changeLanguage'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.3,
-          children: [
-            for (final language in AskodoxLanguageCatalog.all)
-              OutlinedButton(
-                key: ValueKey('askodoxLanguageBox-${language.code}'),
-                onPressed: () => _chooseLanguage(language.code),
-                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                child: Text(language.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-              ),
-          ],
-        ),
+        // Canvas "భాష ఎంచుకోండి": one tall row per language, the chosen one cream with a teal border + tick.
+        for (final language in AskodoxLanguageCatalog.all)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Builder(builder: (context) {
+              final chosen = !_usingDeviceLanguage && language.code == _languageCode;
+              return Material(
+                color: chosen ? AskodoxLook.bg : AskodoxLook.sheet,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: chosen ? AskodoxLook.accentText : AskodoxLook.line, width: 1.5)),
+                child: InkWell(
+                  key: ValueKey('askodoxLanguageBox-${language.code}'),
+                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  onTap: () => _chooseLanguage(language.code),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(language.name,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text))),
+                      if (chosen) const Icon(Icons.check_rounded, color: AskodoxLook.accentText, size: 22),
+                    ]),
+                  ),
+                ),
+              );
+            }),
+          ),
       ];
 
   List<Widget> _mobileStep() => [

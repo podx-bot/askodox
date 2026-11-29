@@ -396,7 +396,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
         ListTile(
           key: ValueKey('askodoxPayMethod-${m['id']}'),
           leading: CircleAvatar(
-            backgroundColor: const Color(0xFFDFE4EE),
+            backgroundColor: const Color(0xFFEBD9BF),
             child: Icon(m['kind'] == 'bank' ? Icons.account_balance : Icons.qr_code_2, color: _payBlue, size: 20),
           ),
           title: Text(
@@ -446,7 +446,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
 const _payBg = Color(0xFFFFF6E8);
 const _payInk = Color(0xFF2B1A0B);
 const _payMuted = Color(0xFF523F2C);
-const _payBlue = Color(0xFF1753CF);
+const _payBlue = Color(0xFF0F5E63);
 /// A white card that is also a Material, so list rows inside keep their ink.
 Widget _payPaper({required Widget child}) => Material(
       color: AskodoxLook.sheet,
@@ -734,7 +734,7 @@ class _AskodoxPosCollectScreenState extends ConsumerState<AskodoxPosCollectScree
                               color: switch ('${current['status']}') {
                                 'matched' => const Color(0xFFC15315),
                                 'confirmed' => const Color(0xFF29843E),
-                                _ => const Color(0xFF1753CF),
+                                _ => const Color(0xFF0F5E63),
                               })),
                       if (current['status'] == 'pending' || current['status'] == 'matched')
                         Wrap(spacing: 8, children: [

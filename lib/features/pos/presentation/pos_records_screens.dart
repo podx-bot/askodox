@@ -1796,7 +1796,7 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
                       color: const Color(0xFFFDF3E5),
                       child: ListTile(
                         key: const Key('askodoxStaffOrderAlerts'),
-                        leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFF3C17CF)),
+                        leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFF0F5E63)),
                         title: Text(te ? 'ఆర్డర్ అలర్ట్స్: ఏ స్టెప్ ఎవరికి వినిపించాలి' : 'Order alerts: who hears each step',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(te ? 'కొత్త ఆర్డర్, వంట అయింది, డెలివరీ — ఒక్కో స్టెప్‌కి ఎవరో ఎంచుకోండి.' : 'New order, ready, delivery — choose people per step.'),

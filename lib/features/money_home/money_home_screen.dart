@@ -22,7 +22,7 @@ import 'one_touch.dart';
 import 'payment_voice_sheet.dart';
 import 'shop_setup_card.dart';
 
-const _buyerColor = Color(0xFF1719CF);
+const _buyerColor = Color(0xFF0F5E63);
 const _sellerColor = Color(0xFF2A8450);
 const _ink = Color(0xFF2B1A0B);
 
@@ -310,7 +310,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       numbers: _side
           ? [
               (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-                  const Color(0xFF1753CF)),
+                  const Color(0xFF0F5E63)),
             ]
           : [
         (te ? 'ఈ రోజు అమ్మకం' : 'Today', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
@@ -318,7 +318,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         (te ? 'బాకీ' : 'Dues', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
             const Color(0xFFC15315)),
         (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-            const Color(0xFF1753CF)),
+            const Color(0xFF0F5E63)),
       ],
       lines: _side
           ? [(te ? 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్' : 'Orders, items, staff, customers, settings', '',

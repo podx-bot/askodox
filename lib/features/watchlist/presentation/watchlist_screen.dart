@@ -117,9 +117,9 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
               status: statusLabel(item.status),
               time: _relativeTime(item.updatedAt, isTelugu),
               accent: switch (item.status) {
-                AskodoxConversationStatus.active => const Color(0xFF175ACF),
+                AskodoxConversationStatus.active => const Color(0xFF0F5E63),
                 AskodoxConversationStatus.matched => const Color(0xFF2B8234),
-                AskodoxConversationStatus.completed => const Color(0xFF4317CF),
+                AskodoxConversationStatus.completed => const Color(0xFF0F5E63),
               },
               onTap: () => _open(item),
             ),
@@ -127,7 +127,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('historyNewAsk'),
-        backgroundColor: const Color(0xFF175ACF),
+        backgroundColor: const Color(0xFF0F5E63),
         foregroundColor: AskodoxLook.sheet,
         onPressed: _newAsk,
         icon: const Icon(Icons.add_rounded),

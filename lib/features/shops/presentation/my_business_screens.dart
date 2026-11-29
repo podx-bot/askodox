@@ -1628,7 +1628,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: Material(
-                    color: (m.$1 == 'online' ? _online : _method == m.$1) && !_split ? const Color(0xFF1753CF) : const Color(0xFFFFF6E8),
+                    color: (m.$1 == 'online' ? _online : _method == m.$1) && !_split ? const Color(0xFF0F5E63) : const Color(0xFFFFF6E8),
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
                       key: Key('askodoxQuickBillPay-${m.$1}'),
@@ -1660,7 +1660,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: Material(
-                  color: _split ? const Color(0xFF1753CF) : const Color(0xFFFFF6E8),
+                  color: _split ? const Color(0xFF0F5E63) : const Color(0xFFFFF6E8),
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     key: const Key('askodoxQuickBillSplit'),
@@ -1947,7 +1947,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                         if (_custName.text.trim().isNotEmpty)
                           Text('${te ? 'కస్టమర్' : 'Customer'}: ${_custName.text.trim()}',
-                              style: const TextStyle(fontSize: 13, color: Color(0xFFDEE4EB))),
+                              style: const TextStyle(fontSize: 13, color: Color(0xFFEBD9BF))),
                         const SizedBox(height: 8),
                         for (final line in _lines)
                           if (line.value > 0)

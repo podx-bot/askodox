@@ -18,7 +18,7 @@ import 'biz_hub.dart';
 /// Staff & attendance (owner 2026-11-18): who came when (own phone lock + location, or the shop phone with a photo),
 /// the month calendar P / A / OT / leave, salary worked out line by line, advances, tasks.
 
-const _purple = Color(0xFF4A17CF);
+const _purple = Color(0xFF0F5E63);
 const _green = Color(0xFF2B8251);
 const _red = Color(0xFFCF2C17);
 const _orange = Color(0xFFC15315);
@@ -1610,7 +1610,7 @@ class AskodoxBizAttTodayScreen extends ConsumerWidget {
           Row(children: [
             CircleAvatar(
                 radius: 16,
-                backgroundColor: const Color(0xFFE6E1ED),
+                backgroundColor: const Color(0xFFEBD9BF),
                 child: Text(name.characters.first, style: const TextStyle(color: _purple, fontWeight: FontWeight.w900))),
             const SizedBox(width: 8),
             Expanded(

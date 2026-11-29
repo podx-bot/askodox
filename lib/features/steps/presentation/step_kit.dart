@@ -20,7 +20,7 @@ const askodoxStepGreenTint = Color(0xFFDEEEE6);
 const askodoxStepDone = Color(0xFF2B8244);
 const askodoxStepWarn = Color(0xFFBC5415);
 const askodoxStepBad = Color(0xFFCF2F17);
-const askodoxStepInfo = Color(0xFF1751CF);
+const askodoxStepInfo = Color(0xFF0F5E63);
 
 /// One choice in the header's "⋮" (the full old page, help ...): everything that is not the one job lives here.
 class AskodoxStepMore {
@@ -524,7 +524,7 @@ class AskodoxStepPill extends StatelessWidget {
     final (fg, bg) = switch (kind) {
       'warn' => (askodoxStepWarn, const Color(0xFFF8ECDA)),
       'bad' => (askodoxStepBad, const Color(0xFFEEE2E0)),
-      'info' => (askodoxStepInfo, const Color(0xFFDEE2F0)),
+      'info' => (askodoxStepInfo, const Color(0xFFEBD9BF)),
       'grey' => (const Color(0xFF473626), const Color(0xFFFFF6E8)),
       _ => (const Color(0xFF2B8248), const Color(0xFFDEF4E9)),
     };
@@ -590,11 +590,11 @@ class AskodoxStepPersonRow extends StatelessWidget {
   final Widget? action;
 
   static const _palette = [
-    (Color(0xFFDEE2F0), Color(0xFF1751CF)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
     (Color(0xFFDEF4E9), Color(0xFF2B8248)),
     (Color(0xFFEEE2E0), Color(0xFFCF2F17)),
     (Color(0xFFF8ECDA), Color(0xFFBC5415)),
-    (Color(0xFFE6E1ED), Color(0xFF4A17CF)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
   ];
 
   @override

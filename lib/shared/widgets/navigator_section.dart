@@ -28,15 +28,15 @@ class AskodoxNavSection extends ConsumerWidget {
   final AskodoxMascotRole? mascot;
 
   static const ink = Color(0xFF2B1A0B);
-  static const accent = Color(0xFF175ACF);
+  static const accent = Color(0xFF0F5E63);
 
   /// Soft background + strong colour pairs; each section starts at its own colour (owner 2026-11-17: "add colours").
   static const palette = [
-    (Color(0xFFE0E4EE), Color(0xFF1753CF)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
     (Color(0xFFE1F0EA), Color(0xFF2B8251)),
     (Color(0xFFF7EADA), Color(0xFFC15315)),
-    (Color(0xFFE6E1ED), Color(0xFF4A17CF)),
-    (Color(0xFFDDF3F5), Color(0xFF1B7DA1)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
+    (Color(0xFFDDF3F5), Color(0xFF0F5E63)),
     (Color(0xFFEEE0E7), Color(0xFFCF1754)),
   ];
 
@@ -220,8 +220,8 @@ class AskodoxNavListRow extends ConsumerWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: const Color(0xFFDFE4EE), borderRadius: BorderRadius.circular(11)),
-              child: Icon(row.icon, color: const Color(0xFF1753CF), size: 20),
+              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(11)),
+              child: Icon(row.icon, color: const Color(0xFF0F5E63), size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(

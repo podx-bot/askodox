@@ -31,7 +31,7 @@ class AskodoxMoneyScreen extends ConsumerStatefulWidget {
   ConsumerState<AskodoxMoneyScreen> createState() => _AskodoxMoneyScreenState();
 }
 
-const _accent = Color(0xFF1753CF);
+const _accent = Color(0xFF0F5E63);
 const _green = Color(0xFF2B8251);
 const _red = Color(0xFFCF2C17);
 const _amber = Color(0xFFC54F16);
@@ -529,7 +529,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                     builder: (_) => AskodoxMoneyMonthScreen(items: all, mine: _data.mine, personal: personal)))),
             const SizedBox(width: 8),
             tile('pairs', te ? 'జత చేయాలి' : 'To join', '${pairs.length}', te ? 'బిల్ ↔ పేమెంట్' : 'bill ↔ payment', _accent,
-                const Color(0xFFE0E4EE), () => _openList()),
+                const Color(0xFFEBD9BF), () => _openList()),
           ]
         : [
             tile('pending', te ? 'రావాల్సిన బాకీ' : 'Customers owe', _rs(pendingSum),
@@ -539,7 +539,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 AskodoxLook.sheet, () => _openList(kind: 'in')),
             const SizedBox(width: 8),
             tile('pairs', te ? 'జత చేయాలి' : 'To join', '${pairs.length}', te ? 'పేమెంట్ ↔ బిల్' : 'payment ↔ bill', _accent,
-                const Color(0xFFE0E4EE), () => _openList()),
+                const Color(0xFFEBD9BF), () => _openList()),
           ];
 
     return Scaffold(
@@ -1086,7 +1086,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         key: ValueKey('askodoxMoneyDuePair-${p.id}'),
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFE0E4EE), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(
             child: Text(
@@ -1219,14 +1219,14 @@ class _Badge extends StatelessWidget {
     final (text, bg, fg) = kind == 'bill'
         ? ('₹', const Color(0xFFF7ECDA), _amber)
         : switch (how) {
-            'phonepe' => ('Pe', const Color(0xFFFCEDD8), const Color(0xFF4A17CF)),
+            'phonepe' => ('Pe', const Color(0xFFFCEDD8), const Color(0xFF0F5E63)),
             'gpay' => ('GP', const Color(0xFFE1F0E6), _green),
-            'paytm' => ('Pt', const Color(0xFFDFEEF2), const Color(0xFF1B7DA1)),
-            'razorpay' => ('Rz', const Color(0xFFE0E4EE), _accent),
+            'paytm' => ('Pt', const Color(0xFFDFEEF2), const Color(0xFF0F5E63)),
+            'razorpay' => ('Rz', const Color(0xFFEBD9BF), _accent),
             'sms' || 'bank' => ('Bk', const Color(0xFFFFF6E8), const Color(0xFF473626)),
             'cash' => ('₹', const Color(0xFFE1F0E6), _green),
             'wallet' => ('W', const Color(0xFFF7ECDA), _amber),
-            'qr' => ('QR', const Color(0xFFE0E4EE), _accent),
+            'qr' => ('QR', const Color(0xFFEBD9BF), _accent),
             _ => ('UPI', const Color(0xFFFFF6E8), const Color(0xFF473626)),
           };
     return Container(
@@ -1481,7 +1481,7 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
         key: ValueKey(key),
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFE0E4EE), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

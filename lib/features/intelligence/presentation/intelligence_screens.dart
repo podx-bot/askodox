@@ -35,7 +35,7 @@ class _Sources extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(askodoxStr(askodoxMap(raw)['title']),
-                    style: const TextStyle(color: Color(0xFF175ACF), decoration: TextDecoration.underline, fontSize: 12.5)),
+                    style: const TextStyle(color: Color(0xFF0F5E63), decoration: TextDecoration.underline, fontSize: 12.5)),
               ),
             ),
           if ((verifiedOn ?? '').isNotEmpty)

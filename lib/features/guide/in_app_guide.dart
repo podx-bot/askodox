@@ -87,7 +87,7 @@ const askodoxGuideFlows = <AskodoxGuideFlow>[
   ]),
   AskodoxGuideFlow('change_location', 'Change my location', 'లొకేషన్ మార్చడం',
       ['change location', 'change my location', 'set location', 'set my location', 'లొకేషన్ మార్చ', 'లొకేషన్ సెట్'], [
-    AskodoxGuideStep('askodoxLocationChip', 'Tap your place at the top.', 'పైన మీ ప్రాంతం నొక్కండి.', route: '/'),
+    AskodoxGuideStep('askodoxHeaderMenu', 'Tap the menu at the top, then your place.', 'పైన మెనూ నొక్కి, మీ ప్రాంతం నొక్కండి.', route: '/'),
     AskodoxGuideStep('askodoxLocationSearch', 'Type your area or a landmark, then search.',
         'మీ ప్రాంతం లేదా ల్యాండ్‌మార్క్ టైప్ చేసి వెతకండి.', route: '/location'),
     AskodoxGuideStep('askodoxPlaceResult-*', 'Tap the right place in the list.', 'లిస్ట్‌లో సరైన ప్రాంతం నొక్కండి.',
@@ -809,7 +809,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
             ),
             Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${s.flow.title(_te)} · ${s.index + 1}/${s.flow.steps.length}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF1719CF), fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF0F5E63), fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
             Text(text, key: const Key('askodoxGuideText'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF2B1A0B))),
@@ -857,8 +857,8 @@ class AskodoxGuideFacePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2;
-    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF1719CF));
-    canvas.drawCircle(c, r * .86, Paint()..color = const Color(0xFFE4DFEE));
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF0F5E63));
+    canvas.drawCircle(c, r * .86, Paint()..color = const Color(0xFFEBD9BF));
     for (final dx in [-r * .34, r * .34]) {
       final eye = c + Offset(dx, -r * .18);
       if (blink) {

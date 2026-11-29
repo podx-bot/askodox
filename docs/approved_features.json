@@ -881,7 +881,7 @@
       ],
       "ui": {
         "keys": [
-          "askodoxLocationChip",
+          "askodoxMenu-location",
           "askodoxHeaderMenu",
           "askodoxHeaderScreenGuide"
         ],
@@ -901,6 +901,10 @@
         {
           "pr": "post-1312",
           "change": "duplicate companion Location removed"
+        },
+        {
+          "pr": "chat-first-design",
+          "change": "location control moved from the header chip into the menu row askodoxMenu-location (owner 2026-11-29 chat-first design)"
         }
       ]
     },
@@ -15377,6 +15381,50 @@
       "ui": {
         "keys": [],
         "symbols": []
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "app_shell.dart draws the teal header and no bottom bar while askodoxChatFirstShell is true; header_menu.dart lists Home chat, Live Work, Money and a Buy / Sell switch; Home shows askodoxHomeTile-* and askodoxHomeAsk-* that only ask the chat.",
+      "flags": {},
+      "history": [],
+      "id": "chat_first_cream_teal_shell",
+      "name": "Chat-first shell in the cream + teal design (header, Home tiles, menu places)",
+      "purpose": "The whole app follows the canvas design: teal header with menu / ASKODOX / new chat, no bottom bar, Home = greeting bubble + three tiles + ask chips, and Home / Live Work / Money / Buy-Sell live in the menu.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/simple_ux_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxHeaderMenu",
+          "askodoxHeaderNewChat",
+          "askodoxHeaderWordmark",
+          "askodoxMenu-home",
+          "askodoxMenu-livework",
+          "askodoxMenu-money",
+          "askodoxMenuSide-buy",
+          "askodoxMenuSide-sell",
+          "askodoxHomeTile-sales",
+          "askodoxHomeTile-payments",
+          "askodoxHomeTile-dues"
+        ],
+        "symbols": [
+          "askodoxChatFirstShell",
+          "AskodoxHeaderSquareButton"
+        ]
       }
     }
   ]

@@ -686,7 +686,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                     child: FilledButton(
                       key: const Key('askodoxMenuSortSave'),
                       style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF4A17CF), minimumSize: const Size.fromHeight(48)),
+                          backgroundColor: const Color(0xFF0F5E63), minimumSize: const Size.fromHeight(48)),
                       onPressed: _saving ? null : _save,
                       child: Text(te ? 'సేవ్ చేయి (${rows.length})' : 'Save (${rows.length})'),
                     ),

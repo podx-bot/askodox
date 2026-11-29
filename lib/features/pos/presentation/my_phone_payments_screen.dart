@@ -501,10 +501,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       final on = _section == id;
       return Expanded(
         child: Material(
-          color: on ? const Color(0xFFDFE2EE) : AskodoxLook.sheet,
+          color: on ? const Color(0xFFEBD9BF) : AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: on ? const Color(0xFF174ECF) : const Color(0xFFEBD9BF))),
+              side: BorderSide(color: on ? const Color(0xFF0F5E63) : const Color(0xFFEBD9BF))),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: Key('askodoxMineTile-$id'),
@@ -964,7 +964,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               key: ValueKey('askodoxAccountWhose-$tail'),
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFE1E3ED), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(te ? 'కొత్త ఖాతా ••$tail కనిపించింది — ఇది ఎవరిది?' : 'New account ••$tail seen -- whose is it?',
                     style: const TextStyle(fontWeight: FontWeight.w800)),

@@ -390,7 +390,7 @@ class _AskodoxPosSelfShopCheckScreenState extends ConsumerState<AskodoxPosSelfSh
                     _section('askodoxPosSelfShopNotBilled', te ? 'లిస్ట్‌లో లేవు (బిల్ కాలేదు)' : 'Not on the list (not billed)',
                         const Color(0xFFEADEDE), askodoxPosList(check['not_billed']), te),
                     _section('askodoxPosSelfShopCount', te ? 'ఒకటి కంటే ఎక్కువ — లెక్క చేతితో' : 'More than one — count by hand',
-                        const Color(0xFFE1E7EE), askodoxPosList(check['count_by_hand']), te),
+                        const Color(0xFFEBD9BF), askodoxPosList(check['count_by_hand']), te),
                     const SizedBox(height: 6),
                     Text(
                         te
@@ -619,7 +619,7 @@ class _AskodoxSelfShopScreenState extends ConsumerState<AskodoxSelfShopScreen> {
                     Container(
                       key: const Key('askodoxSelfShopExitCode'),
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: const Color(0xFFE1E7EE), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(12)),
                       child: Column(children: [
                         Text(te ? 'కౌంటర్‌లో ఈ కోడ్ చూపించండి' : 'Show this code at the counter'),
                         Text('${s['exit_code']}', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 8)),

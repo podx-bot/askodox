@@ -241,7 +241,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
           label: methods.isEmpty
               ? (te ? 'ఈ రోజు ఆన్‌లైన్ డబ్బు లేదు' : 'No online money today')
               : methods.map((m) => '${_methodName(m, te)} ${askodoxStepRupees(_net(m))}').join(' · '),
-          color: const Color(0xFF1753CF),
+          color: const Color(0xFF0F5E63),
           size: 46),
       const SizedBox(height: 6),
       Center(

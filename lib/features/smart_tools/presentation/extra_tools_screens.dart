@@ -175,7 +175,7 @@ class _AnglePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     Offset at(AskodoxPoint p) => Offset(p.x / image.width * size.width, p.y / image.height * size.height);
     final paint = Paint()
-      ..color = const Color(0xFF175ACF)
+      ..color = const Color(0xFF0F5E63)
       ..strokeWidth = 3;
     for (var i = 0; i < points.length; i++) {
       canvas.drawCircle(at(points[i]), 6, paint);

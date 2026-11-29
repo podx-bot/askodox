@@ -493,7 +493,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                           onTap: () => _change('${m['id']}', 1),
                           child: const Padding(
                             padding: EdgeInsets.all(7),
-                            child: Icon(Icons.add, size: 18, color: Color(0xFF1757CF)),
+                            child: Icon(Icons.add, size: 18, color: Color(0xFF0F5E63)),
                           ),
                         ),
                       ]),

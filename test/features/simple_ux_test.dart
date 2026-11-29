@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:podx/core/flags/askodox_release_phase.dart';
 import 'package:podx/features/companion/askodox_companion.dart';
-import 'package:podx/features/companion/companion_hub.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/config/theme/app_theme.dart';
 import 'package:podx/config/theme/askodox_look.dart';
@@ -13,14 +11,12 @@ import 'package:podx/core/auth/auth_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/features/companion/companion_3d.dart';
 import 'package:podx/features/growth/data/growth_repository.dart';
-import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/notifications/application/askodox_notifications.dart';
 import 'package:podx/features/notifications/presentation/notification_settings_screen.dart';
 import 'package:podx/features/notifications/presentation/updates_screen.dart';
 import 'package:podx/features/orders/data/order_repository.dart';
 import 'package:podx/features/privacy/presentation/privacy_center_screen.dart';
 import 'package:podx/shared/widgets/app_shell.dart';
-import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Simple, real UX: one place per function, no mock/placeholder screens,
@@ -245,149 +241,31 @@ void main() {
     expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
   });
 
-  testWidgets('bottom bar: 5 distinct purposes; the centre button starts voice (not a 2nd Home)', (tester) async {
-    final container = ProviderContainer(overrides: _overrides(signedIn: false));
-    addTearDown(container.dispose);
-    Widget page(String name) => Center(child: Text(name));
-    final router = GoRouter(routes: [
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(shell: shell),
-        branches: [
-          for (final (path, name) in [('/', 'HOME'), ('/search', 'X'), ('/watchlist', 'HISTORY'), ('/updates', 'UPDATES'), ('/profile', 'PROFILE')])
-            StatefulShellBranch(routes: [GoRoute(path: path, builder: (context, state) => page(name))]),
-        ],
-      ),
-    ]);
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp.router(routerConfig: router),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.byType(Drawer), findsNothing);
-    // Owner 2026-11-21: Home · Live Work · Ask · Money / Shop · the buy / sell switch (Tools moved to the ☰ menu).
-    for (final key in ['askodoxNavHome', 'askodoxNavLiveWork', 'askodoxNavSpeak', 'askodoxNavHistory']) {
-      expect(find.byKey(Key(key)), findsOneWidget);
-    }
-    expect(find.byKey(const Key('askodoxNavProfile')), findsNothing);
-    // No steps counted yet: the Live Work dot is grey and still.
-    expect(find.byKey(const Key('askodoxNavLiveWorkDot-idle')), findsOneWidget);
-    // The app opens on the Buyer side. Owner 2026-11-23 (design "Money · కొను · అమ్ము"): అమ్ము = Seller side + the
-    // shop's page (branch 2), కొను = Buyer side + the buyer page; "Money" on BOTH sides opens the Money tab (branch 1).
-    expect(container.read(askodoxSellerModeProvider), isFalse);
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxNavShoppingState'))).data, 'Personal');
-    await tester.tap(find.byKey(const Key('askodoxNavSell')));
-    await tester.pumpAndSettle();
-    expect(container.read(askodoxSellerModeProvider), isTrue);
-    expect(find.text('HISTORY'), findsOneWidget, reason: 'అమ్ము opens the side page (branch 2)');
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxNavShoppingState'))).data, 'Business');
-    expect(find.byKey(const Key('askodoxNavShop')), askodoxPhase2 ? findsNothing : findsOneWidget);
-    expect(find.byKey(const Key('askodoxNavPayments')), findsNothing);
-    if (!askodoxPhase2) {
-      expect(find.descendant(of: find.byKey(const Key('askodoxNavShop')), matching: find.text('Money')), findsOneWidget);
-      expect(find.text('Shop'), findsNothing);
-      await tester.tap(find.byKey(const Key('askodoxNavShop')));
-      await tester.pumpAndSettle();
-      expect(find.text('X'), findsOneWidget, reason: 'Money = the second tab');
-    }
-    await tester.tap(find.byKey(const Key('askodoxNavBuy')));
-    await tester.pumpAndSettle();
-    expect(container.read(askodoxSellerModeProvider), isFalse);
-    expect(find.text('HISTORY'), findsOneWidget, reason: 'కొను opens the Buyer side page');
-    await tester.tap(find.byKey(const Key('askodoxNavBuy')));
-    await tester.pumpAndSettle();
-    expect(container.read(askodoxSellerModeProvider), isFalse, reason: 'tapping the side in use never flips it');
-    // Phase 1: no Orders tab (ASKODOX neither sells nor buys); the header bell opens request updates.
-    expect(find.byKey(const Key('askodoxNavUpdates')), askodoxPhase2 ? findsOneWidget : findsNothing);
-    // Phase 1 (owner 2026-11-10): Payments sits beside Ask.
-    expect(find.byKey(const Key('askodoxNavPayments')), askodoxPhase2 ? findsNothing : findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxHeaderBell')));
-    await tester.pumpAndSettle();
-    expect(find.text('UPDATES'), findsOneWidget);
-    // The centre item is "Ask" (owner, 2026-11-04): ONE tap starts voice on
-    // Main Chat -- no ring of actions; a tap while listening stops it.
-    expect(find.byKey(const Key('askodoxNavAsk')), findsOneWidget);
-    expect(find.text('Ask'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxNavSpeak')));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.text('HOME'), findsOneWidget);
-    expect(container.read(askodoxCompanionHubOpenProvider), isFalse);
-    expect(container.read(askodoxChatRequestProvider)?.hubAction, AskodoxHubAction.voice);
-    container.read(askodoxChatRequestProvider.notifier).state = null;
-    // While listening, the same tap stops listening in the SAME chat.
-    container.read(askodoxCompanionLiveProvider.notifier).state =
-        const AskodoxCompanionLive(mood: AskodoxCompanionMood.listening, listening: true);
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('askodoxNavSpeak')));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(container.read(askodoxChatRequestProvider)?.hubAction, AskodoxHubAction.voice);
-  });
-
-  testWidgets('bottom bar: the buy / sell switch keeps clear of the screen edge on a narrow phone (owner 2026-11-23)',
-      (tester) async {
+  testWidgets('chat-first shell: teal header (menu, ASKODOX, new chat), no bottom bar (owner 2026-11-29)', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp phone
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(overrides: _overrides(signedIn: false));
     addTearDown(container.dispose);
-    Widget page(String name) => Center(child: Text(name));
     final router = GoRouter(routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
-          for (final (path, name) in [('/', 'HOME'), ('/search', 'X'), ('/watchlist', 'HISTORY'), ('/updates', 'UPDATES'), ('/profile', 'PROFILE')])
-            StatefulShellBranch(routes: [GoRoute(path: path, builder: (context, state) => page(name))]),
+          for (final path in ['/', '/money-home', '/mode', '/updates', '/profile'])
+            StatefulShellBranch(routes: [GoRoute(path: path, builder: (context, state) => const SizedBox())]),
         ],
       ),
     ]);
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: MaterialApp.router(routerConfig: router)));
     await tester.pumpAndSettle();
-    final slot = tester.getRect(find.byKey(const Key('askodoxNavHistory')));
-    expect(slot.right, lessThanOrEqualTo(360 - 8), reason: '"అమ్ము" was cut at the right edge of a rounded screen');
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('header: logo + game / talk / radio buttons fit on a narrow phone (owner 2026-11-08)', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp phone
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.reset);
-    final container = ProviderContainer(overrides: _overrides(signedIn: false));
-    addTearDown(container.dispose);
-    final router = GoRouter(routes: [
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(shell: shell),
-        branches: [
-          for (final path in ['/', '/search', '/watchlist', '/updates', '/profile'])
-            StatefulShellBranch(routes: [GoRoute(path: path, builder: (context, state) => const SizedBox())]),
-        ],
-      ),
-    ]);
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp.router(routerConfig: router),
-    ));
-    await tester.pumpAndSettle();
-    // Phase 1 (owner 2026-11-21): the word ASKODOX only -- the game moved to the bottom bar as "Live Work";
-    // Talk / Radio (with the game beside them) come back in the header with Phase 2.
-    expect(find.byKey(const Key('askodoxHeaderWordmark')), askodoxPhase2 ? findsNothing : findsOneWidget);
-    expect(find.byKey(const Key('askodoxHeaderHub')), askodoxPhase2 ? findsOneWidget : findsNothing);
-    if (!askodoxPhase2) {
-      // The side the app is on sits beside the name and stays inside the header on a narrow phone.
-      final chip = find.byKey(const Key('askodoxHeaderModeChip'));
-      expect(chip, findsOneWidget);
-      expect(find.descendant(of: chip, matching: find.text('My')), findsOneWidget);
-      expect(tester.getRect(chip).right, lessThanOrEqualTo(360.5));
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.byKey(const Key('askodoxHeaderMenu')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxHeaderNewChat')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxHeaderWordmark')), findsOneWidget);
+    for (final key in ['askodoxNavHome', 'askodoxNavLiveWork', 'askodoxNavSpeak', 'askodoxNavHistory', 'askodoxNavPayments']) {
+      expect(find.byKey(Key(key)), findsNothing, reason: '$key: the bottom bar is gone in the chat-first design');
     }
-    if (!askodoxPhase2) {
-      expect(find.byKey(const Key('askodoxHeaderGameButton')), findsNothing);
-      expect(find.byKey(const Key('askodoxHeaderTalkButton')), findsNothing);
-      expect(find.byKey(const Key('askodoxHeaderRadioButton')), findsNothing);
-    }
-    final live = find.byKey(const Key('askodoxNavLiveWork'));
-    expect(live, findsOneWidget);
-    // The whole bottom bar fits a narrow phone: nothing overflows.
-    expect(tester.getRect(live).right, lessThanOrEqualTo(360.5));
-    expect(tester.getRect(find.byKey(const Key('askodoxNavHistory'))).right, lessThanOrEqualTo(360.5));
+    expect(tester.getRect(find.byKey(const Key('askodoxHeaderNewChat'))).right, lessThanOrEqualTo(360.5));
     expect(tester.takeException(), isNull);
   });
 

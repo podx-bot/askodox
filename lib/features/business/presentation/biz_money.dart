@@ -155,7 +155,7 @@ class _AskodoxBizCashbookScreenState extends ConsumerState<AskodoxBizCashbookScr
         AskodoxBizStrip(cells: [
           (te ? 'ఆదాయం' : 'In', askodoxPaise(askodoxPosInt(d?['income_paise'])), const Color(0xFF2B8251)),
           (te ? 'ఖర్చు' : 'Out', askodoxPaise(askodoxPosInt(d?['expense_paise'])), const Color(0xFFCF2C17)),
-          (te ? 'మిగిలింది' : 'Left', askodoxPaise(askodoxPosInt(d?['balance_paise'])), const Color(0xFF1753CF)),
+          (te ? 'మిగిలింది' : 'Left', askodoxPaise(askodoxPosInt(d?['balance_paise'])), const Color(0xFF0F5E63)),
         ]),
         const SizedBox(height: 8),
         Container(
@@ -164,7 +164,7 @@ class _AskodoxBizCashbookScreenState extends ConsumerState<AskodoxBizCashbookScr
             IconButton(key: const Key('askodoxCashPrevMonth'), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
             Expanded(
               child: Text(_monthLabel(_month, te),
-                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1753CF))),
+                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF0F5E63))),
             ),
             IconButton(key: const Key('askodoxCashNextMonth'), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
           ]),
@@ -421,7 +421,7 @@ class _AskodoxBizDuesScreenState extends ConsumerState<AskodoxBizDuesScreen> {
         if (_error != null) AskodoxPosError(error: _error!, onRetry: _load),
         AskodoxBizStrip(cells: [
           (te ? 'మొత్తం బాకీ' : 'Total due', askodoxPaise(askodoxPosInt(_data?['total_paise'])), const Color(0xFFC15315)),
-          (te ? 'ఎంత మంది' : 'People', '${people.length}', const Color(0xFF1753CF)),
+          (te ? 'ఎంత మంది' : 'People', '${people.length}', const Color(0xFF0F5E63)),
           (te ? 'పాత బాకీ' : 'Oldest', oldest.length >= 10 ? '${oldest.substring(8, 10)}/${oldest.substring(5, 7)}' : '—',
               const Color(0xFFCF2C17)),
         ]),

@@ -463,9 +463,9 @@ class _AskodoxPosItemDetailsScreenState extends ConsumerState<AskodoxPosItemDeta
           margin: const EdgeInsets.only(left: 6),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           decoration: BoxDecoration(
-              color: missing ? const Color(0xFFEADEDE) : const Color(0xFFE1E7EE), borderRadius: BorderRadius.circular(6)),
+              color: missing ? const Color(0xFFEADEDE) : const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(6)),
           child: Text(missing ? (te ? 'కావాలి' : 'Needed') : (te ? 'తప్పనిసరి' : 'Required'),
-              style: TextStyle(fontSize: 10.5, color: missing ? const Color(0xFFCF2C17) : const Color(0xFF1753CF))),
+              style: TextStyle(fontSize: 10.5, color: missing ? const Color(0xFFCF2C17) : const Color(0xFF0F5E63))),
         ),
     ]);
     if ('${spec['kind']}' == 'choice') {

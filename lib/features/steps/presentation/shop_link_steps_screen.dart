@@ -476,7 +476,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
             key: const Key('askodoxShopLinkSms'),
             icon: Icons.sms_rounded,
             label: te ? 'SMS కార్డ్' : 'SMS card',
-            color: const Color(0xFF1576C1),
+            color: const Color(0xFF0F5E63),
             onTap: enabled ? _sms : null),
         AskodoxStepRoundAction(
             key: const Key('askodoxShopLinkOpen'),

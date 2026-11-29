@@ -52,7 +52,7 @@ class _CalcRow {
 }
 
 const _tileColors = [
-  Color(0xFFDEF4E9), Color(0xFFF8ECDA), Color(0xFFDEE2F0), Color(0xFFE6E1ED), Color(0xFFEEE2E0), Color(0xFFDDF5F5),
+  Color(0xFFDEF4E9), Color(0xFFF8ECDA), Color(0xFFEBD9BF), Color(0xFFEBD9BF), Color(0xFFEEE2E0), Color(0xFFDDF5F5),
 ];
 
 class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen> {
@@ -1001,7 +1001,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       AskodoxStepChoice(
         key: const Key('askodoxBillPayOnline'),
         icon: Icons.qr_code_2_rounded,
-        color: const Color(0xFF1753CF),
+        color: const Color(0xFF0F5E63),
         title: te ? 'ఆన్‌లైన్ / UPI' : 'Online / UPI',
         sub: te ? 'QR చూపిస్తాం · వచ్చినప్పుడు ఫోన్ చెప్తుంది' : 'We show the QR · the phone speaks when it lands',
         selected: _said == 'online',
