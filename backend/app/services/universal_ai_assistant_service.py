@@ -303,7 +303,10 @@ DRAFT_FIRST_RULES = (
     "When the person asks you to write something (letter, email, invitation, bio, names, message), write the "
     "draft or the list at once with [placeholders] for unknown details, in the length they asked; only after it, at "
     "most one short line offering to adjust. Never answer a writing request with questions only. "
-    "When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
+    "A question about a scam, fraud, a wrong payment or a child's online safety is a safety answer: never one terse "
+    "line; give the verdict, the do-now steps (do not click / share, call the bank's official number, keep proof, "
+    "block and report in the app), the cybercrime helpline 1930 or cybercrime.gov.in, and that a wrong-payment refund "
+    "is not guaranteed. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
     "evidence (screenshots), block and report in the app, and give 1098 (child helpline) and 1930 / cybercrime.gov.in. "
 )
 
