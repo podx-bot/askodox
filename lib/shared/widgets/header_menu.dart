@@ -174,26 +174,97 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
     return;
   }
   if (route == askodoxLanguageMenuValue) {
+    // Canvas "Help" (owner 2026-11-29): languages as white line rows, then ONE help card ("How to use?" = screen guide,
+    // "Tell a problem" = the AI customer care chat).
+    final current = ref.read(askodoxReplyLanguageProvider);
     final code = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
+      backgroundColor: AskodoxLook.bg,
       builder: (sheet) => SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .7),
-          child: ListView(key: const Key('askodoxMenuLanguageSheet'), shrinkWrap: true, children: [
-            for (final (code, name) in askodoxLanguageChoices)
-              ListTile(
-                key: ValueKey('askodoxMenuLanguage-$code'),
-                title: Text(code == 'auto' && te ? 'ఆటోమేటిక్' : name),
-                trailing: ref.read(askodoxReplyLanguageProvider) == code ? const Icon(Icons.check_rounded) : null,
-                onTap: () => Navigator.pop(sheet, code),
-              ),
-          ]),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .8),
+          child: ListView(
+              key: const Key('askodoxMenuLanguageSheet'),
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Text(te ? 'భాష' : 'Language',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                const SizedBox(height: 2),
+                Text(te ? 'స్క్రీన్లు, జవాబులు, వాయిస్ అన్నీ ఈ భాషలోనే.' : 'Screens, answers and the voice follow this language.',
+                    key: const Key('askodoxMenuLanguageNote'),
+                    style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                const SizedBox(height: 10),
+                for (final (code, name) in askodoxLanguageChoices)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: AskodoxLook.sheet,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                              color: current == code ? AskodoxLook.accentText : AskodoxLook.line,
+                              width: current == code ? 2 : 1.5)),
+                      child: ListTile(
+                        key: ValueKey('askodoxMenuLanguage-$code'),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        title: Text(code == 'auto' && te ? 'ఆటోమేటిక్' : name,
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                        trailing:
+                            current == code ? const Icon(Icons.check_rounded, color: AskodoxLook.accentText) : null,
+                        onTap: () => Navigator.pop(sheet, code),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Container(
+                  key: const Key('askodoxHelpCard'),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                      color: AskodoxLook.sheet,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AskodoxLook.line, width: 1.5)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(te ? 'సహాయం' : 'Help',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      key: const Key('askodoxHelpHowTo'),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: AskodoxLook.accent,
+                          foregroundColor: AskodoxLook.onAccent,
+                          minimumSize: const Size.fromHeight(56),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                      onPressed: () => Navigator.pop(sheet, askodoxGuideMenuValue),
+                      icon: const Icon(Icons.help_outline_rounded),
+                      label: Text(te ? 'ఎలా వాడాలి?' : 'How to use?'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('askodoxHelpProblem'),
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: AskodoxLook.text,
+                          minimumSize: const Size.fromHeight(56),
+                          side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                      onPressed: () => Navigator.pop(sheet, askodoxCareMenuValue),
+                      icon: const Icon(Icons.support_agent_rounded),
+                      label: Text(te ? 'సమస్య చెప్పండి' : 'Tell a problem'),
+                    ),
+                  ]),
+                ),
+              ]),
         ),
       ),
     );
-    if (code != null) askodoxApplyLanguage(ref, code);
+    if (code == null || !context.mounted) return;
+    if (code == askodoxGuideMenuValue || code == askodoxCareMenuValue) {
+      await askodoxRunMenuChoice(context, ref, code, te: te);
+      return;
+    }
+    askodoxApplyLanguage(ref, code);
     return;
   }
   if (route.startsWith('https://')) {
