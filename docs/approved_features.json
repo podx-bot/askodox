@@ -15704,7 +15704,7 @@
       "status": "approved",
       "tests": {
         "backend": [
-          "backend/tests/test_chat_actions.py"
+          "tests/test_chat_actions.py"
         ],
         "flutter": [
           "test/features/steps/order_split_test.dart"
