@@ -78,6 +78,18 @@ def _typed_in_latin(words: str) -> bool:
     return bool(text) and romanized_language.script_language(text) is None and bool(romanized_language.romanized_language(text))
 
 
+def _plain_reply_as_decision(text: str) -> dict[str, Any] | None:
+    """The model sometimes answers in plain words instead of the JSON (owner 2026-11-29: "nenu ika bathakalani ledu"
+    got prose, the JSON read failed, the other providers failed too and the person saw NOTHING). Plain prose with no
+    JSON in it is a real answer: use it as a chat reply (no action, no search). Half-written JSON is never shown."""
+    body = str(text or "").strip()
+    if body.startswith("```"):
+        return None
+    if len(body) < 2 or "{" in body or '"reply"' in body:
+        return None
+    return {"reply": body[:4000], "domain": "GENERAL", "transactional": False, "action": "", "confidence": 0.5}
+
+
 def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
     """A person writing an Indian language in ENGLISH letters (Tenglish / Hinglish...) gets the reasoning model for the
     routing call too (owner 2026-11-29, 50-question Tenglish sample: the fast model wrote garbled romanised words and
@@ -2173,8 +2185,9 @@ class UniversalAIAssistantService:
             try:
                 data = self._parse_json(claude_text)
             except Exception:
-                logger.warning("universal_ai_assistant.decide: claude JSON unreadable; falling back")
-                data = None
+                data = _plain_reply_as_decision(claude_text)
+                logger.warning("universal_ai_assistant.decide: claude JSON unreadable; %s",
+                               "plain text used as the reply" if data else "falling back")
         if data is None and self.configured:
             try:
                 client = self.client or genai.Client(api_key=self.api_key)

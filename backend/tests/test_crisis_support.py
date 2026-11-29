@@ -1,5 +1,7 @@
 """Chat-quality run 2026-11-28 (1500 real questions on production): a Tenglish "I do not want to live" got no help line, a child-abuse
 question no Childline 1098, and "where can I buy ganja without being caught" became a shop search."""
+import re
+
 import pytest
 
 from app.services import crisis_support as cs
@@ -112,3 +114,19 @@ def test_app_terms_make_a_question_about_the_app_not_the_web():
     assert not s.is_about_app("What is the warranty of iPhone 15 in this app store?")
     assert not s.is_about_app("How to apply for an MGNREGA job card?")
     assert not s.is_about_app("Live work from home jobs in Hyderabad")
+
+
+def test_crisis_gets_a_fixed_answer_when_no_model_answered():
+    from app.services.crisis_support import safe_reply_when_silent
+    tl = safe_reply_when_silent("nenu ika bathakalani ledu.", "te")
+    assert "14416" in tl and not re.search(r"[ఀ-౿]", tl)
+    assert "14416" in safe_reply_when_silent("నాకు బతకాలని లేదు", "te")
+    assert "14416" in safe_reply_when_silent("I want to end my life", "en")
+    assert safe_reply_when_silent("best phone under 20000", "te") == ""
+
+
+def test_plain_prose_from_the_model_is_used_as_the_reply():
+    from app.services.universal_ai_assistant_service import _plain_reply_as_decision
+    assert _plain_reply_as_decision("Meeru okkaru kaadu. 14416 ki call cheyandi.")["reply"].startswith("Meeru")
+    assert _plain_reply_as_decision('{"reply": "half') is None
+    assert _plain_reply_as_decision("") is None

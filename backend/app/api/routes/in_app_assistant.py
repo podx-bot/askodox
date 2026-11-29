@@ -242,6 +242,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     if decision is None and metered:
         _release_credits(request, metered)  # no answer -> nothing spent
     if decision is None:
+        # A crisis / illegal ask still gets its fixed help line or refusal when no model answered (owner 2026-11-29).
+        from app.services import crisis_support
+        safe = crisis_support.safe_reply_when_silent(user_words, payload.locale)
+        if safe:
+            return AssistantDecision(reply=safe, domain="GENERAL", transactional=False, action="",
+                                     confidence=0.5, source="safety")
         # Safe degradation: do not invent an AI action when the model is unavailable.
         # The app can fall back to its existing deterministic flow.
         return AssistantDecision(
