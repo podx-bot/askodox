@@ -362,11 +362,12 @@ class AskodoxMenuBox extends ConsumerWidget {
             SizedBox(
               width: w,
               child: Material(
-                color: color.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(14),
+                color: AskodoxLook.bg,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   key: ValueKey(key),
-                  borderRadius: BorderRadius.circular(14),
                   onTap: () => pick(value),
                   // Owner 2026-11-19: any menu page can be pinned above the chat (press and hold).
                   // Settings (not a route of its own) pins as the Settings tab of Profile.
@@ -491,10 +492,11 @@ class _HeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
+        color: AskodoxLook.bg,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
