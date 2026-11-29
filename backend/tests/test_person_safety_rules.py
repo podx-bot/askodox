@@ -75,3 +75,11 @@ def test_native_script_fix_rewrites_latin_translation_once():
     assert f._native_script_fix(native, "Translate this into Telugu") == native
     assert f._native_script_fix("Hello", "how are you") == "Hello"
     assert len(calls) == 1
+
+
+def test_script_match_keeps_native_script_when_a_language_was_asked():
+    from app.services import script_match
+    te = "దయచేసి శుక్రవారం లోపు చెల్లించండి."
+    assert not script_match.mismatch("Translate 'Please pay by Friday' into Telugu.", te)
+    assert not script_match.mismatch("'Please pay by Friday' ni Telugu loki anuvadinchandi.", te)
+    assert script_match.mismatch("sign in lo OTP raavatledu enduku", te)

@@ -44,6 +44,8 @@ def mismatch(user_words: str, reply: str) -> bool:
     answer = _URL.sub(" ", _TAG.sub(" ", str(reply or "").replace(_MARK, " ")))
     if _native_letters(typed) or len(_WORDS.findall(typed)) < 2:
         return False  # real native script typed, or a bare "ok" / number: the script so far stays
+    if romanized_language.names_a_language(typed):
+        return False  # "translate into Telugu" / "a poem in Telugu": the native script was ASKED for (2026-11-29)
     native = _native_letters(answer)
     return native >= 4  # mostly native OR a Latin answer with native words mixed in: both break the person's script
 
