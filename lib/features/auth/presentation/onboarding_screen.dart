@@ -19,7 +19,6 @@ import '../../../core/persistence/startup_prefs.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/update/askodox_update_service.dart';
-import '../../../shared/widgets/askodox_logo.dart';
 import '../../guide/guide_switch.dart';
 import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
@@ -1034,7 +1033,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            filledButtonTheme: FilledButtonThemeData(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            inputDecorationTheme: InputDecorationTheme(
+                filled: true,
+                fillColor: AskodoxLook.sheet,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.accentText, width: 2)))),
+          child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             child: Center(
@@ -1045,9 +1057,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   children: [
                     // Owner 2026-11-23: the guide ON / OFF switch, explained once on the first open.
                     const Align(alignment: Alignment.centerRight, child: AskodoxGuideChip()),
-                    const Center(child: AskodoxLogo(size: 88)),
-                    const SizedBox(height: 16),
-                    const Text('ASKODOX', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+                    // Canvas intro header: a saffron "A" tile + the name, left aligned.
+                    Row(children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: AskodoxLook.accent, borderRadius: BorderRadius.circular(12)),
+                        child: const Text('A',
+                            style: TextStyle(color: AskodoxLook.onAccent, fontSize: 20, fontWeight: FontWeight.w800)),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text('ASKODOX', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                    ]),
                     const SizedBox(height: 8),
                     // Pilot finding 2026-11-26: the count was missing on the first four screens (8 in all on the first
                     // open). Signing in again skips them, so that run keeps the old "of 5".
@@ -1056,7 +1078,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ? '${_t('step')} ${_step + 1} ${_t('of')} 5'
                             : '${_t('step')} ${_pre < 4 ? _pre + 1 : 4 + _step} ${_t('of')} 8',
                         key: const Key('askodoxOnboardingStepCount'),
-                        textAlign: TextAlign.center),
+                        style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
                     const SizedBox(height: 28),
                     if (_pre == 0) ..._locationStep(),
                     if (_pre == 1 || (_pre == 4 && _step == 0)) ..._languageStep(context),
@@ -1084,6 +1106,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
