@@ -2057,7 +2057,7 @@ class UniversalAIAssistantService:
             # verdict and no "I searched the website" claim without live
             # evidence behind it -- whatever the model wrote.
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
-            reply = answer_card.trim_to_asked_length(reply, said)
+            reply = answer_card.trim_to_asked_length(answer_card.tidy_layout(reply), said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
             if _crisis:
@@ -2067,7 +2067,7 @@ class UniversalAIAssistantService:
                 from app.services import assistant_health
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
-            if grounding is not None and not grounding["verified"]:
+            if grounding is not None and not grounding["verified"] and self._needs_lookup(clean):
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"
             app_action = (chat_actions.resolve(data.get("app_action"), telugu,
@@ -2181,12 +2181,15 @@ class UniversalAIAssistantService:
         return data
 
     _UNVERIFIED_NOTE = {
-        "te": "(గమనిక: ప్రస్తుతం దీన్ని లైవ్ సోర్సులతో ధృవీకరించలేకపోయాను — దయచేసి అధికారిక క్యాలెండర్/సోర్స్‌తో సరిచూసుకోండి.)",
+        "te": "(గమనిక: ప్రస్తుతం దీన్ని లైవ్ సోర్సులతో ధృవీకరించలేకపోయాను — దయచేసి అధికారిక సోర్స్‌తో సరిచూసుకోండి.)",
         "en": "(Note: I couldn't verify this with live sources right now — please confirm with an official source.)",
     }
 
     def _unverified_note(self, message: str, locale: str) -> str:
-        telugu = str(locale or "").lower().startswith("te") or bool(re.search(r"[\u0C00-\u0C7F]", message))
+        # The note follows the letters the person typed (owner 2026-11-29: a Tenglish question got a Telugu-script note).
+        own = self.own_words(message)
+        telugu = bool(re.search(r"[\u0C00-\u0C7F]", own)) or (
+            str(locale or "").lower().startswith("te") and not re.search(r"[A-Za-z]", own))
         return self._UNVERIFIED_NOTE["te" if telugu else "en"]
 
     def _needs_lookup(self, message: str) -> bool:
