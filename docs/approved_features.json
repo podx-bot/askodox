@@ -15513,6 +15513,35 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "photo_reader_claude_first",
+      "name": "Photo reader: Claude first, OpenAI second, Gemini third",
+      "purpose": "A photo sent in chat is read even when one AI provider is out of credit or rate limited (owner 2026-11-29: Gemini 402 + OpenAI 429 gave 422 not_understood).",
+      "expected_behavior": "UniversalImageService._analyze_multi_ai asks Claude (ANTHROPIC_API_KEY, anthropic_text_model) first, then OpenAI, then the Gemini models; the first acceptable answer wins, a weaker answer is kept as best effort; a provider without a key is skipped; each try logs ASKODOX IMAGE BRAIN provider=anthropic|openai|gemini.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_image_brain_order.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
