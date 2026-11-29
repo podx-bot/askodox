@@ -286,14 +286,17 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
       1 => (te ? 'అర్థం చేసుకో' : 'Understand', () => unawaited(_understand()), 'askodoxAboutYouUnderstand'),
       _ => (te ? 'సేవ్ చేయి' : 'Save', () => unawaited(_save()), 'askodoxAboutYouSave'),
     };
-    return ListView(
-      key: const Key('askodoxAboutYou'),
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      children: [
-        ...children,
-        const SizedBox(height: 14),
-        Row(children: [
+    return Column(key: const Key('askodoxAboutYou'), mainAxisSize: MainAxisSize.min, children: [
+      Flexible(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          children: children,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Row(children: [
           Expanded(
             flex: 3,
             child: FilledButton(
@@ -317,7 +320,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
             ),
           ),
         ]),
-      ],
-    );
+      ),
+    ]);
   }
 }
