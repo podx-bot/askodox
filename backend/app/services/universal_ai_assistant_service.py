@@ -78,6 +78,24 @@ def _typed_in_latin(words: str) -> bool:
     return bool(text) and romanized_language.script_language(text) is None and bool(romanized_language.romanized_language(text))
 
 
+def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
+    """A person writing an Indian language in ENGLISH letters (Tenglish / Hinglish...) gets the reasoning model for the
+    routing call too (owner 2026-11-29, 50-question Tenglish sample: the fast model wrote garbled romanised words and
+    misread questions -- "laabham" as a horoscope). Universal, no word list: the detector, the route's romanized
+    capability, or an Indian-language app locale with a Latin-letter message that is not plainly English."""
+    from app.services import romanized_language
+    text = str(words or "")
+    if not text.strip() or romanized_language.script_language(text) is not None:
+        return False
+    if _typed_in_latin(text) or ROMANIZED_REPLY_CAPABILITY in (capabilities or ()):
+        return True
+    code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
+    tokens = re.findall(r"[a-z]+", text.lower())
+    if code in ("", "en") or len(tokens) < 3:
+        return False
+    return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
+
+
 def _reply_language_rule(locale: str, words: str = "") -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
@@ -1771,13 +1789,15 @@ class UniversalAIAssistantService:
         # and routing runs again with the evidence / stronger model as before. Never when the user's own words
         # already need a live lookup (that evidence must be in the routing prompt) or for the guide path.
         early: _EarlyRoute | None = None
-        if self.anthropic_api_key and not guide_early and not self._needs_lookup(clean):
+        strong_early = _needs_strong_model(said_early, locale, capabilities)
+        if self.anthropic_api_key and not guide_early and not strong_early and not self._needs_lookup(clean):
             early_prompt, early_cache = routing_prompt("")
             early = _EarlyRoute(self, early_prompt, clean, clean_location, early_cache, streaming=on_text is not None)
         plan_started = time.monotonic()
         plan = self._plan(clean, compact_history)
         plan_ms = int((time.monotonic() - plan_started) * 1000)
         _REQUEST.level = plan.get("level", "")
+        _REQUEST.strong = _needs_strong_model(said_early, locale, capabilities)
         if early is not None and (plan.get("search") or plan.get("level") == "hard"):
             early.drop()
             early = None
@@ -2097,7 +2117,8 @@ class UniversalAIAssistantService:
         # routing JSON on the strongest model took ~10 s, first words ~8 s): the routing decision (and the reply it
         # carries) uses the reasoning model for hard questions; the strongest model stays for the long written answers
         # (guide / advice, ``_model_for(answer=True)``).
-        brain = self.anthropic_reasoning_model if level == "hard" else self.anthropic_model
+        brain = (self.anthropic_reasoning_model if level == "hard" or getattr(_REQUEST, "strong", False)
+                 else self.anthropic_model)
         # "reply" FIRST (owner 2026-11-22: first words came ~5 s into this call): the app speaks it while the rest of
         # the JSON is still being written.
         claude_text = self._call_claude(prompt + "\nReturn ONLY the JSON object, no markdown. Write the \"reply\" key "

@@ -15455,6 +15455,35 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [],
+      "id": "chat_romanized_strong_model",
+      "name": "Chat: Tenglish / Hinglish questions use the stronger model",
+      "purpose": "A person who typed an Indian language in English letters gets the routing call on the reasoning model, not the fast one, so the words are read and written correctly.",
+      "expected_behavior": "_needs_strong_model (romanised detector, capability romanized_reply, or an Indian-language locale with a non-English Latin message) -> routing brain = reasoning model and the early fast route is skipped. Plain English, native script and bare short lines stay on the fast model.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_guide_mode_claude_brain.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

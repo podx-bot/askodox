@@ -344,3 +344,18 @@ def test_reply_script_follows_the_script_the_person_typed():
     assert "English letters" in rule("te", "money screen lo pages ni maarchocha, daachocha?")
     assert "native script" in rule("te", "ok")
     assert "ENGLISH LETTERS" not in rule("en", "how do I share my shop link")
+
+
+def test_romanised_indian_language_gets_the_reasoning_model():
+    from app.services.universal_ai_assistant_service import _needs_strong_model
+    # Tenglish / Hinglish (even when the word table misses it, the Indian-language app locale decides)
+    assert _needs_strong_model("money screen lo pages ni maarchocha, daachocha?", "te")
+    assert _needs_strong_model("konu / ammu switch em chestundi?", "te")
+    assert _needs_strong_model("mera paisa kahan jata hai", "hi")
+    assert _needs_strong_model("anything here", "en", ("romanized_reply",))
+    # plain English, native script, bare ok, short lines and English-locale users stay on the fast model
+    assert not _needs_strong_model("how do I share my shop link with customers", "te")
+    assert _needs_strong_model("shop link ela share cheyali", "en")
+    assert not _needs_strong_model("ఈ షాప్ లింక్ ఎలా షేర్ చేయాలి", "te")
+    assert not _needs_strong_model("ok", "te")
+    assert not _needs_strong_model("hi there", "te")
