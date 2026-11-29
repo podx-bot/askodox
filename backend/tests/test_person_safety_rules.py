@@ -44,3 +44,7 @@ def test_romanized_rule_is_skipped_when_a_language_is_named():
     assert rl.names_a_language("'Please pay by Friday' ni Telugu loki anuvadinchandi.")
     assert rl.names_a_language("Write a short poem about rain in Telugu style.")
     assert not rl.names_a_language("nenu ika bathakalani ledu")
+
+
+def test_named_language_gets_native_script_rule():
+    assert "native script" in svc.CARE_AND_FORM_RULES and "translation" in svc.CARE_AND_FORM_RULES
