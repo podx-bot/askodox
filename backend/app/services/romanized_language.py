@@ -171,8 +171,19 @@ def detect(text: str) -> str | None:
 def reply_locale(locale: str, message: str) -> str:
     """The language to answer in: what the person is writing in (script or romanized) wins over the app's
     locale; a message with no signal ("ok", "yes", a number, a brand) keeps the locale."""
-    found = detect(message)
-    return found or str(locale or "")
+    found = script_language(message)
+    if found:
+        return found
+    guess = romanized_language(message)
+    code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
+    # Owner 2026-11-29 (Tenglish sample: "chinna bedroom ki split AC konalante ..." came back in Punjabi): the word
+    # table only GUESSES a language for English-letter words. A weak guess never overrides an Indian language the app
+    # already speaks with this person; it needs a clear lead (5+ points, and more than the app language's own score).
+    if guess and code and code not in ("en",) and guess != code:
+        found_scores = scores(message)
+        if found_scores.get(guess, 0) < 5 or found_scores.get(guess, 0) <= found_scores.get(code, 0) + 1:
+            return str(locale or "")
+    return guess or str(locale or "")
 
 
 _NAMES_LANGUAGE = re.compile(
