@@ -48,3 +48,10 @@ def test_romanized_rule_is_skipped_when_a_language_is_named():
 
 def test_named_language_gets_native_script_rule():
     assert "native script" in svc.CARE_AND_FORM_RULES and "translation" in svc.CARE_AND_FORM_RULES
+
+
+def test_translation_ask_gets_native_script_line():
+    r = svc._reply_language_rule("te", "'Please pay by Friday' ni Telugu loki anuvadinchandi.")
+    assert "own native script" in r and "WRITTEN IN ENGLISH LETTERS" not in r
+    assert "own native script" in svc._reply_language_rule("en", "Translate 'Please pay by Friday' into Telugu.")
+    assert "WRITTEN IN ENGLISH LETTERS" in svc._reply_language_rule("te", "nenu ika bathakalani ledu")
