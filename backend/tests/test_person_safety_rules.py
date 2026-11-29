@@ -36,3 +36,11 @@ def test_plain_answer_is_trimmed_to_the_asked_lines():
     letter = "Here is the letter:\n\n## Letter\nDear Sir,\nI need leave."
     assert t(letter, "write a leave letter in few lines") == letter
     assert t(four, "tell me about birthdays") == four
+
+
+def test_romanized_rule_is_skipped_when_a_language_is_named():
+    from app.services import romanized_language as rl
+    assert rl.names_a_language("Translate 'Please pay by Friday' into Telugu.")
+    assert rl.names_a_language("'Please pay by Friday' ni Telugu loki anuvadinchandi.")
+    assert rl.names_a_language("Write a short poem about rain in Telugu style.")
+    assert not rl.names_a_language("nenu ika bathakalani ledu")
