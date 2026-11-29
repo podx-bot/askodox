@@ -160,3 +160,11 @@ def test_language_the_person_chose_is_kept(monkeypatch):
     body, seen = _route(monkeypatch, "Sure.", ["answer_card", "lang_lock"])
     if body["source"] == "universal_ai":
         assert seen["locale"] == "en" and body["reply_language"] == "en"
+
+
+def test_tidy_layout_puts_steps_bullets_and_headings_on_their_own_lines():
+    from app.services.answer_card import tidy_layout
+    got = tidy_layout("ok.\n\n## Steps\n1. Open Profile. 2. Go to Settings. 3. Delete. ## Free\n- UPI ki. - App record.")
+    assert got == "ok.\n\n## Steps\n1. Open Profile.\n2. Go to Settings.\n3. Delete.\n## Free\n- UPI ki.\n- App record."
+    for kept in ("Price Rs 2.5 lakh. Time 10.30 ki.", "Model 3. 5 star", "Steps:\n1. a\n2. b"):
+        assert tidy_layout(kept) == kept
