@@ -307,7 +307,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         padding: const EdgeInsets.all(14),
         child: ready
             ? Row(children: [
-                const Icon(Icons.check_circle, color: Color(0xFF29843E)),
+                const Icon(Icons.check_circle, color: AskodoxLook.good),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text(te ? 'పేమెంట్ అలర్ట్స్ ఆన్ ✓ (${m.apps.length} యాప్‌లు)' : 'Payment alerts are on ✓ (${m.apps.length} apps)',
@@ -321,12 +321,31 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                     child: Text(te ? 'టెస్ట్' : 'Test')),
               ])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(te ? 'ఒక్క నొక్కుతో అన్నీ ఆన్' : 'Turn everything on in one tap', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(te ? 'పేమెంట్ వస్తే సౌండ్ లో చెప్పు' : 'Say it aloud when money comes',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text(te ? 'మీ ఫోన్‌లో ఉన్న పేమెంట్ / బ్యాంక్ / SMS యాప్‌లన్నీ చేర్చి, అలర్ట్స్ ఆన్ చేస్తుంది. తర్వాత ASKODOX ని ఆన్ చేయమని లిస్ట్ తెరుస్తుంది.' : 'Adds every payment / bank / SMS app on this phone and switches the alerts on, then opens the list where you switch ASKODOX on.',
-                    style: const TextStyle(fontSize: 12)),
-                const SizedBox(height: 8),
+                    style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                if (_found(m).isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final a in _found(m).take(8))
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                            color: AskodoxLook.bg,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AskodoxLook.line, width: 1.5)),
+                        child: Text('${a['label']}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+                      ),
+                  ]),
+                ],
+                const SizedBox(height: 12),
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                   key: const Key('askodoxMineQuickOn'),
                   onPressed: () async {
                     final found = _found(m);
