@@ -56,7 +56,7 @@ PAGES: Dict[str, tuple] = {
     "menu.sort": ("Sort with AI", "AI తో సర్దు"),
     "menu.today": ("Available today", "ఈ రోజు ఉన్నవి"),
     "staff": ("Staff & attendance", "సిబ్బంది & హాజరు"),
-    "staff.attendance": ("Attendance", "హాజరు"),
+    "staff.attendance": ("Today's attendance", "ఈ రోజు హాజరు"),
     "staff.salary": ("Salary & advance", "జీతాలు & అడ్వాన్స్"),
     "staff.tasks": ("Tasks", "పనులు"),
     "staff.add": ("Add staff", "సిబ్బందిని చేర్చు"),

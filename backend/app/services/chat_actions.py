@@ -43,7 +43,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_gst", "/my-shop/gst", "GST report", "GST రిపోర్ట్", "my shop's GST summary / report"),
     ("shop_staff", "/my-shop/staff", "Staff & roles", "సిబ్బంది & పాత్రలు", "add or change my shop staff and their roles"),
     # Owner canvas 2026-11-29 (StaffAdd): "Sujatha came today, mark attendance" opens today's attendance.
-    ("shop_attendance", "/my-shop/attendance", "Attendance", "హాజరు",
+    ("shop_attendance", "/my-shop/attendance", "Today's attendance", "ఈ రోజు హాజరు",
      "mark today's staff attendance: a worker came today, who is absent, half day, staff present list"),
     ("shop_printer", "/my-shop/printer", "Printer", "ప్రింటర్", "connect or test the bill printer"),
     ("shop_orders", "/my-shop/orders", "Incoming orders", "వచ్చిన ఆర్డర్లు",
