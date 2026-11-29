@@ -218,6 +218,13 @@ class FirebasePhoneAuth implements AskodoxPhoneAuth {
   @override
   Future<String> confirm(String verificationId, String code) async {
     try {
+      // The Firebase app must exist before the credential is made (production log: firebase.confirm_failed
+      // code=no-app "No Firebase App '[DEFAULT]'" -- start() had not run in this app process, e.g. after a restart
+      // with the code already sent). Single-flight init, same as start().
+      if (!await AskodoxFirebaseConfig.ensureInitialized()) {
+        askodoxAuthLog('firebase.confirm_failed', {'code': 'not-configured', 'message': ''});
+        throw const AskodoxPhoneAuthError('not-configured');
+      }
       final credential = PhoneAuthProvider.credential(verificationId: verificationId, smsCode: code);
       final user = (await FirebaseAuth.instance.signInWithCredential(credential)).user;
       final token = await user?.getIdToken();
