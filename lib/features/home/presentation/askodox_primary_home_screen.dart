@@ -111,9 +111,11 @@ bool askodoxSpeakTypedReplies = false;
 /// The route to open for a chat request: a new bill carries the spoken items (with a number in them) so the bill
 /// screen starts with them in its review sheet ("chicken biryani 2, cash bill").
 String askodoxAppActionRoute(String route, String said) {
-  // Canvas StaffAdd (owner 2026-11-29): today's attendance gets the words too, so the page can mark or add the person.
-  final isAttendance = route == '/my-shop/attendance' || RegExp(r'^/biz/[^/]+/staff/today$').hasMatch(route);
-  if (isAttendance && said.trim().isNotEmpty) {
+  // Canvas StaffAdd / Order (owner 2026-11-29): today's attendance and the order split page get the words too.
+  final carriesWords = route == '/my-shop/attendance' ||
+      route == '/my-shop/split' ||
+      RegExp(r'^/biz/[^/]+/staff/(today|split)$').hasMatch(route);
+  if (carriesWords && said.trim().isNotEmpty) {
     return Uri(path: route, queryParameters: {'say': said.trim()}).toString();
   }
   final isSale = route == '/my-shop/sale' || RegExp(r'^/pos/[^/]+/sale$').hasMatch(route);

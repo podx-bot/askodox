@@ -15683,6 +15683,47 @@
           "askodoxAppActionRoute"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "task chips (rank_task_chips usual person)"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "Chat action shop_order_split -> /my-shop/split?say=<order> -> /biz/<id>/staff/split (AskodoxOrderSplitScreen): askodoxOrderSplitLines splits the spoken order, askodoxOrderSplitPerson picks the usual person from the task chips (ref), a part nobody does stays with the counter; tap a row to change; askodoxOrderSplitSend posts one task per part with a person (the person's phone rings). Nothing sent before the button; stock not checked.",
+      "flags": {},
+      "history": [],
+      "id": "chat_order_split_tasks",
+      "name": "Split a spoken order among staff (each part -> a task to its usual person)",
+      "purpose": "Canvas Order: a voice order becomes one card listing which staff got which part, ✓ each once sent.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_chat_actions.py"
+        ],
+        "flutter": [
+          "test/features/steps/order_split_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxOrderSplit",
+          "askodoxOrderSplitCard",
+          "askodoxOrderSplitSend",
+          "askodoxOrderSplitDone",
+          "askodoxOrderSplitWords"
+        ],
+        "symbols": [
+          "AskodoxOrderSplitScreen",
+          "askodoxOrderSplitLines",
+          "askodoxOrderSplitPerson"
+        ]
+      }
     }
   ]
 }

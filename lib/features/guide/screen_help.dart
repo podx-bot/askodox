@@ -37,6 +37,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/gst': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/staff': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/attendance': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/split': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/printer': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/advance': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
@@ -413,6 +414,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'పైన సంఖ్య ఈ నెల ఇంకా ఇవ్వాల్సిన జీతాలు, హాజరు నుంచి లెక్క.',
     'పెద్ద బటన్ మొదటి వ్యక్తికి ఇచ్చినట్టు గుర్తించి క్యాష్‌బుక్‌లో జీతంగా రాస్తుంది. ఒకరిని నొక్కితే వారి నెల.',
+  ]),
+  '/biz/:id/staff/split': _H('Split an order', 'ఆర్డర్ పంచు', [
+    'Say or type the order. Each part shows the person who usually does it.',
+    'Tap a part to change the person, then OK sends each part as a task to their phone.',
+  ], [
+    'ఆర్డర్ చెప్పండి లేదా టైప్ చేయండి. ప్రతి భాగం దగ్గర సాధారణంగా చేసే వ్యక్తి కనిపిస్తారు.',
+    'వ్యక్తిని మార్చడానికి భాగాన్ని నొక్కండి, ఓకే నొక్కితే ప్రతి భాగం వాళ్ళ ఫోన్ కి పనిగా వెళ్తుంది.',
   ]),
   '/biz/:id/staff/tasks': _H('Tasks', 'పనులు', [
     'Give a task to a person — their phone rings. They tick it when done.',

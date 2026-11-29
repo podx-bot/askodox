@@ -45,6 +45,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner canvas 2026-11-29 (StaffAdd): "Sujatha came today, mark attendance" opens today's attendance.
     ("shop_attendance", "/my-shop/attendance", "Today's attendance", "ఈ రోజు హాజరు",
      "mark today's staff attendance: a worker came today, who is absent, half day, staff present list"),
+    # Owner canvas 2026-11-29 (Order): a spoken order split among the staff (each part -> a task to its usual person).
+    ("shop_order_split", "/my-shop/split", "Split an order", "ఆర్డర్ పంచు",
+     "split a spoken order among my staff: which worker makes / packs which item, send each part as a task to them"),
     ("shop_printer", "/my-shop/printer", "Printer", "ప్రింటర్", "connect or test the bill printer"),
     ("shop_orders", "/my-shop/orders", "Incoming orders", "వచ్చిన ఆర్డర్లు",
      "orders customers placed at my shop (table, parcel, delivery): accept, kitchen, ready"),
