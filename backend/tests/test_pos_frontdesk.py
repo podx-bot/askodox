@@ -309,6 +309,9 @@ def test_find_items_shows_our_shops_with_menu_prices_and_skips_sold_out(env):
     assert [h["id"] for h in hit] == [biz]
     assert hit[0]["items"] == [{"name": "Chicken Biryani", "price_paise": 16000, "unit": "plate"}]
     assert desk.find_items("cheap laptop under 40000") == []  # nothing on any menu
+    # One shared word in a long sentence is not a match (owner sample 2026-11-29: a washing machine for a family
+    # showed a "Family Pack" chicken menu).
+    assert desk.find_items("naaku naluguri family ki washing machine kavali, budget sumaru 25,000 biryani") == []
     desk.set_availability(biz, OWNER, biryani, False)
     assert desk.find_items("biryani") == []  # sold out today -> not offered
 

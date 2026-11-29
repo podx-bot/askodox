@@ -831,7 +831,9 @@ class PosFrontDesk:
                     if not item["available"]:
                         continue
                     score = len((self._words(item["name"]) | self._words(item.get("name_te") or "")) & said)
-                    if score:
+                    # A whole sentence sharing ONE word with an item ("washing machine for a family" -> "Family Pack") is
+                    # not a match: a long message (7+ content words) needs two shared words, a short ask ("biryani") one.
+                    if score >= (2 if len(said) >= 7 else 1):
                         hits.append((score, item))
                 if not hits:
                     continue
