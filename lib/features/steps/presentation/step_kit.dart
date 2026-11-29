@@ -226,7 +226,7 @@ class AskodoxStepBottom extends StatelessWidget {
     ]);
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
     final onColor = color == AskodoxLook.accent ? AskodoxLook.onAccent : null;
-    final child = busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: onColor ?? AskodoxLook.sheet)) : text;
+    final child = busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: onColor ?? AskodoxLook.sheet)) : text;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
       decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
