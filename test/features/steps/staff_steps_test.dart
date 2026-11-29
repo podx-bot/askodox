@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart' show askodoxAppActionRoute;
+import 'package:podx/features/steps/presentation/said_attendance_card.dart';
 import 'package:podx/features/steps/presentation/staff_steps_screens.dart';
 
 /// Owner 2026-11-24: today's attendance and salary in 3 pieces (made-up data only).
@@ -81,5 +83,62 @@ void main() {
     await _pump(tester, api, const AskodoxSalaryStepsScreen(businessId: 'b1'));
     expect(find.byKey(const Key('askodoxSalaryStepsRow-r1')), findsOneWidget);
     expect(find.byKey(const Key('askodoxSalaryStepsGive')), findsOneWidget);
+  });
+
+  test('chat words reach today\'s attendance; names and phones are read safely', () {
+    expect(askodoxAppActionRoute('/my-shop/attendance', 'Sita came today'), '/my-shop/attendance?say=Sita+came+today');
+    expect(askodoxAppActionRoute('/my-shop/attendance', ''), '/my-shop/attendance');
+    final people = [
+      {'ref': 'r1', 'name': 'Ravi'},
+      {'ref': 'r2', 'name': 'Sita'},
+      {'ref': 'r3', 'name': ''},
+    ];
+    expect([for (final p in askodoxSaidStaff(people, 'sita came today')) p['ref']], ['r2']);
+    expect(askodoxSaidStaff(people, 'Kiran came'), isEmpty);
+    expect(askodoxSaidStaffPhone('+91 98765 43210'), '9876543210');
+    expect(askodoxSaidStaffPhone('12345'), isNull);
+  });
+
+  testWidgets('attendance from chat: a named person on the list is marked in one tap', (tester) async {
+    final api = _Api((method, path, body) {
+      if (method == 'POST') return {'ok': true};
+      return {
+        'counts': {'present': 0},
+        'people': [
+          {'ref': 'r2', 'name': 'Sita', 'role': 'cook', 'today': null},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxAttendanceStepsScreen(businessId: 'b1', said: 'Sita came today, mark attendance'));
+    expect(find.byKey(const Key('askodoxSaidAttOne')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSaidAttMark')));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/attendance/mark'] as Map)['ref'], 'r2');
+    expect(find.byKey(const Key('askodoxSaidAttDone')), findsOneWidget);
+  });
+
+  testWidgets('attendance from chat: someone not on the list -> add card -> save adds, sets day pay, marks present', (tester) async {
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/form-fill')) return {'values': {'name': 'Kiran', 'pay': 400}};
+      if (path.endsWith('/members')) return {'phone_last4': '3210', 'role': 'attendant', 'label': 'Kiran'};
+      if (method != 'GET') return {'ok': true};
+      return {
+        'counts': {'present': 0},
+        'people': [
+          {'ref': 'r2', 'name': 'Sita', 'role': 'cook', 'today': null},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxAttendanceStepsScreen(businessId: 'b1', said: 'Kiran came today, 400 a day'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSaidAttAdd')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxSaidAttPhone')), '9876543210');
+    await tester.ensureVisible(find.byKey(const Key('askodoxSaidAttSave')));
+    await tester.tap(find.byKey(const Key('askodoxSaidAttSave')));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/members'] as Map)['label'], 'Kiran');
+    expect((api.calls['PUT /api/pos/businesses/b1/staff/3210/pay'] as Map)['salary_paise'], 40000);
+    expect((api.calls['POST /api/pos/businesses/b1/attendance/mark'] as Map)['ref'], '3210');
+    expect(find.byKey(const Key('askodoxSaidAttDone')), findsOneWidget);
   });
 }

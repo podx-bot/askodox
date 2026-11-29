@@ -8,6 +8,7 @@ import '../../business/presentation/biz_staff.dart' show askodoxAttTodayProvider
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
+import 'said_attendance_card.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 3): Today's attendance `/biz/:id/staff/today` and Salary
@@ -28,8 +29,11 @@ String _clockOf(Object? iso) {
 
 // ============================================================================ today's attendance
 class AskodoxAttendanceStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxAttendanceStepsScreen({super.key, required this.businessId});
+  const AskodoxAttendanceStepsScreen({super.key, required this.businessId, this.said = ''});
   final String businessId;
+
+  /// The chat's words ("Sujatha came today, mark attendance"): a card on top marks / adds that person.
+  final String said;
 
   @override
   ConsumerState<AskodoxAttendanceStepsScreen> createState() => _AttendanceStepsState();
@@ -132,6 +136,14 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(askodoxAttTodayProvider(widget.businessId)),
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+              if (widget.said.trim().isNotEmpty)
+                AskodoxSaidAttendanceCard(
+                  businessId: widget.businessId,
+                  said: widget.said,
+                  people: people,
+                  date: _todayDate(),
+                  onChanged: () => ref.invalidate(askodoxAttTodayProvider(widget.businessId)),
+                ),
               AskodoxStepBigNumber('$present / ${people.length}', label: te ? 'ఈ రోజు వచ్చారు' : 'Here today', size: 44),
               const SizedBox(height: 10),
               if (people.isEmpty)
