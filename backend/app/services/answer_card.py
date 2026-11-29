@@ -65,7 +65,7 @@ PROMPT_RULES = (
     "PART 1 (shown big and read aloud): the direct answer in ONE short line (at most 15 words), then at most one more "
     "short sentence. No headings, no lists, no question lists in part 1. Then a line that is exactly [[more]] . "
     "PART 2 (drawn as tabs, swipe cards, steps and buttons, never read aloud): the details as 2-4 short sections, "
-    "each a '## ' heading of 1-2 words (e.g. Types / Who / Papers / How, in the user's language) with short points, "
+    "each a '## ' heading of 1-2 words (e.g. Types / Who / Papers / How, in the user's language and the same script they typed) with short points, "
     "numbered steps where order matters, [risk] lines for things not to do, and when you need the user to choose, "
     "a last section '## Choose' with 2-4 short options as '- ' points (never '(a) (b) (c) type'). "
     "Keep every point under 12 words. Part 2 may be empty for a short chat reply (then no [[more]] line). "
