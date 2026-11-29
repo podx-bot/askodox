@@ -74,12 +74,17 @@ class UniversalImageService:
         min_confidence: float = 0.65,
         http_client: Any | None = None,
         image_normalizer: ImageNormalizationService | None = None,
+        anthropic_api_key: str = "",
+        anthropic_model: str = "claude-haiku-5-5",
     ) -> None:
         self.pending = pending_repository
         self.live = live_capture_service
         self.client = client or (genai.Client(api_key=api_key) if api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
         self.openai_model = str(openai_model or "gpt-5").strip()
+        # Owner 2026-11-29: the photo reader asks Claude FIRST, then OpenAI, then Gemini.
+        self.anthropic_api_key = str(anthropic_api_key or "").strip()
+        self.anthropic_model = str(anthropic_model or "claude-haiku-5-5").strip()
         self.min_confidence = max(0.0, min(float(min_confidence or 0.65), 1.0))
         self.http = http_client or httpx.Client(timeout=20.0)
         self.image_normalizer = image_normalizer or ImageNormalizationService()
@@ -306,9 +311,43 @@ class UniversalImageService:
         return f"📷 Photoలో '{subject}' అని అర్థమైంది. ఇది మీకు కావాలా, లేక మీరు అమ్మాలా/ఇవ్వాలా?"
 
     def _analyze_multi_ai(self, image_bytes: bytes, mime_type: str, caption: str | None) -> Optional[Dict[str, Any]]:
+        # Owner 2026-11-29 order: Claude first, OpenAI second, Gemini third. The first answer that is
+        # acceptable wins; a weaker answer is kept and only used when every provider fails to be acceptable.
         prompt = self._prompt(caption)
         best: Optional[Dict[str, Any]] = None
         best_confidence = -1.0
+
+        def keep(payload: Dict[str, Any], label: str) -> bool:
+            nonlocal best, best_confidence
+            confidence = self._confidence(payload)
+            print(f"ASKODOX IMAGE BRAIN: provider={label} confidence={confidence:.2f} status=success", flush=True)
+            if confidence > best_confidence:
+                best, best_confidence = payload, confidence
+            return self._acceptable(payload)
+
+        if self.anthropic_api_key:
+            try:
+                payload = self._analyze_claude(prompt, image_bytes, mime_type)
+                if keep(payload, f"anthropic model={self.anthropic_model}"):
+                    return payload
+            except Exception as error:
+                print(
+                    f"ASKODOX IMAGE BRAIN: provider=anthropic model={self.anthropic_model} status=failed "
+                    f"error={type(error).__name__}: {error}",
+                    flush=True,
+                )
+
+        if self.openai_api_key:
+            try:
+                payload = self._analyze_openai(prompt, image_bytes, mime_type)
+                if keep(payload, f"openai model={self.openai_model}"):
+                    return payload
+            except Exception as error:
+                print(
+                    f"ASKODOX IMAGE BRAIN: provider=openai model={self.openai_model} status=failed "
+                    f"error={type(error).__name__}: {error}",
+                    flush=True,
+                )
 
         if self.client is not None:
             for index, model in enumerate(self.GEMINI_IMAGE_MODELS):
@@ -317,11 +356,7 @@ class UniversalImageService:
                     # without thinking -- it only reads what the photo shows; the answer's reasoning is Claude's. A
                     # weak read still goes to the next model WITH thinking (below), so quality never drops.
                     payload = self._analyze_gemini(model, prompt, image_bytes, mime_type, fast=index == 0)
-                    confidence = self._confidence(payload)
-                    print(f"ASKODOX IMAGE BRAIN: provider=gemini model={model} confidence={confidence:.2f} status=success", flush=True)
-                    if confidence > best_confidence:
-                        best, best_confidence = payload, confidence
-                    if self._acceptable(payload):
+                    if keep(payload, f"gemini model={model}"):
                         return payload
                 except Exception as error:
                     print(
@@ -329,26 +364,6 @@ class UniversalImageService:
                         f"error={type(error).__name__}: {error}",
                         flush=True,
                     )
-
-        if self.openai_api_key:
-            try:
-                payload = self._analyze_openai(prompt, image_bytes, mime_type)
-                confidence = self._confidence(payload)
-                print(
-                    f"ASKODOX IMAGE BRAIN: provider=openai model={self.openai_model} "
-                    f"confidence={confidence:.2f} status=success",
-                    flush=True,
-                )
-                if confidence > best_confidence:
-                    best, best_confidence = payload, confidence
-                if self._acceptable(payload):
-                    return payload
-            except Exception as error:
-                print(
-                    f"ASKODOX IMAGE BRAIN: provider=openai model={self.openai_model} status=failed "
-                    f"error={type(error).__name__}: {error}",
-                    flush=True,
-                )
 
         if best and str(best.get("subject") or "").strip():
             print(f"ASKODOX IMAGE BRAIN: status=best_effort confidence={best_confidence:.2f}", flush=True)
@@ -441,6 +456,34 @@ class UniversalImageService:
         )
         response.raise_for_status()
         return self._parse_json(self._openai_output_text(response.json()))
+
+    def _analyze_claude(self, prompt: str, image_bytes: bytes, mime_type: str) -> Dict[str, Any]:
+        encoded = base64.b64encode(image_bytes).decode("ascii")
+        response = self.http.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={"x-api-key": self.anthropic_api_key, "anthropic-version": "2023-06-01",
+                     "content-type": "application/json"},
+            json={
+                "model": self.anthropic_model,
+                "max_tokens": 1024,
+                "messages": [{
+                    "role": "user",
+                    "content": [
+                        {"type": "image", "source": {"type": "base64", "media_type": mime_type, "data": encoded}},
+                        {"type": "text", "text": prompt},
+                    ],
+                }],
+            },
+            timeout=30.0,
+        )
+        response.raise_for_status()
+        data = response.json()
+        text = "\n".join(
+            str(block.get("text") or "")
+            for block in (data.get("content") or [])
+            if isinstance(block, dict) and block.get("type") == "text"
+        ).strip()
+        return self._parse_json(text)
 
     def _acceptable(self, payload: Dict[str, Any]) -> bool:
         subject = str(payload.get("subject") or "").strip()
