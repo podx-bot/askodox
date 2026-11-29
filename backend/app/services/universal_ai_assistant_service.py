@@ -94,7 +94,7 @@ def _reply_language_rule(locale: str, words: str = "") -> str:
             "changes this. Keep brand names, product names and source titles as they are.\n"
         )
     return (
-        f"Reply language: {name} ({code}). Write reply in {name}{'' if code == 'en' else ' (native script)'} for EVERY turn, including short "
+        f"Reply language: {name} ({code}). Write reply in {name}{'' if code == 'en' else ' (native script, UNLESS the person wrote their latest message in English letters: then answer in the same language in English letters, never native script)'} for EVERY turn, including short "
         "answers like yes / ok / go / ? and messages that contain English words, brand names or numbers. "
         "Only a clear request to change language changes this. Keep brand names, product names and source "
         "titles as they are.\n"
