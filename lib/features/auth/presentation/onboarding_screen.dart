@@ -1122,7 +1122,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     final place = ref.watch(locationControllerProvider).displayLocation;
     return [
-      Text(_t('locTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      Text(_t('locTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       Text(_t('locBody')),
       const SizedBox(height: 12),
@@ -1143,8 +1143,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
       ),
       const SizedBox(height: 8),
-      Text(_t('locKept'), style: const TextStyle(fontSize: 12.5, color: Color(0xFF57432F))),
-      const SizedBox(height: 16),
+      Text(_t('locKept'), style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      const SizedBox(height: 14),
+      // Canvas "Perm": what the app will ask the phone for, and why, one row each.
+      for (final (icon, en, te) in const [
+        (Icons.location_on_rounded, 'Location|Taken automatically', 'లొకేషన్|ఆటోమేటిక్‌గా తీసుకుంటాను'),
+        (Icons.sms_rounded, 'SMS|For payment sound', 'SMS|పేమెంట్ సౌండ్ కోసం'),
+        (Icons.photo_camera_rounded, 'Camera & photos|For item and bill photos', 'కెమెరా & ఫోటోలు|ఐటెమ్ ఫోటో, బిల్ ఫోటో కోసం'),
+        (Icons.mic_rounded, 'Mic|To speak instead of typing', 'మైక్|మాట్లాడి చెప్పడానికి'),
+        (Icons.notifications_rounded, 'Notifications|For payments and reminders', 'నోటిఫికేషన్లు|పేమెంట్, రిమైండర్ల కోసం'),
+      ])
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+              color: AskodoxLook.sheet,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AskodoxLook.line, width: 1.5)),
+          child: Row(children: [
+            Icon(icon, color: AskodoxLook.accentText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Builder(builder: (_) {
+                final parts = (_languageCode == 'te' ? te : en).split('|');
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(parts[0], style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(parts[1], style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                ]);
+              }),
+            ),
+          ]),
+        ),
+      const SizedBox(height: 8),
       FilledButton(
         key: const Key('askodoxLocationContinue'),
         onPressed: () => setState(() => _pre = 1),
