@@ -173,3 +173,14 @@ def reply_locale(locale: str, message: str) -> str:
     locale; a message with no signal ("ok", "yes", a number, a brand) keeps the locale."""
     found = detect(message)
     return found or str(locale or "")
+
+
+_NAMES_LANGUAGE = re.compile(
+    r"\b(translate|translation|anuvad\w*|telugu|hindi|tamil|kannada|malayalam|bengali|marathi|gujarati|punjabi|urdu|odia|"
+    r"english|angrezi|inglish|script|lipi)\b|తెలుగు|हिंदी|हिन्दी|ఇంగ్లీష్|అనువద", re.IGNORECASE)
+
+
+def names_a_language(text: str) -> bool:
+    """The person names a language or asks for a translation: they chose the output language, so the English-letter
+    rule must not decide it (chat-quality run 2026-11-29: "translate into Telugu" came back in English letters)."""
+    return bool(_NAMES_LANGUAGE.search(str(text or "")))
