@@ -1201,7 +1201,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return [
       Center(child: Icon(Icons.record_voice_over_rounded, size: 72, color: Theme.of(context).colorScheme.primary)),
       const SizedBox(height: 16),
-      Text(_t('introHello'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+      Text(_t('introHello'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       const SizedBox(height: 14),
       Card(
         child: Padding(
@@ -1236,7 +1236,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => check());
     final lines = [for (var i = 1; i <= 6; i++) '$i. ${_t('terms$i')}'];
     return [
-      Text(_t('termsTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      Text(_t('termsTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       Text(_t('termsHint')),
       const SizedBox(height: 12),
@@ -1292,7 +1292,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   List<Widget> _languageStep(BuildContext context) => [
-        Text(_t('languageTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        Text(_t('languageTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -1352,7 +1352,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ];
 
   List<Widget> _mobileStep() => [
-        Text(_t('mobileTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        Text(_t('mobileTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         Text(_t('otpInfo')),
         const SizedBox(height: 18),
@@ -1386,7 +1386,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ];
 
   List<Widget> _otpStep() => [
-        Text(_t('verifyTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        Text(_t('verifyTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         Text('${_t('codeSent')} ${_e164 == null ? _mobile.text.trim() : askodoxDisplayPhone(_e164!)}',
             key: const Key('askodoxOtpSentTo')),
@@ -1451,7 +1451,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ];
 
   List<Widget> _profileStep() => [
-        Text(_t('profileTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        Text(_t('profileTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         Text(_t('profileInfo')),
         const SizedBox(height: 18),
@@ -1476,7 +1476,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ];
 
   List<Widget> _roleStep() => [
-        Text(_t('roleTitle'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        Text(_t('roleTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         Text(_t('roleInfo')),
         const SizedBox(height: 14),
