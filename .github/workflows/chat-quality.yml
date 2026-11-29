@@ -12,8 +12,11 @@ on:
         description: Server to test (blank = production)
         default: ''
       n:
-        description: How many questions (0 = all 1500)
-        default: '0'
+        description: How many questions (most 100 unless full_ok = owner-yes)
+        default: '100'
+      full_ok:
+        description: 'Type owner-yes ONLY when the owner agreed to a big run (more than 100 questions)'
+        default: ''
       cat:
         description: Only these categories, e.g. APP,SAF (blank = all)
         default: ''
@@ -28,6 +31,13 @@ on:
 
 permissions:
   contents: read
+  actions: read
+
+# One run at a time (owner 2026-11-29: Rs 4,000 of the month's API money went on test runs, ~40 runs in two days,
+# five slices side by side). A second run waits; a third replaces the waiting one.
+concurrency:
+  group: chat-quality
+  cancel-in-progress: false
 
 jobs:
   quality:
@@ -35,6 +45,22 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Daily test budget
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL_OK: ${{ github.event.inputs.full_ok }}
+        run: |
+          # At most 3 hand runs a day (India day), unless the owner said yes.
+          [ "$FULL_OK" = "owner-yes" ] && exit 0
+          since=$(TZ=Asia/Kolkata date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
+          done_today=$(gh api "repos/${{ github.repository }}/actions/workflows/chat-quality.yml/runs?event=workflow_dispatch&created=>=$since&per_page=100" \
+            --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.conclusion != "cancelled")] | length')
+          echo "hand runs today: $done_today"
+          if [ "$done_today" -ge 3 ]; then
+            echo "::error::Daily test budget used (3 runs). Ask the owner, then run with full_ok = owner-yes."
+            exit 1
+          fi
       - name: Play the questions
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -43,6 +69,7 @@ jobs:
           CAT: ${{ github.event.inputs.cat }}
           LANGS: ${{ github.event.inputs.lang }}
           SLICE: ${{ github.event.inputs.slice }}
+          FULL_OK: ${{ github.event.inputs.full_ok }}
         run: |
           set -e
           base="${BASE:-https://podx-ai-connect-production-3279.up.railway.app}"
@@ -50,7 +77,12 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ]; then
             args="$args --n 100 --seed $(date +%V)"
           else
-            [ "${N:-0}" != "0" ] && args="$args --n $N"
+            n="${N:-100}"
+            if [ "$FULL_OK" != "owner-yes" ] && { [ "$n" = "0" ] || [ "$n" -gt 100 ]; }; then
+              echo "::warning::More than 100 questions needs full_ok = owner-yes; running 100."
+              n=100
+            fi
+            [ "$n" != "0" ] && args="$args --n $n"
             [ -n "$CAT" ] && args="$args --cat $CAT"
             [ -n "$LANGS" ] && args="$args --lang $LANGS"
             [ -n "$SLICE" ] && args="$args --slice $SLICE"
