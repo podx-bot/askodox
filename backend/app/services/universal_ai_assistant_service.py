@@ -1365,6 +1365,36 @@ class UniversalAIAssistantService:
             on_text(result[0])  # a fallback answer (Gemini / OpenAI) arrives in one piece
         return result
 
+    _SCRIPTS = {"telugu": ("Telugu", r"[\u0C00-\u0C7F]"), "hindi": ("Hindi", r"[\u0900-\u097F]"),
+                "marathi": ("Marathi", r"[\u0900-\u097F]"), "tamil": ("Tamil", r"[\u0B80-\u0BFF]"),
+                "kannada": ("Kannada", r"[\u0C80-\u0CFF]"), "malayalam": ("Malayalam", r"[\u0D00-\u0D7F]"),
+                "bengali": ("Bengali", r"[\u0980-\u09FF]"), "gujarati": ("Gujarati", r"[\u0A80-\u0AFF]"),
+                "punjabi": ("Punjabi", r"[\u0A00-\u0A7F]"), "odia": ("Odia", r"[\u0B00-\u0B7F]")}
+    _TRANSLATE_ASK = re.compile(r"\b(translate|translation|anuvad\w*|in\s+\w+\s+style|loki|mein|me\s+likh\w*)\b"
+                                r"|\b(in|into)\s+(telugu|hindi|marathi|tamil|kannada|malayalam|bengali|gujarati|punjabi|odia)\b",
+                                re.IGNORECASE)
+
+    def _native_script_fix(self, reply: str, said: str) -> str:
+        """Chat-quality runs 2026-11-29 (three in a row, prompt rules did not hold): "translate into Telugu" / "poem in
+        Telugu style" came back in English letters. When the person asks for text IN a named Indian language and the
+        reply holds no letter of that script, ONE quick rewrite puts the text into that script. Rare by design."""
+        text, words = str(reply or ""), str(said or "")
+        if not text.strip() or not self._TRANSLATE_ASK.search(words):
+            return text
+        lowered = words.lower()
+        target = next((v for k, v in self._SCRIPTS.items() if re.search(r"\b" + k + r"\b", lowered)), None)
+        if not target or re.search(target[1], text):
+            return text
+        name, pattern = target
+        try:
+            fixed = self.write_text(
+                f"Rewrite the text below so that every {name} word is written in {name} script (native letters, not "
+                "English letters). Keep real English words, names, numbers and the layout. Return ONLY the rewritten "
+                "text.\n\n" + text[:3000], max_tokens=1200)
+        except Exception:  # noqa: BLE001 -- best effort, never breaks the answer
+            return text
+        return fixed.strip() if fixed and re.search(pattern, fixed) else text
+
     def write_text(self, prompt: str, *, max_tokens: int = 1024) -> str:
         """Plain text from the same models (Gemini, then OpenAI); "" when no
         model answered -- callers say so honestly, never fake text."""
@@ -2058,6 +2088,7 @@ class UniversalAIAssistantService:
             # evidence behind it -- whatever the model wrote.
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
             reply = answer_card.trim_to_asked_length(answer_card.tidy_layout(reply), said)
+            reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
             if _crisis:

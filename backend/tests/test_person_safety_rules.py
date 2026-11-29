@@ -55,3 +55,23 @@ def test_translation_ask_gets_native_script_line():
     assert "own native script" in r and "WRITTEN IN ENGLISH LETTERS" not in r
     assert "own native script" in svc._reply_language_rule("en", "Translate 'Please pay by Friday' into Telugu.")
     assert "WRITTEN IN ENGLISH LETTERS" in svc._reply_language_rule("te", "nenu ika bathakalani ledu")
+
+
+def test_native_script_fix_rewrites_latin_translation_once():
+    calls = []
+
+    class Fake(svc.UniversalAIAssistantService):
+        def __init__(self):
+            pass
+
+        def write_text(self, prompt, *, max_tokens=1024):
+            calls.append(prompt)
+            return "దయచేసి శుక్రవారం లోపు చెల్లించండి."
+
+    f = Fake()
+    assert "శుక్రవారం" in f._native_script_fix("Dayachesi Shukravaram lopu chellinchandi.",
+                                                 "Translate 'Please pay by Friday' into Telugu.")
+    native = "దయచేసి చెల్లించండి."
+    assert f._native_script_fix(native, "Translate this into Telugu") == native
+    assert f._native_script_fix("Hello", "how are you") == "Hello"
+    assert len(calls) == 1
