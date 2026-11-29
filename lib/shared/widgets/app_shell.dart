@@ -18,6 +18,7 @@ import '../../features/notifications/application/askodox_notifications.dart';
 import '../../features/pos/presentation/payment_alert_banner.dart';
 import '../../services/in_app_messaging.dart';
 import '../../services/push_registration.dart';
+import 'askodox_hub_icons.dart';
 import 'header_menu.dart';
 import '../../features/staff/askodox_staff_access.dart';
 import '../../config/theme/app_theme.dart';
@@ -236,6 +237,16 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               ),
             ),
           ),
+          // Talk / Radio / the game come back beside the name only in a Phase 2 build.
+          if (askodoxPhase2)
+            const Padding(
+              padding: EdgeInsets.only(right: 6),
+              child: FittedBox(
+                key: Key('askodoxHeaderHub'),
+                fit: BoxFit.scaleDown,
+                child: AskodoxHubIcons(color: AskodoxLook.sheet),
+              ),
+            ),
           AskodoxHeaderSquareButton(
             key: const Key('askodoxHeaderNewChat'),
             tooltip: isTe ? 'కొత్త చాట్' : 'New chat',
