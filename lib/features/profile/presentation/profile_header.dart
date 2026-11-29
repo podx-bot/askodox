@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/flags/askodox_release_phase.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../home/domain/active_role.dart';
@@ -166,6 +167,9 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
     return Card(
       key: const Key('askodoxProfileHeader'),
       elevation: 0,
+      color: AskodoxLook.sheet,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -176,6 +180,8 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
               child: Stack(children: [
                 CircleAvatar(
                   radius: 38,
+                  backgroundColor: AskodoxLook.bg,
+                  foregroundColor: AskodoxLook.accentText,
                   backgroundImage: photo,
                   child: photo == null ? const Icon(Icons.person_rounded, size: 38) : null,
                 ),
