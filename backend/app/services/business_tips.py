@@ -1,8 +1,8 @@
 """ASKODOX సలహాలు (owner 2026-11-30): one tip a day for a business, chosen by HOW it works (its kit's ways of
 working and kinds), and every tip comes WITH its setup -- the button opens the page where it is set up in one go.
 
-* General know-how only for now: no other shop's numbers. Peer tips ("shops like yours that did X ...") need at least
-  ``MIN_PEERS`` shops of the same kind and are a later step.
+* General know-how, plus ONE peer count when it is safe: "of N shops like yours, M use this" -- counts only, never a
+  shop's name or numbers, and only when N >= ``MIN_PEERS`` and M >= ``MIN_USERS`` (same shop kind = same template).
 * Same tip all day (by day + shop), a different one tomorrow; a tip is never invented per call (no AI).
 * Add a tip = add one entry here; ``for_flows`` / ``for_subs`` decide who sees it (empty = everyone).
 """
@@ -13,6 +13,11 @@ from datetime import date
 from typing import Any, Dict, Iterable, List, Optional
 
 MIN_PEERS = 5
+MIN_USERS = 3
+
+# Tip -> the table whose rows show a shop USES it (one business_id column). Tips without a row have no peer count.
+USAGE_TABLES = {"shop_link": "shop_links", "attendance": "pos_attendance", "online_booking": "pos_bookings",
+                "job_ready": "pos_jobs", "renewals": "pos_term_members", "table_qr": "pos_tables"}
 
 TIPS: List[Dict[str, Any]] = [
     {"id": "dues_date", "for_flows": (), "for_subs": (),
@@ -83,3 +88,29 @@ def tip_for(business_id: str, flows: Iterable[str], subs: Iterable[str], day: da
     t = fitting[pick]
     return {"id": t["id"], "te": t["te"], "en": t["en"], "button_te": t["button_te"], "button_en": t["button_en"],
             "route": t["route"].replace("{id}", business_id)}
+
+
+def peer_note(conn: Any, business_id: str, tip_id: str) -> Optional[Dict[str, Any]]:
+    """Counts of shops of the same kind (template) that use this tip's tool -- never which shops. None when unsafe."""
+    table = USAGE_TABLES.get(tip_id)
+    if not table:
+        return None
+    try:
+        row = conn.execute("SELECT template FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
+        if row is None:
+            return None
+        template = row[0]
+        peers = conn.execute("SELECT COUNT(*) FROM pos_businesses WHERE template = ? AND id != ?",
+                             (template, business_id)).fetchone()[0]
+        if peers < MIN_PEERS:
+            return None
+        users = conn.execute(f"SELECT COUNT(DISTINCT t.business_id) FROM {table} t JOIN pos_businesses b "
+                             f"ON b.id = t.business_id WHERE b.template = ? AND b.id != ?",
+                             (template, business_id)).fetchone()[0]
+    except Exception:
+        return None
+    if users < MIN_USERS:
+        return None
+    return {"shops": int(peers), "using": int(users),
+            "te": f"మీలాంటి {peers} షాపుల్లో {users} ఇది వాడుతున్నాయి.",
+            "en": f"{users} of {peers} shops like yours use this."}
