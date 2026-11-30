@@ -38,6 +38,16 @@ def _fmt(qty: float) -> str:
     return str(int(q)) if q == int(q) else f"{q:g}"
 
 
+def cost_line(lines: List[Dict[str, Any]], count: float, unit: str, te: bool) -> str:
+    """Cost of the batch and of ONE (plate / portion) -- only when the owner gave a price for EVERY line."""
+    if not lines or any("cost_paise" not in ln for ln in lines) or count <= 0:
+        return ""
+    total = sum(int(ln["cost_paise"]) for ln in lines)
+    one = total / count
+    return (f" ఖర్చు ₹{_fmt(total / 100)} (ఒక్కోదానికి ₹{_fmt(one / 100)})." if te
+            else f" Cost ₹{_fmt(total / 100)} (₹{_fmt(one / 100)} each).")
+
+
 class ChatSop:
     def __init__(self, path: str) -> None:
         self.path = path
@@ -80,7 +90,11 @@ class ChatSop:
         for seg in _SPLIT.split(body):
             ln = _line(seg)
             if ln and ln["name"] != "ఐటమ్" and ln.get("qty"):
-                lines.append({"name": ln["name"], "qty": float(ln["qty"]), "unit": ln.get("unit") or ""})
+                cost = ln.get("amount_paise")
+                if cost is None and ln.get("rate_paise") is not None:
+                    cost = int(round(float(ln["rate_paise"]) * float(ln["qty"])))
+                lines.append({"name": ln["name"], "qty": float(ln["qty"]), "unit": ln.get("unit") or "",
+                              **({"cost_paise": int(cost)} if cost is not None else {})})
         if not lines or batch <= 0:
             return None
         with self._connect() as conn:
@@ -97,9 +111,10 @@ class ChatSop:
         card = {"kind": "sop", "name": name, "batch": batch, "batch_unit": unit, "lines": lines, "steps": steps,
                 "version": version, "saved": True}
         reply = (f"{name} కొలతలు (version {version}) save అయ్యాయి — {_fmt(batch)} {_for(unit, te)} {len(lines)} ఐటమ్స్. "
-                 f"ఇక ఎవరు చేసినా ఇవే కొలతలు: \"{name} 3 {unit} కొలతలు\" అని అడిగితే లెక్క వేసి చెప్తాను." if te
+                 f"ఇక ఎవరు చేసినా ఇవే కొలతలు: \"{name} 3 {unit} కొలతలు\" అని అడిగితే లెక్క వేసి చెప్తాను."
+                 + cost_line(lines, batch, unit, True) if te
                  else f"{name} measures saved (version {version}) — {len(lines)} items for {_fmt(batch)} {unit}. "
-                      f"Ask \"{name} for 3 plates\" any time and I scale them.")
+                      f"Ask \"{name} for 3 plates\" any time and I scale them." + cost_line(lines, batch, unit, False))
         return {"reply": reply, "card": card, "pending": False}
 
     def _ask(self, user: str, m: re.Match, te: bool) -> Optional[Dict[str, Any]]:
@@ -111,10 +126,13 @@ class ChatSop:
         if row is None or want <= 0:
             return None
         factor = want / float(row["batch"])
-        lines = [{**ln, "qty": round(float(ln["qty"]) * factor, 3)} for ln in json.loads(row["lines"])]
+        lines = [{**ln, "qty": round(float(ln["qty"]) * factor, 3),
+                  **({"cost_paise": int(round(ln["cost_paise"] * factor))} if "cost_paise" in ln else {})}
+                 for ln in json.loads(row["lines"])]
         card = {"kind": "sop", "name": row["name"], "batch": want, "batch_unit": m.group(3), "lines": lines,
                 "steps": row["steps"], "version": row["version"], "saved": False}
         parts = ", ".join(f"{ln['name']} {_fmt(ln['qty'])} {ln['unit']}".strip() for ln in lines)
         reply = (f"{row['name']} {_fmt(want)} {_for(m.group(3), te)} (మీ version {row['version']} కొలతలు): {parts}." if te
                  else f"{row['name']} for {_fmt(want)} {m.group(3)} (your version {row['version']}): {parts}.")
+        reply += cost_line(lines, want, m.group(3), te)
         return {"reply": reply, "card": card, "pending": False}

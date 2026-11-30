@@ -28,3 +28,15 @@ def test_only_the_persons_own_sheet_and_no_guessing():
     assert c.solve(_u(), "సాంబార్ 5 ప్లేట్లకి కొలతలు") is None, "another person's sheet is never used"
     assert c.solve(u, "పులావ్ 5 ప్లేట్లకి కొలతలు") is None, "no sheet -> the chat answers normally"
     assert c.solve(u, "hello there") is None
+
+
+def test_plate_cost_only_when_every_line_has_a_price(tmp_path):
+    from app.services.chat_sop import ChatSop
+
+    sop = ChatSop(str(tmp_path / "s.db"))
+    saved = sop.solve("app-u1", "biryani recipe for 10 plates: chicken 1.5 kg ₹200, rice 1 kg ₹60", te=False)
+    assert saved and "Cost" in saved["reply"]
+    asked = sop.solve("app-u1", "biryani for 5 plates recipe", te=False)
+    assert "each" in asked["reply"] and asked["card"]["lines"][0]["qty"] == 0.75
+    sop.solve("app-u2", "dosa recipe for 10 plates: batter 1 kg ₹80, oil 100 ml", te=False)
+    assert "Cost" not in sop.solve("app-u2", "dosa for 2 plates recipe", te=False)["reply"]
