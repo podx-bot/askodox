@@ -80,13 +80,13 @@ function signin(note){$("#nav").style.display="none";$("#out").style.display="no
  $("#verify").onclick=async()=>{try{const v=await api("/onboarding/otp/verify","POST",{mobile:$("#mob").value,otp:$("#otp").value});
   setCred({bearer:v.token});const s=await api("/api/staff/session","POST");setCred({session:s.session});start()}catch(e){setCred(null);toast(e.message)}};
  $("#usetok").onclick=()=>{setCred({token:$("#tok").value.trim()});start()}}
-const TABS=[["add","Add"],["studio","🎥 Studio"],["finance","💼 Finance"],["review","Review"],["items","My items"],["reels","🎬 Videos"],["tasks","Tasks"],["support","Support"],["feedback","Feedback"],["demand","Demand"],["sources","Sources"],["analytics","Stats"]];
+const TABS=[["add","Add"],["studio","🎥 Studio"],["finance","💼 Finance"],["review","Review"],["items","My items"],["reels","🎬 Videos"],["tasks","Tasks"],["camstudy","📷 Camera setup"],["support","Support"],["feedback","Feedback"],["demand","Demand"],["sources","Sources"],["analytics","Stats"]];
 async function start(){try{ME=await api("/admin/cc/workspace/me")}catch(e){if(e.message!=="signed out")signin(e.message);return}
  $("#who").textContent=ME.name+" · "+ME.role;$("#out").style.display="inline-block";
- const tabs=TABS.filter(([k])=>k==="finance"?(ME.item_types||[]).includes("financial_offer"):ME.sections[(k==="reels"||k==="studio")?"items":k]);if(!tabs.find(t=>t[0]===TAB))TAB=(tabs[0]||["add"])[0];
+ const tabs=TABS.filter(([k])=>k==="finance"?(ME.item_types||[]).includes("financial_offer"):ME.sections[(k==="reels"||k==="studio")?"items":(k==="camstudy"?"tasks":k)]);if(!tabs.find(t=>t[0]===TAB))TAB=(tabs[0]||["add"])[0];
  $("#nav").innerHTML=tabs.map(([k,l])=>`<button data-t="${k}" class="${k===TAB?"on":""}">${l}${ME.counts[k]?` (${ME.counts[k]})`:""}</button>`).join("");
  $("#nav").style.display="flex";$("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{TAB=b.dataset.t;start()});
- try{await ({add,studio,finance,review,items,reels,tasks,support,feedback,demand,sources,analytics})[TAB]()}catch(e){if(e.message!=="signed out")M.innerHTML=`<div class="card bad">${esc(e.message)}</div>`}}
+ try{await ({add,studio,finance,camstudy,review,items,reels,tasks,support,feedback,demand,sources,analytics})[TAB]()}catch(e){if(e.message!=="signed out")M.innerHTML=`<div class="card bad">${esc(e.message)}</div>`}}
 $("#out").onclick=()=>{setCred(null);signin()};
 const FIELDS=[["title","Title"],["price","Current price (₹)"],["mrp","Original price / MRP (₹)"],["brand","Brand"],["seller","Seller / merchant"],["category","Category"],["image_url","Main image URL"],["description","Description","ta"],["location","Location / city"],["coverage","Coverage (cities / pincodes)"],["offer_text","Offer / coupon text"],["expires_at","Offer ends (YYYY-MM-DD)"],["affiliate_url","Commission link (affiliate / deep link)"],["verified_commission_rate","Commission % (partner agreed)"],["canonical_url","Canonical URL"],["product_id","Product id (ASIN / pid)"]];
 async function add(){const types=ME.item_types;M.innerHTML=`<div class="card"><div class="row"><button class="p" id="m_link">🔗 For your reference (Meesho / Amazon / Flipkart / Wishlink…)</button><button class="s" id="m_own">🏷️ Own / Brand product</button></div>
@@ -493,6 +493,18 @@ function buyForm(d){let store="Meesho",opt="return";const box=$("#st_form");
 // Finance items (owner 2026-11-25): the company's own PDF / photos -> AI points + answers with page numbers -> staff
 // check -> customers ask; "not in the document" -> the customer may ask for a call (their yes first).
 const FKINDS=[["insurance","🛡️ Insurance"],["loan","🏦 Loan"],["credit_card","💳 Credit card"],["other","Other"]];let FVIEW="items";
+async function camstudy(){M.innerHTML=`<div class="card"><h3 style="margin-top:0">📷 Camera setup (owner OK తో మాత్రమే)</h3>
+ <p class="mut">Shop ID వేసి "అడుగు" నొక్కండి: owner యాప్‌లో అనుమతిస్తేనే వీడియో తీయగలరు. వీడియో చదివిన వెంటనే తొలగిస్తాం; ముఖాలు గుర్తించం. Spare phone: admin.askodox.com/study + owner యాప్‌లో కనిపించే కోడ్.</p>
+ <input id="cs_biz" placeholder="Shop ID (biz_...)"><button class="p" id="cs_ask">Owner ని అడుగు</button>
+ <input id="cs_id" placeholder="Study ID (cs_...)" value="${esc(localStorage.getItem("cs_id")||"")}"><button class="s" id="cs_view">స్థితి చూడు</button><div id="cs_out"></div></div>`;
+ const show=v=>{$("#cs_out").innerHTML=`<p><b>${esc(v.status)}</b> · clips ${v.clips}/${v.max_clips}${v.code?` · code ${esc(v.code)}`:""}</p>`+
+  (v.status==="open"?`<input type="file" id="cs_file" accept="video/*" capture="environment"><button class="p" id="cs_up">వీడియో పంపు</button> <button class="s" id="cs_prop">సెటప్ సిద్ధం చేయి</button>`:"")+
+  (v.proposal?`<div class="card"><p>${esc(v.proposal.summary||"")}</p>${(v.proposal.parts||[]).map(p=>`<p>• <b>${esc(p.title)}</b> ${esc((p.items||[]).join(", "))}</p>`).join("")}<p class="mut">${(v.proposal.questions||[]).map(esc).join("<br>")}</p></div>`:"");
+  const up=$("#cs_up");if(up)up.onclick=async()=>{const f=$("#cs_file").files[0];if(!f)return toast("వీడియో ఎంచుకోండి");const fd=new FormData();fd.append("file",f);up.disabled=true;
+   try{await api(`/admin/cc/workspace/camera-study/${v.id}/clip`,"POST",fd,true);show(await api(`/admin/cc/workspace/camera-study/${v.id}`))}catch(e){toast(e.message);up.disabled=false}};
+  const pr=$("#cs_prop");if(pr)pr.onclick=async()=>{pr.disabled=true;try{await api(`/admin/cc/workspace/camera-study/${v.id}/propose`,"POST",{language:"te"});show(await api(`/admin/cc/workspace/camera-study/${v.id}`))}catch(e){toast(e.message);pr.disabled=false}}};
+ $("#cs_ask").onclick=async()=>{try{const v=await api("/admin/cc/workspace/camera-study","POST",{business_id:$("#cs_biz").value.trim()});localStorage.setItem("cs_id",v.id);$("#cs_id").value=v.id;show(v)}catch(e){toast(e.message)}};
+ $("#cs_view").onclick=async()=>{try{const id=$("#cs_id").value.trim();localStorage.setItem("cs_id",id);show(await api(`/admin/cc/workspace/camera-study/${id}`))}catch(e){toast(e.message)}}}
 async function finance(){const top=`<div class="card"><div class="row"><button class="${FVIEW==="items"?"p":"s"}" id="fn_items">📄 Items</button><button class="${FVIEW==="calls"?"p":"s"}" id="fn_calls">📞 Call backs</button></div></div>`;
  if(FVIEW==="calls"){const d=await api("/admin/cc/workspace/finance-callbacks");const done=await api("/admin/cc/workspace/finance-callbacks?status=done");
   const when={now:"ఇప్పుడే",evening:"సాయంత్రం",tomorrow:"రేపు"};

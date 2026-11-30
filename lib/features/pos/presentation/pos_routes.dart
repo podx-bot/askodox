@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../camera_study/camera_study_screen.dart';
 import '../../money_home/money_route_screens.dart';
 import '../../steps/presentation/account_steps_screens.dart';
 import '../../steps/presentation/day_steps_screen.dart';
@@ -383,6 +384,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/weekly', builder: (context, state) => const AskodoxWeeklyReportScreen()),
   GoRoute(path: '/trend', builder: (context, state) => const AskodoxRateTrendScreen()),
   GoRoute(path: '/pos/:id/stock-setup', builder: (context, state) => AskodoxStockSetupScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 5): table watch -- who is sitting, for how long, from the table QR (no camera).

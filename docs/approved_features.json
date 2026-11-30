@@ -2038,6 +2038,76 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-study"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-study/{study_id}/decide"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-study/{study_id}/clip64"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-study/{study_id}/propose"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-study/{study_id}/apply"
+        },
+        {
+          "method": "POST",
+          "path": "/api/camera-study/clip"
+        },
+        {
+          "method": "GET",
+          "path": "/study"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/workspace/camera-study"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "Camera Study (camera_study.py): staff ask -> owner OK in the app (/pos/:id/camera-study) or the owner starts; recordings from this phone (clip64), a spare phone / CCTV clip via the 6-digit code on /study (no app, no sign-in) or Staff Workspace; ffmpeg frames -> vision notes (no faces identified), the video file is ALWAYS deleted; one text call proposes parts (only SETUP_ROUTES keys, each with its setup page) + 4-5 owner questions; owner answers + OK -> applied, code closed, each part opens its page.",
+      "flags": {},
+      "history": [],
+      "id": "camera_study_setup",
+      "name": "Camera Study: watch the work once, propose the setup",
+      "purpose": "Owner 2026-11-30: set up a shop from a few recordings of its real work, only with the owner's OK.",
+      "roles": [
+        "seller",
+        "staff"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_camera_study.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [
+          "askodoxCameraStudy",
+          "askodoxCameraStudyAllow",
+          "askodoxCameraStudyRecord",
+          "askodoxCameraStudyCode",
+          "askodoxCameraStudyPropose",
+          "askodoxCameraStudyApply"
+        ],
+        "symbols": [
+          "AskodoxCameraStudyScreen"
+        ]
+      }
+    },
+    {
       "id": "one_account_per_phone",
       "name": "One account per phone number however it is typed",
       "purpose": "No duplicate profiles from typing the same number with or without +91.",

@@ -708,6 +708,17 @@ class AskodoxPosRepository {
       askodoxPosList((await _send('GET', '${_b(id)}/purchases', query: {if (supplierId.isNotEmpty) 'supplier_id': supplierId}))['purchases']);
   Future<AskodoxJson> recordPurchase(String id, AskodoxJson body) => _send('POST', '${_b(id)}/purchases', body: body);
   /// Supplier bill PHOTO -> preview (nothing saved); the confirmed bill is saved in one call (owner 2026-11-19).
+  // Camera Study (owner 2026-11-30): the owner allows, records, approves the proposed setup.
+  Future<AskodoxJson> cameraStudies(String id) => _send('GET', '${_b(id)}/camera-study');
+  Future<AskodoxJson> cameraStudyStart(String id) => _send('POST', '${_b(id)}/camera-study');
+  Future<AskodoxJson> cameraStudyDecide(String id, String sid, bool yes) =>
+      _send('POST', '${_b(id)}/camera-study/$sid/decide', body: {'yes': yes});
+  Future<AskodoxJson> cameraStudyClip(String id, String sid, String base64Video) =>
+      _send('POST', '${_b(id)}/camera-study/$sid/clip64', body: {'data': base64Video}, timeout: const Duration(seconds: 180));
+  Future<AskodoxJson> cameraStudyPropose(String id, String sid, String language) =>
+      _send('POST', '${_b(id)}/camera-study/$sid/propose', body: {'language': language}, timeout: const Duration(seconds: 120));
+  Future<AskodoxJson> cameraStudyApply(String id, String sid, Map<String, String> answers) =>
+      _send('POST', '${_b(id)}/camera-study/$sid/apply', body: {'answers': answers});
   Future<AskodoxJson> purchaseBillPhoto(String id, List<AskodoxJson> images) =>
       _send('POST', '${_b(id)}/purchases/photo', body: {'images': images}, timeout: const Duration(seconds: 90));
   Future<AskodoxJson> purchaseFromPhoto(String id, AskodoxJson body) => _send('POST', '${_b(id)}/purchases/from-photo', body: body);
