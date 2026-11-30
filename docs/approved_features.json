@@ -6112,6 +6112,35 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "A fresh general question (no ongoing conversation, no first-person words, not live per _needs_lookup, not on the shop side) answered by the model as plain chat / advice is kept (answer_library, 30 days) by its normalised words + reply language + card shape; the same question later returns source 'library' with no AI call or credits. Answers with results, app actions, grounding, honesty flags or advice concerns are never kept; a 'wrong answer' report forgets that question.",
+      "flags": {},
+      "history": [],
+      "id": "answers_library",
+      "name": "Answers library: one answer for everyone, no repeat AI cost",
+      "purpose": "Owner 2026-11-30: the same general question should not cost again; faster answers.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_answer_library.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "id": "phase1_without_guides",
       "name": "Phase 1 without Guides (Phase 2 switch)",
       "purpose": "The robot Guide buttons beside rows, robots beside section headings, the menu Screen Guide and Show me on screen offers are hidden in Phase 1 behind askodoxGuidesOn (Phase 2 / ASKODOX_GUIDE_BUTTON turn them back on); nothing deleted.",
@@ -15909,26 +15938,37 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "A fresh general question (no ongoing conversation, no first-person words, not live per _needs_lookup, not on the shop side) answered by the model as plain chat / advice is kept (answer_library, 30 days) by its normalised words + reply language + card shape; the same question later returns source 'library' with no AI call or credits. Answers with results, app actions, grounding, honesty flags or advice concerns are never kept; a 'wrong answer' report forgets that question.",
+      "expected_behavior": "The ☰ menu box shows six things: the person / shop card, askodoxMenuPins (top 3 pins, askodoxChatPinsMax = 3; nothing pinned shows askodoxMenuPinsEmpty), askodoxMenuRecent (3 latest conversations askodoxMenuRecent-<i> reopen in the Home chat, plus New chat and See all), and three closed rows askodoxMenuGroup-settings / -help / -about that open their places in place (same askodoxMenu-* keys as before). Pins are no longer drawn above the chat.",
       "flags": {},
       "history": [],
-      "id": "answers_library",
-      "name": "Answers library: one answer for everyone, no repeat AI cost",
-      "purpose": "Owner 2026-11-30: the same general question should not cost again; faster answers.",
+      "id": "menu_six_sections",
+      "name": "☰ menu with six sections (chat-first)",
+      "purpose": "Owner 2026-11-30: the menu was a whole page of options; keep only what is needed, everything else opens from the chat.",
       "roles": [
         "buyer",
         "seller"
       ],
       "status": "approved",
       "tests": {
-        "backend": [
-          "tests/test_answer_library.py"
-        ],
-        "flutter": []
+        "backend": [],
+        "flutter": [
+          "test/features/home/navigator_ux_test.dart",
+          "test/shared/chat_pins_test.dart"
+        ]
       },
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxMenuPins",
+          "askodoxMenuPinsEmpty",
+          "askodoxMenuRecent",
+          "askodoxMenuGroup-settings",
+          "askodoxMenuGroup-help",
+          "askodoxMenuGroup-about"
+        ],
+        "symbols": [
+          "askodoxMenuPinsShown",
+          "askodoxRestoreChatPrefix"
+        ]
       }
     }
   ]

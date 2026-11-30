@@ -20,7 +20,7 @@ import '../../features/yield/closing_alert.dart';
 /// of the button); a 4th pin asks which one to replace. The strip folds to a thin handle and opens again on a tap.
 const askodoxChatPinsKey = 'askodox.chat.pins.v1';
 const askodoxChatPinsFoldedKey = 'askodox.chat.pins.folded.v1';
-const askodoxChatPinsMax = 5; // owner 2026-11-19: five (was three)
+const askodoxChatPinsMax = 3; // owner 2026-11-28: three, shown only inside the ☰ menu (was five above the chat)
 
 class AskodoxChatPin {
   const AskodoxChatPin({required this.id, required this.route, required this.en, required this.te});
@@ -333,7 +333,8 @@ class AskodoxChatPinStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(askodoxChatPinsProvider);
+    // Owner 2026-11-28 (chat-first): pins live only in the ☰ menu (top 3); above the chat only live orders + chips.
+    const state = AskodoxChatPinsState();
     final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
     if (state.pins.isEmpty && live.isEmpty) {
       return const Column(
