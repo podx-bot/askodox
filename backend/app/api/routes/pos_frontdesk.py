@@ -562,6 +562,46 @@ def chat_bill(body: ChatBillIn, request: Request) -> dict:
     return {"card": card, "reply": reply_text(card, body.te)}
 
 
+class CalcBillIn(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+    te: bool = True
+
+
+def _chat_calc(request: Request):
+    from app.services.chat_calc import ChatCalc
+
+    container: Any = request.app.state.container
+    existing = getattr(container, "chat_calc", None)
+    if existing is None:
+        existing = ChatCalc(container.settings.database_path)
+        try:
+            container.chat_calc = existing
+        except Exception:
+            pass
+    return existing
+
+
+@router.post("/calc-bill")
+def calc_bill(body: CalcBillIn, request: Request) -> dict:
+    """Main chat, owner 2026-11-30: a sum or item list said by anyone -> the answer AND a ready bill saved in the
+    person's name (no AI call, paise arithmetic). Only the one missing rate / amount is asked; the next message that
+    gives it finishes the bill. ``card`` null + no ``reply`` = not a sum -- the chat answers normally."""
+    user = _user(request, "calc-bill", 120)
+    out = _chat_calc(request).solve(user, body.text, body.te)
+    if out is None:
+        return {"card": None}
+    card = out.get("card")
+    if card and card.get("kind") == "calc_bill":
+        try:
+            from app.api.routes.payment_methods import payment_methods
+
+            card["pay"] = payment_methods(request.app.state.container).pay_to(
+                user, amount=card["total_paise"] / 100, note="ASKODOX bill", reference=card["id"])
+        except Exception:
+            card["pay"] = []
+    return out
+
+
 @router.post("/businesses/{business_id}/bills/{invoice_id}/printed")
 def bill_printed(business_id: str, invoice_id: str, request: Request) -> dict:
     """The phone printed this bill; history stops flagging it as "print pending"."""
