@@ -349,9 +349,9 @@ def platform(container: Any) -> Platform:
         except Exception:
             pass
         try:  # the Business Kit: shop categories -> sub-categories and how each works (only into an empty store)
-            from app.services.business_kit import seed_defaults as seed_business_kit
+            from app.services.business_kit import seed_defaults as seed_business_kit, seed_missing
 
-            seed_business_kit(existing.resources)
+            seed_business_kit(existing.resources) or seed_missing(existing.resources)
         except Exception:
             pass
         try:  # work types for workers under an authority (only into an empty store)

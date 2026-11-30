@@ -31,6 +31,8 @@ FLOWS: Dict[str, Dict[str, str]] = {
     "5": {"en": "Monthly / subscription", "te": "నెలవారీ"},
     "6": {"en": "Enquiry -> visit -> deal", "te": "ఎంక్వైరీ -> సైట్ విజిట్ -> డీల్"},
     "7": {"en": "Classes + daily register", "te": "క్లాసులు + రోజువారీ హాజరు"},
+    # Owner 2026-11-30: numbered seats for a show or a trip (cinema screens, buses, event halls) -- pos_seats.py.
+    "8": {"en": "Seats / tickets (show or trip)", "te": "సీట్లు / టికెట్లు (షో లేదా ట్రిప్)"},
 }
 TRY_ON_KINDS = ("", "on_me", "in_home")
 MAX_MORE = 12
@@ -508,7 +510,8 @@ DEFAULT_CATEGORIES: List[Dict[str, Any]] = [{'key': 'meat_fish',
             'asks': ['ఆఫీస్\u200cకి రోజూ టీ పంపుతారా?'],
             'try_on': '',
             'try_on_note': '',
-            'high_stakes': False}]},
+            'high_stakes': False},
+           {'key': 'ice_cream_parlour', 'en': 'Ice cream / dessert parlour', 'te': 'ఐస్ క్రీమ్ పార్లర్', 'flows': ['1', '2'], 'kind': 'general', 'catalogue': '', 'details': 'flavours, scoops, price', 'asks': ['ఏ ఫ్లేవర్లు ఉన్నాయి?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False}]},
  {'key': 'clothing',
   'en': 'Clothes & tailoring',
   'te': 'బట్టలు & టైలరింగ్',
@@ -1153,7 +1156,9 @@ DEFAULT_CATEGORIES: List[Dict[str, Any]] = [{'key': 'meat_fish',
             'asks': ['ఈ shade ఉందా?'],
             'try_on': 'on_me',
             'try_on_note': 'నా ఫోటో మీద (షేడ్)',
-            'high_stakes': False}]},
+            'high_stakes': False},
+           {'key': 'spa_massage', 'en': 'Spa / massage', 'te': 'స్పా / మసాజ్', 'flows': ['3'], 'kind': 'general', 'catalogue': '', 'details': 'services, minutes, price', 'asks': ['గంటకి ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'tattoo_piercing', 'en': 'Tattoo / piercing', 'te': 'టాటూ / పియర్సింగ్', 'flows': ['3', '4'], 'kind': 'general', 'catalogue': '', 'details': 'design, size, price', 'asks': ['చిన్న టాటూ ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False}]},
  {'key': 'health',
   'en': 'Health',
   'te': 'ఆరోగ్యం',
@@ -1335,7 +1340,8 @@ DEFAULT_CATEGORIES: List[Dict[str, Any]] = [{'key': 'meat_fish',
             'asks': ['రాత్రి 8 కి slot ఖాళీనా?'],
             'try_on': '',
             'try_on_note': '',
-            'high_stakes': False}]},
+            'high_stakes': False},
+           {'key': 'swimming_pool', 'en': 'Swimming pool', 'te': 'స్విమ్మింగ్ పూల్', 'flows': ['5', '3'], 'kind': 'general', 'catalogue': '', 'details': 'batches, monthly fee, coaching', 'asks': ['నెల ఫీజు ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False}]},
  {'key': 'vehicles',
   'en': 'Vehicles',
   'te': 'వాహనాలు',
@@ -1729,7 +1735,8 @@ DEFAULT_CATEGORIES: List[Dict[str, Any]] = [{'key': 'meat_fish',
             'asks': ['స్టవ్ రిపేర్ చేస్తారా?'],
             'try_on': '',
             'try_on_note': '',
-            'high_stakes': False}]},
+            'high_stakes': False},
+           {'key': 'water_tanker', 'en': 'Water tanker', 'te': 'వాటర్ ట్యాంకర్', 'flows': ['4'], 'kind': 'general', 'catalogue': '', 'details': 'litres, distance, price', 'asks': ['ట్యాంకర్ ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False}]},
  {'key': 'education',
   'en': 'Education',
   'te': 'విద్య',
@@ -1966,7 +1973,9 @@ DEFAULT_CATEGORIES: List[Dict[str, Any]] = [{'key': 'meat_fish',
             'asks': ['tatkal చేస్తారా?'],
             'try_on': '',
             'try_on_note': '',
-            'high_stakes': False}]},
+            'high_stakes': False},
+           {'key': 'bus_operator_fleet', 'en': 'Bus operator (fleet)', 'te': 'బస్ ఆపరేటర్ (బస్సులు)', 'flows': ['8', '6'], 'kind': 'general', 'catalogue': '', 'details': 'routes, buses, seats / sleeper, timings, fare', 'asks': ['రేపు రాత్రి హైదరాబాద్ బస్ సీట్లు ఉన్నాయా?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'ferry_boat', 'en': 'Ferry / boat rides', 'te': 'ఫెర్రీ / బోటింగ్', 'flows': ['8', '3'], 'kind': 'general', 'catalogue': '', 'details': 'trips, seats, timings, fare', 'asks': ['బోటింగ్ ఎన్నింటికి?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False}]},
  {'key': 'events',
   'en': 'Events',
   'te': 'ఈవెంట్లు',
@@ -2068,7 +2077,13 @@ DEFAULT_CATEGORIES: List[Dict[str, Any]] = [{'key': 'meat_fish',
             'asks': ['500 కార్డులు ఎన్ని రోజుల్లో?'],
             'try_on': '',
             'try_on_note': '',
-            'high_stakes': False}]},
+            'high_stakes': False},
+           {'key': 'cinema_theatre', 'en': 'Cinema / theatre', 'te': 'సినిమా థియేటర్', 'flows': ['8', '1'], 'kind': 'general', 'catalogue': '', 'details': 'screens, shows, seat classes, ticket price, snacks', 'asks': ['ఈ రోజు షో ఎన్నింటికి?', 'బాల్కనీ టికెట్ ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'event_tickets', 'en': 'Event / concert tickets', 'te': 'ఈవెంట్ / కచేరి టికెట్లు', 'flows': ['8'], 'kind': 'general', 'catalogue': '', 'details': 'event, date, seat classes, price', 'asks': ['ఇంకా టికెట్లు ఉన్నాయా?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'gaming_amusement', 'en': 'Gaming zone / amusement park', 'te': 'గేమింగ్ జోన్ / అమ్యూజ్\u200cమెంట్ పార్క్', 'flows': ['3', '1'], 'kind': 'general', 'catalogue': '', 'details': 'rides / games, per hour or ticket, timings', 'asks': ['ఒక్కరికి ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'matrimony_bureau', 'en': 'Marriage bureau', 'te': 'మ్యారేజ్ బ్యూరో', 'flows': ['6', '5'], 'kind': 'general', 'catalogue': '', 'details': 'profiles, membership, fee', 'asks': ['రిజిస్ట్రేషన్ ఫీజు ఎంత?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'funeral_services', 'en': 'Funeral services', 'te': 'అంత్యక్రియల సేవలు', 'flows': ['4'], 'kind': 'general', 'catalogue': '', 'details': 'freezer box, vehicle, priest, items', 'asks': ['ఫ్రీజర్ బాక్స్ ఉందా?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False},
+           {'key': 'astrology_vastu', 'en': 'Astrology / vastu', 'te': 'జ్యోతిష్యం / వాస్తు', 'flows': ['3'], 'kind': 'general', 'catalogue': '', 'details': 'consultation time, fee', 'asks': ['అపాయింట్\u200cమెంట్ ఎప్పుడు?'], 'try_on': '', 'try_on_note': '', 'high_stakes': False}]},
  {'key': 'jewellery',
   'en': 'Jewellery, gifts & fancy',
   'te': 'నగలు, గిఫ్ట్స్ & ఫ్యాన్సీ',
@@ -2574,6 +2589,32 @@ def seed_defaults(resources: Any) -> int:
                                           "order": order * 100}, actor="system:seed", status="ACTIVE")
         count += 1
         for i, s in enumerate(cat["subs"]):
+            data = {"key": s["key"], "parent": cat["key"], "label_en": s["en"], "label_te": s["te"],
+                    "flows": s["flows"], "shop_kind": s["kind"], "catalogue_template": s["catalogue"],
+                    "details": s["details"], "customer_questions": s["asks"], "try_on": s["try_on"],
+                    "try_on_note": s["try_on_note"], "high_stakes": s["high_stakes"], "order": i}
+            resources.create("business_kit", {k: v for k, v in data.items() if v not in ("", [], None)} | {
+                "key": s["key"], "parent": cat["key"], "label_en": s["en"]}, actor="system:seed", status="ACTIVE")
+            count += 1
+    return count
+
+
+def seed_missing(resources: Any) -> int:
+    """Owner 2026-11-30 ("every business ready, unasked"): sub-categories added to the defaults after the first seed
+    reach an existing Command Center store too -- only keys it does not have; staff edits are never touched."""
+    rows = resources.repo.list("business_kit", include_archived=True)
+    if not rows:
+        return 0
+    have = {str((r.get("data") or {}).get("key") or "") for r in rows}
+    count = 0
+    for order, cat in enumerate(DEFAULT_CATEGORIES):
+        if cat["key"] not in have:
+            resources.create("business_kit", {"key": cat["key"], "label_en": cat["en"], "label_te": cat["te"],
+                                              "order": order * 100}, actor="system:seed", status="ACTIVE")
+            count += 1
+        for i, s in enumerate(cat["subs"]):
+            if s["key"] in have:
+                continue
             data = {"key": s["key"], "parent": cat["key"], "label_en": s["en"], "label_te": s["te"],
                     "flows": s["flows"], "shop_kind": s["kind"], "catalogue_template": s["catalogue"],
                     "details": s["details"], "customer_questions": s["asks"], "try_on": s["try_on"],

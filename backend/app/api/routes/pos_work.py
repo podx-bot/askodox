@@ -441,3 +441,99 @@ def school_recovered(business_id: str, health_id: str, request: Request) -> Dict
 @router.get("/businesses/{business_id}/school/report")
 def school_report(business_id: str, request: Request, month: str = "") -> Dict[str, Any]:
     return _call(_school(request).report, business_id, _user(request, "school", 120), month)
+
+
+# ---- way 8: seats / tickets (owner 2026-11-30: cinema screens, buses, event halls -- one engine)
+def _seats(request: Request):
+    from app.services.pos_seats import PosSeats
+
+    return PosSeats(_store(request), notify=_notify(request))
+
+
+class SeatUnitIn(BaseModel):
+    id: str = Field(default="", max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    rows: int = Field(ge=1, le=40)
+    per_row: int = Field(ge=1, le=60)
+    classes: str = Field(default="", max_length=200)
+
+
+class SeatShowIn(BaseModel):
+    unit_id: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=80)
+    starts_at: str = Field(min_length=10, max_length=40)
+    prices: Dict[str, int] = Field(default_factory=dict)
+
+
+class SeatPickIn(BaseModel):
+    seats: list[str] = Field(min_length=1, max_length=10)
+    name: str = Field(default="", max_length=60)
+    phone: str = Field(default="", max_length=20)
+
+
+class SeatStatusIn(BaseModel):
+    status: str = Field(pattern="^(used|cancelled)$")
+
+
+@router.get("/businesses/{business_id}/seat-units")
+def seat_units(business_id: str, request: Request) -> Dict[str, Any]:
+    return {"units": _call(_seats(request).units, business_id, _user(request, "seats", 240))}
+
+
+@router.post("/businesses/{business_id}/seat-units")
+def save_seat_unit(business_id: str, body: SeatUnitIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).save_unit, business_id, _user(request, "seats", 120), body.model_dump())
+
+
+@router.get("/businesses/{business_id}/shows")
+def seat_shows(business_id: str, request: Request) -> Dict[str, Any]:
+    return {"shows": _call(_seats(request).shows, business_id, _user(request, "seats", 240))}
+
+
+@router.post("/businesses/{business_id}/shows")
+def add_seat_show(business_id: str, body: SeatShowIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).add_show, business_id, _user(request, "seats", 120), body.model_dump())
+
+
+@router.get("/businesses/{business_id}/shows/{show_id}")
+def seat_show(business_id: str, show_id: str, request: Request) -> Dict[str, Any]:
+    _user(request, "seats", 600)
+    return _call(_seats(request).show, business_id, show_id)
+
+
+@router.get("/businesses/{business_id}/shows/{show_id}/tickets")
+def show_tickets(business_id: str, show_id: str, request: Request) -> Dict[str, Any]:
+    return {"tickets": _call(_seats(request).tickets, business_id, _user(request, "seats", 240), show_id)}
+
+
+@router.post("/businesses/{business_id}/shows/{show_id}/sell")
+def sell_seats(business_id: str, show_id: str, body: SeatPickIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).sell, business_id, _user(request, "seats", 240), show_id, body.seats, body.name,
+                 body.phone)
+
+
+@router.post("/businesses/{business_id}/tickets/{ticket_id}/status")
+def ticket_status(business_id: str, ticket_id: str, body: SeatStatusIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).set_status, business_id, _user(request, "seats", 240), ticket_id, body.status)
+
+
+@router.get("/shops/{business_id}/shows")
+def public_shows(business_id: str, request: Request) -> Dict[str, Any]:
+    """What a customer sees: the business's open shows / trips with free seats (signed in)."""
+    _user(request, "seats-public", 300)
+    return {"shows": _call(_seats(request).shows, business_id, public=True)}
+
+
+@router.post("/shops/{business_id}/shows/{show_id}/book")
+def book_seats(business_id: str, show_id: str, body: SeatPickIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).book, _user(request, "seats-book", 30), business_id, show_id, body.seats)
+
+
+@router.get("/me/tickets")
+def my_tickets(request: Request) -> Dict[str, Any]:
+    return {"tickets": _call(_seats(request).mine, _user(request, "seats", 240))}
+
+
+@router.post("/me/tickets/{ticket_id}/cancel")
+def cancel_my_ticket(ticket_id: str, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).cancel_mine, _user(request, "seats", 60), ticket_id)

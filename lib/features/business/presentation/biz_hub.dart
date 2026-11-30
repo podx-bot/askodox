@@ -90,6 +90,7 @@ String askodoxBizRoute(String id, String page) => switch (page) {
       'orders.qr' => '/desk/$id/qr',
       'orders.alerts' => '/desk/$id/settings',
       'orders.bookings' => '/biz/$id/bookings',
+      'orders.seats' => '/biz/$id/seats',
       'orders.jobs' => '/biz/$id/jobs',
       'orders.send' => '/pos/$id/deliveries',
       'orders.team' => '/pos/$id/team',

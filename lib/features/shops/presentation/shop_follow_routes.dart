@@ -14,6 +14,7 @@ import '../../explainers/explainer_cards.dart';
 import '../../home_hub/home_hub_screen.dart';
 import '../../kitchen/kitchen_screen.dart';
 import '../../vault/vault_screen.dart';
+import '../../seats/seats_screens.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
@@ -24,6 +25,13 @@ final askodoxShopFollowRoutes = <GoRoute>[
       builder: (context, state) => AskodoxShopPageScreen(businessId: state.pathParameters['id']!)),
   // Business Kit (owner 2026-11-24): a customer books; their own bookings, job cards and monthly plans.
   GoRoute(path: '/shops/:id/book', builder: (context, state) => AskodoxShopBookScreen(businessId: state.pathParameters['id']!)),
+  // Way 8 (owner 2026-11-30): shows / trips with seats, and the person's own tickets.
+  GoRoute(path: '/shops/:id/shows', builder: (context, state) => AskodoxPublicShowsScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(
+      path: '/shops/:id/shows/:show',
+      builder: (context, state) => AskodoxSeatShowScreen(
+          businessId: state.pathParameters['id']!, showId: state.pathParameters['show']!, customer: true)),
+  GoRoute(path: '/me/tickets', builder: (context, state) => const AskodoxMyTicketsScreen()),
   GoRoute(path: '/me/bookings', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'bookings')),
   GoRoute(path: '/me/jobs', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'jobs')),
   GoRoute(path: '/me/monthly', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'monthly')),

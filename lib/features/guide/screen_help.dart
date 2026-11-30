@@ -1292,6 +1292,35 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'నా మీద: మీ ఫోటో + వస్తువు ఫోటో (డ్రెస్, చెప్పులు, ఫ్రేమ్, హెయిర్ స్టైల్). నా ఇంట్లో: గది / టేబుల్ / గోడ ఫోటో + వస్తువు.',
     '"చూపించు" నొక్కండి: 30-60 సెకన్లలో ఒక AI చిత్రం, AI అని గుర్తుతో. షేర్ చేయండి, బాగోలేకపోతే రిపోర్ట్ చేయండి.',
   ]),
+  '/me/tickets': _H('My tickets', 'నా టికెట్లు', [
+    'Every ticket you booked: the show or trip, your seats and the price.',
+    'Cancel here up to one hour before the start; after that, ask the business.',
+  ], [
+    'మీరు బుక్ చేసిన ప్రతి టికెట్: షో లేదా ట్రిప్, మీ సీట్లు, ధర.',
+    'మొదలయ్యే ఒక గంట ముందు వరకు ఇక్కడే రద్దు చేయొచ్చు; ఆ తర్వాత ఆ వ్యాపారాన్ని అడగండి.',
+  ]),
+  '/shops/:id/shows': _H('Shows & trips', 'షోలు & ట్రిప్పులు', [
+    'This business\'s open shows or trips with free seats. Tap one to pick seats.',
+  ], [
+    'ఈ వ్యాపారం యొక్క ఖాళీ సీట్లు ఉన్న షోలు / ట్రిప్పులు. ఒకటి తాకి సీట్లు ఎంచుకోండి.',
+  ]),
+  '/shops/:id/shows/:show': _H('Pick seats', 'సీట్లు ఎంచుకోండి', [
+    'Tap free seats (up to 10), then Book. Grey seats are taken. You pay the business directly.',
+  ], [
+    'ఖాళీ సీట్లు తాకండి (10 వరకు), తర్వాత బుక్ నొక్కండి. బూడిద రంగు సీట్లు తీసుకున్నవి. డబ్బు నేరుగా వ్యాపారానికే.',
+  ]),
+  '/biz/:id/seats': _H('Seats & tickets', 'సీట్లు & టికెట్లు', [
+    'Add each screen, bus or hall once: rows and seats per row (classes optional).',
+    'Add a show or trip with its time and ticket price. Customers book from the app; you sell at the counter.',
+  ], [
+    'ప్రతి స్క్రీన్, బస్ లేదా హాల్ ఒక్కసారి కలపండి: వరుసలు, ఒక్కో వరుసలో సీట్లు (తరగతులు ఐచ్ఛికం).',
+    'సమయం, టికెట్ ధరతో షో లేదా ట్రిప్ కలపండి. కస్టమర్లు యాప్‌లో బుక్ చేస్తారు; మీరు కౌంటర్‌లో అమ్మొచ్చు.',
+  ]),
+  '/biz/:id/seats/:show': _H('Sell seats', 'సీట్లు అమ్మండి', [
+    'Tap the seats the customer wants, add a name or phone if you like, then Sell.',
+  ], [
+    'కస్టమర్ కోరిన సీట్లు తాకి, కావాలంటే పేరు / ఫోన్ రాసి, అమ్ము నొక్కండి.',
+  ]),
   '/me/bookings': _H('My bookings', 'నా బుకింగ్స్', [
     'Every room, chair, slot or hall you booked. Cancel one that has not started yet.',
   ], [
