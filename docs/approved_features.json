@@ -15901,6 +15901,37 @@
           "calcBill"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "The chat '+' sheet has a Live camera switch (askodoxLiveCameraSwitch, prefs askodox.livecamera.on.v1, default OFF) with its cost line; when ON a 'livecam' choice records ONE clip of up to 60 s with the camera (MultimodalCaptureService.recordLive) that goes through the normal video attachment study.",
+      "flags": {},
+      "history": [],
+      "id": "chat_live_camera_switch",
+      "name": "Chat live camera: OFF by default, 1-minute recording",
+      "purpose": "Owner 2026-11-30: live camera attachment default OFF, cost shown, one minute; recording is the cheaper way.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [
+          "askodoxLiveCameraSwitch"
+        ],
+        "symbols": [
+          "askodoxLiveCameraPrefsKey"
+        ]
+      }
     }
   ]
 }
