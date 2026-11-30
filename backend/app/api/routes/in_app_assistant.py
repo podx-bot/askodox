@@ -202,6 +202,19 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
+    # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
+    # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
+    from app.services import answer_library
+    lib_key = None
+    try:
+        needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
+        if answer_library.eligible(user_words, payload.history, capabilities, needs_live):
+            lib_key = answer_library.key(user_words, locale, capabilities)
+            kept = answer_library.library(container).get(lib_key)
+            if kept:
+                return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
+    except Exception:
+        lib_key = None
     if _feature_enabled(container, "ai.assistant"):
         metered = _reserve_credits(request, payload.locale)
         if metered and metered.get("blocked"):
@@ -307,6 +320,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
     decision.pop("card", None)
     decision.pop("reply_language", None)
+    if lib_key and answer_library.keepable(decision) and intelligence is None and buying_guide is None:
+        try:
+            answer_library.library(container).save(lib_key, user_words, locale, {**decision, "card": card})
+        except Exception:
+            pass
     return AssistantDecision(**decision, source="universal_ai", buying_guide=buying_guide, intelligence=intelligence,
                              credits=(metered or {}).get("credits"), card=card, reply_language=locale)
 
@@ -567,6 +585,12 @@ def answer_feedback(body: AnswerFeedbackIn, request: Request) -> dict[str, Any]:
 
     rate_limit.check(request, "answer_feedback", limit=10)
     container: Any = request.app.state.container
+    if body.question:
+        try:  # a reported answer is never given again from the answers library
+            from app.services import answer_library
+            answer_library.library(container).forget(body.question)
+        except Exception:
+            pass
     row = answer_corrections.report(_corrections_platform(container), question=body.question, answer=body.answer,
                                     reason=body.reason, note=body.note, language=body.locale,
                                     source="button", user_ref=_user_ref(request))
