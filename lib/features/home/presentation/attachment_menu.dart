@@ -57,12 +57,18 @@ class AskodoxAttachButton extends StatelessWidget {
         _ => 'Up to 1 minute each time. One video = one video use of AI Credits (free while testing).',
       };
 
-  Future<void> _open(BuildContext context) async {
-    var live = false;
+  /// The switch, read once in the background (the sheet never waits for storage).
+  static bool? _liveCache;
+
+  static Future<void> _loadLive() async {
     try {
-      live = (await SharedPreferences.getInstance()).getBool(askodoxLiveCameraPrefsKey) ?? false;
+      _liveCache ??= (await SharedPreferences.getInstance()).getBool(askodoxLiveCameraPrefsKey) ?? false;
     } catch (_) {}
-    if (!context.mounted) return;
+  }
+
+  Future<void> _open(BuildContext context) async {
+    var live = _liveCache ?? false;
+    if (_liveCache == null) _loadLive();
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -98,11 +104,10 @@ class AskodoxAttachButton extends StatelessWidget {
             value: live,
             title: Text(label('livecam', lang), style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(liveCostLine(lang), style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
-            onChanged: (on) async {
+            onChanged: (on) {
               setSheet(() => live = on);
-              try {
-                await (await SharedPreferences.getInstance()).setBool(askodoxLiveCameraPrefsKey, on);
-              } catch (_) {}
+              _liveCache = on;
+              SharedPreferences.getInstance().then((p) => p.setBool(askodoxLiveCameraPrefsKey, on)).catchError((_) => false);
             },
           ),
           ]),
