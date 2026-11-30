@@ -125,6 +125,12 @@ class MorningBrief:
             kit = (store.business(business_id, user) or {}).get("kit") or {}
             tip = tip_for(business_id, kit.get("flows") or [], kit.get("subs") or [], self._day())
             if tip:
+                from app.services.business_tips import peer_note
+
+                with store._connect() as conn:
+                    peers = peer_note(conn, business_id, tip["id"])
+                if peers:
+                    tip["peers"] = peers
                 out["tip"] = tip
         except PosError as error:
             if error.status == 404:

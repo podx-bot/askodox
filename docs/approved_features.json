@@ -3444,7 +3444,7 @@
       "domains": [
         "seller"
       ],
-      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers).",
+      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers). Peer line tip.peers (business_tips.peer_note): counts only, same template, shown only when >= 5 other shops and >= 3 of them use the tool.",
       "flags": {},
       "history": [],
       "id": "business_tips_daily",
@@ -3463,7 +3463,8 @@
       "ui": {
         "keys": [
           "askodoxBriefTip",
-          "askodoxBriefTipGo"
+          "askodoxBriefTipGo",
+          "askodoxBriefTipPeers"
         ],
         "symbols": []
       }
