@@ -10,7 +10,7 @@ import '../../features/home/domain/answer_card.dart';
 /// simple | tables | and [links](https://...). A reply without any markup
 /// stays ONE plain Text (unchanged look, unchanged tests).
 
-final _inlineMarkup = RegExp(r'\*\*|__|\[[^\]]+\]\(https?://[^)\s]+\)|^\s{0,3}#{1,6}\s|^\s*([-*•]|\d{1,2}[.)])\s|^\s*\|',
+final _inlineMarkup = RegExp(r'\*\*|__|\[[^\]]+\]\(https?://[^)\s]+\)|^\s{0,3}#{1,6}\s|^\s*([-*•]|\d{1,2}[.)])\s|^\s*\||^\s*(>>|%%)\s',
     multiLine: true);
 
 /// What a line MEANS, as marked by the assistant -- never guessed from
@@ -95,6 +95,10 @@ String askodoxWithoutSources(String text) => text
     .trimRight();
 
 String askodoxPlainReply(String text) => askodoxSplitInlineTags(askodoxWithoutCardMark(text))
+    // Lesson pictures (">> a -> b", "%% label: 5") are read as plain words.
+    .replaceAllMapped(RegExp(r'^\s*>>\s*(.+)$', multiLine: true),
+        (m) => m.group(1)!.replaceAll(RegExp(r'\s*(?:->|→)\s*'), ', '))
+    .replaceAll(RegExp(r'^\s*%%\s*', multiLine: true), '')
     .replaceAll(RegExp(r'^(\s*(?:[-*•]|\d{1,2}[.)])?\s*)(?:\[(?:ok|good|caution|warning|risk|danger)\]|✅|✔️|✔|⚠️|⚠|❌|🚫|⛔)\s*',
         multiLine: true, caseSensitive: false), r'$1')
     .replaceAllMapped(RegExp(r'\[([^\]]+)\]\((https?://[^)\s]+)\)'), (m) => m.group(1)!)
@@ -135,6 +139,21 @@ class AskodoxTable extends AskodoxReplyBlock {
   final List<List<String>> rows;
 }
 
+/// A lesson picture: steps joined by arrows (">> seed -> sprout -> plant"). Drawn by the app, never an AI image.
+class AskodoxFlow extends AskodoxReplyBlock {
+  const AskodoxFlow(this.steps);
+  final List<String> steps;
+}
+
+/// A lesson picture: amounts as bars ("%% Rice: 40" lines).
+class AskodoxBars extends AskodoxReplyBlock {
+  const AskodoxBars(this.rows);
+  final List<(String, double)> rows;
+}
+
+final _flowLine = RegExp(r'^\s*>>\s*(.+)$');
+final _barLine = RegExp(r'^\s*%%\s*(.+?)\s*[:=]\s*(-?\d+(?:\.\d+)?)');
+
 /// Splits a reply into blocks. Separator rows of a table are dropped.
 /// Points the model glued into one line ("...done. - **Next**: ...",
 /// "... • **X**", "... 2. **Y**") become their own lines, so every point
@@ -148,7 +167,12 @@ List<AskodoxReplyBlock> askodoxParseReply(String text) {
   final blocks = <AskodoxReplyBlock>[];
   final paragraph = <String>[];
   final table = <List<String>>[];
+  final bars = <(String, double)>[];
   void flush() {
+    if (bars.isNotEmpty) {
+      blocks.add(AskodoxBars(List.of(bars)));
+      bars.clear();
+    }
     if (paragraph.isNotEmpty) {
       final (severity, first) = askodoxSeverityOf(paragraph.first);
       blocks.add(AskodoxParagraph([first, ...paragraph.skip(1)].join('\n'), severity: severity));
@@ -171,6 +195,20 @@ List<AskodoxReplyBlock> askodoxParseReply(String text) {
       flush();
       continue;
     }
+    final flow = _flowLine.firstMatch(line);
+    if (flow != null) {
+      final steps = flow.group(1)!.split(RegExp(r'\s*(?:->|→)\s*')).map((e) => e.trim()).where((e) => e.isNotEmpty);
+      flush();
+      blocks.add(AskodoxFlow(steps.take(8).toList()));
+      continue;
+    }
+    final bar = _barLine.firstMatch(line);
+    if (bar != null) {
+      if (paragraph.isNotEmpty || table.isNotEmpty) flush();
+      bars.add((bar.group(1)!, double.parse(bar.group(2)!)));
+      continue;
+    }
+    if (bars.isNotEmpty) flush();
     final trimmed = line.trim();
     if (trimmed.startsWith('|')) {
       if (paragraph.isNotEmpty) {
@@ -270,6 +308,62 @@ class AskodoxRichReply extends StatelessWidget {
     );
   }
 
+  Widget _flow(BuildContext context, List<String> steps) {
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      key: const Key('askodoxLessonFlow'),
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 6,
+      children: [
+        for (final (i, step) in steps.indexed) ...[
+          if (i > 0) Icon(Icons.arrow_forward_rounded, size: 18, color: scheme.primary),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.primary.withValues(alpha: .5)),
+            ),
+            child: Text(step, style: style.copyWith(fontWeight: FontWeight.w700, color: scheme.onPrimaryContainer)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _bars(BuildContext context, List<(String, double)> rows) {
+    final scheme = Theme.of(context).colorScheme;
+    final top = rows.map((r) => r.$2.abs()).fold<double>(0, (a, b) => a > b ? a : b);
+    String number(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+    return Column(
+      key: const Key('askodoxLessonBars'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, value) in rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(children: [
+              SizedBox(width: 92, child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: style)),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      height: 16,
+                      width: top <= 0 ? 0 : (box.maxWidth - 44) * (value.abs() / top),
+                      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(6)),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 44, child: Text(number(value), textAlign: TextAlign.right, style: style)),
+            ]),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = askodoxWithoutCardMark(_withoutEvidenceNumbers(this.text));
@@ -308,6 +402,8 @@ class AskodoxRichReply extends StatelessWidget {
                     ],
                   ),
                 ),
+              AskodoxFlow(:final steps) => _flow(context, steps),
+              AskodoxBars(:final rows) => _bars(context, rows),
               AskodoxTable(:final rows) => SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Table(

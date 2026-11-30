@@ -4653,6 +4653,41 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer"
+      ],
+      "expected_behavior": "Tuition mode: the brain's learning rules (OUTSIDE_SERVICES_AND_LEARNING_RULES) teach in small steps with an example and a check question, re-explaining differently, and DRAW with '>> a -> b -> c' (flow) and '%% label: number' (bars) lines; AskodoxRichReply renders them as askodoxLessonFlow / askodoxLessonBars (no AI image); speech reads them as plain words.",
+      "flags": {},
+      "history": [],
+      "id": "chat_tutor_pictures",
+      "name": "Tuition mode: drawn lesson pictures in chat",
+      "purpose": "Owner 2026-11-30: teach like a person with examples and pictures for student, lecturer and common user.",
+      "roles": [
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_tutor_pictures_rule.py"
+        ],
+        "flutter": [
+          "test/shared/lesson_pictures_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxLessonFlow",
+          "askodoxLessonBars"
+        ],
+        "symbols": [
+          "AskodoxFlow",
+          "AskodoxBars"
+        ]
+      }
+    },
+    {
       "id": "knowledge_gaps_owner_alerts",
       "name": "Knowledge gaps + owner demand alerts",
       "purpose": "Owner request 2026-10-29: see what the AI could not confirm / users corrected, and be told right away about things we do not have.",
