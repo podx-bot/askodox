@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 AskodoxChatPin _pin(String id) => AskodoxChatPin(id: id, route: '/$id', en: id, te: id);
 
 void main() {
-  test('at most five pins; a sixth replaces the chosen one; pins are links by key id (owner 2026-11-19)', () async {
+  test('at most three pins (owner 2026-11-28, inside the menu); a fourth replaces the chosen one; pins are links by key id', () async {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -15,14 +15,12 @@ void main() {
     pins.pin(_pin('a'));
     pins.pin(_pin('b'));
     pins.pin(_pin('c'));
-    pins.pin(_pin('e1'));
-    pins.pin(_pin('e2'));
     pins.pin(_pin('d')); // no room, nothing named to replace -> ignored
-    expect([for (final p in container.read(askodoxChatPinsProvider).pins) p.id], ['a', 'b', 'c', 'e1', 'e2']);
+    expect([for (final p in container.read(askodoxChatPinsProvider).pins) p.id], ['a', 'b', 'c']);
     pins.pin(_pin('d'), replace: 'b');
-    expect([for (final p in container.read(askodoxChatPinsProvider).pins) p.id], ['a', 'c', 'e1', 'e2', 'd']);
+    expect([for (final p in container.read(askodoxChatPinsProvider).pins) p.id], ['a', 'c', 'd']);
     pins.move('d', -1);
-    expect([for (final p in container.read(askodoxChatPinsProvider).pins) p.id], ['a', 'c', 'e1', 'd', 'e2']);
+    expect([for (final p in container.read(askodoxChatPinsProvider).pins) p.id], ['a', 'd', 'c']);
     pins.move('a', -1); // already first: stays
     expect(container.read(askodoxChatPinsProvider).pins.first.id, 'a');
     pins.pin(_pin('a')); // pinning again does not duplicate
