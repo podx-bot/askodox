@@ -587,7 +587,18 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
     person's name (no AI call, paise arithmetic). Only the one missing rate / amount is asked; the next message that
     gives it finishes the bill. ``card`` null + no ``reply`` = not a sum -- the chat answers normally."""
     user = _user(request, "calc-bill", 120)
-    out = _chat_calc(request).solve(user, body.text, body.te)
+    from app.services.chat_sop import ChatSop
+
+    container: Any = request.app.state.container
+    sop = getattr(container, "chat_sop", None)
+    if sop is None or sop.path != container.settings.database_path:
+        sop = ChatSop(container.settings.database_path)
+        try:
+            container.chat_sop = sop
+        except Exception:
+            pass
+    # Standard measures (SOP) first: "బిర్యానీ 3 ప్లేట్లకి కొలతలు" -> the person's own sheet, scaled.
+    out = sop.solve(user, body.text, body.te) or _chat_calc(request).solve(user, body.text, body.te)
     if out is None:
         return {"card": None}
     card = out.get("card")

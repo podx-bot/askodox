@@ -15,6 +15,8 @@ bool askodoxLooksLikeCalc(String text, {bool pending = false}) {
   final numbers = RegExp(r'\d+').allMatches(t).length;
   if (pending && numbers >= 1) return true;
   if (RegExp(r'బిల్లులు|\bbills\b|హిస్టరీ|history', caseSensitive: false).hasMatch(t) && numbers == 0) return true;
+  // Standard measures (owner 2026-11-30): "బిర్యానీ 3 ప్లేట్లకి కొలతలు" / "recipe for 10 plates: ...".
+  if (numbers >= 1 && RegExp(r'రెసిపీ|recipe|\bsop\b|కొలతలు|కొలత|measures?', caseSensitive: false).hasMatch(t)) return true;
   return numbers >= 2;
 }
 
@@ -89,6 +91,26 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
   @override
   Widget build(BuildContext context) {
     final te = widget.te;
+    if ('${_c['kind']}' == 'sop') {
+      // The person's own standard measures, scaled to what they asked (or just saved).
+      final lines = askodoxPosList(_c['lines']);
+      final steps = '${_c['steps'] ?? ''}';
+      String qty(Object? q) {
+        final n = q is num ? q : num.tryParse('$q') ?? 0;
+        return n == n.truncate() ? '${n.toInt()}' : n.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+      }
+      return _box([
+        Text('${_c['name']} · ${qty(_c['batch'])} ${_c['batch_unit'] ?? ''} · v${_c['version'] ?? 1}',
+            key: const Key('askodoxSopTitle'),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+        const SizedBox(height: 6),
+        for (final l in lines) _row('${l['name']}', '${qty(l['qty'])} ${l['unit'] ?? ''}'.trim()),
+        if (steps.isNotEmpty) ...[
+          const Divider(color: AskodoxLook.line),
+          Text(steps, style: const TextStyle(fontSize: 13.5, height: 1.5, color: AskodoxLook.muted)),
+        ],
+      ]);
+    }
     if ('${_c['kind']}' == 'calc_history') {
       final bills = askodoxPosList(_c['bills']);
       return _box([

@@ -10,6 +10,7 @@ void main() {
     expect(askodoxLooksLikeCalc('240', pending: true), isTrue);
     expect(askodoxLooksLikeCalc('ఈ రోజు బిల్లులు'), isTrue);
     expect(askodoxLooksLikeCalc('hello'), isFalse);
+    expect(askodoxLooksLikeCalc('బిర్యానీ 3 ప్లేట్లకి కొలతలు?'), isTrue);
   });
 
   testWidgets('the ready bill: lines, total, WhatsApp and QR (no UPI yet -> add it)', (tester) async {
@@ -60,5 +61,28 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxCalcQr')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCalcQrCode')), findsOneWidget);
+  });
+
+  testWidgets('standard measures card: scaled lines + steps', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: AskodoxCalcBillCard(te: true, card: {
+            'kind': 'sop',
+            'name': 'బిర్యానీ',
+            'batch': 3,
+            'batch_unit': 'ప్లేట్లకి',
+            'version': 2,
+            'lines': [
+              {'name': 'చికెన్', 'qty': 0.45, 'unit': 'kg'},
+            ],
+            'steps': 'మారినేట్ 2 గంటలు',
+          }),
+        ),
+      ),
+    ));
+    expect(find.byKey(const Key('askodoxSopTitle')), findsOneWidget);
+    expect(find.text('0.45 kg'), findsOneWidget);
+    expect(find.text('మారినేట్ 2 గంటలు'), findsOneWidget);
   });
 }
