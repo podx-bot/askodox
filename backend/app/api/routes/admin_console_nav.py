@@ -425,3 +425,23 @@ def views() -> List[str]:
 
 def resources() -> List[str]:
     return [i["res"] for s in NAV for c in s["cats"] for i in c["items"] if "res" in i]
+
+
+# Owner 2026-11-30: the Command Center is ONE search -- whatever the team types (Telugu, English, Tenglish, a
+# problem in their own words) finds the pages for it. A typed word also matches every word of its group.
+SEARCH_WORDS: List[List[str]] = [
+    ["payment", "payments", "పేమెంట్", "డబ్బు", "డబ్బులు", "money", "paisa", "upi", "razorpay", "gateway", "రావట్లేదు"],
+    ["credits", "క్రెడిట్స్", "recharge", "రీఛార్జ్", "ai", "usage", "వాడకం", "cost", "ఖర్చు", "bill", "బిల్"],
+    ["shop", "shops", "షాప్", "షాపులు", "seller", "sellers", "అమ్మేవాళ్ళు", "business", "బిజినెస్", "pos", "kit", "కిట్"],
+    ["user", "users", "యూజర్", "యూజర్లు", "customer", "customers", "కస్టమర్", "buyer", "కొనేవాళ్ళు", "people"],
+    ["complaint", "ఫిర్యాదు", "ticket", "tickets", "care", "support", "help", "సహాయం", "problem", "సమస్య", "issue"],
+    ["video", "videos", "వీడియో", "reel", "reels", "youtube", "studio"],
+    ["item", "items", "ఐటమ్", "ఐటమ్స్", "product", "products", "affiliate", "catalog", "catalogue", "store"],
+    ["key", "keys", "api", "integration", "integrations", "settings", "సెట్టింగ్స్", "flag", "flags", "health"],
+    ["delivery", "డెలివరీ", "ride", "rides", "cab", "క్యాబ్", "parcel", "పార్సెల్", "driver", "partner"],
+    ["wrong", "తప్పు", "correction", "corrections", "answer", "జవాబు", "chat", "చాట్", "brain", "quality"],
+    ["staff", "స్టాఫ్", "team", "టీమ్", "role", "roles", "permission", "audit"],
+    ["order", "orders", "ఆర్డర్", "ఆర్డర్లు", "booking", "బుకింగ్", "request", "requests"],
+    ["voice", "sound", "సౌండ్", "వాయిస్", "alert", "alerts", "notification", "notifications", "push"],
+]
+
