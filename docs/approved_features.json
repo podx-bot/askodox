@@ -15901,6 +15901,46 @@
           "calcBill"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "The ☰ menu box shows six things: the person / shop card, askodoxMenuPins (top 3 pins, askodoxChatPinsMax = 3; nothing pinned shows askodoxMenuPinsEmpty), askodoxMenuRecent (3 latest conversations askodoxMenuRecent-<i> reopen in the Home chat, plus New chat and See all), and three closed rows askodoxMenuGroup-settings / -help / -about that open their places in place (same askodoxMenu-* keys as before). Pins are no longer drawn above the chat.",
+      "flags": {},
+      "history": [],
+      "id": "menu_six_sections",
+      "name": "☰ menu with six sections (chat-first)",
+      "purpose": "Owner 2026-11-30: the menu was a whole page of options; keep only what is needed, everything else opens from the chat.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/home/navigator_ux_test.dart",
+          "test/shared/chat_pins_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMenuPins",
+          "askodoxMenuPinsEmpty",
+          "askodoxMenuRecent",
+          "askodoxMenuGroup-settings",
+          "askodoxMenuGroup-help",
+          "askodoxMenuGroup-about"
+        ],
+        "symbols": [
+          "askodoxMenuPinsShown",
+          "askodoxRestoreChatPrefix"
+        ]
+      }
     }
   ]
 }

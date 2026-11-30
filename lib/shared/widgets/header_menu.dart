@@ -13,7 +13,8 @@ import '../../features/home/domain/conversation_language.dart';
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
 import '../../features/guide/in_app_guide.dart';
-import '../../features/home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
+import '../../features/home/application/conversation_archive.dart'
+    show AskodoxChatRequest, askodoxChatRequestProvider, askodoxConversationArchiveProvider;
 import '../../features/profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import '../../features/profile/presentation/profile_editor.dart' show askodoxOpenProfileEditor;
 import '../../features/profile/presentation/profile_screen.dart' show askodoxProfileViewProvider;
@@ -284,6 +285,12 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
     askodoxStartNewChat(ref, context);
     return;
   }
+  if (route.startsWith(askodoxRestoreChatPrefix)) {
+    ref.read(askodoxChatRequestProvider.notifier).state =
+        AskodoxChatRequest.restore(route.substring(askodoxRestoreChatPrefix.length));
+    context.go('/');
+    return;
+  }
   if (route == askodoxCareMenuValue) {
     ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(askodoxCareOpening(te));
     context.go('/');
@@ -313,39 +320,51 @@ class AskodoxMenuBox extends ConsumerWidget {
     final color = seller ? _sellerColor : _buyerColor;
     void pick(String value) => Navigator.of(context).pop(value);
 
-    final mine = <(String, IconData, String, String)>[
-      // Chat-first (owner 2026-11-29): the places the bottom bar used to hold.
+    // Owner 2026-11-30 (chat-first): the menu holds SIX things only -- the person / shop card, pinned (top 3),
+    // recent chats, Settings, Help / Support and About ASKODOX. Every other place opens from the chat; the old
+    // places stay reachable inside the three groups (same keys, so walkthroughs and pins keep working).
+    final places = <(String, IconData, String, String)>[
       ('askodoxMenu-home', Icons.chat_bubble_outline_rounded, te ? 'హోమ్ చాట్' : 'Home chat', '/'),
       ('askodoxMenu-livework', Icons.directions_walk_rounded, te ? 'లైవ్ వర్క్' : 'Live Work', '/work'),
       ('askodoxMenu-money', Icons.account_balance_wallet_outlined, te ? 'మనీ' : 'Money', '/money-home'),
       ('askodoxMenu-side', seller ? Icons.storefront_outlined : Icons.shopping_bag_outlined,
           seller ? (te ? 'నా షాప్' : 'My shop') : (te ? 'నా కొనుగోళ్లు' : 'My buying'), '/mode'),
-      ('askodoxMenu-saved', Icons.history_rounded, te ? 'చరిత్ర' : 'History', '/watchlist'),
-      ('askodoxMenu-newchat', Icons.add_comment_outlined, te ? 'కొత్త చాట్' : 'New chat', askodoxNewChatMenuValue),
-      ('askodoxMenu-language', Icons.language_rounded, te ? 'భాష' : 'Language', askodoxLanguageMenuValue),
-      ('askodoxMenu-location', Icons.location_on_outlined, te ? 'లొకేషన్' : 'Location', '/location'),
-      ('askodoxMenu-notifications', Icons.notifications_none_rounded, te ? 'నోటిఫికేషన్లు' : 'Notifications',
-          '/settings/notifications'),
-      ('askodoxMenu-notify', Icons.campaign_rounded, te ? 'నోటిఫికేషన్ పంపండి' : 'Send a notification',
-          seller && ref.read(askodoxMoneyShopProvider) != null
-              ? '/notices/new?shop=${ref.read(askodoxMoneyShopProvider)}'
-              : '/notices/new'),
-      ('askodoxMenu-credits', Icons.bolt_rounded, te ? 'AI క్రెడిట్స్' : 'AI Credits', '/me/ai-credits'),
-      ('askodoxMenu-settings', Icons.settings_outlined, te ? 'సెట్టింగ్స్' : 'Settings', askodoxSettingsMenuValue),
-      // Owner 2026-11-24: ONE place for ideas, suggestions and feedback ("help us grow"); a problem goes to Customer
-      // care in the chat (the website "report a problem" page is gone from here).
-      ('askodoxMenu-ideas', Icons.lightbulb_outline, te ? 'సలహాలు & సూచనలు' : 'Ideas & suggestions', '/me/ideas'),
-      ('askodoxMenu-care', Icons.support_agent_rounded, te ? 'కస్టమర్ కేర్' : 'Customer care', askodoxCareMenuValue),
-      // Owner 2026-11-26: the phone's own settings that stop payment voice / notifications, checked and fixed here.
-      ('askodoxMenu-phone', Icons.health_and_safety_outlined, te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health', '/phone-health'),
-      if (askodoxGuidesOn)
-        ('askodoxMenu-guide', Icons.assistant_navigation, te ? 'స్క్రీన్ గైడ్' : 'Screen Guide', askodoxGuideMenuValue),
       // Phase 2 places, each on its own side.
       for (final e in askodoxHeaderMenuEntries)
         if (e.key != 'saved' && e.key != 'more' && askodoxRouteShownNow(e.route) &&
             (seller ? const {'business', 'listings', 'enquiries'} : const {'orders', 'mobility'}).contains(e.key))
           ('askodoxMenu-${e.key}', e.icon, te ? e.te : e.en, e.route),
     ];
+    final settings = <(String, IconData, String, String)>[
+      ('askodoxMenu-settings', Icons.settings_outlined, te ? 'అన్ని సెట్టింగ్స్' : 'All settings', askodoxSettingsMenuValue),
+      ('askodoxMenu-language', Icons.language_rounded, te ? 'భాష' : 'Language', askodoxLanguageMenuValue),
+      ('askodoxMenu-location', Icons.location_on_outlined, te ? 'లొకేషన్' : 'Location', '/location'),
+      ('askodoxMenu-notifications', Icons.notifications_none_rounded, te ? 'నోటిఫికేషన్లు' : 'Notifications',
+          '/settings/notifications'),
+      ('askodoxMenu-credits', Icons.bolt_rounded, te ? 'AI క్రెడిట్స్' : 'AI Credits', '/me/ai-credits'),
+      // Owner 2026-11-26: the phone's own settings that stop payment voice / notifications, checked and fixed here.
+      ('askodoxMenu-phone', Icons.health_and_safety_outlined, te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health', '/phone-health'),
+      ('askodoxMenu-notify', Icons.campaign_rounded, te ? 'నోటిఫికేషన్ పంపండి' : 'Send a notification',
+          seller && ref.read(askodoxMoneyShopProvider) != null
+              ? '/notices/new?shop=${ref.read(askodoxMoneyShopProvider)}'
+              : '/notices/new'),
+      ...places,
+    ];
+    final help = <(String, IconData, String, String)>[
+      ('askodoxMenu-care', Icons.support_agent_rounded, te ? 'కస్టమర్ కేర్' : 'Customer care', askodoxCareMenuValue),
+      // Owner 2026-11-24: ONE place for ideas, suggestions and feedback.
+      ('askodoxMenu-ideas', Icons.lightbulb_outline, te ? 'సలహాలు & సూచనలు' : 'Ideas & suggestions', '/me/ideas'),
+      if (askodoxGuidesOn)
+        ('askodoxMenu-guide', Icons.assistant_navigation, te ? 'స్క్రీన్ గైడ్' : 'Screen Guide', askodoxGuideMenuValue),
+    ];
+    final about = <(String, IconData, String, String)>[
+      for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : en, url),
+    ];
+    final pins = ref.watch(askodoxChatPinsProvider).pins.take(askodoxMenuPinsShown).toList();
+    final recent = [
+      for (final c in ref.watch(askodoxConversationArchiveProvider))
+        if (c.title.trim().isNotEmpty) c
+    ].take(3).toList();
 
     return Align(
       alignment: Alignment.topCenter,
@@ -388,16 +407,71 @@ class AskodoxMenuBox extends ConsumerWidget {
               ),
               Flexible(
                 child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), children: [
+              // 1. The person / shop card.
               if (seller) _ShopHeader(te: te, color: color, pick: pick) else _PersonHeader(te: te, color: color, pick: pick),
               const SizedBox(height: 12),
-              _grid(mine, color, pick),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(2, 16, 2, 6),
-                child: Text('ASKODOX', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: color)),
+              // 2. Pinned (top 3) -- chat asks "pin this?"; nothing pinned = one quiet line.
+              _MenuCard(
+                key: const Key('askodoxMenuPins'),
+                title: te ? 'పిన్ చేసినవి' : 'Pinned',
+                color: color,
+                child: pins.isEmpty
+                    ? Text(te ? 'chat లో ఏదైనా వాడితే "పిన్ చేయనా?" అని అడుగుతుంది.' : 'Use anything in the chat and it offers to pin it here.',
+                        key: const Key('askodoxMenuPinsEmpty'),
+                        style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted))
+                    : _grid([
+                        for (final p in pins) ('askodoxMenuPin-${p.id}', Icons.push_pin_outlined, p.label(te), p.route),
+                      ], color, pick),
               ),
-              _grid([
-                for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : en, url),
-              ], const Color(0xFF473626), pick),
+              const SizedBox(height: 10),
+              // 3. Recent chats (History holds the rest; New chat starts a clean one).
+              _MenuCard(
+                key: const Key('askodoxMenuRecent'),
+                title: te ? 'ఇటీవలి chats' : 'Recent chats',
+                color: color,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (var i = 0; i < recent.length; i++)
+                    InkWell(
+                      key: ValueKey('askodoxMenuRecent-$i'),
+                      onTap: () => pick('$askodoxRestoreChatPrefix${recent[i].id}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(recent[i].title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, color: AskodoxLook.text)),
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  _grid([
+                    ('askodoxMenu-newchat', Icons.add_comment_outlined, te ? 'కొత్త చాట్' : 'New chat', askodoxNewChatMenuValue),
+                    ('askodoxMenu-saved', Icons.history_rounded, te ? 'అన్నీ చూడండి' : 'See all', '/watchlist'),
+                  ], color, pick),
+                ]),
+              ),
+              const SizedBox(height: 10),
+              // 4-6. Settings · Help / Support · About ASKODOX: one row each, opening in place.
+              _MenuGroup(
+                  id: 'settings',
+                  icon: Icons.settings_outlined,
+                  title: 'Settings',
+                  subtitle: te ? 'భాష · location · sound · AI Credits · పేజీలు' : 'Language · location · sound · AI Credits · pages',
+                  color: color,
+                  child: _grid(settings, color, pick)),
+              _MenuGroup(
+                  id: 'help',
+                  icon: Icons.help_outline_rounded,
+                  title: 'Help / Support',
+                  subtitle: te ? 'కస్టమర్ కేర్ · సలహాలు' : 'Customer care · ideas',
+                  color: color,
+                  child: _grid(help, color, pick)),
+              _MenuGroup(
+                  id: 'about',
+                  icon: Icons.info_outline_rounded,
+                  title: 'About ASKODOX',
+                  subtitle: 'Terms · Privacy · Contact',
+                  color: AskodoxLook.text,
+                  child: _grid(about, AskodoxLook.text, pick)),
               const SizedBox(height: 12),
               if (signedIn)
                 OutlinedButton.icon(
@@ -460,7 +534,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF2B1A0B))),
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AskodoxLook.text)),
                     ]),
                   ),
                 ),
@@ -579,7 +653,7 @@ class _HeaderCard extends StatelessWidget {
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF2B1A0B))),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AskodoxLook.text)),
                   for (final l in lines)
                     Text(l,
                         maxLines: 2,
@@ -614,7 +688,7 @@ class AskodoxHeaderGuideButton extends StatelessWidget {
         key: const Key('askodoxHeaderScreenGuide'),
         tooltip: te ? 'స్క్రీన్ గైడ్' : 'Screen Guide',
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.assistant_navigation, color: Color(0xFF2B1A0B)),
+        icon: const Icon(Icons.assistant_navigation, color: AskodoxLook.text),
         onPressed: () => askodoxShowScreenGuide(context, te: te),
       );
 }
@@ -685,6 +759,97 @@ class _SidePill extends StatelessWidget {
                 style: TextStyle(
                     fontWeight: FontWeight.w800, fontSize: 13, color: active ? AskodoxLook.sheet : AskodoxLook.text)),
           ),
+        ),
+      );
+}
+
+/// How many pins the menu shows (owner 2026-11-28: top 3, inside the menu only).
+const askodoxMenuPinsShown = 3;
+
+/// Menu value that reopens one recent conversation in the Home chat.
+const askodoxRestoreChatPrefix = '__chat__:';
+
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({super.key, required this.title, required this.color, required this.child});
+  final String title;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        decoration: BoxDecoration(
+            color: AskodoxLook.sheet,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AskodoxLook.line, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: color)),
+          const SizedBox(height: 8),
+          child,
+        ]),
+      );
+}
+
+/// One of the three closed rows (Settings / Help / About): a tap opens its places in place.
+class _MenuGroup extends StatefulWidget {
+  const _MenuGroup(
+      {required this.id, required this.icon, required this.title, required this.subtitle, required this.color, required this.child});
+  final String id;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Widget child;
+
+  @override
+  State<_MenuGroup> createState() => _MenuGroupState();
+}
+
+class _MenuGroupState extends State<_MenuGroup> {
+  static const _groupKeys = {
+    'settings': ValueKey('askodoxMenuGroup-settings'),
+    'help': ValueKey('askodoxMenuGroup-help'),
+    'about': ValueKey('askodoxMenuGroup-about'),
+  };
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          decoration: BoxDecoration(
+              color: AskodoxLook.sheet,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AskodoxLook.line, width: 1.5)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            InkWell(
+              key: _groupKeys[widget.id] ?? ValueKey('askodoxMenuGroup-${widget.id}'),
+              onTap: () => setState(() => _open = !_open),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(children: [
+                    Icon(widget.icon, color: widget.color, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(widget.title,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                        Text(widget.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                      ]),
+                    ),
+                    Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: widget.color),
+                  ]),
+                ),
+              ),
+            ),
+            if (_open) Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 12), child: widget.child),
+          ]),
         ),
       );
 }
