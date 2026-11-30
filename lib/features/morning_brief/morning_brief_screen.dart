@@ -106,6 +106,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
             key: const Key('askodoxBriefHeadline'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         for (var i = 0; i < tasks.length; i++) _task(context, i + 1, tasks[i], te),
+        if (data['tip'] case final Map tip) _tip(context, tip, te),
         if (handled.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(te ? 'నిన్న ASKODOX చూసుకున్నవి' : 'What ASKODOX took care of yesterday',
@@ -131,6 +132,31 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
           const AskodoxEstimateNote(),
         ],
       ],
+    );
+  }
+
+  /// ASKODOX సలహా (owner 2026-11-30): one tip for how this business works; the button opens its ready setup.
+  Widget _tip(BuildContext context, Map tip, bool te) {
+    final route = '${tip['route'] ?? ''}';
+    return Card(
+      key: const Key('askodoxBriefTip'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(te ? 'ఈ రోజు సలహా' : "Today's tip",
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+          const SizedBox(height: 4),
+          Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
+          if (route.startsWith('/')) ...[
+            const SizedBox(height: 10),
+            FilledButton(
+              key: const Key('askodoxBriefTipGo'),
+              onPressed: () => context.push(route),
+              child: Text('${te ? tip['button_te'] : tip['button_en']}'),
+            ),
+          ],
+        ]),
+      ),
     );
   }
 
