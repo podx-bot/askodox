@@ -15887,9 +15887,8 @@
           "askodoxMenuPins",
           "askodoxMenuPinsEmpty",
           "askodoxMenuRecent",
-          "askodoxMenuGroup-settings",
-          "askodoxMenuGroup-help",
-          "askodoxMenuGroup-about"
+          "askodoxMenuGroup-",
+          "askodoxMenuRecent-"
         ],
         "symbols": [
           "askodoxMenuPinsShown",
