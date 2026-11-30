@@ -445,6 +445,21 @@ class AskodoxPosRepository {
   Future<List<AskodoxJson>> shopCategories() async =>
       askodoxPosList((await _send('GET', '/api/shops/categories'))['categories']);
   Future<AskodoxJson> saveShopProfile(String id, AskodoxJson body) => _send('PUT', '/api/shops/$id/profile', body: body);
+  // ---- way 8 (owner 2026-11-30): seats / tickets -- cinema screens, buses, event halls.
+  Future<List<AskodoxJson>> seatUnits(String biz) async => askodoxPosList((await _send('GET', '${_b(biz)}/seat-units'))['units']);
+  Future<AskodoxJson> saveSeatUnit(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/seat-units', body: body);
+  Future<List<AskodoxJson>> seatShows(String biz) async => askodoxPosList((await _send('GET', '${_b(biz)}/shows'))['shows']);
+  Future<AskodoxJson> addSeatShow(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/shows', body: body);
+  Future<AskodoxJson> seatShow(String biz, String show) => _send('GET', '${_b(biz)}/shows/$show');
+  Future<AskodoxJson> sellSeats(String biz, String show, List<String> seats, {String name = '', String phone = ''}) =>
+      _send('POST', '${_b(biz)}/shows/$show/sell', body: {'seats': seats, 'name': name, 'phone': phone});
+  Future<List<AskodoxJson>> publicShows(String biz) async =>
+      askodoxPosList((await _send('GET', '/api/pos/shops/$biz/shows'))['shows']);
+  Future<AskodoxJson> bookSeats(String biz, String show, List<String> seats) =>
+      _send('POST', '/api/pos/shops/$biz/shows/$show/book', body: {'seats': seats});
+  Future<List<AskodoxJson>> myTickets() async => askodoxPosList((await _send('GET', '/api/pos/me/tickets'))['tickets']);
+  Future<AskodoxJson> cancelMyTicket(String id) => _send('POST', '/api/pos/me/tickets/$id/cancel');
+
   // ---- Business Kit ways 3-5 (owner 2026-11-24): bookings, job cards, monthly members.
   Future<List<AskodoxJson>> bookItems(String biz) async =>
       askodoxPosList((await _send('GET', '${_b(biz)}/book-items'))['items']);

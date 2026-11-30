@@ -15926,7 +15926,7 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "Business Kit way 8 (pos_seats.py): a business with seats (cinema screens, buses, event halls, ferries) adds units (rows x seats, row classes), shows / trips with a price per class; customers book numbered seats (signed in, max 10 a ticket), the counter sells walk-ins, a seat of a show is never sold twice, cancelling frees the seats. New kit rows (cinema_theatre, event_tickets, bus_operator_fleet, ferry_boat, spa, swimming pool, water tanker ...) reach an existing Command Center store via business_kit.seed_missing. Money is only recorded.",
+      "expected_behavior": "Business Kit way 8 (pos_seats.py): a business with seats (cinema screens, buses, event halls, ferries) adds units (rows x seats, row classes), shows / trips with a price per class; customers book numbered seats (signed in, max 10 a ticket), the counter sells walk-ins, a seat of a show is never sold twice, cancelling frees the seats. New kit rows (cinema_theatre, event_tickets, bus_operator_fleet, ferry_boat, spa, swimming pool, water tanker ...) reach an existing Command Center store via business_kit.seed_missing. Money is only recorded. App: owner /biz/:id/seats (units, shows, counter sale on the seat map /biz/:id/seats/:show), customer /shops/:id/shows -> seat map -> Book, /me/tickets (cancel up to 1 h before); Seller page s.seats (kit flow 8), Buyer page b.tickets.",
       "flags": {},
       "history": [],
       "id": "seats_tickets_engine",
@@ -15944,8 +15944,18 @@
         "flutter": []
       },
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxMyTickets",
+          "askodoxPublicShows",
+          "askodoxSeatGo",
+          "askodoxSeatMap",
+          "askodoxSeatsOwner"
+        ],
+        "symbols": [
+          "AskodoxMyTicketsScreen",
+          "AskodoxSeatShowScreen",
+          "AskodoxSeatsOwnerScreen"
+        ]
       }
     }
   ]

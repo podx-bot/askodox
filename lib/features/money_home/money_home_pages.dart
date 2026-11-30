@@ -85,6 +85,8 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // Business Kit (owner 2026-11-24): what I booked, gave for repair / stitching, pay monthly; and photo try-on.
   AskodoxLaunchPage('b.bookings', 'My bookings', 'నా బుకింగ్స్', Icons.event_available_rounded, Color(0xFF297F74),
       route: '/me/bookings'),
+  AskodoxLaunchPage('b.tickets', 'My tickets', 'నా టికెట్లు', Icons.confirmation_number_rounded, AskodoxLook.accentText,
+      route: '/me/tickets'),
   AskodoxLaunchPage('b.jobs', 'My repairs & orders', 'నా రిపేర్లు & ఆర్డర్లు', Icons.build_circle_rounded, Color(0xFFCA4816),
       route: '/me/jobs'),
   // The person's own delivery work for every shop they work for (colour, offers, the job, money).
@@ -182,6 +184,8 @@ const _sellerSpecs = <_SellerSpec>[
       Color(0xFF0F5E63), who: 'owner'),
   _SellerSpec('s.bookings', 'orders.bookings', 'Bookings', 'బుకింగ్స్', Icons.event_available_rounded, Color(0xFF297F74),
       tool: 'customers|sale', perm: 'customers', flow: '3'),
+  _SellerSpec('s.seats', 'orders.seats', 'Seats & tickets', 'సీట్లు & టికెట్లు', Icons.event_seat_rounded,
+      AskodoxLook.accentText, tool: 'customers|sale', perm: 'customers', flow: '8'),
   _SellerSpec('s.jobs', 'orders.jobs', 'Job cards', 'జాబ్ కార్డ్స్', Icons.build_circle_rounded, Color(0xFFCA4816),
       tool: 'customers|sale', perm: 'customers', flow: '4'),
   _SellerSpec('s.monthly', 'money.monthly', 'Monthly members', 'నెలవారీ సభ్యులు', Icons.event_repeat_rounded,
@@ -338,6 +342,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.team'),
       AskodoxLaunchEntry.page('s.branches'),
       AskodoxLaunchEntry.page('s.bookings'),
+      AskodoxLaunchEntry.page('s.seats'),
       AskodoxLaunchEntry.page('s.jobs'),
       AskodoxLaunchEntry.page('s.monthly'),
       AskodoxLaunchEntry.page('s.members'),

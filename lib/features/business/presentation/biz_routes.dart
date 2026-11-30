@@ -18,6 +18,7 @@ import 'biz_staff.dart';
 import 'biz_work.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../school/school_screens.dart';
+import '../../seats/seats_screens.dart';
 
 /// The business hub's pages (owner 2026-11-18): `/biz/:id` is the hub, `/biz/:id/:group` a group page.
 final askodoxBizRoutes = <GoRoute>[
@@ -101,6 +102,10 @@ final askodoxBizRoutes = <GoRoute>[
           : AskodoxAttSetupStepsScreen(businessId: s.pathParameters['id']!)),
   // Business Kit ways 3-5 (owner 2026-11-24): before the group catch-all below.
   // Owner 2026-11-24: the 3-step versions; the old pages stay at ?full=1 (header ⋮).
+  GoRoute(path: '/biz/:id/seats', builder: (c, s) => AskodoxSeatsOwnerScreen(businessId: s.pathParameters['id']!)),
+  GoRoute(
+      path: '/biz/:id/seats/:show',
+      builder: (c, s) => AskodoxSeatShowScreen(businessId: s.pathParameters['id']!, showId: s.pathParameters['show']!)),
   GoRoute(
       path: '/biz/:id/bookings',
       builder: (c, s) => s.uri.queryParameters['full'] == '1'
