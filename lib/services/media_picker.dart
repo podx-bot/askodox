@@ -76,6 +76,7 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
     final file = switch (way) {
       'camera' => await capture.captureCamera(),
       'video' => await capture.chooseVideo(),
+      'livecam' => await capture.recordLive(),
       _ => await capture.chooseGallery(),
     };
     if (file == null) return const [];

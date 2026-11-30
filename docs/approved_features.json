@@ -13303,6 +13303,37 @@
       "api": [],
       "dependencies": [],
       "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "The chat '+' sheet has a Live camera switch (askodoxLiveCameraSwitch, prefs askodox.livecamera.on.v1, default OFF) with its cost line; when ON a 'livecam' choice records ONE clip of up to 60 s with the camera (MultimodalCaptureService.recordLive) that goes through the normal video attachment study.",
+      "flags": {},
+      "history": [],
+      "id": "chat_live_camera_switch",
+      "name": "Chat live camera: OFF by default, 1-minute recording",
+      "purpose": "Owner 2026-11-30: live camera attachment default OFF, cost shown, one minute; recording is the cheaper way.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [
+          "askodoxLiveCameraSwitch"
+        ],
+        "symbols": [
+          "askodoxLiveCameraPrefsKey"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
         "any"
       ],
       "expected_behavior": "lib/core/ui/ui_switches.dart holds the app-wide switches (askodoxPageMicsOn, askodoxGuideSwitchOn, askodoxAskEverywhereOn); main() calls askodoxApplyOwnerUi(). In the real app: AskodoxGuideChip draws nothing and the guide never starts by itself; AskodoxQuestionMic (unless always: true = a chat / the Ask sheet), the step pages' bottom mic and AskodoxFillBar draw nothing; AskodoxAskLayer shows the Ask button on every page outside the five bottom-bar pages (never on private pages, with the keyboard open or during a walkthrough) and AskodoxAskSheet answers there via /api/in-app/guide/ask + voice; the chat opens only from the sheet's own \"Ask in the chat\".",
