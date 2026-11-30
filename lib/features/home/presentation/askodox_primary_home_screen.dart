@@ -95,6 +95,7 @@ import '../domain/result_board_tabs.dart';
 import 'result_board_tab_row.dart';
 import 'attachment_menu.dart';
 import 'chat_bill_card.dart';
+import 'chat_calc_card.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
 import '../application/chat_shop_cart.dart';
@@ -1230,6 +1231,9 @@ class _AskodoxPrimaryHomeScreenState
   Timer? _modeBannerTimer;
   // A bill made in the chat from the shop's own item numbers, by ASSISTANT turn index (owner 2026-11-19).
   final Map<int, AskodoxJson> _chatBillByTurn = {};
+  // A spoken sum / bill (owner 2026-11-30): the ready bill under that ASSISTANT turn; _calcPending = one rate asked.
+  final Map<int, AskodoxJson> _calcByTurn = {};
+  bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
   final Map<int, Map<String, Object?>> _shopMenuByTurn = {};
   /// Smart Answer chips (backend reply_suggestions.py) keyed by the USER turn;
@@ -1252,6 +1256,8 @@ class _AskodoxPrimaryHomeScreenState
     _appActionByTurn.clear();
     _switchModeByTurn.clear();
     _chatBillByTurn.clear();
+    _calcByTurn.clear();
+    _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
     _cardByTurn.clear();
@@ -2115,6 +2121,38 @@ class _AskodoxPrimaryHomeScreenState
         if (preset == null) _controller.clear();
         _scrollBottom();
         if (speakResponse) unawaited(_speakReply(billReply, userText: typed));
+        unawaited(_saveSnapshot());
+        return;
+      }
+      setState(() => _sending = false);
+    }
+
+    // A spoken sum or bill by anyone (owner 2026-11-30): "310, 410, 513 ఎంత?" -> the answer AND the bill, saved in the
+    // person's name; only the one missing rate is asked. Ordinary talk -> no card, the chat carries on below.
+    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
+        askodoxLooksLikeCalc(typed, pending: _calcPending)) {
+      setState(() => _sending = true);
+      AskodoxJson? calc;
+      try {
+        calc = await ref.read(askodoxPosRepositoryProvider).calcBill(typed, te: _te);
+      } catch (_) {
+        calc = null;
+      }
+      if (!mounted) return;
+      final calcReply = '${calc?['reply'] ?? ''}';
+      if (calcReply.isNotEmpty) {
+        final card = calc?['card'];
+        setState(() {
+          _active = true;
+          _calcPending = calc?['pending'] == true;
+          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
+          _turns.add(ConversationTurnRecord(text: calcReply, isUser: false));
+          if (card is Map) _calcByTurn[_turns.length - 1] = Map<String, Object?>.from(card);
+          _sending = false;
+        });
+        if (preset == null) _controller.clear();
+        _scrollBottom();
+        if (speakResponse) unawaited(_speakReply(calcReply, userText: typed));
         unawaited(_saveSnapshot());
         return;
       }
@@ -6005,6 +6043,7 @@ class _AskodoxPrimaryHomeScreenState
             if (_shopMenuByTurn[index - 1] case final shopMenu? when !turn.isUser)
               AskodoxChatShopMenuCard(card: shopMenu, te: te),
             if (_chatBillByTurn[index] case final bill? when !turn.isUser) AskodoxChatBillCard(card: bill, te: te),
+            if (_calcByTurn[index] case final calc? when !turn.isUser) AskodoxCalcBillCard(card: calc, te: te),
             if (_appActionByTurn[index - 1] case final appAction? when !turn.isUser && _shopMenuByTurn[index - 1] == null)
               // Canvas answer card: the page the person asked for, one big saffron button to open it.
               Container(
