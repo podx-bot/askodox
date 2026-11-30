@@ -134,6 +134,9 @@ void main() {
       await tester.tap(find.byKey(ValueKey('askodoxMenuGroup-$group')));
       await tester.pumpAndSettle();
     }
+    // Back to the top: the checks below scroll down through the whole menu.
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
+    await tester.pumpAndSettle();
     for (final key in [
       'more', 'saved', 'newchat', 'language', 'location', 'notifications', 'notify', 'credits', 'settings', 'ideas', 'care',
       'contact', 'about', 'terms', 'privacy', 'signin',
