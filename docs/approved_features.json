@@ -13634,6 +13634,41 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [
+        "chat_calc_bill"
+      ],
+      "domains": [
+        "seller",
+        "buyer"
+      ],
+      "expected_behavior": "In the Home chat a person saves standard measures once ('బిర్యానీ రెసిపీ 10 ప్లేట్లకి: చికెన్ 1.5 కేజీ, ...; విధానం: ...') -> versioned sheet (chat_sop, per person); later '<name> 3 ప్లేట్లకి కొలతలు' returns every measure scaled from that own sheet (card kind sop, askodoxSopTitle). No sheet / another person's sheet -> no card, the chat answers normally. No AI call.",
+      "flags": {},
+      "history": [],
+      "id": "chat_standard_measures",
+      "name": "Standard measures (SOP) told once, scaled on ask",
+      "purpose": "Owner 2026-11-30 (chef gaya = taste gaya): the same measures whoever does the work.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_chat_sop.py"
+        ],
+        "flutter": [
+          "test/features/home/chat_calc_card_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSopTitle"
+        ],
+        "symbols": []
+      }
+    },
+    {
       "id": "video_viewer_ask_next_step",
       "name": "Video viewer Ask: stored study, then product, then the uploader in-app",
       "purpose": "Owner 2026-11-27: a viewer question is answered from the uploader's stored study (fact + timestamp) for free. If not solved, a related ASKODOX product is shown. If still not solved, the viewer messages the uploader in-app; phone numbers are never shown; the uploader and the viewer each get a generic push.",
