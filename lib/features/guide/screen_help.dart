@@ -1389,6 +1389,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '2వ స్టెప్: కేజీ రేటు (షాప్) లేదా రెసిపీ (హోటల్) ఎంచుకుని, మీ స్వంత అమ్మకం రేటు రాయండి.',
     '3వ స్టెప్: క్లోజింగ్ టైమ్ పెట్టండి. ఇవి మీ సొంత ఎంట్రీలు, ఎప్పుడైనా మార్చుకోవచ్చు.',
   ]),
+  '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
+    'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',
+    'Tap "Show me the setup": ASKODOX proposes your menu, steps, staff and pages from what it saw.',
+    'Answer the few questions the video could not show, then tap OK. Videos are deleted after reading; no faces are recognised.',
+  ], [
+    'అనుమతి ఇచ్చి, పని జరుగుతున్నప్పుడు 1-3 నిమిషాల వీడియోలు తీయండి. వేరే ఫోన్ లేదా CCTV క్లిప్‌లు కోడ్‌తో పంపొచ్చు.',
+    '"సెటప్ చూపించు" నొక్కండి: చూసిన దాన్ని బట్టి మెనూ, పని స్టెప్స్, స్టాఫ్, పేజీలు ASKODOX సూచిస్తుంది.',
+    'వీడియోలో కనిపించని కొన్ని ప్రశ్నలకు జవాబు ఇచ్చి సరే నొక్కండి. వీడియో చదివిన వెంటనే తొలగిస్తాం; ముఖాలు గుర్తించం.',
+  ]),
   '/pos/:id/live-stock': _H("Today's live stock", 'ఇవాళ లైవ్ స్టాక్', [
     'Write what came this morning, then add each sale as it happens, by typing or by voice.',
     'The kg that should be in the shop now is worked out at once.',

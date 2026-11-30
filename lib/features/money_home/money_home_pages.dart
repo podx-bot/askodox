@@ -180,6 +180,8 @@ const _sellerSpecs = <_SellerSpec>[
   // Owner 2026-11-24: owners with more than one branch link them -- shared delivery pool + all-branches today.
   _SellerSpec('s.branches', 'orders.branches', 'All my branches', 'నా అన్ని శాఖలు', Icons.account_tree_rounded,
       Color(0xFF0F5E63), who: 'owner'),
+  _SellerSpec('s.camstudy', 'orders.camstudy', 'Camera setup', 'కెమెరా సెటప్', Icons.videocam_rounded,
+      AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.bookings', 'orders.bookings', 'Bookings', 'బుకింగ్స్', Icons.event_available_rounded, Color(0xFF297F74),
       tool: 'customers|sale', perm: 'customers', flow: '3'),
   _SellerSpec('s.jobs', 'orders.jobs', 'Job cards', 'జాబ్ కార్డ్స్', Icons.build_circle_rounded, Color(0xFFCA4816),
@@ -337,6 +339,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.send'),
       AskodoxLaunchEntry.page('s.team'),
       AskodoxLaunchEntry.page('s.branches'),
+      AskodoxLaunchEntry.page('s.camstudy'),
       AskodoxLaunchEntry.page('s.bookings'),
       AskodoxLaunchEntry.page('s.jobs'),
       AskodoxLaunchEntry.page('s.monthly'),
