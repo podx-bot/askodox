@@ -92,7 +92,8 @@ def test_month_salary_advance_and_paid_goes_to_the_cashbook(env):  # noqa: F811
     paid = att.pay_salary(biz, OWNER, "0103", "2026-11")
     assert paid["amount_paise"] == s["net_paise"]
     assert att.pay_salary(biz, OWNER, "0103", "2026-11")["already"] is True
-    book = PosCashbook(store).month(biz, OWNER, "2026-11")
+    # The cashbook rows carry the store's REAL date (the attendance clock above is fixed), so read today's month.
+    book = PosCashbook(store).month(biz, OWNER, datetime.now(IST).strftime("%Y-%m"))
     assert book["expense_by_category"]["salary"] == 150000 + s["net_paise"]
     with pytest.raises(PosError):
         att.mark(biz, CASHIER, "0102", "2026-11-18", "A")  # only the owner / manager marks
