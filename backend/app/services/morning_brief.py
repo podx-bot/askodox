@@ -119,6 +119,18 @@ class MorningBrief:
         out = self._head([found[key] for key in SHOP_ORDER if key in found])
         out["scope"] = "shop"
         out["business_id"] = business_id
+        try:  # ASKODOX సలహాలు (owner 2026-11-30): one tip a day for how this business works, with its setup button.
+            from app.services.business_tips import tip_for
+
+            kit = (store.business(business_id, user) or {}).get("kit") or {}
+            tip = tip_for(business_id, kit.get("flows") or [], kit.get("subs") or [], self._day())
+            if tip:
+                out["tip"] = tip
+        except PosError as error:
+            if error.status == 404:
+                raise
+        except Exception:
+            pass
         handled = self._shop_handled(store, business_id, user, yesterday)
         if handled is not None:
             out["handled"] = handled

@@ -15856,6 +15856,38 @@
           "askodoxOpenAboutYou"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "morning_brief_three_things"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers).",
+      "flags": {},
+      "history": [],
+      "id": "business_tips_daily",
+      "name": "ASKODOX సలహాలు: a daily tip with its ready setup",
+      "purpose": "Owner 2026-11-30: advice for new and old businesses, and the setup made ready with it.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_business_tips.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [
+          "askodoxBriefTip",
+          "askodoxBriefTipGo"
+        ],
+        "symbols": []
+      }
     }
   ]
 }
