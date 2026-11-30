@@ -1150,7 +1150,7 @@ _register(Resource(
         F("label_en", "Name (English)", required=True, list_column=True),
         F("label_te", "Name (Telugu)", list_column=True),
         F("label_hi", "Name (Hindi)"),
-        F("flows", "Ways of working (1-6)", "list", options=("1", "2", "3", "4", "5", "6"), list_column=True),
+        F("flows", "Ways of working (1-8)", "list", options=("1", "2", "3", "4", "5", "6", "7", "8"), list_column=True),
         F("shop_kind", "Shop kind (POS type) for a shop whose MAIN pick is this", "enum", options=POS_SHOP_KINDS),
         F("catalogue_template", "Catalogue template key (ready items + item details)"),
         F("details", "Item / service details (what each item carries)", "longtext"),

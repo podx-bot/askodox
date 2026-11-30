@@ -15856,6 +15856,52 @@
           "askodoxOpenAboutYou"
         ]
       }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/seat-units"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/shows"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/shows/{show_id}/book"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/tickets"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "Business Kit way 8 (pos_seats.py): a business with seats (cinema screens, buses, event halls, ferries) adds units (rows x seats, row classes), shows / trips with a price per class; customers book numbered seats (signed in, max 10 a ticket), the counter sells walk-ins, a seat of a show is never sold twice, cancelling frees the seats. New kit rows (cinema_theatre, event_tickets, bus_operator_fleet, ferry_boat, spa, swimming pool, water tanker ...) reach an existing Command Center store via business_kit.seed_missing. Money is only recorded.",
+      "flags": {},
+      "history": [],
+      "id": "seats_tickets_engine",
+      "name": "Seats / tickets for shows and trips (kit way 8)",
+      "purpose": "Owner 2026-11-30: a theatre or bus owner runs bookings inside ASKODOX; every business ready unasked.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_seats.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }
