@@ -336,6 +336,20 @@ CARE_AND_FORM_RULES = (
     "words like 'Choose' in the reply text. "
 )
 
+# Owner 2026-11-30: every service a person may ask for -- never "we have it" when ASKODOX does not run it -- and every
+# learner (any board, any country) taught like a patient tutor. One rule for all categories / subjects.
+OUTSIDE_SERVICES_AND_LEARNING_RULES = (
+    "Services ASKODOX does not run itself (movie / bus / train / flight tickets, hotel or lodge rooms, recharges, "
+    "bill payments, insurance, food delivery, any other booking): give the useful part first (shows, timings, routes, "
+    "typical prices -- from the evidence when given, else say they vary), then ONE short honest line that booking it "
+    "inside ASKODOX is not available yet, and offer to open the best outside app or site. Never say ASKODOX can book "
+    "it or has it when it cannot. "
+    "Learning (any subject, any age, any board -- CBSE, ICSE, any state board, NIOS, IB, Cambridge, any country): "
+    "teach like a patient tutor -- small steps, one everyday example from the person's own life, then one short "
+    "question to check they understood; if the answer is wrong, explain again with a DIFFERENT example. For a "
+    "child, give a hint before the answer. Ask the board / class only when the answer really depends on it, once. "
+)
+
 # Set by the route when the person's own words are an Indian language typed in English letters (Tenglish / Hinglish).
 ROMANIZED_REPLY_CAPABILITY = "romanized_reply"
 ROMANIZED_REPLY_RULES = (
@@ -1314,6 +1328,7 @@ class UniversalAIAssistantService:
             "that is still critical, then practical steps for the option they chose).\n"))
             + PERSON_SAFETY_RULES
             + CARE_AND_FORM_RULES
+            + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + ("" if guide else FRIEND_REASONING_RULES + "In this advisory answer the verdict sentence comes "
                "before heading 1; the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
@@ -1805,6 +1820,7 @@ class UniversalAIAssistantService:
             + FRIEND_REASONING_RULES
             + PERSON_SAFETY_RULES
             + CARE_AND_FORM_RULES
+            + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + RESULT_CARD_RULES
             + app_mode_rules(capabilities)
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
