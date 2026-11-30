@@ -806,6 +806,11 @@ class _MenuGroup extends StatefulWidget {
 }
 
 class _MenuGroupState extends State<_MenuGroup> {
+  static const _groupKeys = {
+    'settings': ValueKey('askodoxMenuGroup-settings'),
+    'help': ValueKey('askodoxMenuGroup-help'),
+    'about': ValueKey('askodoxMenuGroup-about'),
+  };
   bool _open = false;
 
   @override
@@ -819,7 +824,7 @@ class _MenuGroupState extends State<_MenuGroup> {
           clipBehavior: Clip.antiAlias,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             InkWell(
-              key: ValueKey('askodoxMenuGroup-${widget.id}'),
+              key: _groupKeys[widget.id] ?? ValueKey('askodoxMenuGroup-${widget.id}'),
               onTap: () => setState(() => _open = !_open),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 56),
