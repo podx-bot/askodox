@@ -109,6 +109,10 @@ void main() {
   });
 
   testWidgets('header Menu lists existing places only; Screen Guide offers the in-app walkthroughs', (tester) async {
+    // A very tall screen: the whole menu is laid out at once, so every check below needs no scrolling.
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
         home: Scaffold(
@@ -124,13 +128,19 @@ void main() {
     expect(find.byType(Drawer), findsNothing, reason: 'the menu is a box, never a drawer');
     // Buyer side: the person's own card, their own places, the company's pages, Sign in (signed out here).
     final phase2Only = ['business', 'listings', 'enquiries', 'orders', 'mobility'];
+    // Owner 2026-11-30: SIX things -- card, pinned (top 3), recent chats, Settings, Help / Support, About ASKODOX.
+    expect(find.byKey(const Key('askodoxMenuPins')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMenuRecent')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxMenu-language')), findsNothing, reason: 'closed until Settings is opened');
+    for (final group in ['settings', 'help', 'about']) {
+      await tester.tap(find.byKey(ValueKey('askodoxMenuGroup-$group')));
+      await tester.pumpAndSettle();
+    }
     for (final key in [
-      'more', 'saved', 'newchat', 'language', 'location', 'notifications', 'notify', 'credits', 'settings', 'ideas', 'care',
-      'contact', 'about', 'terms', 'privacy', 'signin',
+      'more', 'newchat', 'saved', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',
       if (askodoxPhase2) ...['orders', 'mobility'],
+      'care', 'ideas', 'contact', 'about', 'terms', 'privacy', 'signin',
     ]) {
-      await tester.scrollUntilVisible(find.byKey(ValueKey('askodoxMenu-$key')), 120,
-          scrollable: find.byType(Scrollable).last);
       expect(find.byKey(ValueKey('askodoxMenu-$key')), findsOneWidget, reason: key);
     }
     // Owner 2026-11-24: feedback + "your idea" are ONE entry; Customer care / Report a problem open the chat.
@@ -164,6 +174,8 @@ void main() {
       expect(find.byKey(const ValueKey('askodoxMenu-guide')), findsNothing);
       return;
     }
+    await tester.tap(find.byKey(const ValueKey('askodoxMenuGroup-help')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxMenu-guide')));
     await tester.pumpAndSettle();
     // Uploading own videos is Phase 2; changing location is offered in every build.
