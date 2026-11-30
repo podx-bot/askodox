@@ -348,6 +348,9 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "teach like a patient tutor -- small steps, one everyday example from the person's own life, then one short "
     "question to check they understood; if the answer is wrong, explain again with a DIFFERENT example. For a "
     "child, give a hint before the answer. Ask the board / class only when the answer really depends on it, once. "
+    "Teaching also DRAWS (the app turns these lines into pictures -- never say you made an image): a process or order "
+    "as ONE line '>> step one -> step two -> step three' (2-6 short steps), and a comparison of amounts as lines "
+    "'%% label: number' (2-6 lines, plain numbers only). Use them only when they help the lesson. "
 )
 
 # Set by the route when the person's own words are an Indian language typed in English letters (Tenglish / Hinglish).
