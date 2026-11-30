@@ -137,10 +137,11 @@ void main() {
     // Back to the top: the checks below scroll down through the whole menu.
     await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
     await tester.pumpAndSettle();
+    // In the order they are drawn (the check only scrolls down).
     for (final key in [
-      'more', 'saved', 'newchat', 'language', 'location', 'notifications', 'notify', 'credits', 'settings', 'ideas', 'care',
-      'contact', 'about', 'terms', 'privacy', 'signin',
+      'more', 'saved', 'newchat', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',
       if (askodoxPhase2) ...['orders', 'mobility'],
+      'care', 'ideas', 'contact', 'about', 'terms', 'privacy', 'signin',
     ]) {
       await tester.scrollUntilVisible(find.byKey(ValueKey('askodoxMenu-$key')), 120,
           scrollable: find.byType(Scrollable).last);
