@@ -13,7 +13,7 @@ import json
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
-from app.api.routes.admin_console_nav import NAV
+from app.api.routes.admin_console_nav import NAV, SEARCH_WORDS
 
 router = APIRouter(tags=["admin-console"])
 
@@ -127,7 +127,7 @@ const when=v=>v?new Date(v).toLocaleString():"—";
 
 /* ------------------------------------------------------------ navigation -- */
 /* ONE map (admin_console_nav.py): main heading -> category -> page, each page once. */
-const NAV=__NAV_JSON__;
+const NAV=__NAV_JSON__;const SEARCH_WORDS=__SEARCH_WORDS_JSON__;
 const ITEMS={};NAV.forEach(s=>s.cats.forEach(c=>c.items.forEach(i=>{ITEMS[i.id]={i,s,c}})));
 const resOf=n=>(SCHEMA&&SCHEMA.resources||[]).find(x=>x.name===n);
 function itemOk(i){if(i.res){const r=resOf(i.res);return !!r&&can(r.permission+":view")}return can(i.perm)}
@@ -214,7 +214,10 @@ async function boot(){ME=await call("me");SCHEMA=(await call("platform/schema"))
 
 /* ------------------------------------------------------------ search -- */
 let st;function globalSearch(q){clearTimeout(st);const h=document.querySelector("#hits");if(q.trim().length<2){h.style.display="none";return}
-  const ql=q.trim().toLowerCase();const pages=Object.values(ITEMS).filter(x=>itemOk(x.i)&&(x.i.id+" "+x.i.label+" "+x.i.what+" "+x.i.do+" "+x.c.label+" "+x.s.label).toLowerCase().includes(ql)).slice(0,6);
+  const ql=q.trim().toLowerCase();const words=ql.split(/\s+/).filter(w=>w.length>1);
+  const expand=w=>{const g=SEARCH_WORDS.find(g=>g.some(x=>x.startsWith(w)||w.startsWith(x)));return g?[w,...g]:[w]};
+  const score=x=>{const t=(x.i.id+" "+x.i.label+" "+x.i.what+" "+x.i.do+" "+x.c.label+" "+x.s.label).toLowerCase();let n=t.includes(ql)?5:0;words.forEach(w=>{if(t.includes(w))n+=2;else if(expand(w).some(e=>t.includes(e)))n+=1});return n};
+  const pages=Object.values(ITEMS).filter(x=>itemOk(x.i)).map(x=>[score(x),x]).filter(p=>p[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,10).map(p=>p[1]);
   const ph=pages.map(x=>'<div onclick="document.querySelector(\'#hits\').style.display=\'none\';go(\''+x.i.id+'\')">📄 <b>'+esc(x.i.label)+'</b> <span class="muted">'+x.s.icon+' '+esc(x.s.label)+'</span></div>').join("");if(ph){h.innerHTML=ph;h.style.display="block"}
   st=setTimeout(async()=>{try{const d=await call("platform/search?q="+encodeURIComponent(q));h.innerHTML=ph+(d.items.length?d.items.map(i=>'<div onclick="openHit(\''+i.resource+'\',\''+esc(i.id)+'\')"><b>'+esc(i.name)+'</b> <span class="muted">'+esc(i.resource_label)+'</span> '+badge(i.status)+'</div>').join(""):(ph?'':'<div class="muted">ఏమీ దొరకలేదు</div>'));h.style.display="block"}catch(e){}},220)}
 function openHit(res,id){document.querySelector("#hits").style.display="none";if(res==="payments"){go("payments");return}VIEW="r:"+res;renderNav();resourcePage(res).then(()=>openRecord(res,id))}
@@ -1041,6 +1044,7 @@ document.querySelector("#cred").addEventListener("keydown",e=>{if(e.key==="Enter
 
 # The ONE console map (heading -> category -> page) goes in as data.
 PAGE = PAGE.replace("__NAV_JSON__", json.dumps(NAV, ensure_ascii=False).replace("</", "<\\/"))
+PAGE = PAGE.replace("__SEARCH_WORDS_JSON__", json.dumps(SEARCH_WORDS, ensure_ascii=False).replace("</", "<\\/"))
 
 
 @router.get("/admin/console", response_class=HTMLResponse, include_in_schema=False)
