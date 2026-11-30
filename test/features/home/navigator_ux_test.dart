@@ -128,23 +128,23 @@ void main() {
     expect(find.byKey(const Key('askodoxMenuPins')), findsOneWidget);
     expect(find.byKey(const Key('askodoxMenuRecent')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxMenu-language')), findsNothing, reason: 'closed until Settings is opened');
+    final menuScroll =
+        find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first;
     for (final group in ['settings', 'help', 'about']) {
-      await tester.scrollUntilVisible(find.byKey(ValueKey('askodoxMenuGroup-$group')), 120,
-          scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(find.byKey(ValueKey('askodoxMenuGroup-$group')), 120, scrollable: menuScroll);
       await tester.tap(find.byKey(ValueKey('askodoxMenuGroup-$group')));
       await tester.pumpAndSettle();
     }
     // Back to the top: the checks below scroll down through the whole menu.
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
+    await tester.drag(menuScroll, const Offset(0, 4000));
     await tester.pumpAndSettle();
     // In the order they are drawn (the check only scrolls down).
     for (final key in [
-      'more', 'saved', 'newchat', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',
+      'more', 'newchat', 'saved', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',
       if (askodoxPhase2) ...['orders', 'mobility'],
       'care', 'ideas', 'contact', 'about', 'terms', 'privacy', 'signin',
     ]) {
-      await tester.scrollUntilVisible(find.byKey(ValueKey('askodoxMenu-$key')), 120,
-          scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(find.byKey(ValueKey('askodoxMenu-$key')), 120, scrollable: menuScroll);
       expect(find.byKey(ValueKey('askodoxMenu-$key')), findsOneWidget, reason: key);
     }
     // Owner 2026-11-24: feedback + "your idea" are ONE entry; Customer care / Report a problem open the chat.
