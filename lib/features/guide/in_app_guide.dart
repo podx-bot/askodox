@@ -87,7 +87,7 @@ const askodoxGuideFlows = <AskodoxGuideFlow>[
   ]),
   AskodoxGuideFlow('change_location', 'Change my location', 'లొకేషన్ మార్చడం',
       ['change location', 'change my location', 'set location', 'set my location', 'లొకేషన్ మార్చ', 'లొకేషన్ సెట్'], [
-    AskodoxGuideStep('askodoxHeaderMenu', 'Tap the menu at the top, then your place.', 'పైన మెనూ నొక్కి, మీ ప్రాంతం నొక్కండి.', route: '/'),
+    AskodoxGuideStep('askodoxHeaderMenu', 'Tap the menu at the top, then Settings, then Location.', 'పైన మెనూ నొక్కి, Settings లో లొకేషన్ నొక్కండి.', route: '/'),
     AskodoxGuideStep('askodoxLocationSearch', 'Type your area or a landmark, then search.',
         'మీ ప్రాంతం లేదా ల్యాండ్‌మార్క్ టైప్ చేసి వెతకండి.', route: '/location'),
     AskodoxGuideStep('askodoxPlaceResult-*', 'Tap the right place in the list.', 'లిస్ట్‌లో సరైన ప్రాంతం నొక్కండి.',
