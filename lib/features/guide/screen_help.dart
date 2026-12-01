@@ -1052,6 +1052,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వాడినప్పుడు, కొన్నప్పుడు + - నొక్కండి. "అయిపోయింది" నొక్కితే కొనుగోలు లిస్ట్‌కి వెళ్తుంది. మీ స్వంత తక్కువ స్థాయి కూడా పెట్టవచ్చు.',
     'కొనుగోలు లిస్ట్‌ని కుటుంబానికి పంపవచ్చు. కిరాణా ఖర్చు రాస్తే ఈ నెల మొత్తం కనిపిస్తుంది. లిస్ట్ ఈ ఫోన్‌లోనే ఉంటుంది.',
   ]),
+  '/rights': _H('Rights help', 'హక్కుల సహాయం', [
+    'Say or type what is happening with the police or an officer, or tap a case.',
+    'Swipe the four tabs: your rights, what the officer may do, what you must do, what never to do.',
+    'Each point names the law and section. Tap Listen to hear it. Call 112 in an emergency, 15100 for free legal aid.',
+  ], [
+    'పోలీస్ / అధికారితో ఏం జరుగుతోందో చెప్పండి లేదా రాయండి, లేదా ఒక సందర్భం నొక్కండి.',
+    'నాలుగు ట్యాబ్‌లు జరపండి: మీ హక్కులు, అధికారి చేయగలిగేది, మీరు చేయాల్సింది, చేయకూడనివి.',
+    'ప్రతి పాయింట్‌కి చట్టం, సెక్షన్ ఉంటుంది. వినండి నొక్కితే చదువుతుంది. అత్యవసరం 112, ఉచిత లాయర్ 15100.',
+  ]),
   '/me/tell-business': _H('Tell about my business', 'నా బిజినెస్ చెప్పండి', [
     'Answer the three questions by voice or typing: what you sell, where stock comes from, your biggest headache.',
     'Under "What we understood" you see only what you said. Tap ✕ on a chip that is wrong.',

@@ -97,6 +97,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "see or delete what the assistant remembers about the user, personalization"),
     ("notification_settings", "/settings/notifications", "Notification settings", "Notification settings",
      "turn notifications / alerts on or off"),
+    ("rights_help", "/rights", "Rights help", "హక్కుల సహాయం",
+     "police / traffic police / arrest / FIR / complaint not taken / government officer inspection: open the law points "
+     "page (your rights, what the officer may do, what you must do, never do)"),
     ("privacy", "/privacy", "Privacy & data", "Privacy & Data",
      "export or delete the user's data or account"),
     ("watchlist", "/watchlist", "Watchlist", "Watchlist",
@@ -142,7 +145,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "cash_count",
+    "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help",
 })
 
 
