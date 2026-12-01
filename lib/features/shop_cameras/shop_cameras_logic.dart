@@ -3,10 +3,10 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
-/// Shop CCTV + AI, phase 1 (owner 2026-12-01). The shop's spare phone on the shop Wi-Fi asks the DVR / NVR for ONE
-/// still picture per camera every few minutes and sends it to ASKODOX; only numbers come back and are kept
-/// (people in view, racks full / half / empty, counter staffed). The DVR address, user and password stay on THIS
-/// phone only -- they are never sent to ASKODOX.
+// Shop CCTV + AI, phase 1 (owner 2026-12-01). The shop's spare phone on the shop Wi-Fi asks the DVR / NVR for ONE
+// still picture per camera every few minutes and sends it to ASKODOX; only numbers come back and are kept
+// (people in view, racks full / half / empty, counter staffed). The DVR address, user and password stay on THIS
+// phone only -- they are never sent to ASKODOX.
 
 /// Brands whose DVRs answer a still picture over HTTP (most CCTV in Indian shops).
 const askodoxCamBrands = ['hikvision', 'cpplus', 'dahua', 'other'];
