@@ -530,6 +530,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> vaultRead(List<AskodoxJson> images) =>
       _send('POST', '/api/me/vault/read', body: {'images': images}, timeout: const Duration(seconds: 60));
   /// Cash count (owner 2026-12-01): one photo of notes / coins -> lines + total. Nothing is stored.
+  /// Count ANY thing from a photo (owner 2026-12-01): {data, mime, what} -> {count, what, points 0-1000, hints}.
+  Future<AskodoxJson> photoCountRead(AskodoxJson photo) =>
+      _send('POST', '/api/me/photo-count/read', body: photo, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cashCountRead(AskodoxJson photo) =>
       _send('POST', '/api/me/cash-count/read', body: photo, timeout: const Duration(seconds: 60));
   Future<List<AskodoxJson>> myMemberships() async =>
