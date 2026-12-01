@@ -7,7 +7,10 @@ Never kept / never reused:
 - anything live (news, prices, today, scores: the brain's own ``_needs_lookup``),
 - answers with results, app actions, shop menus, live grounding or an honesty flag,
 - answers older than KEEP_DAYS (knowledge moves on).
-Exact words only (normalised): matching by meaning is a later step.
+Exact words first (normalised); then MEANING-MATCH (owner 2026-12-01): the same question with other filler / order
+("what is photosynthesis" == "photosynthesis means what") = the same CONTENT words, same language, same shape. Near
+copies count only when the content words overlap >= SIMILAR (and every number and every "not" word is the same), so
+"is X safe" never takes the answer of "is X not safe". No AI call, no embeddings.
 """
 
 from __future__ import annotations
@@ -27,6 +30,45 @@ _PERSONAL = {
     "మనం", "naa", "naku", "nenu", "maa", "maaku", "mana", "मेरा", "मेरी", "मेरे", "मुझे", "मैं", "हम", "हमारा", "mera",
     "meri", "mujhe", "main", "hum",
 }
+SIMILAR = 0.8
+MIN_CONTENT = 2
+# Words that carry no meaning of their own in a question (te / Tenglish / hi / Hinglish / en). Never negations and
+# never how / why / who / when / where words ("who invented X" and "when was X invented" are different questions).
+_FILLER = {
+    "what", "whats", "is", "are", "was", "the", "a", "an", "of", "to", "in", "on", "for", "and", "about", "please",
+    "tell", "me", "explain", "do", "does", "can", "you", "means", "meaning", "define", "definition",
+    "it", "this", "that", "give", "say", "kindly", "pls", "plz", "briefly", "simple",
+    "ante", "enti", "emiti", "anteenti", "gurinchi", "cheppu", "cheppandi", "chepandi", "cheppara",
+    "ante", "ki", "ni", "lo", "oka", "ga",
+    "అంటే", "ఏంటి", "ఏమిటి", "గురించి", "చెప్పు", "చెప్పండి", "చెప్పగలరా", "ఒక", "కి", "ని", "లో", "గా", "దయచేసి", "వివరించండి", "వివరించు",
+    "क्या", "है", "हैं", "का", "की", "के", "को", "में", "बताओ", "बताइए", "बताएं", "समझाओ",
+    "kya", "hai", "hain", "ka", "ki", "ke", "ko", "mein", "batao", "bataiye", "samjhao",
+}
+_NEGATION = {"not", "no", "never", "dont", "doesnt", "isnt", "kadu", "ledu", "vaddu", "kaadu", "కాదు", "లేదు", "వద్దు",
+             "కాని", "నహీం", "नहीं", "मत", "nahi", "nahin", "mat"}
+
+
+def content_words(text: str) -> frozenset:
+    words = set(normalise(text).split())
+    return frozenset(w for w in words if w not in _FILLER)
+
+
+def signature(text: str) -> str:
+    return " ".join(sorted(content_words(text)))
+
+
+def _same_meaning(a: frozenset, b: frozenset) -> bool:
+    if len(a) < MIN_CONTENT or len(b) < MIN_CONTENT:
+        return False
+    if {w for w in a if w.isdigit()} != {w for w in b if w.isdigit()} or (a & _NEGATION) != (b & _NEGATION):
+        return False
+    return len(a & b) / len(a | b) >= SIMILAR
+
+
+def _shape(capabilities: Iterable[str]) -> str:
+    return "card" if "answer_card" in set(capabilities or ()) else "plain"
+
+
 # Capabilities that make an answer depend on who asks (their shop, their side of the app).
 _PERSONAL_CAPABILITIES = {"seller_mode", "shopping_tools", "shopping_mode", "shop_menu"}
 
@@ -37,7 +79,7 @@ def normalise(text: str) -> str:
 
 
 def key(words: str, locale: str, capabilities: Iterable[str]) -> str:
-    shape = "card" if "answer_card" in set(capabilities or ()) else "plain"
+    shape = _shape(capabilities)
     return hashlib.sha256(f"{normalise(words)}|{(locale or '').lower()}|{shape}".encode("utf-8")).hexdigest()
 
 
@@ -67,6 +109,10 @@ class AnswerLibrary:
             conn.execute("""CREATE TABLE IF NOT EXISTS answer_library (
                 key TEXT PRIMARY KEY, words TEXT NOT NULL, locale TEXT NOT NULL, answer TEXT NOT NULL,
                 hits INTEGER NOT NULL DEFAULT 0, saved_at TEXT NOT NULL)""")
+            have = {r[1] for r in conn.execute("PRAGMA table_info(answer_library)")}
+            for column in ("sig", "shape"):
+                if column not in have:
+                    conn.execute(f"ALTER TABLE answer_library ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=10)
@@ -84,20 +130,42 @@ class AnswerLibrary:
             conn.execute("UPDATE answer_library SET hits = hits + 1 WHERE key = ?", (k,))
             return json.loads(row["answer"])
 
-    def save(self, k: str, words: str, locale: str, answer: Dict[str, Any]) -> None:
+    def similar(self, words: str, locale: str, capabilities: Iterable[str]) -> Optional[Dict[str, Any]]:
+        """An answer kept for the same question in other words (same language + shape), or None."""
+        mine = content_words(words)
+        if len(mine) < MIN_CONTENT:
+            return None
+        anchor = max(mine, key=len)  # the longest content word: rare enough to narrow the rows read
+        since = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).isoformat()
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT key, sig, answer FROM answer_library WHERE locale = ? AND shape = ? AND sig != '' "
+                "AND saved_at >= ? AND (' ' || sig || ' ') LIKE ? ORDER BY hits DESC LIMIT 200",
+                ((locale or "").lower(), _shape(capabilities), since, f"% {anchor} %")).fetchall()
+            for row in rows:
+                if _same_meaning(mine, frozenset(row["sig"].split())):
+                    conn.execute("UPDATE answer_library SET hits = hits + 1 WHERE key = ?", (row["key"],))
+                    return json.loads(row["answer"])
+        return None
+
+    def save(self, k: str, words: str, locale: str, answer: Dict[str, Any],
+             capabilities: Iterable[str] = ()) -> None:
         kept = {f: answer.get(f) for f in ("reply", "domain", "transactional", "action", "confidence", "mode", "card")
                 if f in answer}
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO answer_library(key, words, locale, answer, saved_at) VALUES (?,?,?,?,?) "
-                "ON CONFLICT(key) DO UPDATE SET answer = excluded.answer, saved_at = excluded.saved_at",
-                (k, normalise(words)[:MAX_CHARS], locale or "", json.dumps(kept, ensure_ascii=False),
-                 datetime.now(timezone.utc).isoformat()))
+                "INSERT INTO answer_library(key, words, locale, answer, saved_at, sig, shape) VALUES (?,?,?,?,?,?,?) "
+                "ON CONFLICT(key) DO UPDATE SET answer = excluded.answer, saved_at = excluded.saved_at, "
+                "sig = excluded.sig, shape = excluded.shape",
+                (k, normalise(words)[:MAX_CHARS], (locale or "").lower(), json.dumps(kept, ensure_ascii=False),
+                 datetime.now(timezone.utc).isoformat(), signature(words), _shape(capabilities)))
 
     def forget(self, words: str) -> int:
         """A reported-wrong answer is never given again (any language / shape of the same words)."""
         with self._connect() as conn:
-            return conn.execute("DELETE FROM answer_library WHERE words = ?", (normalise(words)[:MAX_CHARS],)).rowcount
+            sig = signature(words)
+            return conn.execute("DELETE FROM answer_library WHERE words = ? OR (sig != '' AND sig = ?)",
+                                (normalise(words)[:MAX_CHARS], sig)).rowcount
 
 
 def library(container: Any) -> AnswerLibrary:

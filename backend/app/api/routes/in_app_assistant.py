@@ -210,7 +210,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         if answer_library.eligible(user_words, payload.history, capabilities, needs_live):
             lib_key = answer_library.key(user_words, locale, capabilities)
-            kept = answer_library.library(container).get(lib_key)
+            kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
+                user_words, locale, capabilities)
             if kept:
                 return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
     except Exception:
@@ -322,7 +323,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     decision.pop("reply_language", None)
     if lib_key and answer_library.keepable(decision) and intelligence is None and buying_guide is None:
         try:
-            answer_library.library(container).save(lib_key, user_words, locale, {**decision, "card": card})
+            answer_library.library(container).save(lib_key, user_words, locale, {**decision, "card": card},
+                                                    capabilities)
         except Exception:
             pass
     return AssistantDecision(**decision, source="universal_ai", buying_guide=buying_guide, intelligence=intelligence,
