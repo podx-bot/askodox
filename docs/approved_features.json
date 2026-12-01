@@ -869,6 +869,41 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "askodoxMenuPins is ONE horizontal row of small chips: the person's own pins (askodoxMenuPin-<id>) then askodoxMenu-notify / -home / -livework / -money / -side. Nothing is pinned by the app; a page opened 3+ times (askodoxPageUseProvider, phone only) shows askodoxMenuUseOffer once with Yes (pins it) / No (never asked again). askodoxMenuRecent = History: 3 newest with starred first; askodoxMenuHistoryOpen opens day chips askodoxMenuHistoryDay-0|1|2|3|star; each row has a star askodoxMenuStar-<i> (askodoxChatStarsProvider).",
+      "flags": {},
+      "history": [],
+      "id": "menu_chips_history_days",
+      "name": "☰ menu: place chips in one row + History by day with stars",
+      "purpose": "Owner 2026-12-01: no pins chosen for the person; the five places are small chips; History shows today / yesterday / day before / earlier and starred chats.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_feature_registry.py"
+        ],
+        "flutter": [
+          "test/features/home/navigator_ux_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMenuUseOffer",
+          "askodoxMenuUseOfferYes",
+          "askodoxMenuUseOfferNo",
+          "askodoxMenuHistoryOpen"
+        ]
+      }
+    },
+    {
       "id": "header_location",
       "name": "Header location control (the one place to change location)",
       "purpose": "One location control; the companion menus never duplicate it.",
@@ -9060,41 +9095,6 @@
           "change": "new; not phone verified"
         }
       ]
-    },
-    {
-      "api": [],
-      "dependencies": [],
-      "domains": [
-        "buyer",
-        "seller"
-      ],
-      "expected_behavior": "askodoxMenuPins is ONE horizontal row of small chips: the person's own pins (askodoxMenuPin-<id>) then askodoxMenu-notify / -home / -livework / -money / -side. Nothing is pinned by the app; a page opened 3+ times (askodoxPageUseProvider, phone only) shows askodoxMenuUseOffer once with Yes (pins it) / No (never asked again). askodoxMenuRecent = History: 3 newest with starred first; askodoxMenuHistoryOpen opens day chips askodoxMenuHistoryDay-0|1|2|3|star; each row has a star askodoxMenuStar-<i> (askodoxChatStarsProvider).",
-      "flags": {},
-      "history": [],
-      "id": "menu_chips_history_days",
-      "name": "☰ menu: place chips in one row + History by day with stars",
-      "purpose": "Owner 2026-12-01: no pins chosen for the person; the five places are small chips; History shows today / yesterday / day before / earlier and starred chats.",
-      "roles": [
-        "buyer",
-        "seller"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_feature_registry.py"
-        ],
-        "flutter": [
-          "test/features/home/navigator_ux_test.dart"
-        ]
-      },
-      "ui": {
-        "keys": [
-          "askodoxMenuUseOffer",
-          "askodoxMenuUseOfferYes",
-          "askodoxMenuUseOfferNo",
-          "askodoxMenuHistoryOpen"
-        ]
-      }
     },
     {
       "id": "studio_buy_return",
