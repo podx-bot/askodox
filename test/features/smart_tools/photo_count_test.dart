@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/smart_tools/domain/photo_count.dart';
 import 'package:podx/features/smart_tools/domain/tool_intent_router.dart';
+import 'package:podx/features/steps/presentation/item_details_steps_screen.dart';
 import 'package:podx/features/steps/presentation/selfshop_steps_screens.dart';
 
 void main() {
@@ -43,5 +44,12 @@ void main() {
 
   test('chat words open the count tool', () {
     expect(askodoxToolIntent('ఇవి లెక్కపెట్టు')?.tool.id, 'photo_count');
+  });
+
+  test('shelf count expects the stock book only for whole tracked pieces', () {
+    expect(askodoxShelfExpect({'stock_milli': 24000}), 24);
+    expect(askodoxShelfExpect({'stock_milli': 2500}), isNull);
+    expect(askodoxShelfExpect({'stock_milli': null}), isNull);
+    expect(askodoxShelfExpect(null), isNull);
   });
 }
