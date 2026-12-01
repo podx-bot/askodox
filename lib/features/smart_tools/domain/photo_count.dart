@@ -1,5 +1,5 @@
-/// Photo count (owner 2026-12-01): one photo -> a dot on each thing; the count IS the dots, so the person fixes it
-/// by tapping (tap a dot = remove, tap elsewhere = add). Several photos add up. Pure rules, tested.
+// Photo count (owner 2026-12-01): one photo -> a dot on each thing; the count IS the dots, so the person fixes it
+// by tapping (tap a dot = remove, tap elsewhere = add). Several photos add up. Pure rules, tested.
 
 /// One dot, 0-1000 across / down the photo.
 class AskodoxCountDot {
