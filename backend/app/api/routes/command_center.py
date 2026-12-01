@@ -187,6 +187,7 @@ def owner_otp_start(request: Request) -> dict:
     from app.services.push_service import push_service
 
     container: Any = request.app.state.container
+    owner_otp.use_database(container.settings.database_path)
     code = owner_otp.start(key)
     text = f"ASKODOX Command Center code: {code}. Valid 5 minutes. Never share it."
     channels = []
@@ -219,9 +220,12 @@ def owner_otp_verify(payload: OwnerOtpIn, request: Request) -> dict:
     key = _owner_key_ok(request)
     if not owner_otp.required():
         raise HTTPException(status_code=409, detail="owner_otp_off")
+    # A wrong / late CODE is not a wrong KEY: it never feeds the key lock-out (owner 2026-12-01 18:08 was locked
+    # out for 10 minutes by an expired code). The code itself locks after MAX_TRIES; this limit stops guessing.
+    rate_limit.check(request, "owner_otp_verify", limit=15, window_seconds=600)
+    owner_otp.use_database(request.app.state.container.settings.database_path)
     result = owner_otp.check(key, payload.code)
     if result != "ok":
-        rate_limit.hit(request, "cc_auth_fail")
         raise HTTPException(status_code=401, detail="owner_otp_" + result)
     secret = request.app.state.container.settings.session_token_secret
     return {"session": staff_sessions.issue(owner_otp.OWNER_STAFF_ID, secret),
