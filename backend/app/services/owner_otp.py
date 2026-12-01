@@ -22,12 +22,52 @@ import threading
 import time
 from typing import Dict, Optional, Tuple
 
-CODE_SECONDS = 300
+CODE_SECONDS = 600  # owner 2026-12-01 18:08: 5 minutes ran out while he moved from the phone to the laptop
 MAX_TRIES = 5
 OWNER_STAFF_ID = 0
 
 _lock = threading.Lock()
 _pending: Dict[str, Tuple[str, float, int]] = {}  # key fingerprint -> (code hash, expires, tries)
+_db_path: str = ""  # set by the routes: the code survives a redeploy between "send" and "check"
+
+
+def use_database(path: str) -> None:
+    global _db_path
+    _db_path = path or ""
+
+
+def _db_get(fp: str) -> Optional[Tuple[str, float, int]]:
+    import sqlite3
+    from contextlib import closing
+
+    if not _db_path:
+        return _pending.get(fp)
+    with closing(sqlite3.connect(_db_path, timeout=5)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS owner_otp_codes (fp TEXT PRIMARY KEY, digest TEXT, expires REAL, "
+                     "tries INTEGER)")
+        row = conn.execute("SELECT digest, expires, tries FROM owner_otp_codes WHERE fp = ?", (fp,)).fetchone()
+    return (row[0], float(row[1]), int(row[2])) if row else None
+
+
+def _db_put(fp: str, value: Optional[Tuple[str, float, int]]) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    if not _db_path:
+        if value is None:
+            _pending.pop(fp, None)
+        else:
+            _pending[fp] = value
+        return
+    with closing(sqlite3.connect(_db_path, timeout=5)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS owner_otp_codes (fp TEXT PRIMARY KEY, digest TEXT, expires REAL, "
+                     "tries INTEGER)")
+        if value is None:
+            conn.execute("DELETE FROM owner_otp_codes WHERE fp = ?", (fp,))
+        else:
+            conn.execute("INSERT OR REPLACE INTO owner_otp_codes(fp, digest, expires, tries) VALUES(?,?,?,?)",
+                         (fp, *value))
+        conn.commit()
 
 
 def owner_phone() -> str:
@@ -52,7 +92,7 @@ def start(key: str, *, now: Optional[float] = None) -> str:
     """A new 6-digit code for this key (the caller sends it). Replaces any earlier code."""
     code = f"{secrets.randbelow(1_000_000):06d}"
     with _lock:
-        _pending[_fp(key)] = (_hash(code, key), (now or time.time()) + CODE_SECONDS, 0)
+        _db_put(_fp(key), (_hash(code, key), (now or time.time()) + CODE_SECONDS, 0))
     return code
 
 
@@ -61,19 +101,19 @@ def check(key: str, code: str, *, now: Optional[float] = None) -> str:
     fp = _fp(key)
     typed = re.sub(r"\D", "", str(code or ""))
     with _lock:
-        got = _pending.get(fp)
+        got = _db_get(fp)
         if got is None:
             return "none"
         digest, expires, tries = got
         if (now or time.time()) > expires:
-            _pending.pop(fp, None)
+            _db_put(fp, None)
             return "expired"
         if tries >= MAX_TRIES:
             return "locked"
         if typed and hmac.compare_digest(digest, _hash(typed, key)):
-            _pending.pop(fp, None)
+            _db_put(fp, None)
             return "ok"
-        _pending[fp] = (digest, expires, tries + 1)
+        _db_put(fp, (digest, expires, tries + 1))
         return "wrong"
 
 
@@ -101,5 +141,6 @@ def masked_phone() -> str:
 
 
 def reset_for_tests() -> None:
+    use_database("")
     with _lock:
         _pending.clear()

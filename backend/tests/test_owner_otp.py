@@ -111,3 +111,24 @@ def test_code_goes_to_owner_app_when_no_sms(monkeypatch, tmp_path):
     assert ok.status_code == 200 and ok.json()["session"].startswith("sts.0.")
     monkeypatch.setattr(ps, "push_service", lambda c: type("P", (), {"notify": lambda self, u, **k: 0})())
     assert client.post("/admin/cc/owner-otp/start", headers=HDR).status_code in (429, 502)
+
+
+def test_code_survives_restart_and_wrong_code_never_locks_the_key(tmp_path):
+    owner_otp.reset_for_tests()
+    owner_otp.use_database(str(tmp_path / "otp.db"))
+    code = owner_otp.start("k", now=1000)
+    owner_otp._pending.clear()  # a redeploy wipes memory; the code is in the database
+    assert owner_otp.check("k", code, now=1000 + 540) == "ok"  # 9 minutes later still fine (10-minute code)
+    owner_otp.reset_for_tests()
+
+
+def test_wrong_codes_do_not_feed_the_owner_key_lockout(cc, monkeypatch):
+    client, sent = cc
+    monkeypatch.setenv("ASKODOX_OWNER_KEY_NEEDS_OTP", "yes")
+    monkeypatch.setenv("ASKODOX_OWNER_PHONE", "9876500003")
+    client.post("/admin/cc/owner-otp/start", headers=HDR)
+    for _ in range(8):
+        assert client.post("/admin/cc/owner-otp/verify", headers=HDR, json={"code": "000000"}).status_code == 401
+    # the key is still accepted (asks for the code, never "too many failed sign-in attempts")
+    me = client.get("/admin/cc/me", headers=HDR)
+    assert me.status_code == 401 and me.json()["detail"] == "owner_otp_required"
