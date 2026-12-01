@@ -48,7 +48,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
   }
 
   Future<void> _load() async {
-    final api = ref.read(apiClientProvider);
+    final api = ref.read(askodoxSignedApiProvider);
     try {
       final recent = await api.get<Map<String, Object?>>('/api/calls/recent');
       final prefs = await api.get<Map<String, Object?>>('/api/me/call-settings');
@@ -70,7 +70,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
   }
 
   Future<void> _saveSettings() async {
-    final result = await ref.read(apiClientProvider).put<Map<String, Object?>>('/api/me/call-settings',
+    final result = await ref.read(askodoxSignedApiProvider).put<Map<String, Object?>>('/api/me/call-settings',
         body: {'ai_answer': _aiAnswer, 'ai_note': _note.text.trim(), 'label': _label.text.trim()});
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -192,7 +192,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   @override
   void initState() {
     super.initState();
-    _engine = AskodoxCallEngine(ref.read(apiClientProvider))..addListener(_redraw);
+    _engine = AskodoxCallEngine(ref.read(askodoxSignedApiProvider))..addListener(_redraw);
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _redraw());
     if (widget.to.isNotEmpty) {
       unawaited(_engine.callNumber(widget.to));
@@ -387,7 +387,10 @@ class _IncomingCallStripState extends ConsumerState<AskodoxIncomingCallStrip> {
 
   Future<void> _check() async {
     try {
-      final result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/calls/incoming');
+      final api = ref.read(askodoxSignedApiProvider);
+      // Signed out = nobody can call this phone; asking would only get 401 every 5 s.
+      if (!api.signedIn) return;
+      final result = await api.get<Map<String, Object?>>('/api/calls/incoming');
       if (!mounted || result is! ApiSuccess<Map<String, Object?>>) return;
       final calls = [
         for (final c in (result.data['calls'] as List? ?? const [])) if (c is Map) c.cast<String, Object?>()

@@ -89,7 +89,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
     var other = text;
     if (to != (mine ? _mine : _other)) {
       try {
-        final result = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/face-talk/translate',
+        final result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/face-talk/translate',
             body: {'text': text, 'to': to});
         if (result is ApiSuccess<Map<String, Object?>>) other = '${result.data['text'] ?? text}';
       } catch (_) {

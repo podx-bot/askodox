@@ -244,3 +244,56 @@ class MockApiClient implements ApiClient {
   Future<ApiResult<Uri>> upload(String path, {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) =>
       _reply(Uri.parse('mock://uploads/$fileName'));
 }
+
+/// Adds the signed-in person's session token to every request that did not set one.
+///
+/// Features whose server routes are signed in (calls, face talk, ask links ...) use this through
+/// `askodoxSignedApiProvider`, so a request can never go out without the token by mistake (2026-12-01: every
+/// `/api/calls*` request went out with no token and the server answered 401, so calls never rang).
+class SignedApiClient implements ApiClient {
+  SignedApiClient(this._inner, this.token);
+
+  final ApiClient _inner;
+  final String? token;
+
+  bool get signedIn => token != null && token!.isNotEmpty;
+
+  ApiRequestOptions _sign(ApiRequestOptions o) => (o.authToken != null && o.authToken!.isNotEmpty) || !signedIn
+      ? o
+      : ApiRequestOptions(
+          headers: o.headers,
+          query: o.query,
+          authToken: token,
+          timeout: o.timeout,
+          pageToken: o.pageToken,
+          pageSize: o.pageSize,
+          retryCount: o.retryCount,
+          requestId: o.requestId,
+          idempotencyKey: o.idempotencyKey,
+        );
+
+  @override
+  Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _inner.get<T>(path, options: _sign(options));
+
+  @override
+  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _inner.post<T>(path, body: body, options: _sign(options));
+
+  @override
+  Future<ApiResult<T>> put<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _inner.put<T>(path, body: body, options: _sign(options));
+
+  @override
+  Future<ApiResult<T>> patch<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _inner.patch<T>(path, body: body, options: _sign(options));
+
+  @override
+  Future<ApiResult<T>> delete<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _inner.delete<T>(path, options: _sign(options));
+
+  @override
+  Future<ApiResult<Uri>> upload(String path,
+          {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _inner.upload(path, bytes: bytes, fileName: fileName, options: _sign(options));
+}
