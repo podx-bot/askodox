@@ -103,7 +103,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxHeaderMenu')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMenu-signout')), 120,
-        scrollable: find.byType(Scrollable).last);
+        scrollable: find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first);
     // A longer menu (owner 2026-11-24 "Send a notification") can leave the button half under the box edge.
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMenu-signout')));
     await tester.pumpAndSettle();
@@ -120,7 +120,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxHeaderMenu')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMenu-signout')), 120,
-        scrollable: find.byType(Scrollable).last);
+        scrollable: find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first);
     // A longer menu (owner 2026-11-24 "Send a notification") can leave the button half under the box edge.
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMenu-signout')));
     await tester.pumpAndSettle();

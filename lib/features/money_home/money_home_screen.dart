@@ -15,6 +15,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/money_ledger.dart';
 import '../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../shared/widgets/chat_pins.dart' show AskodoxChatPin, askodoxChatPinsProvider, askodoxOfferChatPin;
+import '../../shared/widgets/page_use.dart' show askodoxPageUseProvider;
 import 'launcher_layout.dart';
 import 'money_home_pages.dart';
 import 'money_home_store.dart';
@@ -1073,6 +1074,9 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     }
     final route = page.route;
     if (route == null) return;
+    // Counted on the phone so the ☰ menu can ASK to keep a much-used page at the top (owner 2026-12-01).
+    ref.read(askodoxPageUseProvider.notifier)
+        .used(AskodoxChatPin(id: 'money:${shop ?? 'me'}:${page.id}', route: page.pinRoute(shop), en: page.en, te: page.te));
     // A bottom-bar tab is switched to, never stacked on top.
     if (route == '/updates' || route == '/profile') {
       context.go(route);

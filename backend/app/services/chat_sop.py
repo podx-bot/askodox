@@ -117,6 +117,15 @@ class ChatSop:
                       f"Ask \"{name} for 3 plates\" any time and I scale them." + cost_line(lines, batch, unit, False))
         return {"reply": reply, "card": card, "pending": False}
 
+    def find(self, user: str, name: str) -> Optional[Dict[str, Any]]:
+        """The person's saved measures for a name (for the shop recipe), or None."""
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM chat_sop WHERE user_id = ? AND item = ?", (user, name_key(name))).fetchone()
+        if row is None:
+            return None
+        return {"name": row["name"], "batch": row["batch"], "batch_unit": row["batch_unit"],
+                "lines": json.loads(row["lines"]), "version": row["version"]}
+
     def _ask(self, user: str, m: re.Match, te: bool) -> Optional[Dict[str, Any]]:
         name = m.group(1).strip(" :-")
         want = float(m.group(2))
