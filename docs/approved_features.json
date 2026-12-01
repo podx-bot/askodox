@@ -8991,6 +8991,39 @@
       ]
     },
     {
+      "id": "personal_data_sealed_at_rest",
+      "name": "Chats, addresses and extra numbers encrypted inside the database",
+      "purpose": "Owner 2026-12-01 (encryption video + 'merge everything from this morning'): a stolen copy of the database must not show chats, home addresses or extra phone numbers.",
+      "expected_behavior": "field_crypt.seal / open_ (prefix enc:f1:, key ASKODOX_FIELD_KEY else ASKODOX_SECRETS_KEY, rotation ASKODOX_FIELD_KEY_PREVIOUS) on conversation_backups.title + snapshot and user_profiles.address + phones_json + addresses_json; plain rows written before still read; no key = plain (app keeps working); periodic job field_seal seals old rows 500 at a time; account export returns plain text. Release gate adds WARN-only security rows owner_key_strong, personal_data_sealed, offsite_backup_encrypted. Dependabot opens weekly update PRs (pinned plugins ignored).",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_field_crypt.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: personal columns encrypted at rest + security rows in the release gate + Dependabot",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "staff_tools",
       "name": "Per-staff tools the owner ticks",
       "roles": [

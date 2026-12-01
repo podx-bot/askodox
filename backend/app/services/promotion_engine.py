@@ -171,7 +171,9 @@ class PromotionEngine:
             if not p:
                 continue
             if r.get("address"):
-                p["texts"].append(str(r["address"]))
+                from app.services.field_crypt import open_
+
+                p["texts"].append(str(open_(r["address"])))
             if r.get("latitude") is not None and r.get("longitude") is not None:
                 p["points"].append((float(r["latitude"]), float(r["longitude"])))
             try:

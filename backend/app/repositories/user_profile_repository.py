@@ -13,6 +13,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+from app.services.field_crypt import open_, seal
+
 EDITABLE = (
     "name", "address", "latitude", "longitude", "language", "roles",
     "business_name", "business_address", "business_category", "gstin", "upi_id",
@@ -65,6 +67,10 @@ ROLE_REQUIRED: Dict[str, tuple] = {
     "enterprise": ("industry", "services"),
     "freelancer": ("skills", "availability"),
 }
+
+
+# Home address + extra numbers / addresses (field_crypt.SEALED lists the same columns).
+_SEALED_COLUMNS = {"address", "phones_json", "addresses_json"}
 
 
 class UserProfileRepository:
@@ -122,14 +128,14 @@ class UserProfileRepository:
                 if key in JSON_FIELDS:
                     column, kind = JSON_FIELDS[key]
                     try:
-                        value = json.loads(row[column] or ("[]" if kind is list else "{}"))
+                        value = json.loads(open_(row[column]) or ("[]" if kind is list else "{}"))
                     except (TypeError, ValueError):
                         value = None
                     data[key] = value if isinstance(value, kind) else kind()
                     if key == "roles":
                         data[key] = [str(r) for r in data[key]][:20]
                 else:
-                    data[key] = row[key]
+                    data[key] = open_(row[key]) if key in _SEALED_COLUMNS else row[key]
             data["has_photo"] = row["photo_jpeg"] is not None
             data["photo_updated_at"] = row["photo_updated_at"]
         data["user_id"] = user_id
@@ -156,6 +162,8 @@ class UserProfileRepository:
                     stored = json.dumps(kind(value or kind()))
                 else:
                     column, stored = key, value
+                if column in _SEALED_COLUMNS:
+                    stored = seal(stored)  # never searched by SQL; unreadable in a stolen copy
                 conn.execute(f'UPDATE user_profiles SET "{column}"=?, updated_at=? WHERE user_id=?',
                              (stored, now, user_id))
             conn.commit()

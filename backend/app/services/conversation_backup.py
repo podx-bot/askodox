@@ -14,6 +14,8 @@ import time
 from contextlib import closing
 from typing import Any, Dict, List
 
+from app.services.field_crypt import open_, seal
+
 MAX_CONVERSATIONS = 200
 MAX_BYTES = 400_000
 
@@ -57,7 +59,7 @@ def save(db_path: str, user_id: str, conversation_id: str, snapshot: Dict[str, A
                      " excluded.title, status = excluded.status, snapshot = excluded.snapshot, saved_at = CASE WHEN"
                      " excluded.updated_at > conversation_backups.updated_at THEN excluded.saved_at ELSE"
                      " conversation_backups.saved_at END, updated_at = excluded.updated_at",
-                     (user_id, cid, title, status, updated, raw, time.time()))
+                     (user_id, cid, seal(title), status, updated, seal(raw), time.time()))
         conn.execute("DELETE FROM conversation_backups WHERE user_id=? AND conversation_id NOT IN (SELECT conversation_id"
                      " FROM conversation_backups WHERE user_id=? ORDER BY updated_at DESC LIMIT ?)",
                      (user_id, user_id, MAX_CONVERSATIONS))
@@ -72,7 +74,7 @@ def list_all(db_path: str, user_id: str, limit: int = 50) -> List[Dict[str, Any]
     out = []
     for r in rows:
         try:
-            out.append(json.loads(r["snapshot"]))
+            out.append(json.loads(open_(r["snapshot"])))
         except ValueError:
             continue
     return out
@@ -98,5 +100,7 @@ def recent_requests(db_path: str, user_id: str, limit: int = 8, *, since: float 
                             " AND (? IS NULL OR saved_at > ?) ORDER BY updated_at DESC LIMIT ?",
                             (user_id, since, since, limit)).fetchall()
     for r in rows:
-        lines.append(f"{r['updated_at'][:10]}: asked about \"{r['title'][:120]}\" ({r['status']})")
+        title = open_(r["title"])
+        if title:
+            lines.append(f"{r['updated_at'][:10]}: asked about \"{title[:120]}\" ({r['status']})")
     return lines
