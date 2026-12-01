@@ -1061,6 +1061,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వాడినప్పుడు, కొన్నప్పుడు + - నొక్కండి. "అయిపోయింది" నొక్కితే కొనుగోలు లిస్ట్‌కి వెళ్తుంది. మీ స్వంత తక్కువ స్థాయి కూడా పెట్టవచ్చు.',
     'కొనుగోలు లిస్ట్‌ని కుటుంబానికి పంపవచ్చు. కిరాణా ఖర్చు రాస్తే ఈ నెల మొత్తం కనిపిస్తుంది. లిస్ట్ ఈ ఫోన్‌లోనే ఉంటుంది.',
   ]),
+  '/face-talk': _H('Face to face', 'ఫేస్ టు ఫేస్', [
+    'Pick the other person\'s language, both agree, then put the phone between you.',
+    'Each taps their own mic and speaks; ASKODOX writes it and says it again in the other language.',
+    'Tap End: the whole talk goes to the chat, which gives a short summary and asks before saving.',
+  ], [
+    'ఎదుటివారి భాష ఎంచుకోండి, ఇద్దరూ ఒప్పుకోండి, ఫోన్ ఇద్దరి మధ్య పెట్టండి.',
+    'ఒక్కొక్కరు తమ మైక్ నొక్కి మాట్లాడండి; ASKODOX రాసి, ఎదుటివారి భాషలో మళ్ళీ చెబుతుంది.',
+    'ముగించు నొక్కితే మాటలన్నీ chat కి వెళ్తాయి; చిన్న summary చెప్పి save చేయనా అని అడుగుతుంది.',
+  ]),
+  '/ask-links': _H('AI links', 'AI లింక్స్', [
+    'A link instead of a call: write what to ask and the facts the AI may tell, then send it on WhatsApp.',
+    'They open it in any browser (no app) and tap a reply, type or speak; the AI answers only from your facts.',
+    'Anything else comes here with a notification: open the link and answer; it shows on their page.',
+  ], [
+    'కాల్ బదులు లింక్: ఏం అడగాలో, AI చెప్పొచ్చిన వివరాలు రాసి WhatsApp లో పంపండి.',
+    'వాళ్ళు ఏ browser లో అయినా తెరిచి ఒక్క టచ్, రాయడం లేదా మాట్లాడొచ్చు; AI మీ వివరాలతోనే జవాబిస్తుంది.',
+    'మిగతావి notification తో ఇక్కడికి వస్తాయి: లింక్ తెరిచి జవాబు రాయండి; వాళ్ళ పేజీలో కనిపిస్తుంది.',
+  ]),
   '/rights': _H('Rights help', 'హక్కుల సహాయం', [
     'Say or type what is happening with the police or an officer, or tap a case.',
     'Swipe the four tabs: your rights, what the officer may do, what you must do, what never to do.',

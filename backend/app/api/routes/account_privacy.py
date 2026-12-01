@@ -164,6 +164,10 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
 
             conn.commit()
             FamilyLists(_db(request)).delete_user(user_id)
+        if "ask_links" in tables:  # AI ask links the person sent + every reply in them go with the account
+            conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
+                         (user_id,))
+            conn.execute("DELETE FROM ask_links WHERE owner=?", (user_id,))
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings"):

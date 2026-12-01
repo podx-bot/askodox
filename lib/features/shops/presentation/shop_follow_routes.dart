@@ -18,6 +18,8 @@ import '../../cash_count/cash_count_screen.dart';
 import '../../cash_count/note_check_screen.dart';
 import '../../seats/seats_screens.dart';
 import '../../rights/rights_help_screen.dart';
+import '../../ask_links/ask_links_screen.dart';
+import '../../face_talk/face_talk_screen.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
@@ -48,6 +50,12 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-12-01: law points for a run-in with police / an officer, both sides, from the law library.
   GoRoute(path: '/rights', builder: (context, state) => AskodoxRightsHelpScreen(
       say: state.uri.queryParameters['say'] ?? '', situation: state.uri.queryParameters['situation'] ?? '')),
+  // Owner 2026-12-01: face-to-face talk (phone between two people, each in their own language) and AI ask links
+  // (a link instead of a call for people not on ASKODOX).
+  GoRoute(path: '/face-talk', builder: (context, state) =>
+      AskodoxFaceTalkScreen(other: state.uri.queryParameters['lang'] ?? '')),
+  GoRoute(path: '/ask-links', builder: (context, state) => AskodoxAskLinksScreen(
+      open: state.uri.queryParameters['open'] ?? '', ask: state.uri.queryParameters['ask'] ?? '')),
   GoRoute(path: '/me/tell-business', builder: (context, state) => const AskodoxBusinessStoryScreen()),
   GoRoute(path: '/me/solutions', builder: (context, state) => AskodoxExplainersScreen(only: state.uri.queryParameters['card'] ?? '')),
   GoRoute(path: '/me/home', builder: (context, state) => const AskodoxHomeHubScreen()),
