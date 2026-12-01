@@ -25,8 +25,9 @@ from app.services.owner_os import _km, match_delivery
 RIDE_KINDS = ("ride_taxi", "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only")
 # Goods transport / logistics share the same request -> partner -> trip engine.
 GOODS_KINDS = ("goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity", "cold_chain")
-KINDS = ("parcel", "food", "grocery", "product", "pickup_drop", "documents", "local_delivery", "other") + RIDE_KINDS \
-    + GOODS_KINDS
+# Owner 2026-12-01: medical deliveries and home-service visits (plumber, electrician ...) run on the SAME engine.
+KINDS = ("parcel", "food", "grocery", "medical", "product", "pickup_drop", "documents", "local_delivery", "home_service",
+         "other") + RIDE_KINDS + GOODS_KINDS
 PRICING_MODELS = ("base_plus_distance", "fixed", "per_km", "per_kg", "per_hour", "per_stop", "quotation")
 MAX_STOPS = 5
 SERVICE_FOR_KIND = {"pickup_drop": "pickup_drop", "documents": "documents", "local_delivery": "product"}
@@ -262,6 +263,27 @@ class DeliveryJobs:
         fields: Dict[str, Any] = {"partner_id": partner_id, "accepted_at": _now(), "agreed_fare": last["amount"],
                                   "partner_user": partner_user}
         return self._save(job, PARTNER_ACCEPTED, actor, note, **fields)
+
+    def book(self, job_id: str, *, partner_id: str, partner_user: str, amount: Optional[float], how: str) -> Dict[str, Any]:
+        """The AI dispatcher's winner (dispatch.py): booked with that partner at that exact amount (None = the
+        configured estimate stands), recorded with how it was won (first accept / lowest quote / customer pick)."""
+        job = self._require(job_id)
+        if job["status"] != PARTNER_SEARCH:
+            raise DeliveryError("not_open", "This request is no longer open")
+        if partner_id not in {o["partner_id"] for o in job.get("offered") or []}:
+            raise DeliveryError("not_offered", "This request was not offered to that partner")
+        note = f"Booked by the dispatcher ({how})" + (f" at ₹{float(amount):g}" if amount is not None else "")
+        fields: Dict[str, Any] = {"partner_id": partner_id, "partner_user": partner_user, "accepted_at": _now()}
+        if amount is not None:
+            fields["agreed_fare"] = round(float(amount), 2)
+        return self._save(job, PARTNER_ACCEPTED, partner_user or "system", note, **fields)
+
+    def nobody(self, job_id: str) -> Dict[str, Any]:
+        """The dispatcher asked everyone it could: honestly "no driver found" (the request stays saved)."""
+        job = self._require(job_id)
+        if job["status"] != PARTNER_SEARCH:
+            return job
+        return self._save(job, NEEDS_PARTNER, "system", "Asked every free partner nearby -- nobody took it.")
 
     def offers_for(self, partner_ids: Iterable[str]) -> List[Dict[str, Any]]:
         ids = set(partner_ids)

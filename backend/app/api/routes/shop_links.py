@@ -235,6 +235,10 @@ def shop_go(slug: str, kind: str, request: Request):
         target = page["play"]
     elif kind == "join":
         target = page["join"]
+    elif kind == "drive":  # owner 2026-12-01: the general driver / delivery partner join (0% commission)
+        from app.services.outside_apps import JOIN_PLAY
+
+        target = JOIN_PLAY
     elif kind == "map" and page.get("address"):
         target = "https://www.google.com/maps/search/?api=1&query=" + quote(f"{page['name']}, {page['address']}", safe="")
     elif kind == "chat" or kind == "wa":

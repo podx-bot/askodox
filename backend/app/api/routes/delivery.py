@@ -472,8 +472,8 @@ def cancel_job(job_id: str, body: ReasonBody, request: Request) -> dict:
 
 
 # ------------------------------------------------------------- partners --
-PARTNER_SERVICES = ("food", "grocery", "parcel", "product", "pickup_drop", "documents", "other") + dj.RIDE_KINDS \
-    + dj.GOODS_KINDS
+PARTNER_SERVICES = ("food", "grocery", "medical", "parcel", "product", "pickup_drop", "documents", "local_delivery",
+                    "home_service", "other") + dj.RIDE_KINDS + dj.GOODS_KINDS
 
 
 MOTOR_VEHICLES = ("two_wheeler", "three_wheeler", "car", "van", "truck")
@@ -500,6 +500,8 @@ class PartnerBody(BaseModel):
     rc_last4: str = Field(default="", pattern=r"^(|[A-Za-z0-9]{4})$")
     town: str = Field(default="", max_length=80)
     radius_km: float = Field(default=5, ge=0.5, le=200)
+    # Owner 2026-12-01: agreeing to "location shared during trips" is PART of joining (trip_live.py).
+    trip_location_consent: bool = False
 
 
 def _partner_view(p: Dict[str, Any]) -> Dict[str, Any]:
@@ -533,6 +535,12 @@ def apply_partner(body: PartnerBody, request: Request) -> dict:
     container = request.app.state.container
     if _my_partner_records(container, user):
         raise HTTPException(status_code=409, detail="You already applied -- see your partner status")
+    if not body.trip_location_consent:
+        raise HTTPException(status_code=422, detail={"code": "location_consent", "message":
+                            "Joining needs your OK to share location during trips only (never while free or off duty)."})
+    from app.api.routes.dispatch import trips
+
+    trips(container).agree(user)
     record = _resources(container).create("delivery_partners", _partner_data(body, user), actor=user,
                                           status="PENDING_REVIEW")
     return _partner_view(record)
@@ -558,6 +566,10 @@ def update_partner(body: PartnerBody, request: Request) -> dict:
     if record["status"] == "DISABLED":
         raise HTTPException(status_code=403, detail="This partner account is disabled")
     data = _partner_data(body, user)
+    if body.trip_location_consent:
+        from app.api.routes.dispatch import trips
+
+        trips(container).agree(user)
     data["available"] = False
     data["review_note"] = ""
     res = _resources(container)
@@ -590,6 +602,13 @@ def set_availability(body: AvailabilityBody, request: Request) -> dict:
         raise HTTPException(status_code=409, detail={"code": "documents_pending",
                                                      "message": "Staff still need to see your documents: "
                                                                 + ", ".join(docs_missing(record)).replace("_", " ")})
+    if body.available:
+        from app.api.routes.dispatch import remember_partner, trips
+
+        if not trips(container).agreed(user):
+            raise HTTPException(status_code=409, detail={"code": "location_consent", "message":
+                                "Agree to 'location shared during trips' to go online."})
+        remember_partner(container, record["id"], user)
     data = dict(record.get("data") or {})
     if body.available and (body.latitude is None or body.longitude is None) and data.get("latitude") is None:
         raise HTTPException(status_code=422, detail={"code": "needs_location",

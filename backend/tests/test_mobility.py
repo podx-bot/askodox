@@ -43,7 +43,8 @@ def _town():
 def _driver(client, headers, at, services=("ride_auto",), approve=True):
     applied = client.post("/api/delivery/partners/apply", headers=headers, json={
         "name": "Ravi", "services": list(services), "vehicle": "three_wheeler", "vehicle_number": "ap16ab1234",
-        "licence_last4": "4321", "town": "Vuyyuru", "radius_km": 5})
+        "licence_last4": "4321", "town": "Vuyyuru", "radius_km": 5,
+        "trip_location_consent": True})
     assert applied.status_code == 200, applied.text
     body = applied.json()
     assert body["status"] == "PENDING_REVIEW" and body["available"] is False

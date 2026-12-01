@@ -76,6 +76,7 @@ def _foot(page: Dict[str, Any]) -> str:
     return (
         '<div class="foot">డబ్బు నేరుగా షాప్‌కే వెళ్తుంది — ASKODOX పట్టుకోదు.<br>'
         f'<a href="/s/{esc(page["slug"])}/go/join">మీ షాప్‌కి కూడా ఇలాంటి ఉచిత లింక్ →</a><br>'
+        f'<a href="/s/{esc(page["slug"])}/go/drive">డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి — 0% కమిషన్ →</a><br>'
         'ASKODOX · askodox.com</div>'
     )
 

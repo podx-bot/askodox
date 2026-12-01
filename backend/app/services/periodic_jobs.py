@@ -306,6 +306,14 @@ def _camera_lessons(container: Any) -> Any:
     return {"drafted": ShopCameras(db, store).draft_lessons(kit_of)}
 
 
+def _dispatch_tick(container: Any) -> Any:
+    """Owner 2026-12-01: the dispatcher's 20 s offers move on even when nobody opens the app (every read also moves
+    them), and trip points older than 24 h are deleted."""
+    from app.api.routes.dispatch import tick_all
+
+    return tick_all(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -315,4 +323,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("shop_activity", 21600.0, _shop_activity), ("ai_cost_guard", 1800.0, _ai_cost_guard),
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
-            ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons)]
+            ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
+            ("dispatch_tick", 15.0, _dispatch_tick)]
