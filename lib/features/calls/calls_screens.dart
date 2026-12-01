@@ -221,7 +221,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
     });
     try {
       final result = await ref
-          .read(apiClientProvider)
+          .read(askodoxSignedApiProvider)
           .post<Map<String, Object?>>('/api/calls/${_engine.id}/ai-say', body: {'text': text});
       if (!mounted) return;
       if (result is ApiSuccess<Map<String, Object?>>) {
