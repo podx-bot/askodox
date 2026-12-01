@@ -419,6 +419,44 @@ NAV: List[Dict[str, Any]] = [
 ]
 
 
+# Owner 2026-12-01: FIVE simple sections instead of ten. The ten old headings stay as the groups (categories) inside
+# them, so every page keeps its place and its label; only the top level is shorter.
+_FIVE = [
+    ("today", "⭐", "#5b3df5", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", ["today"]),
+    ("business", "💰", "#039855", "డబ్బు & వ్యాపారం", "Payments, ఆదాయం, offers, analytics -- వ్యాపారం ఎలా నడుస్తోంది.",
+     ["money", "growth", "insights"]),
+    ("catalogue", "🛍️", "#f79009", "Items, AI & Videos", "ఐటమ్స్, sources, AI జవాబులు, వీడియోలు.",
+     ["catalogue", "ai", "content"]),
+    ("people", "👥", "#1570ef", "మనుషులు & Messages", "Customers, staff, partners, notifications -- అందరూ ఇక్కడే.",
+     ["people", "messages"]),
+    ("system", "⚙️", "#475467", "System & Settings", "Keys, health, flags, settings -- system ఆరోగ్యం.", ["system"]),
+]
+
+
+def _five(old: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    by_id = {s["id"]: s for s in old}
+    out, used = [], set()
+    for sid, icon, color, label, what, parts in _FIVE:
+        cats: List[Dict[str, Any]] = []
+        for part in parts:
+            sec = by_id.get(part)
+            if sec is None:
+                continue
+            used.add(part)
+            if len(parts) == 1:
+                cats.extend(sec["cats"])
+            else:  # the old heading names its groups, so nothing becomes ambiguous
+                cats.extend({**c, "label": f"{sec['label']}: {c['label']}"} for c in sec["cats"])
+        out.append({"id": sid, "icon": icon, "color": color, "label": label, "what": what, "cats": cats})
+    for sec in old:  # a heading added later and not placed above still shows (never lost)
+        if sec["id"] not in used:
+            out.append(sec)
+    return out
+
+
+NAV = _five(NAV)
+
+
 def views() -> List[str]:
     return [i["id"] for s in NAV for c in s["cats"] for i in c["items"] if "res" not in i]
 
