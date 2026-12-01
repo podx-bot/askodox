@@ -1,0 +1,162 @@
+"""What data ASKODOX takes, and why (owner 2026-12-01, DPDP Rules 2025 rule 3 "notice").
+
+Owner rule: in the app only ONE short line where the data is asked for (`short`); the full details
+(why, how long it is kept, who else sees it, what the person can do) live in the Privacy Center and the
+privacy policy. This list is the ONE place for both, so the short line and the full details never drift.
+
+Every line here must be TRUE of the code today. Change the code -> change the line in the same PR.
+The app keeps a copy of the ids + short lines in `lib/features/privacy/domain/data_notes.dart`;
+`tests/test_data_notices.py` fails when the two lists differ.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
+POLICY_URL = "https://askodox.com/privacy"
+
+# id -> te / en for every field. Keep `short` to one line on a phone (<= 90 characters).
+ITEMS: List[Dict[str, Any]] = [
+    {
+        "id": "phone",
+        "title": {"en": "Mobile number", "te": "మొబైల్ నంబర్"},
+        "short": {
+            "en": "Your number is only for sign-in. We never show it to others without your OK.",
+            "te": "మీ నంబర్ సైన్-ఇన్ కోసం మాత్రమే. మీ అనుమతి లేకుండా ఎవరికీ చూపించం.",
+        },
+        "why": {
+            "en": "To send the sign-in code and to keep your account yours.",
+            "te": "సైన్-ఇన్ కోడ్ పంపడానికి, మీ ఖాతా మీదే అని నిర్ధారించడానికి.",
+        },
+        "kept": {
+            "en": "While your account exists. Deleting the account removes it; orders made with another person stay on record for them.",
+            "te": "మీ ఖాతా ఉన్నంత కాలం. ఖాతా తొలగిస్తే తీసేస్తాం; ఇతరులతో చేసిన ఆర్డర్లు వారి రికార్డులో ఉంటాయి.",
+        },
+        "shared": {
+            "en": "Shared only after you and the other person both accept a request.",
+            "te": "మీరు, అవతలి వ్యక్తి ఇద్దరూ అభ్యర్థన అంగీకరించాకే పంచుకుంటాం.",
+        },
+    },
+    {
+        "id": "location",
+        "title": {"en": "Location", "te": "లొకేషన్"},
+        "short": {
+            "en": "Location only finds shops near you. Your exact spot is never shown.",
+            "te": "దగ్గర షాపులు చూపడానికి మాత్రమే లొకేషన్. మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.",
+        },
+        "why": {
+            "en": "To show nearby shops and services and to name your area.",
+            "te": "దగ్గరి షాపులు, సేవలు చూపడానికి, మీ ప్రాంతం పేరు చెప్పడానికి.",
+        },
+        "kept": {
+            "en": "The place you choose is saved on this phone only. You can clear it in the Privacy Center.",
+            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు.",
+        },
+        "shared": {
+            "en": "Sellers see your area, never your exact location.",
+            "te": "విక్రేతలకు మీ ప్రాంతం మాత్రమే, ఖచ్చితమైన లొకేషన్ కాదు.",
+        },
+    },
+    {
+        "id": "voice",
+        "title": {"en": "Voice (mic)", "te": "మాట (మైక్)"},
+        "short": {
+            "en": "Your voice is only turned into text. ASKODOX does not keep the audio.",
+            "te": "మీ మాటను టెక్స్ట్‌గా మార్చడానికి మాత్రమే. ఆడియోను ASKODOX దాచదు.",
+        },
+        "why": {
+            "en": "So you can speak instead of typing.",
+            "te": "టైప్ చేయకుండా మాట్లాడి చెప్పడానికి.",
+        },
+        "kept": {
+            "en": "The audio is not saved by ASKODOX. The text becomes part of your chat history until you delete it.",
+            "te": "ఆడియోను ASKODOX సేవ్ చేయదు. టెక్స్ట్ మీ చాట్ చరిత్రలో ఉంటుంది, మీరు తొలగించే వరకు.",
+        },
+        "shared": {
+            "en": "The audio goes to our speech-to-text provider only to convert it.",
+            "te": "టెక్స్ట్‌గా మార్చడానికి మాత్రమే ఆడియో మా స్పీచ్-టు-టెక్స్ట్ సర్వీస్‌కు వెళ్తుంది.",
+        },
+    },
+    {
+        "id": "chats",
+        "title": {"en": "Chats and questions", "te": "చాట్‌లు, ప్రశ్నలు"},
+        "short": {
+            "en": "Your chats help answer you. You can download or delete them any time.",
+            "te": "మీ చాట్‌లు మీకు జవాబు ఇవ్వడానికే. ఎప్పుడైనా డౌన్‌లోడ్ లేదా తొలగించవచ్చు.",
+        },
+        "why": {
+            "en": "To answer your questions and remember what you asked earlier (only if you allow it).",
+            "te": "మీ ప్రశ్నలకు జవాబు ఇవ్వడానికి, ముందు అడిగింది గుర్తుంచుకోవడానికి (మీరు అనుమతిస్తేనే).",
+        },
+        "kept": {
+            "en": "Until you delete them or your account.",
+            "te": "మీరు వాటిని లేదా మీ ఖాతాను తొలగించే వరకు.",
+        },
+        "shared": {
+            "en": "Your words go to our AI providers (some run outside India) only to make the answer.",
+            "te": "జవాబు తయారు చేయడానికి మాత్రమే మీ మాటలు మా AI సర్వీసులకు (కొన్ని భారతదేశం బయట) వెళ్తాయి.",
+        },
+    },
+    {
+        "id": "payments",
+        "title": {"en": "Payment messages", "te": "పేమెంట్ మెసేజ్‌లు"},
+        "short": {
+            "en": "Payment messages are read on your phone only, to speak the amount.",
+            "te": "పేమెంట్ మెసేజ్‌లు మీ ఫోన్‌లోనే చదువుతాం, మొత్తం చెప్పడానికి మాత్రమే.",
+        },
+        "why": {
+            "en": "To say aloud when money comes in or goes out, and to count your day.",
+            "te": "డబ్బు వచ్చినప్పుడు, వెళ్ళినప్పుడు గట్టిగా చెప్పడానికి, రోజు లెక్క వేయడానికి.",
+        },
+        "kept": {
+            "en": "Your own payment rows stay on this phone. A shop's payments are kept for that shop's people.",
+            "te": "మీ పేమెంట్ వరుసలు ఈ ఫోన్‌లోనే ఉంటాయి. షాప్ పేమెంట్లు ఆ షాప్ వారి కోసం ఉంటాయి.",
+        },
+        "shared": {
+            "en": "Only with people the shop owner chose to hear the payment sound.",
+            "te": "షాప్ ఓనర్ ఎంచుకున్న వారికి మాత్రమే పేమెంట్ సౌండ్ వినిపిస్తుంది.",
+        },
+    },
+    {
+        "id": "photos",
+        "title": {"en": "Photos and papers", "te": "ఫోటోలు, పేపర్లు"},
+        "short": {
+            "en": "Photos are read only for the job you asked. Bills & warranty papers stay on your phone.",
+            "te": "మీరు అడిగిన పనికే ఫోటో చదువుతాం. బిల్లులు, వారంటీ పేపర్లు మీ ఫోన్‌లోనే.",
+        },
+        "why": {
+            "en": "To read a bill, an item or a paper you share.",
+            "te": "మీరు పంపిన బిల్, ఐటెమ్ లేదా పేపర్ చదవడానికి.",
+        },
+        "kept": {
+            "en": "Bills & warranty papers are kept on this phone only. Item photos you add to your shop stay with your shop.",
+            "te": "బిల్లులు, వారంటీ పేపర్లు ఈ ఫోన్‌లో మాత్రమే. షాప్‌కు పెట్టిన ఐటెమ్ ఫోటోలు షాప్‌తో ఉంటాయి.",
+        },
+        "shared": {
+            "en": "A photo goes to our AI reader only to read it.",
+            "te": "చదవడానికి మాత్రమే ఫోటో మా AI రీడర్‌కు వెళ్తుంది.",
+        },
+    },
+]
+
+RIGHTS = {
+    "en": "You can download your data, delete your account, or complain to our Grievance Officer at any time.",
+    "te": "ఎప్పుడైనా మీ డేటా డౌన్‌లోడ్ చేయొచ్చు, ఖాతా తొలగించొచ్చు, లేదా మా Grievance Officer కు ఫిర్యాదు చేయొచ్చు.",
+}
+
+
+def _pick(field: Dict[str, str], lang: str) -> str:
+    return field.get(lang) or field["en"]
+
+
+def notices(lang: str = "en") -> Dict[str, Any]:
+    lang = "te" if str(lang or "").lower().startswith("te") else "en"
+    return {
+        "items": [
+            {"id": item["id"], **{key: _pick(item[key], lang) for key in ("title", "short", "why", "kept", "shared")}}
+            for item in ITEMS
+        ],
+        "rights": _pick(RIGHTS, lang),
+        "policy_url": POLICY_URL,
+        "language": lang,
+    }

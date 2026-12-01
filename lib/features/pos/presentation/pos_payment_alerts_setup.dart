@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../privacy/domain/data_notes.dart';
 import '../domain/payment_alert_setup.dart';
 
 /// The payment-sound setup at the top of the payment alerts screen: progress, then ONE question with "OK" and
@@ -60,6 +61,7 @@ class AskodoxPayAlertSetupCard extends StatelessWidget {
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           LinearProgressIndicator(value: done / steps.length),
+          AskodoxDataNote('payments', telugu: te),
           const SizedBox(height: 12),
           Text(question, key: const Key('askodoxPayAlertSetupQuestion'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),

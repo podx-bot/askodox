@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../privacy/domain/data_notes.dart';
+
 import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../memberships/memberships_logic.dart' show askodoxTermEnd;
@@ -229,6 +231,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
     final shown = askodoxVaultShow(papers, today, query: _search.text, filter: _filter);
     const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending', 'ముగుస్తున్నవి')];
     return [
+      AskodoxDataNote('photos', telugu: te),
       TextField(
         key: const Key('askodoxVaultSearch'),
         controller: _search,
