@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/home/presentation/fare_card.dart';
+
+void main() {
+  test('a ride price question is caught; ordinary talk is not', () {
+    expect(askodoxLooksLikeFare('Vuyyuru nunchi Vijayawada ki auto entha'), isTrue);
+    expect(askodoxLooksLikeFare('tata ace 12 km entha'), isTrue);
+    expect(askodoxLooksLikeFare('auto ante enti'), isFalse);
+    expect(askodoxLooksLikeFare('12 km', pending: true), isTrue);
+  });
+
+  testWidgets('vehicle chips switch the three prices and the minimum', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AskodoxFareCard(te: true, card: {
+          'from': 'A',
+          'to': 'B',
+          'km': 10,
+          'rows': [
+            {'vehicle': 'auto', 'label': 'ఆటో', 'fair': 180, 'medium': 235, 'high': 360, 'minimum': 90},
+            {'vehicle': 'cab', 'label': 'క్యాబ్', 'fair': 245, 'medium': 320, 'high': 490, 'minimum': 125},
+          ],
+        }),
+      ),
+    ));
+    expect(find.text('₹180'), findsOneWidget);
+    expect(find.text('అంచనా'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxFareVehicle-cab')));
+    await tester.pump();
+    expect(find.text('₹245'), findsOneWidget);
+    expect(find.text('కనీస ధర: ₹125'), findsOneWidget);
+  });
+}
