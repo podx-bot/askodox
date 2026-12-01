@@ -556,12 +556,12 @@ def _recipes(request: Request):
     return PosRecipes(_store(request))
 
 
-@router.get("/api/pos/businesses/{business_id}/recipes/{product_id}")
+@router.get("/businesses/{business_id}/recipes/{product_id}")
 def recipe_get(business_id: str, product_id: str, request: Request) -> dict:
     return _call(_recipes(request).get, business_id, _user(request), product_id)
 
 
-@router.put("/api/pos/businesses/{business_id}/recipes/{product_id}")
+@router.put("/businesses/{business_id}/recipes/{product_id}")
 def recipe_put(business_id: str, product_id: str, body: RecipeIn, request: Request) -> dict:
     return _call(_recipes(request).save, business_id, _user(request), product_id, body.batch_milli,
                  [line.model_dump() for line in body.lines])
@@ -571,7 +571,7 @@ class RecipeFromChatIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
 
 
-@router.post("/api/pos/recipes/from-chat")
+@router.post("/recipes/from-chat")
 def recipe_from_chat(body: RecipeFromChatIn, request: Request) -> dict:
     """The person's saved chat SOP -> the recipe of the same-named item in each shop they may manage stock in."""
     from app.services.chat_sop import ChatSop

@@ -334,6 +334,8 @@ class AskodoxPosRepository {
   /// Main chat sums / spoken bills (owner 2026-11-30): {reply, card, pending}; card null + no reply = ordinary talk.
   Future<AskodoxJson> calcBill(String text, {required bool te}) =>
       _send('POST', '/api/pos/calc-bill', body: {'text': text, 'te': te});
+  /// The person's saved chat measures -> the recipe of the same-named item in their shops (stock comes down per bill).
+  Future<AskodoxJson> recipeFromChat(String name) => _send('POST', '/api/pos/recipes/from-chat', body: {'name': name});
   /// The phone printed this bill (owner 2026-11-19: history flags bills never printed).
   Future<AskodoxJson> billPrinted(String biz, String invoiceId) => _send('POST', '${_b(biz)}/bills/$invoiceId/printed');
   Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = ''}) =>
