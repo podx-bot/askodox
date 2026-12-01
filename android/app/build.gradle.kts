@@ -112,6 +112,8 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging")
     // Shop link phase 2: which shop's link brought this install (Play Install Referrer; no permission, no person).
     implementation("com.android.installreferrer:installreferrer:2.2")
+    // Owner 2026-12-01 (hard to reverse engineer): Play Integrity, watch mode -- see AskodoxHardware.integrityToken.
+    implementation("com.google.android.play:integrity:1.4.0")
 }
 
 // Fail closed: a release APK/bundle without the ASKODOX release key is never built.

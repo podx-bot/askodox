@@ -101,8 +101,6 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // Owner 2026-12-01: every shop's follow-up steps (medicine, exercise, service) in one today list.
   AskodoxLaunchPage('b.followups', 'My follow-ups', 'నా ఫాలో-అప్', Icons.task_alt_rounded, AskodoxLook.good,
       route: '/me/follow-ups'),
-  AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
-      AskodoxLook.accentText, route: '/me/health-history'),
   AskodoxLaunchPage('b.memberships', 'My memberships', 'నా సభ్యత్వాలు', Icons.badge_rounded, AskodoxLook.accentText,
       route: '/me/memberships'),
   AskodoxLaunchPage('b.solutions', 'Problem → solution', 'సమస్య → పరిష్కారం', Icons.lightbulb_outline, AskodoxLook.good, route: '/me/solutions'),
@@ -139,7 +137,10 @@ const askodoxMoneySectionIds = {
 
 /// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
 List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) =>
-    [for (final p in pages) if (askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p];
+    [for (final p in pages) if (askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p  // Owner 2026-12-01 (Hospital Kit): the person's own visits and prescriptions across hospitals.
+  AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
+      AskodoxLook.accentText, route: '/me/health-history'),
+];
 
 /// Every page on its own (no folders): the person makes their own.
 AskodoxLaunchLayout askodoxBuyerShippedLayout() =>

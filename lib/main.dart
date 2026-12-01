@@ -30,6 +30,7 @@ import 'features/morning_brief/morning_brief_screen.dart';
 import 'features/shops/domain/shop_link_install.dart';
 import 'features/vault/vault_screen.dart';
 import 'features/yield/closing_alert.dart';
+import 'core/security/app_integrity_check.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +84,8 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
       ref.read(askodoxRemoteFlagsProvider);
       // Shop link phase 2 (owner 2026-11-25): installed from a shop's link -> counted once, that shop opens.
       unawaited(_shopLinkInstall());
+      // Owner 2026-12-01: Play Integrity, watch mode (counts genuine / changed copies; blocks nothing).
+      unawaited(askodoxReportAppIntegrity(ref.read(apiClientProvider)));
     });
 
     _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) async {

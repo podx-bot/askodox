@@ -4997,6 +4997,48 @@ class _AskodoxPrimaryHomeScreenState
     });
   }
 
+  /// Press and hold the mic (owner 2026-12-01): one sheet with the three ways to talk. A single tap stays the normal
+  /// voice message; no new button on the screen.
+  Future<void> _voiceModes(bool te) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            key: const Key('askodoxVoiceMode-talk'),
+            leading: const Icon(Icons.graphic_eq_rounded, color: AskodoxLook.accentText),
+            title: Text(te ? 'AI తో మాట్లాడు' : 'Talk with AI'),
+            subtitle: Text(te ? 'Type లేకుండా, మనిషితో లాగా' : 'Hands-free, like talking to a person'),
+            onTap: () => Navigator.of(sheet).pop('talk'),
+          ),
+          ListTile(
+            key: const Key('askodoxVoiceMode-face'),
+            leading: const Icon(Icons.people_alt_rounded, color: AskodoxLook.accentText),
+            title: Text(te ? 'ఫేస్ టు ఫేస్' : 'Face to face'),
+            subtitle: Text(te ? 'ఇద్దరు మాట్లాడుకోండి, ASKODOX మధ్యలో translate' : 'Two people talk, ASKODOX translates'),
+            onTap: () => Navigator.of(sheet).pop('face'),
+          ),
+          ListTile(
+            key: const Key('askodoxVoiceMode-link'),
+            leading: const Icon(Icons.add_link_rounded, color: AskodoxLook.accentText),
+            title: Text(te ? 'AI లింక్ పంపు' : 'Send an AI link'),
+            subtitle: Text(te ? 'కాల్ బదులు: ASKODOX లేని వాళ్ళకీ, AI జవాబిస్తుంది' : 'Instead of a call: AI answers, no app needed'),
+            onTap: () => Navigator.of(sheet).pop('link'),
+          ),
+        ]),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'talk':
+        _enterTalkMode();
+      case 'face':
+        unawaited(context.push('/face-talk'));
+      case 'link':
+        unawaited(context.push('/ask-links'));
+    }
+  }
+
   void _enterTalkMode() {
     if (_talkMode) return;
     setState(() {
@@ -6524,7 +6566,11 @@ class _AskodoxPrimaryHomeScreenState
           hintText:
             te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
           // The mic inside the box (owner 2026-11-14): same voice turn as the centre Ask button.
-          suffixIcon: IconButton(
+          // Owner 2026-12-01: press and HOLD the mic = the ways to talk (AI live talk / face to face / AI link).
+          suffixIcon: GestureDetector(
+            key: const Key('askodoxComposerMicHold'),
+            onLongPress: _sending ? null : () => unawaited(_voiceModes(te)),
+            child: IconButton(
             key: const Key('askodoxComposerMic'),
             tooltip: _voicePhase == _VoicePhase.recording
                 ? (te ? 'ఆపండి' : 'Stop')
@@ -6532,7 +6578,7 @@ class _AskodoxPrimaryHomeScreenState
             onPressed: _sending ? null : () => unawaited(_startVoice()),
             icon: Icon(
                 _voicePhase == _VoicePhase.recording ? Icons.stop_circle_rounded : Icons.mic_rounded,
-                color: _voicePhase == _VoicePhase.recording ? const Color(0xFFCF1D17) : AskodoxLook.accent)),
+                color: _voicePhase == _VoicePhase.recording ? const Color(0xFFCF1D17) : AskodoxLook.accent))),
           hintStyle: const TextStyle(
             color: Color(0xFF5F4933), fontWeight: FontWeight.w500),
           filled: true,

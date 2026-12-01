@@ -470,6 +470,11 @@ def create_app() -> FastAPI:
     from app.api.routes.photo_count import router as photo_count_router
 
     app.include_router(photo_count_router)
+    from app.api.routes.ask_links import router as ask_links_router
+    from app.api.routes.face_talk import router as face_talk_router
+
+    app.include_router(ask_links_router)
+    app.include_router(face_talk_router)
     app.include_router(automations_admin_router)
     from app.api.routes.guide_session import admin_router as guide_session_admin_router, router as guide_session_router
 
@@ -565,6 +570,11 @@ def create_app() -> FastAPI:
     from app.api.routes.shop_cameras import router as shop_cameras_router
 
     app.include_router(shop_cameras_router)
+    from app.api.routes.app_integrity import admin_router as app_integrity_admin_router
+    from app.api.routes.app_integrity import router as app_integrity_router
+
+    app.include_router(app_integrity_router)
+    app.include_router(app_integrity_admin_router)
     from app.api.routes.admin_console import router as admin_console_router
 
     app.include_router(admin_console_router)

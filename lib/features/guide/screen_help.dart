@@ -1061,6 +1061,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వాడినప్పుడు, కొన్నప్పుడు + - నొక్కండి. "అయిపోయింది" నొక్కితే కొనుగోలు లిస్ట్‌కి వెళ్తుంది. మీ స్వంత తక్కువ స్థాయి కూడా పెట్టవచ్చు.',
     'కొనుగోలు లిస్ట్‌ని కుటుంబానికి పంపవచ్చు. కిరాణా ఖర్చు రాస్తే ఈ నెల మొత్తం కనిపిస్తుంది. లిస్ట్ ఈ ఫోన్‌లోనే ఉంటుంది.',
   ]),
+  '/face-talk': _H('Face to face', 'ఫేస్ టు ఫేస్', [
+    'Pick the other person\'s language, both agree, then put the phone between you.',
+    'Each taps their own mic and speaks; ASKODOX writes it and says it again in the other language.',
+    'Tap End: the whole talk goes to the chat, which gives a short summary and asks before saving.',
+  ], [
+    'ఎదుటివారి భాష ఎంచుకోండి, ఇద్దరూ ఒప్పుకోండి, ఫోన్ ఇద్దరి మధ్య పెట్టండి.',
+    'ఒక్కొక్కరు తమ మైక్ నొక్కి మాట్లాడండి; ASKODOX రాసి, ఎదుటివారి భాషలో మళ్ళీ చెబుతుంది.',
+    'ముగించు నొక్కితే మాటలన్నీ chat కి వెళ్తాయి; చిన్న summary చెప్పి save చేయనా అని అడుగుతుంది.',
+  ]),
+  '/ask-links': _H('AI links', 'AI లింక్స్', [
+    'A link instead of a call: write what to ask and the facts the AI may tell, then send it on WhatsApp.',
+    'They open it in any browser (no app) and tap a reply, type or speak; the AI answers only from your facts.',
+    'Anything else comes here with a notification: open the link and answer; it shows on their page.',
+  ], [
+    'కాల్ బదులు లింక్: ఏం అడగాలో, AI చెప్పొచ్చిన వివరాలు రాసి WhatsApp లో పంపండి.',
+    'వాళ్ళు ఏ browser లో అయినా తెరిచి ఒక్క టచ్, రాయడం లేదా మాట్లాడొచ్చు; AI మీ వివరాలతోనే జవాబిస్తుంది.',
+    'మిగతావి notification తో ఇక్కడికి వస్తాయి: లింక్ తెరిచి జవాబు రాయండి; వాళ్ళ పేజీలో కనిపిస్తుంది.',
+  ]),
   '/rights': _H('Rights help', 'హక్కుల సహాయం', [
     'Say or type what is happening with the police or an officer, or tap a case.',
     'Swipe the four tabs: your rights, what the officer may do, what you must do, what never to do.',
@@ -1137,6 +1155,41 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'ప్రతి డాక్టర్ దగ్గర ఈ రోజు క్యూ. ప్రమాద మాటలు (ఛాతి నొప్పి, ఊపిరి ఆడట్లేదు ...) ఎరుపులో ముందు వస్తాయి.',
     'పేషెంట్ లోపలికి వెళ్ళినప్పుడు "లోపలికి" నొక్కండి; ప్రిస్క్రిప్షన్ రాయడానికి వరుస నొక్కండి. మీ డాక్టర్లను ఒక్కసారి చేర్చండి.',
+  ]),
+  '/biz/:id/op/kiosk': _H('Entrance tab', 'ఎంట్రన్స్ టాబ్', [
+    'Keep this on a tab at the entrance. The patient types (or a staff member types) what happened.',
+    'It shows this hospital\'s right doctor and the wait; "Token" gives the number. Danger words show "go to Emergency".',
+  ], [
+    'దీన్ని ఎంట్రన్స్ దగ్గర టాబ్‌లో పెట్టండి. పేషెంట్ (లేదా స్టాఫ్) ఏమైందో టైప్ చేస్తారు.',
+    'ఈ హాస్పిటల్‌లో సరైన డాక్టర్, వెయిటింగ్ టైమ్ చూపిస్తుంది; "టోకెన్" నొక్కితే నంబర్. ప్రమాద మాటలకు "Emergency కి వెళ్ళండి" వస్తుంది.',
+  ]),
+  '/biz/:id/op/token/:token': _H('Patient & prescription', 'పేషెంట్ & ప్రిస్క్రిప్షన్', [
+    'Left: the history in 30 seconds and allergies. Right: write each medicine with the times you want.',
+    '"Sign and send" puts the schedule on the patient\'s phone and shows the pharmacy stock. Body View shows where it hurts (a drawing, not an X-ray).',
+  ], [
+    'ఎడమ: 30 సెకన్లలో హిస్టరీ, అలర్జీలు. కుడి: ప్రతి మందు, మీరు చెప్పే టైమ్‌తో రాయండి.',
+    '"సంతకం చేసి పంపు" నొక్కితే షెడ్యూల్ పేషెంట్ ఫోన్‌కి వెళ్తుంది, షాప్ స్టాక్ కనిపిస్తుంది. Body View నొప్పి చోటు చూపిస్తుంది (బొమ్మ మాత్రమే, X-ray కాదు).',
+  ]),
+  '/biz/:id/pharmacy': _H('Pharmacy prescriptions', 'మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు', [
+    'Today\'s prescriptions with the stock your own item book shows for each medicine.',
+    'Out of stock: give another company\'s medicine only after the doctor says OK.',
+  ], [
+    'ఈ రోజు ప్రిస్క్రిప్షన్లు, ప్రతి మందుకి మీ ఐటమ్ బుక్‌లో ఉన్న స్టాక్‌తో.',
+    'స్టాక్ లేకపోతే: వేరే కంపెనీ మందు డాక్టర్ OK చెప్పాకే ఇవ్వండి.',
+  ]),
+  '/hospital/:id': _H('OP token', 'OP టోకెన్', [
+    'Say what happened in your own words; you see this hospital\'s right doctor and the wait.',
+    'Type your name and tap "Token". Not a diagnosis -- for danger signs go to Emergency / call 108.',
+  ], [
+    'ఏమైందో మీ మాటల్లో చెప్పండి; ఈ హాస్పిటల్‌లో సరైన డాక్టర్, వెయిటింగ్ టైమ్ కనిపిస్తాయి.',
+    'పేరు రాసి "టోకెన్" నొక్కండి. ఇది రోగ నిర్ధారణ కాదు — ప్రమాద లక్షణాలు ఉంటే Emergency / 108.',
+  ]),
+  '/me/health-history': _H('My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', [
+    'Every hospital visit on ASKODOX: date, doctor, what you said, the medicines written.',
+    '"See the medicine schedule" opens today\'s reminders.',
+  ], [
+    'ASKODOX లో ప్రతి హాస్పిటల్ విజిట్: తేదీ, డాక్టర్, మీరు చెప్పింది, రాసిన మందులు.',
+    '"మందుల షెడ్యూల్ చూడు" నొక్కితే ఈ రోజు రిమైండర్లు తెరుచుకుంటాయి.',
   ]),
   '/biz/:id/follow-ups': _H('Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', [
     'After a sale or a treatment, ASKODOX keeps asking the customer for you.',
