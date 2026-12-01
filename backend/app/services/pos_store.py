@@ -268,6 +268,10 @@ BUSINESS_STATUSES = ("open", "paused", "closed")
 
 # Selling units beyond the item's base unit (box of 12 pcs, 25 kg bag ...).
 EXTRA_SCHEMA = [
+    # Recipe stock (pos_recipes.py, owner 2026-12-01): a sellable item's ingredients per batch.
+    "CREATE TABLE IF NOT EXISTS pos_recipes (business_id TEXT NOT NULL, product_id TEXT NOT NULL, batch_milli INTEGER"
+    " NOT NULL, lines TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, updated_by TEXT NOT NULL, updated_at TEXT NOT"
+    " NULL, PRIMARY KEY (business_id, product_id))",
     # Rate by quantity: from min_qty_milli (base units) upward the price per base unit is price_paise.
     "CREATE TABLE IF NOT EXISTS pos_price_tiers (business_id TEXT NOT NULL, product_id TEXT NOT NULL,"
     " min_qty_milli INTEGER NOT NULL, price_paise INTEGER NOT NULL, PRIMARY KEY (product_id, min_qty_milli))",
@@ -1516,6 +1520,10 @@ class PosStore:
                              " created_by) VALUES (?, ?, ?, 'sale', ?, ?, ?, ?)",
                              (business_id, line["product_id"], -line.get("base_qty_milli", line["qty_milli"]), invoice_id,
                               number, now, user))
+            # Recipe items take their ingredients out of stock with the bill (pos_recipes.py).
+            from app.services.pos_recipes import deduct as _recipe_deduct
+
+            _recipe_deduct(conn, business_id, line, invoice_id, number, now, user)
             for sn in line.get("serials") or []:
                 conn.execute("UPDATE pos_serials SET status = 'sold', invoice_id = ?, updated_at = ? WHERE business_id = ?"
                              " AND product_id = ? AND serial = ?", (invoice_id, now, business_id, line["product_id"], sn))
@@ -1875,7 +1883,7 @@ class PosStore:
             conn.execute("UPDATE pos_invoices SET status = 'cancelled', cancel_reason = ?, cancelled_by = ?,"
                          " cancelled_at = ? WHERE id = ?", (reason, user, now, invoice_id))
             for move in conn.execute("SELECT product_id, qty_milli, batch_no, expiry_date FROM pos_stock_moves WHERE"
-                                     " ref_id = ? AND kind = 'sale'", (invoice_id,)).fetchall():
+                                     " ref_id = ? AND kind IN ('sale', 'recipe')", (invoice_id,)).fetchall():
                 conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, ref_id, reason, at,"
                              " created_by, batch_no, expiry_date) VALUES (?, ?, ?, 'cancel', ?, ?, ?, ?, ?, ?)",
                              (business_id, move["product_id"], -move["qty_milli"], invoice_id, reason, now, user,

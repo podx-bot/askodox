@@ -7042,6 +7042,49 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/recipes/{product_id}"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/recipes/{product_id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/recipes/from-chat"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "Recipe stock (pos_recipes.py, table pos_recipes): a sellable item's ingredients per batch; every bill writes stock moves of kind 'recipe' (ingredient qty x billed qty / batch) in the bill's transaction; a same-day cancel reverses them; ingredients = same shop, stock-tracked, never the dish; the chat SOP becomes the recipe via names (askodoxSopToStock -> /api/pos/recipes/from-chat; unmatched names listed, units g->kg, ml->l).",
+      "flags": {},
+      "history": [],
+      "id": "recipe_stock_from_bills",
+      "name": "Recipe stock: ingredients come out with every bill",
+      "purpose": "Owner 2026-12-01: SOP measures should reduce stock by themselves.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_recipes.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [
+          "askodoxSopToStock",
+          "askodoxSopLinked"
+        ],
+        "symbols": []
+      }
+    },
+    {
       "id": "table_service_requests",
       "name": "Table requests: water / extra gravy / onions / bill / call the waiter",
       "purpose": "A dine-in customer with an accepted order taps or says what they need at the table; the waiter gets it with the table name and answers with one tap. The shop chooses the quick list and adds its own. Items can carry a note for the kitchen.",
