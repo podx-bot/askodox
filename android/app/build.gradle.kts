@@ -71,6 +71,12 @@ android {
     buildTypes {
         release {
             signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else null
+            // Owner 2026-12-01 (reverse engineering): R8 shrinks + renames the Java / Kotlin code of release builds.
+            // Resources are NOT shrunk (raw sounds / icons are looked up at run time). Rules: proguard-rules.pro.
+            // Guarded by backend/tests/test_app_hardening.py.
+            isMinifyEnabled = true
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
