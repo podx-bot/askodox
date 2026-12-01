@@ -4,7 +4,7 @@ import '../../../core/flags/askodox_remote_flags.dart';
 import '../../../core/net/net_quality.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
-import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosRepositoryProvider;
+import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
 import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
