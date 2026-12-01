@@ -6250,6 +6250,46 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/mobility/estimate"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer"
+      ],
+      "expected_behavior": "A ride / parcel price question in the chat (fare_estimate.looks_like_fare_ask / app askodoxLooksLikeFare) -> POST /api/mobility/estimate: places from the words (route km via the cached Google route, or km said), the apps' model (minimum fare for the first km + rate per km, busy 1.3x, peak 2x cap, minimum), rates staff-changeable as JSON; reply + card askodoxFareCard (vehicle chips, fair / busy / peak + askodoxFareMinimum), every number labelled an estimate, never a booking; no km -> ONE distance question.",
+      "flags": {},
+      "history": [],
+      "id": "chat_fare_estimate",
+      "name": "Chat ride / parcel fare estimate (3 prices + minimum)",
+      "purpose": "Owner 2026-12-01: estimated prices based on how running apps price rides.",
+      "roles": [
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_fare_estimate.py"
+        ],
+        "flutter": [
+          "test/features/home/fare_card_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxFareCard",
+          "askodoxFareMinimum"
+        ],
+        "symbols": [
+          "AskodoxFareCard",
+          "askodoxLooksLikeFare"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [],
       "domains": [
