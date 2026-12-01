@@ -41,6 +41,30 @@ def static_conditions(app: Any) -> list[dict[str, Any]]:
     return out
 
 
+def security_checks(app: Any) -> list[dict[str, Any]]:
+    """Locks from the "AI hacker" lesson (owner 2026-12-01): strong admin key, data sealed at rest, encrypted
+    off-site backup. WARN never blocks a release; it tells staff what to fix."""
+    import os
+
+    from app.services import field_crypt
+
+    settings = getattr(getattr(getattr(app, "state", None), "container", None), "settings", None)
+    key = str(getattr(settings, "admin_seed_key", "") or "")
+    strong = len(key) >= 24 and len(set(key)) >= 10
+    rows = [{"id": "owner_key_strong", "kind": "security", "status": "PASS" if strong or not key else "WARN",
+             "evidence": ("owner key not set (staff phone OTP sign-in only)" if not key else
+                          "owner key is long" if strong else
+                          "owner key is short / simple: set a 24+ character random ADMIN key in Railway")},
+            {"id": "personal_data_sealed", "kind": "security", "status": "PASS" if field_crypt.active() else "WARN",
+             "evidence": "chats, addresses, extra numbers encrypted in the database" if field_crypt.active()
+             else "no ASKODOX_FIELD_KEY / ASKODOX_SECRETS_KEY: personal columns stay plain"},
+            {"id": "offsite_backup_encrypted", "kind": "security",
+             "status": "PASS" if os.getenv("ASKODOX_BACKUP_BUCKET") and os.getenv("ASKODOX_BACKUP_PASSPHRASE") else "WARN",
+             "evidence": "nightly encrypted backup configured" if os.getenv("ASKODOX_BACKUP_BUCKET")
+             else "no off-site backup bucket configured"}]
+    return rows
+
+
 def evaluate(app: Any, *, incidents: dict[str, Any] | None, qa_checks: list[dict[str, Any]]) -> dict[str, Any]:
     conditions = static_conditions(app)
     if incidents is not None:
@@ -55,6 +79,10 @@ def evaluate(app: Any, *, incidents: dict[str, Any] | None, qa_checks: list[dict
                        "status": "PASS" if qa_checks and not pending else "PENDING",
                        "evidence": (f"{len(pending)} of {len(qa_checks)} phone checks not PHONE VERIFIED"
                                     if qa_checks else "no phone checks recorded")})
+    try:
+        conditions.extend(security_checks(app))
+    except Exception:  # a security row never breaks the gate itself
+        pass
     if any(c["status"] == "FAIL" for c in conditions):
         overall = "NOT_READY"
     elif any(c["status"] == "PENDING" for c in conditions):

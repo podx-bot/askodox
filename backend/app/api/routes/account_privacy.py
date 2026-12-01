@@ -115,7 +115,9 @@ def export_my_data(request: Request) -> dict:
             where = " OR ".join(f'"{c}"=?' for c in cols)
             rows = conn.execute(f'SELECT * FROM "{table}" WHERE {where} LIMIT 500', [user_id] * len(cols)).fetchall()
             if rows:
-                data[table] = [{k: row[k] for k in row.keys() if k.lower() not in _SECRET_COLUMNS} for row in rows]
+                from app.services.field_crypt import open_
+
+                data[table] = [{k: open_(row[k]) for k in row.keys() if k.lower() not in _SECRET_COLUMNS} for row in rows]
     return {"user_id": user_id, "exported_at": int(time.time()), "data": data}
 
 
