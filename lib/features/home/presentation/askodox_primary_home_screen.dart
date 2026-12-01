@@ -5927,6 +5927,7 @@ class _AskodoxPrimaryHomeScreenState
               ),
               ),
             ),
+            if (!turn.isUser && turn.text.trim().isNotEmpty) _replyIcons(index, turn, te),
             if (_signInTurn == index && _pendingSignInAction != null)
               Align(
                 alignment: Alignment.centerLeft,
@@ -6367,7 +6368,9 @@ class _AskodoxPrimaryHomeScreenState
             color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (_voicePhase != _VoicePhase.idle) _voicePanel(te),
+        // Owner 2026-12-01: while a reply is spoken, its controls are small icons UNDER that reply, not a big bar.
+        if (_voicePhase != _VoicePhase.idle && !(_voicePhase == _VoicePhase.speaking && _lastReplyIndex != null))
+          _voicePanel(te),
         if (_attachments.isNotEmpty) _attachmentPreview(te),
         Row(children: [
         if (_voicePhase == _VoicePhase.recording)
@@ -6582,6 +6585,66 @@ class _AskodoxPrimaryHomeScreenState
             child: Text(te ? 'ఆపండి' : 'Stop'),
           ),
         ],
+      ]),
+    );
+  }
+
+  /// The newest assistant reply (where the speaking controls sit), or null.
+  int? get _lastReplyIndex {
+    for (var i = _turns.length - 1; i >= 0; i--) {
+      if (!_turns[i].isUser && _turns[i].text.trim().isNotEmpty) return i;
+    }
+    return null;
+  }
+
+  final Map<int, bool> _replyLiked = {};
+
+  /// Small icons under a reply (owner 2026-12-01, like Claude's chat): like, dislike, repeat, copy -- and, while
+  /// this reply is spoken, pause / mute / stop right here instead of a separate bar.
+  Widget _replyIcons(int index, ConversationTurnRecord turn, bool te) {
+    final speakingHere = _voicePhase == _VoicePhase.speaking && index == _lastReplyIndex;
+    final liked = _replyLiked[index];
+    Widget icon(String key, IconData glyph, String tip, VoidCallback onTap, {Color? color}) => IconButton(
+          key: Key(key),
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+          padding: EdgeInsets.zero,
+          iconSize: 19,
+          color: color ?? _muted,
+          onPressed: onTap,
+          icon: Icon(glyph),
+        );
+    return Padding(
+      key: ValueKey('askodoxReplyIcons-$index'),
+      padding: const EdgeInsets.only(left: 2, bottom: 6, top: 0),
+      child: Wrap(spacing: 0, children: [
+        if (speakingHere) ...[
+          icon(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking',
+              _speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'ఆపి ఉంచు' : 'Pause'),
+              _speechPaused ? _resumeSpeaking : _pauseSpeaking,
+              color: AskodoxLook.accentText),
+          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ఆపండి' : 'Stop', () => unawaited(_stopSpeaking()),
+              color: AskodoxLook.accentText),
+          icon('askodoxMuteSpeaking', Icons.volume_off_rounded, te ? 'వాయిస్ జవాబులు మ్యూట్' : 'Mute voice replies',
+              _toggleMute),
+        ] else
+          icon('askodoxReplyRepeat-$index', Icons.replay_rounded, te ? 'మళ్ళీ వినిపించు' : 'Play again',
+              () => unawaited(_replayReply(askodoxCardSpokenReply(turn.text)))),
+        icon('askodoxReplyCopy-$index', Icons.copy_rounded, te ? 'కాపీ' : 'Copy', () {
+          unawaited(Clipboard.setData(ClipboardData(text: askodoxPlainReply(turn.text).trim())));
+          ScaffoldMessenger.maybeOf(context)
+              ?.showSnackBar(SnackBar(content: Text(te ? 'కాపీ అయింది' : 'Copied'), duration: const Duration(seconds: 1)));
+        }),
+        icon('askodoxReplyLike-$index', liked == true ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
+            te ? 'బాగుంది' : 'Good answer', () => setState(() => _replyLiked[index] = true),
+            color: liked == true ? AskodoxLook.good : null),
+        icon('askodoxReplyDislike-$index', liked == false ? Icons.thumb_down_rounded : Icons.thumb_down_outlined,
+            te ? 'బాగోలేదు' : 'Bad answer', () {
+          setState(() => _replyLiked[index] = false);
+          unawaited(_reportWrongAnswer(turn, te, index: index));
+        }),
       ]),
     );
   }
