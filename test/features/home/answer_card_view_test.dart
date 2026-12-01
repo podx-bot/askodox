@@ -212,4 +212,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a card answer still draws its lesson picture (owner 2026-12-01: the sun answer had none)', (tester) async {
+    final card = AskodoxAnswerCard.fromJson({
+      'headline': 'సూర్యుడు ఒక నక్షత్రం.',
+      'pictures': ['>> హైడ్రోజన్ -> fusion -> వెలుగు, వేడి -> 8 నిమిషాల్లో భూమికి', '%% సూర్యుడు: 109', '%% భూమి: 1'],
+    })!;
+    expect(card.pictures, hasLength(3));
+    await _pump(tester, card);
+    expect(find.byKey(const Key('askodoxAnswerCardPictures')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final none = AskodoxAnswerCard.fromJson({'headline': 'x'})!;
+    expect(none.pictures, isEmpty);
+  });
 }

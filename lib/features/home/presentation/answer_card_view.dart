@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/widgets/rich_reply.dart';
 import '../domain/answer_card.dart';
 
 /// ONE phone-screen answer (owner 2026-11-24, design WfPV8AhvZsPFqmwzYpfvap "OneScreen" + "Best - v2"):
@@ -279,6 +280,14 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, height: 1.4, color: _muted, fontWeight: FontWeight.w600)),
+                ),
+              // The lesson picture of this answer (flow / bars), drawn under the headline.
+              if (card.pictures.isNotEmpty)
+                Padding(
+                  key: const Key('askodoxAnswerCardPictures'),
+                  padding: const EdgeInsets.only(top: 10),
+                  child: AskodoxRichReply(card.pictures.join('\n'),
+                      style: const TextStyle(fontSize: 14, height: 1.4, color: _ink)),
                 ),
             ]),
           ),

@@ -552,9 +552,33 @@ def is_written_document(reply: str, user_text: str = "") -> bool:
     return shaped or asked
 
 
+_PICTURE_LINE = re.compile(r"^\s*(>>\s*\S.*->.*|%%\s*[^:\n]{1,40}:\s*[\d.,]+.*)$", re.M)
+
+
+def picture_lines(reply: str) -> list[str]:
+    """The drawn lesson lines of a reply ('>> a -> b' flows, '%% label: number' bars), in order, max 8 -- the card
+    carries them so a card answer still shows the picture (owner 2026-12-01: the sun answer had no picture)."""
+    lines: list[str] = []
+    for m in _PICTURE_LINE.finditer(str(reply or "")):
+        line = m.group(1).strip()[:200]
+        if line not in lines:
+            lines.append(line)
+    return lines[:8]
+
+
 def build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
           suggestions: list[str] | None = None) -> dict[str, Any] | None:
-    """The card for this answer: the model's (cleaned) card, else the one built from the text."""
+    """The card for this answer (with its picture lines): the model's (cleaned) card, else the one from the text."""
+    card = _build(writer, reply=reply, user_text=user_text, facts=facts, suggestions=suggestions)
+    if card is not None:
+        pictures = picture_lines(reply)
+        if pictures:
+            card["pictures"] = pictures
+    return card
+
+
+def _build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
+           suggestions: list[str] | None = None) -> dict[str, Any] | None:
     text = str(reply or "").strip()
     if not text:
         return None

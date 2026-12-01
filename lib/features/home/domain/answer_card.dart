@@ -119,6 +119,7 @@ class AskodoxAnswerCard {
     this.primary,
     this.actions = const [],
     this.share = false,
+    this.pictures = const [],
   });
 
   final String kind; // answer | check
@@ -136,6 +137,9 @@ class AskodoxAnswerCard {
   final AskodoxCardAction? primary;
   final List<AskodoxCardAction> actions;
   final bool share;
+
+  /// Drawn lesson lines ('>> a -> b' flows, '%% label: number' bars) the reply carried (owner 2026-12-01).
+  final List<String> pictures;
 
   bool get isCheck => kind == 'check';
 
@@ -215,6 +219,10 @@ class AskodoxAnswerCard {
           if (AskodoxCardAction.fromJson(a) case final action?) action,
       ],
       share: json['share'] == true,
+      pictures: [
+        for (final p in (json['pictures'] is List ? json['pictures'] as List : const []).take(8))
+          if (_s(p).isNotEmpty) _s(p),
+      ],
     );
   }
 }
