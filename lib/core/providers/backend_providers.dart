@@ -49,6 +49,12 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   };
 });
 
+/// The API client with the signed-in person's token on every request (null token when signed out).
+final askodoxSignedApiProvider = Provider<SignedApiClient>((ref) {
+  final session = ref.watch(authSessionProvider);
+  return SignedApiClient(ref.watch(apiClientProvider), session.user == null ? null : session.tokenPlaceholder);
+});
+
 final fileStorageProvider = Provider<FileStorage>((ref) => MockFileStorage());
 final syncServiceProvider = Provider<SyncService>((ref) => MockSyncService());
 final loggerProvider = Provider<AppLogger>((ref) => ConsoleAppLogger());

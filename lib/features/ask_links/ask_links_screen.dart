@@ -65,7 +65,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
 
   Future<void> _load() async {
     try {
-      final result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/me/ask-links');
+      final result = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('/api/me/ask-links');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -78,7 +78,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
 
   Future<Map<String, Object?>?> _post(String path, Map<String, Object?> body) async {
     try {
-      final result = await ref.read(apiClientProvider).post<Map<String, Object?>>(path, body: body);
+      final result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(path, body: body);
       if (result is ApiSuccess<Map<String, Object?>>) {
         return (result.data['link'] as Map?)?.cast<String, Object?>();
       }
