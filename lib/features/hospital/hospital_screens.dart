@@ -44,16 +44,16 @@ Widget _tag(String text, Color color) => Container(
       child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
     );
 
-const _danger = Color(0xFFB42318);
+Color _danger(BuildContext context) => Theme.of(context).colorScheme.error;
 
-Widget _emergencyNote(bool te) => Container(
+Widget _emergencyNote(BuildContext context, bool te) => Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: _danger.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: _danger(context).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
       child: Text(
           te
               ? 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే — క్యూ వద్దు, వెంటనే Emergency కి / 108.'
               : 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.',
-          style: const TextStyle(color: _danger, fontWeight: FontWeight.w600)),
+          style: TextStyle(color: _danger(context), fontWeight: FontWeight.w600)),
     );
 
 // ------------------------------------------------------------------------------------------------ patient OP
@@ -145,7 +145,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
             child: Text(te ? 'సరైన డాక్టర్‌ని చూపించు' : 'Show the right doctor', style: TextStyle(fontSize: big))),
       ),
       const SizedBox(height: 12),
-      _emergencyNote(te),
+      _emergencyNote(context, te),
     ]);
     Widget result;
     if (token != null) {
@@ -159,7 +159,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
             const SizedBox(height: 6),
             Text('${token['doctor']}${'${token['room'] ?? ''}'.isEmpty ? '' : ' · ${te ? 'రూమ్' : 'Room'} ${token['room']}'}',
                 style: TextStyle(fontSize: big)),
-            if (token['emergency'] == true) ...[const SizedBox(height: 10), _emergencyNote(te)],
+            if (token['emergency'] == true) ...[const SizedBox(height: 10), _emergencyNote(context, te)],
             const SizedBox(height: 14),
             OutlinedButton(onPressed: _again, child: Text(te ? 'ఇంకో టోకెన్' : 'Another token')),
           ]),
@@ -172,9 +172,9 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
           Container(
             key: const Key('askodoxOpEmergency'),
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: _danger, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: _danger(context), borderRadius: BorderRadius.circular(14)),
             child: Text('${answer['message']}',
-                style: TextStyle(color: Colors.white, fontSize: big, fontWeight: FontWeight.w800)),
+                style: TextStyle(color: AskodoxLook.sheet, fontSize: big, fontWeight: FontWeight.w800)),
           ),
         const SizedBox(height: 8),
         TextField(
@@ -301,8 +301,8 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
                 child: ListTile(
                   key: Key('askodoxOpTokenRow-${t['id']}'),
                   leading: CircleAvatar(
-                      backgroundColor: t['emergency'] == 1 ? _danger : AskodoxLook.accentText,
-                      foregroundColor: Colors.white,
+                      backgroundColor: t['emergency'] == 1 ? _danger(context) : AskodoxLook.accentText,
+                      foregroundColor: AskodoxLook.sheet,
                       child: Text('${t['number']}')),
                   title: Text('${t['name']}'),
                   subtitle: Text('${t['complaint']}', maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -406,7 +406,7 @@ class _DoctorSheetState extends ConsumerState<_DoctorSheet> {
             const SizedBox(width: 12),
             Expanded(child: TextField(controller: _until, decoration: InputDecoration(labelText: te ? 'వరకు' : 'Until'))),
           ]),
-          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error, style: const TextStyle(color: _danger))),
+          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error, style: TextStyle(color: _danger(context)))),
           const SizedBox(height: 16),
           SizedBox(
             height: 56,
