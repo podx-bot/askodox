@@ -96,6 +96,7 @@ import 'result_board_tab_row.dart';
 import 'attachment_menu.dart';
 import 'chat_bill_card.dart';
 import 'chat_calc_card.dart';
+import 'fare_card.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
 import '../application/chat_shop_cart.dart';
@@ -1233,6 +1234,8 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxJson> _chatBillByTurn = {};
   // A spoken sum / bill (owner 2026-11-30): the ready bill under that ASSISTANT turn; _calcPending = one rate asked.
   final Map<int, AskodoxJson> _calcByTurn = {};
+  final Map<int, AskodoxJson> _fareByTurn = {};
+  bool _farePending = false;
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
   final Map<int, Map<String, Object?>> _shopMenuByTurn = {};
@@ -1257,6 +1260,7 @@ class _AskodoxPrimaryHomeScreenState
     _switchModeByTurn.clear();
     _chatBillByTurn.clear();
     _calcByTurn.clear();
+    _fareByTurn.clear();
     _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
@@ -2121,6 +2125,37 @@ class _AskodoxPrimaryHomeScreenState
         if (preset == null) _controller.clear();
         _scrollBottom();
         if (speakResponse) unawaited(_speakReply(billReply, userText: typed));
+        unawaited(_saveSnapshot());
+        return;
+      }
+      setState(() => _sending = false);
+    }
+
+    // A ride / parcel price question (owner 2026-12-01): 3 estimated prices + the minimum per vehicle, from the
+    // apps' own way of pricing; only the distance is asked when it cannot be found. Never a booking.
+    if (attachments.isEmpty && typed.isNotEmpty && askodoxLooksLikeFare(typed, pending: _farePending)) {
+      setState(() => _sending = true);
+      AskodoxJson? fare;
+      try {
+        fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te);
+      } catch (_) {
+        fare = null;
+      }
+      if (!mounted) return;
+      final fareReply = '${fare?['reply'] ?? ''}';
+      if (fareReply.isNotEmpty) {
+        final card = fare?['card'];
+        setState(() {
+          _active = true;
+          _farePending = fare?['pending'] == true;
+          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
+          _turns.add(ConversationTurnRecord(text: fareReply, isUser: false));
+          if (card is Map) _fareByTurn[_turns.length - 1] = Map<String, Object?>.from(card);
+          _sending = false;
+        });
+        if (preset == null) _controller.clear();
+        _scrollBottom();
+        if (speakResponse) unawaited(_speakReply(fareReply, userText: typed));
         unawaited(_saveSnapshot());
         return;
       }
@@ -6044,6 +6079,7 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxChatShopMenuCard(card: shopMenu, te: te),
             if (_chatBillByTurn[index] case final bill? when !turn.isUser) AskodoxChatBillCard(card: bill, te: te),
             if (_calcByTurn[index] case final calc? when !turn.isUser) AskodoxCalcBillCard(card: calc, te: te),
+            if (_fareByTurn[index] case final fare? when !turn.isUser) AskodoxFareCard(card: fare, te: te),
             if (_appActionByTurn[index - 1] case final appAction? when !turn.isUser && _shopMenuByTurn[index - 1] == null)
               // Canvas answer card: the page the person asked for, one big saffron button to open it.
               Container(
