@@ -5,7 +5,9 @@ OFF until BOTH Railway variables are set (so nobody is ever locked out by a depl
   ASKODOX_OWNER_KEY_NEEDS_OTP=yes
   ASKODOX_OWNER_PHONE=<10-digit number>
 When ON, the owner key alone opens nothing in the Command Center: the console sends the key to
-/admin/cc/owner-otp/start (a 6-digit code goes to the owner's phone by the same SMS / WhatsApp sender as sign-in),
+/admin/cc/owner-otp/start (a 6-digit code goes to the ASKODOX app signed in with the owner's number as a push
+notification -- the server has no working SMS / WhatsApp sender (deploy log 2026-12-01), app sign-in uses Firebase
+SMS on the phone -- and by SMS / WhatsApp too when one is set up),
 then /admin/cc/owner-otp/verify returns a 12-hour session (``sts.0....``, staff id 0 = the owner).
 To undo (lost phone): remove ASKODOX_OWNER_KEY_NEEDS_OTP in Railway; the key works alone again.
 """
@@ -73,6 +75,24 @@ def check(key: str, code: str, *, now: Optional[float] = None) -> str:
             return "ok"
         _pending[fp] = (digest, expires, tries + 1)
         return "wrong"
+
+
+def owner_app_user(db_path: str) -> str:
+    """The app account signed in with the owner's number (read only; never creates one)."""
+    import sqlite3
+    from contextlib import closing
+
+    from app.services.account_identity import phone_key
+
+    phone = owner_phone()
+    if not phone:
+        return ""
+    try:
+        with closing(sqlite3.connect(db_path, timeout=5)) as conn:
+            row = conn.execute("SELECT user_id FROM auth_accounts WHERE phone_key = ?", (phone_key(phone),)).fetchone()
+    except sqlite3.Error:
+        row = None
+    return str(row[0]) if row else f"app-phone-{phone}"
 
 
 def masked_phone() -> str:

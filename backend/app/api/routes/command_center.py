@@ -182,13 +182,32 @@ def owner_otp_start(request: Request) -> dict:
     if not owner_otp.required():
         return {"needed": False}
     rate_limit.check(request, "owner_otp_start", limit=3, window_seconds=600)
+    import secrets as _secrets
+
+    from app.services.push_service import push_service
+
+    container: Any = request.app.state.container
     code = owner_otp.start(key)
-    sent = otp_delivery.deliver(request.app.state.container, "+91" + owner_otp.owner_phone(),
-                                f"ASKODOX Command Center code: {code}. Valid 5 minutes. Never share it.")
-    if not sent.get("success"):
-        raise HTTPException(status_code=502, detail="code_not_sent: " + ", ".join(
+    text = f"ASKODOX Command Center code: {code}. Valid 5 minutes. Never share it."
+    channels = []
+    # 1) A push to the ASKODOX app signed in with the owner's number (works today; SMS / WhatsApp do not).
+    try:
+        devices = push_service(container).notify(
+            owner_otp.owner_app_user(container.settings.database_path), title="ASKODOX Command Center code",
+            body=f"{code} · 5 నిమిషాలు / 5 minutes. ఎవరికీ చెప్పకండి · Never share it.", route="/",
+            event_key="owner_otp:" + _secrets.token_hex(6))
+    except Exception:
+        devices = 0
+    if devices:
+        channels.append("app")
+    # 2) SMS / WhatsApp as well, when the deployment has a working sender.
+    sent = otp_delivery.deliver(container, "+91" + owner_otp.owner_phone(), text)
+    if sent.get("success"):
+        channels.append(str(sent.get("channel")))
+    if not channels:
+        raise HTTPException(status_code=502, detail="code_not_sent: app=0 devices, " + ", ".join(
             f"{a['channel']}={a['outcome']}" for a in sent.get("attempts", [])))
-    return {"needed": True, "sent_to": owner_otp.masked_phone(), "channel": sent.get("channel"),
+    return {"needed": True, "sent_to": owner_otp.masked_phone(), "channel": "+".join(channels),
             "valid_seconds": owner_otp.CODE_SECONDS}
 
 

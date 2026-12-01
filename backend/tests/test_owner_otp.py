@@ -28,6 +28,16 @@ def cc(monkeypatch, tmp_path):
 
     for name in ("_hits",):
         getattr(rate_limit, name).clear() if hasattr(rate_limit, name) else None
+    pushed = []
+
+    class _Push:
+        def notify(self, user, **k):
+            pushed.append((user, k))
+            return 0
+
+    from app.services import push_service as ps
+
+    monkeypatch.setattr(ps, "push_service", lambda c: _Push())
     yield TestClient(app), sent
 
 
@@ -72,3 +82,32 @@ def test_code_expires_and_locks():
     for _ in range(owner_otp.MAX_TRIES):
         assert owner_otp.check("k", "x", now=1001) == "wrong"
     assert owner_otp.check("k", code, now=1001) == "locked"
+
+
+def test_code_goes_to_owner_app_when_no_sms(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "p.db"))
+    from server import app, container
+
+    monkeypatch.setattr(container, "settings", dataclasses.replace(container.settings, admin_seed_key=KEY))
+    monkeypatch.setenv("ASKODOX_OWNER_KEY_NEEDS_OTP", "yes")
+    monkeypatch.setenv("ASKODOX_OWNER_PHONE", "9876500002")
+    owner_otp.reset_for_tests()
+    from app.services import otp_delivery, push_service as ps
+
+    monkeypatch.setattr(otp_delivery, "deliver", lambda *a, **k: {"success": False, "attempts": []})
+    pushed = []
+
+    class _Push:
+        def notify(self, user, **k):
+            pushed.append((user, k))
+            return 1
+
+    monkeypatch.setattr(ps, "push_service", lambda c: _Push())
+    client = TestClient(app)
+    got = client.post("/admin/cc/owner-otp/start", headers=HDR).json()
+    assert got["channel"] == "app" and pushed[0][0] == "app-phone-9876500002"
+    code = pushed[0][1]["body"][:6]
+    ok = client.post("/admin/cc/owner-otp/verify", headers=HDR, json={"code": code})
+    assert ok.status_code == 200 and ok.json()["session"].startswith("sts.0.")
+    monkeypatch.setattr(ps, "push_service", lambda c: type("P", (), {"notify": lambda self, u, **k: 0})())
+    assert client.post("/admin/cc/owner-otp/start", headers=HDR).status_code in (429, 502)
