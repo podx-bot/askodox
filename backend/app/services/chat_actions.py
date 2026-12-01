@@ -106,6 +106,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("my_money", "/money", "My money", "నా Money",
      "money in and out: payments received / paid, bank debit and credit alerts seen on this phone, bills paid "
      "(current / electricity bill, recharge, EMI, premium), bills that came and upcoming dues"),
+    # Owner 2026-12-01: count notes / coins from a photo -- a simple facility for everyone (home, shop, delivery cash).
+    ("cash_count", "/me/cash-count", "Cash count", "క్యాష్ లెక్క",
+     "count cash / క్యాష్ లెక్క పెట్టు / count these notes / denomination: photo of notes and coins -> how many of each "
+     "rupee value and the total, a slip to share"),
     ("my_bills", "/me/bills", "My bills", "నా Bills",
      "my bill / నా బిల్లు: bills sent to the user by shops, pay or settle a bill later"),
     ("my_payments", "/me/payments", "Payments", "Payments",
@@ -138,7 +142,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile",
+    "privacy", "watchlist", "updates", "profile", "cash_count",
 })
 
 
