@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
@@ -246,6 +247,12 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
       appBar: AppBar(
         title: Text(te ? 'క్యాష్ లెక్క' : 'Cash count'),
         actions: [
+          IconButton(
+            key: const Key('askodoxCashNoteCheck'),
+            tooltip: te ? 'నోటు చెక్' : 'Note check',
+            onPressed: () => context.push('/me/note-check'),
+            icon: const Icon(Icons.verified_outlined),
+          ),
           TextButton.icon(
             key: const Key('askodoxCashSaved'),
             onPressed: _openSaved,
