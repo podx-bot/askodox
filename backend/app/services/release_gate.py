@@ -46,15 +46,17 @@ def security_checks(app: Any) -> list[dict[str, Any]]:
     off-site backup. WARN never blocks a release; it tells staff what to fix."""
     import os
 
-    from app.services import field_crypt
+    from app.services import field_crypt, owner_otp
 
     settings = getattr(getattr(getattr(app, "state", None), "container", None), "settings", None)
     key = str(getattr(settings, "admin_seed_key", "") or "")
     strong = len(key) >= 24 and len(set(key)) >= 10
     rows = [{"id": "owner_key_strong", "kind": "security", "status": "PASS" if strong or not key else "WARN",
              "evidence": ("owner key not set (staff phone OTP sign-in only)" if not key else
-                          "owner key is long" if strong else
-                          "owner key is short / simple: set a 24+ character random ADMIN key in Railway")},
+                          ("owner key is long" if strong else
+                           "owner key is short / simple: set a 24+ character random ADMIN key in Railway")
+                          + ("; phone code ON" if owner_otp.required() else
+                             "; phone code OFF (set ASKODOX_OWNER_PHONE + ASKODOX_OWNER_KEY_NEEDS_OTP=yes)"))},
             {"id": "personal_data_sealed", "kind": "security", "status": "PASS" if field_crypt.active() else "WARN",
              "evidence": "chats, addresses, extra numbers encrypted in the database" if field_crypt.active()
              else "no ASKODOX_FIELD_KEY / ASKODOX_SECRETS_KEY: personal columns stay plain"},

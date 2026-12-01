@@ -83,6 +83,10 @@ def _principal(request: Request) -> dict[str, Any]:
                                                         window_seconds=AUTH_FAIL_WINDOW):
         raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again later.")
     if owner_key and sent_key and hmac.compare_digest(sent_key, owner_key):
+        from app.services import owner_otp
+
+        if owner_otp.required():  # the key alone is not enough: a code on the owner's phone first (owner_otp.py)
+            raise HTTPException(status_code=401, detail="owner_otp_required")
         return {"id": "owner", "name": "Owner", "role": "super_admin", "permissions": set(PERMISSIONS)}
     staff = command_center(container).staff_by_token(sent_token)
     sent_session = (request.headers.get("x-askodox-staff-session") or "").strip()
@@ -91,6 +95,8 @@ def _principal(request: Request) -> dict[str, Any]:
         from app.services import staff_sessions
 
         staff_id = staff_sessions.verify(sent_session, container.settings.session_token_secret)
+        if staff_id == 0 and owner_key:  # the owner's session after key + phone code (owner_otp.py)
+            return {"id": "owner", "name": "Owner", "role": "super_admin", "permissions": set(PERMISSIONS)}
         candidate = command_center(container).get_staff(staff_id) if staff_id else None
         staff = candidate if candidate and candidate["active"] else None
         if staff is None:
@@ -147,6 +153,61 @@ def _require_confirm(confirm: bool, what: str) -> None:
 
 
 # ------------------------------------------------------------------ me --
+
+class OwnerOtpIn(BaseModel):
+    code: str = Field(default="", max_length=10)
+
+
+def _owner_key_ok(request: Request) -> str:
+    from app.services import rate_limit
+
+    container: Any = request.app.state.container
+    owner_key = str(getattr(container.settings, "admin_seed_key", "") or "").strip()
+    sent_key = (request.headers.get("x-askodox-admin-key") or "").strip()
+    if rate_limit.blocked(request, "cc_auth_fail", limit=AUTH_FAIL_LIMIT, window_seconds=AUTH_FAIL_WINDOW):
+        raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again later.")
+    if not (owner_key and sent_key and hmac.compare_digest(sent_key, owner_key)):
+        if sent_key:
+            rate_limit.hit(request, "cc_auth_fail")
+        raise HTTPException(status_code=401, detail="Command Center sign-in required")
+    return owner_key
+
+
+@router.post("/owner-otp/start")
+def owner_otp_start(request: Request) -> dict:
+    """Owner key is right -> a 6-digit code goes to the owner's phone (same sender as app sign-in)."""
+    from app.services import otp_delivery, owner_otp, rate_limit
+
+    key = _owner_key_ok(request)
+    if not owner_otp.required():
+        return {"needed": False}
+    rate_limit.check(request, "owner_otp_start", limit=3, window_seconds=600)
+    code = owner_otp.start(key)
+    sent = otp_delivery.deliver(request.app.state.container, "+91" + owner_otp.owner_phone(),
+                                f"ASKODOX Command Center code: {code}. Valid 5 minutes. Never share it.")
+    if not sent.get("success"):
+        raise HTTPException(status_code=502, detail="code_not_sent: " + ", ".join(
+            f"{a['channel']}={a['outcome']}" for a in sent.get("attempts", [])))
+    return {"needed": True, "sent_to": owner_otp.masked_phone(), "channel": sent.get("channel"),
+            "valid_seconds": owner_otp.CODE_SECONDS}
+
+
+@router.post("/owner-otp/verify")
+def owner_otp_verify(payload: OwnerOtpIn, request: Request) -> dict:
+    """Right code -> a 12-hour owner session for the console (header x-askodox-staff-session)."""
+    from app.services import owner_otp, rate_limit, staff_sessions
+
+    key = _owner_key_ok(request)
+    if not owner_otp.required():
+        raise HTTPException(status_code=409, detail="owner_otp_off")
+    result = owner_otp.check(key, payload.code)
+    if result != "ok":
+        rate_limit.hit(request, "cc_auth_fail")
+        raise HTTPException(status_code=401, detail="owner_otp_" + result)
+    secret = request.app.state.container.settings.session_token_secret
+    return {"session": staff_sessions.issue(owner_otp.OWNER_STAFF_ID, secret),
+            "valid_seconds": staff_sessions.SESSION_SECONDS}
+
 
 @router.get("/me")
 def me(request: Request) -> dict[str, Any]:

@@ -1240,8 +1240,13 @@ def list_support_escalations(request: Request, key: str = "", limit: int = 50) -
     """Support/Admin Command Center feed (same ADMIN_SEED_KEY gate as
     /admin/products; 404 when the key is wrong so the path isn't advertised)."""
     container: Any = request.app.state.container
+    import hmac as _hmac
+
+    from app.services import owner_otp
+
     expected = str(getattr(container.settings, "admin_seed_key", "") or "").strip()
-    if not expected or key != expected:
+    # The bare key in a link is single-factor: when the owner turned on the phone code, use the Command Center.
+    if not expected or owner_otp.required() or not _hmac.compare_digest(key, expected):
         raise HTTPException(status_code=404)
     return {"items": _support_repository(container).list_open(limit=limit)}
 
