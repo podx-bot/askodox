@@ -165,8 +165,81 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     } else if (action == 'qr') {
       await _showQr(id);
     } else if (action.startsWith('done-')) {
-      await _do(() => _repo.stepDeliveryJob(id, 'done', money: action.substring(5)));
+      final money = action.substring(5);
+      if (job['code_needed'] != true) {
+        await _do(() => _repo.stepDeliveryJob(id, 'done', money: money));
+        return;
+      }
+      final proof = await _askDropCode(id);
+      if (proof == null || !mounted) return;
+      await _do(() => _repo.stepDeliveryJob(id, 'done', money: money, code: proof.$1, noCode: proof.$2));
     }
+  }
+
+  /// The customer's 4-digit delivery code (they got it from the shop), or why it could not be had. Returns
+  /// (code, reason) -- one of them is empty -- or null when the person went back.
+  Future<(String, String)?> _askDropCode(String id) async {
+    final te = _te;
+    final code = TextEditingController();
+    final reason = TextEditingController();
+    var noCode = false;
+    final result = await showModalBottomSheet<(String, String)>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'కస్టమర్ దగ్గర డెలివరీ కోడ్ అడగండి' : 'Ask the customer for the delivery code',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 10),
+            if (!noCode)
+              TextField(
+                key: ValueKey('askodoxDropCode-$id'),
+                controller: code,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 28, letterSpacing: 12, fontWeight: FontWeight.w900),
+                decoration: const InputDecoration(hintText: '0000', counterText: ''),
+              )
+            else
+              TextField(
+                key: ValueKey('askodoxDropNoCodeReason-$id'),
+                controller: reason,
+                autofocus: true,
+                maxLength: 80,
+                decoration: InputDecoration(
+                    hintText: te ? 'ఎందుకు? (ఉదా: ఇంట్లో లేరు, పక్కింట్లో ఇచ్చా)' : 'Why? (e.g. not home, gave to neighbour)'),
+              ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: ValueKey('askodoxDropCodeDone-$id'),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(52)),
+              onPressed: () {
+                final c = code.text.trim();
+                final r = reason.text.trim();
+                if (!noCode && c.length == 4) Navigator.pop(ctx, (c, ''));
+                if (noCode && r.isNotEmpty) Navigator.pop(ctx, ('', r));
+              },
+              child: Text(te ? 'అయింది' : 'Done'),
+            ),
+            TextButton(
+              key: ValueKey('askodoxDropNoCode-$id'),
+              onPressed: () => setSheet(() => noCode = !noCode),
+              child: Text(noCode
+                  ? (te ? 'కోడ్ ఉంది' : 'I have the code')
+                  : (te ? 'కోడ్ దొరకలేదు (ఓనర్‌కు తెలుస్తుంది)' : "Couldn't get the code (the owner is told)")),
+            ),
+          ]),
+        ),
+      ),
+    );
+    code.dispose();
+    reason.dispose();
+    return result;
   }
 
   Future<void> _offer(AskodoxJson job) async {

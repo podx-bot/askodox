@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../steps/presentation/step_kit.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 
 /// Delivery jobs for the shop's own people (owner plan 2026-11-24, design 5wns7Bm9FEEnr4ug3E9PQv, step 1).
 /// Owner: ONE line -> job card -> who goes (free first) -> answers -> give. Person: colour, offers, the job, money.
@@ -408,6 +409,18 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     ]);
   }
 
+  /// Customer tracking link + 4-digit drop code (owner list 2026-11-30): once sent, the person can finish the job only
+  /// with the code the customer tells at the door (or a reason, which the owner sees).
+  Future<void> _shareTrack(AskodoxJson job) async {
+    await ref.read(askodoxShareTextProvider)('${job['share_text']}', subject: 'ASKODOX ${job['label'] ?? ''}');
+    try {
+      final updated = await _repo.deliveryShared(widget.businessId, '${job['id']}');
+      if (mounted) setState(() => _job = updated);
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.detail.isEmpty ? e.kind : e.detail);
+    }
+  }
+
   Widget _answers(bool te) {
     final job = _job ?? const <String, Object?>{};
     final asks = askodoxPosList(job['asks']);
@@ -430,6 +443,21 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
               child: Text('✓ ${job['assignee_label']} ${te ? 'కి ఇచ్చారు' : 'is going'}',
                   key: const Key('askodoxDeliveryGiven'), style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepDone)),
             ),
+          if ('${job['share_text'] ?? ''}'.isNotEmpty && job['status'] != 'done' && job['status'] != 'cancelled') ...[
+            const SizedBox(height: 10),
+            Text('${te ? 'డెలివరీ కోడ్' : 'Delivery code'}: ${job['drop_code']}',
+                key: const Key('askodoxDeliveryDropCode'), style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              key: const Key('askodoxDeliveryShareTrack'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              icon: const Icon(Icons.share_rounded),
+              label: Text(job['code_needed'] == true
+                  ? (te ? 'మళ్ళీ కస్టమర్‌కు పంపు' : 'Send to the customer again')
+                  : (te ? 'కస్టమర్‌కు ట్రాకింగ్ లింక్ + కోడ్ పంపు' : 'Send tracking link + code to the customer')),
+              onPressed: () => _shareTrack(job),
+            ),
+          ],
         ]),
       ),
       const SizedBox(height: 10),

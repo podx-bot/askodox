@@ -137,8 +137,11 @@ class AskodoxPosRepository {
   Future<AskodoxJson> myDeliveryJobs() => _send('GET', '/api/me/delivery-jobs');
   Future<AskodoxJson> answerDeliveryJob(String jobId, String answer) =>
       _send('POST', '/api/me/delivery-jobs/$jobId/answer', body: {'answer': answer});
-  Future<AskodoxJson> stepDeliveryJob(String jobId, String step, {String money = ''}) =>
-      _send('POST', '/api/me/delivery-jobs/$jobId/step', body: {'step': step, 'money': money});
+  Future<AskodoxJson> stepDeliveryJob(String jobId, String step, {String money = '', String code = '', String noCode = ''}) =>
+      _send('POST', '/api/me/delivery-jobs/$jobId/step',
+          body: {'step': step, 'money': money, if (code.isNotEmpty) 'code': code, if (noCode.isNotEmpty) 'no_code': noCode});
+  /// The shop sent the customer the tracking text with the delivery code: from now on "done" needs that code.
+  Future<AskodoxJson> deliveryShared(String id, String jobId) => _send('POST', '${_b(id)}/delivery-jobs/$jobId/shared');
   Future<AskodoxJson> collectDeliveryJob(String jobId) => _send('POST', '/api/me/delivery-jobs/$jobId/collect');
   Future<AskodoxJson> setWorkStatus(String colour) => _send('PUT', '/api/me/work-status', body: {'colour': colour});
 

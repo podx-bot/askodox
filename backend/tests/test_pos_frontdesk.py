@@ -659,6 +659,7 @@ def test_every_push_route_exists_in_the_app():
         for route in _re.findall(r'f"(/[a-z][a-z-]*/[^"\s?]*)"', py.read_text(encoding="utf-8")):
             sent.add(_re.sub(r"\{[^}]+\}", "x1", route))
     sent.discard("/b/x1")  # the public bill web page (WhatsApp link), served by the backend, not an app screen
+    sent.discard("/t/x1")  # the public delivery tracking page (askodox.com/t/...), a backend web page
     missing = sorted(r for r in sent if not any(p.match(r) for p in patterns))
     assert missing == [], missing
 

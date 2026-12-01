@@ -86,6 +86,16 @@
 		}
 	}
 
+	# Delivery tracking (owner list 2026-11-30): askodox.com/t/<token> = where the customer's parcel is. No script.
+	@askodox_track path /t/*
+	handle @askodox_track {
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+		header -Cache-Control
+		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
+			header_up Host {upstream_hostport}
+		}
+	}
+
 	@hashed path /static/css/* /static/js/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	@assets path /static/fonts/* /static/img/* /favicon.svg /favicon-32.png /apple-touch-icon.png /icon-*.png

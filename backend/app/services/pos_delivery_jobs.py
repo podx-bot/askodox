@@ -17,6 +17,7 @@ from 23:00 IST -> red, until the person sets a colour again.
 from __future__ import annotations
 
 import re
+import secrets
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -44,6 +45,16 @@ SCHEMA = [
 COLOURS = ("free", "busy", "off")  # 🟢 ఖాళీ / 🟠 పనిలో / 🔴 బిజీ-ఆఫ్ ; "unknown" (grey) is only ever computed
 ANSWERS = ("now", "10", "20", "30", "no")
 OPEN = ("asking", "given", "picked")
+# Customer tracking link + drop code (owner list 2026-11-30, wave 1): added to older databases by _migrate.
+MIGRATIONS = [
+    ("pos_dlv_jobs", "track_token", "TEXT NOT NULL DEFAULT ''"),
+    ("pos_dlv_jobs", "drop_code", "TEXT NOT NULL DEFAULT ''"),
+    ("pos_dlv_jobs", "code_shared_at", "TEXT"),
+    ("pos_dlv_jobs", "code_tries", "INTEGER NOT NULL DEFAULT 0"),
+    ("pos_dlv_jobs", "proof", "TEXT NOT NULL DEFAULT ''"),
+]
+CODE_TRIES = 5
+
 STEPS = {"given": ("picked", "done", "cancelled"), "picked": ("done", "cancelled"), "asking": ("cancelled",)}
 MONEY = ("cash", "upi", "prepaid")
 GREY_AFTER = timedelta(hours=3)
@@ -122,6 +133,10 @@ class PosDeliveryJobs:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            for table, column, kind in MIGRATIONS:
+                have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+                if column not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
     def _now(self) -> datetime:
         return self.clock()
@@ -269,7 +284,23 @@ class PosDeliveryJobs:
             "money_mode": row["money_mode"], "request": request, "asks": asks, "mine": row["assignee_user"] == viewer,
             "created_at": row["created_at"], "done_at": row["done_at"],
             "maps_url": "https://www.google.com/maps/dir/?api=1&destination=" + re.sub(r"\s+", "+", row["to_text"]),
+            **self._customer_part(row, viewer, shop["name"], {a["user"] for a in asks}),
         }
+
+    @staticmethod
+    def _customer_part(row: Dict[str, Any], viewer: str, shop: str, carriers: set) -> Dict[str, Any]:
+        """Tracking link + drop code for the CUSTOMER. The person carrying the parcel never sees the code: they get it
+        from the customer at the door, which proves the hand-over (owner list 2026-11-30)."""
+        token = row.get("track_token") or ""
+        out: Dict[str, Any] = {"track_path": f"/t/{token}" if token else "", "code_needed": bool(row.get("code_shared_at")),
+                               "proof": row.get("proof") or ""}
+        if token and row.get("drop_code") and viewer != row.get("assignee_user") and viewer not in carriers:
+            out["drop_code"] = row["drop_code"]
+            out["share_text"] = (
+                f"{shop} #{row['order_no']}: మీ ఆర్డర్ ఎక్కడ ఉందో ఇక్కడ చూడండి · Track your order: "
+                f"https://askodox.com/t/{token}\nడెలివరీ కోడ్ · Delivery code: {row['drop_code']}\n"
+                "సరుకు చేతికి వచ్చాకే ఈ కోడ్ చెప్పండి · Tell this code only after you get the parcel.")
+        return out
 
     def create(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         from_text, to_text = _clean(data.get("from"), 80), _clean(data.get("to"), 80)
@@ -296,12 +327,13 @@ class PosDeliveryJobs:
             now = self._now().isoformat()
             km, minutes = data.get("km"), data.get("minutes")
             conn.execute("INSERT INTO pos_dlv_jobs (id, business_id, order_no, from_text, to_text, item, fee_paise,"
-                         " collect_paise, km, minutes, auto_first, note, created_by, created_at, updated_at)"
-                         " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         " collect_paise, km, minutes, auto_first, note, created_by, created_at, updated_at, track_token,"
+                         " drop_code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (jid, business_id, no, from_text, to_text, _clean(data.get("item"), 80), fee, collect,
                           float(km) if isinstance(km, (int, float)) else None,
                           int(minutes) if isinstance(minutes, (int, float)) else None,
-                          1 if data.get("auto_first") else 0, _clean(data.get("note"), 200), user, now, now))
+                          1 if data.get("auto_first") else 0, _clean(data.get("note"), 200), user, now, now,
+                          secrets.token_urlsafe(12), f"{secrets.randbelow(10000):04d}"))
             for pid in targets:
                 conn.execute("INSERT OR IGNORE INTO pos_dlv_asks (job_id, user_id, asked_at) VALUES (?,?,?)",
                              (jid, pid, now))
@@ -417,8 +449,12 @@ class PosDeliveryJobs:
         view.pop("asks", None)
         return view
 
-    def step(self, user: str, job_id: str, step: str, money: str = "") -> Dict[str, Any]:
-        """picked -> done (money cash / upi / prepaid) or cancelled. Done turns the person green again."""
+    def step(self, user: str, job_id: str, step: str, money: str = "", code: str = "",
+             no_code: str = "") -> Dict[str, Any]:
+        """picked -> done (money cash / upi / prepaid) or cancelled. Done turns the person green again.
+        When the shop sent the customer the drop code, "done" needs that code (from the customer at the door), or a
+        reason why it could not be had (``no_code``) -- then the owner is told the parcel went without the code."""
+        wrong = False
         with self.store._tx() as conn:
             row = self._member_job(conn, user, job_id)
             if row["assignee_user"] != user:
@@ -426,6 +462,27 @@ class PosDeliveryJobs:
             if step not in STEPS.get(row["status"], ()):
                 raise PosError(409, "step", f"A {row['status']} job cannot go to {step}.")
             fields = {"status": step, "updated_at": self._now().isoformat()}
+            if step == "done" and row.get("code_shared_at") and row.get("drop_code"):
+                typed = re.sub(r"\D", "", str(code or ""))
+                reason = _clean(no_code, 80)
+                if typed:
+                    if int(row.get("code_tries") or 0) >= CODE_TRIES:
+                        raise PosError(429, "drop_code_locked", "Too many wrong codes. Ask the owner, or finish without the code.")
+                    if not secrets.compare_digest(typed, row["drop_code"]):
+                        conn.execute("UPDATE pos_dlv_jobs SET code_tries = code_tries + 1 WHERE id = ?", (job_id,))
+                        wrong = True
+                    else:
+                        fields["proof"] = "code"
+                elif reason:
+                    fields["proof"] = "no_code: " + reason
+                else:
+                    raise PosError(400, "drop_code", "Ask the customer for the 4-digit delivery code.")
+        if wrong:
+            raise PosError(400, "drop_code_wrong", "That code is not right. Ask the customer again.")
+        with self.store._tx() as conn:
+            row = self._member_job(conn, user, job_id)
+            if step not in STEPS.get(row["status"], ()):
+                raise PosError(409, "step", f"A {row['status']} job cannot go to {step}.")
             if step == "done":
                 if row["collect_paise"] and money not in MONEY:
                     raise PosError(400, "money", "How was it paid: cash, UPI or paid before?")
@@ -442,6 +499,10 @@ class PosDeliveryJobs:
             conn.execute(f"UPDATE pos_dlv_jobs SET {sets} WHERE id = ?", (*fields.values(), job_id))
             owner = self.store._business_row(conn, row["business_id"])["owner_user_id"]
             label = next((p["label"] for p in self._people(conn, row["business_id"]) if p["id"] == user), "")
+        if step == "done" and str(fields.get("proof", "")).startswith("no_code"):
+            for target in dict.fromkeys([row["created_by"], owner]):
+                self._push(target, f"#{row['order_no']} కోడ్ లేకుండా ఇచ్చారు · Delivered WITHOUT the code",
+                           f"{label}: {fields['proof'][9:]}", f"/pos/{row['business_id']}/deliveries", f"dlv:{job_id}:nocode")
         if step == "done":
             money_words = {"cash": f"₹{row['collect_paise'] // 100} క్యాష్ {label} దగ్గర",
                            "upi": "UPI – మీ phone లో చూడండి", "prepaid": "ముందే కట్టారు"}.get(fields.get("money_mode", ""), "")
@@ -451,6 +512,35 @@ class PosDeliveryJobs:
         with self.store._connect() as conn:
             view = self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
         return view
+
+    def mark_shared(self, business_id: str, user: str, job_id: str) -> Dict[str, Any]:
+        """The shop sent the tracking text (with the code) to the customer: from now on "done" needs the code."""
+        with self.store._tx() as conn:
+            self.store._require(conn, business_id, user, "sell")
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ? AND business_id = ?", (job_id, business_id)).fetchone()
+            if row is None:
+                raise PosError(404, "job", "Job not found.")
+            if not row["code_shared_at"]:
+                conn.execute("UPDATE pos_dlv_jobs SET code_shared_at = ? WHERE id = ?", (self._now().isoformat(), job_id))
+        return self.job(business_id, user, job_id)
+
+    def public(self, token: str) -> Optional[Dict[str, Any]]:
+        """What the customer's tracking page shows: no phone numbers, no code, no money of the person."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{12,40}", str(token or "")):
+            return None
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE track_token = ?", (token,)).fetchone()
+            if row is None:
+                return None
+            row = dict(row)
+            if row["created_at"] < (self._now() - timedelta(days=3)).isoformat():
+                return None  # old links stop showing anything
+            shop = self.store._business_row(conn, row["business_id"])["name"]
+            names = {p["id"]: p for p in self._people(conn, row["business_id"])}
+        person = str(names.get(row["assignee_user"], {}).get("label", "")).split(" ")[0]
+        return {"shop": shop, "order_no": row["order_no"], "item": row["item"], "to": row["to_text"],
+                "status": row["status"], "person": person, "minutes": row["minutes"],
+                "collect_paise": row["collect_paise"], "done_at": row["done_at"], "created_at": row["created_at"]}
 
     def collect_upi(self, user: str, job_id: str) -> Dict[str, Any]:
         """The person taps "UPI / QR": the OWNER's own UPI QR with the bill amount and the order number in the note.

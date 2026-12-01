@@ -58,6 +58,8 @@ class AnswerIn(BaseModel):
 class StepIn(BaseModel):
     step: str = Field(pattern="^(picked|done|cancelled)$")
     money: str = Field(default="", pattern="^(|cash|upi|prepaid)$")
+    code: str = Field(default="", max_length=8)  # the customer's 4-digit delivery code
+    no_code: str = Field(default="", max_length=80)  # why the code could not be had (the owner is told)
 
 
 class StatusIn(BaseModel):
@@ -95,6 +97,26 @@ def give(business_id: str, job_id: str, payload: GiveIn, request: Request) -> di
     return _call(_jobs(request).give, business_id, _user(request), job_id, payload.person)
 
 
+@router.post("/api/pos/businesses/{business_id}/delivery-jobs/{job_id}/shared")
+def shared(business_id: str, job_id: str, request: Request) -> dict:
+    """The shop sent the customer the tracking text with the code: delivery now needs that code."""
+    return _call(_jobs(request).mark_shared, business_id, _user(request), job_id)
+
+
+@router.get("/t/{token}", include_in_schema=False)
+def track_page(token: str, request: Request):
+    """The customer's tracking page (no sign-in, no script, refreshes by itself; no numbers, no code)."""
+    from fastapi.responses import HTMLResponse
+    from app.services.delivery_track_page import render
+
+    data = _jobs(request).public(token)
+    page = render(data)
+    return HTMLResponse(page, status_code=200 if data else 404,
+                        headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+                                 "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                 "X-Robots-Tag": "noindex"})
+
+
 @router.get("/api/me/delivery-jobs")
 def mine(request: Request) -> dict:
     return _call(_jobs(request).mine, _user(request))
@@ -107,7 +129,8 @@ def answer(job_id: str, payload: AnswerIn, request: Request) -> dict:
 
 @router.post("/api/me/delivery-jobs/{job_id}/step")
 def step(job_id: str, payload: StepIn, request: Request) -> dict:
-    return _call(_jobs(request).step, _user(request), job_id, payload.step, payload.money)
+    return _call(_jobs(request).step, _user(request), job_id, payload.step, payload.money, payload.code,
+                 payload.no_code)
 
 
 @router.post("/api/me/delivery-jobs/{job_id}/collect")

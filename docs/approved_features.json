@@ -9214,6 +9214,56 @@
       ]
     },
     {
+      "id": "delivery_track_link_drop_code",
+      "name": "Customer tracking link + 4-digit delivery code for shop deliveries",
+      "purpose": "Owner list 2026-11-30 wave 1 ('do all' 2026-12-01): a customer not on ASKODOX sees where the parcel is, and the hand-over is proven by a code only the customer has.",
+      "expected_behavior": "Every pos delivery job gets track_token + 4-digit drop_code. Shop side (never the person carrying it, never the people asked) sees drop_code + share_text (askodox.com/t/<token> + code, te + en). Sharing calls POST /api/pos/businesses/{id}/delivery-jobs/{job}/shared; after that 'done' needs the code (5 wrong = locked) or a no_code reason, which pushes 'Delivered WITHOUT the code' to the owner. Public GET /t/{token}: HTML, no script, 30 s refresh, status steps, first name of the person, no numbers / code, 3 days then expired. Caddy proxies /t/* on askodox.com.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/delivery-jobs/{job_id}/shared",
+          "response_keys": [
+            "code_needed",
+            "track_path"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/t/{token}",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeliveryShareTrack",
+          "askodoxDeliveryDropCode"
+        ],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pos_delivery_jobs.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: tracking link + delivery code (owner 'Ani chayandi' 2026-12-01)",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "staff_tools",
       "name": "Per-staff tools the owner ticks",
       "roles": [
