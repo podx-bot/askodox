@@ -65,6 +65,8 @@ object AskodoxHardware {
                 "lightLevel" -> lightLevel(activity, result)
                 "soundLevel" -> soundLevel(activity, call.argument<Int>("millis") ?: 600, result)
                 "stepCount" -> stepCount(activity, result)
+                "integrityToken" -> integrityToken(activity, call.argument<String>("nonce") ?: "",
+                    (call.argument<Number>("project") ?: 0).toLong(), result)
                 "confirmDeviceLock" -> confirmDeviceLock(activity, call.argument<String>("title") ?: "ASKODOX",
                     call.argument<String>("subtitle") ?: "", result)
                 else -> result.notImplemented()
@@ -73,6 +75,27 @@ object AskodoxHardware {
     }
 
     private fun reply(block: () -> Unit) = main.post(block)
+
+    /** Play Integrity (watch mode): a token for the server's one-time nonce; the server asks Google what it says. */
+    private fun integrityToken(activity: Activity, nonce: String, project: Long, result: MethodChannel.Result) {
+        if (nonce.length < 16) {
+            result.error("bad_nonce", "nonce too short", null)
+            return
+        }
+        try {
+            val builder = com.google.android.play.core.integrity.IntegrityTokenRequest.builder().setNonce(nonce)
+            if (project > 0) builder.setCloudProjectNumber(project)
+            com.google.android.play.core.integrity.IntegrityManagerFactory.create(activity.applicationContext)
+                .requestIntegrityToken(builder.build())
+                .addOnSuccessListener { response -> reply { result.success(response.token()) } }
+                .addOnFailureListener { e ->
+                    val code = (e as? com.google.android.play.core.integrity.IntegrityServiceException)?.errorCode
+                    reply { result.error("integrity_failed", code?.toString() ?: e.javaClass.simpleName, null) }
+                }
+        } catch (e: Exception) {
+            result.error("integrity_failed", e.javaClass.simpleName, null)
+        }
+    }
 
     private fun btConnectGranted(activity: Activity): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
