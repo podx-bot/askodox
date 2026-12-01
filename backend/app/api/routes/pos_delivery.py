@@ -123,3 +123,26 @@ def my_status(request: Request) -> dict:
 @router.put("/api/me/work-status")
 def set_status(payload: StatusIn, request: Request) -> dict:
     return _call(_jobs(request).set_status, _user(request), payload.colour)
+
+
+# ---- Ride / parcel fare ESTIMATE for the chat (owner 2026-12-01): 3 prices + the minimum, labelled estimate.
+class FareIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    km: Optional[float] = Field(default=None, ge=0, le=2000)
+    te: bool = True
+
+
+@router.post("/api/mobility/estimate")
+def fare_estimate(body: FareIn, request: Request) -> dict:
+    from app.services import fare_estimate as fares
+    from app.services import rate_limit
+
+    rate_limit.check(request, "fare_estimate", limit=30)
+    text = body.text.strip()
+    a, b = fares.places(text)
+    km = body.km if body.km is not None else fares.km_said(text)
+    minutes = None
+    if km is None and a and b:
+        got = _jobs(request).route(a, b)
+        km, minutes = got.get("km"), got.get("minutes")
+    return fares.estimate(text, km, minutes, te=body.te, a=a, b=b)
