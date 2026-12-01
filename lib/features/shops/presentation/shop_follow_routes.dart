@@ -16,6 +16,7 @@ import '../../kitchen/kitchen_screen.dart';
 import '../../vault/vault_screen.dart';
 import '../../cash_count/cash_count_screen.dart';
 import '../../seats/seats_screens.dart';
+import '../../rights/rights_help_screen.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
@@ -42,6 +43,9 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/cash-count', builder: (context, state) => AskodoxCashCountScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   // Owner 2026-11-27 (phase 6): "My home" reads the kitchen stock and the papers kept on this phone.
   // Owner 2026-11-27 (phase 6): three spoken questions about the business; the answers stay on this phone.
+  // Owner 2026-12-01: law points for a run-in with police / an officer, both sides, from the law library.
+  GoRoute(path: '/rights', builder: (context, state) => AskodoxRightsHelpScreen(
+      say: state.uri.queryParameters['say'] ?? '', situation: state.uri.queryParameters['situation'] ?? '')),
   GoRoute(path: '/me/tell-business', builder: (context, state) => const AskodoxBusinessStoryScreen()),
   GoRoute(path: '/me/solutions', builder: (context, state) => AskodoxExplainersScreen(only: state.uri.queryParameters['card'] ?? '')),
   GoRoute(path: '/me/home', builder: (context, state) => const AskodoxHomeHubScreen()),
