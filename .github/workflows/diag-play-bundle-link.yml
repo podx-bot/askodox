@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1839]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 46656451391 -R "$GITHUB_REPOSITORY" -n askodox-android-839 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1839.aab
+          sha256sum askodox-play-1839.aab
+          gh release create play-bundle-1839 askodox-play-1839.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1839" --notes "Play Console upload only (not installable on a phone). main a174af2: owner phone code (#693 #707), obfuscation + R8 (#697), Play Integrity watch (#699), internet calls (#706), talk modes (#701), auto delivery (#694) and everything since 1828."
