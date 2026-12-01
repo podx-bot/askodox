@@ -333,7 +333,11 @@ CARE_AND_FORM_RULES = (
     "(OTP) may be given only in person at the door for an order the person placed; never over a phone call or "
     "message; say this exception instead of 'never ever'. (5) When a child is being harassed or harmed, include the "
     "child helpline 1098, steps to keep the evidence and to block / report. (6) Never show tags like [risk] or menu "
-    "words like 'Choose' in the reply text. "
+    "words like 'Choose' in the reply text. (7) Owner 2026-12-01: when the question touches a LAW or RULE (traffic, "
+    "vehicle parts like mirrors / helmets / number plates, consumer rights, police, tax, rent, labour, any act), name "
+    "the act and section / rule number you are sure of and give its SUMMARY in 2-3 plain sentences -- what it "
+    "requires, who it applies to, the fine or punishment -- never the whole legal text; if unsure of the number, say "
+    "so and still give the plain meaning; end with one line that the official text / a lawyer has the final word. "
 )
 
 # Owner 2026-11-30: every service a person may ask for -- never "we have it" when ASKODOX does not run it -- and every

@@ -38,3 +38,12 @@ def test_picture_story_lines_ride_on_the_card():
              "@@ 🚚 | Road | Trucks take containers to the port.\n@@ 🚢 | Sea | The ship sails to the USA.\n- more")
     card = answer_card.build(None, reply=reply, user_text="how do exports reach the USA")
     assert [p.split("|")[1].strip() for p in card["pictures"]] == ["Factory & packing", "Road", "Sea"]
+
+
+def test_law_questions_get_a_plain_summary_and_boxes_explain():
+    # Owner 2026-12-01 (bike mirrors chat): say what the law says in short, and every box explains, not only names.
+    from app.services import answer_card
+    from app.services.universal_ai_assistant_service import CARE_AND_FORM_RULES as care
+
+    assert "LAW or RULE" in care and "SUMMARY in 2-3 plain sentences" in care and "never the whole legal text" in care
+    assert "a box must EXPLAIN" in answer_card._CARD_PROMPT

@@ -28,6 +28,9 @@ void main() {
 
   testWidgets('Play speaks each slide and moves on by itself', (tester) async {
     final spoken = <String>[];
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       overrides: [askodoxGuideSpeakerProvider.overrideWithValue((text, language) async => spoken.add(text))],
       child: const MaterialApp(
@@ -35,6 +38,8 @@ void main() {
       ),
     ));
     expect(find.byKey(const Key('askodoxLessonStory')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxLessonStoryPlay')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxLessonStoryPlay')));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(seconds: 2));

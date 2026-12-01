@@ -5782,6 +5782,11 @@ class _AskodoxPrimaryHomeScreenState
           onSpeak: () => speaking
               ? unawaited(_stopSpeaking())
               : unawaited(_replayReply(askodoxCardSpokenReply(turn.text))),
+          // A box opened = its words spoken (owner 2026-12-01); Mute still keeps it quiet (no force).
+          onSpeakText: (words) async {
+            await _stopSpeaking();
+            if (mounted) unawaited(_speakReply(words, userText: words));
+          },
           onMic: _sending ? null : () => unawaited(_startVoice()),
           onAsk: (say) {
             if (!_sending) unawaited(_send(say));

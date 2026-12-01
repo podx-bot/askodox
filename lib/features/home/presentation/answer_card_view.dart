@@ -20,6 +20,7 @@ class AskodoxAnswerCardView extends StatefulWidget {
     this.extra = '',
     this.speaking = false,
     this.onSpeak,
+    this.onSpeakText,
     this.onMic,
     this.onAsk,
     this.onFeedback,
@@ -34,6 +35,9 @@ class AskodoxAnswerCardView extends StatefulWidget {
   final String extra;
   final bool speaking;
   final VoidCallback? onSpeak;
+
+  /// Speaks a box's own words when it is opened (owner 2026-12-01: every box is explained aloud).
+  final ValueChanged<String>? onSpeakText;
   final VoidCallback? onMic;
   final ValueChanged<String>? onAsk;
   final ValueChanged<bool>? onFeedback;
@@ -427,10 +431,14 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                 child: InkWell(
                   key: ValueKey('askodoxAnswerCardTab-$i'),
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => setState(() {
-                    _tab = i;
-                    _page = _pages[tab.id]?.hasClients == true ? (_pages[tab.id]!.page ?? 0).round() : 0;
-                  }),
+                  onTap: () {
+                    setState(() {
+                      _tab = i;
+                      _page = _pages[tab.id]?.hasClients == true ? (_pages[tab.id]!.page ?? 0).round() : 0;
+                    });
+                    final words = askodoxCardTabSpoken(tab);
+                    if (words.isNotEmpty) widget.onSpeakText?.call(words);
+                  },
                   child: SizedBox(
                     height: 68,
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

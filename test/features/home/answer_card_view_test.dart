@@ -225,4 +225,24 @@ void main() {
     final none = AskodoxAnswerCard.fromJson({'headline': 'x'})!;
     expect(none.pictures, isEmpty);
   });
+
+  testWidgets('opening a box speaks what is inside it (owner 2026-12-01)', (tester) async {
+    final said = <String>[];
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(children: [
+          AskodoxAnswerCardView(card: _mudra(), language: 'te', maxHeight: 620, onSpeakText: said.add),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxAnswerCardTab-2')));
+    await tester.pumpAndSettle();
+    expect(said, hasLength(1));
+    expect(said.single, contains('Aadhaar'));
+    expect(askodoxCardTabSpoken(_mudra().tabs.first), contains('కొత్తగా మొదలుపెట్టే చిన్న షాప్ కి'));
+  });
 }
