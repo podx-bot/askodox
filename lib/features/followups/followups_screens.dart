@@ -428,7 +428,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                 const SizedBox(width: 6),
                 count('slipping', AskodoxLook.accentText),
                 const SizedBox(width: 6),
-                count('dropped', const Color(0xFF9A3412)),
+                count('dropped', Theme.of(context).colorScheme.error),
                 const SizedBox(width: 6),
                 count('visit_due', AskodoxLook.text),
               ]),
@@ -669,7 +669,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             if (_error.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text(_error, style: const TextStyle(color: Color(0xFF9A3412))),
+                child: Text(_error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
           ]),
         ),
