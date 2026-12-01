@@ -47,3 +47,22 @@ def test_voice_note_stays_true_transcribe_route_keeps_no_audio():
     start = src.index("async def transcribe_in_app_voice")
     body = src[start:src.index("\n@router", start)]
     assert "open(" not in body and "write_bytes" not in body and ".save(" not in body
+
+
+def test_retention_days_match_the_code():
+    from app.services import answer_library, auto_backup, pos_attendance, pos_payment_alerts
+
+    days = {row["id"]: row.get("days") for row in data_notices.RETENTION}
+    assert days["payment_events"] == pos_payment_alerts.RETENTION_DAYS
+    assert days["attendance_photos"] == pos_attendance.PHOTO_KEEP_DAYS
+    assert days["answer_library"] == answer_library.KEEP_DAYS
+    assert days["backups"] == auto_backup.KEEP_DAYS
+    for row in data_notices.RETENTION:
+        if row.get("days"):
+            assert str(row["days"]) in row["en"] and str(row["days"]) in row["te"], row["id"]
+
+
+def test_notices_carry_retention_and_grievance():
+    body = data_notices.notices("te")
+    assert len(body["retention"]) == len(data_notices.RETENTION)
+    assert body["grievance"]["email"] == "admin@askodox.com" and body["grievance"]["note"]

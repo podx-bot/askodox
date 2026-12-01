@@ -139,6 +139,28 @@ ITEMS: List[Dict[str, Any]] = [
     },
 ]
 
+# How long each kind of data is kept (owner 2026-12-01, DPDP rule 8). Every number here is the one the code uses --
+# change the code and this list together (tests/test_data_notices.py reads the constants).
+RETENTION: List[Dict[str, Any]] = [
+    {"id": "account", "en": "Account, profile, chats, memory: until you delete them or your account.",
+     "te": "ఖాతా, ప్రొఫైల్, చాట్‌లు, మెమరీ: మీరు తొలగించే వరకు."},
+    {"id": "payment_events", "days": 90, "en": "Shop payment-sound records: 90 days, then deleted.",
+     "te": "షాప్ పేమెంట్ సౌండ్ రికార్డులు: 90 రోజులు, తర్వాత తొలగిస్తాం."},
+    {"id": "attendance_photos", "days": 90, "en": "Staff attendance photos: 90 days, then deleted.",
+     "te": "సిబ్బంది హాజరు ఫోటోలు: 90 రోజులు, తర్వాత తొలగిస్తాం."},
+    {"id": "answer_library", "days": 30, "en": "General answers kept for reuse (no personal details): 30 days.",
+     "te": "మళ్ళీ వాడటానికి ఉంచే సాధారణ జవాబులు (వ్యక్తిగత వివరాలు లేవు): 30 రోజులు."},
+    {"id": "backups", "days": 30, "en": "Encrypted backup copies: 30 days, then removed.",
+     "te": "ఎన్‌క్రిప్ట్ చేసిన బ్యాకప్ కాపీలు: 30 రోజులు, తర్వాత తీసేస్తాం."},
+    {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},
+    {"id": "phone_only", "en": "Bills & warranty papers, kitchen list, your own payment rows: on your phone only.",
+     "te": "బిల్లులు & వారంటీ, కిచెన్ లిస్ట్, మీ పేమెంట్ వరుసలు: మీ ఫోన్‌లోనే."},
+]
+
+GRIEVANCE = {"name": "Kovelakaru Bhagya Sri (Proprietor)", "email": "admin@askodox.com",
+             "en": "Reply within 24 hours, resolved within 15 days. Not satisfied? You may approach the Data Protection Board of India.",
+             "te": "24 గంటల్లో జవాబు, 15 రోజుల్లో పరిష్కారం. సంతృప్తి లేకపోతే Data Protection Board of India ని సంప్రదించవచ్చు."}
+
 RIGHTS = {
     "en": "You can download your data, delete your account, or complain to our Grievance Officer at any time.",
     "te": "ఎప్పుడైనా మీ డేటా డౌన్‌లోడ్ చేయొచ్చు, ఖాతా తొలగించొచ్చు, లేదా మా Grievance Officer కు ఫిర్యాదు చేయొచ్చు.",
@@ -157,6 +179,8 @@ def notices(lang: str = "en") -> Dict[str, Any]:
             for item in ITEMS
         ],
         "rights": _pick(RIGHTS, lang),
+        "retention": [_pick(row, lang) for row in RETENTION],
+        "grievance": {"name": GRIEVANCE["name"], "email": GRIEVANCE["email"], "note": _pick(GRIEVANCE, lang)},
         "policy_url": POLICY_URL,
         "language": lang,
     }

@@ -290,6 +290,7 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
   final _phone = TextEditingController();
   final _pickup = TextEditingController();
   bool _hostel = false;
+  bool _consent = false;
   bool _busy = false;
 
   @override
@@ -314,6 +315,7 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
         'parent_name': _parent.text.trim(),
         'parent_phone': _phone.text.trim(),
         'hostel': _hostel,
+        'guardian_consent': true,
         'pickups': [
           for (final n in _pickup.text.split(',')) if (n.trim().isNotEmpty) {'name': n.trim()}
         ],
@@ -349,7 +351,17 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
                   labelText: te ? 'తీసుకెళ్ళేవారి పేర్లు (కామాతో)' : 'Who may take the child (commas)',
                   helperText: te ? 'తల్లిదండ్రులు ఇచ్చిన పేర్లు మాత్రమే' : 'Only names the parent gave')),
           SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(te ? 'హాస్టల్ లో ఉంటాడు/ఉంటుంది' : 'Stays in the hostel'), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
-          FilledButton(key: const Key('askodoxSchoolStudentSave'), onPressed: _busy ? null : () => _save(te), child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+          // DPDP rule 10: a child's details only with the parent's / guardian's OK.
+          CheckboxListTile(
+            key: const Key('askodoxSchoolGuardianConsent'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _consent,
+            onChanged: (v) => setState(() => _consent = v ?? false),
+            title: Text(te ? 'ఈ వివరాలు ఉంచడానికి తల్లి / తండ్రి ఒప్పుకున్నారు' : 'The parent / guardian agreed to keep these details',
+                style: const TextStyle(fontSize: 13)),
+          ),
+          FilledButton(key: const Key('askodoxSchoolStudentSave'), onPressed: _busy || !_consent ? null : () => _save(te), child: Text(te ? 'సేవ్ చేయి' : 'Save')),
         ]),
       ),
     );

@@ -8803,14 +8803,18 @@
             "items",
             "rights",
             "policy_url",
-            "language"
+            "language",
+            "retention",
+            "grievance"
           ]
         }
       ],
       "ui": {
         "keys": [
           "askodoxPrivacyDataList",
-          "askodoxPrivacyPolicyLink"
+          "askodoxPrivacyPolicyLink",
+          "askodoxPrivacyGrievance",
+          "askodoxSchoolGuardianConsent"
         ],
         "symbols": [
           "AskodoxDataNote",
@@ -8833,6 +8837,11 @@
         {
           "approved_by": "owner",
           "change": "new: DPDP one-line notes, full details in Privacy Center (owner 2026-12-01); NOT PHONE VERIFIED",
+          "date": "2026-12-01"
+        },
+        {
+          "approved_by": "owner",
+          "change": "retention list, grievance card, guardian consent for children's data, breach runbook (owner 'do all' 2026-12-01)",
           "date": "2026-12-01"
         }
       ]
