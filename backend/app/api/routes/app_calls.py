@@ -1,0 +1,179 @@
+"""ASKODOX internet calls (app_calls.py): call set-up for two signed-in ASKODOX users + the AI answering fallback.
+
+Every route is signed in; a person sees only calls they are part of. Voice never reaches this server (WebRTC goes
+phone to phone, or through the TURN relay when the phones cannot reach each other).
+"""
+from __future__ import annotations
+
+import os
+from contextlib import closing
+from typing import Any, Dict, List
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
+
+from app.api.routes.in_app_deal import _authenticated_app_user
+from app.services import rate_limit
+from app.services.app_calls import AppCalls, CallError, callee_for_phone, has_relay, ice_servers
+
+router = APIRouter(tags=["ASKODOX calls"])
+
+
+def _calls(request: Request) -> AppCalls:
+    container: Any = request.app.state.container
+    existing = getattr(container, "app_calls", None)
+    if existing is not None:
+        return existing
+
+    def notify(user_id: str, title: str, body: str, route: str, event_key: str) -> None:
+        try:
+            from app.services.push_service import push_service
+
+            push_service(container).notify_async(user_id, title=title, body=body, route=route, event_key=event_key)
+        except Exception:
+            pass
+
+    def open_ai_link(callee: str, callee_label: str, caller_label: str, note: str) -> str:
+        from app.api.routes.ask_links import _links
+
+        link = _links(request).create(
+            callee, owner_label=callee_label, to_name=caller_label,
+            ask=f"{callee_label} is busy right now. ASKODOX AI is answering for them.",
+            facts=note, choices=[], lang="te")
+        return str(link.get("token") or "")
+
+    existing = AppCalls(container.settings.database_path, notify=notify, open_ai_link=open_ai_link)
+    try:
+        container.app_calls = existing
+    except Exception:
+        pass
+    return existing
+
+
+def _call(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except CallError as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})
+
+
+def _env(field: str) -> str:
+    from app.services.commerce_finance import env_value
+
+    return env_value(dict(os.environ), "call_turn", field)
+
+
+class StartIn(BaseModel):
+    to: str = Field(default="", max_length=20)
+    offer: str = Field(default="", max_length=20000)
+
+
+class SdpIn(BaseModel):
+    sdp: str = Field(default="", max_length=20000)
+
+
+class IceIn(BaseModel):
+    candidates: List[Dict[str, Any]] = Field(default_factory=list, max_length=40)
+
+
+class EndIn(BaseModel):
+    reason: str = Field(default="hangup", max_length=20)
+
+
+class SettingsIn(BaseModel):
+    ai_answer: bool = False
+    ai_note: str = Field(default="", max_length=800)
+    label: str = Field(default="", max_length=40)
+
+
+class SayIn(BaseModel):
+    text: str = Field(default="", max_length=500)
+
+
+@router.get("/api/calls/ice")
+async def call_ice(request: Request) -> dict:
+    _authenticated_app_user(request)
+    import httpx
+
+    servers = await run_in_threadpool(ice_servers, _env, httpx.post)
+    return {"ice_servers": servers, "relay": has_relay(servers)}
+
+
+@router.post("/api/calls")
+def start_call(body: StartIn, request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    rate_limit.check(request, "app-call", limit=10)
+    calls = _calls(request)
+    with closing(calls._connect()) as conn:
+        callee = callee_for_phone(conn, body.to)
+    return {"call": _call(calls.start, user, callee, body.offer)}
+
+
+@router.get("/api/calls/incoming")
+def incoming_calls(request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    return {"calls": _calls(request).incoming(user)}
+
+
+@router.get("/api/calls/recent")
+def recent_calls(request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    return {"calls": _calls(request).recent(user)}
+
+
+@router.get("/api/me/call-settings")
+def get_call_settings(request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    return {"settings": _calls(request).settings(user)}
+
+
+@router.put("/api/me/call-settings")
+def put_call_settings(body: SettingsIn, request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    return {"settings": _call(_calls(request).save_settings, user, ai_answer=body.ai_answer, ai_note=body.ai_note,
+                              label=body.label)}
+
+
+@router.get("/api/calls/{call_id}")
+def get_call(call_id: str, request: Request, since: int = 0) -> dict:
+    user = _authenticated_app_user(request)
+    return {"call": _call(_calls(request).view, call_id, user, since)}
+
+
+@router.post("/api/calls/{call_id}/answer")
+def answer_call(call_id: str, body: SdpIn, request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    return {"call": _call(_calls(request).answer, call_id, user, body.sdp)}
+
+
+@router.post("/api/calls/{call_id}/ice")
+def call_ice_add(call_id: str, body: IceIn, request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    rate_limit.check(request, "app-call-ice", limit=240)
+    return _call(_calls(request).add_ice, call_id, user, body.candidates)
+
+
+@router.post("/api/calls/{call_id}/end")
+def end_call(call_id: str, body: EndIn, request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    return {"call": _call(_calls(request).end, call_id, user, body.reason)}
+
+
+@router.post("/api/calls/{call_id}/ai-say")
+async def call_ai_say(call_id: str, body: SayIn, request: Request) -> dict:
+    """The caller talks to ASKODOX AI answering for the person called (their note only)."""
+    user = _authenticated_app_user(request)
+    rate_limit.check(request, "ask-link-say", limit=20)
+    view = _call(_calls(request).view, call_id, user)
+    if view["side"] != "caller" or view["state"] != "ai" or not view.get("ai_token"):
+        raise HTTPException(status_code=409, detail="not_ai")
+    from app.api.routes.ask_links import _credits, _links
+    from app.services.ask_links import AskLinkError
+
+    charge, refund = _credits(request)
+    try:
+        return await run_in_threadpool(_links(request).say, view["ai_token"], body.text, charge=charge,
+                                       refund=refund)
+    except AskLinkError as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})

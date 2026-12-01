@@ -15,6 +15,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Work Mode: the phone's own step counter (Android 10+ asks "Physical activity"). -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />

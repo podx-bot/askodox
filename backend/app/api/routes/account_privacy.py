@@ -180,6 +180,11 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
             conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
                          (user_id,))
             conn.execute("DELETE FROM ask_links WHERE owner=?", (user_id,))
+        if "app_calls" in tables:  # in-app call records + call settings go with the account
+            for sql in ("DELETE FROM app_call_ice WHERE call_id IN (SELECT id FROM app_calls WHERE caller=? OR callee=?)",
+                        "DELETE FROM app_calls WHERE caller=? OR callee=?"):
+                conn.execute(sql, (user_id, user_id))
+            conn.execute("DELETE FROM app_call_settings WHERE user_id=?", (user_id,))
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings",

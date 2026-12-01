@@ -27,3 +27,8 @@
 -keepclassmembers class com.askodox.askodox.** {
     public void on*(...);
 }
+
+# ASKODOX calls (flutter_webrtc): libwebrtc calls these Java classes from native code by name (JNI).
+-keep class org.webrtc.** { *; }
+-keep class com.cloudwebrtc.webrtc.** { *; }
+-dontwarn org.webrtc.**

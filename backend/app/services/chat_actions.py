@@ -109,6 +109,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("ask_links", "/ask-links", "AI links", "AI లింక్స్",
      "ask someone something without calling (confirm an order / time / visit / payment): send them an AI link; they "
      "answer in any browser and ASKODOX replies from the user's facts"),
+    ("app_calls", "/calls", "ASKODOX calls", "ASKODOX కాల్స్",
+     "call another ASKODOX user over the internet (no phone bill), or set ASKODOX AI to answer calls when busy"),
     ("privacy", "/privacy", "Privacy & data", "Privacy & Data",
      "export or delete the user's data or account"),
     ("watchlist", "/watchlist", "Watchlist", "Watchlist",
@@ -159,7 +161,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help", "photo_count", "face_talk", "ask_links",
+    "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups",
 })
 
