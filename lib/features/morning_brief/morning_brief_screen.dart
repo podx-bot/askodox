@@ -147,13 +147,6 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 4),
           Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
-          if (tip['peers'] case final Map peers)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('${te ? peers['te'] : peers['en']}',
-                  key: const Key('askodoxBriefTipPeers'),
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
-            ),
           if (route.startsWith('/')) ...[
             const SizedBox(height: 10),
             FilledButton(

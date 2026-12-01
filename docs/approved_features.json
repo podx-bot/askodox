@@ -3479,9 +3479,15 @@
       "domains": [
         "seller"
       ],
-      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers). Peer line tip.peers (business_tips.peer_note): counts only, same template, shown only when >= 5 other shops and >= 3 of them use the tool.",
+      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers).",
       "flags": {},
-      "history": [],
+      "history": [
+        {
+          "date": "2026-12-01",
+          "change": "Owner: no 'N shops like yours' counts (askodoxBriefTipPeers, peer_note removed); the tip now follows the person's own recent chat words (tip_for said=), else the day's rotation.",
+          "approved_by": "owner"
+        }
+      ],
       "id": "business_tips_daily",
       "name": "ASKODOX సలహాలు: a daily tip with its ready setup",
       "purpose": "Owner 2026-11-30: advice for new and old businesses, and the setup made ready with it.",
@@ -3498,8 +3504,7 @@
       "ui": {
         "keys": [
           "askodoxBriefTip",
-          "askodoxBriefTipGo",
-          "askodoxBriefTipPeers"
+          "askodoxBriefTipGo"
         ],
         "symbols": []
       }
