@@ -1097,6 +1097,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఏ వారంటీ ముగుస్తోందో లిస్ట్ చూపిస్తుంది. వస్తువు లేదా షాప్ పేరుతో వెతకండి. నొక్కితే ఫోటో, వివరాలు కనిపిస్తాయి.',
     '"సర్వీస్ కోసం షేర్" వస్తువు, కొన్న తేదీ, సీరియల్ నంబర్ పంపుతుంది. బిల్స్, ఫోటోలు ఈ ఫోన్‌లో మీ ఖాతాలోనే ఉంటాయి.',
   ]),
+  '/me/cash-count': _H('Cash count', 'క్యాష్ లెక్క', [
+    'Spread the notes apart on a table and take a photo. AI counts how many of each note / coin and the total.',
+    'More money? Take another photo: it is added. Fix any count with - / +, or "Add by hand".',
+    '"WhatsApp" shares the slip; "Save" keeps it on this phone. The photo is never kept; a phone cannot confirm a fake note.',
+  ], [
+    'నోట్లు టేబుల్ మీద విడివిడిగా పరిచి ఫోటో తీయండి. ఏ నోటు / నాణెం ఎన్నో, మొత్తం ఎంతో AI లెక్క పెడుతుంది.',
+    'ఇంకా డబ్బు ఉందా? మరో ఫోటో తీయండి: లెక్కకు కలుస్తుంది. ఏ లెక్క అయినా - / + తో లేదా "చేత్తో కలపండి" తో సరిచేయండి.',
+    '"వాట్సాప్" స్లిప్ పంపుతుంది; "సేవ్" ఈ ఫోన్‌లో ఉంచుతుంది. ఫోటో ఎక్కడా సేవ్ అవ్వదు; ఫోన్ నకిలీ నోటును నిర్ధారించలేదు.',
+  ]),
   '/me/memberships': _H('My memberships', 'నా సభ్యత్వాలు', [
     'Places where you are a member: until which day, how many days are left.',
     'When you go there, type the 4-digit code shown at the counter and tap "I came".',
