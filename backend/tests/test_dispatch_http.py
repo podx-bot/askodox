@@ -113,6 +113,9 @@ def test_nobody_found_is_honest_with_outside_apps_invite_and_demand(env):
     client, container, _ = env
     pickup, drop = _town()
     _, customer = _user(container)
+    # Another test may have switched the taxi service OFF in the shared database: keep one taxi rate ACTIVE here.
+    assert client.post("/admin/cc/platform/r/mobility_services", headers=ADMIN, json={"data": {
+        "name": "Taxi", "kind": "ride_taxi", "base_fare": 50, "per_km": 12, "minimum_fare": 80}}).status_code == 200
     card = client.post("/api/dispatch/request", headers=customer,
                        json={"vehicle": "cab", "pickup": pickup, "drop": drop}).json()
     assert card["nobody"] is True and "ASKODOX" in card["honest"]
