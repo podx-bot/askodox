@@ -14939,6 +14939,62 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/cash-count/note-check",
+          "response_keys": [
+            "read",
+            "value",
+            "checks",
+            "verdict"
+          ]
+        }
+      ],
+      "dependencies": [
+        "universal_image_service",
+        "ai_credits"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "cash"
+      ],
+      "expected_behavior": "One note in flat / tilted / against-light photos (+ optional UV torch photo) is read by Claude Haiku first for the RBI's visible marks (windowed thread, colour shift where the note carries it, watermark, continuous thread, see-through numeral, UV glow); verdict looks_ok (3+ checks, all seen) / doubt (a mark missing) / unclear; never says genuine or fake; photos never kept; one AI Credits image use, given back when nothing was read; opened from the cash count screen.",
+      "flags": {},
+      "history": [
+        "2026-12-01 owner: note check after the cash count (blue light / RBI marks)"
+      ],
+      "id": "cash_note_check",
+      "name": "Note check",
+      "purpose": "Check a rupee note's visible RBI security marks with the phone camera.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_note_check.py"
+        ],
+        "flutter": [
+          "test/features/cash_count/note_check_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxNoteCheck",
+          "askodoxNoteCheckRun",
+          "askodoxNoteResult",
+          "askodoxCashNoteCheck"
+        ],
+        "symbols": [
+          "AskodoxNoteCheckScreen",
+          "askodoxNoteVerdictText"
+        ]
+      }
+    },
+    {
       "id": "agent_team",
       "name": "Agent team: My team map, OK inbox, history, owner settings, approver push",
       "purpose": "Owner 2026-11-28 (\"కట్టండి\" on the agent team demo): the shop's AI agents as one team the owner can see and steer -- what waits for an OK, what was done, which agents are on, who may say yes.",
