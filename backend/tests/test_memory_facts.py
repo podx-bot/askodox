@@ -86,10 +86,8 @@ def test_daily_read_cap(tmp_path, monkeypatch):
 
 
 def test_api_lists_facts_deletes_one_and_everything_and_the_account(tmp_path):
-    from app.api.app_factory import create_app
+    from server import app, container  # the app production runs (a second create_app() would swap shared hooks)
 
-    app = create_app()
-    container = app.state.container
     db = container.settings.database_path
     user = _user()
     headers = {"Authorization": f"Bearer {issue_token(user, container.settings.session_token_secret)}"}
