@@ -43,8 +43,13 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
   Future<void> _loadNotices() async {
     if (!mounted) return;
     final lang = _te ? 'te' : 'en';
-    final result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/privacy/notices',
-        options: ApiRequestOptions(query: {'language': lang}));
+    final ApiResult<Map<String, Object?>> result;
+    try {
+      result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/privacy/notices',
+          options: ApiRequestOptions(query: {'language': lang}));
+    } catch (_) {
+      return; // Offline / unknown: the short lines stay.
+    }
     if (!mounted || result is! ApiSuccess<Map<String, Object?>>) return;
     final items = (result.data['items'] as List?)?.whereType<Map>().map((m) => m.cast<String, Object?>()).toList();
     setState(() {
@@ -59,7 +64,6 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     final rows = _notices ??
         askodoxDataNotes.keys.map((id) => <String, Object?>{'id': id, 'short': askodoxDataNoteText(id, telugu: _te)}).toList();
     return Column(
-      key: const Key('askodoxPrivacyDataList'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -222,6 +226,11 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Opened from a note's "Details": the data list comes first.
+          if (widget.item != null) ...[
+            KeyedSubtree(key: const Key('askodoxPrivacyDataList'), child: _dataSection()),
+            const Divider(),
+          ],
           promise(_t('Exact location stays private', 'మీ ఖచ్చితమైన లొకేషన్ ప్రైవేట్‌గా ఉంటుంది')),
           promise(_t('Contact information is protected', 'మీ కాంటాక్ట్ వివరాలు సురక్షితం')),
           promise(_t('ASKODOX shares only what is needed for the request',
@@ -245,8 +254,6 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             ],
           ),
           const Divider(),
-          _dataSection(),
-          const Divider(),
           ListTile(
             key: const Key('askodoxForgetPlaces'),
             leading: const Icon(Icons.location_off_outlined),
@@ -268,6 +275,10 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             ),
           ],
           if (_busy) const LinearProgressIndicator(),
+          if (widget.item == null) ...[
+            const Divider(),
+            KeyedSubtree(key: const Key('askodoxPrivacyDataList'), child: _dataSection()),
+          ],
         ],
       ),
     );
