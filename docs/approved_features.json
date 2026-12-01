@@ -9353,6 +9353,58 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/app-integrity/nonce",
+          "response_keys": [
+            "nonce",
+            "mode"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/app-integrity/report",
+          "response_keys": [
+            "outcome",
+            "mode"
+          ]
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "security"
+      ],
+      "expected_behavior": "Release builds are obfuscated (Dart --obfuscate, Kotlin R8; the map is a private artifact only). At most every 6 h the Android app sends a Play Integrity token for a one-time server nonce; the server asks Google and keeps only a short verdict (ok / suspect / unknown / not_configured / no_token, app / device / licensing); WATCH mode -- nothing is ever blocked; token never stored or logged; staff read counts at /admin/cc/app-integrity.",
+      "flags": {},
+      "history": [
+        "2026-12-01 owner: make the app hard to reverse engineer, do all"
+      ],
+      "id": "app_integrity_watch",
+      "name": "App hardening + Play Integrity (watch)",
+      "purpose": "Make changed copies of the app hard to make and visible when used.",
+      "roles": [
+        "staff"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_app_integrity.py",
+          "tests/test_app_hardening.py"
+        ],
+        "flutter": [
+          "test/core/security/app_integrity_check_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxReportAppIntegrity",
+          "askodoxIntegrityDue"
+        ]
+      }
+    },
+    {
       "id": "staff_tools",
       "name": "Per-staff tools the owner ticks",
       "roles": [
