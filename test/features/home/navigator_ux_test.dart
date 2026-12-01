@@ -131,6 +131,11 @@ void main() {
     // Owner 2026-11-30: SIX things -- card, pinned (top 3), recent chats, Settings, Help / Support, About ASKODOX.
     expect(find.byKey(const Key('askodoxMenuPins')), findsOneWidget);
     expect(find.byKey(const Key('askodoxMenuRecent')), findsOneWidget);
+    // Owner 2026-12-01: the five places are small chips in one row; History opens day sections.
+    for (final chip in ['notify', 'home', 'livework', 'money', 'side']) {
+      expect(find.byKey(ValueKey('askodoxMenu-$chip')), findsOneWidget, reason: chip);
+    }
+    expect(find.byKey(const Key('askodoxMenuHistoryOpen')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxMenu-language')), findsNothing, reason: 'closed until Settings is opened');
     for (final group in ['settings', 'help', 'about']) {
       await tester.tap(find.byKey(ValueKey('askodoxMenuGroup-$group')));

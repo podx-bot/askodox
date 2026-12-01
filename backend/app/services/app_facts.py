@@ -13,6 +13,7 @@ brain had only a thin feature list and, unless the message literally said ASKODO
 from __future__ import annotations
 
 FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ('pin_page', ('pin a page', 'pin cheyali', 'పిన్ చేయ', 'पिन कर', 'shortcut on top', 'top lo pettu'), 'Press and hold any page (shop pages, Money pages, menu chips) and choose pin: it goes into the small chips row at the top of the ☰ menu (up to 3). The app never pins by itself; when one page is used a lot, the menu asks once whether to keep it on top. Chats in History get a star to stay on top.'),
     ('bill_make', ('make a bill', 'counter bill', 'bill వేయ', 'बिल बना', 'bill cheyali'), "Open the shop's Make a bill page, pick items or type the amount, choose cash / online / due, then share or print."),
     ('add_item', ('add items', 'add an item', 'items page', 'ఐటమ్స్ యాడ్', 'आइटम जोड़'), 'Items page, add by name / price, or photo of the shelf or barcode; no prices invented.'),
     ('dues_remind', ('baaki', 'బాకీ', 'बकाया', 'dues reminder'), 'Baaki reminders page: pick the customer, pay date, send the WhatsApp text yourself.'),
