@@ -158,9 +158,9 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         key: const Key('askodoxTripPill'),
         backgroundColor: AskodoxLook.accentText,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        avatar: const Icon(Icons.directions_car, color: Colors.white, size: 18),
+        avatar: const Icon(Icons.directions_car, color: AskodoxLook.sheet, size: 18),
         label: Text([if (pill.isNotEmpty) pill, word].join(' · '),
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
         onPressed: () => showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
@@ -179,7 +179,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
 
   Widget _box({required Key key, required List<Widget> children}) => Card(
         key: key,
-        color: Colors.white,
+        color: AskodoxLook.sheet,
         margin: const EdgeInsets.only(top: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
         child: Padding(
