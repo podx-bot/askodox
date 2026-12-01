@@ -32,6 +32,8 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
   // Full "what we take and why" rows from GET /api/privacy/notices (null until loaded / when offline).
   List<Map<String, Object?>>? _notices;
   String _rights = '';
+  List<String> _retention = const [];
+  Map<String, Object?> _grievance = const {};
   String _policyUrl = 'https://askodox.com/privacy';
 
   @override
@@ -56,6 +58,9 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     setState(() {
       _notices = items;
       _rights = '${result.data['rights'] ?? ''}';
+      _retention = [for (final r in (result.data['retention'] as List? ?? const [])) '$r'];
+      final g = result.data['grievance'];
+      _grievance = g is Map ? g.cast<String, Object?>() : const {};
       _policyUrl = '${result.data['policy_url'] ?? _policyUrl}';
     });
   }
@@ -97,8 +102,37 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
                   ),
             ],
           ),
+        if (_retention.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+            child: Text(_t('How long we keep it', 'ఎంత కాలం ఉంచుతాం'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          ),
+          for (final line in _retention)
+            Padding(
+              key: const Key('askodoxPrivacyRetentionRow'),
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
+              child: Text('• $line'),
+            ),
+        ],
         if (_rights.isNotEmpty)
           Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Text(_rights)),
+        if (_grievance.isNotEmpty)
+          Card(
+            key: const Key('askodoxPrivacyGrievance'),
+            margin: const EdgeInsets.fromLTRB(0, 10, 0, 0),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_t('Grievance Officer', 'ఫిర్యాదుల అధికారి'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('${_grievance['name'] ?? ''}'),
+                SelectableText('${_grievance['email'] ?? ''}'),
+                const SizedBox(height: 4),
+                Text('${_grievance['note'] ?? ''}', style: const TextStyle(fontSize: 12.5)),
+              ]),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
           child: SelectableText(_t('Full policy: ', 'పూర్తి పాలసీ: ') + _policyUrl,

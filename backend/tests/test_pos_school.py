@@ -126,3 +126,14 @@ def test_the_kit_has_the_class_register_way_of_working():
     subs = {s["key"]: s for c in business_kit.DEFAULT_CATEGORIES for s in c["subs"]}
     for key in ("school", "tuition", "coaching", "play_school_daycare"):
         assert "7" in subs[key]["flows"], key
+
+
+def test_guardian_consent_is_recorded_and_an_unticked_box_is_refused(env):
+    school, biz, cls, _, _ = env
+    with pytest.raises(PosError) as err:
+        school.add_student(biz, OWNER, {"class_id": cls, "name": "Child Five", "guardian_consent": False})
+    assert err.value.args and "guardian" in str(err.value.__dict__) + str(err.value.args)
+    ok = school.add_student(biz, OWNER, {"class_id": cls, "name": "Child Six", "guardian_consent": True})
+    assert ok["guardian_consent"] is True
+    old_app = school.add_student(biz, OWNER, {"class_id": cls, "name": "Child Seven"})
+    assert old_app["guardian_consent"] is False

@@ -108,6 +108,10 @@ class PosSchool:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            # Guardian consent (owner 2026-12-01, DPDP Rules 2025 rule 10): the school records that the parent agreed.
+            have = {r[1] for r in conn.execute("PRAGMA table_info(pos_school_students)").fetchall()}
+            if "guardian_consent_at" not in have:
+                conn.execute("ALTER TABLE pos_school_students ADD COLUMN guardian_consent_at TEXT NOT NULL DEFAULT ''")
 
     def _now(self) -> str:
         return self.clock().isoformat()
@@ -146,6 +150,11 @@ class PosSchool:
         name = _clean(data.get("name"), 60)
         if not name:
             raise PosError(400, "name", "Give the student's name.")
+        # A child's details need the parent's / guardian's OK (DPDP rule 10). Apps that send the tick must have it
+        # ticked; older apps that never sent it are kept working and the row shows no consent date.
+        if "guardian_consent" in data and data.get("guardian_consent") is not True:
+            raise PosError(400, "guardian_consent", "Tick that the parent / guardian agreed to keep these details.")
+        consent_at = self._now() if data.get("guardian_consent") is True else ""
         phone = _phone(data.get("parent_phone"))
         pickups = [(_clean(p.get("name"), 60), _clean(p.get("relation"), 30)) for p in (data.get("pickups") or [])
                    if isinstance(p, dict) and _clean(p.get("name"), 60)][:MAX_PICKUPS]
@@ -154,13 +163,14 @@ class PosSchool:
             self._class(conn, business_id, str(data.get("class_id") or ""))
             student_id = _id("stu")
             conn.execute("INSERT INTO pos_school_students (id, business_id, class_id, name, parent_name, parent_phone, hostel,"
-                         " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         " created_at, guardian_consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          (student_id, business_id, str(data["class_id"]), name, _clean(data.get("parent_name"), 60), phone,
-                          1 if data.get("hostel") else 0, self._now()))
+                          1 if data.get("hostel") else 0, self._now(), consent_at))
             for pick_name, relation in pickups:
                 conn.execute("INSERT INTO pos_school_pickups (id, student_id, business_id, name, relation) VALUES (?, ?, ?, ?, ?)",
                              (_id("spk"), student_id, business_id, pick_name, relation))
-        return {"id": student_id, "name": name, "class_id": data["class_id"], "pickups": len(pickups)}
+        return {"id": student_id, "name": name, "class_id": data["class_id"], "pickups": len(pickups),
+                "guardian_consent": bool(consent_at)}
 
     def set_pickups(self, business_id: str, user: str, student_id: str, pickups: List[Dict[str, Any]]) -> Dict[str, Any]:
         """The people the parent allows to take the child (replaces the list)."""
