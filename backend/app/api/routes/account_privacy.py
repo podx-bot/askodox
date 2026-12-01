@@ -164,6 +164,12 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
 
             conn.commit()
             FamilyLists(_db(request)).delete_user(user_id)
+        if "fu_plans" in tables:  # follow-up plans: the person's plans stop and lose the number
+            from app.services.followup_plans import FollowUpPlans
+            from app.services.pos_store import PosStore
+
+            conn.commit()
+            FollowUpPlans(PosStore(_db(request))).delete_user(user_id)
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings"):

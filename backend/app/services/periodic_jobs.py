@@ -314,6 +314,14 @@ def _dispatch_tick(container: Any) -> Any:
     return tick_all(container)
 
 
+def _followup_nudges(container: Any) -> Any:
+    """Follow-up plans (owner 2026-12-01): the reminder ladder -- at the time, 30 min later, the shop after 3 missed days,
+    a family member only when the customer said yes. Every rung once; nothing at night."""
+    from app.api.routes.followups import plans
+
+    return plans(container).nudges()
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -324,4 +332,4 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
-            ("dispatch_tick", 15.0, _dispatch_tick)]
+            ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges)]

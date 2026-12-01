@@ -108,6 +108,23 @@ class AskodoxPosRepository {
   Future<AskodoxJson> bulkPrice(String id, AskodoxJson body, {bool apply = false}) =>
       _send('POST', '${_b(id)}/prices/bulk', body: {...body, 'apply': apply});
 
+  // ---- Follow-up plans (followup_plans.py, owner 2026-12-01): one engine for every business.
+  Future<AskodoxJson> followUpBoard(String id) => _send('GET', '${_b(id)}/follow-ups');
+  Future<AskodoxJson> followUpTemplates(String id, {bool te = true}) =>
+      _send('GET', '${_b(id)}/follow-ups/templates', query: {'lang': te ? 'te' : 'en'});
+  Future<AskodoxJson> followUpCreate(String id, AskodoxJson body) => _send('POST', '${_b(id)}/follow-ups', body: body);
+  Future<AskodoxJson> followUpRemind(String id, List<String> plans) =>
+      _send('POST', '${_b(id)}/follow-ups/remind', body: {'plan_ids': plans});
+  Future<AskodoxJson> followUpStatus(String id, String plan, String status) =>
+      _send('POST', '${_b(id)}/follow-ups/$plan/status', body: {'status': status});
+  Future<AskodoxJson> followUpWhatsApp(String id, String plan) => _send('GET', '${_b(id)}/follow-ups/$plan/whatsapp');
+  Future<AskodoxJson> myFollowUps({bool te = true}) => _send('GET', '/api/me/follow-ups', query: {'lang': te ? 'te' : 'en'});
+  Future<AskodoxJson> myFollowUpProgress() => _send('GET', '/api/me/follow-ups/progress');
+  Future<AskodoxJson> myFollowUpCheck(String plan, String step, AskodoxJson body) =>
+      _send('POST', '/api/me/follow-ups/$plan/steps/$step/check', body: body);
+  Future<AskodoxJson> myFollowUpSettings(String plan, AskodoxJson body) =>
+      _send('POST', '/api/me/follow-ups/$plan/settings', body: body);
+
   // ---- Family shopping list (family_lists.py, owner 2026-11-25): the caller's own lists only.
   static const _fam = '/api/me/family-lists';
   Future<List<AskodoxJson>> familyLists() async => askodoxPosList((await _send('GET', _fam))['lists']);

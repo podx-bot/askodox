@@ -16,6 +16,7 @@ import 'biz_money.dart';
 import 'biz_reports.dart';
 import 'biz_staff.dart';
 import 'biz_work.dart';
+import '../../followups/followups_screens.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../school/school_screens.dart';
 import '../../seats/seats_screens.dart';
@@ -118,6 +119,8 @@ final askodoxBizRoutes = <GoRoute>[
           : AskodoxJobStepsScreen(businessId: s.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 3): term members + attendance for every business that sells time by the term.
   GoRoute(path: '/biz/:id/members', builder: (c, s) => AskodoxMembersScreen(businessId: s.pathParameters['id']!)),
+  // Owner 2026-12-01: follow-up plans after a sale / treatment, for every business.
+  GoRoute(path: '/biz/:id/follow-ups', builder: (c, s) => AskodoxFollowUpBoardScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/members/attendance',
       builder: (c, s) => AskodoxMembersAttendanceScreen(businessId: s.pathParameters['id']!)),
