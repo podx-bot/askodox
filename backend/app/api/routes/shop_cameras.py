@@ -1,0 +1,130 @@
+"""Shop CCTV + AI routes (owner 2026-12-01). Owner sets the cameras up; the shop's own spare phone (signed in as a member)
+sends ONE still picture per camera every few minutes -- only numbers are kept. Staff approve kind-level lessons."""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+import base64
+import binascii
+import uuid
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.api.routes.pos import _call, _store, _user
+from app.services.shop_cameras import CameraError, ShopCameras
+
+router = APIRouter(tags=["Shop cameras"])
+
+
+def _service(request: Request) -> ShopCameras:
+    container: Any = request.app.state.container
+    existing = getattr(container, "shop_cameras", None)
+    if existing is None:
+        existing = ShopCameras(container.settings.database_path, _store(request))
+        try:
+            container.shop_cameras = existing
+        except Exception:
+            pass
+    return existing
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return _call(fn, *args, **kwargs)
+    except CameraError as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})
+
+
+class CameraIn(BaseModel):
+    cam_no: int = Field(ge=1, le=64)
+    name: str = Field(default="", max_length=40)
+    role: str = Field(default="other", pattern="^(door|rack|counter|other)$")
+    racks: List[str] = Field(default_factory=list, max_length=8)
+
+
+class SetupIn(BaseModel):
+    brand: str = Field(default="other", max_length=20)
+    every_min: int = Field(default=15, ge=5, le=120)
+    learn_ok: bool = False
+    cameras: List[CameraIn] = Field(default_factory=list, max_length=16)
+
+
+class DecideIn(BaseModel):
+    approve: bool
+
+
+@router.get("/api/pos/businesses/{business_id}/cameras")
+def get_setup(business_id: str, request: Request) -> dict:
+    return _run(_service(request).setup, business_id, _user(request))
+
+
+@router.put("/api/pos/businesses/{business_id}/cameras")
+def put_setup(business_id: str, body: SetupIn, request: Request) -> dict:
+    return _run(_service(request).save, business_id, _user(request), brand=body.brand, every_min=body.every_min,
+                learn_ok=body.learn_ok, cameras=[c.model_dump() for c in body.cameras])
+
+
+class PictureIn(BaseModel):
+    data: str = Field(max_length=2_100_000)
+    mime: str = Field(default="image/jpeg", max_length=40)
+
+
+@router.post("/api/pos/businesses/{business_id}/cameras/{cam_no}/read")
+def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Request) -> dict:
+    """ONE still picture (base64) from the shop's spare phone. Only numbers are kept; the picture is dropped."""
+    user = _user(request)
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail={"code": "bad_picture", "message": "Picture could not be read."})
+    if not data:
+        raise HTTPException(status_code=400, detail={"code": "bad_picture", "message": "Picture could not be read."})
+    container: Any = request.app.state.container
+    images = getattr(container, "universal_image_service", None)
+    from app.services.ai_credits import CreditsError
+    from app.api.routes.ai_credits import ai_credits
+
+    credits = ai_credits(container)
+    ref = f"cam:{uuid.uuid4().hex}"
+    try:  # one AI Credits image use per picture (free while charging is OFF), given back when nothing was read
+        credits.reserve(user, "image", ref)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
+        raise
+    try:
+        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images)
+    except Exception:
+        credits.release(user, ref)
+        raise
+    if out.get("people") is None and all(v == "unknown" for v in (out.get("racks") or {}).values()):
+        credits.release(user, ref)
+    return out
+
+
+@router.get("/api/pos/businesses/{business_id}/cameras/today")
+def today(business_id: str, request: Request, day: Optional[str] = None) -> dict:
+    return _run(_service(request).today, business_id, _user(request), day)
+
+
+def _staff(request: Request) -> dict:
+    from app.api.routes.staff_workspace import _can, _workspace
+
+    principal = _workspace(request)
+    if not (_can(principal, "tasks:view") or _can(principal, "support:view")):
+        raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Not allowed."})
+    return principal
+
+
+@router.get("/admin/cc/workspace/business-lessons")
+def staff_lessons(request: Request, status: str = "NEW") -> Dict[str, Any]:
+    _staff(request)
+    status = status if status in ("NEW", "APPROVED", "REJECTED") else "NEW"
+    return {"lessons": _service(request).lessons(status)}
+
+
+@router.post("/admin/cc/workspace/business-lessons/{lesson_id}")
+def staff_decide(lesson_id: str, body: DecideIn, request: Request) -> dict:
+    principal = _staff(request)
+    return _run(_service(request).decide, lesson_id, str(principal.get("id")), body.approve)

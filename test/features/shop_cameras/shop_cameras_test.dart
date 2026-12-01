@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/shop_cameras/shop_cameras_logic.dart';
+
+void main() {
+  test('snapshot address per DVR brand', () {
+    expect(askodoxCamSnapshotUrl('hikvision', '192.168.1.64/', 2), 'http://192.168.1.64/ISAPI/Streaming/channels/201/picture');
+    expect(askodoxCamSnapshotUrl('cpplus', 'http://10.0.0.5', 3), 'http://10.0.0.5/cgi-bin/snapshot.cgi?channel=3');
+    expect(askodoxCamSnapshotUrl('other', '1.2.3.4', 4, custom: 'http://1.2.3.4/snap/{n}.jpg'), 'http://1.2.3.4/snap/4.jpg');
+    expect(askodoxCamSnapshotUrl('other', '1.2.3.4', 4), '');
+    expect(askodoxCamSnapshotUrl('hikvision', ' ', 1), '');
+  });
+
+  test('digest answer matches RFC 2617 example', () {
+    final challenge = askodoxDigestChallenge(
+        'Digest realm="testrealm@host.com", qop="auth,auth-int", nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", opaque="5ccc069c403ebaf9f0171e9517f40e41"');
+    expect(challenge['realm'], 'testrealm@host.com');
+    final header = askodoxDigestHeader(
+        challenge: challenge,
+        user: 'Mufasa',
+        password: 'Circle Of Life',
+        method: 'GET',
+        uri: '/dir/index.html',
+        cnonce: '0a4f113b');
+    expect(header, contains('response="6629fae49393a05397450978507c4ef1"'));
+    expect(header, contains('qop=auth'));
+    expect(askodoxDigestChallenge('Basic realm="x"'), isEmpty);
+  });
+
+  test('rack names are cleaned', () {
+    expect(askodoxCamRackNames('Rice, oil ,rice,, Biscuits'), ['Rice', 'oil', 'Biscuits']);
+  });
+
+  test('today lines say only what was read', () {
+    expect(askodoxCamTodayLines(const {}, false), isEmpty);
+    final lines = askodoxCamTodayLines(const {
+      'busy_hour': 16,
+      'peak_people': 9,
+      'bills': 40,
+      'rack_empty_times': {'Biscuits': 2},
+      'counter_unstaffed_times': 1,
+    }, false);
+    expect(lines, ['Busiest: 4 PM (9 people at once)', 'Bills: 40', 'Biscuits: looked empty 2 time(s)', 'Counter with nobody at it: 1 time(s)']);
+    expect(askodoxCamHour(9, true), 'ఉదయం 9');
+  });
+
+  test('camera json round trip', () {
+    final cam = AskodoxShopCam.fromJson({'cam_no': 2, 'name': 'Racks', 'role': 'rack', 'racks': ['Rice']});
+    expect(cam!.toJson(), {'cam_no': 2, 'name': 'Racks', 'role': 'rack', 'racks': ['Rice']});
+    expect(AskodoxShopCam.fromJson({'cam_no': 0}), isNull);
+    expect(AskodoxShopCam.fromJson({'cam_no': 1, 'role': 'x'})!.role, 'other');
+  });
+}

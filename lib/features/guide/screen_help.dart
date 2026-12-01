@@ -1429,6 +1429,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '2వ స్టెప్: కేజీ రేటు (షాప్) లేదా రెసిపీ (హోటల్) ఎంచుకుని, మీ స్వంత అమ్మకం రేటు రాయండి.',
     '3వ స్టెప్: క్లోజింగ్ టైమ్ పెట్టండి. ఇవి మీ సొంత ఎంట్రీలు, ఎప్పుడైనా మార్చుకోవచ్చు.',
   ]),
+  '/pos/:id/cameras': _H('Shop cameras · AI', 'షాప్ కెమెరాలు · AI', [
+    'Add each camera and what it looks at: the door, racks (type the rack names) or the counter.',
+    'On a spare phone on the shop Wi-Fi, type the DVR address and password (kept on that phone only) and tap Read.',
+    'Today shows the busy hour beside your bills and racks that looked empty. No faces identified, no video kept.',
+  ], [
+    'ప్రతి కెమెరా ఏం చూస్తుందో కలపండి: దారి, ర్యాక్స్ (ర్యాక్ పేర్లు రాయండి) లేదా కౌంటర్.',
+    'షాప్ Wi-Fi లో ఉన్న పాత ఫోన్ లో DVR అడ్రస్, పాస్వర్డ్ రాసి (ఆ ఫోన్ లోనే ఉంటాయి) చదువు నొక్కండి.',
+    'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
+  ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
     'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',
     'Tap "Show me the setup": ASKODOX proposes your menu, steps, staff and pages from what it saw.',
