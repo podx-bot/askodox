@@ -1,4 +1,4 @@
-/// Note check (owner 2026-12-01): pure wording for the server's `note-check` answer. Never says genuine / fake.
+// Note check (owner 2026-12-01): pure wording for the server's `note-check` answer. Never says genuine / fake.
 
 /// The photos, in the order the person takes them. `uv` is optional (needs a UV torch).
 const askodoxNoteCheckKinds = ['flat', 'tilt', 'light', 'uv'];
