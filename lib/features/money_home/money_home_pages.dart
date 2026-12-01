@@ -124,6 +124,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/payments/phone?open=apps'),
   AskodoxLaunchPage('b.language', 'Voice & language', 'భాష & వాయిస్', Icons.record_voice_over_outlined, Color(0xFF0F5E63),
       route: '/me/payments/phone?open=voice'),
+  // Owner 2026-12-01 (Hospital Kit): the person's own visits and prescriptions across hospitals.
+  AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
+      AskodoxLook.accentText, route: '/me/health-history'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
@@ -137,10 +140,7 @@ const askodoxMoneySectionIds = {
 
 /// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
 List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) =>
-    [for (final p in pages) if (askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p  // Owner 2026-12-01 (Hospital Kit): the person's own visits and prescriptions across hospitals.
-  AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
-      AskodoxLook.accentText, route: '/me/health-history'),
-];
+    [for (final p in pages) if (askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p];
 
 /// Every page on its own (no folders): the person makes their own.
 AskodoxLaunchLayout askodoxBuyerShippedLayout() =>
