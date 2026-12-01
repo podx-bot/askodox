@@ -2,9 +2,9 @@
 token only; shop routes need the shop role (``PosStore._require``); customer routes act only on the caller's own rows."""
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _call, _store, _user
@@ -537,3 +537,57 @@ def my_tickets(request: Request) -> Dict[str, Any]:
 @router.post("/me/tickets/{ticket_id}/cancel")
 def cancel_my_ticket(ticket_id: str, request: Request) -> Dict[str, Any]:
     return _call(_seats(request).cancel_mine, _user(request, "seats", 60), ticket_id)
+
+
+# ---- Recipe stock (owner 2026-12-01): a sellable item's ingredients come out of stock with every bill.
+class RecipeLineIn(BaseModel):
+    product_id: str = Field(max_length=80)
+    qty_milli: int = Field(ge=1, le=10_000_000)
+
+
+class RecipeIn(BaseModel):
+    batch_milli: int = Field(ge=1, le=10_000_000)
+    lines: List[RecipeLineIn] = Field(default_factory=list, max_length=40)
+
+
+def _recipes(request: Request):
+    from app.services.pos_recipes import PosRecipes
+
+    return PosRecipes(_store(request))
+
+
+@router.get("/businesses/{business_id}/recipes/{product_id}")
+def recipe_get(business_id: str, product_id: str, request: Request) -> dict:
+    return _call(_recipes(request).get, business_id, _user(request), product_id)
+
+
+@router.put("/businesses/{business_id}/recipes/{product_id}")
+def recipe_put(business_id: str, product_id: str, body: RecipeIn, request: Request) -> dict:
+    return _call(_recipes(request).save, business_id, _user(request), product_id, body.batch_milli,
+                 [line.model_dump() for line in body.lines])
+
+
+class RecipeFromChatIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/recipes/from-chat")
+def recipe_from_chat(body: RecipeFromChatIn, request: Request) -> dict:
+    """The person's saved chat SOP -> the recipe of the same-named item in each shop they may manage stock in."""
+    from app.services.chat_sop import ChatSop
+    from app.services.pos_store import PosError
+
+    user = _user(request)
+    container: Any = request.app.state.container
+    sop = ChatSop(container.settings.database_path).find(user, body.name)
+    if sop is None:
+        raise HTTPException(status_code=404, detail={"code": "no_sop", "message": "No saved measures by that name."})
+    store = _store(request)
+    shops = []
+    for shop in store.my_businesses(user):
+        try:
+            shops.append({"business_id": shop["id"], "shop": shop.get("name", ""),
+                          **_recipes(request).from_sop(shop["id"], user, sop)})
+        except PosError:
+            continue
+    return {"shops": shops}

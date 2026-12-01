@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
-import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosList;
+import '../../pos/data/pos_repository.dart'
+    show AskodoxJson, AskodoxPosException, askodoxPosInt, askodoxPosList, askodoxPosRepositoryProvider;
 
 /// True when the words may be a spoken sum or bill ("310, 410, 513 ఎంత?", "రాము కి: చికెన్ 2 కేజీ ..."), or the
 /// one number that answers the open "rate ఎంత?" question. Only a pre-check: the server (`/api/pos/calc-bill`) decides
@@ -51,6 +53,47 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       if (link.startsWith('upi://')) return link;
     }
     return null;
+  }
+
+  bool _linking = false;
+  String _linked = '';
+
+  /// The saved measures become the recipe of the same-named item in the person's shops (pos_recipes.py).
+  Future<void> _linkRecipe(bool te) async {
+    setState(() => _linking = true);
+    String text;
+    try {
+      final out = await ProviderScope.containerOf(context, listen: false)
+          .read(askodoxPosRepositoryProvider)
+          .recipeFromChat('${_c['name']}');
+      final shops = askodoxPosList(out['shops']);
+      final done = shops.where((s) => s['saved'] == true).toList();
+      final missing = {for (final s in shops) ...askodoxPosList(s['unmatched']).map((e) => '$e')}
+        ..addAll(askodoxPosList(out['shops']).map((s) => '${s['missing_dish'] ?? ''}').where((e) => e.isNotEmpty));
+      if (shops.isEmpty) {
+        text = te ? 'మీకు ఇంకా షాప్ లేదు.' : 'You have no shop yet.';
+      } else if (done.isEmpty) {
+        text = te
+            ? 'మీ షాప్ ఐటమ్స్‌లో ఈ పేర్లు దొరకలేదు: ${missing.join(', ')}. ఆ పేర్లతో ఐటమ్స్ కలిపి మళ్ళీ నొక్కండి.'
+            : 'These names are not items in your shop: ${missing.join(', ')}. Add them and tap again.';
+      } else {
+        text = te
+            ? '✓ ${done.map((s) => s['shop']).join(', ')} లో కలిపాను: ఇక ప్రతి బిల్‌కి స్టాక్ తగ్గుతుంది.'
+                '${missing.isEmpty ? '' : ' కలపనివి: ${missing.join(', ')}'}'
+            : '✓ Linked in ${done.map((s) => s['shop']).join(', ')}: every bill now takes the stock out.'
+                '${missing.isEmpty ? '' : ' Not linked: ${missing.join(', ')}'}';
+      }
+    } on AskodoxPosException catch (e) {
+      text = e.message(te);
+    } catch (_) {
+      text = te ? 'ఇప్పుడు కలపలేకపోయాను, మళ్ళీ ప్రయత్నించండి.' : 'Could not link now, please try again.';
+    }
+    if (mounted) {
+      setState(() {
+        _linking = false;
+        _linked = text;
+      });
+    }
   }
 
   Future<void> _whatsApp() async {
@@ -109,6 +152,18 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
           const Divider(color: AskodoxLook.line),
           Text(steps, style: const TextStyle(fontSize: 13.5, height: 1.5, color: AskodoxLook.muted)),
         ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('askodoxSopToStock'),
+          onPressed: _linking ? null : () => _linkRecipe(te),
+          icon: const Icon(Icons.inventory_2_outlined),
+          label: Text(te ? 'బిల్ వేసినప్పుడు స్టాక్ తగ్గేలా కలుపు' : 'Take stock out with every bill'),
+        ),
+        if (_linked.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_linked, key: const Key('askodoxSopLinked'), style: const TextStyle(fontSize: 12.5)),
+          ),
       ]);
     }
     if ('${_c['kind']}' == 'calc_history') {

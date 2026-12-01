@@ -334,6 +334,8 @@ class AskodoxPosRepository {
   /// Main chat sums / spoken bills (owner 2026-11-30): {reply, card, pending}; card null + no reply = ordinary talk.
   Future<AskodoxJson> calcBill(String text, {required bool te}) =>
       _send('POST', '/api/pos/calc-bill', body: {'text': text, 'te': te});
+  /// The person's saved chat measures -> the recipe of the same-named item in their shops (stock comes down per bill).
+  Future<AskodoxJson> recipeFromChat(String name) => _send('POST', '/api/pos/recipes/from-chat', body: {'name': name});
   /// Ride / parcel fare ESTIMATE (owner 2026-12-01): 3 prices + the minimum per vehicle, never a booking.
   Future<AskodoxJson> fareEstimate(String text, {required bool te, double? km}) =>
       _send('POST', '/api/mobility/estimate', body: {'text': text, 'te': te, if (km != null) 'km': km});
