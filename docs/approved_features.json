@@ -9015,6 +9015,65 @@
       ]
     },
     {
+      "id": "rights_help_law_library",
+      "name": "Rights help: law points for a run-in with police / an officer",
+      "purpose": "Owner 2026-12-01 (long-held idea): most people do not know the law or what an officer may do; press the mic, say what is happening, get the law points for BOTH sides, side by side, from a library on the server (free).",
+      "expected_behavior": "law_library.SITUATIONS (traffic stop, arrest, FIR not taken, officer inspection, questioning), each with you_can / officer_can / you_must / dont points = own-words summary + act + section (BNS / BNSS / BSA, never IPC / CrPC). Public POST /api/rights/help {text, language, situation} picks the case from the person's words in any script (no AI) and returns four sides + help numbers 112 / 15100 + a not-a-lawyer note; GET /api/rights/situations. The chat brain gets the matching points (law_library.prompt_block) in routing + advice prompts and may open /rights (chat action rights_help). App /rights: mic + typing + case chips, four swipeable tabs, Listen per tab, call chips.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/rights/help",
+          "response_keys": [
+            "matched",
+            "situations"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/rights/situations",
+          "response_keys": [
+            "situations",
+            "help"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxRightsInput",
+          "askodoxRightsMic",
+          "askodoxRightsAsk",
+          "askodoxRightsTabs"
+        ],
+        "symbols": [
+          "AskodoxRightsHelpScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_law_library.py"
+        ],
+        "flutter": [
+          "test/features/rights/rights_help_screen_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: law library + /rights page (owner 'merge everything from this morning')",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "staff_tools",
       "name": "Per-staff tools the owner ticks",
       "roles": [
