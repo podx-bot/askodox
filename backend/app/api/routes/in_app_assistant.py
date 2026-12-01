@@ -210,7 +210,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         if answer_library.eligible(user_words, payload.history, capabilities, needs_live):
             lib_key = answer_library.key(user_words, locale, capabilities)
-            kept = answer_library.library(container).get(lib_key)
+            kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
+                user_words, locale, capabilities)
             if kept:
                 return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
     except Exception:
@@ -315,6 +316,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     if answer_card.wanted(capabilities):
         card = _answer_card(service, decision, payload.message, user_words)
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
+        card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
     else:
         # An app that cannot draw the card never sees the [[more]] mark.
         decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
@@ -322,7 +324,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     decision.pop("reply_language", None)
     if lib_key and answer_library.keepable(decision) and intelligence is None and buying_guide is None:
         try:
-            answer_library.library(container).save(lib_key, user_words, locale, {**decision, "card": card})
+            answer_library.library(container).save(lib_key, user_words, locale, {**decision, "card": card},
+                                                    capabilities)
         except Exception:
             pass
     return AssistantDecision(**decision, source="universal_ai", buying_guide=buying_guide, intelligence=intelligence,
@@ -368,10 +371,54 @@ def _with_presentation_file(request: Request, container: Any, service: Any, card
         return card
 
 
+def _with_sheet_file(request: Request, container: Any, service: Any, card: dict | None, decision: dict,
+                     user_words: str, locale: Any) -> dict | None:
+    """Owner 2026-12-01: an Excel / spreadsheet ask gets a real .xlsx (sheet_file.py) as a download button."""
+    from app.services import sheet_file
+
+    try:
+        if not sheet_file.wanted(user_words):
+            return card
+        writer = None
+        if hasattr(service, "write_text") and getattr(service, "any_model", False):
+            writer = lambda prompt: service.write_text(prompt, max_tokens=4000)  # noqa: E731
+        action = sheet_file.make_download(
+            writer, container.settings.database_path, str(request.base_url), user_words,
+            str(decision.get("reply") or ""), telugu=str(locale or "").startswith("te"))
+        if action is None:
+            return card
+        card = dict(card) if card else {
+            "v": 1, "kind": "answer", "label": "", "headline": answer_card_headline(decision), "speak": "",
+            "risk": None, "risk_label": "", "seen": None, "tabs": [], "donts": [], "replies": [], "primary": None,
+            "actions": [], "share": False}
+        if not card.get("primary"):
+            card["primary"] = action
+        else:
+            card["actions"] = [*(card.get("actions") or []), action][:2]
+        return card
+    except Exception:
+        logger.exception("in_app_assistant: sheet file failed")
+        return card
+
+
 def answer_card_headline(decision: dict) -> str:
     from app.services import answer_card
 
     return answer_card.spoken_part(str(decision.get("reply") or ""))[:140] or "Presentation"
+
+
+@router.get("/files/xlsx/{token}")
+def download_sheet(token: str, request: Request):
+    """The Excel file made for one answer: unguessable token, kept 24 h."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from app.services import sheet_file
+
+    data = sheet_file.read(request.app.state.container.settings.database_path, token)
+    if data is None:
+        raise HTTPException(status_code=404, detail="expired")
+    return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="askodox-sheet.xlsx"'})
 
 
 @router.get("/files/ppt/{token}")

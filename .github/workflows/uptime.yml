@@ -1,0 +1,26 @@
+# Server down alert (owner 2026-12-01, system-design video): every 15 minutes check the live server; when it does
+# not answer twice in a row the run fails and GitHub e-mails the repo owner. Costs nothing (public repo).
+name: Uptime check
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production /health
+        run: |
+          for url in https://podx-ai-connect-production-3279.up.railway.app/health https://askodox.com/; do
+            ok=0
+            for i in 1 2; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || echo 000)
+              echo "$url try $i -> $code"
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then ok=1; break; fi
+              sleep 30
+            done
+            if [ "$ok" != 1 ]; then echo "::error::$url is DOWN"; exit 1; fi
+          done
