@@ -153,3 +153,91 @@ def test_owner_upi_collect_one_paise_rule_and_both_told(env):
         alerts._match_request(conn, shop, "ppe_x", 25001)
     told = [p for p in pushes if "వచ్చింది" in p[1]]
     assert {p[0] for p in told} == {SURESH, OWNER} and "250.01" in told[0][1]
+
+
+# ---- customer tracking link + drop code (owner list 2026-11-30, wave 1) ----
+def _given_job(env):
+    store, jobs, _, shop, pushes, now, _ = env
+    jobs.set_status(RAVI, "free")
+    job = jobs.create(shop, OWNER, {"from": "Uyyuru", "to": "Param", "item": "cake", "collect_paise": 0})
+    jobs.answer(RAVI, job["id"], "now")
+    jobs.give(shop, OWNER, job["id"], RAVI)
+    return job
+
+
+def test_shop_sees_code_and_share_text_rider_never_does(env):
+    _, jobs, _, shop, _, _, _ = env
+    job = _given_job(env)
+    view = jobs.job(shop, OWNER, job["id"])
+    assert len(view["drop_code"]) == 4 and view["drop_code"].isdigit()
+    assert view["track_path"].startswith("/t/") and "askodox.com/t/" in view["share_text"]
+    assert view["drop_code"] in view["share_text"]
+    rider = jobs.mine(RAVI)
+    rows = rider.get("running", []) + rider.get("offers", [])
+    assert rows and all("drop_code" not in r and "share_text" not in r for r in rows)
+
+
+def test_code_needed_only_after_sharing_and_wrong_code_counts(env):
+    _, jobs, _, shop, pushes, _, _ = env
+    job = _given_job(env)
+    jobs.step(RAVI, job["id"], "picked")
+    jobs.mark_shared(shop, OWNER, job["id"])
+    code = jobs.job(shop, OWNER, job["id"])["drop_code"]
+    with pytest.raises(PosError) as missing:
+        jobs.step(RAVI, job["id"], "done", "prepaid")
+    assert missing.value.code == "drop_code"
+    bad = "0000" if code != "0000" else "1111"
+    with pytest.raises(PosError) as wrong:
+        jobs.step(RAVI, job["id"], "done", "prepaid", bad)
+    assert wrong.value.code == "drop_code_wrong"
+    done = jobs.step(RAVI, job["id"], "done", "prepaid", code)
+    assert done["status"] == "done" and done["proof"] == "code"
+
+
+def test_no_code_reason_finishes_and_tells_owner(env):
+    _, jobs, _, shop, pushes, _, _ = env
+    job = _given_job(env)
+    jobs.mark_shared(shop, OWNER, job["id"])
+    done = jobs.step(RAVI, job["id"], "done", "prepaid", "", "customer not at home, gave to neighbour")
+    assert done["proof"].startswith("no_code")
+    assert any("WITHOUT the code" in p[1] for p in pushes if p[0] == OWNER)
+
+
+def test_five_wrong_codes_lock(env):
+    _, jobs, _, shop, _, _, _ = env
+    job = _given_job(env)
+    jobs.mark_shared(shop, OWNER, job["id"])
+    code = jobs.job(shop, OWNER, job["id"])["drop_code"]
+    bad = "0000" if code != "0000" else "1111"
+    for _ in range(5):
+        with pytest.raises(PosError):
+            jobs.step(RAVI, job["id"], "done", "prepaid", bad)
+    with pytest.raises(PosError) as locked:
+        jobs.step(RAVI, job["id"], "done", "prepaid", code)
+    assert locked.value.code == "drop_code_locked"
+
+
+def test_public_page_shows_status_without_numbers_or_code(env):
+    _, jobs, _, shop, _, now, _ = env
+    job = _given_job(env)
+    token = jobs.job(shop, OWNER, job["id"])["track_path"][3:]
+    data = jobs.public(token)
+    assert data["status"] == "given" and data["person"] == "Ravi" and data["shop"] == "Sai Bakery"
+    assert "drop_code" not in data and not any("94000" in str(v) for v in data.values())
+    from app.services.delivery_track_page import render
+
+    page = render(data)
+    assert "Delivery person ready" in page and "<script" not in page
+    assert jobs.public("nope") is None and jobs.public("x" * 20) is None
+    now[0] = now[0] + timedelta(days=4)
+    assert jobs.public(token) is None, "old links stop showing anything"
+
+
+def test_track_route_answers_html_without_script(tmp_path, monkeypatch):
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "t.db"))
+    from fastapi.testclient import TestClient
+    from app.api.app_factory import create_app
+
+    got = TestClient(create_app()).get("/t/notarealtoken12345")
+    assert got.status_code == 404 and "expired" in got.text and "<script" not in got.text
+    assert "script-src" not in got.headers["content-security-policy"] or "'none'" in got.headers["content-security-policy"]
