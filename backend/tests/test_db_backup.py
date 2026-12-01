@@ -219,3 +219,18 @@ def test_backup_page_holds_no_secrets(api):
     page = client.get("/admin/backup")
     assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
     assert OWNER_KEY not in page.text and "noindex" in page.text
+
+
+def test_auto_backup_status_and_run_are_owner_only(api, monkeypatch):
+    client, repo, _ = api
+    assert client.get("/admin/cc/backup/auto").status_code == 401
+    from app.repositories.command_center_repository import PERMISSIONS
+
+    staff = repo.create_staff("Full staff 2", "super_admin", list(PERMISSIONS), "owner")
+    head = {"X-ASKODOX-Staff-Token": staff["token"]}
+    assert client.get("/admin/cc/backup/auto", headers=head).status_code == 403
+    assert client.post("/admin/cc/backup/auto/run", headers=head).status_code == 403
+    monkeypatch.delenv("ASKODOX_BACKUP_PASSPHRASE", raising=False)
+    status = client.get("/admin/cc/backup/auto", headers=OWNER).json()
+    assert status["config"]["ready"] is False and status["recent"] == []
+    assert client.post("/admin/cc/backup/auto/run", headers=OWNER).json()["skipped"] == "not_configured"
