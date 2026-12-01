@@ -5082,7 +5082,7 @@ void main() {
 
       h.assistant.hold!.complete();
       await _Harness.settle(tester);
-      expect(find.text('Speaking…'), findsOneWidget);
+      expect(find.byKey(const Key('askodoxStopSpeaking')), findsOneWidget);
       final play = calls.lastWhere((c) => c.method == 'playReplyAudio');
       expect((play.arguments as Map)['bytes'], [79, 103, 103, 83]);
       expect(methods(), isNot(contains('speakReply')), reason: 'Sarvam audio, not device TTS');
@@ -5157,7 +5157,7 @@ void main() {
       for (var i = 0; i < 15; i++) {
         await tester.pump(const Duration(milliseconds: 40));
       }
-      expect(find.text('Speaking…'), findsOneWidget);
+      expect(find.byKey(const Key('askodoxStopSpeaking')), findsOneWidget);
       expect(h.replySpeech.calls.first.$1.length, lessThan(sentences.join(' ').length),
           reason: 'the first chunk is synthesised alone -- voice starts without waiting for the whole reply');
       expect(find.textContaining(sentences.last), findsNothing, reason: 'later text appears only as it is read');
@@ -5191,7 +5191,7 @@ void main() {
       await runFor(tester, const Duration(seconds: 13));
       expect(methods(), isNot(contains('stopVoiceRecording')), reason: 'no auto-stop on silence: the mic stays on until Stop');
       await _stopVoice(tester);
-      expect(find.text('Speaking…'), findsOneWidget);
+      expect(find.byKey(const Key('askodoxStopSpeaking')), findsOneWidget);
 
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 1));
@@ -5230,7 +5230,7 @@ void main() {
       await first;
       expect(methods(), isNot(contains('speakReply')),
           reason: 'the cut-off reply must not fall back to the device voice');
-      expect(find.text('Speaking…'), findsOneWidget, reason: 'the newer reply is still speaking');
+      expect(find.byKey(const Key('askodoxStopSpeaking')), findsOneWidget, reason: 'the newer reply is still speaking');
 
       plays.last.complete(true);
       await second;

@@ -333,7 +333,11 @@ CARE_AND_FORM_RULES = (
     "(OTP) may be given only in person at the door for an order the person placed; never over a phone call or "
     "message; say this exception instead of 'never ever'. (5) When a child is being harassed or harmed, include the "
     "child helpline 1098, steps to keep the evidence and to block / report. (6) Never show tags like [risk] or menu "
-    "words like 'Choose' in the reply text. "
+    "words like 'Choose' in the reply text. (7) Owner 2026-12-01: when the question touches a LAW or RULE (traffic, "
+    "vehicle parts like mirrors / helmets / number plates, consumer rights, police, tax, rent, labour, any act), name "
+    "the act and section / rule number you are sure of and give its SUMMARY in 2-3 plain sentences -- what it "
+    "requires, who it applies to, the fine or punishment -- never the whole legal text; if unsure of the number, say "
+    "so and still give the plain meaning; end with one line that the official text / a lawyer has the final word. "
 )
 
 # Owner 2026-11-30: every service a person may ask for -- never "we have it" when ASKODOX does not run it -- and every
@@ -350,7 +354,15 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "child, give a hint before the answer. Ask the board / class only when the answer really depends on it, once. "
     "Teaching also DRAWS (the app turns these lines into pictures -- never say you made an image): a process or order "
     "as ONE line '>> step one -> step two -> step three' (2-6 short steps), and a comparison of amounts as lines "
-    "'%% label: number' (2-6 lines, plain numbers only). Use them only when they help the lesson. "
+    "'%% label: number' (2-6 lines, plain numbers only). Owner 2026-12-01: EVERY answer that explains how / why / "
+    "what something in the world is or works (the sun, rain, the body, a machine, money, history, any subject) -- even "
+    "a short one-line question, even outside a lesson -- carries ONE such picture line, e.g. '>> hydrogen in the core "
+    "-> fusion -> light and heat -> reaches Earth in about 8 minutes'; written in the person's language and script. "
+    "Put the picture line right after the [[more]] line when there is one. Small talk, shop work and lists get none. "
+    "When the answer is a JOURNEY or a PROCESS with stages (how goods travel, how rain forms, how a bill becomes a "
+    "law, how food is digested), draw a PICTURE STORY instead: 3-6 lines '@@ <one emoji> | <title, max 4 words> | "
+    "<one short sentence, max 18 words>', in order, e.g. '@@ 🏭 | Factory & packing | Rice, spices and medicines "
+    "are packed in factories.' -- the app shows them as slides and reads each sentence aloud. "
 )
 
 # Set by the route when the person's own words are an Indian language typed in English letters (Tenglish / Hinglish).

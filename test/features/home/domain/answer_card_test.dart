@@ -97,7 +97,7 @@ void main() {
           AskodoxParagraph(:final text) => text,
           AskodoxListItem(:final text) => text,
           AskodoxHeading(:final text) => text,
-          AskodoxTable() || AskodoxFlow() || AskodoxBars() => '',
+          AskodoxTable() || AskodoxFlow() || AskodoxBars() || AskodoxStory() => '',
         },
     ];
     expect(texts, ['Watch out', "Don't tap the link", 'Never share OTP']);

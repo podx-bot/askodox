@@ -119,6 +119,7 @@ class AskodoxAnswerCard {
     this.primary,
     this.actions = const [],
     this.share = false,
+    this.pictures = const [],
   });
 
   final String kind; // answer | check
@@ -136,6 +137,9 @@ class AskodoxAnswerCard {
   final AskodoxCardAction? primary;
   final List<AskodoxCardAction> actions;
   final bool share;
+
+  /// Drawn lesson lines ('>> a -> b' flows, '%% label: number' bars) the reply carried (owner 2026-12-01).
+  final List<String> pictures;
 
   bool get isCheck => kind == 'check';
 
@@ -215,6 +219,10 @@ class AskodoxAnswerCard {
           if (AskodoxCardAction.fromJson(a) case final action?) action,
       ],
       share: json['share'] == true,
+      pictures: [
+        for (final p in (json['pictures'] is List ? json['pictures'] as List : const []).take(8))
+          if (_s(p).isNotEmpty) _s(p),
+      ],
     );
   }
 }
@@ -258,3 +266,19 @@ String askodoxCardShareText(AskodoxAnswerCard card, {required bool telugu}) {
 /// What is spoken for a reply: only the short part when the reply has details after [[more]].
 String askodoxCardSpokenReply(String reply) =>
     reply.contains(askodoxAnswerCardMark) ? askodoxSpokenPart(reply) : reply;
+
+/// What the voice says for one box of the card (owner 2026-12-01: "the boxes are not explained, not spoken"): the
+/// box's heading, then each item as "title: value, sub. body", then its note.
+String askodoxCardTabSpoken(AskodoxCardTab tab) {
+  final lines = <String>[
+    if (tab.title.isNotEmpty) tab.title else tab.label,
+    for (final i in tab.items)
+      [
+        i.title,
+        [i.value, i.sub].where((e) => e.isNotEmpty).join(' '),
+        i.body,
+      ].where((e) => e.trim().isNotEmpty).join('. '),
+    if (tab.note.isNotEmpty) tab.note,
+  ];
+  return lines.where((e) => e.trim().isNotEmpty).join('.\n');
+}

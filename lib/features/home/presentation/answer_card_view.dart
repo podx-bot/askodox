@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/widgets/rich_reply.dart';
 import '../domain/answer_card.dart';
 
 /// ONE phone-screen answer (owner 2026-11-24, design WfPV8AhvZsPFqmwzYpfvap "OneScreen" + "Best - v2"):
@@ -19,6 +20,7 @@ class AskodoxAnswerCardView extends StatefulWidget {
     this.extra = '',
     this.speaking = false,
     this.onSpeak,
+    this.onSpeakText,
     this.onMic,
     this.onAsk,
     this.onFeedback,
@@ -33,6 +35,9 @@ class AskodoxAnswerCardView extends StatefulWidget {
   final String extra;
   final bool speaking;
   final VoidCallback? onSpeak;
+
+  /// Speaks a box's own words when it is opened (owner 2026-12-01: every box is explained aloud).
+  final ValueChanged<String>? onSpeakText;
   final VoidCallback? onMic;
   final ValueChanged<String>? onAsk;
   final ValueChanged<bool>? onFeedback;
@@ -280,6 +285,14 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, height: 1.4, color: _muted, fontWeight: FontWeight.w600)),
                 ),
+              // The lesson picture of this answer (flow / bars), drawn under the headline.
+              if (card.pictures.isNotEmpty)
+                Padding(
+                  key: const Key('askodoxAnswerCardPictures'),
+                  padding: const EdgeInsets.only(top: 10),
+                  child: AskodoxRichReply(card.pictures.join('\n'),
+                      style: const TextStyle(fontSize: 14, height: 1.4, color: _ink)),
+                ),
             ]),
           ),
           const SizedBox(width: 10),
@@ -418,10 +431,14 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                 child: InkWell(
                   key: ValueKey('askodoxAnswerCardTab-$i'),
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => setState(() {
-                    _tab = i;
-                    _page = _pages[tab.id]?.hasClients == true ? (_pages[tab.id]!.page ?? 0).round() : 0;
-                  }),
+                  onTap: () {
+                    setState(() {
+                      _tab = i;
+                      _page = _pages[tab.id]?.hasClients == true ? (_pages[tab.id]!.page ?? 0).round() : 0;
+                    });
+                    final words = askodoxCardTabSpoken(tab);
+                    if (words.isNotEmpty) widget.onSpeakText?.call(words);
+                  },
                   child: SizedBox(
                     height: 68,
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

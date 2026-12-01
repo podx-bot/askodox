@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../features/home/domain/answer_card.dart';
+import 'lesson_story.dart';
 
 /// Assistant replies with light structure (APK 1312: raw "**" showed in
 /// Telugu answers). One dependency-free renderer for every reply in any
@@ -10,7 +11,7 @@ import '../../features/home/domain/answer_card.dart';
 /// simple | tables | and [links](https://...). A reply without any markup
 /// stays ONE plain Text (unchanged look, unchanged tests).
 
-final _inlineMarkup = RegExp(r'\*\*|__|\[[^\]]+\]\(https?://[^)\s]+\)|^\s{0,3}#{1,6}\s|^\s*([-*•]|\d{1,2}[.)])\s|^\s*\||^\s*(>>|%%)\s',
+final _inlineMarkup = RegExp(r'\*\*|__|\[[^\]]+\]\(https?://[^)\s]+\)|^\s{0,3}#{1,6}\s|^\s*([-*•]|\d{1,2}[.)])\s|^\s*\||^\s*(>>|%%|@@)\s',
     multiLine: true);
 
 /// What a line MEANS, as marked by the assistant -- never guessed from
@@ -99,6 +100,8 @@ String askodoxPlainReply(String text) => askodoxSplitInlineTags(askodoxWithoutCa
     .replaceAllMapped(RegExp(r'^\s*>>\s*(.+)$', multiLine: true),
         (m) => m.group(1)!.replaceAll(RegExp(r'\s*(?:->|→)\s*'), ', '))
     .replaceAll(RegExp(r'^\s*%%\s*', multiLine: true), '')
+    // A picture story slide ("@@ 🏭 | title | sentence") is read as its sentence.
+    .replaceAllMapped(RegExp(r'^\s*@@\s*(.+)$', multiLine: true), (m) => askodoxStorySlideOf(m.group(0)!)?.caption ?? '')
     .replaceAll(RegExp(r'^(\s*(?:[-*•]|\d{1,2}[.)])?\s*)(?:\[(?:ok|good|caution|warning|risk|danger)\]|✅|✔️|✔|⚠️|⚠|❌|🚫|⛔)\s*',
         multiLine: true, caseSensitive: false), r'$1')
     .replaceAllMapped(RegExp(r'\[([^\]]+)\]\((https?://[^)\s]+)\)'), (m) => m.group(1)!)
@@ -145,6 +148,12 @@ class AskodoxFlow extends AskodoxReplyBlock {
   final List<String> steps;
 }
 
+/// A picture story: slides with a picture sign, a title and one sentence ("@@ 🏭 | Factory | ..." lines).
+class AskodoxStory extends AskodoxReplyBlock {
+  const AskodoxStory(this.slides);
+  final List<AskodoxStorySlide> slides;
+}
+
 /// A lesson picture: amounts as bars ("%% Rice: 40" lines).
 class AskodoxBars extends AskodoxReplyBlock {
   const AskodoxBars(this.rows);
@@ -168,7 +177,12 @@ List<AskodoxReplyBlock> askodoxParseReply(String text) {
   final paragraph = <String>[];
   final table = <List<String>>[];
   final bars = <(String, double)>[];
+  final story = <AskodoxStorySlide>[];
   void flush() {
+    if (story.isNotEmpty) {
+      blocks.add(AskodoxStory(List.of(story.take(8))));
+      story.clear();
+    }
     if (bars.isNotEmpty) {
       blocks.add(AskodoxBars(List.of(bars)));
       bars.clear();
@@ -195,6 +209,13 @@ List<AskodoxReplyBlock> askodoxParseReply(String text) {
       flush();
       continue;
     }
+    final slide = askodoxStorySlideOf(line);
+    if (slide != null) {
+      if (paragraph.isNotEmpty || table.isNotEmpty || bars.isNotEmpty) flush();
+      story.add(slide);
+      continue;
+    }
+    if (story.isNotEmpty) flush();
     final flow = _flowLine.firstMatch(line);
     if (flow != null) {
       final steps = flow.group(1)!.split(RegExp(r'\s*(?:->|→)\s*')).map((e) => e.trim()).where((e) => e.isNotEmpty);
@@ -404,6 +425,7 @@ class AskodoxRichReply extends StatelessWidget {
                 ),
               AskodoxFlow(:final steps) => _flow(context, steps),
               AskodoxBars(:final rows) => _bars(context, rows),
+              AskodoxStory(:final slides) => AskodoxLessonStory(slides, style: style),
               AskodoxTable(:final rows) => SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Table(

@@ -110,6 +110,10 @@ Keys:
   (things to have: items with title) | "steps" (ordered: items with title + body) | "text" (one short note in
   "note"), "title": optional short heading inside the tab, "items": at most 6, "note": optional 1 sentence}.
   Only tabs the answer has content for. Each item: {"title", "value", "sub", "body"} -- short strings, "" if none.
+  Owner 2026-12-01: a box must EXPLAIN, not only name: every "cards" / "steps" item and every "grid" item that is
+  not self-explaining gets a "body" = one plain sentence (max 16 words) from the answer saying what it means or why;
+  a tab with only bare words is not allowed. A tab about a law / rule has the act + section in "title" and its
+  plain summary + the fine / punishment (if the answer gives it) in the items.
 - donts: 0-3 {"icon": one of %(dont_icons)s, "text": 2-4 words} -- only things the answer says NOT to do.
 - replies: 0-4 quick replies the user would tap next {"label": 1-4 words, "tone": "ok"|"warn"|"danger"|"neutral",
   "text": what to show inside the card when tapped (1-2 short sentences from the answer) or "" to ask the assistant,
@@ -552,9 +556,34 @@ def is_written_document(reply: str, user_text: str = "") -> bool:
     return shaped or asked
 
 
+_PICTURE_LINE = re.compile(r"^\s*(>>\s*\S.*->.*|%%\s*[^:\n]{1,40}:\s*[\d.,]+.*|@@\s*[^|\n]+\|[^\n]+)$", re.M)
+
+
+def picture_lines(reply: str) -> list[str]:
+    """The drawn lesson lines of a reply ('>> a -> b' flows, '%% label: number' bars, '@@ sign | title | sentence'
+    story slides), in order, max 8 -- the card
+    carries them so a card answer still shows the picture (owner 2026-12-01: the sun answer had no picture)."""
+    lines: list[str] = []
+    for m in _PICTURE_LINE.finditer(str(reply or "")):
+        line = m.group(1).strip()[:200]
+        if line not in lines:
+            lines.append(line)
+    return lines[:8]
+
+
 def build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
           suggestions: list[str] | None = None) -> dict[str, Any] | None:
-    """The card for this answer: the model's (cleaned) card, else the one built from the text."""
+    """The card for this answer (with its picture lines): the model's (cleaned) card, else the one from the text."""
+    card = _build(writer, reply=reply, user_text=user_text, facts=facts, suggestions=suggestions)
+    if card is not None:
+        pictures = picture_lines(reply)
+        if pictures:
+            card["pictures"] = pictures
+    return card
+
+
+def _build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
+           suggestions: list[str] | None = None) -> dict[str, Any] | None:
     text = str(reply or "").strip()
     if not text:
         return None

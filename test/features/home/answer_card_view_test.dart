@@ -212,4 +212,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a card answer still draws its lesson picture (owner 2026-12-01: the sun answer had none)', (tester) async {
+    final card = AskodoxAnswerCard.fromJson({
+      'headline': 'సూర్యుడు ఒక నక్షత్రం.',
+      'pictures': ['>> హైడ్రోజన్ -> fusion -> వెలుగు, వేడి -> 8 నిమిషాల్లో భూమికి', '%% సూర్యుడు: 109', '%% భూమి: 1'],
+    })!;
+    expect(card.pictures, hasLength(3));
+    await _pump(tester, card);
+    expect(find.byKey(const Key('askodoxAnswerCardPictures')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final none = AskodoxAnswerCard.fromJson({'headline': 'x'})!;
+    expect(none.pictures, isEmpty);
+  });
+
+  testWidgets('opening a box speaks what is inside it (owner 2026-12-01)', (tester) async {
+    final said = <String>[];
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(children: [
+          AskodoxAnswerCardView(card: _mudra(), language: 'te', maxHeight: 620, onSpeakText: said.add),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxAnswerCardTab-2')));
+    await tester.pumpAndSettle();
+    expect(said, hasLength(1));
+    expect(said.single, contains('Aadhaar'));
+    expect(askodoxCardTabSpoken(_mudra().tabs.first), contains('కొత్తగా మొదలుపెట్టే చిన్న షాప్ కి'));
+  });
 }
