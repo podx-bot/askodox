@@ -43,13 +43,14 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
   Future<void> _loadNotices() async {
     if (!mounted) return;
     final lang = _te ? 'te' : 'en';
-    final ApiResult<Map<String, Object?>> result;
+    final ApiResult<Map<String, Object?>> answer;
     try {
-      result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/privacy/notices',
+      answer = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/privacy/notices',
           options: ApiRequestOptions(query: {'language': lang}));
     } catch (_) {
       return; // Offline / unknown: the short lines stay.
     }
+    final result = answer;
     if (!mounted || result is! ApiSuccess<Map<String, Object?>>) return;
     final items = (result.data['items'] as List?)?.whereType<Map>().map((m) => m.cast<String, Object?>()).toList();
     setState(() {
