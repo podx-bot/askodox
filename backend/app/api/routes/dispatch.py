@@ -335,6 +335,7 @@ def _shop_driving(view: Dict[str, Any], te: bool) -> Dict[str, Any]:
             "next": "picked" if status == "given" else "done", "needs_proof": "", "label": view.get("label", ""),
             "heading_to": "pickup" if status == "given" else "drop", "maps_url": view.get("maps_url", ""),
             "from": view.get("from", ""), "to": view.get("to", ""), "collect_paise": view.get("collect_paise"),
+            "code_needed": bool(view.get("code_needed")),  # #687: the customer's 4-digit delivery code at the door
             "share_location": status in ("given", "picked"), "every_seconds": 12, "shop": view.get("shop", "")}
 
 
@@ -666,6 +667,8 @@ class StepBody(BaseModel):
     to: str = Field(pattern="^(EN_ROUTE_PICKUP|ARRIVED_PICKUP|PICKED_UP|IN_TRANSIT|ARRIVED_DROP|DELIVERED|picked|done|"
                             "cancelled)$")
     money: str = Field(default="", pattern="^(|cash|upi|prepaid)$")
+    code: str = Field(default="", max_length=8)  # shop engine: the customer's delivery code (#687)
+    no_code: str = Field(default="", max_length=80)
 
 
 @router.post("/trips/{engine}/{job_id}/step")
@@ -677,7 +680,7 @@ def step(engine: str, job_id: str, body: StepBody, request: Request, te: bool = 
     if engine == "shop":
         from app.api.routes.pos import _call
 
-        out = _call(_shop_jobs(request).step, user, job_id, body.to, body.money)
+        out = _call(_shop_jobs(request).step, user, job_id, body.to, body.money, body.code, body.no_code)
         return _shop_driving(out, te) if out.get("status") in ("given", "picked") else out
     js = _delivery().jobs(container)
     job = js.get(job_id)

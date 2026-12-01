@@ -383,8 +383,10 @@ class AskodoxPosRepository {
   Future<AskodoxJson> dispatchLocation(String engine, String jobId, double lat, double lng) =>
       _send('POST', '/api/dispatch/trips/$engine/$jobId/location',
           body: {'latitude': lat, 'longitude': lng}, timeout: const Duration(seconds: 10));
-  Future<AskodoxJson> dispatchStep(String engine, String jobId, String to, {String money = '', required bool te}) =>
-      _send('POST', '/api/dispatch/trips/$engine/$jobId/step', query: {'te': '$te'}, body: {'to': to, 'money': money});
+  Future<AskodoxJson> dispatchStep(String engine, String jobId, String to,
+          {String money = '', String code = '', String noCode = '', required bool te}) =>
+      _send('POST', '/api/dispatch/trips/$engine/$jobId/step',
+          query: {'te': '$te'}, body: {'to': to, 'money': money, 'code': code, 'no_code': noCode});
   Future<AskodoxJson> dispatchProof(String jobId, String step, {String otp = '', String photoB64 = '', required bool te}) =>
       _send('POST', '/api/dispatch/trips/network/$jobId/proof', query: {'te': '$te'}, body: {
         'step': step,

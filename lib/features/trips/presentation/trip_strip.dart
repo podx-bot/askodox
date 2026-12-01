@@ -399,6 +399,25 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
 
   Future<void> _step(String engine, String id, String next, Map<String, Object?> d) async {
     var money = '';
+    var code = '';
+    if (engine == 'shop' && next == 'done' && d['code_needed'] == true) {
+      // #687: the shop sent the customer a 4-digit delivery code -- "done" needs it from the customer at the door.
+      final field = TextEditingController();
+      code = await showDialog<String>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: Text(te ? 'కస్టమర్ డెలివరీ కోడ్' : "Customer's delivery code"),
+              content: TextField(
+                  key: const Key('askodoxTripShopCode'),
+                  controller: field,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4),
+              actions: [TextButton(onPressed: () => Navigator.pop(c, field.text.trim()), child: const Text('OK'))],
+            ),
+          ) ??
+          '';
+      if (code.isEmpty || !mounted) return;
+    }
     if (engine == 'shop' && next == 'done' && d['collect_paise'] is num && (d['collect_paise'] as num) > 0) {
       money = await showModalBottomSheet<String>(
             context: context,
@@ -415,7 +434,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           '';
       if (money.isEmpty) return;
     }
-    await _act(() => ref.read(askodoxPosRepositoryProvider).dispatchStep(engine, id, next, money: money, te: te));
+    await _act(() => ref.read(askodoxPosRepositoryProvider).dispatchStep(engine, id, next, money: money, code: code, te: te));
   }
 
   Future<void> _photo(String id, String step) async {
