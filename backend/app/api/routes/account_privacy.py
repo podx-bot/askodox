@@ -170,6 +170,12 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
 
             conn.commit()
             FollowUpPlans(PosStore(_db(request))).delete_user(user_id)
+        if "hk_tokens" in tables:  # hospital tokens / prescriptions lose the person's number; allergies go
+            from app.services.hospital_kit import HospitalKit
+            from app.services.pos_store import PosStore
+
+            conn.commit()
+            HospitalKit(PosStore(_db(request))).delete_user(user_id)
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings"):

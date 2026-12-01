@@ -1131,6 +1131,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి షాప్ / డాక్టర్ ప్లాన్ ఒకే లిస్ట్‌లో: ఈ రోజు ఏం చేయాలి, ఏ టైమ్‌కి.',
     '"చేశా" నొక్కండి (లేదా అడిగిన నంబర్ టైప్ చేయండి). "చేయలేను" నొక్కి కారణం ఎంచుకోండి — సరిపడే సహాయం వస్తుంది; ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి.',
   ]),
+  '/biz/:id/op': _H('OP & doctors', 'OP & డాక్టర్లు', [
+    'Today\'s queue per doctor. Danger words (chest pain, cannot breathe ...) come first in red.',
+    'Tap "Call in" when the patient goes in; tap the row to write the prescription. Add your doctors once.',
+  ], [
+    'ప్రతి డాక్టర్ దగ్గర ఈ రోజు క్యూ. ప్రమాద మాటలు (ఛాతి నొప్పి, ఊపిరి ఆడట్లేదు ...) ఎరుపులో ముందు వస్తాయి.',
+    'పేషెంట్ లోపలికి వెళ్ళినప్పుడు "లోపలికి" నొక్కండి; ప్రిస్క్రిప్షన్ రాయడానికి వరుస నొక్కండి. మీ డాక్టర్లను ఒక్కసారి చేర్చండి.',
+  ]),
   '/biz/:id/follow-ups': _H('Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', [
     'After a sale or a treatment, ASKODOX keeps asking the customer for you.',
     '"New plan" = pick a ready plan, fill the [ ] parts as the doctor / label says, send. The board shows who follows, who slipped and why.',

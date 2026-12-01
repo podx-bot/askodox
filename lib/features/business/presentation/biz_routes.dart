@@ -17,6 +17,7 @@ import 'biz_reports.dart';
 import 'biz_staff.dart';
 import 'biz_work.dart';
 import '../../followups/followups_screens.dart';
+import '../../hospital/hospital_screens.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../school/school_screens.dart';
 import '../../seats/seats_screens.dart';
@@ -120,6 +121,13 @@ final askodoxBizRoutes = <GoRoute>[
   // Owner 2026-11-27 (phase 3): term members + attendance for every business that sells time by the term.
   GoRoute(path: '/biz/:id/members', builder: (c, s) => AskodoxMembersScreen(businessId: s.pathParameters['id']!)),
   // Owner 2026-12-01: follow-up plans after a sale / treatment, for every business.
+  // Owner 2026-12-01: Hospital Kit (way 9) -- OP desk, entrance tab, doctor's token page, pharmacy.
+  GoRoute(path: '/biz/:id/op', builder: (c, s) => AskodoxOpDeskScreen(businessId: s.pathParameters['id']!)),
+  GoRoute(path: '/biz/:id/op/kiosk', builder: (c, s) => AskodoxHospitalOpScreen(businessId: s.pathParameters['id']!, desk: true)),
+  GoRoute(
+      path: '/biz/:id/op/token/:token',
+      builder: (c, s) => AskodoxDoctorTokenScreen(businessId: s.pathParameters['id']!, tokenId: s.pathParameters['token']!)),
+  GoRoute(path: '/biz/:id/pharmacy', builder: (c, s) => AskodoxPharmacyScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/follow-ups', builder: (c, s) => AskodoxFollowUpBoardScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/members/attendance',

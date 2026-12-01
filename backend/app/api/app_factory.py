@@ -435,6 +435,9 @@ def create_app() -> FastAPI:
     from app.api.routes.followups import router as followups_router
 
     app.include_router(followups_router)
+    from app.api.routes.hospital import router as hospital_router
+
+    app.include_router(hospital_router)
     from app.api.routes.notices import router as notices_router
 
     app.include_router(notices_router)

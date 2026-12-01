@@ -125,6 +125,26 @@ class AskodoxPosRepository {
   Future<AskodoxJson> myFollowUpSettings(String plan, AskodoxJson body) =>
       _send('POST', '/api/me/follow-ups/$plan/settings', body: body);
 
+  // ---- Hospital Kit (hospital_kit.py, owner 2026-12-01): OP tokens -> doctor -> prescription -> pharmacy.
+  Map<String, Object?> _lang(bool te) => {'lang': te ? 'te' : 'en'};
+  Future<AskodoxJson> opDoctors(String id, {bool te = true}) => _send('GET', '${_b(id)}/op/doctors', query: _lang(te));
+  Future<AskodoxJson> opSaveDoctor(String id, AskodoxJson body) => _send('POST', '${_b(id)}/op/doctors', body: body);
+  Future<AskodoxJson> opRemoveDoctor(String id, String doctor) => _send('DELETE', '${_b(id)}/op/doctors/$doctor');
+  Future<AskodoxJson> opQueue(String id) => _send('GET', '${_b(id)}/op/queue');
+  Future<AskodoxJson> opDeskToken(String id, AskodoxJson body) => _send('POST', '${_b(id)}/op/tokens', body: body);
+  Future<AskodoxJson> opTokenStatus(String id, String token, String status) =>
+      _send('POST', '${_b(id)}/op/tokens/$token/status', body: {'status': status});
+  Future<AskodoxJson> opPatient(String id, String token) => _send('GET', '${_b(id)}/op/tokens/$token/patient');
+  Future<AskodoxJson> opAllergies(String id, String token, String allergies) =>
+      _send('POST', '${_b(id)}/op/tokens/$token/allergies', body: {'allergies': allergies});
+  Future<AskodoxJson> opPrescribe(String id, String token, AskodoxJson body, {bool te = true}) =>
+      _send('POST', '${_b(id)}/op/tokens/$token/prescription', body: body, query: _lang(te));
+  Future<AskodoxJson> opPharmacy(String id) => _send('GET', '${_b(id)}/op/pharmacy');
+  Future<AskodoxJson> opSuggest(String id, String text, {bool te = true}) =>
+      _send('POST', '/api/hospital/$id/op/suggest', body: {'text': text}, query: _lang(te));
+  Future<AskodoxJson> opMyToken(String id, AskodoxJson body) => _send('POST', '/api/hospital/$id/op/token', body: body);
+  Future<AskodoxJson> myHealthHistory() => _send('GET', '/api/me/health-history');
+
   // ---- Family shopping list (family_lists.py, owner 2026-11-25): the caller's own lists only.
   static const _fam = '/api/me/family-lists';
   Future<List<AskodoxJson>> familyLists() async => askodoxPosList((await _send('GET', _fam))['lists']);
