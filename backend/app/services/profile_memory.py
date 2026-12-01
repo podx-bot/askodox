@@ -259,6 +259,8 @@ def delete(db_path: str, user_id: str, item_id: int | None = None) -> int:
     """One item, or (item_id None) all of the person's memory."""
     with closing(_connect(db_path)) as conn:
         if item_id is None:
+            from app.services import memory_facts  # "delete everything remembered" = the about-you facts too
+            memory_facts.delete(db_path, user_id)
             conn.execute("DELETE FROM profile_memory_history WHERE user_id=?", (user_id,))
             n = conn.execute("DELETE FROM profile_memory_items WHERE user_id=?", (user_id,)).rowcount
             # Clearing everything also stops earlier chats from personalizing answers (the chats themselves stay in

@@ -62,12 +62,15 @@ _LANGUAGE_NAMES = {
 
 def _user_memory_block(lines: list[str] | None) -> str:
     """What this signed-in user asked for / offered before (their own earlier requests, kept with consent)."""
-    clean = [str(l).strip()[:200] for l in (lines or []) if str(l).strip()][:12]
+    clean = [str(l).strip()[:200] for l in (lines or []) if str(l).strip()][:18]
     if not clean:
         return ""
-    return ("This user's own earlier requests in ASKODOX (newest first; use them to personalise advice, suggestions "
-            "and defaults ONLY when relevant to the current message, mention them naturally like 'last time you "
-            "looked for ...', never assume an old need is still wanted, never invent history that is not listed):\n- "
+    # Owner 2026-12-01: "About this person" lines are facts the person told about themselves (town, budget, sizes,
+    # family ...): use them quietly to fit the answer, the way a friend who knows you would.
+    return ("This user's own earlier requests in ASKODOX and what they told about themselves (newest first; use them "
+            "to personalise advice, suggestions and defaults ONLY when relevant to the current message, mention them "
+            "naturally like 'last time you looked for ...' or 'for your ₹15,000 budget', never assume an old need is "
+            "still wanted, a newer message from them always wins, never invent history that is not listed):\n- "
             + "\n- ".join(clean) + "\n")
 
 

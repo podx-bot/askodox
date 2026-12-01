@@ -43,10 +43,30 @@ class AskodoxMemoryItem {
       );
 }
 
+/// Something the person told ASKODOX about themselves (owner 2026-12-01): town, budget, sizes, family ...
+/// Updated when they say something new; they can delete one or all.
+class AskodoxMemoryFact {
+  const AskodoxMemoryFact({required this.id, required this.kind, required this.label, required this.value});
+  final int id;
+  final String kind;
+  final String label;
+  final String value;
+
+  factory AskodoxMemoryFact.fromJson(Map<String, Object?> json) => AskodoxMemoryFact(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        kind: '${json['kind'] ?? 'other'}',
+        label: '${json['label'] ?? ''}',
+        value: '${json['value'] ?? ''}',
+      );
+}
+
 class AskodoxMemory {
-  const AskodoxMemory({required this.enabled, required this.items, this.chosen = true});
+  const AskodoxMemory({required this.enabled, required this.items, this.chosen = true, this.facts = const []});
   final bool enabled;
   final List<AskodoxMemoryItem> items;
+
+  /// What the person told about themselves (older servers send none).
+  final List<AskodoxMemoryFact> facts;
 
   /// False = personalization is ON BY DEFAULT and the person never decided (the screen asks them).
   final bool chosen;
@@ -72,6 +92,10 @@ class ProfileMemoryRepository {
         for (final row in (data['items'] as List?) ?? const [])
           if (row is Map) AskodoxMemoryItem.fromJson(Map<String, Object?>.from(row)),
       ],
+      facts: [
+        for (final row in (data['facts'] as List?) ?? const [])
+          if (row is Map) AskodoxMemoryFact.fromJson(Map<String, Object?>.from(row)),
+      ],
     );
   }
 
@@ -84,6 +108,9 @@ class ProfileMemoryRepository {
 
   Future<bool> delete(int id) async =>
       (await _client.delete<Map<String, Object?>>('/api/me/memory/$id', options: _auth)) is ApiSuccess;
+
+  Future<bool> deleteFact(int id) async =>
+      (await _client.delete<Map<String, Object?>>('/api/me/memory/facts/$id', options: _auth)) is ApiSuccess;
 
   Future<bool> deleteAll() async =>
       (await _client.delete<Map<String, Object?>>('/api/me/memory?confirm=DELETE', options: _auth)) is ApiSuccess;

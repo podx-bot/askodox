@@ -383,6 +383,15 @@ class AskodoxAiBarsCard extends StatelessWidget {
                   key: const Key('askodoxAiPaceWarning'),
                   style: const TextStyle(color: Color(0xFFC15315), fontWeight: FontWeight.w700)),
             ),
+          // Owner 2026-12-01: ONE way, no Quick / Deep choice -- ASKODOX picks per question, credits follow it.
+          const SizedBox(height: 12),
+          Text(
+              t('Nothing to choose: ASKODOX picks the right way for each question. A small question uses a little, '
+                      'a big job uses more.',
+                  'మీరు ఏమీ ఎంచుకోవాల్సిన పని లేదు. ప్రశ్నని బట్టి ASKODOX తనే సరైన విధానం వాడుతుంది. చిన్న ప్రశ్నకి '
+                      'కొంచెం, పెద్ద పనికి ఎక్కువ credits కట్ అవుతాయి.'),
+              key: const Key('askodoxAiHowCut'),
+              style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 10),
           Text(
               t('Payment voice, bills, dues and sales reports are always free.',

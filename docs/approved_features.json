@@ -507,7 +507,7 @@
       "id": "profile_memory",
       "name": "Conversation -> profile memory (roles, needs, offers)",
       "purpose": "Remember what a person needs / offers, by role, privately and under their control.",
-      "expected_behavior": "Requests become items on the ONE profile by role (buyer / seller / service_provider / service_taker = seeking services or jobs); the same need updates (history kept), never duplicates; statuses active / updated / completed / cancelled / expired; private by default, public only with explicit consent and never with contacts; OTPs, passwords, card / account / Aadhaar / PAN numbers never stored; view, correct, delete one / all, switch off; strictly per user; removed with the account.",
+      "expected_behavior": "Requests become items on the ONE profile by role (buyer / seller / service_provider / service_taker = seeking services or jobs); the same need updates (history kept), never duplicates; statuses active / updated / completed / cancelled / expired; private by default, public only with explicit consent and never with contacts; OTPs, passwords, card / account / Aadhaar / PAN numbers never stored; view, correct, delete one / all; always used like History (owner 2026-12-01: no switch / consent card, an earlier OFF can be turned back on); 'About you' facts the person told (town, budget, sizes, family, work, food, payment) read by one small model call only from messages about themselves (max 20 a day), health / caste / religion / politics / debts / long numbers never kept, newest value wins, max 30; strictly per user; removed with the account.",
       "roles": [
         "any"
       ],
@@ -517,7 +517,10 @@
       "api": [
         {
           "method": "GET",
-          "path": "/api/me/memory"
+          "path": "/api/me/memory",
+          "response_keys": [
+            "facts"
+          ]
         },
         {
           "method": "PUT",
@@ -538,22 +541,30 @@
         {
           "method": "GET",
           "path": "/api/me/memory/{item_id}/history"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/me/memory/facts/{fact_id}"
         }
       ],
       "ui": {
         "keys": [
           "askodoxProfileMemoryEntry",
           "askodoxMemoryEnabled",
-          "askodoxMemoryDeleteAll"
+          "askodoxMemoryDeleteAll",
+          "askodoxMemoryOnlyYou",
+          "askodoxMemoryAboutYou"
         ],
         "symbols": [
-          "ProfileMemoryScreen"
+          "ProfileMemoryScreen",
+          "AskodoxMemoryFact"
         ]
       },
       "flags": {},
       "tests": {
         "backend": [
-          "tests/test_profile_memory.py"
+          "tests/test_profile_memory.py",
+          "tests/test_memory_facts.py"
         ],
         "flutter": [
           "test/features/profile/profile_memory_screen_test.dart"
@@ -565,6 +576,10 @@
         {
           "pr": "post-1313",
           "change": "introduced"
+        },
+        {
+          "date": "2026-12-01",
+          "change": "About-you facts from chat (memory_facts.py) + DELETE /api/me/memory/facts/{id}; switch and consent card removed from the screen, memory always used (owner 2026-12-01, chat)"
         }
       ]
     },
@@ -9328,6 +9343,79 @@
       ]
     },
     {
+      "id": "talk_modes_face_to_face_and_ai_links",
+      "name": "Talk modes: face-to-face translate + AI ask links (a link instead of a call)",
+      "purpose": "Owner 2026-12-01 (Stonic AI + AI COD-call videos): talk face to face across languages, and let AI answer people NOT on ASKODOX without a phone call, any topic, only ASKODOX's own AI credits.",
+      "expected_behavior": "Hold the chat mic = sheet with three ways (AI live talk = the existing talk overlay, Face to face, AI link); a single tap stays the voice message, no new button. /face-talk: other person's language chips + both-agree gate, top half turned round, a mic per side, each line said again in the other language via POST /api/in-app/face-talk/translate (sign-in, one chat credit, given back when empty, nothing stored), End = the whole talk to the chat with 'summary, ask only what is missing, save?'. AI ask links: POST /api/me/ask-links (question + facts + up to 4 one-tap replies, no web links, never OTP / PIN), public askodox.com/c/<token> (forms work without script; /c/static/ask.js adds mic + Listen + refresh), the AI answers ONLY from the sender's facts (one sender chat credit per answer, max 20 a link), unknowns -> [ask_owner] + push to the sender who answers at /ask-links (shows on the page); 3 days; deleted with the account.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/in-app/face-talk/translate",
+          "response_keys": [
+            "text",
+            "to"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/ask-links",
+          "response_keys": [
+            "links"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/ask-links",
+          "response_keys": [
+            "link"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxComposerMicHold",
+          "askodoxVoiceMode-face",
+          "askodoxVoiceMode-link",
+          "askodoxFaceTalkAgree",
+          "askodoxFaceTalkEnd",
+          "askodoxAskLinkNew",
+          "askodoxAskLinkSend"
+        ],
+        "symbols": [
+          "AskodoxFaceTalkScreen",
+          "AskodoxAskLinksScreen",
+          "askodoxFaceTalkSummaryAsk",
+          "askodoxAskLinkShareText"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_ask_links.py",
+          "tests/test_face_talk.py"
+        ],
+        "flutter": [
+          "test/features/face_talk/face_talk_screen_test.dart",
+          "test/features/ask_links/ask_links_screen_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: hold-mic talk modes, face-to-face translate, AI ask links (owner 'Ok go' on items 1-4)",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "owner_key_phone_code",
       "name": "Command Center owner key + code on the owner's phone",
       "purpose": "Owner 2026-12-01 (AI-hacker video: two-factor login is where the attack stopped) + 'do all'.",
@@ -9425,6 +9513,58 @@
           "date": "2026-12-01"
         }
       ]
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/app-integrity/nonce",
+          "response_keys": [
+            "nonce",
+            "mode"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/app-integrity/report",
+          "response_keys": [
+            "outcome",
+            "mode"
+          ]
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "security"
+      ],
+      "expected_behavior": "Release builds are obfuscated (Dart --obfuscate, Kotlin R8; the map is a private artifact only). At most every 6 h the Android app sends a Play Integrity token for a one-time server nonce; the server asks Google and keeps only a short verdict (ok / suspect / unknown / not_configured / no_token, app / device / licensing); WATCH mode -- nothing is ever blocked; token never stored or logged; staff read counts at /admin/cc/app-integrity.",
+      "flags": {},
+      "history": [
+        "2026-12-01 owner: make the app hard to reverse engineer, do all"
+      ],
+      "id": "app_integrity_watch",
+      "name": "App hardening + Play Integrity (watch)",
+      "purpose": "Make changed copies of the app hard to make and visible when used.",
+      "roles": [
+        "staff"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_app_integrity.py",
+          "tests/test_app_hardening.py"
+        ],
+        "flutter": [
+          "test/core/security/app_integrity_check_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxReportAppIntegrity",
+          "askodoxIntegrityDue"
+        ]
+      }
     },
     {
       "id": "staff_tools",
