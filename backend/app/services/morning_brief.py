@@ -123,14 +123,16 @@ class MorningBrief:
             from app.services.business_tips import tip_for
 
             kit = (store.business(business_id, user) or {}).get("kit") or {}
-            tip = tip_for(business_id, kit.get("flows") or [], kit.get("subs") or [], self._day())
-            if tip:
-                from app.services.business_tips import peer_note
+            said: List[str] = []
+            try:  # the person's OWN recent chats (after any "clear my personalization") decide which tip fits.
+                from app.services import conversation_backup, profile_memory
 
-                with store._connect() as conn:
-                    peers = peer_note(conn, business_id, tip["id"])
-                if peers:
-                    tip["peers"] = peers
+                said = conversation_backup.recent_requests(
+                    store.db_path, user, 8, since=profile_memory.cleared_at(store.db_path, user))
+            except Exception:
+                said = []
+            tip = tip_for(business_id, kit.get("flows") or [], kit.get("subs") or [], self._day(), said=said)
+            if tip:
                 out["tip"] = tip
         except PosError as error:
             if error.status == 404:

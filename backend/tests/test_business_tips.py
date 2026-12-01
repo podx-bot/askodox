@@ -25,21 +25,15 @@ def test_every_tip_has_both_languages_and_a_setup_button():
         assert t["te"] and t["en"] and t["button_te"] and t["button_en"] and t["route"].startswith("/"), t["id"]
 
 
-def test_peer_count_only_with_enough_shops(tmp_path):
-    import sqlite3
+def test_tip_follows_how_the_person_talks_and_never_counts_other_shops():
+    from app.services import business_tips
 
-    from app.services.business_tips import peer_note
-
-    conn = sqlite3.connect(str(tmp_path / "p.db"))
-    conn.execute("CREATE TABLE pos_businesses (id TEXT, template TEXT)")
-    conn.execute("CREATE TABLE shop_links (business_id TEXT)")
-    for i in range(6):
-        conn.execute("INSERT INTO pos_businesses VALUES (?, 'food')", (f"b{i}",))
-    assert peer_note(conn, "b0", "shop_link") is None, "fewer than 3 users -> nothing"
-    for i in range(1, 4):
-        conn.execute("INSERT INTO shop_links VALUES (?)", (f"b{i}",))
-    note = peer_note(conn, "b0", "shop_link")
-    assert note == {**note, "shops": 5, "using": 3}
-    assert peer_note(conn, "b0", "flash_offer") is None
-    conn.execute("DELETE FROM pos_businesses WHERE id IN ('b4', 'b5')")
-    assert peer_note(conn, "b0", "shop_link") is None, "fewer than 5 peers -> nothing"
+    day = date(2026, 12, 1)
+    said = ['2026-11-30: asked about "staff jeetham lekka ela" (done)']
+    assert tip_for("b1", ["1"], [], day, said=said)["id"] == "attendance"
+    said = ['2026-11-30: asked about "baaki vaallu dabbulu ivvatledu" (done)']
+    assert tip_for("b1", ["1"], [], day, said=said)["id"] == "dues_date"
+    assert tip_for("b1", ["1"], [], day, said=[]) == tip_for("b1", ["1"], [], day), "no talk = the day's rotation"
+    assert not hasattr(business_tips, "peer_note"), "owner 2026-12-01: no 'N shops like yours' counts"
+    for t in TIPS:
+        assert "షాపుల్లో" not in t["te"] and "shops like yours" not in t["en"], t["id"]
