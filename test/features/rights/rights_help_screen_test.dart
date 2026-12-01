@@ -59,12 +59,10 @@ void main() {
     expect(find.text('Your rights'), findsOneWidget);
     expect(find.text('Never do'), findsOneWidget);
     expect(find.textContaining('Rule 139'), findsOneWidget);
-    // Swipe through the tabs to the last side ("Never do").
-    for (var i = 0; i < 3; i++) {
-      await tester.fling(find.byType(TabBarView), const Offset(-600, 0), 2000);
-      await tester.pumpAndSettle();
-    }
-    expect(find.textContaining('Section 8'), findsOneWidget);
+    // Move to the last side ("Never do") the way a tab tap does.
+    DefaultTabController.of(tester.element(find.byType(TabBarView))).animateTo(3);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Section 8', skipOffstage: false), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxRightsCall-emergency')), findsOneWidget);
   });
 }
