@@ -535,6 +535,9 @@ class AskodoxPosRepository {
       _send('POST', '/api/me/photo-count/read', body: photo, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cashCountRead(AskodoxJson photo) =>
       _send('POST', '/api/me/cash-count/read', body: photo, timeout: const Duration(seconds: 60));
+  /// Note check (owner 2026-12-01): one note in flat / tilt / light (+ uv) photos -> RBI marks seen. Nothing stored.
+  Future<AskodoxJson> noteCheck(List<AskodoxJson> photos) =>
+      _send('POST', '/api/me/cash-count/note-check', body: {'photos': photos}, timeout: const Duration(seconds: 75));
   Future<List<AskodoxJson>> myMemberships() async =>
       askodoxPosList((await _send('GET', '/api/pos/me/memberships'))['memberships']);
   Future<AskodoxJson> membershipCheckIn(String biz, String code) =>
@@ -720,6 +723,12 @@ class AskodoxPosRepository {
   Future<AskodoxJson> recordPurchase(String id, AskodoxJson body) => _send('POST', '${_b(id)}/purchases', body: body);
   /// Supplier bill PHOTO -> preview (nothing saved); the confirmed bill is saved in one call (owner 2026-11-19).
   // Camera Study (owner 2026-11-30): the owner allows, records, approves the proposed setup.
+  /// Shop CCTV + AI (owner 2026-12-01): setup, one picture -> numbers, today's counts beside the bills.
+  Future<AskodoxJson> shopCameras(String id) => _send('GET', '${_b(id)}/cameras');
+  Future<AskodoxJson> saveShopCameras(String id, AskodoxJson body) => _send('PUT', '${_b(id)}/cameras', body: body);
+  Future<AskodoxJson> shopCameraRead(String id, int cam, AskodoxJson picture) =>
+      _send('POST', '${_b(id)}/cameras/$cam/read', body: picture, timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> shopCamerasToday(String id) => _send('GET', '${_b(id)}/cameras/today');
   Future<AskodoxJson> cameraStudies(String id) => _send('GET', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyStart(String id) => _send('POST', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyDecide(String id, String sid, bool yes) =>

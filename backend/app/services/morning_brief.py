@@ -139,6 +139,14 @@ class MorningBrief:
                 raise
         except Exception:
             pass
+        try:  # Shop CCTV (owner 2026-12-01): yesterday's busy hour / rack that ran empty, beside the bills.
+            from app.services.shop_cameras import ShopCameras
+
+            line = ShopCameras(store.db_path, store).brief_line(business_id, user, yesterday)
+            if line:
+                out["cameras"] = line
+        except Exception:
+            pass
         handled = self._shop_handled(store, business_id, user, yesterday)
         if handled is not None:
             out["handled"] = handled

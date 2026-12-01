@@ -1115,6 +1115,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఇంకా డబ్బు ఉందా? మరో ఫోటో తీయండి: లెక్కకు కలుస్తుంది. ఏ లెక్క అయినా - / + తో లేదా "చేత్తో కలపండి" తో సరిచేయండి.',
     '"వాట్సాప్" స్లిప్ పంపుతుంది; "సేవ్" ఈ ఫోన్‌లో ఉంచుతుంది. ఫోటో ఎక్కడా సేవ్ అవ్వదు; ఫోన్ నకిలీ నోటును నిర్ధారించలేదు.',
   ]),
+  '/me/note-check': _H('Note check', 'నోటు చెక్', [
+    'Take 3 photos of ONE note: flat, tilted, and held against a light. A 4th under a UV torch is optional.',
+    'Tap "Check". You see which RBI marks were seen: thread, colour change, watermark, see-through numeral.',
+    'A ✗ means do not accept the note and get it checked at a bank. A phone never confirms a note is real.',
+  ], [
+    'ఒక్క నోటు 3 ఫోటోలు తీయండి: చదునుగా, వంచి, లైట్ ముందు పట్టుకుని. UV టార్చ్‌లో 4వ ఫోటో ఐచ్ఛికం.',
+    '"చెక్ చేయి" నొక్కండి. దారం, రంగు మార్పు, వాటర్‌మార్క్, లోపలి అంకె — ఏ RBI గుర్తులు కనిపించాయో చూపిస్తుంది.',
+    '✗ వస్తే ఆ నోటు తీసుకోకండి, బ్యాంక్‌లో చెక్ చేయించండి. ఫోన్ అసలు నోటు అని ఎప్పుడూ నిర్ధారించదు.',
+  ]),
   '/me/memberships': _H('My memberships', 'నా సభ్యత్వాలు', [
     'Places where you are a member: until which day, how many days are left.',
     'When you go there, type the 4-digit code shown at the counter and tap "I came".',
@@ -1446,6 +1455,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '1వ స్టెప్: ఐటమ్ ఎంచుకోండి, ఇప్పుడు ఉన్న స్టాక్ రాయండి లేదా చెప్పండి.',
     '2వ స్టెప్: కేజీ రేటు (షాప్) లేదా రెసిపీ (హోటల్) ఎంచుకుని, మీ స్వంత అమ్మకం రేటు రాయండి.',
     '3వ స్టెప్: క్లోజింగ్ టైమ్ పెట్టండి. ఇవి మీ సొంత ఎంట్రీలు, ఎప్పుడైనా మార్చుకోవచ్చు.',
+  ]),
+  '/pos/:id/cameras': _H('Shop cameras · AI', 'షాప్ కెమెరాలు · AI', [
+    'Add each camera and what it looks at: the door, racks (type the rack names) or the counter.',
+    'On a spare phone on the shop Wi-Fi, type the DVR address and password (kept on that phone only) and tap Read.',
+    'Today shows the busy hour beside your bills and racks that looked empty. No faces identified, no video kept.',
+  ], [
+    'ప్రతి కెమెరా ఏం చూస్తుందో కలపండి: దారి, ర్యాక్స్ (ర్యాక్ పేర్లు రాయండి) లేదా కౌంటర్.',
+    'షాప్ Wi-Fi లో ఉన్న పాత ఫోన్ లో DVR అడ్రస్, పాస్వర్డ్ రాసి (ఆ ఫోన్ లోనే ఉంటాయి) చదువు నొక్కండి.',
+    'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
   ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
     'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',

@@ -1,0 +1,155 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+
+// Shop CCTV + AI, phase 1 (owner 2026-12-01). The shop's spare phone on the shop Wi-Fi asks the DVR / NVR for ONE
+// still picture per camera every few minutes and sends it to ASKODOX; only numbers come back and are kept
+// (people in view, racks full / half / empty, counter staffed). The DVR address, user and password stay on THIS
+// phone only -- they are never sent to ASKODOX.
+
+/// Brands whose DVRs answer a still picture over HTTP (most CCTV in Indian shops).
+const askodoxCamBrands = ['hikvision', 'cpplus', 'dahua', 'other'];
+
+const askodoxCamRoles = ['door', 'rack', 'counter', 'other'];
+
+String askodoxCamRoleName(String role, bool te) => switch (role) {
+      'door' => te ? 'లోపలికి వచ్చే దారి' : 'Door',
+      'rack' => te ? 'ర్యాక్స్ / సామాను' : 'Racks',
+      'counter' => te ? 'కౌంటర్' : 'Counter',
+      _ => te ? 'ఇతర' : 'Other',
+    };
+
+String askodoxCamBrandName(String brand) => switch (brand) {
+      'hikvision' => 'Hikvision',
+      'cpplus' => 'CP Plus',
+      'dahua' => 'Dahua',
+      _ => 'Other',
+    };
+
+/// The DVR's own still-picture address for camera [cam]. [custom] (brand "other") holds `{n}` for the camera number.
+String askodoxCamSnapshotUrl(String brand, String host, int cam, {String custom = ''}) {
+  var h = host.trim();
+  if (h.isEmpty) return '';
+  if (!h.startsWith('http://') && !h.startsWith('https://')) h = 'http://$h';
+  while (h.endsWith('/')) {
+    h = h.substring(0, h.length - 1);
+  }
+  return switch (brand) {
+    'hikvision' => '$h/ISAPI/Streaming/channels/${cam}01/picture',
+    'cpplus' || 'dahua' => '$h/cgi-bin/snapshot.cgi?channel=$cam',
+    _ => custom.trim().isEmpty ? '' : custom.trim().replaceAll('{n}', '$cam'),
+  };
+}
+
+/// Fields of a `WWW-Authenticate: Digest ...` header (empty when it is not Digest).
+Map<String, String> askodoxDigestChallenge(String header) {
+  final h = header.trim();
+  if (!h.toLowerCase().startsWith('digest ')) return const {};
+  final out = <String, String>{};
+  final re = RegExp(r'(\w+)=(?:"([^"]*)"|([^,\s]*))');
+  for (final m in re.allMatches(h.substring(7))) {
+    out[m.group(1)!.toLowerCase()] = m.group(2) ?? m.group(3) ?? '';
+  }
+  return out;
+}
+
+String _md5(String s) => md5.convert(utf8.encode(s)).toString();
+
+/// The `Authorization` value answering a Digest challenge (RFC 7616, MD5, qop auth) -- what DVRs ask for.
+String askodoxDigestHeader({
+  required Map<String, String> challenge,
+  required String user,
+  required String password,
+  required String method,
+  required String uri,
+  String? cnonce,
+  int nc = 1,
+}) {
+  final realm = challenge['realm'] ?? '';
+  final nonce = challenge['nonce'] ?? '';
+  final qop = (challenge['qop'] ?? '').split(',').map((q) => q.trim()).contains('auth') ? 'auth' : '';
+  final cn = cnonce ?? List.generate(16, (_) => Random.secure().nextInt(16).toRadixString(16)).join();
+  final ncs = nc.toRadixString(16).padLeft(8, '0');
+  final ha1 = _md5('$user:$realm:$password');
+  final ha2 = _md5('$method:$uri');
+  final response = qop.isEmpty ? _md5('$ha1:$nonce:$ha2') : _md5('$ha1:$nonce:$ncs:$cn:$qop:$ha2');
+  final parts = [
+    'username="$user"',
+    'realm="$realm"',
+    'nonce="$nonce"',
+    'uri="$uri"',
+    'response="$response"',
+    if (challenge['opaque'] != null) 'opaque="${challenge['opaque']}"',
+    if (qop.isNotEmpty) ...['qop=$qop', 'nc=$ncs', 'cnonce="$cn"'],
+    'algorithm=MD5',
+  ];
+  return 'Digest ${parts.join(', ')}';
+}
+
+/// One camera as the owner set it up.
+class AskodoxShopCam {
+  const AskodoxShopCam({required this.no, this.name = '', this.role = 'other', this.racks = const []});
+  final int no;
+  final String name, role;
+  final List<String> racks;
+
+  Map<String, Object?> toJson() => {'cam_no': no, 'name': name, 'role': role, 'racks': racks};
+
+  static AskodoxShopCam? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final no = int.tryParse('${raw['cam_no']}') ?? 0;
+    if (no < 1) return null;
+    return AskodoxShopCam(
+      no: no,
+      name: '${raw['name'] ?? ''}',
+      role: askodoxCamRoles.contains('${raw['role']}') ? '${raw['role']}' : 'other',
+      racks: [for (final r in (raw['racks'] is List ? raw['racks'] as List : const [])) '$r'],
+    );
+  }
+}
+
+/// Rack names typed with commas -> clean list (max 8, no repeats, any case).
+List<String> askodoxCamRackNames(String typed) {
+  final out = <String>[];
+  for (final part in typed.split(RegExp(r'[,\n،、]'))) {
+    final n = part.trim();
+    if (n.isEmpty || out.any((o) => o.toLowerCase() == n.toLowerCase())) continue;
+    out.add(n.length > 30 ? n.substring(0, 30) : n);
+    if (out.length == 8) break;
+  }
+  return out;
+}
+
+/// Hour 0-23 -> "4 PM" / "సాయంత్రం 4".
+String askodoxCamHour(int hour, bool te) {
+  final h12 = hour % 12 == 0 ? 12 : hour % 12;
+  if (!te) return '$h12 ${hour < 12 ? 'AM' : 'PM'}';
+  final part = hour < 12 ? 'ఉదయం' : (hour < 16 ? 'మధ్యాహ్నం' : (hour < 19 ? 'సాయంత్రం' : 'రాత్రి'));
+  return '$part $h12';
+}
+
+/// The Today page lines, from GET .../cameras/today. Only what was really read; nothing guessed.
+List<String> askodoxCamTodayLines(Map<String, Object?> today, bool te) {
+  final out = <String>[];
+  final busy = int.tryParse('${today['busy_hour'] ?? ''}');
+  final peak = int.tryParse('${today['peak_people'] ?? ''}');
+  if (busy != null) {
+    out.add(te
+        ? 'ఎక్కువ రద్దీ: ${askodoxCamHour(busy, te)} గంటకు${peak != null ? ' (ఒకేసారి $peak మంది)' : ''}'
+        : 'Busiest: ${askodoxCamHour(busy, te)}${peak != null ? ' ($peak people at once)' : ''}');
+  }
+  final bills = int.tryParse('${today['bills'] ?? ''}');
+  if (bills != null) out.add(te ? 'బిల్లులు: $bills' : 'Bills: $bills');
+  final empty = today['rack_empty_times'];
+  if (empty is Map) {
+    for (final e in empty.entries) {
+      out.add(te ? '${e.key}: ${e.value} సార్లు ఖాళీగా కనిపించింది' : '${e.key}: looked empty ${e.value} time(s)');
+    }
+  }
+  final alone = int.tryParse('${today['counter_unstaffed_times'] ?? ''}');
+  if (alone != null && alone > 0) {
+    out.add(te ? 'కౌంటర్ దగ్గర ఎవరూ లేరు: $alone సార్లు' : 'Counter with nobody at it: $alone time(s)');
+  }
+  return out;
+}

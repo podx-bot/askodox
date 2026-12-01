@@ -549,6 +549,9 @@ def create_app() -> FastAPI:
     from app.api.routes.camera_study import router as camera_study_router
 
     app.include_router(camera_study_router)
+    from app.api.routes.shop_cameras import router as shop_cameras_router
+
+    app.include_router(shop_cameras_router)
     from app.api.routes.admin_console import router as admin_console_router
 
     app.include_router(admin_console_router)
