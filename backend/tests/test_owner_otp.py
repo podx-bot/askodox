@@ -1,0 +1,74 @@
+"""Owner key + phone code (owner 2026-12-01): off by default; when on, the key alone opens nothing."""
+import dataclasses
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.services import owner_otp
+
+KEY = "owner-otp-key-" + uuid.uuid4().hex[:8]
+HDR = {"X-ASKODOX-Admin-Key": KEY}
+
+
+@pytest.fixture()
+def cc(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "o.db"))
+    from server import app, container
+
+    monkeypatch.setattr(container, "settings", dataclasses.replace(container.settings, admin_seed_key=KEY))
+    owner_otp.reset_for_tests()
+    sent = []
+    from app.services import otp_delivery
+
+    monkeypatch.setattr(otp_delivery, "deliver",
+                        lambda c, mobile, text, **k: sent.append((mobile, text)) or {"success": True, "channel": "sms",
+                                                                                      "attempts": []})
+    from app.services import rate_limit
+
+    for name in ("_hits",):
+        getattr(rate_limit, name).clear() if hasattr(rate_limit, name) else None
+    yield TestClient(app), sent
+
+
+def test_off_by_default_key_alone_works(cc, monkeypatch):
+    client, _ = cc
+    monkeypatch.delenv("ASKODOX_OWNER_KEY_NEEDS_OTP", raising=False)
+    assert client.get("/admin/cc/me", headers=HDR).status_code == 200
+    assert client.post("/admin/cc/owner-otp/start", headers=HDR).json() == {"needed": False}
+
+
+def test_switch_needs_phone_too(monkeypatch):
+    monkeypatch.setenv("ASKODOX_OWNER_KEY_NEEDS_OTP", "yes")
+    monkeypatch.delenv("ASKODOX_OWNER_PHONE", raising=False)
+    assert not owner_otp.required(), "no phone set = never locks the owner out"
+
+
+def test_on_key_alone_refused_code_gives_session(cc, monkeypatch):
+    client, sent = cc
+    monkeypatch.setenv("ASKODOX_OWNER_KEY_NEEDS_OTP", "yes")
+    monkeypatch.setenv("ASKODOX_OWNER_PHONE", "9876500001")
+    got = client.get("/admin/cc/me", headers=HDR)
+    assert got.status_code == 401 and got.json()["detail"] == "owner_otp_required"
+    start = client.post("/admin/cc/owner-otp/start", headers=HDR).json()
+    assert start["needed"] and start["sent_to"].endswith("0001")
+    code = sent[-1][1].split("code: ")[1][:6]
+    assert sent[-1][0] == "+919876500001"
+    bad = client.post("/admin/cc/owner-otp/verify", headers=HDR, json={"code": "000000" if code != "000000" else "111111"})
+    assert bad.status_code == 401
+    ok = client.post("/admin/cc/owner-otp/verify", headers=HDR, json={"code": code}).json()
+    me = client.get("/admin/cc/me", headers={"X-ASKODOX-Staff-Session": ok["session"]})
+    assert me.status_code == 200 and me.json()["role"] == "super_admin"
+    again = client.post("/admin/cc/owner-otp/verify", headers=HDR, json={"code": code})
+    assert again.status_code == 401, "a code is used once"
+    assert client.post("/admin/cc/owner-otp/start", headers={"X-ASKODOX-Admin-Key": "wrong"}).status_code == 401
+
+
+def test_code_expires_and_locks():
+    owner_otp.reset_for_tests()
+    code = owner_otp.start("k", now=1000)
+    assert owner_otp.check("k", code, now=1000 + owner_otp.CODE_SECONDS + 1) == "expired"
+    code = owner_otp.start("k", now=1000)
+    for _ in range(owner_otp.MAX_TRIES):
+        assert owner_otp.check("k", "x", now=1001) == "wrong"
+    assert owner_otp.check("k", code, now=1001) == "locked"

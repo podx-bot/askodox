@@ -9165,6 +9165,55 @@
       ]
     },
     {
+      "id": "owner_key_phone_code",
+      "name": "Command Center owner key + code on the owner's phone",
+      "purpose": "Owner 2026-12-01 (AI-hacker video: two-factor login is where the attack stopped) + 'do all'.",
+      "expected_behavior": "OFF until Railway has ASKODOX_OWNER_KEY_NEEDS_OTP=yes AND ASKODOX_OWNER_PHONE. When ON: the owner key alone answers 401 owner_otp_required everywhere (also the old ?key= pages answer 404); POST /admin/cc/owner-otp/start (key) sends a 6-digit code (5 min, 5 tries, used once) by the sign-in sender; POST /admin/cc/owner-otp/verify returns a 12 h session (sts.0, header x-askodox-staff-session); the console asks for the code by itself. Undo = remove the variable.",
+      "roles": [
+        "owner"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/admin/cc/owner-otp/start",
+          "response_keys": [
+            "needed"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/owner-otp/verify",
+          "response_keys": [
+            "session",
+            "valid_seconds"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_owner_otp.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner key needs a phone code when switched on (owner 'Ani chayandi' 2026-12-01)",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "staff_tools",
       "name": "Per-staff tools the owner ticks",
       "roles": [
