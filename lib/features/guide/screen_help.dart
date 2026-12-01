@@ -1142,6 +1142,20 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '"చెక్ చేయి" నొక్కండి. దారం, రంగు మార్పు, వాటర్‌మార్క్, లోపలి అంకె — ఏ RBI గుర్తులు కనిపించాయో చూపిస్తుంది.',
     '✗ వస్తే ఆ నోటు తీసుకోకండి, బ్యాంక్‌లో చెక్ చేయించండి. ఫోన్ అసలు నోటు అని ఎప్పుడూ నిర్ధారించదు.',
   ]),
+  '/me/follow-ups': _H('My follow-ups', 'నా ఫాలో-అప్', [
+    'Every shop / doctor plan in one list: what to do today and at what time.',
+    'Tap "Done" (or type the number asked). Tap "Can\'t" and pick why -- you get help that fits, and you choose how often you are reminded.',
+  ], [
+    'ప్రతి షాప్ / డాక్టర్ ప్లాన్ ఒకే లిస్ట్‌లో: ఈ రోజు ఏం చేయాలి, ఏ టైమ్‌కి.',
+    '"చేశా" నొక్కండి (లేదా అడిగిన నంబర్ టైప్ చేయండి). "చేయలేను" నొక్కి కారణం ఎంచుకోండి — సరిపడే సహాయం వస్తుంది; ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి.',
+  ]),
+  '/biz/:id/follow-ups': _H('Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', [
+    'After a sale or a treatment, ASKODOX keeps asking the customer for you.',
+    '"New plan" = pick a ready plan, fill the [ ] parts as the doctor / label says, send. The board shows who follows, who slipped and why.',
+  ], [
+    'అమ్మిన తర్వాత / ట్రీట్మెంట్ తర్వాత మీ బదులు ASKODOX కస్టమర్‌ని అడుగుతూ ఉంటుంది.',
+    '"కొత్త ప్లాన్" = రెడీ ప్లాన్ ఎంచుకోండి, [ ] ఉన్న చోట డాక్టర్ / లేబుల్ రాసినట్టే నింపండి, పంపండి. ఎవరు ఫాలో అవుతున్నారు, ఎవరు జారిపోయారు, ఎందుకు — బోర్డ్‌లో కనిపిస్తుంది.',
+  ]),
   '/me/memberships': _H('My memberships', 'నా సభ్యత్వాలు', [
     'Places where you are a member: until which day, how many days are left.',
     'When you go there, type the 4-digit code shown at the counter and tap "I came".',

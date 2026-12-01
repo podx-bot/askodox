@@ -164,6 +164,12 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
 
             conn.commit()
             FamilyLists(_db(request)).delete_user(user_id)
+        if "fu_plans" in tables:  # follow-up plans: the person's plans stop and lose the number
+            from app.services.followup_plans import FollowUpPlans
+            from app.services.pos_store import PosStore
+
+            conn.commit()
+            FollowUpPlans(PosStore(_db(request))).delete_user(user_id)
         if "ask_links" in tables:  # AI ask links the person sent + every reply in them go with the account
             conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
                          (user_id,))

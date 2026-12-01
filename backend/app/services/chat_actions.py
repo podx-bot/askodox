@@ -100,6 +100,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("rights_help", "/rights", "Rights help", "హక్కుల సహాయం",
      "police / traffic police / arrest / FIR / complaint not taken / government officer inspection: open the law points "
      "page (your rights, what the officer may do, what you must do, never do)"),
+    ("follow_ups", "/me/follow-ups", "My follow-ups", "నా ఫాలో-అప్",
+     "the user's follow-up steps from shops / doctors: medicines to take today, exercise, service due, how they are "
+     "doing; tick done or say why not"),
     ("face_talk", "/face-talk", "Face to face", "ఫేస్ టు ఫేస్",
      "talk face to face with someone who speaks another language: the phone sits between two people and ASKODOX "
      "translates both ways, then summarises the talk"),
@@ -157,6 +160,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help", "photo_count", "face_talk", "ask_links",
+    "follow_ups",
 })
 
 

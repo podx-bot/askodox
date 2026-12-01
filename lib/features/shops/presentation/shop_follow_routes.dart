@@ -8,6 +8,7 @@ import '../../try_on/try_on_screen.dart';
 import 'my_business_screens.dart';
 import 'shop_follow_screens.dart';
 import 'shop_post_screens.dart';
+import '../../followups/followups_screens.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../business_story/business_story.dart';
 import '../../explainers/explainer_cards.dart';
@@ -41,6 +42,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/jobs', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'jobs')),
   GoRoute(path: '/me/monthly', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'monthly')),
   GoRoute(path: '/me/memberships', builder: (context, state) => const AskodoxMyMembershipsScreen()),
+  // Owner 2026-12-01: every shop's follow-up steps for today (medicine, exercise, service, care) in one list.
+  GoRoute(path: '/me/follow-ups', builder: (context, state) => const AskodoxMyFollowUpsScreen()),
   // Owner 2026-11-27 (phase 6): bills & warranty papers, kept on the person's own phone.
   GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   GoRoute(path: '/me/cash-count', builder: (context, state) => AskodoxCashCountScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),

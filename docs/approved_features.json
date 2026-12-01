@@ -9127,6 +9127,80 @@
       ]
     },
     {
+      "id": "followup_plans_every_business",
+      "name": "Follow-up plans: after a sale / treatment, ASKODOX keeps asking (every business)",
+      "purpose": "Owner 2026-12-01: doctors give tablets and stop following up; the same for any product (usage per its guidelines, servicing). ONE engine for every Business Kit, plans as data.",
+      "expected_behavior": "followup_plans.py (tables fu_plans / fu_steps / fu_checks / fu_nudges): a shop (role customers) makes a plan for a customer's 10-digit phone from a ready template (TEMPLATES: medicine, physio, gym, vehicle, appliance, phone, study, beauty, farm-label, pet/plant, curing, refill; ones fitting the shop's kit sub-category first) or its own steps; a step still holding a [ ] blank is refused (code fill) -- doses / labels are the doctor's words, never guessed. The customer sees one today list from every shop (GET /api/me/follow-ups), ticks done / a number, or can't + reason (forgot / no_time / pain / no_money / not_needed / other) with help for that reason; pain tells the shop at once. Ladder (periodic job followup_nudges, 300 s): push at the time, a second push 30 min later (normal only), shop after 3 missed days, family only when the customer said yes; each rung once, nothing 22:00-07:00 IST, remind off = nothing. Board: on_track / slipping / dropped / visit_due + reasons, remind (once a day per plan), WhatsApp DRAFT. Account deletion stops the person's plans and forgets the number. App /me/follow-ups (Buyer page b.followups, chat action follow_ups) and /biz/:id/follow-ups (Seller page s.followups, hub money.followups).",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/follow-ups",
+          "response_keys": [
+            "items",
+            "upcoming",
+            "reasons",
+            "done",
+            "total"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/follow-ups",
+          "response_keys": [
+            "counts",
+            "plans",
+            "reasons"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/follow-ups/templates",
+          "response_keys": [
+            "templates",
+            "reasons"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxFollowUpsToday",
+          "askodoxFollowUpCant",
+          "askodoxFollowUpBoard",
+          "askodoxFollowUpNew",
+          "askodoxFollowUpSave"
+        ],
+        "symbols": [
+          "AskodoxMyFollowUpsScreen",
+          "AskodoxFollowUpBoardScreen",
+          "askodoxFuPlanBody"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_followup_plans.py"
+        ],
+        "flutter": [
+          "test/features/followups/followups_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: follow-up plan engine (owner 'Ok go' on canvas 5E4FtB1dRehbMJ8nAFRGa8)",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "nightly_offsite_db_backup",
       "name": "Nightly encrypted database copy off the server + WAL",
       "purpose": "Owner 2026-12-01 (database video, 'Ok' to step 1): the one SQLite file must also live outside the Railway disk, and many writers must not hit 'database is locked'.",
