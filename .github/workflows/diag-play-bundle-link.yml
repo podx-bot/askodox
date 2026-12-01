@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1835]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 46644061003 -R "$GITHUB_REPOSITORY" -n askodox-android-835 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1835.aab
+          sha256sum askodox-play-1835.aab
+          gh release create play-bundle-1835 askodox-play-1835.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1835" --notes "Play Console upload only (not installable on a phone). main c3c07ce: follow-up plans #700, hospital kit + tab screens + Body View #702, talk modes #701, Play Integrity watch #699."
