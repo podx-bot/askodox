@@ -47,3 +47,11 @@ def test_law_questions_get_a_plain_summary_and_boxes_explain():
 
     assert "LAW or RULE" in care and "SUMMARY in 2-3 plain sentences" in care and "never the whole legal text" in care
     assert "a box must EXPLAIN" in answer_card._CARD_PROMPT
+
+
+def test_recipes_and_step_lessons_get_a_picture_story():
+    # Owner 2026-12-01 (porota recipe + tan / cos screenshots): he got only a '>>' chip row, no slides with voice.
+    from app.services import universal_ai_assistant_service as brain
+
+    rules = " ".join(str(v) for k, v in vars(brain).items() if isinstance(v, str) and "PICTURE STORY" in v)
+    assert "recipe" in rules and "whenever in doubt" in rules

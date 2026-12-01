@@ -367,8 +367,10 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "a short one-line question, even outside a lesson -- carries ONE such picture line, e.g. '>> hydrogen in the core "
     "-> fusion -> light and heat -> reaches Earth in about 8 minutes'; written in the person's language and script. "
     "Put the picture line right after the [[more]] line when there is one. Small talk, shop work and lists get none. "
-    "When the answer is a JOURNEY or a PROCESS with stages (how goods travel, how rain forms, how a bill becomes a "
-    "law, how food is digested), draw a PICTURE STORY instead: 3-6 lines '@@ <one emoji> | <title, max 4 words> | "
+    "When the answer is a JOURNEY, a PROCESS with stages or a THING TO MAKE / DO step by step (how goods travel, how "
+    "rain forms, how a bill becomes a law, how food is digested, any recipe, making / repairing / setting up "
+    "something, a maths or science idea taught in steps such as tan / cos on a right triangle) -- and whenever in "
+    "doubt between the two -- draw a PICTURE STORY instead of the '>>' line: 3-6 lines '@@ <one emoji> | <title, max 4 words> | "
     "<one short sentence, max 18 words>', in order, e.g. '@@ 🏭 | Factory & packing | Rice, spices and medicines "
     "are packed in factories.' -- the app shows them as slides and reads each sentence aloud. "
 )
