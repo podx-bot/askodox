@@ -98,6 +98,11 @@ const askodoxSmartTools = <AskodoxSmartTool>[
       readiness: AskodoxToolReadiness.hardwareUnverified, route: '/tools/measure-photo',
       safetyNote: 'Approximate; the reference and the object must be on the same flat surface.'),
   AskodoxSmartTool(
+      id: 'photo_count', nameEn: 'Count from a photo', nameTe: 'ఫోటోతో లెక్క',
+      group: AskodoxToolGroup.measure, needs: {AskodoxToolNeed.cameraAi},
+      readiness: AskodoxToolReadiness.hardwareUnverified, route: '/tools/count',
+      safetyNote: 'Check the dots: tap a wrong dot to remove it, tap a missed item to add it.'),
+  AskodoxSmartTool(
       id: 'distance', nameEn: 'Distance meter', nameTe: 'దూరం కొలత', group: AskodoxToolGroup.measure,
       needs: {AskodoxToolNeed.arCore}, readiness: AskodoxToolReadiness.comingSoon),
   AskodoxSmartTool(

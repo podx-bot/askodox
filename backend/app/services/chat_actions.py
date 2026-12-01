@@ -113,6 +113,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("cash_count", "/me/cash-count", "Cash count", "క్యాష్ లెక్క",
      "count cash / క్యాష్ లెక్క పెట్టు / count these notes / denomination: photo of notes and coins -> how many of each "
      "rupee value and the total, a slip to share"),
+    # Owner 2026-12-01: count ANY thing from a phone photo (bricks, bottles, sacks, eggs, items on a counter /
+    # shelf / basket); a dot on each one to fix by tapping. Lengths = Photo measure in the same Tools page.
+    ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",
+     "count these / ఇవి లెక్కపెట్టు / ఎన్ని ఉన్నాయి / how many bricks, bottles, bags, eggs, pipes, boxes, items on the "
+     "counter or shelf: one photo -> how many, a dot on each, add more photos"),
     ("my_bills", "/me/bills", "My bills", "నా Bills",
      "my bill / నా బిల్లు: bills sent to the user by shops, pay or settle a bill later"),
     ("my_payments", "/me/payments", "Payments", "Payments",
@@ -145,7 +150,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help",
+    "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help", "photo_count",
 })
 
 

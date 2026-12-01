@@ -237,6 +237,17 @@ class _SelfShopOwnerStepsState extends ConsumerState<AskodoxSelfShopOwnerStepsSc
   }
 }
 
+/// Pieces on a self-shopping list (whole quantities only); null when any line is not whole pieces (weighed).
+int? askodoxSelfShopPieces(List<AskodoxJson> items) {
+  var total = 0;
+  for (final item in items) {
+    final q = askodoxPosInt(item['qty_milli']);
+    if (q <= 0 || q % 1000 != 0) return null;
+    total += q ~/ 1000;
+  }
+  return total;
+}
+
 /// Owner 2026-11-25 (3-step design, batch 37): the exit check `/pos/:id/selfshop/:sid`.
 /// 1 the customer's list (ONE big total, ONE list; tap an item = take it off, asks once) -> 2 ONE photo of all the
 /// items (what matched / was not seen / is not on the list shows in the same list) -> 3 Bill & take payment (the same
@@ -403,6 +414,17 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
               Icons.payments_outlined, _bill),
         if (open && billNext)
           AskodoxStepMore('askodoxSelfShopCheckStepsPhotoAgain', te ? 'మళ్ళీ ఫోటో' : 'Photo again', Icons.photo_camera_outlined, _photo),
+        // Owner 2026-12-01: one photo of the basket / counter counts every piece; the list's pieces are compared.
+        if (items.isNotEmpty)
+          AskodoxStepMore('askodoxSelfShopCheckStepsPhotoCount', te ? 'ఫోటోతో ముక్కలు లెక్క' : 'Count pieces by photo',
+              Icons.filter_9_plus_rounded, () {
+            final pieces = askodoxSelfShopPieces(items);
+            context.push(Uri(path: '/tools/count', queryParameters: {
+              'what': te ? 'వస్తువులు' : 'items',
+              if (pieces != null) 'expect': '$pieces',
+              'photo': 'camera',
+            }).toString());
+          }),
         AskodoxStepMore('askodoxSelfShopCheckStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
             () => context.push('/pos/${widget.businessId}/selfshop/${widget.sessionId}?full=1')),
       ],

@@ -117,6 +117,10 @@ AskodoxToolIntent? askodoxToolIntent(String text) {
     return AskodoxToolIntent(tool('fraud_check')!, explicit: true);
   }
 
+  if (_has(q, ['count from photo', 'count from a photo', 'count with photo', 'photo count', 'count these',
+    'ఫోటోతో లెక్క', 'ఇవి లెక్కపెట్టు'])) {
+    return AskodoxToolIntent(tool('photo_count')!, explicit: true);
+  }
   if (_has(q, ['measure from photo', 'measure from a photo', 'measure with photo', 'measure with a photo',
     'photo measure', 'ఫోటోతో కొలత'])) {
     return AskodoxToolIntent(tool('photo_measure')!, explicit: true);
