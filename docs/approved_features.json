@@ -507,7 +507,7 @@
       "id": "profile_memory",
       "name": "Conversation -> profile memory (roles, needs, offers)",
       "purpose": "Remember what a person needs / offers, by role, privately and under their control.",
-      "expected_behavior": "Requests become items on the ONE profile by role (buyer / seller / service_provider / service_taker = seeking services or jobs); the same need updates (history kept), never duplicates; statuses active / updated / completed / cancelled / expired; private by default, public only with explicit consent and never with contacts; OTPs, passwords, card / account / Aadhaar / PAN numbers never stored; view, correct, delete one / all, switch off; strictly per user; removed with the account.",
+      "expected_behavior": "Requests become items on the ONE profile by role (buyer / seller / service_provider / service_taker = seeking services or jobs); the same need updates (history kept), never duplicates; statuses active / updated / completed / cancelled / expired; private by default, public only with explicit consent and never with contacts; OTPs, passwords, card / account / Aadhaar / PAN numbers never stored; view, correct, delete one / all; always used like History (owner 2026-12-01: no switch / consent card, an earlier OFF can be turned back on); 'About you' facts the person told (town, budget, sizes, family, work, food, payment) read by one small model call only from messages about themselves (max 20 a day), health / caste / religion / politics / debts / long numbers never kept, newest value wins, max 30; strictly per user; removed with the account.",
       "roles": [
         "any"
       ],
@@ -517,7 +517,10 @@
       "api": [
         {
           "method": "GET",
-          "path": "/api/me/memory"
+          "path": "/api/me/memory",
+          "response_keys": [
+            "facts"
+          ]
         },
         {
           "method": "PUT",
@@ -538,22 +541,30 @@
         {
           "method": "GET",
           "path": "/api/me/memory/{item_id}/history"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/me/memory/facts/{fact_id}"
         }
       ],
       "ui": {
         "keys": [
           "askodoxProfileMemoryEntry",
           "askodoxMemoryEnabled",
-          "askodoxMemoryDeleteAll"
+          "askodoxMemoryDeleteAll",
+          "askodoxMemoryOnlyYou",
+          "askodoxMemoryAboutYou"
         ],
         "symbols": [
-          "ProfileMemoryScreen"
+          "ProfileMemoryScreen",
+          "AskodoxMemoryFact"
         ]
       },
       "flags": {},
       "tests": {
         "backend": [
-          "tests/test_profile_memory.py"
+          "tests/test_profile_memory.py",
+          "tests/test_memory_facts.py"
         ],
         "flutter": [
           "test/features/profile/profile_memory_screen_test.dart"
@@ -565,6 +576,10 @@
         {
           "pr": "post-1313",
           "change": "introduced"
+        },
+        {
+          "date": "2026-12-01",
+          "change": "About-you facts from chat (memory_facts.py) + DELETE /api/me/memory/facts/{id}; switch and consent card removed from the screen, memory always used (owner 2026-12-01, chat)"
         }
       ]
     },

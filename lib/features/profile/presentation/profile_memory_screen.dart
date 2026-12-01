@@ -6,8 +6,9 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
 
 /// Profile -> "What ASKODOX remembers": the needs / offers kept from the
-/// person's conversations, by role. They can correct, close, delete one or
-/// all, or switch remembering off. Private unless they publish with consent.
+/// person's conversations, by role, plus what they told about themselves
+/// ("About you", owner 2026-12-01). Always used like History: they can
+/// correct, close, delete one or all. Private unless they publish with consent.
 class ProfileMemoryScreen extends ConsumerWidget {
   const ProfileMemoryScreen({super.key});
 
@@ -59,6 +60,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
               ),
               data: (data) {
                 final items = data?.items ?? const <AskodoxMemoryItem>[];
+                final facts = data?.facts ?? const <AskodoxMemoryFact>[];
                 final byRole = <String, List<AskodoxMemoryItem>>{};
                 for (final item in items) {
                   byRole.putIfAbsent(item.role, () => []).add(item);
@@ -66,43 +68,18 @@ class ProfileMemoryScreen extends ConsumerWidget {
                 return ListView(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
                   children: [
-                    // Consent: until the person decides, say plainly that it is on by default and ask.
-                    if (data != null && !data.chosen)
-                      Card(
-                        key: const Key('askodoxMemoryConsent'),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(t('Personalized answers are ON by default. Do you want to keep them?',
-                                'Personalized జవాబులు default గా ON లో ఉన్నాయి. ఉంచాలా?')),
-                            const SizedBox(height: 4),
-                            Text(
-                                t('ASKODOX uses your earlier requests (only yours, private) to suggest better. You can clear or turn this off anytime.',
-                                    'మంచి suggestions కోసం మీ పాత requests (మీవి మాత్రమే, private) వాడతాం. ఎప్పుడైనా clear / off చేయవచ్చు.'),
-                                style: Theme.of(context).textTheme.bodySmall),
-                            Wrap(spacing: 8, children: [
-                              FilledButton(
-                                  key: const Key('askodoxMemoryConsentKeep'),
-                                  onPressed: () => act(() => repo.setEnabled(true)),
-                                  child: Text(t('Keep on', 'ON లో ఉంచండి'))),
-                              OutlinedButton(
-                                  key: const Key('askodoxMemoryConsentOff'),
-                                  onPressed: () => act(() => repo.setEnabled(false)),
-                                  child: Text(t('Turn off', 'OFF చేయండి'))),
-                            ]),
-                          ]),
+                    // Owner 2026-12-01: memory is always used, like History -- no on / off switch and no consent
+                    // card. Someone who switched it off earlier still sees it is off and can turn it back on.
+                    if (data != null && !data.enabled)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: FilledButton.icon(
+                          key: const Key('askodoxMemoryEnabled'),
+                          icon: const Icon(Icons.history_rounded),
+                          label: Text(t('Memory is off. Turn it on', 'Memory ఆఫ్‌లో ఉంది. ఆన్ చేయండి')),
+                          onPressed: () => act(() => repo.setEnabled(true)),
                         ),
                       ),
-                    SwitchListTile(
-                      key: const Key('askodoxMemoryEnabled'),
-                      contentPadding: EdgeInsets.zero,
-                      value: data?.enabled ?? true,
-                      title: Text(t('Remember from my conversations', 'నా సంభాషణల నుంచి గుర్తుంచుకో')),
-                      subtitle: Text(t(
-                          'Private to you. Never OTPs, passwords or card numbers. Nothing is published or shared without your consent.',
-                          'మీకు మాత్రమే. OTP, పాస్‌వర్డ్, కార్డ్ నంబర్లు ఎప్పుడూ నిల్వ చేయం. మీ అనుమతి లేకుండా ఏదీ పబ్లిష్ / షేర్ చేయం.')),
-                      onChanged: (on) => act(() => repo.setEnabled(on)),
-                    ),
                     // Canvas "Saved" (owner 2026-11-29): one plain line on who sees it and how to forget.
                     Container(
                       key: const Key('askodoxMemoryOnlyYou'),
@@ -116,11 +93,40 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         const Icon(Icons.lock_outline_rounded, color: AskodoxLook.accentText),
                         const SizedBox(width: 10),
                         Expanded(
-                            child: Text(t('Only you see these. Say "forget this" any time.',
-                                'ఇవి మీకు మాత్రమే. ఎప్పుడైనా ‘ఇది మర్చిపో’ అనండి.'))),
+                            child: Text(t(
+                                'For answers that fit you, ASKODOX keeps what you told it in chat. It updates when you '
+                                    'say something new. Delete any one you do not want. Only you see these; never OTPs, '
+                                    'passwords or card numbers.',
+                                'మీకు తగ్గ సమాధానాల కోసం మీరు chat లో చెప్పిన వివరాలు ASKODOX గుర్తుపెట్టుకుంటుంది. కొత్తగా '
+                                    'చెప్పినప్పుడు update అవుతాయి. వద్దనుకున్నది తీసేయొచ్చు. ఇవి మీకు మాత్రమే; OTP, '
+                                    'పాస్‌వర్డ్, కార్డ్ నంబర్లు ఎప్పుడూ ఉంచం.'))),
                       ]),
                     ),
-                    if (items.isEmpty)
+                    if (facts.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, bottom: 4),
+                        child: Text(t('About you', 'మీ గురించి'),
+                            key: const Key('askodoxMemoryAboutYou'),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                      ),
+                      for (final fact in facts)
+                        Card(
+                          key: ValueKey('askodoxMemoryFact-${fact.id}'),
+                          child: ListTile(
+                            title: Text.rich(TextSpan(children: [
+                              TextSpan(text: '${fact.label}: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+                              TextSpan(text: fact.value),
+                            ])),
+                            trailing: IconButton(
+                              key: ValueKey('askodoxMemoryFactDelete-${fact.id}'),
+                              tooltip: t('Delete', 'తీసేయండి'),
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              onPressed: () => act(() => repo.deleteFact(fact.id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                    if (items.isEmpty && facts.isEmpty)
                       Padding(
                         key: const Key('askodoxMemoryEmpty'),
                         padding: const EdgeInsets.symmetric(vertical: 24),
@@ -176,7 +182,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                           ),
                         ),
                     ],
-                    if (items.isNotEmpty)
+                    if (items.isNotEmpty || facts.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
                         child: OutlinedButton.icon(

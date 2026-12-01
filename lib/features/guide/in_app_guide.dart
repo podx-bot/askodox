@@ -313,7 +313,7 @@ const askodoxScreenGuides = <AskodoxGuideFlow>[
   ], listed: false),
   AskodoxGuideFlow('screen_memory', 'Memory & personalization', 'మెమరీ & వ్యక్తిగతీకరణ', [], [
     AskodoxGuideStep('askodoxProfileMemoryEntry', 'Tap "Memory & personalization".', '"మెమరీ & వ్యక్తిగతీకరణ" నొక్కండి.', route: _p),
-    AskodoxGuideStep('askodoxMemoryEnabled', 'Choose whether ASKODOX remembers your needs. You can correct or delete anything.', 'ASKODOX మీ అవసరాలు గుర్తుంచుకోవాలో వద్దో ఎంచుకోండి. ఏదైనా సరిచేయొచ్చు, తొలగించొచ్చు.', route: '/profile/memory'),
+    AskodoxGuideStep('askodoxMemoryOnlyYou', 'What you told ASKODOX is kept here so answers fit you. Delete any one you do not want.', 'మీకు తగ్గ సమాధానాల కోసం మీరు చెప్పినవి ఇక్కడ ఉంటాయి. వద్దనుకున్నది తీసేయొచ్చు.', route: '/profile/memory'),
   ], listed: false),
   AskodoxGuideFlow('screen_privacy', 'Privacy & data', 'గోప్యత & డేటా', [], [
     AskodoxGuideStep('profile-privacy', 'Here you see what is stored, download it or delete your account.', 'ఇక్కడ ఏమి సేవ్ అయిందో చూడొచ్చు, డౌన్‌లోడ్ చేయొచ్చు లేదా ఖాతా తొలగించొచ్చు.', route: _p),
