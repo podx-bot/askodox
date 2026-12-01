@@ -14819,6 +14819,67 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/cash-count/read",
+          "response_keys": [
+            "read",
+            "lines",
+            "pieces",
+            "total_paise",
+            "unclear",
+            "looks_odd",
+            "hints"
+          ]
+        }
+      ],
+      "dependencies": [
+        "universal_image_service",
+        "ai_credits"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "cash"
+      ],
+      "expected_behavior": "A photo of notes / coins spread out is counted by Claude Haiku first (other readers only when Haiku gave nothing): how many of each rupee value and the total, with honest hints (stacked / unclear / looks odd -- never 'fake'); another photo is added to the count; counts fixed by hand with - / +; the slip is shared on WhatsApp or saved on this phone (account-scoped); the photo is never kept; one AI Credits image use per photo, given back when nothing was counted; the chat opens it (chat action cash_count).",
+      "flags": {},
+      "history": [
+        "2026-12-01 owner: cash count from a photo, simple facility for everyone"
+      ],
+      "id": "cash_count_photo",
+      "name": "Cash count",
+      "purpose": "Count notes and coins from a phone photo and share a denomination slip.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_cash_count.py"
+        ],
+        "flutter": [
+          "test/features/cash_count/cash_count_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxCashCount",
+          "askodoxCashCamera",
+          "askodoxCashShare",
+          "askodoxCashSave",
+          "askodoxCashTotal"
+        ],
+        "symbols": [
+          "AskodoxCashCountScreen",
+          "askodoxCashMerge",
+          "askodoxCashSlipText"
+        ]
+      }
+    },
+    {
       "id": "agent_team",
       "name": "Agent team: My team map, OK inbox, history, owner settings, approver push",
       "purpose": "Owner 2026-11-28 (\"కట్టండి\" on the agent team demo): the shop's AI agents as one team the owner can see and steer -- what waits for an OK, what was done, which agents are on, who may say yes.",

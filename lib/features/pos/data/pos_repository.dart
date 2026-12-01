@@ -529,6 +529,9 @@ class AskodoxPosRepository {
   /// Bills & warranty: a photo of the paper -> its facts for the person to check. Nothing is kept on the server.
   Future<AskodoxJson> vaultRead(List<AskodoxJson> images) =>
       _send('POST', '/api/me/vault/read', body: {'images': images}, timeout: const Duration(seconds: 60));
+  /// Cash count (owner 2026-12-01): one photo of notes / coins -> lines + total. Nothing is stored.
+  Future<AskodoxJson> cashCountRead(AskodoxJson photo) =>
+      _send('POST', '/api/me/cash-count/read', body: photo, timeout: const Duration(seconds: 60));
   Future<List<AskodoxJson>> myMemberships() async =>
       askodoxPosList((await _send('GET', '/api/pos/me/memberships'))['memberships']);
   Future<AskodoxJson> membershipCheckIn(String biz, String code) =>
