@@ -1,0 +1,131 @@
+"""Shop CCTV + AI phase 1 (owner 2026-12-01): numbers only, picture never kept, cost guard, bills beside visitors,
+kind-level lessons drafted only from consenting shops and approved by staff, never naming / counting other shops."""
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from app.services import shop_cameras as sc
+from app.services.pos_store import PosError, PosStore
+from app.services.shop_cameras import CameraError, ShopCameras, clean_reading
+
+
+class FakeImages:
+    def __init__(self, payload):
+        self.payload, self.prompts = payload, []
+
+    def analyze_with_prompt(self, images, prompt, **_):
+        self.prompts.append(prompt)
+        return self.payload, 1
+
+
+@pytest.fixture()
+def shop(tmp_path):
+    db = str(tmp_path / "t.db")
+    store = PosStore(db)
+    biz = store.create_business("owner-1", {"name": "Kirana", "state_code": "37"})
+    cams = ShopCameras(db, store)
+    cams.save(biz["id"], "owner-1", brand="cpplus", every_min=15, learn_ok=True, cameras=[
+        {"cam_no": 1, "name": "Door", "role": "door"},
+        {"cam_no": 2, "name": "Racks", "role": "rack", "racks": ["Rice", "Oil", "Biscuits", "rice"]},
+    ])
+    return cams, biz["id"], db
+
+
+def test_setup_is_owner_only_and_cleans_racks(shop):
+    cams, biz, _ = shop
+    out = cams.setup(biz, "owner-1")
+    assert out["brand"] == "cpplus" and out["learn_ok"] is True
+    assert [c["racks"] for c in out["cameras"]] == [[], ["Rice", "Oil", "Biscuits"]]
+    with pytest.raises(PosError):
+        cams.save(biz, "stranger", brand="x", every_min=15, learn_ok=False, cameras=[])
+
+
+def test_reading_keeps_numbers_only_and_never_identifies(shop):
+    cams, biz, db = shop
+    images = FakeImages({"people": 4, "counter_staffed": True,
+                         "racks": {"rice": "full", "Oil": "half", "Biscuits": "empty"}, "who": "a man in red"})
+    out = cams.read(biz, "owner-1", 2, b"jpeg", "image/jpeg", images)
+    assert out["people"] == 4 and out["racks"] == {"Rice": "full", "Oil": "half", "Biscuits": "empty"}
+    assert "who" not in out
+    assert "Never describe, name or identify" in images.prompts[0]
+    import sqlite3
+    cols = [r[1] for r in sqlite3.connect(db).execute("PRAGMA table_info(shop_camera_reads)")]
+    assert not any("picture" in c or "image" in c for c in cols), "the picture is never stored"
+
+
+def test_cost_guard_refuses_faster_than_the_shop_setting(shop):
+    cams, biz, _ = shop
+    images = FakeImages({"people": 1, "racks": {}})
+    cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images)
+    with pytest.raises(CameraError) as e:
+        cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images)
+    assert e.value.status == 429
+    assert len(images.prompts) == 1, "no second paid call"
+
+
+def test_bad_answer_becomes_unknown():
+    out = clean_reading({"people": "lots", "racks": {"Rice": "maybe"}}, ["Rice", "Oil"])
+    assert out == {"people": None, "counter_staffed": None, "racks": {"Rice": "unknown", "Oil": "unknown"}}
+
+
+def test_today_puts_people_beside_bills_and_counts_empty_racks(shop, monkeypatch):
+    cams, biz, _ = shop
+    base = datetime(2026, 12, 1, 16, 5, tzinfo=sc.IST)
+    clock = iter([base, base + timedelta(minutes=20), base + timedelta(minutes=40), base + timedelta(minutes=60)])
+    monkeypatch.setattr(sc, "_now", lambda: next(clock))
+    cams.read(biz, "owner-1", 1, b"j", "", FakeImages({"people": 9}))
+    cams.read(biz, "owner-1", 2, b"j", "", FakeImages({"people": 0, "racks": {"Biscuits": "empty"}}))
+    cams.read(biz, "owner-1", 1, b"j", "", FakeImages({"people": 3}))
+    monkeypatch.setattr(sc, "_now", lambda: base)
+    out = cams.today(biz, "owner-1", "2026-12-01")
+    assert out["busy_hour"] == 16 and out["peak_people"] == 9
+    assert out["rack_empty_times"] == {"Biscuits": 1}
+    assert out["bills"] == 0 and "not everyone who came in" in out["note"]
+    line = cams.brief_line(biz, "owner-1", "2026-12-01")
+    assert line["busy_hour"] == 16 and line["rack"] == "Biscuits"
+
+
+def test_lessons_need_five_consenting_shops_staff_approval_and_never_name_shops(tmp_path, monkeypatch):
+    db = str(tmp_path / "l.db")
+    store = PosStore(db)
+    cams = ShopCameras(db, store)
+    base = datetime(2026, 12, 1, 17, 0, tzinfo=sc.IST)
+    monkeypatch.setattr(sc, "_now", lambda: base)
+    ids = []
+    for n in range(6):
+        biz = store.create_business(f"o{n}", {"name": f"Shop {n}", "state_code": "37"})
+        cams.save(biz["id"], f"o{n}", brand="other", every_min=15, learn_ok=n < 5, cameras=[
+            {"cam_no": 1, "name": "Door", "role": "door"}])
+        cams.read(biz["id"], f"o{n}", 1, b"j", "", FakeImages({"people": 7}))
+        ids.append(biz["id"])
+    kinds = {i: "kirana" for i in ids}
+    assert cams.draft_lessons(lambda b: kinds[b]) == 1
+    assert cams.draft_lessons(lambda b: kinds[b]) == 0, "one draft per pattern"
+    new = cams.lessons("NEW")
+    assert len(new) == 1 and "17" in new[0]["en"]
+    for name in ("Shop 0", "Shop 1", "5 shops", "shops like"):
+        assert name not in new[0]["en"] and name not in new[0]["te"]
+    assert cams.approved_for(["kirana"]) == [], "nothing reaches chat before staff approve"
+    cams.decide(new[0]["id"], "staff-1", True)
+    assert cams.approved_for(["kirana"])[0]["kit_key"] == "kirana"
+    four = {i: ("kirana2" if n < 4 else "") for n, i in enumerate(ids)}
+    assert cams.draft_lessons(lambda b: four[b]) == 0, "fewer than five shops -> no lesson"
+
+
+def test_routes_mount_and_read_takes_a_base64_picture(tmp_path, monkeypatch):
+    import base64
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "r.db"))
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+
+    app = create_app()
+    paths = {r.path for r in app.routes}
+    for path in ("/api/pos/businesses/{business_id}/cameras", "/api/pos/businesses/{business_id}/cameras/{cam_no}/read",
+                 "/api/pos/businesses/{business_id}/cameras/today", "/admin/cc/workspace/business-lessons"):
+        assert path in paths
+    client = TestClient(app)
+    r = client.post("/api/pos/businesses/x/cameras/1/read", json={"data": base64.b64encode(b"j").decode()})
+    assert r.status_code == 401, "sign-in needed"

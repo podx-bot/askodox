@@ -1,3 +1,4 @@
+import '../../shop_cameras/shop_cameras_screen.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../camera_study/camera_study_screen.dart';
@@ -384,6 +385,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/weekly', builder: (context, state) => const AskodoxWeeklyReportScreen()),
   GoRoute(path: '/trend', builder: (context, state) => const AskodoxRateTrendScreen()),
   GoRoute(path: '/pos/:id/stock-setup', builder: (context, state) => AskodoxStockSetupScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/pos/:id/cameras', builder: (context, state) => AskodoxShopCamerasScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),

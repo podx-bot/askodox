@@ -1,0 +1,350 @@
+"""Shop CCTV + AI, phase 1 (owner 2026-12-01, canvas boards 15-19).
+
+The shop's own spare phone reads a still picture from the shop's DVR / NVR every few minutes (the DVR address and
+password stay on that phone -- never sent here). It sends the picture to ``read``: one cheap vision call says how many
+people are seen and how full each marked rack is. Only those NUMBERS are kept; the picture is dropped at once.
+
+* Never who a person is: no faces, no names, no clothes -- a count only (DPDP: no biometrics without consent).
+* Never "thief": a camera reading is a number, not a judgement.
+* ``today`` puts the counts beside the shop's own bills (how many came vs how many bills).
+* Learning (owner 2026-12-01): a shop that said yes (``learn_ok``) adds its counts to what ASKODOX learns about its
+  KIND of business. ``draft_lessons`` turns patterns into NEW lessons; ASKODOX staff approve; approved lessons for the
+  person's kind of business go into chat answers -- never naming or counting other shops.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import uuid
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+IST = timezone(timedelta(hours=5, minutes=30))
+ROLES = ("door", "rack", "counter", "other")
+RACK_STATES = ("full", "half", "empty", "unknown")
+MIN_EVERY_MIN, MAX_EVERY_MIN, DEFAULT_EVERY_MIN = 5, 120, 15
+MAX_CAMERAS = 16
+MAX_RACKS = 8
+MAX_PICTURE_BYTES = 1_500_000
+MIN_SHOPS_FOR_LESSON = 5
+BRANDS = ("hikvision", "cpplus", "dahua", "godrej", "other")
+
+SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS shop_camera_settings (business_id TEXT PRIMARY KEY, brand TEXT NOT NULL DEFAULT 'other',"
+    " every_min INTEGER NOT NULL DEFAULT 15, learn_ok INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT)",
+    "CREATE TABLE IF NOT EXISTS shop_cameras (business_id TEXT NOT NULL, cam_no INTEGER NOT NULL, name TEXT NOT NULL,"
+    " role TEXT NOT NULL, racks TEXT NOT NULL DEFAULT '[]', updated_at TEXT, PRIMARY KEY (business_id, cam_no))",
+    "CREATE TABLE IF NOT EXISTS shop_camera_reads (id INTEGER PRIMARY KEY AUTOINCREMENT, business_id TEXT NOT NULL,"
+    " cam_no INTEGER NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, people INTEGER,"
+    " racks TEXT NOT NULL DEFAULT '{}', counter_staffed INTEGER)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_camera_reads_day ON shop_camera_reads(business_id, day)",
+    "CREATE TABLE IF NOT EXISTS business_lessons (id TEXT PRIMARY KEY, kit_key TEXT NOT NULL, te TEXT NOT NULL,"
+    " en TEXT NOT NULL, route TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'NEW', source TEXT NOT NULL,"
+    " fingerprint TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, decided_by TEXT, decided_at TEXT)",
+)
+
+PROMPT = """You are looking at ONE still picture from a shop's CCTV camera.
+Count only. Never describe, name or identify any person; never judge anyone (no "thief", no "suspicious").
+Reply ONLY with JSON:
+{"people": number of people you can see (0 if none),
+ "counter_staffed": true if someone stands behind a billing counter, false if a counter is seen with nobody, null if no counter,
+ "racks": {%(racks)s}}
+For each rack name give "full", "half", "empty" or "unknown" (unknown when you cannot see it).
+Racks to judge: %(names)s."""
+
+
+class CameraError(Exception):
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def _now() -> datetime:
+    return datetime.now(IST)
+
+
+def _clean_name(value: Any, limit: int = 40) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+
+
+def clean_racks(value: Any) -> List[str]:
+    """Rack names the owner gave a camera (what is on it), max 8, no repeats."""
+    out: List[str] = []
+    for item in value if isinstance(value, list) else []:
+        name = _clean_name(item)
+        if name and name.lower() not in [x.lower() for x in out]:
+            out.append(name)
+    return out[:MAX_RACKS]
+
+
+def clean_reading(payload: Any, racks: Sequence[str]) -> Dict[str, Any]:
+    """The vision answer -> {people, counter_staffed, racks{name: state}}; anything odd becomes unknown / None."""
+    data = payload if isinstance(payload, dict) else {}
+    try:
+        people = int(data.get("people"))
+        people = people if 0 <= people <= 500 else None
+    except (TypeError, ValueError):
+        people = None
+    staffed = data.get("counter_staffed")
+    staffed = staffed if isinstance(staffed, bool) else None
+    seen = data.get("racks") if isinstance(data.get("racks"), dict) else {}
+    lowered = {str(k).strip().lower(): str(v).strip().lower() for k, v in seen.items()}
+    states = {name: (lowered.get(name.lower()) if lowered.get(name.lower()) in RACK_STATES else "unknown")
+              for name in racks}
+    return {"people": people, "counter_staffed": staffed, "racks": states}
+
+
+class ShopCameras:
+    def __init__(self, db_path: str, store: Any) -> None:
+        self.db_path = db_path
+        self.store = store
+        with self._connect() as conn:
+            for statement in SCHEMA:
+                conn.execute(statement)
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=30)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _allow(self, business_id: str, user: str, permission: str) -> None:
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, permission)
+
+    # ---- setup (owner / manager) ----
+    def setup(self, business_id: str, user: str) -> Dict[str, Any]:
+        self._allow(business_id, user, "reports")
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM shop_camera_settings WHERE business_id = ?", (business_id,)).fetchone()
+            cams = conn.execute("SELECT * FROM shop_cameras WHERE business_id = ? ORDER BY cam_no",
+                                (business_id,)).fetchall()
+        return {
+            "brand": row["brand"] if row else "",
+            "every_min": int(row["every_min"]) if row else DEFAULT_EVERY_MIN,
+            "learn_ok": bool(row["learn_ok"]) if row else False,
+            "cameras": [{"cam_no": int(c["cam_no"]), "name": c["name"], "role": c["role"],
+                         "racks": json.loads(c["racks"] or "[]")} for c in cams],
+            "brands": list(BRANDS),
+        }
+
+    def save(self, business_id: str, user: str, *, brand: str, every_min: int, learn_ok: bool,
+             cameras: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+        self._allow(business_id, user, "settings")
+        brand = brand if brand in BRANDS else "other"
+        every = max(MIN_EVERY_MIN, min(MAX_EVERY_MIN, int(every_min or DEFAULT_EVERY_MIN)))
+        rows: List[Tuple[int, str, str, str]] = []
+        for cam in list(cameras)[:MAX_CAMERAS]:
+            try:
+                no = int(cam.get("cam_no"))
+            except (TypeError, ValueError):
+                continue
+            if not 1 <= no <= 64 or any(r[0] == no for r in rows):
+                continue
+            role = cam.get("role") if cam.get("role") in ROLES else "other"
+            racks = clean_racks(cam.get("racks")) if role == "rack" else []
+            rows.append((no, _clean_name(cam.get("name")) or f"Camera {no}", role, json.dumps(racks, ensure_ascii=False)))
+        now = _now().isoformat()
+        with self._connect() as conn:
+            conn.execute("INSERT INTO shop_camera_settings (business_id, brand, every_min, learn_ok, updated_by,"
+                         " updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(business_id) DO UPDATE SET brand ="
+                         " excluded.brand, every_min = excluded.every_min, learn_ok = excluded.learn_ok, updated_by ="
+                         " excluded.updated_by, updated_at = excluded.updated_at",
+                         (business_id, brand, every, 1 if learn_ok else 0, user, now))
+            conn.execute("DELETE FROM shop_cameras WHERE business_id = ?", (business_id,))
+            conn.executemany("INSERT INTO shop_cameras (business_id, cam_no, name, role, racks, updated_at)"
+                             " VALUES (?, ?, ?, ?, ?, ?)", [(business_id, *r, now) for r in rows])
+        return self.setup(business_id, user)
+
+    # ---- the shop phone's reading ----
+    def read(self, business_id: str, user: str, cam_no: int, picture: bytes, mime: str,
+             image_service: Any) -> Dict[str, Any]:
+        """One picture -> numbers. Any member of the shop (the spare phone signs in as one). Picture never stored."""
+        self._allow(business_id, user, "view")
+        if not picture or len(picture) > MAX_PICTURE_BYTES:
+            raise CameraError(413, "picture_size", "Send one small picture.")
+        with self._connect() as conn:
+            cam = conn.execute("SELECT * FROM shop_cameras WHERE business_id = ? AND cam_no = ?",
+                               (business_id, int(cam_no))).fetchone()
+            settings = conn.execute("SELECT every_min FROM shop_camera_settings WHERE business_id = ?",
+                                    (business_id,)).fetchone()
+            last = conn.execute("SELECT at FROM shop_camera_reads WHERE business_id = ? AND cam_no = ? ORDER BY id"
+                                " DESC LIMIT 1", (business_id, int(cam_no))).fetchone()
+        if cam is None:
+            raise CameraError(404, "no_camera", "Set this camera up first.")
+        every = int(settings["every_min"]) if settings else DEFAULT_EVERY_MIN
+        now = _now()
+        if last is not None:
+            gap = (now - datetime.fromisoformat(last["at"])).total_seconds() / 60
+            if gap < max(MIN_EVERY_MIN, every) - 1:  # the cost guard: never faster than the shop's own setting
+                raise CameraError(429, "too_soon", f"Next reading after {every} minutes.")
+        racks = json.loads(cam["racks"] or "[]")
+        prompt = PROMPT % {"racks": ", ".join(f'"{r}": "full|half|empty|unknown"' for r in racks),
+                           "names": ", ".join(racks) or "none"}
+        payload: Any = None
+        if image_service is not None and hasattr(image_service, "analyze_with_prompt"):
+            try:
+                try:
+                    payload, _calls = image_service.analyze_with_prompt([(picture, mime or "image/jpeg")], prompt,
+                                                                        max_models=1, allow_second_provider=False,
+                                                                        fast=True)
+                except TypeError:
+                    payload, _calls = image_service.analyze_with_prompt([(picture, mime or "image/jpeg")], prompt,
+                                                                        max_models=1, allow_second_provider=False)
+            except Exception:
+                payload = None
+        reading = clean_reading(payload, racks)
+        staffed = reading["counter_staffed"]
+        with self._connect() as conn:
+            conn.execute("INSERT INTO shop_camera_reads (business_id, cam_no, at, day, hour, people, racks,"
+                         " counter_staffed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         (business_id, int(cam_no), now.isoformat(), now.date().isoformat(), now.hour,
+                          reading["people"], json.dumps(reading["racks"], ensure_ascii=False),
+                          None if staffed is None else (1 if staffed else 0)))
+        return {"cam_no": int(cam_no), "at": now.isoformat(), **reading, "next_in_min": every}
+
+    # ---- what the owner sees ----
+    def today(self, business_id: str, user: str, day: Optional[str] = None) -> Dict[str, Any]:
+        self._allow(business_id, user, "reports")
+        day = day or _now().date().isoformat()
+        with self._connect() as conn:
+            reads = conn.execute("SELECT r.*, c.role, c.name FROM shop_camera_reads r LEFT JOIN shop_cameras c ON"
+                                 " c.business_id = r.business_id AND c.cam_no = r.cam_no WHERE r.business_id = ? AND"
+                                 " r.day = ? ORDER BY r.id", (business_id, day)).fetchall()
+            bills = 0
+            try:
+                bills = int(conn.execute("SELECT COUNT(*) FROM pos_invoices WHERE business_id = ? AND local_date = ?"
+                                         " AND doc_kind = 'invoice' AND status != 'cancelled'",
+                                         (business_id, day)).fetchone()[0])
+            except sqlite3.Error:
+                bills = 0
+        hourly: Dict[int, int] = defaultdict(int)
+        per_reading: Dict[str, int] = defaultdict(int)
+        rack_now: Dict[str, Dict[str, Any]] = {}
+        empties: Counter = Counter()
+        unstaffed = 0
+        for r in reads:
+            if r["people"] is not None and r["role"] in ("door", "counter", "other", None):
+                per_reading[r["at"][:16]] += int(r["people"])
+            for name, state in json.loads(r["racks"] or "{}").items():
+                if state == "empty" and (rack_now.get(name) or {}).get("state") != "empty":
+                    empties[name] += 1
+                rack_now[name] = {"name": name, "state": state, "at": r["at"], "camera": r["name"] or ""}
+            if r["counter_staffed"] == 0:
+                unstaffed += 1
+        for at, people in per_reading.items():
+            hour = int(at[11:13])
+            hourly[hour] = max(hourly[hour], people)
+        busy = sorted(hourly.items(), key=lambda kv: (-kv[1], kv[0]))
+        busy_hour = busy[0][0] if busy and busy[0][1] > 0 else None
+        return {
+            "day": day,
+            "readings": len(reads),
+            "bills": bills,
+            "peak_people": max(hourly.values()) if hourly else 0,
+            "busy_hour": busy_hour,
+            "hourly": [{"hour": h, "people": hourly.get(h, 0)} for h in range(6, 24)],
+            "racks": list(rack_now.values()),
+            "rack_empty_times": dict(empties),
+            "counter_unstaffed_times": unstaffed,
+            "note": "Counts from pictures every few minutes -- people seen at a time, not everyone who came in.",
+        }
+
+    def brief_line(self, business_id: str, user: str, day: str) -> Optional[Dict[str, Any]]:
+        """Yesterday in one line for the morning brief; None when no camera read that day."""
+        try:
+            out = self.today(business_id, user, day)
+        except Exception:
+            return None
+        if not out["readings"]:
+            return None
+        empties = out["rack_empty_times"]
+        top = max(empties.items(), key=lambda kv: kv[1]) if empties else None
+        return {"busy_hour": out["busy_hour"], "peak_people": out["peak_people"], "bills": out["bills"],
+                "rack": top[0] if top else "", "rack_empty_times": top[1] if top else 0,
+                "route": f"/pos/{business_id}/cameras/today"}
+
+    # ---- learning across shops (consented, kind-level, staff-approved) ----
+    def draft_lessons(self, kit_of: Callable[[str], str], days: int = 28) -> int:
+        """Patterns from consenting shops -> NEW lessons for their kind of business (no shop names, no counts).
+        ``kit_of(business_id)`` gives the shop's kind key. Returns how many drafts were added."""
+        since = (_now() - timedelta(days=days)).date().isoformat()
+        with self._connect() as conn:
+            shops = [r["business_id"] for r in conn.execute(
+                "SELECT business_id FROM shop_camera_settings WHERE learn_ok = 1").fetchall()]
+            peaks: Dict[str, Counter] = defaultdict(Counter)
+            racky: Dict[str, int] = defaultdict(int)
+            members: Dict[str, int] = defaultdict(int)
+            for shop in shops:
+                kind = kit_of(shop)
+                if not kind:
+                    continue
+                rows = conn.execute("SELECT hour, MAX(people) AS p FROM shop_camera_reads WHERE business_id = ? AND"
+                                    " day >= ? AND people IS NOT NULL GROUP BY hour", (shop, since)).fetchall()
+                if not rows:
+                    continue
+                members[kind] += 1
+                best = max(rows, key=lambda r: (r["p"] or 0))
+                if best["p"]:
+                    peaks[kind][int(best["hour"])] += 1
+                empty = conn.execute("SELECT COUNT(*) FROM shop_camera_reads WHERE business_id = ? AND day >= ? AND"
+                                     " racks LIKE '%\"empty\"%' AND hour BETWEEN ? AND ?",
+                                     (shop, since, max(0, int(best["hour"]) - 2), int(best["hour"]))).fetchone()[0]
+                if empty:
+                    racky[kind] += 1
+            added = 0
+            now = _now().isoformat()
+            for kind, count in members.items():
+                if count < MIN_SHOPS_FOR_LESSON:
+                    continue
+                if peaks[kind]:
+                    hour, votes = peaks[kind].most_common(1)[0]
+                    if votes * 2 >= count:
+                        end = (hour + 2) % 24
+                        added += self._add(conn, kind, (
+                            f"ఈ రకం బిజినెస్‌లో ఎక్కువ రద్దీ సాధారణంగా {hour}–{end} గంటల మధ్య ఉంటుంది. ఆ టైమ్‌కి ముందే"
+                            f" ర్యాక్స్ నింపి, కౌంటర్ దగ్గర ఇంకొకరిని ఉంచితే అమ్మకం తగ్గదు.",
+                            f"In this kind of business the rush usually comes between {hour}:00 and {end}:00. Fill the"
+                            f" racks before it and keep one more person at the counter so no sale is lost."),
+                            "/pos/{id}/cameras/today", f"peak:{kind}:{hour}", now)
+                if racky[kind] * 2 >= count:
+                    added += self._add(conn, kind, (
+                        "రద్దీకి ముందే ర్యాక్ ఖాళీ అవుతోంది — ఆ ర్యాక్ వస్తువులకు తక్కువ స్టాక్ గుర్తు పెడితే ముందే ఆర్డర్ వేయవచ్చు.",
+                        "Racks run empty just before the rush -- set a low-stock level for those items so the order"
+                        " goes out early."), "/pos/{id}/automations", f"rack:{kind}", now)
+        return added
+
+    @staticmethod
+    def _add(conn: sqlite3.Connection, kind: str, texts: Tuple[str, str], route: str, fingerprint: str,
+             now: str) -> int:
+        cur = conn.execute("INSERT OR IGNORE INTO business_lessons (id, kit_key, te, en, route, status, source,"
+                           " fingerprint, created_at) VALUES (?, ?, ?, ?, ?, 'NEW', 'cameras', ?, ?)",
+                           (uuid.uuid4().hex[:16], kind, texts[0], texts[1], route, fingerprint, now))
+        return cur.rowcount or 0
+
+    def lessons(self, status: str = "NEW") -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM business_lessons WHERE status = ? ORDER BY created_at DESC LIMIT 200",
+                                (status,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def decide(self, lesson_id: str, staff: str, approve: bool) -> Dict[str, Any]:
+        with self._connect() as conn:
+            cur = conn.execute("UPDATE business_lessons SET status = ?, decided_by = ?, decided_at = ? WHERE id = ?",
+                               ("APPROVED" if approve else "REJECTED", staff, _now().isoformat(), lesson_id))
+            if not cur.rowcount:
+                raise CameraError(404, "no_lesson", "Lesson not found.")
+            row = conn.execute("SELECT * FROM business_lessons WHERE id = ?", (lesson_id,)).fetchone()
+        return dict(row)
+
+    def approved_for(self, kinds: Iterable[str], limit: int = 4) -> List[Dict[str, Any]]:
+        """Approved lessons for these kinds of business, for chat answers (never names / counts other shops)."""
+        keys = [k for k in kinds if k]
+        if not keys:
+            return []
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT te, en, route, kit_key FROM business_lessons WHERE status = 'APPROVED' AND kit_key IN (%s)"
+                " ORDER BY decided_at DESC LIMIT ?" % ",".join("?" * len(keys)), (*keys, limit)).fetchall()
+        return [dict(r) for r in rows]

@@ -285,6 +285,27 @@ def _field_seal(container: Any) -> Any:
     return field_crypt.seal_existing(container.settings.database_path)
 
 
+def _camera_lessons(container: Any) -> Any:
+    """Kind-level lessons from consenting shops' camera counts -> NEW drafts for staff (no shop names / counts)."""
+    import sqlite3
+
+    from app.services.pos_store import PosStore
+    from app.services.shop_cameras import ShopCameras
+
+    db = container.settings.database_path
+    store = getattr(container, "pos_store", None) or PosStore(db)
+
+    def kit_of(business_id: str) -> str:
+        try:
+            with sqlite3.connect(db) as conn:
+                row = conn.execute("SELECT template FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
+            return str(row[0] or "") if row else ""
+        except sqlite3.Error:
+            return ""
+
+    return {"drafted": ShopCameras(db, store).draft_lessons(kit_of)}
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -294,4 +315,4 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("shop_activity", 21600.0, _shop_activity), ("ai_cost_guard", 1800.0, _ai_cost_guard),
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
-            ("field_seal", 3600.0, _field_seal)]
+            ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons)]

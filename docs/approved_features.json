@@ -7011,6 +7011,88 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/cameras",
+          "response_keys": [
+            "brand",
+            "every_min",
+            "learn_ok",
+            "cameras"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/cameras/{cam_no}/read",
+          "response_keys": [
+            "cam_no",
+            "people",
+            "racks",
+            "counter_staffed",
+            "next_in_min"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/cameras/today",
+          "response_keys": [
+            "busy_hour",
+            "peak_people",
+            "bills",
+            "rack_empty_times",
+            "note"
+          ]
+        }
+      ],
+      "dependencies": [
+        "universal_image_service",
+        "ai_credits",
+        "morning_brief"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "Owner sets cameras up (brand, minutes between reads, door / racks with names / counter, learn consent). A spare phone on the shop Wi-Fi fetches ONE still picture per camera from the DVR (Digest sign-in; DVR address / password stay on that phone) every N minutes; the server keeps only numbers (people in view, rack full / half / empty, counter staffed), never the picture, never identifies anyone, and refuses reads faster than the shop setting. Today = busy hour beside the day's bills, racks that looked empty, counter left alone; yesterday's line goes in the morning brief. Shops that said yes to learning give kind-level lessons (5+ shops of one kind, no names or counts) that staff approve; approved lessons reach the chat as ASKODOX advice, never naming or counting other shops.",
+      "flags": {},
+      "history": [
+        "2026-12-01 owner: CCTV + AI phase 1 (connect, people count, bills comparison, morning brief, lessons store); lessons from all shops answer the owner's questions without naming shops"
+      ],
+      "id": "shop_cameras_ai",
+      "name": "Shop cameras + AI (phase 1)",
+      "purpose": "Turn the shop's existing CCTV into numbers the owner can use: busy hours vs bills, empty racks, and anonymous lessons for every shop of that kind.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_shop_cameras.py"
+        ],
+        "flutter": [
+          "test/features/shop_cameras/shop_cameras_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxShopCamToday",
+          "askodoxShopCamReader",
+          "askodoxShopCamStart",
+          "askodoxShopCamSetup",
+          "askodoxShopCamAdd",
+          "askodoxShopCamLearn",
+          "askodoxShopCamSave"
+        ],
+        "symbols": [
+          "AskodoxShopCamerasScreen",
+          "askodoxCamSnapshotUrl",
+          "askodoxDigestHeader",
+          "askodoxCamTodayLines"
+        ]
+      }
+    },
+    {
       "id": "desk_order_routing_and_auto_confirm",
       "name": "Order alerts go to the people the owner chose; auto-confirm; delivery person",
       "purpose": "New order -> owner / cashier, kitchen -> cook, ready -> waiter / cashier, delivery -> delivery person (by choice or role); an order can be assigned to a staff person; a delivery person sees only their own orders.",
