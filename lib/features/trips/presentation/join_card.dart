@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../config/theme/askodox_look.dart';
+import '../../pos/data/pos_repository.dart';
+import 'trip_card.dart';
+
+/// What each vehicle usually takes (the person changes the ticks). ONE list for every category (owner 2026-12-01):
+/// bike / auto / cab, goods, food / grocery / medical deliveries and home-service workers.
+const askodoxJoinVehicles = <String, (String, String, List<String>)>{
+  'two_wheeler': ('బైక్ / స్కూటర్', 'Bike / scooter', ['ride_bike', 'parcel', 'food', 'grocery', 'medical', 'documents']),
+  'three_wheeler': ('ఆటో', 'Auto', ['ride_auto', 'parcel', 'goods_tempo']),
+  'car': ('కారు', 'Car', ['ride_taxi', 'ride_outstation', 'ride_airport']),
+  'van': ('వ్యాన్ / టాటా ఏస్', 'Van / Tata Ace', ['goods_mini_truck', 'packers_movers']),
+  'truck': ('లారీ', 'Lorry', ['goods_lorry', 'packers_movers']),
+  'bicycle': ('సైకిల్ / నడిచి', 'Cycle / on foot', ['food', 'grocery', 'medical', 'documents']),
+  'any': ('ఇంటి పనులు (ప్లంబర్, ఎలక్ట్రీషియన్...)', 'Home service (plumber, electrician...)', ['home_service']),
+};
+
+const _serviceWords = <String, (String, String)>{
+  'ride_bike': ('బైక్ రైడ్', 'Bike ride'), 'ride_auto': ('ఆటో రైడ్', 'Auto ride'), 'ride_taxi': ('క్యాబ్', 'Cab'),
+  'ride_outstation': ('ఊరు బయట', 'Outstation'), 'ride_airport': ('ఎయిర్‌పోర్ట్', 'Airport'), 'parcel': ('పార్సెల్', 'Parcel'),
+  'food': ('ఫుడ్', 'Food'), 'grocery': ('కిరాణా', 'Grocery'), 'medical': ('మెడికల్', 'Medical'),
+  'documents': ('పేపర్లు', 'Documents'), 'goods_tempo': ('గూడ్స్ ఆటో', 'Goods auto'),
+  'goods_mini_truck': ('మినీ ట్రక్', 'Mini truck'), 'goods_lorry': ('లారీ', 'Lorry'),
+  'packers_movers': ('ఇల్లు షిఫ్టింగ్', 'House shifting'), 'home_service': ('ఇంటి పనులు', 'Home service'),
+};
+
+/// "Become a driver / delivery partner — 0% commission": the general join card (chat, ☰ menu). Joining happens ON the
+/// card: name, vehicle, what you take, your town and the location agreement (required -- the owner's rule).
+class AskodoxJoinCard extends ConsumerStatefulWidget {
+  const AskodoxJoinCard({super.key, required this.te, this.invite = const {}});
+
+  final bool te;
+  final Map<String, Object?> invite;
+
+  @override
+  ConsumerState<AskodoxJoinCard> createState() => _JoinCardState();
+}
+
+class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
+  final _name = TextEditingController();
+  final _town = TextEditingController();
+  String _vehicle = 'two_wheeler';
+  late Set<String> _services = {...askodoxJoinVehicles['two_wheeler']!.$3};
+  bool _agree = false, _open = false, _busy = false;
+  String _done = '';
+
+  bool get te => widget.te;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _town.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apply() async {
+    if (_name.text.trim().length < 2 || _services.isEmpty || !_agree) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(te ? 'పేరు, పని, లొకేషన్ ఒప్పందం — మూడూ కావాలి.' : 'Name, work and the location agreement are needed.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(askodoxPosRepositoryProvider).partnerApply({
+        'name': _name.text.trim(),
+        'services': _services.toList(),
+        'vehicle': _vehicle,
+        'town': _town.text.trim(),
+        'trip_location_consent': true,
+      });
+      if (!mounted) return;
+      setState(() => _done = te
+          ? 'దరఖాస్తు అందింది. ASKODOX సిబ్బంది మీ పత్రాలు (లైసెన్స్, RC, ఇన్సూరెన్స్ / ID) చూసి ఓకే చేస్తారు. తర్వాత ఆన్‌లైన్ అవ్వవచ్చు.'
+          : 'Application received. ASKODOX staff check your documents (licence, RC, insurance / ID) and approve; then you can go online.');
+    } on AskodoxPosException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final invite = widget.invite;
+    final title = '${invite['title'] ?? (te ? 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి — 0% కమిషన్' : 'Become a driver / delivery partner — 0% commission')}';
+    return Card(
+      key: const Key('askodoxJoinCard'),
+      color: AskodoxLook.sheet,
+      margin: const EdgeInsets.only(top: 8, bottom: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
+          if ('${invite['body'] ?? ''}'.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('${invite['body']}', style: const TextStyle(color: AskodoxLook.muted)),
+          ],
+          if (_done.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_done, key: const Key('askodoxJoinDone'), style: const TextStyle(fontWeight: FontWeight.w700)))
+          else if (!_open)
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  key: const Key('askodoxJoinStart'),
+                  style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.text),
+                  onPressed: () => setState(() => _open = true),
+                  child: Text(te ? 'చేరతాను' : 'Join'),
+                ),
+              ),
+              if ('${invite['share_text'] ?? ''}'.isNotEmpty)
+                IconButton(
+                  key: const Key('askodoxJoinShare'),
+                  icon: const Icon(Icons.share, color: AskodoxLook.accentText),
+                  onPressed: () => askodoxShareText('${invite['share_text']}'),
+                ),
+            ])
+          else ...[
+            const SizedBox(height: 8),
+            TextField(
+                key: const Key('askodoxJoinName'),
+                controller: _name,
+                decoration: InputDecoration(labelText: te ? 'మీ పేరు' : 'Your name')),
+            TextField(
+                key: const Key('askodoxJoinTown'),
+                controller: _town,
+                decoration: InputDecoration(labelText: te ? 'మీ ఊరు' : 'Your town')),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final v in askodoxJoinVehicles.entries)
+                ChoiceChip(
+                  key: ValueKey('askodoxJoinVehicle-${v.key}'),
+                  label: Text(te ? v.value.$1 : v.value.$2),
+                  selected: _vehicle == v.key,
+                  onSelected: (_) => setState(() {
+                    _vehicle = v.key;
+                    _services = {...v.value.$3};
+                  }),
+                ),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final s in _serviceWords.entries)
+                FilterChip(
+                  key: ValueKey('askodoxJoinService-${s.key}'),
+                  label: Text(te ? s.value.$1 : s.value.$2),
+                  selected: _services.contains(s.key),
+                  onSelected: (on) => setState(() => on ? _services.add(s.key) : _services.remove(s.key)),
+                ),
+            ]),
+            CheckboxListTile(
+              key: const Key('askodoxJoinConsent'),
+              contentPadding: EdgeInsets.zero,
+              value: _agree,
+              onChanged: (v) => setState(() => _agree = v ?? false),
+              title: Text(
+                te
+                    ? 'ట్రిప్ సమయంలో మాత్రమే నా లొకేషన్ షేర్ అవుతుంది (ఒప్పుకున్నప్పటి నుంచి డెలివరీ వరకు). ఖాళీగా / ఆఫ్‌లో ఉన్నప్పుడు కాదు. ఇది తప్పనిసరి.'
+                    : 'My location is shared ONLY during trips (from accepting until delivered), never while free / off duty. This is required.',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+            SizedBox(
+              height: 56,
+              child: FilledButton(
+                key: const Key('askodoxJoinApply'),
+                style: FilledButton.styleFrom(
+                    backgroundColor: AskodoxLook.accent,
+                    foregroundColor: AskodoxLook.text,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                onPressed: _busy ? null : _apply,
+                child: Text(te ? 'దరఖాస్తు పంపు' : 'Send application', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}

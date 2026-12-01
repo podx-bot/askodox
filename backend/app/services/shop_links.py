@@ -48,7 +48,7 @@ WEB_CUSTOMER_PREFIX = "weblink-"
 # What the page counts (no person, only how many): a page view, the two order ways, call / map / pay taps,
 # a WhatsApp chat, the app banner, follow (opens the app page) and "a free link for my shop too".
 # "install" (owner 2026-11-25, phase 2): the app was installed from this shop's link (Play install referrer).
-COUNT_KINDS = ("view", "order_shop", "order_wa", "order_app", "call", "chat", "map", "pay", "app", "follow", "join",
+COUNT_KINDS = ("view", "order_shop", "order_wa", "order_app", "call", "chat", "map", "pay", "app", "follow", "join", "drive",
                "install")
 
 COLORS: Dict[str, str] = {"green": "#0B7A4B", "blue": "#1D4ED8", "maroon": "#9D1D5A", "orange": "#C2410C",

@@ -24,8 +24,11 @@ def _jobs(request: Request) -> PosDeliveryJobs:
         except Exception:
             pass
 
+    from app.api.routes.dispatch import dispatcher, trips
+
+    # Owner 2026-12-01: the shop's own people run on the SAME dispatcher loop + live trip as the network.
     return PosDeliveryJobs(_store(request), notify=notify, maps=getattr(container, "google_maps_service", None),
-                           collect=_payment_alerts(request))
+                           collect=_payment_alerts(request), dispatcher=dispatcher(container), trips=trips(container))
 
 
 class DraftIn(BaseModel):
@@ -40,7 +43,9 @@ class JobIn(BaseModel):
     collect_paise: int = Field(default=0, ge=0)
     km: Optional[float] = None
     minutes: Optional[int] = None
-    ask: Union[str, List[str]] = "free"  # "free" (all green people) | "all" | one / some person ids
+    # "auto" (the AI dispatcher: one free person at a time, 20 s, then three at once) | "free" (all green people at
+    # once) | "all" | one / some person ids
+    ask: Union[str, List[str]] = "auto"
     auto_first: bool = False
     note: str = Field(default="", max_length=200)
 
@@ -53,6 +58,7 @@ class GiveIn(BaseModel):
 
 class AnswerIn(BaseModel):
     answer: str = Field(pattern="^(now|10|20|30|no)$")
+    reason: str = Field(default="", pattern="^(|too_far|price_low|break|busy)$")
 
 
 class StepIn(BaseModel):
@@ -124,7 +130,7 @@ def mine(request: Request) -> dict:
 
 @router.post("/api/me/delivery-jobs/{job_id}/answer")
 def answer(job_id: str, payload: AnswerIn, request: Request) -> dict:
-    return _call(_jobs(request).answer, _user(request), job_id, payload.answer)
+    return _call(_jobs(request).answer, _user(request), job_id, payload.answer, payload.reason)
 
 
 @router.post("/api/me/delivery-jobs/{job_id}/step")

@@ -89,7 +89,8 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeliverySend')));
     await tester.pump(const Duration(milliseconds: 50));
     final sent = api.calls['POST /api/pos/businesses/s1/delivery-jobs'] as Map;
-    expect(sent['ask'], ['u1'], reason: 'free people are chosen first');
+    // Owner 2026-12-01: everyone free chosen (the default) = the AI dispatcher asks them one at a time.
+    expect(sent['ask'], 'auto', reason: 'free people are chosen first, asked one by one by the dispatcher');
     expect(sent['collect_paise'], 25000);
     expect(find.byKey(const Key('askodoxDeliveryCard')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('askodoxDeliveryGive-u1')));

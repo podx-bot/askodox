@@ -124,8 +124,13 @@ def parse_line(text: str) -> Dict[str, Any]:
 
 class PosDeliveryJobs:
     def __init__(self, store: Any, *, notify: Optional[Callable[..., Any]] = None, maps: Any = None,
-                 collect: Any = None, clock: Optional[Callable[[], datetime]] = None) -> None:
+                 collect: Any = None, clock: Optional[Callable[[], datetime]] = None, dispatcher: Any = None,
+                 trips: Any = None) -> None:
         self.store = store
+        # Owner 2026-12-01: ONE dispatcher loop for both engines (dispatch.py) and the live trip (trip_live.py). None =
+        # the old behaviour (ask everyone chosen at once, no location agreement checked).
+        self.dispatcher = dispatcher
+        self.trips = trips
         self.notify = notify or (lambda *a, **k: None)
         self.maps = maps
         self.collect = collect  # PosPaymentAlerts (owner-UPI collect requests)
@@ -314,7 +319,8 @@ class PosDeliveryJobs:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")
             people = {p["id"]: p for p in self._people(conn, business_id)}
-            if ask == "free":
+            auto = ask == "auto" and self.dispatcher is not None
+            if ask in ("free", "auto"):
                 targets = [pid for pid in people if pid != user and self.status_of(conn, pid)["colour"] == "free"]
             elif ask == "all":
                 targets = [pid for pid in people if pid != user]
@@ -334,15 +340,86 @@ class PosDeliveryJobs:
                           int(minutes) if isinstance(minutes, (int, float)) else None,
                           1 if data.get("auto_first") else 0, _clean(data.get("note"), 200), user, now, now,
                           secrets.token_urlsafe(12), f"{secrets.randbelow(10000):04d}"))
-            for pid in targets:
-                conn.execute("INSERT OR IGNORE INTO pos_dlv_asks (job_id, user_id, asked_at) VALUES (?,?,?)",
-                             (jid, pid, now))
+            if not auto:
+                for pid in targets:
+                    conn.execute("INSERT OR IGNORE INTO pos_dlv_asks (job_id, user_id, asked_at) VALUES (?,?,?)",
+                                 (jid, pid, now))
             shop = self.store._business_row(conn, business_id)["name"]
+        if auto:  # the AI dispatcher: one person at a time, 20 s each, then three at once
+            ratings = self.dispatcher.ratings("shop", targets)
+            got = self.dispatcher.start("shop", jid, [{"id": pid, "label": people[pid]["label"], "km": None,
+                                                       "rating": ratings.get(pid)} for pid in targets],
+                                        {"business_id": business_id})
+            self._apply_dispatch(business_id, jid, got)
+            return self.job(business_id, user, jid)
         rupees = f" · ₹{fee // 100}" if fee else ""
         for pid in targets:
             self._push(pid, f"#{no} {from_text} → {to_text}{rupees}", f"{shop}: వస్తారా? · Can you go?",
                        "/me/deliveries", f"dlv:{jid}:ask")
         return self.job(business_id, user, jid)
+
+    # ------------------------------------------------------------------ AI dispatcher (owner 2026-12-01)
+    def _apply_dispatch(self, business_id: str, job_id: str, got: Dict[str, Any]) -> None:
+        """What the loop changed -> asks + pushes (new people), the job given (winner), the owner told (nobody)."""
+        if not got:
+            return
+        with self.store._tx() as conn:
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
+            if row is None:
+                return
+            now = self._now().isoformat()
+            for entry in got.get("new") or []:
+                conn.execute("INSERT OR IGNORE INTO pos_dlv_asks (job_id, user_id, asked_at) VALUES (?,?,?)",
+                             (job_id, entry["id"], now))
+            for person in got.get("expired") or []:
+                conn.execute("UPDATE pos_dlv_asks SET answer = 'no', answered_at = ? WHERE job_id = ? AND user_id = ? AND"
+                             " answer = 'waiting'", (now, job_id, person))
+            shop = self.store._business_row(conn, business_id)
+            row = dict(row)
+        rupees = f" · ₹{row['fee_paise'] // 100}" if row["fee_paise"] else ""
+        for entry in got.get("new") or []:
+            self._push(entry["id"], f"#{row['order_no']} {row['from_text']} → {row['to_text']}{rupees}",
+                       f"{shop['name']}: 20 సెకన్లలో చెప్పండి · Answer in 20 s", "/", f"dlv:{job_id}:ask")
+        won = got.get("won")
+        if won and row["status"] == "asking":
+            try:
+                self.give(business_id, won["id"], job_id, won["id"], by_rule=True)
+            except PosError:
+                pass
+        if got.get("nobody") and row["status"] == "asking":
+            for target in dict.fromkeys([row["created_by"], shop["owner_user_id"]]):
+                self._push(target, f"#{row['order_no']} ఎవరూ దొరకలేదు · Nobody took it",
+                           "ఒకరిని ఎంచుకోండి లేదా అందరినీ అడగండి · Choose a person or ask everyone",
+                           f"/pos/{business_id}/deliveries", f"dlv:{job_id}:nobody")
+
+    def tick(self, job_id: str) -> None:
+        """Advance this job's offer loop (called on every read and by the periodic job)."""
+        if self.dispatcher is None:
+            return
+        run = self.dispatcher.get("shop", job_id)
+        if not run or run["state"] not in ("running", "quoting"):
+            return
+        got = self.dispatcher.tick("shop", job_id)
+        self._apply_dispatch(run["meta"].get("business_id", ""), job_id, got)
+
+    def tick_open(self, business_id: str = "", user: str = "") -> None:
+        if self.dispatcher is None:
+            return
+        with self.store._connect() as conn:
+            if business_id:
+                rows = conn.execute("SELECT id FROM pos_dlv_jobs WHERE business_id = ? AND status = 'asking'",
+                                    (business_id,)).fetchall()
+            else:
+                rows = conn.execute("SELECT DISTINCT j.id FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id"
+                                    " WHERE a.user_id = ? AND j.status = 'asking'", (user,)).fetchall()
+        for r in rows:
+            try:
+                self.tick(r["id"])
+            except Exception:
+                continue
+
+    def trip_key(self, job_id: str) -> str:
+        return f"shop:{job_id}"
 
     def _push(self, user: str, title: str, body: str, route: str, key: str) -> None:
         try:
@@ -351,6 +428,7 @@ class PosDeliveryJobs:
             pass
 
     def job(self, business_id: str, user: str, job_id: str) -> Dict[str, Any]:
+        self.tick(job_id)
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "view")
             row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ? AND business_id = ?", (job_id, business_id)).fetchone()
@@ -360,6 +438,7 @@ class PosDeliveryJobs:
 
     def jobs(self, business_id: str, user: str) -> Dict[str, Any]:
         since = (self._now() - timedelta(days=2)).isoformat()
+        self.tick_open(business_id=business_id)
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "view")
             rows = conn.execute("SELECT * FROM pos_dlv_jobs WHERE business_id = ? AND (status IN ('asking','given',"
@@ -378,12 +457,19 @@ class PosDeliveryJobs:
                 raise PosError(409, "taken", "This job is already given.")
             if person not in {p["id"] for p in self._people(conn, business_id)}:
                 raise PosError(400, "person", "Choose a person of this shop.")
+            if self.trips is not None and not self.trips.agreed(person):
+                # Owner 2026-12-01: nobody gets a trip without agreeing to "location shared during trips".
+                raise PosError(409, "location_consent", "This person has not agreed to share location during trips yet."
+                               " They agree once in the app (ట్రిప్ సమయంలో లొకేషన్ షేర్).")
             conn.execute("UPDATE pos_dlv_jobs SET status = 'given', assignee_user = ?, updated_at = ? WHERE id = ?",
                          (person, self._now().isoformat(), job_id))
             self._set_status(conn, person, "busy", "job")
             others = [a["user_id"] for a in conn.execute("SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND user_id != ?",
                                                           (job_id, person))]
             no, to_text = row["order_no"], row["to_text"]
+        if self.dispatcher is not None:
+            self.dispatcher.stop("shop", job_id)
+        self._set_trip_targets(business_id, job_id, to_text)
         self._push(person, f"#{no} మీకే · It's yours", f"→ {to_text}", "/me/deliveries", f"dlv:{job_id}:given")
         for other in others:
             self._push(other, f"#{no} వేరే వాళ్ళకి ఇచ్చారు · Given to someone else", "", "/me/deliveries", f"dlv:{job_id}:closed")
@@ -401,6 +487,7 @@ class PosDeliveryJobs:
 
     def mine(self, user: str) -> Dict[str, Any]:
         """Offers waiting for my answer and my own running jobs, from every shop I work for."""
+        self.tick_open(user=user)
         with self.store._connect() as conn:
             offers = conn.execute("SELECT j.* FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id WHERE"
                                   " a.user_id = ? AND j.status = 'asking' ORDER BY j.created_at DESC LIMIT 20",
@@ -422,9 +509,12 @@ class PosDeliveryJobs:
                 out["offers"].append(view)
             return out
 
-    def answer(self, user: str, job_id: str, answer: str) -> Dict[str, Any]:
+    def answer(self, user: str, job_id: str, answer: str, reason: str = "") -> Dict[str, Any]:
         if answer not in ANSWERS:
             raise PosError(400, "answer", "Answer now, 10, 20, 30 minutes or can't.")
+        run = self.dispatcher.get("shop", job_id) if self.dispatcher is not None else None
+        if run and run["state"] in ("running", "quoting"):
+            return self._answer_dispatch(user, job_id, answer, reason, run)
         with self.store._tx() as conn:
             row = self._member_job(conn, user, job_id)
             if row["status"] != "asking":
@@ -448,6 +538,77 @@ class PosDeliveryJobs:
             view = self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
         view.pop("asks", None)
         return view
+
+    def _answer_dispatch(self, user: str, job_id: str, answer: str, reason: str, run: Dict[str, Any]) -> Dict[str, Any]:
+        """now = accept (first wins); 10 / 20 / 30 = "I can in N min" (the soonest wins when the 20 s window ends);
+        can't = a decline with a one-tap reason (old apps send none -> "busy")."""
+        from app.services.dispatch import DECLINE_REASONS, DispatchError
+
+        if answer in ("now", "10", "20", "30") and self.trips is not None:
+            if not self.trips.agreed(user):
+                raise PosError(409, "location_consent", "Agree to 'location shared during trips' first.")
+        with self.store._tx() as conn:
+            row = self._member_job(conn, user, job_id)
+            conn.execute("UPDATE pos_dlv_asks SET answer = ?, answered_at = ? WHERE job_id = ? AND user_id = ?",
+                         (answer, self._now().isoformat(), job_id, user))
+        try:
+            if answer == "now":
+                got = self.dispatcher.answer("shop", job_id, user, "accept")
+            elif answer == "no":
+                got = self.dispatcher.answer("shop", job_id, user, "decline",
+                                             reason=reason if reason in DECLINE_REASONS else "busy")
+            else:
+                got = self.dispatcher.answer("shop", job_id, user, "quote", amount=float(answer))
+        except DispatchError as error:
+            raise PosError(409, error.code, str(error))
+        self._apply_dispatch(row["business_id"], job_id, got)
+        with self.store._connect() as conn:
+            view = self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
+        view.pop("asks", None)
+        return view
+
+    def _set_trip_targets(self, business_id: str, job_id: str, to_text: str) -> None:
+        """Pickup = the shop's own map pin; drop = the typed place on the map (best effort, never guessed)."""
+        if self.trips is None:
+            return
+        pickup = drop = None
+        try:
+            with self.store._connect() as conn:
+                row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
+            if row:
+                import json as _json
+
+                d = _json.loads(row["data"] or "{}")
+                pickup = (float(d["lat"]), float(d["lng"]))
+        except Exception:
+            pickup = None
+        if self.maps is not None and getattr(self.maps, "enabled", False):
+            try:
+                with self.store._connect() as conn:
+                    address = str(self.store._business_row(conn, business_id)["address"] or "")
+                near = f", {address}" if address else ""
+            except Exception:
+                near = ""
+            try:
+                hit = self.maps.geocode(to_text + near) or {}
+                if hit.get("latitude") is not None:
+                    drop = (float(hit["latitude"]), float(hit["longitude"]))
+            except Exception:
+                drop = None
+        try:
+            self.trips.set_targets(self.trip_key(job_id), pickup, drop)
+        except Exception:
+            pass
+
+    def on_trip(self, user: str, job_id: str) -> Dict[str, Any]:
+        """Is this person on this job's ACTIVE trip right now, and where are they heading (pickup = the shop)."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT status, assignee_user, business_id FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
+        if row is None:
+            return {"on_trip": False, "heading_to": "drop"}
+        return {"on_trip": row["assignee_user"] == user and row["status"] in ("given", "picked"),
+                "heading_to": "pickup" if row["status"] == "given" else "drop", "business_id": row["business_id"],
+                "status": row["status"]}
 
     def step(self, user: str, job_id: str, step: str, money: str = "", code: str = "",
              no_code: str = "") -> Dict[str, Any]:
@@ -503,6 +664,8 @@ class PosDeliveryJobs:
             for target in dict.fromkeys([row["created_by"], owner]):
                 self._push(target, f"#{row['order_no']} కోడ్ లేకుండా ఇచ్చారు · Delivered WITHOUT the code",
                            f"{label}: {fields['proof'][9:]}", f"/pos/{row['business_id']}/deliveries", f"dlv:{job_id}:nocode")
+        if step in ("done", "cancelled") and self.trips is not None:
+            self.trips.end(self.trip_key(job_id))
         if step == "done":
             money_words = {"cash": f"₹{row['collect_paise'] // 100} క్యాష్ {label} దగ్గర",
                            "upi": "UPI – మీ phone లో చూడండి", "prepaid": "ముందే కట్టారు"}.get(fields.get("money_mode", ""), "")

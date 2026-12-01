@@ -1,0 +1,93 @@
+/// Auto delivery & rides (owner 2026-12-01): the pure rules the chat cards follow. The server decides everything;
+/// these only read its answer the same way everywhere (tests in test/features/trips/trip_logic_test.dart).
+library;
+
+/// The live location is sent every 12 s (the owner's 10-15 s) ONLY while the server says share_location.
+const askodoxTripLocationEvery = Duration(seconds: 12);
+
+/// The Home strip asks the server this often; faster while an offer's 20 s are running.
+const askodoxTripPollIdle = Duration(seconds: 15);
+const askodoxTripPollLive = Duration(seconds: 4);
+
+/// Fare-card vehicle key -> what the server calls the trip (fare_estimate.VEHICLE_KIND).
+const askodoxVehicleKind = {
+  'bike': 'ride_bike',
+  'auto': 'ride_auto',
+  'cab': 'ride_taxi',
+  'cab_xl': 'ride_taxi',
+  'parcel_bike': 'parcel',
+  'goods_3w': 'goods_tempo',
+  'tata_ace': 'goods_mini_truck',
+};
+
+/// The 5-step bar: finding, coming, arrived, on the way, done (server `step` 0..4).
+int askodoxTripStep(Map<String, Object?> card) {
+  final v = card['step'];
+  final n = v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+  return n.clamp(0, 4);
+}
+
+/// "3 min" for the Home pill ('' while nobody is coming yet).
+String askodoxTripPill(Map<String, Object?>? card) {
+  if (card == null || card['live'] != true) return '';
+  return '${card['pill'] ?? ''}';
+}
+
+/// The quote the card pre-selects: the server's default (the lowest) -- the customer may tap another.
+Map<String, Object?>? askodoxDefaultQuote(Map<String, Object?> card) {
+  final quotes = ((card['dispatch'] as Map?)?['quotes'] as List? ?? const []).whereType<Map>();
+  for (final q in quotes) {
+    if (q['default'] == true) return Map<String, Object?>.from(q);
+  }
+  return quotes.isEmpty ? null : Map<String, Object?>.from(quotes.first);
+}
+
+/// A partner's own rate must sit between the minimum and the peak (the server refuses anything else).
+String? askodoxQuoteProblem(double? amount, Map<String, Object?>? prices, {required bool te}) {
+  if (amount == null || amount <= 0) return te ? 'రేటు రాయండి' : 'Enter your rate';
+  if (prices == null) return null;
+  final min = (prices['minimum'] as num?)?.toDouble();
+  final max = (prices['max'] as num?)?.toDouble();
+  if (min != null && amount < min) return te ? 'కనీసం ₹${min.round()}' : 'At least ₹${min.round()}';
+  if (max != null && amount > max) return te ? '₹${max.round()} కంటే ఎక్కువ కాదు' : 'Not more than ₹${max.round()}';
+  return null;
+}
+
+/// Is this a ride / delivery ask the chat should offer to find a person for ("auto kavali", "parcel pampali")?
+/// Price questions already go to the fare card; this catches "I need one now" without a price word.
+bool askodoxLooksLikeTripNeed(String text) {
+  final t = text.toLowerCase();
+  if (t.length > 200) return false;
+  final need = RegExp(r'కావాలి|kavali|kaavali|బుక్|book|పంపాలి|pampali|chahiye|चाहिए|need|want|send|పిలువు|ravali')
+      .hasMatch(t);
+  final what = RegExp(r'\bauto\b|ఆటో|cab|taxi|క్యాబ్|bike taxi|rapido|parcel|పార్సెల్|courier|tata ace|mini truck|'
+          r'tempo|టెంపో|goods|గూడ్స్|ride|రైడ్|ऑटो|कैब')
+      .hasMatch(t);
+  return need && what;
+}
+
+/// "Become a driver" asks in the chat -> the join card.
+bool askodoxLooksLikeJoinAsk(String text) {
+  final t = text.toLowerCase();
+  return RegExp(r'(driver|డ్రైవర్|delivery (boy|partner)|డెలివరీ (బాయ్|పార్ట్‌నర్)|partner|పార్ట్‌నర్|rider).{0,30}'
+          r'(join|చేరా|చేరతా|avvali|అవ్వాలి|become|register|work|పని)|'
+          r'(join|చేరా|become|register).{0,20}(driver|డ్రైవర్|delivery|డెలివరీ|rider)')
+      .hasMatch(t);
+}
+
+/// The owner says a shop order rule in the chat ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు", "auto accept off").
+bool askodoxLooksLikeOrderRule(String text) {
+  final t = text.toLowerCase();
+  if (t.length > 300) return false;
+  if (RegExp(r'auto\s*accept|ఆటో\s*యాక్సెప్ట్').hasMatch(t)) return true;
+  final order = RegExp(r'order|ఆర్డర్|ऑर्डर|delivery|డెలివరీ').hasMatch(t);
+  final rule = RegExp(r'తర్వాత|ముందు|after|before|baad|pehle|కనీసం|minimum|km|కి\.?\s*మీ|వద్దు|తీసుకోను|nahi|stop|band')
+      .hasMatch(t);
+  return order && rule;
+}
+
+/// Seconds left on an offer, counted down on the phone from the server's number.
+int askodoxSecondsLeft(int fromServer, DateTime receivedAt, DateTime now) {
+  final left = fromServer - now.difference(receivedAt).inSeconds;
+  return left < 0 ? 0 : left;
+}

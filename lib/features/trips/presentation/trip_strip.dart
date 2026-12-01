@@ -1,0 +1,451 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../config/theme/askodox_look.dart';
+import '../../../services/media_picker.dart';
+import '../../location/application/location_controller.dart';
+import '../../pos/data/pos_repository.dart';
+import '../domain/trip_logic.dart';
+import 'trip_card.dart';
+
+/// Top of Home (owner 2026-12-01, chat-only): the "3 min" pill of MY live trip (tap = the live card), the offers
+/// waiting for MY answer as a driver / delivery person (20 s, both engines) and the trip I am driving (steps, OTP,
+/// photo, directions). The phone sends its location ONLY while the server says the trip is on (share_location), every
+/// 12 s, and stops by itself at the end. Nothing shows when there is nothing.
+class AskodoxTripStrip extends ConsumerStatefulWidget {
+  const AskodoxTripStrip({super.key, required this.te});
+
+  final bool te;
+
+  @override
+  ConsumerState<AskodoxTripStrip> createState() => _TripStripState();
+}
+
+class _TripStripState extends ConsumerState<AskodoxTripStrip> {
+  Map<String, Object?> _me = const {};
+  DateTime _at = DateTime.now();
+  Timer? _poll, _tick, _gps;
+  bool _stopped = false, _busy = false, _asked = false;
+  final Map<String, TextEditingController> _rates = {};
+  final Map<String, TextEditingController> _otps = {};
+
+  bool get te => widget.te;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _tick?.cancel();
+    _gps?.cancel();
+    for (final c in [..._rates.values, ..._otps.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  List<Map<String, Object?>> _list(String key) =>
+      [for (final e in (_me[key] as List? ?? const [])) if (e is Map) Map<String, Object?>.from(e)];
+
+  Future<void> _load() async {
+    if (_stopped) return;
+    try {
+      final me = await ref.read(askodoxPosRepositoryProvider).dispatchMe(te: te);
+      if (!mounted) return;
+      setState(() {
+        _me = me;
+        _at = DateTime.now();
+      });
+    } on AskodoxPosException catch (e) {
+      if (e.kind == 'sign_in' || e.kind == 'not_found') _stopped = true;
+    } catch (_) {}
+    _plan();
+  }
+
+  void _plan() {
+    _poll?.cancel();
+    if (_stopped || !mounted) return;
+    final live = _list('offers').isNotEmpty || _list('driving').isNotEmpty ||
+        ((_me['trip'] as Map?)?['live'] == true) || ((_me['trip'] as Map?)?['step'] == 0 && _me['trip'] != null);
+    _poll = Timer(live ? askodoxTripPollLive : askodoxTripPollIdle, () => unawaited(_load()));
+    _tick?.cancel();
+    if (_list('offers').isNotEmpty) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+    final sharing = _list('driving').where((d) => d['share_location'] == true).toList();
+    if (sharing.isEmpty) {
+      _gps?.cancel();
+      _gps = null;
+    } else if (_gps == null) {
+      unawaited(_sendLocation());
+      _gps = Timer.periodic(askodoxTripLocationEvery, (_) => unawaited(_sendLocation()));
+    }
+  }
+
+  Future<void> _sendLocation() async {
+    final sharing = _list('driving').where((d) => d['share_location'] == true).toList();
+    if (sharing.isEmpty) return;
+    final gps = ref.read(deviceLocationGatewayProvider);
+    if (!_asked) {
+      _asked = true; // the trip itself is the reason: ask the phone's permission once, at the trip's start
+      await gps.ensurePermission();
+    }
+    final point = await gps.getCurrentPosition();
+    if (!mounted || point == null || !point.isValid) return;
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    for (final d in sharing) {
+      try {
+        await repo
+            .dispatchLocation('${d['engine']}', '${d['job_id']}', point.latitude, point.longitude);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _act(Future<Map<String, Object?>> Function() call) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await call();
+    } on AskodoxPosException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = _me['trip'] is Map ? Map<String, Object?>.from(_me['trip'] as Map) : null;
+    final offers = _list('offers');
+    final driving = _list('driving');
+    final consent = (_me['consent'] as Map?) ?? const {};
+    final needConsent = consent['agreed'] != true && (offers.isNotEmpty || _me['partner'] != null);
+    if (trip == null && offers.isEmpty && driving.isEmpty && !needConsent) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (trip != null) _pill(trip),
+        if (needConsent) _consent(consent),
+        for (final o in offers) _offer(o),
+        for (final d in driving) _driving(d),
+      ]),
+    );
+  }
+
+  Widget _pill(Map<String, Object?> trip) {
+    final pill = askodoxTripPill(trip);
+    final steps = [for (final s in (trip['steps'] as List? ?? const [])) '$s'];
+    final step = askodoxTripStep(trip);
+    final word = trip['nobody'] == true
+        ? (te ? 'ఎవరూ దొరకలేదు' : 'Nobody found')
+        : steps.length == 5
+            ? steps[step]
+            : '${trip['stage'] ?? ''}';
+    return Align(
+      alignment: Alignment.center,
+      child: ActionChip(
+        key: const Key('askodoxTripPill'),
+        backgroundColor: AskodoxLook.accentText,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        avatar: const Icon(Icons.directions_car, color: AskodoxLook.sheet, size: 18),
+        label: Text([if (pill.isNotEmpty) pill, word].join(' · '),
+            style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: AskodoxLook.bg,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          builder: (_) => SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(12),
+              child: AskodoxTripCard(card: trip, te: te),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _box({required Key key, required List<Widget> children}) => Card(
+        key: key,
+        color: AskodoxLook.sheet,
+        margin: const EdgeInsets.only(top: 6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      );
+
+  Widget _consent(Map consent) {
+    final text = (consent['text'] as Map?) ?? const {};
+    return _box(key: const Key('askodoxTripConsent'), children: [
+      Text(te ? 'ట్రిప్ సమయంలో లొకేషన్ షేర్' : 'Location shared during trips',
+          style: const TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      Text('${text[te ? 'te' : 'en'] ?? ''}', style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+      const SizedBox(height: 6),
+      FilledButton(
+        key: const Key('askodoxTripConsentAgree'),
+        style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.text),
+        onPressed: _busy ? null : () => _act(() => ref.read(askodoxPosRepositoryProvider).dispatchConsent()),
+        child: Text(te ? 'సరే, ఒప్పుకుంటున్నా' : 'I agree'),
+      ),
+    ]);
+  }
+
+  Widget _offer(Map<String, Object?> o) {
+    final engine = '${o['engine']}', id = '${o['job_id']}';
+    final key = '$engine:$id';
+    final left = askodoxSecondsLeft((o['seconds_left'] as num?)?.toInt() ?? 0, _at, DateTime.now());
+    final prices = o['prices'] is Map ? Map<String, Object?>.from(o['prices'] as Map) : null;
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    final reasons = [for (final r in (o['reasons'] as List? ?? const [])) if (r is Map) r];
+    final rate = _rates.putIfAbsent(key, TextEditingController.new);
+    Widget priceChip(String label, Object? value, String answer) => Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: ActionChip(
+            key: ValueKey('askodoxOfferPrice-$answer-$id'),
+            label: Text('$label ₹$value', style: const TextStyle(fontWeight: FontWeight.w800)),
+            onPressed: _busy || left == 0
+                ? null
+                : () => _act(() => repo.dispatchAnswer(engine, id, answer,
+                    amount: (value as num?)?.toDouble(), te: te)),
+          ),
+        );
+    return _box(key: ValueKey('askodoxTripOffer-$id'), children: [
+      Row(children: [
+        Expanded(
+          child: Text(
+              [
+                if ('${o['shop'] ?? ''}'.isNotEmpty) '${o['shop']} ${o['label'] ?? ''}',
+                '${o['from'] ?? ''} → ${o['to'] ?? ''}',
+                if (o['km'] != null) '${o['km']} km',
+              ].join(' · '),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        CircleAvatar(
+          key: ValueKey('askodoxOfferTimer-$id'),
+          radius: 16,
+          backgroundColor: left > 5 ? AskodoxLook.accent : AskodoxLook.line,
+          child: Text('$left', style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+        ),
+      ]),
+      if (o['fee_paise'] is num && (o['fee_paise'] as num) > 0)
+        Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : 'You get ₹${(o['fee_paise'] as num) ~/ 100}'),
+      const SizedBox(height: 6),
+      if (engine == 'network' && prices != null) ...[
+        Text(te ? 'ASKODOX సూచించిన ధరలు (అంచనా) — నొక్కితే ఒప్పుకున్నట్టే' : 'ASKODOX suggested prices (estimate) — tap to take it',
+            style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+        const SizedBox(height: 4),
+        Wrap(children: [
+          priceChip(te ? 'సరైన' : 'Fair', prices['fair'], 'accept'),
+          priceChip(te ? 'మధ్యస్థ' : 'Medium', prices['medium'], 'quote'),
+          priceChip(te ? 'ఎక్కువ' : 'High', prices['high'], 'quote'),
+        ]),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              key: ValueKey('askodoxOfferRate-$id'),
+              controller: rate,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                  isDense: true,
+                  prefixText: '₹ ',
+                  hintText: te ? 'నా రేటు (కనీసం ₹${prices['minimum']})' : 'My rate (min ₹${prices['minimum']})'),
+            ),
+          ),
+          TextButton(
+            key: ValueKey('askodoxOfferQuote-$id'),
+            onPressed: _busy || left == 0
+                ? null
+                : () {
+                    final amount = double.tryParse(rate.text.trim());
+                    final problem = askodoxQuoteProblem(amount, prices, te: te);
+                    if (problem != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
+                      return;
+                    }
+                    _act(() => repo.dispatchAnswer(engine, id, 'quote', amount: amount, te: te));
+                  },
+            child: Text(te ? 'పంపు' : 'Send'),
+          ),
+        ]),
+      ] else if (engine == 'network')
+        FilledButton(
+          key: ValueKey('askodoxOfferAccept-$id'),
+          onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, 'accept', te: te)),
+          child: Text(te ? 'తీసుకుంటా' : 'Take it'),
+        )
+      else
+        Wrap(spacing: 6, children: [
+          for (final a in const ['accept', '10', '20', '30'])
+            ActionChip(
+              key: ValueKey('askodoxOfferShop-$a-$id'),
+              label: Text(a == 'accept' ? (te ? 'ఇప్పుడే' : 'Now') : (te ? '$a ని.' : '$a min'),
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, a, te: te)),
+            ),
+        ]),
+      const SizedBox(height: 4),
+      Wrap(spacing: 6, children: [
+        for (final r in reasons)
+          ActionChip(
+            key: ValueKey('askodoxOfferDecline-${r['id']}-$id'),
+            avatar: const Icon(Icons.close, size: 16),
+            label: Text('${r['label']}'),
+            onPressed: _busy || left == 0
+                ? null
+                : () => _act(() => repo.dispatchAnswer(engine, id, 'decline', reason: '${r['id']}', te: te)),
+          ),
+      ]),
+    ]);
+  }
+
+  Widget _driving(Map<String, Object?> d) {
+    final engine = '${d['engine']}', id = '${d['job_id']}';
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    final next = '${d['next'] ?? ''}';
+    final needs = '${d['needs_proof'] ?? ''}';
+    final otp = _otps.putIfAbsent('$engine:$id', TextEditingController.new);
+    final steps = [for (final s in (d['steps'] as List? ?? const [])) '$s'];
+    final step = askodoxTripStep(d);
+    const nextWords = {
+      'EN_ROUTE_PICKUP': ('బయలుదేరా', 'On my way'),
+      'ARRIVED_PICKUP': ('పికప్ దగ్గర ఉన్నా', 'At pickup'),
+      'PICKED_UP': ('తీసుకున్నా', 'Picked up'),
+      'IN_TRANSIT': ('దారిలో ఉన్నా', 'On the way'),
+      'ARRIVED_DROP': ('చేరుకున్నా', 'Arrived'),
+      'DELIVERED': ('అయింది', 'Done'),
+      'picked': ('తీసుకున్నా', 'Picked up'),
+      'done': ('అయింది', 'Done'),
+    };
+    final word = nextWords[next];
+    return _box(key: ValueKey('askodoxTripDriving-$id'), children: [
+      Text('${d['from'] ?? ''} → ${d['to'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+      if (steps.length == 5)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('${steps[step]} · ${te ? 'లొకేషన్ షేర్ అవుతోంది' : 'location shared'}',
+              style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+        ),
+      Row(children: [
+        if ('${d['maps_url'] ?? ''}'.isNotEmpty)
+          TextButton.icon(
+            key: ValueKey('askodoxTripDirections-$id'),
+            icon: const Icon(Icons.navigation, color: AskodoxLook.accentText),
+            label: Text(te ? 'దారి' : 'Directions'),
+            onPressed: () => launchUrl(Uri.parse('${d['maps_url']}'), mode: LaunchMode.externalApplication),
+          ),
+        if ('${d['customer_phone'] ?? ''}'.isNotEmpty)
+          TextButton.icon(
+            key: ValueKey('askodoxTripCallCustomer-$id'),
+            icon: const Icon(Icons.call, color: AskodoxLook.accentText),
+            label: Text(te ? 'కాల్' : 'Call'),
+            onPressed: () => launchUrl(Uri.parse('tel:${d['customer_phone']}')),
+          ),
+      ]),
+      if (needs.isNotEmpty) ...[
+        Row(children: [
+          Expanded(
+            child: TextField(
+              key: ValueKey('askodoxTripOtpField-$id'),
+              controller: otp,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              decoration: InputDecoration(
+                  isDense: true, counterText: '', hintText: needs == 'pickup' ? (te ? 'పికప్ OTP' : 'Pickup OTP') : (te ? 'డెలివరీ OTP' : 'Delivery OTP')),
+            ),
+          ),
+          TextButton(
+            key: ValueKey('askodoxTripOtpSend-$id'),
+            onPressed: _busy ? null : () => _act(() => repo.dispatchProof(id, needs, otp: otp.text.trim(), te: te)),
+            child: const Text('OK'),
+          ),
+          IconButton(
+            key: ValueKey('askodoxTripPhoto-$id'),
+            tooltip: te ? 'ఫోటో' : 'Photo',
+            icon: const Icon(Icons.photo_camera, color: AskodoxLook.accentText),
+            onPressed: _busy ? null : () => _photo(id, needs),
+          ),
+        ]),
+      ],
+      if (word != null && needs.isEmpty)
+        SizedBox(
+          height: 56,
+          child: FilledButton(
+            key: ValueKey('askodoxTripNext-$id'),
+            style: FilledButton.styleFrom(
+                backgroundColor: AskodoxLook.accent,
+                foregroundColor: AskodoxLook.text,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            onPressed: _busy ? null : () => _step(engine, id, next, d),
+            child: Text(te ? word.$1 : word.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ),
+        ),
+    ]);
+  }
+
+  Future<void> _step(String engine, String id, String next, Map<String, Object?> d) async {
+    var money = '';
+    var code = '';
+    if (engine == 'shop' && next == 'done' && d['code_needed'] == true) {
+      // #687: the shop sent the customer a 4-digit delivery code -- "done" needs it from the customer at the door.
+      final field = TextEditingController();
+      code = await showDialog<String>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: Text(te ? 'కస్టమర్ డెలివరీ కోడ్' : "Customer's delivery code"),
+              content: TextField(
+                  key: const Key('askodoxTripShopCode'),
+                  controller: field,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4),
+              actions: [TextButton(onPressed: () => Navigator.pop(c, field.text.trim()), child: const Text('OK'))],
+            ),
+          ) ??
+          '';
+      if (code.isEmpty || !mounted) return;
+    }
+    if (engine == 'shop' && next == 'done' && d['collect_paise'] is num && (d['collect_paise'] as num) > 0) {
+      money = await showModalBottomSheet<String>(
+            context: context,
+            builder: (c) => SafeArea(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                for (final m in const [('cash', 'క్యాష్', 'Cash'), ('upi', 'UPI', 'UPI'), ('prepaid', 'ముందే కట్టారు', 'Paid before')])
+                  ListTile(
+                      key: ValueKey('askodoxTripMoney-${m.$1}'),
+                      title: Text(te ? m.$2 : m.$3),
+                      onTap: () => Navigator.pop(c, m.$1)),
+              ]),
+            ),
+          ) ??
+          '';
+      if (money.isEmpty) return;
+    }
+    await _act(() => ref.read(askodoxPosRepositoryProvider).dispatchStep(engine, id, next, money: money, code: code, te: te));
+  }
+
+  Future<void> _photo(String id, String step) async {
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick('camera')).where((a) => a.isImage).toList();
+    if (picked.isEmpty || !mounted) return;
+    if (picked.first.bytes.length > 1500000) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(te ? 'ఫోటో చాలా పెద్దది. మళ్ళీ తీయండి.' : 'Photo too large. Please take it again.')));
+      return;
+    }
+    await _act(() => ref.read(askodoxPosRepositoryProvider)
+        .dispatchProof(id, step, photoB64: base64Encode(picked.first.bytes), te: te));
+  }
+}

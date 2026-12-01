@@ -155,6 +155,12 @@
         <package android:name="net.one97.paytm" />
         <package android:name="in.org.npci.upiapp" />
         <!-- Bill / QR share: "Send on WhatsApp" opens WhatsApp (or WhatsApp Business) directly when installed. -->
+        <!-- Auto delivery & rides: nobody free on ASKODOX -> open one of these apps (launcher only). -->
+        <package android:name="com.ubercab" />
+        <package android:name="com.olacabs.customer" />
+        <package android:name="com.rapido.passenger" />
+        <package android:name="in.juspay.nammayatri" />
+        <package android:name="com.theporter.android.customerapp" />
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <!-- Payment alerts setup: the phone maker's own "Autostart" page (opened only when it exists). -->
