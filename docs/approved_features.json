@@ -6664,6 +6664,33 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "admin"
+      ],
+      "expected_behavior": "Command Center top level = FIVE sections (admin_console_nav._five: today, business, catalogue, people, system); the old ten headings become labelled groups inside them, every page keeps its id / label; a heading not placed is still shown.",
+      "flags": {},
+      "history": [],
+      "id": "console_five_sections",
+      "name": "Command Center in five sections",
+      "purpose": "Owner 2026-12-01: a simpler Command Center.",
+      "roles": [
+        "staff"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_admin_console_nav.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "id": "desk_menu_edit_delete",
       "name": "Every menu line can be edited or removed",
       "purpose": "The shop edits a menu item name / price and removes an item; old bills keep their lines.",
