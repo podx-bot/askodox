@@ -26,3 +26,15 @@ def test_explain_answers_must_draw_even_outside_a_lesson():
     from app.services.universal_ai_assistant_service import OUTSIDE_SERVICES_AND_LEARNING_RULES as rules
 
     assert "EVERY answer that explains" in rules and "even a short one-line question" in rules
+
+
+def test_picture_story_lines_ride_on_the_card():
+    # Owner 2026-12-01 (explainer video reference): journeys become picture stories, voiced, no video cost.
+    from app.services import answer_card
+    from app.services.universal_ai_assistant_service import OUTSIDE_SERVICES_AND_LEARNING_RULES as rules
+
+    assert "PICTURE STORY" in rules and "'@@" in rules
+    reply = ("Goods go by ship.\n[[more]]\n@@ 🏭 | Factory & packing | Rice and spices are packed.\n"
+             "@@ 🚚 | Road | Trucks take containers to the port.\n@@ 🚢 | Sea | The ship sails to the USA.\n- more")
+    card = answer_card.build(None, reply=reply, user_text="how do exports reach the USA")
+    assert [p.split("|")[1].strip() for p in card["pictures"]] == ["Factory & packing", "Road", "Sea"]

@@ -552,11 +552,12 @@ def is_written_document(reply: str, user_text: str = "") -> bool:
     return shaped or asked
 
 
-_PICTURE_LINE = re.compile(r"^\s*(>>\s*\S.*->.*|%%\s*[^:\n]{1,40}:\s*[\d.,]+.*)$", re.M)
+_PICTURE_LINE = re.compile(r"^\s*(>>\s*\S.*->.*|%%\s*[^:\n]{1,40}:\s*[\d.,]+.*|@@\s*[^|\n]+\|[^\n]+)$", re.M)
 
 
 def picture_lines(reply: str) -> list[str]:
-    """The drawn lesson lines of a reply ('>> a -> b' flows, '%% label: number' bars), in order, max 8 -- the card
+    """The drawn lesson lines of a reply ('>> a -> b' flows, '%% label: number' bars, '@@ sign | title | sentence'
+    story slides), in order, max 8 -- the card
     carries them so a card answer still shows the picture (owner 2026-12-01: the sun answer had no picture)."""
     lines: list[str] = []
     for m in _PICTURE_LINE.finditer(str(reply or "")):
