@@ -47,6 +47,8 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.roles.v1',
   'askodox.chat.pins.v1',
   'askodox.chat.pins.folded.v1',
+  'askodox.pageuse.v1',
+  'askodox.chatstars.v1',
   'askodox.layout.v1',
   'askodox.notifications.v1',
   'askodox.updates.seen.v1',

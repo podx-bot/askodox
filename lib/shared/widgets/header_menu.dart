@@ -19,6 +19,7 @@ import '../../features/profile/data/user_profile_repository.dart' show askodoxUs
 import '../../features/profile/presentation/profile_editor.dart' show askodoxOpenProfileEditor;
 import '../../features/profile/presentation/profile_screen.dart' show askodoxProfileViewProvider;
 import 'chat_pins.dart';
+import 'page_use.dart';
 
 /// Header Menu: ONE list of the places that already exist (no new screens,
 /// no duplicate entry points -- each item opens the existing route).
@@ -344,6 +345,9 @@ class AskodoxMenuBox extends ConsumerWidget {
       ('askodoxMenu-credits', Icons.bolt_rounded, te ? 'AI క్రెడిట్స్' : 'AI Credits', '/me/ai-credits'),
       // Owner 2026-11-26: the phone's own settings that stop payment voice / notifications, checked and fixed here.
       ('askodoxMenu-phone', Icons.health_and_safety_outlined, te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health', '/phone-health'),
+    ];
+    // Owner 2026-12-01: the five places are small chips in ONE row (where the pinned box was), each on its own side.
+    final chips = <(String, IconData, String, String)>[
       ('askodoxMenu-notify', Icons.campaign_rounded, te ? 'నోటిఫికేషన్ పంపండి' : 'Send a notification',
           seller && ref.read(askodoxMoneyShopProvider) != null
               ? '/notices/new?shop=${ref.read(askodoxMoneyShopProvider)}'
@@ -361,10 +365,13 @@ class AskodoxMenuBox extends ConsumerWidget {
       for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : en, url),
     ];
     final pins = ref.watch(askodoxChatPinsProvider).pins.take(askodoxMenuPinsShown).toList();
-    final recent = [
-      for (final c in ref.watch(askodoxConversationArchiveProvider))
-        if (c.title.trim().isNotEmpty) c
-    ].take(3).toList();
+    final offer = ref.watch(askodoxPageUseProvider).suggestion(ref.watch(askodoxChatPinsProvider).pins);
+    void go(String label, String value) {
+      if (value.startsWith('/')) {
+        ref.read(askodoxPageUseProvider.notifier).used(AskodoxChatPin(id: 'menu:$value', route: value, en: label, te: label));
+      }
+      pick(value);
+    }
 
     return Align(
       alignment: Alignment.topCenter,
@@ -410,45 +417,64 @@ class AskodoxMenuBox extends ConsumerWidget {
               // 1. The person / shop card.
               if (seller) _ShopHeader(te: te, color: color, pick: pick) else _PersonHeader(te: te, color: color, pick: pick),
               const SizedBox(height: 12),
-              // 2. Pinned (top 3) -- chat asks "pin this?"; nothing pinned = one quiet line.
-              _MenuCard(
+              // 2. Small chips in one row: the person's own pins first, then the places of this side. Nothing is pinned
+              // for them (owner 2026-12-01); press and hold any page to pin it here.
+              SingleChildScrollView(
                 key: const Key('askodoxMenuPins'),
-                title: te ? 'పిన్ చేసినవి' : 'Pinned',
-                color: color,
-                child: pins.isEmpty
-                    ? Text(te ? 'chat లో ఏదైనా వాడితే "పిన్ చేయనా?" అని అడుగుతుంది.' : 'Use anything in the chat and it offers to pin it here.',
-                        key: const Key('askodoxMenuPinsEmpty'),
-                        style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted))
-                    : _grid([
-                        for (final p in pins) ('askodoxMenuPin-${p.id}', Icons.push_pin_outlined, p.label(te), p.route),
-                      ], color, pick),
-              ),
-              const SizedBox(height: 10),
-              // 3. Recent chats (History holds the rest; New chat starts a clean one).
-              _MenuCard(
-                key: const Key('askodoxMenuRecent'),
-                title: te ? 'ఇటీవలి chats' : 'Recent chats',
-                color: color,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (var i = 0; i < recent.length; i++)
-                    InkWell(
-                      key: ValueKey('askodoxMenuRecent-$i'),
-                      onTap: () => pick('$askodoxRestoreChatPrefix${recent[i].id}'),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Text(recent[i].title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, color: AskodoxLook.text)),
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  _grid([
-                    ('askodoxMenu-newchat', Icons.add_comment_outlined, te ? 'కొత్త చాట్' : 'New chat', askodoxNewChatMenuValue),
-                    ('askodoxMenu-saved', Icons.history_rounded, te ? 'అన్నీ చూడండి' : 'See all', '/watchlist'),
-                  ], color, pick),
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final p in pins)
+                    _chip('askodoxMenuPin-${p.id}', Icons.push_pin_rounded, p.label(te), color,
+                        () => go(p.label(te), p.route),
+                        onLongPress: () => askodoxOfferChatPin(context, p)),
+                  for (final (key, icon, label, value) in chips)
+                    _chip(key, icon, label, color, () => go(label, value),
+                        onLongPress: value.startsWith('/')
+                            ? () => askodoxOfferChatPin(
+                                context, AskodoxChatPin(id: 'menu:$value', route: value, en: label, te: label))
+                            : null),
                 ]),
               ),
+              if (pins.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, left: 4),
+                  child: Text(
+                      te ? 'ఏ పేజీనైనా నొక్కి పట్టుకుంటే ఇక్కడ పిన్ అవుతుంది.' : 'Press and hold any page to pin it here.',
+                      key: const Key('askodoxMenuPinsEmpty'),
+                      style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                ),
+              // We ASK before keeping a much-used page at the top; never pin it by ourselves.
+              if (offer != null)
+                Container(
+                  key: const Key('askodoxMenuUseOffer'),
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+                  decoration: BoxDecoration(
+                      color: AskodoxLook.bg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AskodoxLook.line, width: 1.5)),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                          te
+                              ? '"${offer.label(te)}" ఎక్కువ వాడుతున్నారు. పైన పెట్టనా?'
+                              : 'You use "${offer.label(te)}" a lot. Keep it at the top?',
+                          style: const TextStyle(fontSize: 13, color: AskodoxLook.text)),
+                    ),
+                    TextButton(
+                        key: const Key('askodoxMenuUseOfferNo'),
+                        onPressed: () => ref.read(askodoxPageUseProvider.notifier).decline(offer.id),
+                        child: Text(te ? 'వద్దు' : 'No')),
+                    FilledButton(
+                        key: const Key('askodoxMenuUseOfferYes'),
+                        style: FilledButton.styleFrom(backgroundColor: color),
+                        onPressed: () => ref.read(askodoxChatPinsProvider.notifier).pin(offer),
+                        child: Text(te ? 'పెట్టు' : 'Keep')),
+                  ]),
+                ),
+              const SizedBox(height: 10),
+              // 3. History: newest first, starred on top; ▼ opens day sections (today / yesterday / ...).
+              _HistoryCard(te: te, color: color, pick: pick, grid: (items) => _grid(items, color, pick)),
               const SizedBox(height: 10),
               // 4-6. Settings · Help / Support · About ASKODOX: one row each, opening in place.
               _MenuGroup(
@@ -498,6 +524,29 @@ class AskodoxMenuBox extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _chip(String key, IconData icon, String label, Color color, VoidCallback onTap, {VoidCallback? onLongPress}) =>
+      Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Material(
+          color: AskodoxLook.bg,
+          shape: const StadiumBorder(side: BorderSide(color: AskodoxLook.line, width: 1.5)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey(key),
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, color: color, size: 16),
+                const SizedBox(width: 4),
+                Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AskodoxLook.text)),
+              ]),
+            ),
+          ),
+        ),
+      );
 
   Widget _grid(List<(String, IconData, String, String)> items, Color color, void Function(String) pick) =>
       LayoutBuilder(builder: (context, box) {
@@ -852,4 +901,117 @@ class _MenuGroupState extends State<_MenuGroup> {
           ]),
         ),
       );
+}
+
+/// History in the ☰ menu (owner 2026-12-01): the newest chats with ⭐ ones on top; ▼ opens day sections in one row
+/// (today / yesterday / day before / earlier / starred) so the person picks the day they want.
+class _HistoryCard extends ConsumerStatefulWidget {
+  const _HistoryCard({required this.te, required this.color, required this.pick, required this.grid});
+  final bool te;
+  final Color color;
+  final void Function(String) pick;
+  final Widget Function(List<(String, IconData, String, String)>) grid;
+
+  @override
+  ConsumerState<_HistoryCard> createState() => _HistoryCardState();
+}
+
+class _HistoryCardState extends ConsumerState<_HistoryCard> {
+  bool _open = false;
+  String _day = '0';
+
+  @override
+  Widget build(BuildContext context) {
+    final te = widget.te;
+    final stars = ref.watch(askodoxChatStarsProvider);
+    final all = [
+      for (final c in ref.watch(askodoxConversationArchiveProvider))
+        if (c.title.trim().isNotEmpty) c
+    ]..sort((a, b) {
+        final s = (stars.contains(b.id) ? 1 : 0) - (stars.contains(a.id) ? 1 : 0);
+        return s != 0 ? s : b.updatedAt.compareTo(a.updatedAt);
+      });
+    final now = DateTime.now();
+    final shown = !_open
+        ? all.take(3).toList()
+        : [
+            for (final c in all)
+              if (_day == 'star' ? stars.contains(c.id) : '${askodoxHistoryDay(c.updatedAt, now)}' == _day) c
+          ];
+    final days = [
+      ('0', te ? 'ఈ రోజు' : 'Today'),
+      ('1', te ? 'నిన్న' : 'Yesterday'),
+      ('2', te ? 'మొన్న' : 'Day before'),
+      ('3', te ? 'ఇంకా ముందు' : 'Earlier'),
+      ('star', te ? '⭐ నచ్చినవి' : '⭐ Starred'),
+    ];
+    return _MenuCard(
+      key: const Key('askodoxMenuRecent'),
+      title: te ? 'హిస్టరీ' : 'History',
+      color: widget.color,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            key: const Key('askodoxMenuHistoryOpen'),
+            onPressed: () => setState(() => _open = !_open),
+            icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: widget.color),
+            label: Text(_open ? (te ? 'మూసేయి' : 'Close') : (te ? 'రోజుల వారీగా' : 'By day'),
+                style: TextStyle(color: widget.color)),
+          ),
+        ),
+        if (_open)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final (id, label) in days)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    key: ValueKey('askodoxMenuHistoryDay-$id'),
+                    label: Text(label, style: const TextStyle(fontSize: 12)),
+                    selected: _day == id,
+                    onSelected: (_) => setState(() => _day = id),
+                  ),
+                ),
+            ]),
+          ),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(te ? 'ఈ రోజుల్లో చాట్స్ లేవు.' : 'No chats here.',
+                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          ),
+        for (var i = 0; i < shown.length; i++)
+          Row(children: [
+            Expanded(
+              child: InkWell(
+                key: ValueKey('askodoxMenuRecent-$i'),
+                onTap: () => widget.pick('$askodoxRestoreChatPrefix${shown[i].id}'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(shown[i].title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, color: AskodoxLook.text)),
+                ),
+              ),
+            ),
+            IconButton(
+              key: ValueKey('askodoxMenuStar-$i'),
+              tooltip: te ? 'నచ్చినది' : 'Star',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => ref.read(askodoxChatStarsProvider.notifier).toggle(shown[i].id),
+              icon: Icon(stars.contains(shown[i].id) ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: AskodoxLook.accentText),
+            ),
+          ]),
+        const SizedBox(height: 4),
+        widget.grid([
+          ('askodoxMenu-newchat', Icons.add_comment_outlined, te ? 'కొత్త చాట్' : 'New chat', askodoxNewChatMenuValue),
+          ('askodoxMenu-saved', Icons.history_rounded, te ? 'అన్నీ చూడండి' : 'See all', '/watchlist'),
+        ]),
+      ]),
+    );
+  }
 }
