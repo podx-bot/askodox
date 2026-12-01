@@ -941,6 +941,16 @@ def privacy(cfg: dict) -> Page:
     p = cfg["contact"]["privacy_email"]
     inner = f"""
 <p class="lead">This policy explains what information ASKODOX collects, why, who it's shared with and the choices you have. It covers the askodox.com website, shop pages on askodox.com and the ASKODOX app.</p>
+<h2 id="in-short">In short</h2>
+<p>In the app we show one short line where we ask for each of these; the full details are below and in the app's <strong>Your privacy</strong> screen.</p>
+<ul>
+<li><strong>Mobile number:</strong> only for sign-in; never shown to others without your OK.</li>
+<li><strong>Location:</strong> only to find shops near you; your exact spot is never shown.</li>
+<li><strong>Voice:</strong> only turned into text; ASKODOX does not keep the audio.</li>
+<li><strong>Chats:</strong> used to answer you; download or delete them any time.</li>
+<li><strong>Payment messages:</strong> read on your phone only, to speak the amount.</li>
+<li><strong>Photos and papers:</strong> read only for the job you asked; bills and warranty papers stay on your phone.</li>
+</ul>
 <h2>Who we are</h2>
 <p>ASKODOX is operated by {legal_entity(cfg)}. For any privacy question or request, email <a href="mailto:{e(p)}">{e(p)}</a>.</p>
 <h2>Information we collect</h2>

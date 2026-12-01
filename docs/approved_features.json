@@ -8702,6 +8702,59 @@
       ]
     },
     {
+      "id": "dpdp_data_notes",
+      "name": "One-line data notes + full details in the Privacy Center",
+      "purpose": "Owner 2026-12-01 (DPDP Rules 2025 rule 3): a short one-line note where the app asks for data; the full why / how long / who sees it in the Privacy Center and policy.",
+      "expected_behavior": "Where the app asks for the mobile number, location, mic, payment messages and bill / warranty photos it shows ONE line (lock icon + 'Details'). Details opens /privacy?item=<id> with that row open. The Privacy Center lists every data item (why, how long, who else sees it), the user's rights and the policy link, from GET /api/privacy/notices (public, te / en); offline it shows the same one-line notes. One registry backend/app/services/data_notices.py; the app copy of the short lines must equal it.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/privacy/notices",
+          "response_keys": [
+            "items",
+            "rights",
+            "policy_url",
+            "language"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPrivacyDataList",
+          "askodoxPrivacyPolicyLink"
+        ],
+        "symbols": [
+          "AskodoxDataNote",
+          "askodoxDataNotes",
+          "askodoxDataNoteText"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_data_notices.py"
+        ],
+        "flutter": [
+          "test/features/privacy/data_notes_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: DPDP one-line notes, full details in Privacy Center (owner 2026-12-01); NOT PHONE VERIFIED",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "salary_holidays_bonus",
       "name": "Shop holidays (paid for monthly staff) and a bonus for the month",
       "roles": [

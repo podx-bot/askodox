@@ -24,6 +24,7 @@ import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
 import '../../profile/data/user_profile_repository.dart';
+import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
 
 
@@ -1144,6 +1145,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       const SizedBox(height: 8),
       Text(_t('locKept'), style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      AskodoxDataNote('location', telugu: _languageCode == 'te'),
       const SizedBox(height: 14),
       // Canvas "Perm": what the app will ask the phone for, and why, one row each.
       for (final (icon, en, te) in const [
@@ -1174,6 +1176,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ]),
         ),
+      AskodoxDataNote('voice', telugu: _languageCode == 'te'),
       const SizedBox(height: 8),
       FilledButton(
         key: const Key('askodoxLocationContinue'),
@@ -1367,6 +1370,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           decoration: InputDecoration(
               labelText: _t('mobile'), helperText: _t('countryHint'), helperMaxLines: 2, border: const OutlineInputBorder()),
         ),
+        AskodoxDataNote('phone', telugu: _languageCode == 'te'),
         const SizedBox(height: 16),
         FilledButton(
           key: const Key('askodoxSendOtp'),

@@ -206,9 +206,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ధర / స్టాక్ మార్చండి, లేదా లిస్టింగ్ తీసేయండి.',
   ]),
   '/privacy': _H('Privacy', 'ప్రైవసీ', [
+    'See what data ASKODOX takes and why; tap a row for full details.',
     'Download your data or delete your account.',
     'Deleting signs you out on every phone.',
   ], [
+    'ASKODOX ఏ డేటా ఎందుకు తీసుకుంటుందో చూడండి; వివరాలకు వరుస నొక్కండి.',
     'మీ డేటా డౌన్‌లోడ్ చేయండి లేదా ఖాతా తొలగించండి.',
     'తొలగిస్తే అన్ని ఫోన్లలో సైన్ అవుట్ అవుతుంది.',
   ]),

@@ -12,12 +12,16 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../services/push_registration.dart';
 import '../../location/application/location_controller.dart';
 import '../../../core/startup/startup_hint.dart';
+import '../domain/data_notes.dart';
 
 /// "Your privacy" in plain words, with only actions that really work:
 /// download my data, forget saved places, delete my account. Details sit
 /// behind "Learn more".
 class PrivacyCenterScreen extends ConsumerStatefulWidget {
-  const PrivacyCenterScreen({super.key});
+  const PrivacyCenterScreen({super.key, this.item});
+
+  /// A data item to open first (from a one-line note's "Details" link), e.g. `phone`.
+  final String? item;
 
   @override
   ConsumerState<PrivacyCenterScreen> createState() => _PrivacyCenterScreenState();
@@ -25,6 +29,79 @@ class PrivacyCenterScreen extends ConsumerStatefulWidget {
 
 class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
   bool _busy = false;
+  // Full "what we take and why" rows from GET /api/privacy/notices (null until loaded / when offline).
+  List<Map<String, Object?>>? _notices;
+  String _rights = '';
+  String _policyUrl = 'https://askodox.com/privacy';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadNotices());
+  }
+
+  Future<void> _loadNotices() async {
+    if (!mounted) return;
+    final lang = _te ? 'te' : 'en';
+    final result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/privacy/notices',
+        options: ApiRequestOptions(query: {'language': lang}));
+    if (!mounted || result is! ApiSuccess<Map<String, Object?>>) return;
+    final items = (result.data['items'] as List?)?.whereType<Map>().map((m) => m.cast<String, Object?>()).toList();
+    setState(() {
+      _notices = items;
+      _rights = '${result.data['rights'] ?? ''}';
+      _policyUrl = '${result.data['policy_url'] ?? _policyUrl}';
+    });
+  }
+
+  Widget _dataSection() {
+    // Offline / not loaded yet: the same one-line notes the app shows elsewhere, so the page is never empty.
+    final rows = _notices ??
+        askodoxDataNotes.keys.map((id) => <String, Object?>{'id': id, 'short': askodoxDataNoteText(id, telugu: _te)}).toList();
+    return Column(
+      key: const Key('askodoxPrivacyDataList'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+          child: Text(_t('What we take and why', 'మేము ఏ డేటా ఎందుకు తీసుకుంటాం'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        ),
+        for (final row in rows)
+          ExpansionTile(
+            key: Key('askodoxPrivacyData-${row['id']}'),
+            initiallyExpanded: widget.item == row['id'],
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text('${row['title'] ?? row['id']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('${row['short'] ?? ''}'),
+            childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (key, en, te) in const [
+                ('why', 'Why', 'ఎందుకు'),
+                ('kept', 'How long', 'ఎంత కాలం'),
+                ('shared', 'Who else sees it', 'ఇంకెవరికి కనిపిస్తుంది'),
+              ])
+                if ('${row[key] ?? ''}'.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: '${_t(en, te)}: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: '${row[key]}'),
+                    ])),
+                  ),
+            ],
+          ),
+        if (_rights.isNotEmpty)
+          Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Text(_rights)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: SelectableText(_t('Full policy: ', 'పూర్తి పాలసీ: ') + _policyUrl,
+              key: const Key('askodoxPrivacyPolicyLink'), style: const TextStyle(fontSize: 12.5)),
+        ),
+      ],
+    );
+  }
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   String _t(String en, String te) => _te ? te : en;
 
@@ -167,6 +244,8 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
               )),
             ],
           ),
+          const Divider(),
+          _dataSection(),
           const Divider(),
           ListTile(
             key: const Key('askodoxForgetPlaces'),

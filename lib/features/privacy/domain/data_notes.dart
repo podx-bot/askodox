@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../config/theme/askodox_look.dart';
+
+/// Owner 2026-12-01 (DPDP Rules 2025 rule 3): where the app asks for a piece of data it shows ONE short line;
+/// the full details (why, how long, who else sees it, your rights) live in the Privacy Center (`/privacy`)
+/// and the privacy policy. Copy of backend `data_notices.ITEMS` ids + short lines -- keep the two lists equal
+/// (`tests/test_data_notices.py` compares them).
+const Map<String, (String, String)> askodoxDataNotes = {
+  'phone': (
+    'Your number is only for sign-in. We never show it to others without your OK.',
+    'మీ నంబర్ సైన్-ఇన్ కోసం మాత్రమే. మీ అనుమతి లేకుండా ఎవరికీ చూపించం.',
+  ),
+  'location': (
+    'Location only finds shops near you. Your exact spot is never shown.',
+    'దగ్గర షాపులు చూపడానికి మాత్రమే లొకేషన్. మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.',
+  ),
+  'voice': (
+    'Your voice is only turned into text. ASKODOX does not keep the audio.',
+    'మీ మాటను టెక్స్ట్‌గా మార్చడానికి మాత్రమే. ఆడియోను ASKODOX దాచదు.',
+  ),
+  'chats': (
+    'Your chats help answer you. You can download or delete them any time.',
+    'మీ చాట్‌లు మీకు జవాబు ఇవ్వడానికే. ఎప్పుడైనా డౌన్‌లోడ్ లేదా తొలగించవచ్చు.',
+  ),
+  'payments': (
+    'Payment messages are read on your phone only, to speak the amount.',
+    'పేమెంట్ మెసేజ్‌లు మీ ఫోన్‌లోనే చదువుతాం, మొత్తం చెప్పడానికి మాత్రమే.',
+  ),
+  'photos': (
+    'Photos are read only for the job you asked. Bills & warranty papers stay on your phone.',
+    'మీరు అడిగిన పనికే ఫోటో చదువుతాం. బిల్లులు, వారంటీ పేపర్లు మీ ఫోన్‌లోనే.',
+  ),
+};
+
+/// The one line for [id] in the person's language ('' for an unknown id).
+String askodoxDataNoteText(String id, {required bool telugu}) {
+  final note = askodoxDataNotes[id];
+  if (note == null) return '';
+  return telugu ? note.$2 : note.$1;
+}
+
+/// A small lock line + "Details" link to the Privacy Center. Never more than one line of its own.
+class AskodoxDataNote extends StatelessWidget {
+  const AskodoxDataNote(this.id, {super.key, this.telugu});
+
+  final String id;
+
+  /// Leave null to follow the app language.
+  final bool? telugu;
+
+  @override
+  Widget build(BuildContext context) {
+    final te = telugu ?? Localizations.localeOf(context).languageCode == 'te';
+    final text = askodoxDataNoteText(id, telugu: te);
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      key: Key('askodoxDataNote-$id'),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.lock_outline_rounded, size: 14, color: AskodoxLook.muted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(text, style: const TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
+        ),
+        InkWell(
+          key: Key('askodoxDataNoteMore-$id'),
+          onTap: () => GoRouter.maybeOf(context)?.push('/privacy?item=$id'),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Text(te ? 'వివరాలు' : 'Details',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+          ),
+        ),
+      ]),
+    );
+  }
+}

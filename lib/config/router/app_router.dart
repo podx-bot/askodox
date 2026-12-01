@@ -259,7 +259,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/companion-lab', builder: (context, state) => const AskodoxCompanionEngineLab()),
       GoRoute(
           path: '/privacy',
-          builder: (context, state) => const PrivacyCenterScreen()),
+          builder: (context, state) => PrivacyCenterScreen(item: state.uri.queryParameters['item'])),
       GoRoute(path: '/guide-session', builder: (context, state) => const AskodoxGuideSessionScreen()),
       GoRoute(
           path: '/phone-health',
