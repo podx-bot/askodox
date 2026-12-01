@@ -312,6 +312,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
 
     _record_knowledge_gap(container, decision, payload)
+    _learn_about_me(request, service, user_words)
     card = None
     if answer_card.wanted(capabilities):
         card = _answer_card(service, decision, payload.message, user_words)
@@ -766,6 +767,35 @@ def _accepts(fn: Any, name: str) -> bool:
         return False
 
 
+def _learn_about_me(request: Request, service: Any, words: str) -> None:
+    """About-you memory (owner 2026-12-01): a message that talks about the person is read for facts in a background
+    thread (one small model call, never delays the answer). Signed-in only; memory switched off = nothing."""
+    from app.services import memory_facts
+
+    if not memory_facts.about_me(words) or not hasattr(service, "write_text"):
+        return
+    header = request.headers.get("authorization") or ""
+    token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    if not token:
+        return
+    container: Any = request.app.state.container
+    try:
+        user_id = verify_token(token, container.settings.session_token_secret)
+        db = container.settings.database_path
+        from app.services import profile_memory
+        if not user_id or not profile_memory.enabled(db, user_id):
+            return
+        import threading
+        from app.services import ai_usage_meter
+
+        def run() -> None:
+            memory_facts.learn(db, user_id, words, lambda prompt: service.write_text(prompt, max_tokens=300))
+
+        threading.Thread(target=ai_usage_meter.carry(run), daemon=True, name="askodox-memory-facts").start()
+    except Exception:
+        logger.exception("in_app_assistant: about-you memory not started")
+
+
 def _user_memory(request: Request) -> list[str]:
     """The signed-in caller's own earlier requests (profile memory, when they allow it, + backed-up chat titles).
     No token / invalid token / memory off -> nothing (the assistant works the same, just less personal)."""
@@ -783,13 +813,14 @@ def _user_memory(request: Request) -> list[str]:
         db = container.settings.database_path
         if not profile_memory.enabled(db, user_id):
             return []
-        lines = []
+        from app.services import memory_facts
+        lines = memory_facts.prompt_lines(db, user_id, 8)
         for item in profile_memory.items(db, user_id)[:8]:
             details = ", ".join(f"{k}: {v}" for k, v in list((item.get("details") or {}).items())[:4])
             lines.append(f"{item['role']} -- {item['subject']}" + (f" ({details})" if details else "") + f" [{item['status']}]")
         # After "clear my personalization", only chats saved later may personalize answers.
         lines += conversation_backup.recent_requests(db, user_id, 6, since=profile_memory.cleared_at(db, user_id))
-        return lines[:12]
+        return lines[:18]
     except Exception:
         logger.exception("in_app_assistant: user memory unavailable")
         return []

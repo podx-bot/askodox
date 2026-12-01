@@ -31,11 +31,14 @@ class _MemoryApi implements ApiClient {
     {'id': 2, 'role': 'service_taker', 'kind': 'need', 'category': 'services', 'subject': 'plumber',
       'details': <String, Object?>{}, 'status': 'updated', 'visibility': 'private'},
   ];
+  List<Map<String, Object?>> facts = [
+    {'id': 9, 'kind': 'budget', 'label': 'Phone budget', 'value': '₹15,000'},
+  ];
 
   @override
   Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) async {
     calls.add('GET $path');
-    return ApiSuccess(<String, Object?>{'enabled': enabled, if (chosen != null) 'chosen': chosen, 'items': items} as T);
+    return ApiSuccess(<String, Object?>{'enabled': enabled, if (chosen != null) 'chosen': chosen, 'items': items, 'facts': facts} as T);
   }
 
   @override
@@ -61,6 +64,10 @@ class _MemoryApi implements ApiClient {
     calls.add('DELETE $path');
     if (path.contains('confirm=DELETE')) {
       items = [];
+      facts = [];
+    } else if (path.contains('/facts/')) {
+      final id = int.parse(path.split('/').last);
+      facts = [for (final f in facts) if (f['id'] != id) f];
     } else {
       final id = int.parse(path.split('/').last);
       items = [for (final i in items) if (i['id'] != id) i];
@@ -72,9 +79,11 @@ class _MemoryApi implements ApiClient {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-Future<_MemoryApi> _pump(WidgetTester tester, {bool? chosen}) async {
+Future<_MemoryApi> _pump(WidgetTester tester, {bool? chosen, bool enabled = true}) async {
   SharedPreferences.setMockInitialValues({});
-  final api = _MemoryApi()..chosen = chosen;
+  final api = _MemoryApi()
+    ..chosen = chosen
+    ..enabled = enabled;
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authSessionProvider.overrideWith((ref) => _SignedIn(ref.watch(sessionManagerProvider))),
@@ -87,13 +96,29 @@ Future<_MemoryApi> _pump(WidgetTester tester, {bool? chosen}) async {
 }
 
 void main() {
-  testWidgets('consent: on by default is said plainly and the choice is recorded', (tester) async {
-    final api = await _pump(tester, chosen: false);
-    expect(find.byKey(const Key('askodoxMemoryConsent')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxMemoryConsentOff')));
+  testWidgets('always on like History: no consent card, no switch (owner 2026-12-01)', (tester) async {
+    await _pump(tester, chosen: false);
+    expect(find.byKey(const Key('askodoxMemoryConsent')), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    expect(find.byKey(const Key('askodoxMemoryEnabled')), findsNothing, reason: 'only shown to someone who turned it off');
+  });
+
+  testWidgets('someone who turned it off earlier can turn it back on', (tester) async {
+    final api = await _pump(tester, enabled: false);
+    await tester.tap(find.byKey(const Key('askodoxMemoryEnabled')));
     await tester.pumpAndSettle();
-    expect(api.calls, contains('PUT /api/me/memory/settings {enabled: false}'));
-    expect(find.byKey(const Key('askodoxMemoryConsent')), findsNothing, reason: 'asked once: the choice is recorded');
+    expect(api.calls, contains('PUT /api/me/memory/settings {enabled: true}'));
+    expect(find.byKey(const Key('askodoxMemoryEnabled')), findsNothing);
+  });
+
+  testWidgets('About you: facts shown and deleted one by one', (tester) async {
+    final api = await _pump(tester);
+    expect(find.byKey(const Key('askodoxMemoryAboutYou')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxMemoryFact-9')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxMemoryFactDelete-9')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('DELETE /api/me/memory/facts/9'));
+    expect(find.byKey(const ValueKey('askodoxMemoryFact-9')), findsNothing);
   });
 
   testWidgets('memory grouped by role (Service taker = services / jobs), with statuses', (tester) async {
@@ -102,15 +127,11 @@ void main() {
     expect(find.text('Service taker (services / jobs)'), findsOneWidget);
     expect(find.text('43 inch TV'), findsOneWidget);
     expect(find.textContaining('Updated'), findsOneWidget);
-    expect(find.textContaining('Never OTPs, passwords or card numbers'), findsOneWidget);
+    expect(find.textContaining('never OTPs, passwords or card numbers'), findsOneWidget);
   });
 
-  testWidgets('switch off, mark completed, correct, delete one, delete all (confirmed)', (tester) async {
+  testWidgets('mark completed, correct, delete one, delete all (confirmed)', (tester) async {
     final api = await _pump(tester);
-    await tester.tap(find.byKey(const Key('askodoxMemoryEnabled')));
-    await tester.pumpAndSettle();
-    expect(api.calls, contains('PUT /api/me/memory/settings {enabled: false}'));
-
     await tester.tap(find.byKey(const ValueKey('askodoxMemoryMenu-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxMemoryDone-1')));

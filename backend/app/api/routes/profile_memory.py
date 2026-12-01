@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
+from app.services import memory_facts
 from app.services import profile_memory as memory
 
 router = APIRouter(prefix="/api/me/memory", tags=["profile-memory"])
@@ -24,7 +25,9 @@ def my_memory(request: Request) -> dict:
     state = memory.settings(db, user_id)
     # "chosen": False means it is ON BY DEFAULT and the person never decided (the app asks them).
     return {"enabled": state["enabled"], "chosen": state["chosen"], "cleared_at": state["cleared_at"],
-            "roles": list(memory.ROLES), "items": memory.items(db, user_id)}
+            "roles": list(memory.ROLES), "items": memory.items(db, user_id),
+            # Owner 2026-12-01: what the person told about themselves (language, town, budget, sizes ...).
+            "facts": memory_facts.facts(db, user_id)}
 
 
 class MemorySettings(BaseModel):
@@ -56,6 +59,14 @@ def correct_memory(item_id: int, payload: MemoryCorrection, request: Request) ->
     if item is None:
         raise HTTPException(status_code=404, detail="not found")
     return item
+
+
+@router.delete("/facts/{fact_id}")
+def delete_memory_fact(fact_id: int, request: Request) -> dict:
+    n = memory_facts.delete(_db(request), _authenticated_app_user(request), fact_id)
+    if not n:
+        raise HTTPException(status_code=404, detail="not found")
+    return {"deleted": n}
 
 
 @router.get("/{item_id}/history")
