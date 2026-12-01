@@ -288,9 +288,14 @@ def test_admin_sees_demand_gaps_and_api_usage(api):
     gaps = client.get("/admin/cc/demand-gaps", headers=OWNER).json()["items"]
     top = gaps[0]
     assert (top["category"], top["area"], top["requests"]) == ("SERVICES", "vijayawada", 2)
-    external_call_budget.cached_call("brave", ("q",), lambda: [1])
-    usage = client.get("/admin/cc/api-usage", headers=OWNER).json()["items"]
-    assert usage[0]["provider"] == "brave" and usage[0]["calls"] == 1
+    def brave_calls() -> int:
+        items = client.get("/admin/cc/api-usage", headers=OWNER).json()["items"]
+        return next((row["calls"] for row in items if row["provider"] == "brave"), 0)
+
+    # Other tests in the same process may already have counted brave calls: check the change, not the total.
+    before = brave_calls()
+    external_call_budget.cached_call("brave", ("q-" + uuid.uuid4().hex,), lambda: [1])
+    assert brave_calls() == before + 1
     assert client.get("/admin/cc/api-usage").status_code == 401
 
 

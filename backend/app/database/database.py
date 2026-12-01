@@ -15,6 +15,13 @@ class Database:
             check_same_thread=False
         )
         self.connection.row_factory = sqlite3.Row
+        # WAL (owner 2026-12-01, database video): readers never wait for a writer and writers wait (5 s) instead of
+        # failing with "database is locked". The mode is stored in the file, so every other connection gets it too.
+        try:
+            self.connection.execute("PRAGMA journal_mode=WAL")
+            self.connection.execute("PRAGMA busy_timeout=5000")
+        except sqlite3.DatabaseError:
+            pass  # e.g. a read-only or in-memory database: keep the default journal
 
     def execute(
         self,

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
 from app.api.routes.command_center import _principal, command_center
-from app.services import db_backup, rate_limit
+from app.services import auto_backup, db_backup, rate_limit
 
 router = APIRouter(tags=["db-backup"])
 
@@ -77,6 +77,24 @@ def download_backup(backup_id: str, request: Request) -> FileResponse:
     return FileResponse(path, media_type="application/octet-stream", filename=path.name,
                         headers={"Cache-Control": "no-store"},
                         background=BackgroundTask(lambda: path.unlink(missing_ok=True)))
+
+
+@router.get("/admin/cc/backup/auto")
+def auto_backup_status(request: Request) -> dict[str, Any]:
+    """Nightly off-server backup: what is set up (yes / no only) and the last runs. Owner only."""
+    _owner(request)
+    return auto_backup.status(request.app.state.container.settings.database_path)
+
+
+@router.post("/admin/cc/backup/auto/run")
+def auto_backup_now(request: Request) -> dict[str, Any]:
+    """Take today's off-server copy now (e.g. right after setting up the bucket). Owner only."""
+    _owner(request)
+    rate_limit.check(request, "auto-backup-run", limit=3, window_seconds=3600)
+    result = auto_backup.run(request.app.state.container.settings.database_path, force=True)
+    _audit(request, "db_auto_backup_run", str(result.get("day") or result.get("skipped") or ""),
+           result="OK" if result.get("status") == "ok" else "FAILED")
+    return result
 
 
 @router.delete("/admin/cc/backup/{backup_id}")

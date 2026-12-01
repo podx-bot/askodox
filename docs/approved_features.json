@@ -8932,6 +8932,56 @@
       ]
     },
     {
+      "id": "nightly_offsite_db_backup",
+      "name": "Nightly encrypted database copy off the server + WAL",
+      "purpose": "Owner 2026-12-01 (database video, 'Ok' to step 1): the one SQLite file must also live outside the Railway disk, and many writers must not hit 'database is locked'.",
+      "expected_behavior": "Periodic job db_backup (every 30 min, acts once per India day after 02:00): read-only snapshot -> integrity check -> AES-256-GCM with ASKODOX_BACKUP_PASSPHRASE -> decrypt test must match row counts + SHA-256 -> upload to an S3-compatible bucket under askodox-db/<day>/ -> copies older than 30 days removed -> local copies deleted. Missing setup = skipped not_configured, never an error. Owner-only GET /admin/cc/backup/auto (set up yes/no + last runs, no secret values) and POST /admin/cc/backup/auto/run. Database opens in WAL with busy_timeout 5 s. Log line ASKODOX DB BACKUP.",
+      "roles": [
+        "owner"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/backup/auto",
+          "response_keys": [
+            "config",
+            "last_ok",
+            "recent",
+            "keep_days"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/backup/auto/run",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_auto_backup.py",
+          "tests/test_db_backup.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: nightly off-server backup + WAL (owner 'Ok' 2026-12-01); needs the bucket + passphrase set in Railway",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "staff_tools",
       "name": "Per-staff tools the owner ticks",
       "roles": [
