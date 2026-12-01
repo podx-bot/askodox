@@ -9493,6 +9493,88 @@
       ]
     },
     {
+      "id": "askodox_internet_calls_ai_answer",
+      "name": "ASKODOX internet calls (WebRTC audio) + AI answers when busy",
+      "purpose": "Owner 2026-12-01 ('Yes turn on' after the talk-modes PR): calls between ASKODOX users with no phone bill; when the person cannot pick up, ASKODOX AI answers from their own note -- only ASKODOX's own AI credits.",
+      "expected_behavior": "Audio-only WebRTC phone to phone; the server only carries set-up (POST /api/calls {to, offer}, GET /api/calls/{id}?since= polls answer + ICE, /answer, /ice, /end) and ICE servers (GET /api/calls/ice: public STUN always, TURN from Cloudflare keys CLOUDFLARE_TURN_KEY_ID + CLOUDFLARE_TURN_API_TOKEN or ASKODOX_TURN_URLS/USERNAME/CREDENTIAL, env provider call_turn). Ring 30 s, busy line = missed busy, max 30 calls/hour, 60 min per call; only the two people see a call (others 404). A number not on ASKODOX -> 404 not_on_askodox -> the app offers an AI link. Callee settings /api/me/call-settings (ai_answer, ai_note, label): no answer / busy / 'Let AI answer' -> state ai + an ask link owned by the callee (facts = note), caller talks via POST /api/calls/{id}/ai-say (callee's chat credit). Push to the callee on ring + missed; the open app polls /api/calls/incoming every 5 s (AskodoxIncomingCallStrip). App /calls, /call/new?to=, /call/:id; hold-mic sheet 'ASKODOX call'; chat action app_calls. Deleted with the account. Not built: a full-screen ringing screen while the app is closed (needs native ConnectionService).",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/calls/ice",
+          "response_keys": [
+            "ice_servers",
+            "relay"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/calls",
+          "response_keys": [
+            "call"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/calls/incoming",
+          "response_keys": [
+            "calls"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/call-settings",
+          "response_keys": [
+            "settings"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxVoiceMode-call",
+          "askodoxCallNumber",
+          "askodoxCallStart",
+          "askodoxCallAiAnswer",
+          "askodoxCallAnswer",
+          "askodoxCallLetAi",
+          "askodoxCallHangup",
+          "askodoxIncomingCall"
+        ],
+        "symbols": [
+          "AskodoxCallEngine",
+          "AskodoxCallsScreen",
+          "AskodoxCallScreen",
+          "AskodoxIncomingCallStrip",
+          "askodoxCallStateText"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_app_calls.py"
+        ],
+        "flutter": [
+          "test/features/calls/calls_screens_test.dart"
+        ]
+      },
+      "dependencies": [
+        "talk_modes_face_to_face_and_ai_links"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: in-app internet calls + AI answering (owner 'Yes turn on')",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "owner_key_phone_code",
       "name": "Command Center owner key + code on the owner's phone",
       "purpose": "Owner 2026-12-01 (AI-hacker video: two-factor login is where the attack stopped) + 'do all'.",

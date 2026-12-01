@@ -120,6 +120,10 @@ ENV_ALIASES: Dict[str, Dict[str, tuple[str, ...]]] = {
     "elevenlabs": {"api_key": ("ELEVENLABS_API_KEY", "XI_API_KEY")},
     # Primary web search (Google results) since 2026-10-29; Brave is second.
     "serper": {"api_key": ("SERPER_API_KEY",)},
+    # In-app calls relay (app_calls.py): Cloudflare Realtime TURN keys, or any TURN server.
+    "call_turn": {"cf_key_id": ("CLOUDFLARE_TURN_KEY_ID",), "cf_api_token": ("CLOUDFLARE_TURN_API_TOKEN",),
+                  "urls": ("ASKODOX_TURN_URLS",), "username": ("ASKODOX_TURN_USERNAME",),
+                  "credential": ("ASKODOX_TURN_CREDENTIAL",)},
     # ASKODOX's own Razorpay partner / referral sign-up link (razorpay_partner_signup_url).
     "razorpay_partner": {"signup_url": ("ASKODOX_RAZORPAY_PARTNER_URL",)},
     # ASKODOX's own YouTube channel sign-in (youtube_channel.py): Google Cloud OAuth client (Web application).

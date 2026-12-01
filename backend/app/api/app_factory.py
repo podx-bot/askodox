@@ -475,6 +475,9 @@ def create_app() -> FastAPI:
 
     app.include_router(ask_links_router)
     app.include_router(face_talk_router)
+    from app.api.routes.app_calls import router as app_calls_router
+
+    app.include_router(app_calls_router)
     app.include_router(automations_admin_router)
     from app.api.routes.guide_session import admin_router as guide_session_admin_router, router as guide_session_router
 
