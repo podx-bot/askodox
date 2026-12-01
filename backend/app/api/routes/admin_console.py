@@ -96,6 +96,9 @@ aside a small{color:#8f9ab8;font-size:12.5px}aside a.on small{color:#e9e4ff}asid
   <h2>ASKODOX Console</h2><div class="muted">Owner admin key లేదా మీ staff token తో sign in చేయండి.</div>
   <input id="cred" type="password" placeholder="Admin key or staff token (stf_...)" autocomplete="off">
   <button class="p" onclick="signIn()">Sign in చేయండి</button> <span id="lerr" class="err"></span>
+  <div id="otpbox" style="display:none;margin-top:12px"><div class="muted" id="otpmsg"></div>
+    <input id="otp" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code">
+    <button class="p" onclick="otpVerify()">Code సరిచూడండి</button> <button onclick="otpStart()">Code మళ్ళీ పంపండి</button></div>
 </div>
 <div id="app" class="app" style="display:none">
   <aside id="side"></aside>
@@ -112,7 +115,8 @@ aside a small{color:#8f9ab8;font-size:12.5px}aside a.on small{color:#e9e4ff}asid
 <script>
 let CRED=sessionStorage.getItem("askodox_console")||"", ME=null, SCHEMA=null, VIEW="home", STATE={};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hdr=()=>CRED.startsWith("stf_")?{"X-ASKODOX-Staff-Token":CRED}:{"X-ASKODOX-Admin-Key":CRED};
+const hdr=()=>CRED.startsWith("stf_")?{"X-ASKODOX-Staff-Token":CRED}:CRED.startsWith("sts.")?{"X-ASKODOX-Staff-Session":CRED}:{"X-ASKODOX-Admin-Key":CRED};
+let OWNERKEY="";
 async function call(path,method="GET",body){const r=await fetch(path.startsWith("/")?path:"/admin/cc/"+path,{method,headers:{...hdr(),...(body!==undefined?{"Content-Type":"application/json"}:{})},body:body===undefined?undefined:JSON.stringify(body)});
   const t=await r.text();let d;try{d=t?JSON.parse(t):{}}catch(e){d=t}if(!r.ok){const er=new Error(typeof d==="object"&&d.detail?(typeof d.detail==="string"?d.detail:JSON.stringify(d.detail)):(t||r.status));er.status=r.status;throw er}return d}
 const can=p=>ME&&ME.permissions.includes(p);
@@ -201,7 +205,9 @@ async function home(){const pg=document.querySelector("#page");
    :'<div class="card okcard">✅ ఇప్పుడు అత్యవసరం ఏమీ లేదు.</div>'}
 
 /* ---------------------------------------------------------------- auth -- */
-async function signIn(){CRED=document.querySelector("#cred").value.trim()||CRED;try{await boot();sessionStorage.setItem("askodox_console",CRED)}catch(e){document.querySelector("#lerr").textContent="Sign-in failed: "+e.message;document.querySelector("#login").style.display="block";document.querySelector("#app").style.display="none"}}
+async function signIn(){CRED=document.querySelector("#cred").value.trim()||CRED;try{await boot();sessionStorage.setItem("askodox_console",CRED)}catch(e){if(e.message==="owner_otp_required"){OWNERKEY=CRED;document.querySelector("#login").style.display="block";document.querySelector("#app").style.display="none";return otpStart()}document.querySelector("#lerr").textContent="Sign-in failed: "+e.message;document.querySelector("#login").style.display="block";document.querySelector("#app").style.display="none"}}
+async function otpStart(){const m=document.querySelector("#otpmsg");document.querySelector("#otpbox").style.display="block";CRED=OWNERKEY;try{const d=await call("owner-otp/start","POST");m.textContent="మీ phone "+(d.sent_to||"")+" కి code పంపాము (5 నిమిషాలు).";}catch(e){m.textContent="Code పంపలేకపోయాము: "+e.message}}
+async function otpVerify(){CRED=OWNERKEY;try{const d=await call("owner-otp/verify","POST",{code:document.querySelector("#otp").value.trim()});CRED=d.session;document.querySelector("#otpbox").style.display="none";await boot();sessionStorage.setItem("askodox_console",CRED)}catch(e){CRED=OWNERKEY;document.querySelector("#otpmsg").textContent="Code తప్పు / గడువు అయిపోయింది: "+e.message}}
 function signOut(){sessionStorage.removeItem("askodox_console");CRED="";location.reload()}
 async function boot(){ME=await call("me");SCHEMA=(await call("platform/schema"));document.querySelector("#login").style.display="none";document.querySelector("#app").style.display="grid";
   document.querySelector("#who").textContent=ME.name+" · "+String(ME.role).replace(/_/g," ");

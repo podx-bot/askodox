@@ -723,6 +723,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోన్‌ని చదునుగా, లోహం / ఎలక్ట్రానిక్స్‌కి దూరంగా పట్టుకోండి.',
     'ఇది అయస్కాంత ఉత్తరం చూపిస్తుంది, నిజమైన ఉత్తరం కాదు.',
   ]),
+  '/tools/count': _H('Count from a photo', 'ఫోటోతో లెక్క', [
+    'Write what to count (bricks, bottles, sacks...) or leave it empty, then take a photo.',
+    'A dot is put on each one. Tap a wrong dot to remove it, tap a missed one to add it.',
+    'Add more photos for a big pile -- they add up. Share the count on WhatsApp. The photo is not kept.',
+  ], [
+    'ఏం లెక్కపెట్టాలో రాయండి (ఇటుకలు, బాటిల్స్, బస్తాలు...) లేదా ఖాళీగా ఉంచి ఫోటో తీయండి.',
+    'ప్రతి దాని మీద ఒక చుక్క వస్తుంది. తప్పు చుక్క మీద టచ్ చేస్తే పోతుంది, మిస్ అయిన దాని మీద టచ్ చేస్తే కలుస్తుంది.',
+    'పెద్ద కుప్పకు ఇంకా ఫోటోలు కలపండి -- మొత్తం కలుస్తుంది. WhatsApp లో షేర్ చేయండి. ఫోటో ఉంచం.',
+  ]),
   '/tools/measure-photo': _H('Measure from a photo', 'ఫోటోతో కొలత', [
     'Put an A4 sheet or bank card flat beside the object and take a straight photo.',
     'Tap the reference\'s two ends, then the object\'s two ends.',

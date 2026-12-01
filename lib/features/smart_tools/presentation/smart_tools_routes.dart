@@ -9,6 +9,7 @@ import 'calculator_screens.dart';
 import 'extra_tools_screens.dart';
 import 'inspection_screen.dart';
 import 'load_planner_screen.dart';
+import 'photo_count_screen.dart';
 import 'photo_measure_screen.dart';
 import 'sensor_tools_screen.dart';
 import 'smart_tools_hub_screen.dart';
@@ -20,6 +21,13 @@ final askodoxSmartToolRoutes = <GoRoute>[
   GoRoute(path: '/tools/level', builder: (context, state) => const AskodoxLevelScreen()),
   GoRoute(path: '/tools/compass', builder: (context, state) => const AskodoxCompassScreen()),
   GoRoute(path: '/tools/measure-photo', builder: (context, state) => const AskodoxPhotoMeasureScreen()),
+  GoRoute(
+      path: '/tools/count',
+      builder: (context, state) => AskodoxPhotoCountScreen(
+            what: state.uri.queryParameters['what'] ?? '',
+            expect: int.tryParse(state.uri.queryParameters['expect'] ?? ''),
+            startPhoto: state.uri.queryParameters['photo'] ?? '',
+          )),
   GoRoute(path: '/tools/protractor', builder: (context, state) => const AskodoxProtractorScreen()),
   GoRoute(path: '/tools/magnifier', builder: (context, state) => const AskodoxMagnifierScreen()),
   GoRoute(path: '/tools/light', builder: (context, state) => const AskodoxLightMeterScreen()),
@@ -69,7 +77,7 @@ final askodoxSmartToolRoutes = <GoRoute>[
 
 /// Paths the routes above serve (for the registry consistency test).
 const askodoxSmartToolPaths = [
-  '/tools', '/tools/level', '/tools/compass', '/tools/inspect', '/tools/calc/', '/tools/measure-photo',
+  '/tools', '/tools/level', '/tools/compass', '/tools/inspect', '/tools/calc/', '/tools/measure-photo', '/tools/count',
   '/tools/protractor', '/tools/magnifier', '/tools/light', '/tools/sound', '/tools/vehicle-report',
   '/intel/tax', '/intel/gst', '/intel/fraud', '/intel/fraud/', '/intel/tricks',
   '/devices', '/devices/add', '/devices/compatibility', '/devices/live', '/ptt', '/ptt/',
