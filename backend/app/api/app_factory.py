@@ -479,6 +479,10 @@ def create_app() -> FastAPI:
     from app.api.routes.phone_test_download import router as phone_test_download_router
 
     app.include_router(phone_test_download_router)
+    from app.api.routes.dispatch import admin_router as dispatch_admin_router, router as dispatch_router
+
+    app.include_router(dispatch_router)  # owner 2026-12-01: AI dispatcher + live trip + outside apps + join invite
+    app.include_router(dispatch_admin_router)
     from app.api.routes.delivery import admin_router as delivery_admin_router, router as delivery_router
 
     app.include_router(delivery_router)

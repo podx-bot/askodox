@@ -269,3 +269,12 @@ def test_phase2_item_photos_and_install_count(monkeypatch):
     assert client.post("/api/pos/shop-links/installed", json={"slug": "no-such-shop"}).json() == {}
     stats = client.get(f"/api/pos/businesses/{bid}/link/stats", headers=h).json()
     assert stats["today"].get("install") == 1
+
+
+@pytest.fixture(autouse=True)
+def _owner_accepts_by_hand(monkeypatch):
+    """These tests walk the owner's MANUAL accept flow: auto-accept (owner 2026-12-01, default ON) is switched off here,
+    exactly as a shop does by saying "auto accept off". The automatic path is in tests/test_shop_order_rules.py."""
+    from app.services import shop_order_rules
+
+    monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)

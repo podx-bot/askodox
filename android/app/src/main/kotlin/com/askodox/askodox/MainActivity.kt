@@ -223,6 +223,9 @@ class MainActivity : FlutterActivity() {
                     // UPI / bank app -- every app that handles upi:// is offered, the app is only OPENED (its
                     // launcher screen), never asked to pay. false = no such app (the chat says so).
                     "openUpiApps" -> result.success(openUpiApps(call.argument<String>("title") ?: "Open"))
+                    // Owner 2026-12-01: nobody free on ASKODOX -> OPEN an outside ride / goods app (its launcher only;
+                    // no API, no route data). false = not installed (the app then opens its Play Store page).
+                    "openPackage" -> result.success(openPackage(call.argument<String>("package") ?: ""))
                     // Shop link phase 2 (owner 2026-11-25): the Play install referrer text ("" when none / not Play).
                     "installReferrer" -> readInstallReferrer(result)
                     // Share a file the app wrote to its OWN cache (e.g. an invoice PDF);
@@ -1058,6 +1061,17 @@ class MainActivity : FlutterActivity() {
             })
         } catch (_: Exception) {
             result.success("")
+        }
+    }
+
+    private fun openPackage(pkg: String): Boolean {
+        if (pkg.isBlank() || pkg == packageName) return false
+        return try {
+            val launch = packageManager.getLaunchIntentForPackage(pkg) ?: return false
+            startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

@@ -9038,6 +9038,95 @@
       ]
     },
     {
+      "id": "auto_delivery_rides_dispatch",
+      "name": "Auto delivery & rides: AI dispatcher, bid model, live trip, outside apps, join invite, shop auto-accept",
+      "purpose": "Owner decisions 2026-12-01: ONE engine for food, grocery, medical, parcel, bike / auto / cab, goods and home-service workers -- the chat finds a person, the person quotes, the trip is followed live in the chat; nobody free = an honest line + outside apps; drivers join with 0% commission; a shop's orders are accepted by themselves inside the owner's own rules.",
+      "expected_behavior": "dispatch.py = one loop for both engines (network delivery_jobs + shop pos_delivery_jobs): ranked nearest free / best rated, ONE person for 20 s, decline (reason too_far / price_low / break / busy) or no answer = miss, after 2 misses 3 at once (first accept wins); a quote opens a 20 s window, lowest wins unless the customer picks (POST /api/dispatch/trips/{id}/choose). fare_estimate.suggest = fair / medium / high + minimum, quotes refused under the minimum or over the 2x peak. trip_live.py: location only from the person on the active trip and only after the 'location shared during trips' agreement (required to join and go online; DELETE /api/dispatch/consent takes the partner offline), one point per 8 s, purge after 24 h (periodic job dispatch_tick), ETA via Routes once a minute, auto arrived within 100 m, pickup / drop OTP or photo. Nobody -> outside_apps: Uber universal link with pickup / drop, Ola / Rapido / Namma Yatri / Porter open-only, demand counted (GET /admin/cc/mobility/dispatch), join invite. Shop orders: shop_order_rules (said in chat, POST /api/pos/me/order-rules/say), auto-accept when in stock and rules kept, else reject with reason + alternative + refund line; owner override POST .../desk/orders/{id}/override. App: fare card 'Find one now', AskodoxTripCard (map, ETA, 5-step bar, person, call / message, OTP, quotes, outside apps), AskodoxTripStrip on Home (pill, offers with 20 s timer, driving card with steps / OTP / photo, location every 12 s only while share_location), AskodoxJoinCard (chat + menu row).",
+      "roles": [
+        "buyer",
+        "seller",
+        "driver",
+        "delivery_partner",
+        "worker"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/dispatch/request",
+          "response_keys": [
+            "job_id",
+            "status",
+            "step",
+            "dispatch",
+            "prices",
+            "nobody"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/dispatch/me",
+          "response_keys": [
+            "trip",
+            "offers",
+            "driving",
+            "consent"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/dispatch/join-invite",
+          "response_keys": [
+            "title",
+            "share_text",
+            "commission_pct"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxFareFind",
+          "askodoxTripCard",
+          "askodoxTripSteps",
+          "askodoxTripNobody",
+          "askodoxTripPill",
+          "askodoxJoinCard",
+          "askodoxJoinConsent",
+          "askodoxMenu-joinPartner"
+        ],
+        "symbols": [
+          "AskodoxTripCard",
+          "AskodoxTripStrip",
+          "AskodoxJoinCard",
+          "askodoxLooksLikeOrderRule"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_dispatch.py",
+          "tests/test_trip_live.py",
+          "tests/test_dispatch_shop.py",
+          "tests/test_dispatch_http.py",
+          "tests/test_shop_order_rules.py"
+        ],
+        "flutter": [
+          "test/features/trips/trip_logic_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner decisions 2026-12-01 (build all, merge when CI green)",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "nightly_offsite_db_backup",
       "name": "Nightly encrypted database copy off the server + WAL",
       "purpose": "Owner 2026-12-01 (database video, 'Ok' to step 1): the one SQLite file must also live outside the Railway disk, and many writers must not hit 'database is locked'.",

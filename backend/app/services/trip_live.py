@@ -1,0 +1,275 @@
+"""LIVE TRIP: location, ETA, arrival, pickup / delivery proof and the location agreement (owner 2026-12-01).
+
+Owner rules, kept by the code (tests in tests/test_trip_live.py):
+* Agreeing to "location shared during trips" is part of joining as a driver / delivery partner (``agree``); nobody is
+  given a trip without it (``agreed`` is checked by the engines before an accept / give).
+* A point is taken ONLY while that person is on an active trip (accept .. delivered): ``record`` refuses anything else,
+  so nothing is ever kept while a person is free or off duty. The app sends one every 10-15 s and stops at the end;
+  the server keeps at most one per ``MIN_GAP_SECONDS``.
+* Trip points are deleted ``KEEP_HOURS`` (24 h) after they were taken (``purge``, periodic job ``trip_live``); the
+  finished trip keeps only its km / minutes, never the path.
+* ETA = Google Routes from the latest point to the next stop (pickup before pickup, drop after), refreshed at most once
+  a minute per trip (``ETA_SECONDS``); no Routes key -> straight line at ``FALLBACK_KMPH`` and the card says "about".
+* Within ``ARRIVE_METRES`` (100 m) of the next stop the trip is marked "arrived" by itself.
+* Pickup / delivery are confirmed by a 4-digit OTP the customer sees, or a photo (kept ``PHOTO_DAYS`` days).
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+import secrets
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, Optional, Tuple
+
+KEEP_HOURS = 24
+MIN_GAP_SECONDS = 8
+ETA_SECONDS = 60
+ARRIVE_METRES = 100
+FALLBACK_KMPH = 22.0
+PHOTO_DAYS = 7
+MAX_PHOTO_BYTES = 1_500_000
+CONSENT_VERSION = "trip-location-v1"
+CONSENT_TEXT = {
+    "te": "ట్రిప్ సమయంలో మాత్రమే (ఆర్డర్ ఒప్పుకున్నప్పటి నుంచి డెలివరీ అయ్యే వరకు) నా లొకేషన్ ASKODOX కస్టమర్‌కి / షాప్‌కి "
+          "చూపిస్తుంది. ఖాళీగా ఉన్నప్పుడు, డ్యూటీ ఆఫ్‌లో ఉన్నప్పుడు తీసుకోదు. ట్రిప్ పాయింట్లు 24 గంటల్లో తీసేస్తారు.",
+    "en": "My location is shared with the customer / shop ONLY during a trip (from accepting until delivered). Never "
+          "while I am free or off duty. Trip points are deleted within 24 hours.",
+}
+
+SCHEMA = [
+    "CREATE TABLE IF NOT EXISTS trip_points (id INTEGER PRIMARY KEY AUTOINCREMENT, trip_key TEXT NOT NULL,"
+    " person TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_trip_points_key ON trip_points(trip_key, at)",
+    "CREATE INDEX IF NOT EXISTS idx_trip_points_at ON trip_points(at)",
+    "CREATE TABLE IF NOT EXISTS trip_eta (trip_key TEXT PRIMARY KEY, minutes REAL, km REAL, basis TEXT NOT NULL,"
+    " target TEXT NOT NULL, at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS trip_proofs (trip_key TEXT NOT NULL, step TEXT NOT NULL, otp TEXT NOT NULL,"
+    " done_at TEXT, method TEXT NOT NULL DEFAULT '', PRIMARY KEY (trip_key, step))",
+    "CREATE TABLE IF NOT EXISTS trip_photos (trip_key TEXT NOT NULL, step TEXT NOT NULL, mime TEXT NOT NULL,"
+    " data BLOB NOT NULL, sha TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (trip_key, step))",
+    "CREATE TABLE IF NOT EXISTS trip_targets (trip_key TEXT PRIMARY KEY, pickup_lat REAL, pickup_lng REAL,"
+    " drop_lat REAL, drop_lng REAL)",
+    "CREATE TABLE IF NOT EXISTS trip_location_consents (user_id TEXT PRIMARY KEY, version TEXT NOT NULL,"
+    " at TEXT NOT NULL)",
+]
+
+
+class TripError(ValueError):
+    def __init__(self, code: str, message: str, status: int = 409) -> None:
+        super().__init__(message)
+        self.code = code
+        self.status = status
+
+
+def metres(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    lat1, lng1, lat2, lng2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+def _point(lat: Any, lng: Any) -> Tuple[float, float]:
+    try:
+        la, ln = float(lat), float(lng)
+    except (TypeError, ValueError):
+        raise TripError("point", "Send latitude and longitude.", 400)
+    if not (-90 <= la <= 90 and -180 <= ln <= 180) or (la == 0 and ln == 0):
+        raise TripError("point", "That is not a real place.", 400)
+    return la, ln
+
+
+class TripLive:
+    def __init__(self, db_path: str, *, maps: Any = None, clock: Optional[Callable[[], datetime]] = None) -> None:
+        self.db_path = db_path
+        self.maps = maps
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        with self._connect() as conn:
+            for statement in SCHEMA:
+                conn.execute(statement)
+
+    @contextmanager
+    def _connect(self):
+        conn = sqlite3.connect(self.db_path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _now(self) -> datetime:
+        return self.clock()
+
+    # ------------------------------------------------------------------ agreement
+    def agree(self, user: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            conn.execute("INSERT OR REPLACE INTO trip_location_consents (user_id, version, at) VALUES (?,?,?)",
+                         (user, CONSENT_VERSION, self._now().isoformat()))
+        return self.consent(user)
+
+    def withdraw(self, user: str) -> Dict[str, Any]:
+        """Withdrawing = no more trips until agreed again (the owner's rule), and the person's points go at once."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM trip_location_consents WHERE user_id = ?", (user,))
+            conn.execute("DELETE FROM trip_points WHERE person = ?", (user,))
+        return self.consent(user)
+
+    def agreed(self, user: str) -> bool:
+        with self._connect() as conn:
+            row = conn.execute("SELECT version FROM trip_location_consents WHERE user_id = ?", (user,)).fetchone()
+        return bool(row) and row["version"] == CONSENT_VERSION
+
+    def consent(self, user: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT version, at FROM trip_location_consents WHERE user_id = ?", (user,)).fetchone()
+        return {"agreed": bool(row) and row["version"] == CONSENT_VERSION, "at": row["at"] if row else None,
+                "version": CONSENT_VERSION, "text": CONSENT_TEXT}
+
+    def require(self, user: str) -> None:
+        if not self.agreed(user):
+            raise TripError("location_consent", "Agree to 'location shared during trips' first -- nobody gets trips "
+                                                "without it. ట్రిప్ సమయంలో లొకేషన్ షేర్‌కి ఒప్పుకోండి.", 409)
+
+    # ------------------------------------------------------------------ targets
+    def set_targets(self, trip_key: str, pickup: Optional[Tuple[float, float]], drop: Optional[Tuple[float, float]]) -> None:
+        with self._connect() as conn:
+            conn.execute("INSERT OR REPLACE INTO trip_targets (trip_key, pickup_lat, pickup_lng, drop_lat, drop_lng)"
+                         " VALUES (?,?,?,?,?)", (trip_key, *(pickup or (None, None)), *(drop or (None, None))))
+
+    def targets(self, trip_key: str) -> Dict[str, Optional[Tuple[float, float]]]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM trip_targets WHERE trip_key = ?", (trip_key,)).fetchone()
+        if row is None:
+            return {"pickup": None, "drop": None}
+        return {"pickup": (row["pickup_lat"], row["pickup_lng"]) if row["pickup_lat"] is not None else None,
+                "drop": (row["drop_lat"], row["drop_lng"]) if row["drop_lat"] is not None else None}
+
+    # ------------------------------------------------------------------ points
+    def record(self, trip_key: str, person: str, lat: Any, lng: Any, *, on_trip: bool, heading_to: str) -> Dict[str, Any]:
+        """``on_trip`` = the engine says this person is the one on this ACTIVE trip right now. ``heading_to`` =
+        pickup | drop. Returns the point kept (or skipped as too soon) and whether the person has ARRIVED."""
+        if not on_trip:
+            raise TripError("not_on_trip", "Location is taken only during your own active trip.", 403)
+        self.require(person)
+        here = _point(lat, lng)
+        now = self._now()
+        with self._connect() as conn:
+            last = conn.execute("SELECT at FROM trip_points WHERE trip_key = ? AND person = ? ORDER BY id DESC LIMIT 1",
+                                (trip_key, person)).fetchone()
+            kept = not (last and (now - datetime.fromisoformat(last["at"])).total_seconds() < MIN_GAP_SECONDS)
+            if kept:
+                conn.execute("INSERT INTO trip_points (trip_key, person, lat, lng, at) VALUES (?,?,?,?,?)",
+                             (trip_key, person, round(here[0], 6), round(here[1], 6), now.isoformat()))
+        target = self.targets(trip_key).get(heading_to)
+        away = round(metres(here, target)) if target else None
+        return {"kept": kept, "metres_to_target": away, "arrived": away is not None and away <= ARRIVE_METRES,
+                "heading_to": heading_to}
+
+    def latest(self, trip_key: str) -> Optional[Dict[str, Any]]:
+        since = (self._now() - timedelta(hours=KEEP_HOURS)).isoformat()
+        with self._connect() as conn:
+            row = conn.execute("SELECT lat, lng, at FROM trip_points WHERE trip_key = ? AND at >= ? ORDER BY id DESC"
+                               " LIMIT 1", (trip_key, since)).fetchone()
+        return dict(row) if row else None
+
+    def end(self, trip_key: str) -> None:
+        """Trip over: the ETA row goes; points stay only until the 24 h purge (a complaint can still be checked)."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM trip_eta WHERE trip_key = ?", (trip_key,))
+
+    def purge(self) -> Dict[str, int]:
+        now = self._now()
+        with self._connect() as conn:
+            points = conn.execute("DELETE FROM trip_points WHERE at < ?",
+                                  ((now - timedelta(hours=KEEP_HOURS)).isoformat(),)).rowcount
+            photos = conn.execute("DELETE FROM trip_photos WHERE at < ?",
+                                  ((now - timedelta(days=PHOTO_DAYS)).isoformat(),)).rowcount
+        return {"points": points, "photos": photos}
+
+    # ------------------------------------------------------------------ ETA
+    def eta(self, trip_key: str, heading_to: str) -> Optional[Dict[str, Any]]:
+        """Minutes from the latest point to the next stop; Google Routes once a minute, else straight line ("about")."""
+        here = self.latest(trip_key)
+        target = self.targets(trip_key).get(heading_to)
+        if not here or not target:
+            return None
+        now = self._now()
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM trip_eta WHERE trip_key = ?", (trip_key,)).fetchone()
+        if row and row["target"] == heading_to and (now - datetime.fromisoformat(row["at"])).total_seconds() < ETA_SECONDS:
+            return {"minutes": row["minutes"], "km": row["km"], "basis": row["basis"], "at": row["at"]}
+        minutes = km = None
+        basis = "line"
+        if self.maps is not None and getattr(self.maps, "enabled", False):
+            try:
+                got = self.maps.compute_route([{"latitude": here["lat"], "longitude": here["lng"]},
+                                               {"latitude": target[0], "longitude": target[1]}]) or {}
+                minutes, km = got.get("duration_minutes"), got.get("distance_km")
+                basis = "routes" if minutes is not None else "line"
+            except Exception:
+                minutes = None
+        if minutes is None:
+            km = round(metres((here["lat"], here["lng"]), target) / 1000 * 1.3, 2)  # roads are ~1.3x the line
+            minutes = round(km / FALLBACK_KMPH * 60, 1)
+        with self._connect() as conn:
+            conn.execute("INSERT OR REPLACE INTO trip_eta (trip_key, minutes, km, basis, target, at) VALUES (?,?,?,?,?,?)",
+                         (trip_key, minutes, km, basis, heading_to, now.isoformat()))
+        return {"minutes": minutes, "km": km, "basis": basis, "at": now.isoformat()}
+
+    # ------------------------------------------------------------------ proofs
+    def make_otps(self, trip_key: str, steps: Tuple[str, ...] = ("pickup", "drop")) -> Dict[str, str]:
+        out = {}
+        with self._connect() as conn:
+            for step in steps:
+                row = conn.execute("SELECT otp FROM trip_proofs WHERE trip_key = ? AND step = ?", (trip_key, step)).fetchone()
+                if row is None:
+                    code = f"{secrets.randbelow(10000):04d}"
+                    conn.execute("INSERT INTO trip_proofs (trip_key, step, otp) VALUES (?,?,?)", (trip_key, step, code))
+                    out[step] = code
+                else:
+                    out[step] = row["otp"]
+        return out
+
+    def proofs(self, trip_key: str) -> Dict[str, Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT step, otp, done_at, method FROM trip_proofs WHERE trip_key = ?", (trip_key,)).fetchall()
+            photos = {r["step"] for r in conn.execute("SELECT step FROM trip_photos WHERE trip_key = ?", (trip_key,))}
+        return {r["step"]: {"otp": r["otp"], "done": bool(r["done_at"]), "method": r["method"], "photo": r["step"] in photos}
+                for r in rows}
+
+    def prove(self, trip_key: str, step: str, *, otp: str = "", photo: Optional[bytes] = None,
+              mime: str = "image/jpeg") -> Dict[str, Any]:
+        """OTP said by the customer / recipient, or a photo of the hand-over. Returns the step's proof."""
+        if step not in ("pickup", "drop"):
+            raise TripError("step", "Step must be pickup or drop.", 400)
+        now = self._now().isoformat()
+        with self._connect() as conn:
+            row = conn.execute("SELECT otp, done_at FROM trip_proofs WHERE trip_key = ? AND step = ?", (trip_key, step)).fetchone()
+            if row is None:
+                raise TripError("no_proof", "This step needs no proof.", 400)
+            if row["done_at"]:
+                return {"step": step, "done": True}
+            if photo is not None:
+                if not photo or len(photo) > MAX_PHOTO_BYTES:
+                    raise TripError("photo", "Send one photo under 1.5 MB.", 400)
+                conn.execute("INSERT OR REPLACE INTO trip_photos (trip_key, step, mime, data, sha, at) VALUES (?,?,?,?,?,?)",
+                             (trip_key, step, mime[:40], photo, hashlib.sha256(photo).hexdigest(), now))
+                method = "photo"
+            elif otp:
+                if not secrets.compare_digest(str(otp).strip(), row["otp"]):
+                    raise TripError("otp", "Wrong OTP. Ask the customer for the 4 numbers on their screen.", 400)
+                method = "otp"
+            else:
+                raise TripError("proof", "Enter the OTP or take a photo.", 400)
+            conn.execute("UPDATE trip_proofs SET done_at = ?, method = ? WHERE trip_key = ? AND step = ?",
+                         (now, method, trip_key, step))
+        return {"step": step, "done": True, "method": method}
+
+    def proved(self, trip_key: str, step: str) -> bool:
+        return bool(self.proofs(trip_key).get(step, {}).get("done"))
+
+    def photo(self, trip_key: str, step: str) -> Optional[Tuple[bytes, str]]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT data, mime FROM trip_photos WHERE trip_key = ? AND step = ?", (trip_key, step)).fetchone()
+        return (bytes(row["data"]), row["mime"]) if row else None

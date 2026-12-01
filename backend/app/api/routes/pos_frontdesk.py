@@ -1516,3 +1516,60 @@ def closing_time(business_id: str, request: Request) -> dict:
 @router.put("/businesses/{business_id}/closing-time")
 def closing_time_set(business_id: str, payload: ClosingTimeIn, request: Request) -> dict:
     return _call(_closing(request).set, business_id, _user(request, "desk", 60), payload.closing_time)
+
+
+# ---- Auto-accept rules (owner 2026-12-01): said in the chat, checked on every customer order (shop_order_rules.py).
+class OrderRulesIn(BaseModel):
+    auto_accept: Optional[bool] = None
+    close_after: Optional[str] = Field(default=None, max_length=5)
+    open_from: Optional[str] = Field(default=None, max_length=5)
+    min_order_paise: Optional[int] = Field(default=None, ge=0)
+    max_km: Optional[float] = Field(default=None, ge=0, le=500)
+    no_delivery: Optional[bool] = None
+    te: bool = True
+
+
+class SayRulesIn(BaseModel):
+    text: str = Field(min_length=2, max_length=300)
+    business_id: str = Field(default="", max_length=60)
+    te: bool = True
+
+
+class OverrideIn(BaseModel):
+    action: str = Field(pattern="^(accept|reject)$")
+    reason: str = Field(default="", max_length=160)
+
+
+@router.get("/businesses/{business_id}/order-rules")
+def get_order_rules(business_id: str, request: Request, te: bool = True) -> dict:
+    return _call(_desk(request).order_rules, business_id, _user(request), te)
+
+
+@router.put("/businesses/{business_id}/order-rules")
+def put_order_rules(business_id: str, body: OrderRulesIn, request: Request) -> dict:
+    data = {k: v for k, v in body.model_dump().items() if k != "te" and v is not None}
+    if "max_km" in body.model_fields_set and body.max_km in (None, 0):
+        data["max_km"] = None
+    return _call(_desk(request).set_order_rules, business_id, _user(request), data, "", body.te)
+
+
+@router.post("/me/order-rules/say")
+def say_order_rules(body: SayRulesIn, request: Request) -> dict:
+    """The owner says a rule in the chat; it applies to the shop named (or the person's only / first own shop)."""
+    user = _user(request)
+    desk = _desk(request)
+    business_id = body.business_id
+    if not business_id:
+        with desk.store._connect() as conn:
+            row = conn.execute("SELECT id FROM pos_businesses WHERE owner_user_id = ? ORDER BY created_at LIMIT 1",
+                               (user,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail={"code": "no_shop", "message": "You have no shop on ASKODOX yet."})
+        business_id = row["id"]
+    return _call(desk.say_order_rules, business_id, user, body.text, body.te)
+
+
+@router.post("/businesses/{business_id}/desk/orders/{order_id}/override")
+def override_order(business_id: str, order_id: str, body: OverrideIn, request: Request) -> dict:
+    """One tap over ASKODOX's automatic answer: turn an auto-accepted order down, or accept an auto-declined one."""
+    return _call(_desk(request).override, business_id, _user(request), order_id, body.action, body.reason)

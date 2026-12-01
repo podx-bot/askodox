@@ -4,7 +4,7 @@ import '../../../core/flags/askodox_remote_flags.dart';
 import '../../../core/net/net_quality.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
-import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosRepositoryProvider;
+import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
 import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
@@ -97,6 +97,10 @@ import 'attachment_menu.dart';
 import 'chat_bill_card.dart';
 import 'chat_calc_card.dart';
 import 'fare_card.dart';
+import '../../trips/domain/trip_logic.dart';
+import '../../trips/presentation/join_card.dart';
+import '../../trips/presentation/trip_card.dart';
+import '../../trips/presentation/trip_strip.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
 import '../application/chat_shop_cart.dart';
@@ -1235,6 +1239,9 @@ class _AskodoxPrimaryHomeScreenState
   // A spoken sum / bill (owner 2026-11-30): the ready bill under that ASSISTANT turn; _calcPending = one rate asked.
   final Map<int, AskodoxJson> _calcByTurn = {};
   final Map<int, AskodoxJson> _fareByTurn = {};
+  // Owner 2026-12-01: the live trip card and the join card under that ASSISTANT turn (chat-only, no pages).
+  final Map<int, AskodoxJson> _tripByTurn = {};
+  final Map<int, AskodoxJson> _joinByTurn = {};
   bool _farePending = false;
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
@@ -1261,6 +1268,8 @@ class _AskodoxPrimaryHomeScreenState
     _chatBillByTurn.clear();
     _calcByTurn.clear();
     _fareByTurn.clear();
+    _tripByTurn.clear();
+    _joinByTurn.clear();
     _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
@@ -2131,9 +2140,59 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = false);
     }
 
+    // Owner 2026-12-01: "I want to become a driver / delivery partner" -> the join card in the chat (0% commission).
+    if (attachments.isEmpty && typed.isNotEmpty && askodoxLooksLikeJoinAsk(typed)) {
+      AskodoxJson invite = const {};
+      try {
+        invite = await ref.read(askodoxPosRepositoryProvider).dispatchJoinInvite(te: _te);
+      } catch (_) {}
+      if (!mounted) return;
+      final joinReply = _te
+          ? 'తప్పకుండా. ASKODOX లో 0% కమిషన్ — మీ రేటు మీరే చెబుతారు. ఇక్కడే చేరవచ్చు:'
+          : 'Sure. 0% commission on ASKODOX — you quote your own rate. Join right here:';
+      setState(() {
+        _active = true;
+        _turns.add(ConversationTurnRecord(text: typed, isUser: true));
+        _turns.add(ConversationTurnRecord(text: joinReply, isUser: false));
+        _joinByTurn[_turns.length - 1] = invite;
+      });
+      if (preset == null) _controller.clear();
+      _scrollBottom();
+      if (speakResponse) unawaited(_speakReply(joinReply, userText: typed));
+      unawaited(_saveSnapshot());
+      return;
+    }
+
+    // Owner 2026-12-01: a shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు", "auto accept off") -> his
+    // shop's auto-accept rules; the reply repeats what is now in force (or that no rule was heard).
+    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && ref.read(authSessionProvider).user != null &&
+        askodoxLooksLikeOrderRule(typed)) {
+      String ruleReply = '';
+      try {
+        ruleReply = '${(await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te))['reply'] ?? ''}';
+      } catch (_) {
+        ruleReply = '';
+      }
+      if (!mounted) return;
+      if (ruleReply.isNotEmpty) {
+        setState(() {
+          _active = true;
+          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
+          _turns.add(ConversationTurnRecord(text: ruleReply, isUser: false));
+        });
+        if (preset == null) _controller.clear();
+        _scrollBottom();
+        if (speakResponse) unawaited(_speakReply(ruleReply, userText: typed));
+        unawaited(_saveSnapshot());
+        return;
+      }
+    }
+
     // A ride / parcel price question (owner 2026-12-01): 3 estimated prices + the minimum per vehicle, from the
-    // apps' own way of pricing; only the distance is asked when it cannot be found. Never a booking.
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxLooksLikeFare(typed, pending: _farePending)) {
+    // apps' own way of pricing; only the distance is asked when it cannot be found. The card's "find now" button
+    // starts the AI dispatcher (owner 2026-12-01 later the same day); "auto kavali" without a price word comes here too.
+    if (attachments.isEmpty && typed.isNotEmpty &&
+        (askodoxLooksLikeFare(typed, pending: _farePending) || askodoxLooksLikeTripNeed(typed))) {
       setState(() => _sending = true);
       AskodoxJson? fare;
       try {
@@ -4811,6 +4870,8 @@ class _AskodoxPrimaryHomeScreenState
             return Column(children: [
               // Owner 2026-11-23: weak / slow net -> Lite mode says so here (nothing on a good net).
               AskodoxLiteBanner(te: te),
+              // Owner 2026-12-01: my trip's "3 min" pill + offers / the trip I drive (nothing when there is nothing).
+              if (ref.watch(authSessionProvider).user != null) AskodoxTripStrip(te: te),
               switch (board) {
                 AskodoxBoardState.hidden => const SizedBox.shrink(),
                 AskodoxBoardState.archived => _archivedResultsChip(te, pinned!),
@@ -4828,6 +4889,60 @@ class _AskodoxPrimaryHomeScreenState
             ]);
           }),
         ])));
+  }
+
+  /// The fare card's "find one now" (owner 2026-12-01): the AI dispatcher asks nearby people; the live trip card
+  /// (or the honest "nobody" card with outside apps and the join link) comes in the chat. Pickup = the place said,
+  /// else the phone's own place; the drop must have been said.
+  Future<void> _findTrip(AskodoxJson fare, String vehicle) async {
+    final te = _te;
+    if (ref.read(authSessionProvider).user == null) {
+      unawaited(context.push('/onboarding?signin=1'));
+      return;
+    }
+    final to = '${fare['to'] ?? ''}'.trim();
+    if (to.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(te ? 'ఎక్కడికి వెళ్ళాలో చెప్పండి (ఉదా: "విజయవాడ కి ఆటో").' : 'Say where to (e.g. "auto to Vijayawada").')));
+      return;
+    }
+    final from = '${fare['from'] ?? ''}'.trim();
+    AskodoxJson pickup = {'label': from};
+    if (from.isEmpty) {
+      final place = ref.read(locationControllerProvider);
+      if (!place.hasPlace) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(te ? 'ఎక్కడి నుంచో చెప్పండి, లేదా లొకేషన్ ఆన్ చేయండి.' : 'Say where from, or turn on location.')));
+        return;
+      }
+      pickup = {'label': te ? 'నా చోటు' : 'My place', 'latitude': place.centre.latitude, 'longitude': place.centre.longitude};
+    }
+    setState(() => _sending = true);
+    AskodoxJson? trip;
+    String failure = '';
+    try {
+      trip = await ref.read(askodoxPosRepositoryProvider).dispatchRequest(
+          vehicle: vehicle, kind: askodoxVehicleKind[vehicle] ?? '', pickup: pickup, drop: {'label': to}, te: te);
+    } on AskodoxPosException catch (e) {
+      failure = e.message(te);
+    } catch (_) {
+      failure = te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.';
+    }
+    if (!mounted) return;
+    final found = trip;
+    final reply = found == null
+        ? failure
+        : found['nobody'] == true
+            ? '${found['honest'] ?? ''}'
+            : (te ? 'దగ్గర్లో ఖాళీగా ఉన్నవాళ్ళని అడుగుతున్నాం — ఇక్కడే చూడండి.' : 'Asking free people nearby — follow it here.');
+    setState(() {
+      _sending = false;
+      _active = true;
+      _turns.add(ConversationTurnRecord(text: reply, isUser: false));
+      if (found != null) _tripByTurn[_turns.length - 1] = found;
+    });
+    _scrollBottom();
+    unawaited(_saveSnapshot());
   }
 
   /// The bottom-bar Shopping button flipped the mode: keep the assistant flag in step and show the short banner
@@ -6085,7 +6200,11 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxChatShopMenuCard(card: shopMenu, te: te),
             if (_chatBillByTurn[index] case final bill? when !turn.isUser) AskodoxChatBillCard(card: bill, te: te),
             if (_calcByTurn[index] case final calc? when !turn.isUser) AskodoxCalcBillCard(card: calc, te: te),
-            if (_fareByTurn[index] case final fare? when !turn.isUser) AskodoxFareCard(card: fare, te: te),
+            if (_fareByTurn[index] case final fare? when !turn.isUser)
+              AskodoxFareCard(card: fare, te: te, onFind: (vehicle) => unawaited(_findTrip(fare, vehicle))),
+            if (_tripByTurn[index] case final trip? when !turn.isUser)
+              AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
+            if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
             if (_appActionByTurn[index - 1] case final appAction? when !turn.isUser && _shopMenuByTurn[index - 1] == null)
               // Canvas answer card: the page the person asked for, one big saffron button to open it.
               Container(

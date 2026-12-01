@@ -875,3 +875,12 @@ def test_customer_menu_has_photo_and_try_on_kind_from_the_shop_kit(env, monkeypa
         assert desk.resolve(code, CUSTOMER)["try_on"] == want
     monkeypatch.setattr(PosStore, "_kit", staticmethod(lambda conn, business_id, template: 1 / 0))
     assert desk.resolve(code, CUSTOMER)["try_on"] == ""  # a failure is "not offered", never a guess
+
+
+@pytest.fixture(autouse=True)
+def _owner_accepts_by_hand(monkeypatch):
+    """These tests walk the owner's MANUAL accept flow: auto-accept (owner 2026-12-01, default ON) is switched off here,
+    exactly as a shop does by saying "auto accept off". The automatic path is in tests/test_shop_order_rules.py."""
+    from app.services import shop_order_rules
+
+    monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)

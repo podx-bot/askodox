@@ -136,11 +136,11 @@ def estimate(text: str, km: Optional[float], minutes: Optional[float], te: bool 
     first = rows[0]
     where = f"{a} → {b}, " if a and b else ""
     reply = (f"{where}సుమారు {km:g} km. {first['label']}: అంచనా ₹{first['fair']} (రద్దీలో ₹{first['medium']}, పీక్‌లో "
-             f"₹{first['high']} వరకు; కనీసం ₹{first['minimum']}). ఇవి అంచనాలు మాత్రమే — అసలు ధర బుక్ చేసే యాప్‌లో "
-             f"చూడండి; ASKODOX ఇంకా రైడ్ బుక్ చేయదు." if te
+             f"₹{first['high']} వరకు; కనీసం ₹{first['minimum']}). ఇవి అంచనాలు మాత్రమే — అసలు ధర వచ్చేవాళ్ళు "
+             f"చెబుతారు. 'ఇప్పుడే వెతుకు' నొక్కితే ASKODOX లో దగ్గర్లో వెతుకుతాం; ఎవరూ లేకపోతే ఆ మాటే చెబుతాం." if te
              else f"{where}about {km:g} km. {first['label']}: estimate ₹{first['fair']} (₹{first['medium']} when busy, up "
-                  f"to ₹{first['high']} at peak; minimum ₹{first['minimum']}). Estimates only — the real price is in the "
-                  f"app you book with; ASKODOX does not book rides yet.")
+                  f"to ₹{first['high']} at peak; minimum ₹{first['minimum']}). Estimates only — the person who comes "
+                  f"quotes the real rate. Tap 'Find one now' and ASKODOX looks nearby; if nobody is free we say so.")
     card = {"kind": "fare", "from": a, "to": b, "km": round(km, 1), "minutes": minutes, "rows": rows,
             "estimate": True, "checked": RATES_CHECKED}
     return {"reply": reply, "card": card, "pending": False}
@@ -149,3 +149,43 @@ def estimate(text: str, km: Optional[float], minutes: Optional[float], te: bool 
 def km_said(text: str) -> Optional[float]:
     m = _KM.search(str(text or ""))
     return float(m.group(1)) if m else None
+
+
+# ---- BID MODEL (owner 2026-12-01): the driver / delivery person sees ASKODOX's 3 suggested prices and quotes his own
+# rate; the MINIMUM is enforced and the 2x peak (the aggregator guidelines' cap) is the most he may ask.
+KIND_VEHICLE = {
+    "ride_bike": "bike", "ride_auto": "auto", "ride_taxi": "cab", "ride_outstation": "cab", "ride_airport": "cab",
+    "driver_only": "cab", "parcel": "parcel_bike", "food": "parcel_bike", "grocery": "parcel_bike",
+    "medical": "parcel_bike", "product": "parcel_bike", "documents": "parcel_bike", "local_delivery": "parcel_bike",
+    "pickup_drop": "parcel_bike", "other": "parcel_bike", "goods_tempo": "goods_3w", "goods_mini_truck": "tata_ace",
+    "goods_lorry": "tata_ace", "packers_movers": "tata_ace", "courier_intercity": "tata_ace", "cold_chain": "tata_ace",
+}
+VEHICLE_KIND = {"bike": "ride_bike", "auto": "ride_auto", "cab": "ride_taxi", "cab_xl": "ride_taxi",
+                "parcel_bike": "parcel", "goods_3w": "goods_tempo", "tata_ace": "goods_mini_truck"}
+
+
+def suggest(kind: str, km: Optional[float], minutes: Optional[float] = None, *, vehicle: str = "",
+            overrides: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """The 3 prices a partner sees (fair / medium / high) + the minimum. None = no rate for this kind (a home-service
+    visit, a distance not known): the partner quotes freely and there is no minimum."""
+    key = vehicle if vehicle in VEHICLES else KIND_VEHICLE.get(kind, "")
+    if not key or km is None:
+        return None
+    row = price(rates(overrides)[key], float(km), minutes)
+    return {"vehicle": key, **row, "max": row["high"], "estimate": True, "checked": RATES_CHECKED}
+
+
+def check_quote(amount: float, prices: Optional[Dict[str, Any]]) -> Optional[str]:
+    """None = the quote is allowed; else the reason code (below_minimum / above_peak / bad_amount)."""
+    try:
+        value = float(amount)
+    except (TypeError, ValueError):
+        return "bad_amount"
+    if value <= 0 or value > 1_000_000:
+        return "bad_amount"
+    if prices:
+        if value < float(prices["minimum"]):
+            return "below_minimum"
+        if value > float(prices["max"]):
+            return "above_peak"
+    return None

@@ -65,6 +65,13 @@ const askodoxProfileDetailsMenuValue = '__profile_details__';
 /// own bills / payments / orders and answers; only what it cannot solve becomes a ticket (email + Command Center).
 const askodoxCareMenuValue = '__care__';
 
+/// Owner 2026-12-01: "Become a driver / delivery partner — 0% commission" opens the join card in the chat.
+const askodoxJoinMenuValue = '__join_partner__';
+
+/// What the join menu row says in the chat (askodoxLooksLikeJoinAsk catches it).
+String askodoxJoinOpening(bool te) =>
+    te ? 'నేను డ్రైవర్ / డెలివరీ పార్ట్‌నర్‌గా చేరాలి' : 'I want to join as a driver / delivery partner';
+
 /// What Customer care says first in the chat.
 String askodoxCareOpening(bool te) => te ? 'నేను కస్టమర్ కేర్‌తో మాట్లాడాలి' : 'I want to talk to Customer Care';
 
@@ -297,6 +304,11 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
     context.go('/');
     return;
   }
+  if (route == askodoxJoinMenuValue) {
+    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(askodoxJoinOpening(te));
+    context.go('/');
+    return;
+  }
   if (route == '/' || route == '/money-home' || route == '/mode') {
     context.go(route); // shell tabs: never a page on top
     return;
@@ -358,6 +370,9 @@ class AskodoxMenuBox extends ConsumerWidget {
       ('askodoxMenu-care', Icons.support_agent_rounded, te ? 'కస్టమర్ కేర్' : 'Customer care', askodoxCareMenuValue),
       // Owner 2026-11-24: ONE place for ideas, suggestions and feedback.
       ('askodoxMenu-ideas', Icons.lightbulb_outline, te ? 'సలహాలు & సూచనలు' : 'Ideas & suggestions', '/me/ideas'),
+      // Owner 2026-12-01: the general join card (never aimed at another app's drivers).
+      ('askodoxMenu-joinPartner', Icons.two_wheeler, te ? 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి — 0% కమిషన్' : 'Become a driver / delivery partner — 0% commission',
+          askodoxJoinMenuValue),
       if (askodoxGuidesOn)
         ('askodoxMenu-guide', Icons.assistant_navigation, te ? 'స్క్రీన్ గైడ్' : 'Screen Guide', askodoxGuideMenuValue),
     ];

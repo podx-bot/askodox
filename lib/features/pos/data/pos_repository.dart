@@ -342,6 +342,70 @@ class AskodoxPosRepository {
   /// Ride / parcel fare ESTIMATE (owner 2026-12-01): 3 prices + the minimum per vehicle, never a booking.
   Future<AskodoxJson> fareEstimate(String text, {required bool te, double? km}) =>
       _send('POST', '/api/mobility/estimate', body: {'text': text, 'te': te, if (km != null) 'km': km});
+
+  // ---- Auto delivery & rides in the chat (routes/dispatch.py, owner 2026-12-01): ONE dispatcher for every category.
+  /// Find a person NOW (from the fare card or any delivery ask): the live trip card back, or the honest "nobody" card.
+  Future<AskodoxJson> dispatchRequest({
+    String kind = '',
+    String vehicle = '',
+    required AskodoxJson pickup,
+    required AskodoxJson drop,
+    String item = '',
+    required bool te,
+  }) =>
+      _send('POST', '/api/dispatch/request', query: {'te': '$te'}, body: {
+        if (kind.isNotEmpty) 'kind': kind,
+        if (vehicle.isNotEmpty) 'vehicle': vehicle,
+        'pickup': pickup,
+        'drop': drop,
+        if (item.isNotEmpty) 'item': item,
+        'te': te,
+      });
+  /// The Home strip: my live trip (pill), offers waiting for me (both engines) and the trips I am driving.
+  Future<AskodoxJson> dispatchMe({required bool te}) =>
+      _send('GET', '/api/dispatch/me', query: {'te': '$te'}, timeout: const Duration(seconds: 12));
+  Future<AskodoxJson> dispatchTrip(String jobId, {required bool te}) =>
+      _send('GET', '/api/dispatch/trips/$jobId', query: {'te': '$te'}, timeout: const Duration(seconds: 12));
+  Future<AskodoxJson> dispatchChoose(String jobId, String partnerId, {required bool te}) =>
+      _send('POST', '/api/dispatch/trips/$jobId/choose', query: {'te': '$te'}, body: {'partner_id': partnerId});
+  Future<AskodoxJson> dispatchCancel(String jobId, {required bool te, String reason = ''}) =>
+      _send('POST', '/api/dispatch/trips/$jobId/cancel', query: {'te': '$te'}, body: {'reason': reason});
+  Future<AskodoxJson> dispatchRate(String jobId, int stars) =>
+      _send('POST', '/api/dispatch/trips/$jobId/rate', body: {'stars': stars});
+  /// answer: accept | quote | decline (network); shop people: accept (= now) | 10 | 20 | 30 | decline.
+  Future<AskodoxJson> dispatchAnswer(String engine, String jobId, String answer,
+          {double? amount, String reason = '', required bool te}) =>
+      _send('POST', '/api/dispatch/offers/$engine/$jobId/answer', query: {'te': '$te'}, body: {
+        'answer': answer,
+        if (amount != null) 'amount': amount,
+        if (reason.isNotEmpty) 'reason': reason,
+      });
+  Future<AskodoxJson> dispatchLocation(String engine, String jobId, double lat, double lng) =>
+      _send('POST', '/api/dispatch/trips/$engine/$jobId/location',
+          body: {'latitude': lat, 'longitude': lng}, timeout: const Duration(seconds: 10));
+  Future<AskodoxJson> dispatchStep(String engine, String jobId, String to,
+          {String money = '', String code = '', String noCode = '', required bool te}) =>
+      _send('POST', '/api/dispatch/trips/$engine/$jobId/step',
+          query: {'te': '$te'}, body: {'to': to, 'money': money, 'code': code, 'no_code': noCode});
+  Future<AskodoxJson> dispatchProof(String jobId, String step, {String otp = '', String photoB64 = '', required bool te}) =>
+      _send('POST', '/api/dispatch/trips/network/$jobId/proof', query: {'te': '$te'}, body: {
+        'step': step,
+        if (otp.isNotEmpty) 'otp': otp,
+        if (photoB64.isNotEmpty) 'photo_b64': photoB64,
+      });
+  Future<AskodoxJson> dispatchConsent({bool agree = true}) =>
+      _send(agree ? 'POST' : 'DELETE', '/api/dispatch/consent');
+  Future<AskodoxJson> dispatchJoinInvite({required bool te, bool after = false}) =>
+      _send('GET', '/api/dispatch/join-invite', query: {'te': '$te', 'after': '$after'});
+  Future<AskodoxJson> dispatchOutsideTap(String app, {String kind = '', String area = ''}) =>
+      _send('POST', '/api/dispatch/outside/tap', body: {'app': app, 'kind': kind, 'area': area.isEmpty ? 'unknown' : area});
+  /// Join as a driver / delivery partner from the chat card (the location agreement is part of joining).
+  Future<AskodoxJson> partnerApply(AskodoxJson body) => _send('POST', '/api/delivery/partners/apply', body: body);
+  /// Owner's order rule said in the chat ("no orders after 10 pm") -> his shop's auto-accept rules.
+  Future<AskodoxJson> sayOrderRule(String text, {String businessId = '', required bool te}) =>
+      _send('POST', '/api/pos/me/order-rules/say', body: {'text': text, 'business_id': businessId, 'te': te});
+  Future<AskodoxJson> overrideDeskOrder(String biz, String orderId, String action, {String reason = ''}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$orderId/override', body: {'action': action, 'reason': reason});
   /// The phone printed this bill (owner 2026-11-19: history flags bills never printed).
   Future<AskodoxJson> billPrinted(String biz, String invoiceId) => _send('POST', '${_b(biz)}/bills/$invoiceId/printed');
   Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = ''}) =>

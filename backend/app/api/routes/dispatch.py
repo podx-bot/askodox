@@ -1,0 +1,802 @@
+"""AUTO DELIVERY & RIDES in the chat (owner decisions 2026-12-01) -- the AI dispatcher, the bid model, the live trip,
+the outside-app hand-off and the join invite, over BOTH engines (network = delivery_jobs.py, shop = pos_delivery_jobs.py).
+
+Customer:  POST /api/dispatch/request              (from the chat fare card: find a person now)
+           GET  /api/dispatch/me                   (Home pill + chat cards: my trip, my offers, my driving)
+           GET  /api/dispatch/trips/{job_id}       (the live card)
+           POST /api/dispatch/trips/{job_id}/choose|cancel|rate
+           GET  /api/dispatch/trips/{job_id}/photo/{step}
+Partner:   POST /api/dispatch/offers/{engine}/{job_id}/answer   (accept / quote / decline + reason)
+           POST /api/dispatch/trips/{engine}/{job_id}/location  (only while on that trip)
+           POST /api/dispatch/trips/{engine}/{job_id}/step|proof
+           GET|POST|DELETE /api/dispatch/consent   ("location shared during trips")
+Everyone:  GET  /api/dispatch/join-invite, POST /api/dispatch/outside/tap
+Staff:     GET  /admin/cc/mobility/dispatch        (outside-app demand + open loops)
+
+One engine for every category (food, grocery, medical, parcel, bike / auto / cab, goods, home-service visits): the
+kind only decides the suggested prices (fare_estimate.KIND_VEHICLE) and which outside apps fit (outside_apps.APPS).
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import logging
+import sqlite3
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.routes.in_app_deal import _authenticated_app_user
+from app.services import delivery_jobs as dj
+from app.services import fare_estimate as fares
+from app.services import outside_apps
+from app.services.delivery_jobs import DeliveryError
+from app.services.dispatch import DECLINE_REASONS, DECLINE_WORDS, Dispatcher, DispatchError
+from app.services.trip_live import TripError, TripLive
+
+router = APIRouter(prefix="/api/dispatch", tags=["dispatch"])
+admin_router = APIRouter(tags=["dispatch-admin"])
+log = logging.getLogger("askodox.dispatch")
+
+STEPS = ("finding", "coming", "arrived", "on_trip", "done")
+STEP_WORDS = {"finding": ("వెతుకుతున్నాం", "Finding"), "coming": ("వస్తున్నారు", "Coming"),
+              "arrived": ("వచ్చారు", "Arrived"), "on_trip": ("దారిలో", "On the way"), "done": ("అయింది", "Done")}
+STEP_OF = {dj.REQUESTED: 0, dj.PARTNER_SEARCH: 0, dj.NEEDS_PARTNER: 0, dj.NEEDS_CONFIGURATION: 0,
+           dj.PARTNER_ACCEPTED: 1, dj.EN_ROUTE_PICKUP: 1, dj.ARRIVED_PICKUP: 2, dj.PICKED_UP: 3, dj.IN_TRANSIT: 3,
+           dj.ARRIVED_DROP: 3, dj.DELIVERED: 4, dj.CONFIRMED: 4, dj.CANCELLED: 0}
+LIVE = {dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP, dj.PICKED_UP, dj.IN_TRANSIT, dj.ARRIVED_DROP}
+OPEN = {dj.REQUESTED, dj.PARTNER_SEARCH} | LIVE | {dj.DELIVERED}
+# The person travelling IS the customer for a ride: their own eyes confirm the drop. Everything else is handed over.
+NO_DROP_PROOF = set(dj.RIDE_KINDS) | {"home_service"}
+
+
+# ------------------------------------------------------------------ shared objects (one per database file)
+def _one(container: Any, attr: str, make):
+    path = container.settings.database_path
+    current = getattr(container, attr, None)
+    if current is None or getattr(current, "db_path", None) != path:
+        current = make(path)
+        try:
+            setattr(container, attr, current)
+        except Exception:
+            pass
+    return current
+
+
+def dispatcher(container: Any) -> Dispatcher:
+    return _one(container, "dispatcher", Dispatcher)
+
+
+def trips(container: Any) -> TripLive:
+    return _one(container, "trip_live", lambda p: TripLive(p, maps=getattr(container, "google_maps_service", None)))
+
+
+def demand(container: Any) -> outside_apps.OutsideDemand:
+    return _one(container, "outside_demand", outside_apps.OutsideDemand)
+
+
+def _db(container: Any) -> sqlite3.Connection:
+    conn = sqlite3.connect(container.settings.database_path, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE IF NOT EXISTS dispatch_partner_users (partner_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,"
+                 " at TEXT NOT NULL)")
+    return conn
+
+
+def remember_partner(container: Any, partner_id: str, user: str) -> None:
+    """Which app account answers for a partner record (partner records keep only a hashed ref): set when the partner
+    goes online / opens the app, so an offer can reach their phone within its 20 s."""
+    conn = _db(container)
+    try:
+        conn.execute("INSERT OR REPLACE INTO dispatch_partner_users (partner_id, user_id, at) VALUES (?,?,?)",
+                     (partner_id, user, datetime.now(timezone.utc).isoformat()))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _partner_user(container: Any, partner_id: str) -> str:
+    conn = _db(container)
+    try:
+        row = conn.execute("SELECT user_id FROM dispatch_partner_users WHERE partner_id = ?", (partner_id,)).fetchone()
+    finally:
+        conn.close()
+    return row["user_id"] if row else ""
+
+
+def _push(container: Any, user: str, title: str, body: str, key: str, route: str = "/") -> None:
+    if not user:
+        return
+    try:
+        from app.services.push_service import push_service
+
+        push_service(container).notify_async(user, title=title, body=body, route=route, event_key=key)
+    except Exception:
+        pass
+
+
+def _delivery():
+    from app.api.routes import delivery
+
+    return delivery
+
+
+def _error(error: Exception) -> HTTPException:
+    if isinstance(error, (DispatchError, TripError)):
+        return HTTPException(status_code=error.status, detail={"code": error.code, "message": str(error)})
+    if isinstance(error, DeliveryError):
+        return _delivery()._error(error)
+    return HTTPException(status_code=400, detail=str(error))
+
+
+# ------------------------------------------------------------------ network engine adapter
+def _prices(job: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    details = job.get("details") or {}
+    return fares.suggest(job["kind"], job.get("distance_km"), vehicle=str(details.get("fare_vehicle") or ""))
+
+
+def _candidates(container: Any, job: Dict[str, Any]) -> List[Dict[str, Any]]:
+    d = dispatcher(container)
+    out = []
+    for o in job.get("offered") or []:
+        if o.get("kind") != "independent":
+            continue
+        out.append({"id": o["partner_id"], "label": o.get("name", ""), "km": o.get("distance_km"),
+                    "rating": d.rating_of("network", o["partner_id"])})
+    return out
+
+
+def _apply(container: Any, job_id: str, got: Dict[str, Any]) -> None:
+    """The loop's changes for a network job -> pushes, the booking, the honest "nobody"."""
+    js = _delivery().jobs(container)
+    job = js.get(job_id)
+    if not job or not got:
+        return
+    for entry in got.get("new") or []:
+        user = _partner_user(container, entry["id"])
+        p = _prices(job)
+        money = f" · ₹{p['fair']}" if p else ""
+        _push(container, user, "కొత్త ట్రిప్ · New trip" + money,
+              f"{(job.get('pickup') or {}).get('label', '')} → {(job.get('drop') or {}).get('label', '')} · 20 s",
+              f"dispatch:{job_id}:offer:{entry['id']}")
+    won = got.get("won")
+    if won and job["status"] == dj.PARTNER_SEARCH:
+        user = _partner_user(container, won["id"])
+        if not user:
+            bids = [b for b in job.get("bids") or [] if b.get("partner_id") == won["id"] and b.get("by") == "partner"]
+            user = bids[-1].get("actor", "") if bids else ""
+        amount = won.get("amount")
+        if amount is None:
+            p = _prices(job)
+            amount = p["fair"] if p else None
+        try:
+            job = js.book(job_id, partner_id=won["id"], partner_user=user, amount=amount, how=won.get("by", "first"))
+        except DeliveryError:
+            return
+        t = trips(container)
+        pick, drop = job.get("pickup") or {}, job.get("drop") or {}
+        t.set_targets(f"network:{job_id}",
+                      (pick["latitude"], pick["longitude"]) if pick.get("latitude") is not None else None,
+                      (drop["latitude"], drop["longitude"]) if drop.get("latitude") is not None else None)
+        t.make_otps(f"network:{job_id}", ("pickup",) if job["kind"] in NO_DROP_PROOF else ("pickup", "drop"))
+        _push(container, job["requester"], "దొరికారు · Booked", f"₹{amount:g}" if amount is not None else "",
+              f"dispatch:{job_id}:booked")
+        _push(container, user, "ట్రిప్ మీదే · The trip is yours", "OTP అడిగి తీసుకోండి · Ask the OTP at pickup",
+              f"dispatch:{job_id}:yours")
+        log.info("ASKODOX DISPATCH booked job=%s how=%s", job_id, won.get("by"))
+    if got.get("nobody") and job["status"] == dj.PARTNER_SEARCH:
+        js.nobody(job_id)
+        demand(container).shown(job["kind"], job.get("pickup") or {})
+        log.info("ASKODOX DISPATCH nobody job=%s kind=%s", job_id, job["kind"])
+
+
+def _tick(container: Any, job: Dict[str, Any]) -> Dict[str, Any]:
+    d = dispatcher(container)
+    run = d.get("network", job["id"])
+    if run and run["state"] in ("running", "quoting"):
+        _apply(container, job["id"], d.tick("network", job["id"]))
+        job = _delivery().jobs(container).get(job["id"]) or job
+    return job
+
+
+def tick_all(container: Any) -> Dict[str, Any]:
+    """Periodic backstop (job ``dispatch_tick``): every open loop of both engines, plus the 24 h point purge."""
+    d = dispatcher(container)
+    moved = 0
+    for got in d.tick_all():
+        moved += 1
+        if got["engine"] == "network":
+            _apply(container, got["job_id"], got)
+        else:
+            try:
+                from app.services.pos_delivery_jobs import PosDeliveryJobs
+                from app.services.pos_store import PosStore
+
+                store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+                PosDeliveryJobs(store, notify=lambda u, t, b, r, k: _push(container, u, t, b, k, r), dispatcher=d,
+                                trips=trips(container))._apply_dispatch(got["run"].get("business_id", "")
+                                                                         or _shop_of(store, got["job_id"]),
+                                                                         got["job_id"], got)
+            except Exception:
+                log.exception("dispatch: shop tick failed")
+    return {"moved": moved, "purged": trips(container).purge()}
+
+
+def _shop_of(store: Any, job_id: str) -> str:
+    with store._connect() as conn:
+        row = conn.execute("SELECT business_id FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
+    return row["business_id"] if row else ""
+
+
+def _shop_jobs(request: Request):
+    from app.api.routes.pos_delivery import _jobs
+
+    return _jobs(request)
+
+
+# ------------------------------------------------------------------ cards
+def _person(container: Any, job: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    if not job.get("partner_id") or job["status"] not in LIVE | {dj.DELIVERED, dj.CONFIRMED}:
+        return None
+    partner = next((p for p in _delivery()._partners(container) if p["id"] == job["partner_id"]), None) or {}
+    d = partner.get("data") or {}
+    return {"name": partner.get("name") or "", "vehicle": d.get("vehicle") or "", "vehicle_number":
+            d.get("vehicle_number") or "", "verified": bool(d.get("verified")),
+            "phone": _delivery()._phone_of(job.get("partner_user") or ""),
+            "rating": dispatcher(container).rating_of("network", job["partner_id"])}
+
+
+def _heading(status: str) -> str:
+    return "pickup" if status in (dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP) else "drop"
+
+
+def card(container: Any, job: Dict[str, Any], user: str, te: bool = True) -> Dict[str, Any]:
+    """The ONE live card (customer view). Map points, route, ETA, 5-step bar, person, call / message, OTP, quotes;
+    nobody -> the honest line + outside apps + the join invite."""
+    key = f"network:{job['id']}"
+    t = trips(container)
+    status = job["status"]
+    step = STEP_OF.get(status, 0)
+    view = dispatcher(container).view("network", job["id"])
+    out: Dict[str, Any] = {
+        "kind": "trip", "engine": "network", "job_id": job["id"], "trip_kind": job["kind"], "status": status,
+        "stage": _delivery().STAGE_TEXT.get(status, status), "step": step,
+        "steps": [STEP_WORDS[s][0 if te else 1] for s in STEPS], "pickup": job.get("pickup") or {},
+        "drop": job.get("drop") or {}, "km": job.get("distance_km"), "prices": _prices(job), "dispatch": view,
+        "agreed_fare": job.get("agreed_fare"), "person": _person(container, job), "live": status in LIVE,
+        "cancellable": status in dj.CANCELLABLE, "rate": status in (dj.DELIVERED, dj.CONFIRMED),
+        "nobody": status == dj.NEEDS_PARTNER, "cancelled": status == dj.CANCELLED,
+    }
+    if status in LIVE:
+        out["driver"] = t.latest(key)
+        eta = t.eta(key, _heading(status))
+        out["eta"] = eta
+        out["pill"] = (f"{max(1, round(eta['minutes']))} min" if eta and eta.get("minutes") is not None else "")
+        proofs = t.proofs(key)
+        if job.get("requester") == user:
+            out["otp"] = {s: p["otp"] for s, p in proofs.items() if not p["done"]}
+        out["proofs"] = {s: {"done": p["done"], "method": p["method"], "photo": p["photo"]} for s, p in proofs.items()}
+    if out["nobody"]:
+        out["honest"] = outside_apps.honest_line(job["kind"], te)
+        out["outside"] = outside_apps.buttons(job["kind"], job.get("pickup") or {}, job.get("drop") or {})
+        out["area"] = outside_apps.OutsideDemand.area(job.get("pickup") or {})
+        out["invite"] = outside_apps.invite(te, after_handoff=True)
+    return out
+
+
+def _driver_offer(container: Any, job: Dict[str, Any], seconds_left: int, te: bool) -> Dict[str, Any]:
+    details = dict(job.get("details") or {})
+    for k in dj.PRIVATE_DETAIL_KEYS:
+        details.pop(k, None)
+    return {"kind": "offer", "engine": "network", "job_id": job["id"], "trip_kind": job["kind"],
+            "from": (job.get("pickup") or {}).get("label", ""), "to": (job.get("drop") or {}).get("label", ""),
+            "pickup": {k: (job.get("pickup") or {}).get(k) for k in ("latitude", "longitude")},
+            "km": job.get("distance_km"), "seconds_left": seconds_left, "prices": _prices(job), "details": details,
+            "reasons": [{"id": r, "label": DECLINE_WORDS[r][0 if te else 1]} for r in DECLINE_REASONS]}
+
+
+def _driver_trip(container: Any, job: Dict[str, Any], te: bool) -> Dict[str, Any]:
+    key = f"network:{job['id']}"
+    status = job["status"]
+    nxt = dj.TRIP_PATH[dj.TRIP_PATH.index(status) + 1] if status in dj.TRIP_PATH[:-1] else None
+    proofs = trips(container).proofs(key)
+    needs = ""
+    if nxt == dj.PICKED_UP and not proofs.get("pickup", {}).get("done", True):
+        needs = "pickup"
+    if nxt == dj.DELIVERED and "drop" in proofs and not proofs["drop"]["done"]:
+        needs = "drop"
+    target = job.get("pickup") if _heading(status) == "pickup" else job.get("drop")
+    target = target or {}
+    maps_url = ("https://www.google.com/maps/dir/?api=1&destination="
+                f"{target.get('latitude')},{target.get('longitude')}") if target.get("latitude") is not None else ""
+    details = dict(job.get("details") or {})
+    return {"kind": "driving", "engine": "network", "job_id": job["id"], "trip_kind": job["kind"], "status": status,
+            "step": STEP_OF.get(status, 0), "steps": [STEP_WORDS[s][0 if te else 1] for s in STEPS],
+            "next": nxt, "needs_proof": needs, "heading_to": _heading(status), "maps_url": maps_url,
+            "from": (job.get("pickup") or {}).get("label", ""), "to": (job.get("drop") or {}).get("label", ""),
+            "customer_phone": details.get("contact_phone") or _delivery()._phone_of(job.get("requester") or ""),
+            "agreed_fare": job.get("agreed_fare"), "share_location": status in LIVE, "every_seconds": 12}
+
+
+def _shop_offer(view: Dict[str, Any], seconds_left: int, te: bool) -> Dict[str, Any]:
+    return {"kind": "offer", "engine": "shop", "job_id": view["id"], "trip_kind": "local_delivery",
+            "shop": view.get("shop", ""), "label": view.get("label", ""), "from": view.get("from", ""),
+            "to": view.get("to", ""), "item": view.get("item", ""), "km": view.get("km"), "fee_paise": view.get("fee_paise"),
+            "collect_paise": view.get("collect_paise"), "seconds_left": seconds_left, "prices": None,
+            "reasons": [{"id": r, "label": DECLINE_WORDS[r][0 if te else 1]} for r in DECLINE_REASONS]}
+
+
+def _shop_driving(view: Dict[str, Any], te: bool) -> Dict[str, Any]:
+    status = view.get("status")
+    return {"kind": "driving", "engine": "shop", "job_id": view["id"], "trip_kind": "local_delivery",
+            "status": status, "step": 1 if status == "given" else 3, "steps": [STEP_WORDS[s][0 if te else 1] for s in STEPS],
+            "next": "picked" if status == "given" else "done", "needs_proof": "", "label": view.get("label", ""),
+            "heading_to": "pickup" if status == "given" else "drop", "maps_url": view.get("maps_url", ""),
+            "from": view.get("from", ""), "to": view.get("to", ""), "collect_paise": view.get("collect_paise"),
+            "code_needed": bool(view.get("code_needed")),  # #687: the customer's 4-digit delivery code at the door
+            "share_location": status in ("given", "picked"), "every_seconds": 12, "shop": view.get("shop", "")}
+
+
+# ------------------------------------------------------------------ customer
+class Point(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(default="", max_length=160)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+
+
+class RequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(default="", max_length=30)
+    vehicle: str = Field(default="", max_length=20)  # a fare-card vehicle key (bike / auto / cab / parcel_bike ...)
+    pickup: Point
+    drop: Point
+    item: str = Field(default="", max_length=200)
+    notes: str = Field(default="", max_length=300)
+    te: bool = True
+
+
+@router.post("/request")
+def request_trip(body: RequestBody, request: Request) -> dict:
+    """Find a person NOW for this trip (any category): the job + the dispatcher; nobody -> the honest card."""
+    from app.api.routes.command_center import feature_enabled
+    from app.services import rate_limit
+
+    rate_limit.check(request, "dispatch_request", limit=12)
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    kind = body.kind or fares.VEHICLE_KIND.get(body.vehicle, "")
+    if kind not in dj.KINDS:
+        raise HTTPException(status_code=422, detail={"code": "kind", "message": "Say what it is: ride, parcel, goods ..."})
+    delivery = _delivery()
+    pickup = delivery._resolve_point(container, delivery.Point(**body.pickup.model_dump()), "pickup")
+    drop = delivery._resolve_point(container, delivery.Point(**body.drop.model_dump()), "drop")
+    rule = delivery._service_rule(container, kind, pickup.get("label") or "")
+    details: Dict[str, Any] = {"via": "chat"}
+    if body.vehicle in fares.VEHICLES:
+        details["fare_vehicle"] = body.vehicle
+        if body.vehicle == "cab_xl":
+            details["vehicle_preference"] = "suv"
+    if body.item:
+        details["item_description"] = body.item
+    if body.notes:
+        details["notes"] = body.notes
+    try:
+        job = delivery.jobs(container).create(
+            requester=user, kind=kind, pickup=pickup, drop=drop,
+            partners=[p for p in delivery._partners(container) if not delivery.docs_missing(p)],
+            matching_enabled=feature_enabled(container, "delivery.matching"), integration_ready=lambda key: False,
+            details=details, fare_rule=rule)
+    except DeliveryError as error:
+        raise _error(error) from None
+    if job["status"] == dj.PARTNER_SEARCH:
+        cands = _candidates(container, job)
+        if cands:
+            _apply(container, job["id"], dispatcher(container).start("network", job["id"], cands, {"kind": kind}))
+        else:
+            delivery.jobs(container).nobody(job["id"])
+            demand(container).shown(kind, pickup)
+        job = delivery.jobs(container).get(job["id"]) or job
+    elif job["status"] in (dj.NEEDS_PARTNER, dj.NEEDS_CONFIGURATION):
+        demand(container).shown(kind, pickup)
+    log.info("ASKODOX DISPATCH request job=%s kind=%s status=%s", job["id"], kind, job["status"])
+    return card(container, job, user, body.te)
+
+
+def _mine(container: Any, user: str, job_id: str) -> Dict[str, Any]:
+    job = _delivery().jobs(container).get(job_id)
+    if job is None or job["requester"] != user:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    return job
+
+
+@router.get("/trips/{job_id}")
+def get_trip(job_id: str, request: Request, te: bool = True) -> dict:
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    job = _delivery().jobs(container).get(job_id)
+    if job is None or user not in (job["requester"], job.get("partner_user")):
+        raise HTTPException(status_code=404, detail="Trip not found")
+    job = _tick(container, job)
+    if job["requester"] == user:
+        return card(container, job, user, te)
+    return _driver_trip(container, job, te)
+
+
+class ChooseBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    partner_id: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/trips/{job_id}/choose")
+def choose(job_id: str, body: ChooseBody, request: Request, te: bool = True) -> dict:
+    """The customer picks a quote (e.g. the higher-rated person): booked at that person's own amount."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    _mine(container, user, job_id)
+    try:
+        got = dispatcher(container).choose("network", job_id, body.partner_id)
+    except DispatchError as error:
+        raise _error(error) from None
+    _apply(container, job_id, got)
+    return card(container, _mine(container, user, job_id), user, te)
+
+
+class ReasonBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(default="", max_length=200)
+
+
+@router.post("/trips/{job_id}/cancel")
+def cancel(job_id: str, body: ReasonBody, request: Request, te: bool = True) -> dict:
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    job = _mine(container, user, job_id)
+    try:
+        job = _delivery().jobs(container).cancel(job_id, requester=user, reason=body.reason)
+    except DeliveryError as error:
+        raise _error(error) from None
+    dispatcher(container).stop("network", job_id)
+    trips(container).end(f"network:{job_id}")
+    if job.get("partner_user"):
+        _push(container, job["partner_user"], "ట్రిప్ రద్దు · Trip cancelled", body.reason[:80], f"dispatch:{job_id}:cancel")
+    return card(container, job, user, te)
+
+
+class RateBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stars: int = Field(ge=1, le=5)
+
+
+@router.post("/trips/{job_id}/rate")
+def rate(job_id: str, body: RateBody, request: Request) -> dict:
+    """Stars after the trip: the dispatcher asks better-rated people first next time."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    job = _mine(container, user, job_id)
+    if job["status"] not in (dj.DELIVERED, dj.CONFIRMED) or not job.get("partner_id"):
+        raise HTTPException(status_code=409, detail={"code": "not_done", "message": "Rate after the trip."})
+    if job["status"] == dj.DELIVERED:
+        try:
+            _delivery().jobs(container).confirm(job_id, requester=user)
+        except DeliveryError:
+            pass
+    return dispatcher(container).rate("network", job_id, job["partner_id"], body.stars, user)
+
+
+@router.get("/trips/{job_id}/photo/{step}")
+def photo(job_id: str, step: str, request: Request) -> Response:
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    _mine(container, user, job_id)
+    got = trips(container).photo(f"network:{job_id}", step)
+    if got is None:
+        raise HTTPException(status_code=404, detail="No photo")
+    return Response(content=got[0], media_type=got[1], headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/me")
+def me(request: Request, te: bool = True) -> dict:
+    """Everything the Home strip shows: my live trip (pill + card), offers waiting for me (both engines, with the
+    seconds left) and the trips I am driving. Every read advances the open loops."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    delivery = _delivery()
+    js = delivery.jobs(container)
+    out: Dict[str, Any] = {"trip": None, "offers": [], "driving": [], "partner": None,
+                           "consent": trips(container).consent(user)}
+    for job in js.for_requester(user, limit=5):
+        if job["status"] in OPEN or (job["status"] == dj.NEEDS_PARTNER and _recent(job)):
+            job = _tick(container, job)
+            out["trip"] = card(container, job, user, te)
+            break
+    records = delivery._my_partner_records(container, user)
+    if records:
+        rec = records[0]
+        out["partner"] = {"id": rec["id"], "status": rec["status"], "online": bool((rec.get("data") or {}).get("available")),
+                          "docs_missing": delivery.docs_missing(rec)}
+        if rec["status"] == "ACTIVE":
+            remember_partner(container, rec["id"], user)
+            d = dispatcher(container)
+            for o in d.offers_for("network", [rec["id"]]):
+                job = js.get(o["job_id"])
+                if job:
+                    job = _tick(container, job)
+                    fresh = next((x for x in d.offers_for("network", [rec["id"]]) if x["job_id"] == job["id"]), None)
+                    if fresh and job["status"] == dj.PARTNER_SEARCH:
+                        out["offers"].append(_driver_offer(container, job, fresh["seconds_left"], te))
+        for job in js.for_partner(user, limit=5):
+            if job["status"] in LIVE:
+                out["driving"].append(_driver_trip(container, job, te))
+    try:
+        shop = _shop_jobs(request).mine(user)
+        d = dispatcher(container)
+        timers = {o["job_id"]: o["seconds_left"] for o in d.offers_for("shop", [user])}
+        for view in shop.get("offers") or []:
+            if view["id"] in timers and view.get("my_answer") == "waiting":
+                out["offers"].append(_shop_offer(view, timers[view["id"]], te))
+        for view in shop.get("running") or []:
+            out["driving"].append(_shop_driving(view, te))
+    except Exception:
+        log.exception("dispatch: shop side of /me failed")
+    return out
+
+
+def _recent(job: Dict[str, Any], minutes: int = 30) -> bool:
+    try:
+        return (datetime.now(timezone.utc) - datetime.fromisoformat(job["updated_at"])).total_seconds() < minutes * 60
+    except (KeyError, ValueError):
+        return False
+
+
+# ------------------------------------------------------------------ partner (both engines)
+class AnswerBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answer: str = Field(pattern="^(accept|quote|decline|now|10|20|30)$")
+    amount: Optional[float] = Field(default=None, gt=0, le=1_000_000)
+    reason: str = Field(default="", pattern="^(|too_far|price_low|break|busy)$")
+
+
+@router.post("/offers/{engine}/{job_id}/answer")
+def answer(engine: str, job_id: str, body: AnswerBody, request: Request, te: bool = True) -> dict:
+    """accept = take it at ASKODOX's fair price (the first to accept wins); quote = my own rate (between the minimum
+    and the 2x peak); decline = one tap with a reason. Shop people answer now / 10 / 20 / 30 / decline."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    if engine == "shop":
+        mapped = {"accept": "now", "decline": "no"}.get(body.answer, body.answer)
+        if mapped not in ("now", "10", "20", "30", "no"):
+            raise HTTPException(status_code=422, detail="Answer now, 10, 20, 30 or decline.")
+        from app.api.routes.pos import _call
+
+        return _call(_shop_jobs(request).answer, user, job_id, mapped, body.reason)
+    if engine != "network":
+        raise HTTPException(status_code=404, detail="Unknown engine")
+    delivery = _delivery()
+    job = delivery.jobs(container).get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    ids = [p for p in delivery._my_partner_ids(container, user) if p in {o["partner_id"] for o in job.get("offered") or []}]
+    if not ids:
+        raise HTTPException(status_code=403, detail="This trip was not offered to you")
+    pid = ids[0]
+    remember_partner(container, pid, user)
+    d = dispatcher(container)
+    prices = _prices(job)
+    try:
+        if body.answer in ("accept", "now"):
+            trips(container).require(user)
+            amount = body.amount if body.amount is not None else (prices["fair"] if prices else None)
+            if amount is not None and fares.check_quote(amount, prices):
+                raise HTTPException(status_code=422, detail={"code": fares.check_quote(amount, prices),
+                                                             "message": "Quote between the minimum and the peak price."})
+            got = d.answer("network", job_id, pid, "accept", amount=amount)
+        elif body.answer == "quote":
+            trips(container).require(user)
+            problem = fares.check_quote(body.amount or 0, prices)
+            if problem:
+                limits = f" (₹{prices['minimum']} – ₹{prices['max']})" if prices else ""
+                raise HTTPException(status_code=422, detail={"code": problem, "message":
+                                    "Your rate must be between the minimum and the peak price" + limits + "."})
+            delivery.jobs(container).bid(job_id, by="partner", actor=user, partner_id=pid, amount=float(body.amount),
+                                         note="dispatch quote")
+            got = d.answer("network", job_id, pid, "quote", amount=float(body.amount))
+            _push(container, job["requester"], "కొత్త రేటు · New quote", f"₹{float(body.amount):g}",
+                  f"dispatch:{job_id}:quote:{pid}")
+        else:
+            got = d.answer("network", job_id, pid, "decline", reason=body.reason or "busy")
+    except (DispatchError, TripError, DeliveryError) as error:
+        raise _error(error) from None
+    _apply(container, job_id, got)
+    job = delivery.jobs(container).get(job_id) or job
+    if job.get("partner_user") == user and job["status"] in LIVE:
+        return _driver_trip(container, job, te)
+    return {"kind": "answered", "engine": "network", "job_id": job_id, "state": (got.get("run") or {}).get("state")}
+
+
+class LocationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+@router.post("/trips/{engine}/{job_id}/location")
+def location(engine: str, job_id: str, body: LocationBody, request: Request) -> dict:
+    """One point from the person ON this active trip (refused otherwise). Within 100 m of the next stop the trip is
+    marked arrived by itself; just after pickup it moves to "on the way"."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    t = trips(container)
+    if engine == "shop":
+        state = _shop_jobs(request).on_trip(user, job_id)
+        try:
+            got = t.record(f"shop:{job_id}", user, body.latitude, body.longitude, on_trip=state["on_trip"],
+                           heading_to=state["heading_to"])
+        except TripError as error:
+            raise _error(error) from None
+        return {**got, "status": state.get("status")}
+    if engine != "network":
+        raise HTTPException(status_code=404, detail="Unknown engine")
+    js = _delivery().jobs(container)
+    job = js.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    on = job.get("partner_user") == user and job["status"] in LIVE
+    try:
+        got = t.record(f"network:{job_id}", user, body.latitude, body.longitude, on_trip=on,
+                       heading_to=_heading(job["status"]))
+        status = job["status"]
+        if got["arrived"] and status in (dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP):
+            job = js.advance(job_id, partner_user=user, to=dj.ARRIVED_PICKUP)
+            _push(container, job["requester"], "డ్రైవర్ వచ్చారు · Your partner has arrived", "", f"dispatch:{job_id}:arrived")
+        elif got["arrived"] and status in (dj.IN_TRANSIT,):
+            job = js.advance(job_id, partner_user=user, to=dj.ARRIVED_DROP)
+        elif status == dj.PICKED_UP and not got["arrived"]:
+            job = js.advance(job_id, partner_user=user, to=dj.IN_TRANSIT)
+        elif status == dj.PARTNER_ACCEPTED:
+            job = js.advance(job_id, partner_user=user, to=dj.EN_ROUTE_PICKUP)
+    except (TripError, DeliveryError) as error:
+        raise _error(error) from None
+    return {**got, "status": job["status"]}
+
+
+class StepBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    to: str = Field(pattern="^(EN_ROUTE_PICKUP|ARRIVED_PICKUP|PICKED_UP|IN_TRANSIT|ARRIVED_DROP|DELIVERED|picked|done|"
+                            "cancelled)$")
+    money: str = Field(default="", pattern="^(|cash|upi|prepaid)$")
+    code: str = Field(default="", max_length=8)  # shop engine: the customer's delivery code (#687)
+    no_code: str = Field(default="", max_length=80)
+
+
+@router.post("/trips/{engine}/{job_id}/step")
+def step(engine: str, job_id: str, body: StepBody, request: Request, te: bool = True) -> dict:
+    """The driver's next step. Network: pickup needs the pickup OTP / photo first; a hand-over (not a ride) needs the
+    drop OTP / photo before "delivered". Shop: the shop's own picked / done (money cash / UPI / paid before)."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    if engine == "shop":
+        from app.api.routes.pos import _call
+
+        out = _call(_shop_jobs(request).step, user, job_id, body.to, body.money, body.code, body.no_code)
+        return _shop_driving(out, te) if out.get("status") in ("given", "picked") else out
+    js = _delivery().jobs(container)
+    job = js.get(job_id)
+    if job is None or job.get("partner_user") != user:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    t = trips(container)
+    key = f"network:{job_id}"
+    proofs = t.proofs(key)
+    if body.to == dj.PICKED_UP and "pickup" in proofs and not proofs["pickup"]["done"]:
+        raise HTTPException(status_code=409, detail={"code": "needs_proof", "message":
+                            "Enter the customer's pickup OTP (or take a photo) first."})
+    if body.to == dj.DELIVERED and "drop" in proofs and not proofs["drop"]["done"]:
+        raise HTTPException(status_code=409, detail={"code": "needs_proof", "message":
+                            "Enter the delivery OTP (or take a photo of the hand-over) first."})
+    try:
+        job = js.advance(job_id, partner_user=user, to=body.to)
+    except DeliveryError as error:
+        raise _error(error) from None
+    text = {dj.PICKED_UP: "తీసుకున్నారు · Picked up", dj.DELIVERED: "అయింది · Done -- please rate",
+            dj.ARRIVED_PICKUP: "డ్రైవర్ వచ్చారు · Arrived", dj.ARRIVED_DROP: "చేరుకున్నారు · Arrived at drop"}.get(job["status"])
+    if text:
+        _push(container, job["requester"], text, "", f"dispatch:{job_id}:{job['status']}")
+    if job["status"] == dj.DELIVERED:
+        t.end(key)  # location stops here: the app's sharing loop ends with share_location false
+    return _driver_trip(container, job, te)
+
+
+class ProofBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    step: str = Field(pattern="^(pickup|drop)$")
+    otp: str = Field(default="", max_length=8)
+    photo_b64: str = Field(default="", max_length=2_100_000)
+    mime: str = Field(default="image/jpeg", pattern="^image/(jpeg|png|webp)$")
+
+
+@router.post("/trips/{engine}/{job_id}/proof")
+def proof(engine: str, job_id: str, body: ProofBody, request: Request, te: bool = True) -> dict:
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    if engine != "network":
+        raise HTTPException(status_code=404, detail="Proof is for ASKODOX partner trips")
+    job = _delivery().jobs(container).get(job_id)
+    if job is None or job.get("partner_user") != user or job["status"] not in LIVE:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    photo_bytes = None
+    if body.photo_b64:
+        try:
+            photo_bytes = base64.b64decode(body.photo_b64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(status_code=400, detail="Photo could not be read") from None
+    try:
+        trips(container).prove(f"network:{job_id}", body.step, otp=body.otp, photo=photo_bytes, mime=body.mime)
+    except TripError as error:
+        raise _error(error) from None
+    return _driver_trip(container, job, te)
+
+
+# ------------------------------------------------------------------ consent, join, outside
+@router.get("/consent")
+def get_consent(request: Request) -> dict:
+    return trips(request.app.state.container).consent(_authenticated_app_user(request))
+
+
+@router.post("/consent")
+def give_consent(request: Request) -> dict:
+    return trips(request.app.state.container).agree(_authenticated_app_user(request))
+
+
+@router.delete("/consent")
+def withdraw_consent(request: Request) -> dict:
+    """Withdrawing takes the person offline (no trips without it) and deletes their trip points at once."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    for rec in _delivery()._my_partner_records(container, user):
+        data = dict(rec.get("data") or {})
+        if data.get("available"):
+            data["available"] = False
+            _delivery()._resources(container).repo.update(rec["id"], actor=user, action="availability", data=data)
+    return trips(container).withdraw(user)
+
+
+@router.get("/join-invite")
+def join_invite(te: bool = True, after: bool = False) -> dict:
+    return outside_apps.invite(te, after_handoff=after)
+
+
+class TapBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    app: str = Field(min_length=1, max_length=20)
+    kind: str = Field(default="", max_length=30)
+    area: str = Field(default="unknown", max_length=30)
+
+
+@router.post("/outside/tap")
+def outside_tap(body: TapBody, request: Request) -> dict:
+    """Counted for the Command Center (which app, which kind, ~10 km area); nothing about the person."""
+    from app.services import rate_limit
+
+    rate_limit.check(request, "dispatch_outside_tap", limit=30)
+    demand(request.app.state.container).tapped(body.kind or "unknown", body.area, body.app)
+    return {"counted": True}
+
+
+@admin_router.get("/admin/cc/mobility/dispatch")
+def admin_dispatch(request: Request, days: int = 30) -> dict:
+    """Where ASKODOX needs its own partners: nobody-found counts by kind / area and which outside app people opened."""
+    from app.api.routes.platform import _require
+
+    _require(request, "analytics:view")
+    container = request.app.state.container
+    conn = sqlite3.connect(container.settings.database_path)
+    try:
+        open_runs = {r[0]: r[1] for r in conn.execute("SELECT engine, COUNT(*) FROM dispatch_runs WHERE state IN"
+                                                       " ('running','quoting') GROUP BY engine")}
+    except sqlite3.OperationalError:
+        open_runs = {}
+    finally:
+        conn.close()
+    return {"outside_demand": demand(container).summary(max(1, min(days, 120))), "open_loops": open_runs}

@@ -19,10 +19,13 @@ bool askodoxLooksLikeFare(String text, {bool pending = false}) {
 
 /// Vehicle chips + the chosen vehicle's fair / busy / peak price and minimum, every number marked as an estimate.
 class AskodoxFareCard extends StatefulWidget {
-  const AskodoxFareCard({super.key, required this.card, required this.te});
+  const AskodoxFareCard({super.key, required this.card, required this.te, this.onFind});
 
   final Map<String, Object?> card;
   final bool te;
+
+  /// Owner 2026-12-01: "find a person now" for the chosen vehicle (the AI dispatcher); null = estimate only.
+  final ValueChanged<String>? onFind;
 
   @override
   State<AskodoxFareCard> createState() => _FareCardState();
@@ -87,11 +90,27 @@ class _FareCardState extends State<AskodoxFareCard> {
           Text(
             te
                 ? 'ఇవి Rapido / Ola / Uber / Porter లాంటి యాప్‌లు వాడే పద్ధతిలో (కనీస ధర + కిలోమీటర్‌కి రేటు) వేసిన అంచనాలు. '
-                    'అసలు ధర బుక్ చేసే యాప్‌లో చూడండి; ASKODOX ఇంకా రైడ్ బుక్ చేయదు.'
+                    'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.'
                 : 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
-                    'The real price is in the app you book with; ASKODOX does not book rides yet.',
+                    'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.',
             style: const TextStyle(fontSize: 12, height: 1.35, color: AskodoxLook.muted),
           ),
+          if (widget.onFind != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 56,
+              child: FilledButton(
+                key: const Key('askodoxFareFind'),
+                style: FilledButton.styleFrom(
+                    backgroundColor: AskodoxLook.accent,
+                    foregroundColor: AskodoxLook.text,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                onPressed: () => widget.onFind!('${row['vehicle']}'),
+                child: Text(te ? 'ASKODOX లో ఇప్పుడే వెతుకు · ${row['label']}' : 'Find one now on ASKODOX · ${row['label']}',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
         ]),
       ),
     );

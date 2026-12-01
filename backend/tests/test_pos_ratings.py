@@ -114,3 +114,12 @@ def test_cash_plus_online_bill_leaves_the_rest_due_and_a_revised_bill_replaces_t
     assert new["revised_from"] == bill["number"]
     assert desk.bills.paper_for(biz, OWNER, bill["id"])["status"] == "cancelled"
     assert desk.bills.paper_for(biz, OWNER, new["id"])["bill_kind"] == "cash"
+
+
+@pytest.fixture(autouse=True)
+def _owner_accepts_by_hand(monkeypatch):
+    """These tests walk the owner's MANUAL accept flow: auto-accept (owner 2026-12-01, default ON) is switched off here,
+    exactly as a shop does by saying "auto accept off". The automatic path is in tests/test_shop_order_rules.py."""
+    from app.services import shop_order_rules
+
+    monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)

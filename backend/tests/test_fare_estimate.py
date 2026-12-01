@@ -30,7 +30,7 @@ def test_answer_is_labelled_estimate_and_asks_km_when_unknown():
     assert out["card"] is None and out["pending"] and "కిలోమీటర్లు" in out["reply"]
     out = fares.estimate("auto entha", 10, None, a="A", b="B")
     assert out["card"]["estimate"] and out["card"]["rows"][0]["vehicle"] == "auto"
-    assert "అంచనా" in out["reply"] and "బుక్ చేయదు" in out["reply"]
+    assert "అంచనా" in out["reply"] and "ఇప్పుడే వెతుకు" in out["reply"]
     goods = fares.estimate("parcel pampali 5 km", 5, None, te=False)
     assert {r["vehicle"] for r in goods["card"]["rows"]} <= {"parcel_bike", "goods_3w", "tata_ace"}
     assert "Estimates only" in goods["reply"]

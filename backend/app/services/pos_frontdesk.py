@@ -140,6 +140,9 @@ class PosFrontDesk:
                 conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN pay_choice TEXT NOT NULL DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
+            from app.services.shop_order_rules import SCHEMA as RULES_SCHEMA
+
+            conn.execute(RULES_SCHEMA)  # owner 2026-12-01: auto-accept rules said in the chat
 
         self.requests = PosDeskRequests(self)  # table service requests (water / gravy / onions / bill)
         self._ratings = None
@@ -1026,8 +1029,170 @@ class PosFrontDesk:
         self._push([u for u in targets if u != user], "కొత్త ఆర్డర్ · New order",
                    f"{len(items)} ఐటమ్స్ · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
                    speak=True)
-        # never accepted here: the order waits for the owner / a person the owner allowed (owner 2026-11-17)
+        # Owner 2026-12-01 (replaces 2026-11-17 "never accepted here"): a customer's order is accepted BY ITSELF when
+        # every item is in stock and the owner's own rules are kept; a broken rule = a reject with a reason, an
+        # alternative and the refund line; anything in between waits for the owner. The owner overrides in one tap.
+        if not staff_made:
+            try:
+                decided = self._auto_decide(business_id, order_id)
+                if decided is not None:
+                    return decided
+            except Exception:
+                import logging
+
+                logging.getLogger(__name__).exception("desk: auto decision failed for %s", order_id)
         return view
+
+    # ------------------------------------------------------------------ auto-accept rules (owner 2026-12-01)
+    def _rules(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, Any]:
+        from app.services.shop_order_rules import DEFAULTS
+
+        row = conn.execute("SELECT * FROM pos_order_rules WHERE business_id = ?", (business_id,)).fetchone()
+        if row is None:
+            return {**DEFAULTS, "said": ""}
+        return {"auto_accept": bool(row["auto_accept"]), "close_after": row["close_after"], "open_from": row["open_from"],
+                "min_order_paise": row["min_order_paise"], "max_km": row["max_km"],
+                "no_delivery": bool(row["no_delivery"]), "said": row["said"]}
+
+    def order_rules(self, business_id: str, user: str, te: bool = True) -> Dict[str, Any]:
+        from app.services.shop_order_rules import describe
+
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, "settings")
+            rules = self._rules(conn, business_id)
+        return {**rules, "summary": describe(rules, te)}
+
+    def set_order_rules(self, business_id: str, user: str, data: Dict[str, Any], said: str = "",
+                        te: bool = True) -> Dict[str, Any]:
+        """Owner / settings people only. Only the fields given change."""
+        import re as _re
+
+        from app.services.shop_order_rules import describe
+
+        with self.store._tx() as conn:
+            self.store._require(conn, business_id, user, "settings")
+            rules = self._rules(conn, business_id)
+            for key in ("close_after", "open_from"):
+                if key in data:
+                    value = str(data.get(key) or "")
+                    if value and not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+                        raise PosError(400, key, "Time must be HH:MM (24 hours).")
+                    rules[key] = value
+            if "min_order_paise" in data:
+                rules["min_order_paise"] = max(0, min(10_00_000_00, int(data.get("min_order_paise") or 0)))
+            if "max_km" in data:
+                km = data.get("max_km")
+                rules["max_km"] = float(km) if isinstance(km, (int, float)) and 0 < float(km) <= 500 else None
+            for key in ("auto_accept", "no_delivery"):
+                if key in data:
+                    rules[key] = bool(data.get(key))
+            conn.execute(
+                "INSERT INTO pos_order_rules (business_id, auto_accept, close_after, open_from, min_order_paise, max_km,"
+                " no_delivery, said, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO"
+                " UPDATE SET auto_accept = excluded.auto_accept, close_after = excluded.close_after, open_from ="
+                " excluded.open_from, min_order_paise = excluded.min_order_paise, max_km = excluded.max_km, no_delivery ="
+                " excluded.no_delivery, said = CASE WHEN excluded.said != '' THEN excluded.said ELSE pos_order_rules.said"
+                " END, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+                (business_id, 1 if rules["auto_accept"] else 0, rules["close_after"], rules["open_from"],
+                 rules["min_order_paise"], rules["max_km"], 1 if rules["no_delivery"] else 0, _clean(said, 300), user,
+                 self._now().isoformat()))
+            self.store._audit(conn, business_id, user, "order_rules.set", business_id,
+                              {k: rules[k] for k in ("auto_accept", "close_after", "open_from", "min_order_paise",
+                                                     "max_km", "no_delivery")}, self._now().isoformat())
+        return {**rules, "said": said or rules.get("said", ""), "summary": describe(rules, te)}
+
+    def say_order_rules(self, business_id: str, user: str, text: str, te: bool = True) -> Dict[str, Any]:
+        """The owner's chat sentence -> the rules it states; nothing heard = nothing changed (and the reply says so)."""
+        from app.services.shop_order_rules import parse_said
+
+        got = parse_said(text)
+        found = got.pop("found")
+        if not found:
+            current = self.order_rules(business_id, user, te)
+            return {**current, "changed": [], "reply": ("ఈ మాటలో ఆర్డర్ రూల్ అర్థం కాలేదు. ఉదా: 'రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు', "
+                                                        "'కనీసం 200', '5 km దాటితే డెలివరీ వద్దు'." if te else
+                                                        "I could not find an order rule in that. e.g. 'no orders after "
+                                                        "10 pm', 'minimum 200', 'no delivery beyond 5 km'.")}
+        out = self.set_order_rules(business_id, user, got, said=text, te=te)
+        return {**out, "changed": found, "reply": ("సరే. " if te else "Done. ") + out["summary"]}
+
+    def _auto_decide(self, business_id: str, order_id: str) -> Optional[Dict[str, Any]]:
+        from app.services.shop_order_rules import decide
+
+        with self.store._connect() as conn:
+            rules = self._rules(conn, business_id)
+            if not rules["auto_accept"]:
+                return None
+            row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+            if row["stage"] != "placed":
+                return None
+            owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+            items = json.loads(row["items_json"])
+            stock = self.store._stock_map(conn, business_id)
+            tracked = {r["id"]: r["track_stock"] for r in conn.execute(
+                "SELECT id, track_stock FROM pos_products WHERE business_id = ?", (business_id,))}
+            short = [i["name"] for i in items if tracked.get(i["product_id"]) and stock.get(i["product_id"], 0) < i["qty_milli"]]
+            wanted = {i["product_id"] for i in items}
+            words = {w for i in items if i["name"] in short for w in self._words(i["name"]) if len(w) > 2}
+            alternatives = []
+            for m in self._menu(conn, business_id):
+                if m["id"] in wanted or not m["available"]:
+                    continue
+                if tracked.get(m["id"]) and stock.get(m["id"], 0) <= 0:
+                    continue
+                if words & self._words(m["name"]):
+                    alternatives.append(m["name"])
+        km = None
+        if row["kind"] == "delivery" and row["lat"] is not None and row["lng"] is not None:
+            pin = self.shop_pins([business_id]).get(business_id)
+            if pin:
+                km = round(self._km(pin, (row["lat"], row["lng"])), 1)
+        total = sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
+        verdict = decide(rules, {"kind": row["kind"], "total_paise": total, "items": [i["name"] for i in items]},
+                         self._now(), short=short, alternatives=alternatives, km=km)
+        if verdict["action"] == "accept":
+            out = self.confirm(business_id, owner, order_id, note="auto: in stock, owner's rules kept")
+            out["auto"] = {"action": "accept"}
+            return out
+        if verdict["action"] == "reject":
+            reason = f"auto:{verdict['code']} {verdict['en']}"
+            with self.store._tx() as conn:
+                fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+                if fresh["stage"] != "placed":
+                    return None
+                self._set_stage(conn, fresh, "rejected", "system:auto", reason[:160], reason=_clean(reason, 160))
+            line = f"{verdict['te']} {verdict['alternative_te']} {verdict['refund_te']}"
+            self._tell_customer(row, "rejected", line)
+            with self.store._connect() as conn:
+                deciders = self._targets(conn, business_id, "new")
+                view = self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), row["customer_user"])
+            self._push(deciders, "ఆర్డర్ ఆటోగా వద్దన్నాం · Auto-declined", f"{verdict['te']} — ఒప్పుకోవాలంటే ఒక్క టచ్ (15 ని.)"[:160],
+                       f"/desk/{business_id}", f"desk:{order_id}:autoreject")
+            view["auto"] = {"action": "reject", **{k: verdict[k] for k in verdict if k != "action"}}
+            return view
+        return None
+
+    def override(self, business_id: str, user: str, order_id: str, action: str, reason: str = "") -> Dict[str, Any]:
+        """The owner's one tap over an automatic answer: turn an auto-accepted order down, or accept an auto-declined
+        one within OVERRIDE_MINUTES."""
+        from app.services.shop_order_rules import OVERRIDE_MINUTES
+
+        if action not in ("accept", "reject"):
+            raise PosError(400, "action", "Action must be accept or reject.")
+        if action == "reject":
+            return self.reject(business_id, user, order_id, _clean(reason, 160) or "shop owner changed the answer")
+        with self.store._tx() as conn:
+            self._floor(conn, business_id, user)
+            self._may_accept(conn, business_id, user)
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+            if row is None:
+                raise PosError(404, "order", "Order not found.")
+            if row["stage"] != "rejected" or not str(row["reason"] or "").startswith("auto:"):
+                raise PosError(409, "stage", "Only an order ASKODOX declined by itself can be accepted here.")
+            if self._now() - datetime.fromisoformat(row["updated_at"]) > timedelta(minutes=OVERRIDE_MINUTES):
+                raise PosError(409, "late", "Too late to accept it now -- ask the customer to order again.")
+            self._set_stage(conn, dict(row), "placed", user, "owner override", reason="")
+        return self.confirm(business_id, user, order_id, note="owner accepted after the automatic decline")
 
     @staticmethod
     def _pin(lat: Any, lng: Any) -> tuple:

@@ -154,7 +154,12 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         'collect_paise': _paise(_collect),
         if (_km != null) 'km': _km,
         if (_minutes != null) 'minutes': _minutes,
-        'ask': _chosen.toList(),
+        // Owner 2026-12-01: everyone free chosen (the default) = the AI dispatcher asks them ONE at a time (20 s each,
+        // then three at once); a hand-picked list is asked together as before.
+        'ask': _chosen.length == _people.where((p) => p['colour'] == 'free').length &&
+                _chosen.containsAll(_people.where((p) => p['colour'] == 'free').map((p) => '${p['id']}'))
+            ? 'auto'
+            : _chosen.toList(),
         'auto_first': _autoFirst,
       });
       if (!mounted) return;
