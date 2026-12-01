@@ -13719,10 +13719,11 @@
         "seller",
         "tools"
       ],
-      "expected_behavior": "Count ANY thing from one phone photo (bricks, bottles, sacks, eggs, pipes, items on a counter / shelf / basket): the person writes what to count or leaves it empty; Claude Haiku first (others only when Haiku gave nothing) puts a dot on each one and the count IS the dots (never a bare number); tap a wrong dot = remove, tap a missed one = add; more photos add up; share the count; ?expect= (self-shopping exit check pieces, stock) shows match / difference; honest hints stacked / blurry / too many; photo never kept; one AI Credits image use, given back when nothing was counted; chat action photo_count and Tools tile photo_count open it.",
+      "expected_behavior": "Count ANY thing from one phone photo (bricks, bottles, sacks, eggs, pipes, items on a counter / shelf / basket): the person writes what to count or leaves it empty; Claude Haiku first (others only when Haiku gave nothing) puts a dot on each one and the count IS the dots (never a bare number); tap a wrong dot = remove, tap a missed one = add; more photos add up; share the count; ?expect= (self-shopping exit check pieces, stock) shows match / difference; honest hints stacked / blurry / too many; photo never kept; one AI Credits image use, given back when nothing was counted; chat action photo_count and Tools tile photo_count open it. Item details menu \"Count the shelf by photo\" opens it with the stock book's whole pieces as expected.",
       "flags": {},
       "history": [
-        "2026-12-01 owner: count anything with the phone camera in one click (Tools), also for self-shopping counters and supermarkets"
+        "2026-12-01 owner: count anything with the phone camera in one click (Tools), also for self-shopping counters and supermarkets",
+        "2026-12-01 owner \"Do work\": shelf count by photo vs the stock book on an item's details page"
       ],
       "id": "photo_count_anything",
       "name": "Count from a photo",
@@ -13747,13 +13748,15 @@
           "askodoxPhotoCountCamera",
           "askodoxPhotoCountImage",
           "askodoxPhotoCountShare",
-          "askodoxSelfShopCheckStepsPhotoCount"
+          "askodoxSelfShopCheckStepsPhotoCount",
+          "askodoxItemDetailsStepsShelfCount"
         ],
         "symbols": [
           "AskodoxPhotoCountScreen",
           "askodoxCountTap",
           "askodoxCountCompare",
-          "askodoxSelfShopPieces"
+          "askodoxSelfShopPieces",
+          "askodoxShelfExpect"
         ]
       }
     },

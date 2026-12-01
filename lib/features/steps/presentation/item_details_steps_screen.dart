@@ -10,6 +10,15 @@ import '../../pos/presentation/pos_common.dart';
 import '../../selling/data/catalogue_repository.dart';
 import 'step_kit.dart';
 
+/// Pieces the stock book says are in the shop for [product]: only for tracked whole-piece stock (null otherwise).
+int? askodoxShelfExpect(Map<String, Object?>? product) {
+  final raw = product?['stock_milli'];
+  if (raw == null) return null;
+  final milli = raw is num ? raw.toInt() : int.tryParse('$raw');
+  if (milli == null || milli < 0 || milli % 1000 != 0) return null;
+  return milli ~/ 1000;
+}
+
 /// Owner 2026-11-25 (3-step design, batch 36): one item's details `/pos/:id/item/:pid`.
 /// Top = ONE number (required details still missing), middle = ONE list of the details this kind of shop asks for
 /// (tap = a sheet with the choices or a box, the guide text and an example), bottom = ONE big Save.
@@ -247,6 +256,17 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     final title = te ? 'సరుకు వివరాలు' : 'Item details';
     final more = [
       AskodoxStepMore('askodoxItemDetailsStepsFill', te ? 'నా మాటలతో నింపు' : 'Fill from my words', Icons.auto_fix_high_rounded, _fillFromWords),
+      // Owner 2026-12-01: count the shelf / rack by one photo and compare with the stock book (whole pieces only).
+      if (askodoxShelfExpect(_product) != null)
+        AskodoxStepMore('askodoxItemDetailsStepsShelfCount', te ? 'షెల్ఫ్ ఫోటోతో లెక్క' : 'Count the shelf by photo',
+            Icons.filter_9_plus_rounded, () {
+          final p = _product!;
+          context.push(Uri(path: '/tools/count', queryParameters: {
+            'what': '${te && '${p['name_te'] ?? ''}'.isNotEmpty ? p['name_te'] : p['name']}',
+            'expect': '${askodoxShelfExpect(p)}',
+            'photo': 'camera',
+          }).toString());
+        }),
       AskodoxStepMore('askodoxItemDetailsStepsFull', te ? 'ఆన్‌లైన్ ధర, రేట్లు, ఫోటో, యూనిట్లు (పాత పేజీ)' : 'Online price, rates, photo, units (old page)',
           Icons.menu_book_rounded, () => context.push('/pos/${widget.businessId}/item/${widget.productId}?full=1').then((_) => _load())),
     ];

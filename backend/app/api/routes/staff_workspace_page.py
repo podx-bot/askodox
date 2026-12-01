@@ -504,7 +504,14 @@ async function camstudy(){M.innerHTML=`<div class="card"><h3 style="margin-top:0
    try{await api(`/admin/cc/workspace/camera-study/${v.id}/clip`,"POST",fd,true);show(await api(`/admin/cc/workspace/camera-study/${v.id}`))}catch(e){toast(e.message);up.disabled=false}};
   const pr=$("#cs_prop");if(pr)pr.onclick=async()=>{pr.disabled=true;try{await api(`/admin/cc/workspace/camera-study/${v.id}/propose`,"POST",{language:"te"});show(await api(`/admin/cc/workspace/camera-study/${v.id}`))}catch(e){toast(e.message);pr.disabled=false}}};
  $("#cs_ask").onclick=async()=>{try{const v=await api("/admin/cc/workspace/camera-study","POST",{business_id:$("#cs_biz").value.trim()});localStorage.setItem("cs_id",v.id);$("#cs_id").value=v.id;show(v)}catch(e){toast(e.message)}};
- $("#cs_view").onclick=async()=>{try{const id=$("#cs_id").value.trim();localStorage.setItem("cs_id",id);show(await api(`/admin/cc/workspace/camera-study/${id}`))}catch(e){toast(e.message)}}}
+ $("#cs_view").onclick=async()=>{try{const id=$("#cs_id").value.trim();localStorage.setItem("cs_id",id);show(await api(`/admin/cc/workspace/camera-study/${id}`))}catch(e){toast(e.message)}};
+ // Shop cameras lessons (owner 2026-12-01): kind-level lessons from consenting shops; only APPROVED ones reach the chat.
+ const lw=document.createElement("div");lw.className="card";lw.id="bl_box";M.appendChild(lw);
+ const lessons=async()=>{let d;try{d=await api("/admin/cc/workspace/business-lessons?status=NEW")}catch(e){lw.innerHTML=`<p class="mut">${esc(e.message)}</p>`;return}
+  const rows=d.lessons||[];lw.innerHTML=`<h3 style="margin-top:0">📚 Shop lessons (approve చేస్తేనే chat లో వస్తాయి)</h3><p class="mut">షాప్ పేర్లు / ఎన్ని షాపులో ఎప్పుడూ ఉండవు.</p>`+
+   (rows.length?rows.map(r=>`<div class="card"><p><b>${esc(r.kit_key||"")}</b></p><p>${esc(r.te||"")}</p><p class="mut">${esc(r.en||"")}</p><button class="p" data-ok="${esc(r.id)}">Approve</button> <button class="s" data-no="${esc(r.id)}">Reject</button></div>`).join(""):`<p class="mut">కొత్త lessons లేవు.</p>`);
+  lw.querySelectorAll("button[data-ok],button[data-no]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api(`/admin/cc/workspace/business-lessons/${b.dataset.ok||b.dataset.no}`,"POST",{approve:!!b.dataset.ok});lessons()}catch(e){toast(e.message);b.disabled=false}})};
+ lessons()}
 async function finance(){const top=`<div class="card"><div class="row"><button class="${FVIEW==="items"?"p":"s"}" id="fn_items">📄 Items</button><button class="${FVIEW==="calls"?"p":"s"}" id="fn_calls">📞 Call backs</button></div></div>`;
  if(FVIEW==="calls"){const d=await api("/admin/cc/workspace/finance-callbacks");const done=await api("/admin/cc/workspace/finance-callbacks?status=done");
   const when={now:"ఇప్పుడే",evening:"సాయంత్రం",tomorrow:"రేపు"};
