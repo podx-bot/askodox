@@ -33,6 +33,13 @@ FLOWS: Dict[str, Dict[str, str]] = {
     "7": {"en": "Classes + daily register", "te": "క్లాసులు + రోజువారీ హాజరు"},
     # Owner 2026-11-30: numbered seats for a show or a trip (cinema screens, buses, event halls) -- pos_seats.py.
     "8": {"en": "Seats / tickets (show or trip)", "te": "సీట్లు / టికెట్లు (షో లేదా ట్రిప్)"},
+    # Owner 2026-12-01: OP tokens -> doctor -> prescription -> pharmacy -> follow-up (hospital_kit.py).
+    "9": {"en": "OP token + doctor + prescription", "te": "OP టోకెన్ + డాక్టర్ + ప్రిస్క్రిప్షన్"},
+}
+# A way of working added in code AFTER staff copied the kit into the Command Center joins these sub-categories even
+# when their stored row lists older flows (data, not per-category code; staff rows keep every other choice).
+ADDED_FLOWS: Dict[str, List[str]] = {
+    "9": ["clinic", "dental_clinic", "hospital", "physiotherapy", "ayurveda_homeopathy", "veterinary_pet_clinic"],
 }
 TRY_ON_KINDS = ("", "on_me", "in_home")
 MAX_MORE = 12
@@ -2403,6 +2410,10 @@ def _build() -> List[Dict[str, Any]]:
             "high_stakes": bool(data.get("high_stakes")),
             "order": int(order) if isinstance(order, (int, float)) else old.get("order", 10_000),
         }
+    for flow, keys in ADDED_FLOWS.items():
+        for key in keys:
+            if key in subs and flow not in subs[key]["flows"]:
+                subs[key]["flows"] = [*subs[key]["flows"], flow]
     out = []
     for cat in sorted(cats.values(), key=lambda c: c.get("order", 0)):
         mine = sorted((s for s in subs.values() if s["parent"] == cat["key"]), key=lambda s: s.get("order", 0))

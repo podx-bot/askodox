@@ -170,6 +170,12 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
 
             conn.commit()
             FollowUpPlans(PosStore(_db(request))).delete_user(user_id)
+        if "hk_tokens" in tables:  # hospital tokens / prescriptions lose the person's number; allergies go
+            from app.services.hospital_kit import HospitalKit
+            from app.services.pos_store import PosStore
+
+            conn.commit()
+            HospitalKit(PosStore(_db(request))).delete_user(user_id)
         if "ask_links" in tables:  # AI ask links the person sent + every reply in them go with the account
             conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
                          (user_id,))

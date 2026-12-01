@@ -1149,6 +1149,48 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి షాప్ / డాక్టర్ ప్లాన్ ఒకే లిస్ట్‌లో: ఈ రోజు ఏం చేయాలి, ఏ టైమ్‌కి.',
     '"చేశా" నొక్కండి (లేదా అడిగిన నంబర్ టైప్ చేయండి). "చేయలేను" నొక్కి కారణం ఎంచుకోండి — సరిపడే సహాయం వస్తుంది; ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి.',
   ]),
+  '/biz/:id/op': _H('OP & doctors', 'OP & డాక్టర్లు', [
+    'Today\'s queue per doctor. Danger words (chest pain, cannot breathe ...) come first in red.',
+    'Tap "Call in" when the patient goes in; tap the row to write the prescription. Add your doctors once.',
+  ], [
+    'ప్రతి డాక్టర్ దగ్గర ఈ రోజు క్యూ. ప్రమాద మాటలు (ఛాతి నొప్పి, ఊపిరి ఆడట్లేదు ...) ఎరుపులో ముందు వస్తాయి.',
+    'పేషెంట్ లోపలికి వెళ్ళినప్పుడు "లోపలికి" నొక్కండి; ప్రిస్క్రిప్షన్ రాయడానికి వరుస నొక్కండి. మీ డాక్టర్లను ఒక్కసారి చేర్చండి.',
+  ]),
+  '/biz/:id/op/kiosk': _H('Entrance tab', 'ఎంట్రన్స్ టాబ్', [
+    'Keep this on a tab at the entrance. The patient types (or a staff member types) what happened.',
+    'It shows this hospital\'s right doctor and the wait; "Token" gives the number. Danger words show "go to Emergency".',
+  ], [
+    'దీన్ని ఎంట్రన్స్ దగ్గర టాబ్‌లో పెట్టండి. పేషెంట్ (లేదా స్టాఫ్) ఏమైందో టైప్ చేస్తారు.',
+    'ఈ హాస్పిటల్‌లో సరైన డాక్టర్, వెయిటింగ్ టైమ్ చూపిస్తుంది; "టోకెన్" నొక్కితే నంబర్. ప్రమాద మాటలకు "Emergency కి వెళ్ళండి" వస్తుంది.',
+  ]),
+  '/biz/:id/op/token/:token': _H('Patient & prescription', 'పేషెంట్ & ప్రిస్క్రిప్షన్', [
+    'Left: the history in 30 seconds and allergies. Right: write each medicine with the times you want.',
+    '"Sign and send" puts the schedule on the patient\'s phone and shows the pharmacy stock. Body View shows where it hurts (a drawing, not an X-ray).',
+  ], [
+    'ఎడమ: 30 సెకన్లలో హిస్టరీ, అలర్జీలు. కుడి: ప్రతి మందు, మీరు చెప్పే టైమ్‌తో రాయండి.',
+    '"సంతకం చేసి పంపు" నొక్కితే షెడ్యూల్ పేషెంట్ ఫోన్‌కి వెళ్తుంది, షాప్ స్టాక్ కనిపిస్తుంది. Body View నొప్పి చోటు చూపిస్తుంది (బొమ్మ మాత్రమే, X-ray కాదు).',
+  ]),
+  '/biz/:id/pharmacy': _H('Pharmacy prescriptions', 'మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు', [
+    'Today\'s prescriptions with the stock your own item book shows for each medicine.',
+    'Out of stock: give another company\'s medicine only after the doctor says OK.',
+  ], [
+    'ఈ రోజు ప్రిస్క్రిప్షన్లు, ప్రతి మందుకి మీ ఐటమ్ బుక్‌లో ఉన్న స్టాక్‌తో.',
+    'స్టాక్ లేకపోతే: వేరే కంపెనీ మందు డాక్టర్ OK చెప్పాకే ఇవ్వండి.',
+  ]),
+  '/hospital/:id': _H('OP token', 'OP టోకెన్', [
+    'Say what happened in your own words; you see this hospital\'s right doctor and the wait.',
+    'Type your name and tap "Token". Not a diagnosis -- for danger signs go to Emergency / call 108.',
+  ], [
+    'ఏమైందో మీ మాటల్లో చెప్పండి; ఈ హాస్పిటల్‌లో సరైన డాక్టర్, వెయిటింగ్ టైమ్ కనిపిస్తాయి.',
+    'పేరు రాసి "టోకెన్" నొక్కండి. ఇది రోగ నిర్ధారణ కాదు — ప్రమాద లక్షణాలు ఉంటే Emergency / 108.',
+  ]),
+  '/me/health-history': _H('My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', [
+    'Every hospital visit on ASKODOX: date, doctor, what you said, the medicines written.',
+    '"See the medicine schedule" opens today\'s reminders.',
+  ], [
+    'ASKODOX లో ప్రతి హాస్పిటల్ విజిట్: తేదీ, డాక్టర్, మీరు చెప్పింది, రాసిన మందులు.',
+    '"మందుల షెడ్యూల్ చూడు" నొక్కితే ఈ రోజు రిమైండర్లు తెరుచుకుంటాయి.',
+  ]),
   '/biz/:id/follow-ups': _H('Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', [
     'After a sale or a treatment, ASKODOX keeps asking the customer for you.',
     '"New plan" = pick a ready plan, fill the [ ] parts as the doctor / label says, send. The board shows who follows, who slipped and why.',

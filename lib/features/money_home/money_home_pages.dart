@@ -124,6 +124,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/payments/phone?open=apps'),
   AskodoxLaunchPage('b.language', 'Voice & language', 'భాష & వాయిస్', Icons.record_voice_over_outlined, Color(0xFF0F5E63),
       route: '/me/payments/phone?open=voice'),
+  // Owner 2026-12-01 (Hospital Kit): the person's own visits and prescriptions across hospitals.
+  AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
+      AskodoxLook.accentText, route: '/me/health-history'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
@@ -203,6 +206,12 @@ const _sellerSpecs = <_SellerSpec>[
       Color(0xFF0F5E63), tool: 'customers|sale', perm: 'customers', flow: '5'),
   _SellerSpec('s.yield', 'money.yield', 'Yield & rates', 'యీల్డ్ & రేట్లు', Icons.balance_rounded, AskodoxLook.accentText,
       tool: 'suppliers', perm: 'purchases'),
+  _SellerSpec('s.op', 'orders.op', 'OP & doctors', 'OP & డాక్టర్లు', Icons.local_hospital_rounded, AskodoxLook.accentText,
+      tool: 'customers|sale', perm: 'customers', flow: '9'),
+  _SellerSpec('s.kiosk', 'orders.kiosk', 'Entrance tab', 'ఎంట్రన్స్ టాబ్', Icons.tablet_mac_rounded, AskodoxLook.accentText,
+      tool: 'customers|sale', perm: 'customers', flow: '9'),
+  _SellerSpec('s.pharmacy', 'orders.pharmacy', 'Pharmacy prescriptions', 'మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు',
+      Icons.medication_rounded, AskodoxLook.good, tool: 'customers|sale', perm: 'customers', flow: '9'),
   _SellerSpec('s.followups', 'money.followups', 'Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', Icons.task_alt_rounded,
       AskodoxLook.good, tool: 'customers|sale', perm: 'customers'),
   _SellerSpec('s.members', 'money.members', 'Members & attendance', 'సభ్యులు & హాజరు', Icons.badge_rounded,
@@ -360,6 +369,9 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.seats'),
       AskodoxLaunchEntry.page('s.jobs'),
       AskodoxLaunchEntry.page('s.monthly'),
+      AskodoxLaunchEntry.page('s.op'),
+      AskodoxLaunchEntry.page('s.kiosk'),
+      AskodoxLaunchEntry.page('s.pharmacy'),
       AskodoxLaunchEntry.page('s.followups'),
       AskodoxLaunchEntry.page('s.members'),
       AskodoxLaunchEntry.page('s.school'),

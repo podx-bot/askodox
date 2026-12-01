@@ -9284,6 +9284,83 @@
       ]
     },
     {
+      "id": "hospital_kit_op_rx_pharmacy",
+      "name": "Hospital Kit: OP token -> doctor -> prescription -> pharmacy -> follow-up (way 9)",
+      "purpose": "Owner 2026-12-01: a patient walks in, says what happened, gets that hospital's right doctor and a token; the doctor sees the history and writes the prescription; the pharmacy sees stock; the patient is followed at home.",
+      "expected_behavior": "hospital_kit.py (tables hk_doctors / hk_tokens / hk_patients / hk_prescriptions). Business Kit way 9 (ADDED_FLOWS: clinic, dental_clinic, hospital, physiotherapy, ayurveda_homeopathy, veterinary_pet_clinic, also over older staff copies). POST /api/hospital/{id}/op/suggest (public, rate-limited, nothing stored): the patient's words in any script -> DEPARTMENTS (data) -> this hospital's doctors with today's wait; RED_FLAGS = emergency message (108), never a diagnosis. Tokens per doctor per day (app = own phone, one open token a day; desk / entrance tab = staff, phone optional); danger words go first and tell the owner. Doctor: 30-second history (visits, prescriptions, allergies here), lines with the doctor's own times; an allergy match = 409 allergy until the doctor confirms; stock per line from the shop's own POS book (in_stock / out / not_listed / unknown). The prescription becomes a follow-up plan (source doctor, regular medicines only, when-needed ones never reminded, follow-up date = visit due). GET /api/me/health-history = the patient's own visits across hospitals. Account deletion clears the number. App: /biz/:id/op, /biz/:id/op/kiosk, /biz/:id/op/token/:token, /biz/:id/pharmacy (two panes on a tablet >= 900 px), /hospital/:id, /me/health-history; Seller pages s.op / s.kiosk / s.pharmacy (way 9), Buyer page b.health. Body View test page GET /body-view (knee only): MediaPipe Pose in the browser draws simple knee bones on the patient's leg, 'not an X-ray' always on screen, video never uploaded, picture saved only on the phone; doctor token page button askodoxOpBodyView.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "health"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/hospital/{business_id}/op/suggest",
+          "response_keys": [
+            "emergency",
+            "doctors",
+            "departments",
+            "note"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/op/queue",
+          "response_keys": [
+            "tokens",
+            "waiting"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/health-history",
+          "response_keys": [
+            "visits"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxOpWhat",
+          "askodoxOpAsk",
+          "askodoxOpQueue",
+          "askodoxOpPrescribe",
+          "askodoxPharmacyList",
+          "askodoxHealthHistory",
+          "askodoxOpBodyView"
+        ],
+        "symbols": [
+          "AskodoxOpDeskScreen",
+          "AskodoxHospitalOpScreen",
+          "AskodoxDoctorTokenScreen",
+          "AskodoxPharmacyScreen",
+          "AskodoxHealthHistoryScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_hospital_kit.py"
+        ],
+        "flutter": [
+          "test/features/hospital/hospital_test.dart"
+        ]
+      },
+      "dependencies": [
+        "followup_plans_every_business"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: hospital kit on the follow-up engine (owner 'Ok go', canvas 7GstVrCKoiX5eHPG39xk3L)",
+          "date": "2026-12-01"
+        }
+      ]
+    },
+    {
       "id": "rights_help_law_library",
       "name": "Rights help: law points for a run-in with police / an officer",
       "purpose": "Owner 2026-12-01 (long-held idea): most people do not know the law or what an officer may do; press the mic, say what is happening, get the law points for BOTH sides, side by side, from a library on the server (free).",
