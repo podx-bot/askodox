@@ -9272,7 +9272,7 @@
       "id": "hospital_kit_op_rx_pharmacy",
       "name": "Hospital Kit: OP token -> doctor -> prescription -> pharmacy -> follow-up (way 9)",
       "purpose": "Owner 2026-12-01: a patient walks in, says what happened, gets that hospital's right doctor and a token; the doctor sees the history and writes the prescription; the pharmacy sees stock; the patient is followed at home.",
-      "expected_behavior": "hospital_kit.py (tables hk_doctors / hk_tokens / hk_patients / hk_prescriptions). Business Kit way 9 (ADDED_FLOWS: clinic, dental_clinic, hospital, physiotherapy, ayurveda_homeopathy, veterinary_pet_clinic, also over older staff copies). POST /api/hospital/{id}/op/suggest (public, rate-limited, nothing stored): the patient's words in any script -> DEPARTMENTS (data) -> this hospital's doctors with today's wait; RED_FLAGS = emergency message (108), never a diagnosis. Tokens per doctor per day (app = own phone, one open token a day; desk / entrance tab = staff, phone optional); danger words go first and tell the owner. Doctor: 30-second history (visits, prescriptions, allergies here), lines with the doctor's own times; an allergy match = 409 allergy until the doctor confirms; stock per line from the shop's own POS book (in_stock / out / not_listed / unknown). The prescription becomes a follow-up plan (source doctor, regular medicines only, when-needed ones never reminded, follow-up date = visit due). GET /api/me/health-history = the patient's own visits across hospitals. Account deletion clears the number. App: /biz/:id/op, /biz/:id/op/kiosk, /biz/:id/op/token/:token, /biz/:id/pharmacy (two panes on a tablet >= 900 px), /hospital/:id, /me/health-history; Seller pages s.op / s.kiosk / s.pharmacy (way 9), Buyer page b.health.",
+      "expected_behavior": "hospital_kit.py (tables hk_doctors / hk_tokens / hk_patients / hk_prescriptions). Business Kit way 9 (ADDED_FLOWS: clinic, dental_clinic, hospital, physiotherapy, ayurveda_homeopathy, veterinary_pet_clinic, also over older staff copies). POST /api/hospital/{id}/op/suggest (public, rate-limited, nothing stored): the patient's words in any script -> DEPARTMENTS (data) -> this hospital's doctors with today's wait; RED_FLAGS = emergency message (108), never a diagnosis. Tokens per doctor per day (app = own phone, one open token a day; desk / entrance tab = staff, phone optional); danger words go first and tell the owner. Doctor: 30-second history (visits, prescriptions, allergies here), lines with the doctor's own times; an allergy match = 409 allergy until the doctor confirms; stock per line from the shop's own POS book (in_stock / out / not_listed / unknown). The prescription becomes a follow-up plan (source doctor, regular medicines only, when-needed ones never reminded, follow-up date = visit due). GET /api/me/health-history = the patient's own visits across hospitals. Account deletion clears the number. App: /biz/:id/op, /biz/:id/op/kiosk, /biz/:id/op/token/:token, /biz/:id/pharmacy (two panes on a tablet >= 900 px), /hospital/:id, /me/health-history; Seller pages s.op / s.kiosk / s.pharmacy (way 9), Buyer page b.health. Body View test page GET /body-view (knee only): MediaPipe Pose in the browser draws simple knee bones on the patient's leg, 'not an X-ray' always on screen, video never uploaded, picture saved only on the phone; doctor token page button askodoxOpBodyView.",
       "roles": [
         "any"
       ],
@@ -9313,7 +9313,8 @@
           "askodoxOpQueue",
           "askodoxOpPrescribe",
           "askodoxPharmacyList",
-          "askodoxHealthHistory"
+          "askodoxHealthHistory",
+          "askodoxOpBodyView"
         ],
         "symbols": [
           "AskodoxOpDeskScreen",

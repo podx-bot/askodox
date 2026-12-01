@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
@@ -617,7 +618,15 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
       ],
     ]);
     return Scaffold(
-      appBar: AppBar(title: Text('#${token['number']} · ${token['name']}')),
+      appBar: AppBar(title: Text('#${token['number']} · ${token['name']}'), actions: [
+        // Owner 2026-12-01: show the patient on their own body where it hurts (a drawing, never an X-ray).
+        TextButton.icon(
+          key: const Key('askodoxOpBodyView'),
+          icon: const Icon(Icons.accessibility_new),
+          label: const Text('Body View'),
+          onPressed: () => launchUrl(Uri.parse(askodoxBodyViewUrl(te)), mode: LaunchMode.externalApplication),
+        ),
+      ]),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => box.maxWidth >= _wide

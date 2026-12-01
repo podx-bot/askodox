@@ -115,3 +115,17 @@ def test_prescription_allergy_stock_and_follow_up_plan(env):
     assert mine and mine[-1]["prescription"]["plan_id"] == rx["plan_id"] and mine[0]["hospital"] == "Sai Hospital"
     assert kit.history(STRANGER)["visits"] == []
     assert kit.delete_user(PATIENT) >= 1 and kit.history(PATIENT)["visits"] == []
+
+
+def test_body_view_page_says_not_an_xray_and_keeps_video_on_the_phone():
+    from fastapi.testclient import TestClient
+
+    from server import app
+
+    page = TestClient(app).get("/body-view")
+    assert page.status_code == 200
+    assert "X-ray కాదు" in page.text and "NOT an X-ray" in page.text
+    csp = page.headers["content-security-policy"]
+    assert "connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com" in csp  # no upload target
+    assert "fetch(" not in page.text and "XMLHttpRequest" not in page.text
+    assert page.headers["permissions-policy"] == "camera=(self)"

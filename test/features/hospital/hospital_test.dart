@@ -27,6 +27,7 @@ void main() {
 
   test('hospital pages open their routes', () {
     expect(askodoxBizRoute('h1', 'orders.op'), '/biz/h1/op');
+    expect(askodoxBodyViewUrl(false), 'https://admin.askodox.com/body-view?lang=en');
     expect(askodoxBizRoute('h1', 'orders.kiosk'), '/biz/h1/op/kiosk');
     expect(askodoxBizRoute('h1', 'orders.pharmacy'), '/biz/h1/pharmacy');
     expect(askodoxBuyerPages.any((p) => p.id == 'b.health' && p.route == '/me/health-history'), isTrue);

@@ -45,3 +45,7 @@ String askodoxHkTokenLine(Object? number, Object? ahead, Object? wait, bool te) 
       ? 'టోకెన్ #${n(number)} · ముందు ${n(ahead)} మంది · సుమారు ${n(wait)} నిమి'
       : 'Token #${n(number)} · ${n(ahead)} ahead · ~${n(wait)} min';
 }
+
+/// The camera Body View test page (server `body_view_page.py`): a drawing on the patient's leg, never an X-ray; the
+/// video stays on the phone.
+String askodoxBodyViewUrl(bool te) => 'https://admin.askodox.com/body-view?lang=${te ? 'te' : 'en'}';
