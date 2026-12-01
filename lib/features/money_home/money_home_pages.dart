@@ -187,7 +187,7 @@ const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.camstudy', 'orders.camstudy', 'Camera setup', 'కెమెరా సెటప్', Icons.videocam_rounded,
       AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.shopcams', 'orders.shopcams', 'Shop cameras · AI', 'షాప్ కెమెరాలు · AI', Icons.camera_outdoor_rounded,
-      Color(0xFF0F5E63), who: 'owner'),
+      AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.bookings', 'orders.bookings', 'Bookings', 'బుకింగ్స్', Icons.event_available_rounded, Color(0xFF297F74),
       tool: 'customers|sale', perm: 'customers', flow: '3'),
   _SellerSpec('s.seats', 'orders.seats', 'Seats & tickets', 'సీట్లు & టికెట్లు', Icons.event_seat_rounded,
