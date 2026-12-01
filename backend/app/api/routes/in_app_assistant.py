@@ -232,7 +232,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         if memory and _accepts(service.decide, "user_memory"):
             extra["user_memory"] = memory
         # Self-correction: staff-approved corrections about the same thing go to the brain.
-        lessons = _lessons(container, payload.message)
+        lessons = _lessons(container, payload.message) + _business_lessons(request)
         if lessons and _accepts(service.decide, "lessons"):
             extra["lessons"] = lessons
         # Owner 2026-11-29 ("kotta" read as Kottayam): English-letter Indian language -> the same words in native
@@ -580,6 +580,36 @@ def _lessons(container: Any, message: str) -> list[str]:
         from app.services import answer_corrections
 
         return answer_corrections.lessons_for(_corrections_platform(container), str(message or "").split("\n\n")[0])
+    except Exception:
+        return []
+
+
+def _business_lessons(request: Request) -> list[str]:
+    """ASKODOX know-how for the caller's own kinds of business (owner 2026-12-01): staff-approved lessons learned from
+    many shops, used when they help the answer -- never naming or counting other shops. Never raises."""
+    header = request.headers.get("authorization") or ""
+    token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    if not token:
+        return []
+    container: Any = request.app.state.container
+    try:
+        import sqlite3
+
+        from app.services.shop_cameras import ShopCameras
+
+        user_id = verify_token(token, container.settings.session_token_secret)
+        if not user_id:
+            return []
+        db = container.settings.database_path
+        with sqlite3.connect(db) as conn:
+            kinds = [str(r[0]) for r in conn.execute(
+                "SELECT DISTINCT b.template FROM pos_members m JOIN pos_businesses b ON b.id = m.business_id WHERE"
+                " m.app_user_id = ? AND m.active = 1 AND b.template IS NOT NULL", (user_id,)).fetchall() if r[0]]
+        if not kinds:
+            return []
+        rows = ShopCameras(db, None).approved_for(kinds)
+        return [f"Business know-how (say it as ASKODOX advice; never mention other shops or numbers of shops): "
+                f"{r['en']} | {r['te']}" for r in rows]
     except Exception:
         return []
 
