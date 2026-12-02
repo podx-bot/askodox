@@ -29,6 +29,7 @@ import '../../features/home/domain/shopping_mode.dart';
 import '../../features/work_mode/data/work_mode_store.dart';
 import '../../features/work_mode/domain/live_work_status.dart';
 import '../../features/work_mode/domain/work_mode_plan.dart';
+import '../../features/glasses/glasses_mode.dart';
 
 const _navInk = Color(0xFF2B1A0B);
 const _navAccent = Color(0xFF0F5E63);
@@ -195,6 +196,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
+    // Glasses Mode: a press brings the Home chat to the front (the chat itself starts listening).
+    ref.listen<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
+      if (previous != null && next > previous) context.go('/');
+    });
     final lang = Localizations.localeOf(context).languageCode;
     final isTe = lang == 'te';
     final seller = ref.watch(askodoxSellerModeProvider);

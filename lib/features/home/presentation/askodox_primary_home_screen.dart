@@ -102,6 +102,7 @@ import '../../trips/presentation/join_card.dart';
 import '../../trips/presentation/trip_card.dart';
 import '../../trips/presentation/trip_strip.dart';
 import '../../calls/calls_screens.dart' show AskodoxIncomingCallStrip;
+import '../../glasses/glasses_mode.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
 import '../application/chat_shop_cart.dart';
@@ -746,6 +747,29 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Interruption: typing/sending a new message or starting the mic stops
   /// any reply ASKODOX is still speaking.
+  /// Glasses Mode press: listen / "I'm done" / stop speaking and listen; nothing while ASKODOX is thinking.
+  Future<void> _glassesPress() async {
+    if (!mounted) return;
+    if (_talkMode) {
+      await _talkOrbTap();
+      return;
+    }
+    switch (askodoxGlassesPressAction(
+        recording: _voicePhase == _VoicePhase.recording,
+        speaking: _voicePhase == _VoicePhase.speaking,
+        busy: _sending || _analyzingAttachments || _voicePhase != _VoicePhase.idle)) {
+      case AskodoxGlassesPress.finish:
+        await _finishVoice(noSpeech: false);
+      case AskodoxGlassesPress.interrupt:
+        await _stopSpeaking();
+        if (mounted && !_sending) await _startVoice();
+      case AskodoxGlassesPress.listen:
+        await _startVoice();
+      case AskodoxGlassesPress.wait:
+        break;
+    }
+  }
+
   Future<void> _stopSpeaking() async {
     _speechTurn++;
     _pausedRemainder = null;
@@ -934,6 +958,10 @@ class _AskodoxPrimaryHomeScreenState
         (previous, next) {
       if (next != null) unawaited(_handleChatRequest(next));
     }, fireImmediately: true);
+    // Glasses Mode: a press on Bluetooth glasses / earbuds = the listen button.
+    ref.listenManual<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
+      if (previous != null && next > previous) unawaited(_glassesPress());
+    });
     _restoring = _restore();
     // Lite step 3: questions kept while there was no net are asked by themselves when it is back.
     AskodoxNetQuality.instance.state.addListener(_onNetChanged);

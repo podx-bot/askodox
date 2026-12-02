@@ -359,6 +359,8 @@ class AskodoxMenuBox extends ConsumerWidget {
       ('askodoxMenu-calls', Icons.call_rounded, te ? 'కాల్స్ & ASKODOX Answer' : 'Calls & ASKODOX Answer', '/calls'),
       // Owner 2026-11-26: the phone's own settings that stop payment voice / notifications, checked and fixed here.
       ('askodoxMenu-phone', Icons.health_and_safety_outlined, te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health', '/phone-health'),
+      // Owner 2026-12-03: Bluetooth glasses / earbuds play-pause key = the ASKODOX listen button.
+      ('askodoxMenu-glasses', Icons.headset_mic_rounded, te ? 'గ్లాసెస్ మోడ్' : 'Glasses Mode', '/glasses'),
     ];
     // Owner 2026-12-01: the five places are small chips in ONE row (where the pinned box was), each on its own side.
     final chips = <(String, IconData, String, String)>[
