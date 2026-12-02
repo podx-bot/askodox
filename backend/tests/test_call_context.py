@@ -117,3 +117,34 @@ def test_baaki_reminder_call_rings_the_customer_free(tmp_path, monkeypatch):
     assert client.post(f"/api/pos/businesses/{biz}/dues/{inv['id']}/call", headers=owner).status_code == 409
     done = client.post(f"/api/calls/{ring['id']}/end", headers=me, json={"reason": "heard"}).json()["call"]
     assert done["state"] == "ended" and done["end_reason"] == "heard"
+
+
+def test_caller_sees_greeting_ai_and_owner_replies_and_many_calls_keep_answering(tmp_path, monkeypatch):
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "t.db"))
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.services.session_tokens import issue_token
+
+    app = create_app()
+    client = TestClient(app)
+    secret = app.state.container.settings.session_token_secret
+    me = {"Authorization": f"Bearer {issue_token(CUSTOMER, secret)}"}
+    owner = {"Authorization": f"Bearer {issue_token(OWNER, secret)}"}
+    store = PosStore(str(tmp_path / "t.db"))
+    biz = store.create_business(OWNER, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37",
+                                        "template": "kirana", "invoice_prefix": "SK"})["id"]
+    client.put("/api/me/call-settings", headers=owner, json={"mode": "answer"})
+    from app.services.ask_links import MAX_OPEN, AskLinks
+
+    links = AskLinks(str(tmp_path / "t.db"))
+    for n in range(MAX_OPEN):  # the owner's open-talk limit is already full
+        links.create(OWNER, owner_label="Sai", ask=f"Earlier call {n}", lang="te")
+    last = client.post("/api/calls", headers=me, json={"business": biz, "offer": "O"}).json()["call"]
+    assert last["state"] == "ai", "ASKODOX Answer must keep answering a busy shop"
+    talk = client.get(f"/api/calls/{last['id']}/ai-talk", headers=me).json()
+    assert "ASKODOX Answer" in talk["ask"] and talk["turns"] == []
+    client.post(f"/api/me/ask-links/{last['ai_token']}/say", headers=owner, json={"text": "Open till 9 pm"})
+    talk = client.get(f"/api/calls/{last['id']}/ai-talk", headers=me).json()
+    assert [t["who"] for t in talk["turns"]] == ["owner"] and talk["turns"][0]["text"] == "Open till 9 pm"
+    assert client.get(f"/api/calls/{last['id']}/ai-talk", headers=owner).status_code == 409
