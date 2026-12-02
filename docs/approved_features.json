@@ -9648,6 +9648,41 @@
       ]
     },
     {
+      "id": "results_inside_answer",
+      "name": "Result cards inside the chat answer",
+      "purpose": "Owner 2026-12-02: no separate result board above the chat; the cards sit inside the answer they belong to, in neat sections (Google-business style local cards, buy-online cards, videos).",
+      "expected_behavior": "With askodoxResultsInAnswer (on in main()) the board above the chat is never drawn; every assistant turn with results shows the answer words first, then _ChatResultsView(inline) = sections with one swipe rail each, no price strip, no tab board. Widget tests of the old board keep it off.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxResultsInAnswer"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "flutter": [
+          "test/features/home/askodox_unified_chat_flow_test.dart"
+        ]
+      },
+      "dependencies": [
+        "talk_modes_face_to_face_and_ai_links"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "change": "new (owner 2026-12-02)",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
       "id": "owner_key_phone_code",
       "name": "Command Center owner key + code on the owner's phone",
       "purpose": "Owner 2026-12-01 (AI-hacker video: two-factor login is where the attack stopped) + 'do all'.",

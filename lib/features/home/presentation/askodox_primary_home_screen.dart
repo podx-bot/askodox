@@ -4879,6 +4879,7 @@ class _AskodoxPrimaryHomeScreenState
               // Owner 2026-12-01: an ASKODOX call ringing for me while the app is open.
               if (ref.watch(authSessionProvider).user != null) AskodoxIncomingCallStrip(te: te),
               switch (board) {
+                _ when askodoxResultsInAnswer => const SizedBox.shrink(),
                 AskodoxBoardState.hidden => const SizedBox.shrink(),
                 AskodoxBoardState.archived => _archivedResultsChip(te, pinned!),
                 AskodoxBoardState.minimized => _resultPill(te, pinned!),
@@ -6146,11 +6147,12 @@ class _AskodoxPrimaryHomeScreenState
                   ..addAll(_catalogue!.categories.map((c) => c.key))),
                 onOpenEditor: _openCatalogueEditor,
               ),
-            if (workspace && index == _pinnedResultsTurn)
+            if ((workspace && index == _pinnedResultsTurn) || (!workspace && askodoxResultsInAnswer && !turn.isUser))
               if (_resultsByTurn[index] case final results?)
               _ChatResultsView(
                 key: ValueKey(tab == AskodoxBoardTab.all ? 'askodoxChatResults-$index' : 'askodoxChatResults-$index-${tab.name}'),
-                workspace: true,
+                workspace: workspace,
+                inline: !workspace,
                 positions: _boardPositions,
                 mega: _boardMegaFor == index,
                 results: askodoxResultsForAttributes(askodoxResultsForTab(results, tab), _boardAttrsFor[index] ?? const {}),
@@ -6390,18 +6392,21 @@ class _AskodoxPrimaryHomeScreenState
             if (index < _currentExchangeStart) ...[
               ..._turnHead(index, turn, te),
               // The active results are shown once, above the conversation.
-              if (index != _pinnedResultsTurn) ..._turnResults(index, turn, te),
+              if (index != _pinnedResultsTurn || askodoxResultsInAnswer) ..._turnResults(index, turn, te),
               ..._turnFollowUps(index, turn, te),
             ],
           // ...then the CURRENT exchange: its results first, the companion
           // in the middle, and the conversation itself at the bottom next to
           // the input -- however many results there are.
           for (final (index, turn) in _turns.indexed)
-            if (index >= _currentExchangeStart && index != _pinnedResultsTurn) ..._turnResults(index, turn, te),
+            if (index >= _currentExchangeStart && index != _pinnedResultsTurn && !askodoxResultsInAnswer)
+              ..._turnResults(index, turn, te),
           _companionStage(te),
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
               ..._turnHead(index, turn, te),
+              // Owner 2026-12-02: the answer's words first, then its cards, inside the conversation.
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
               ..._turnFollowUps(index, turn, te),
             ],
           if (_sending && _streamingReply != null)
@@ -7491,6 +7496,7 @@ class _ChatResultsView extends StatelessWidget {
     this.onAlternatives,
     this.onSupport,
     this.workspace = false,
+    this.inline = false,
     this.positions,
     this.mega = false,
   });
@@ -7507,6 +7513,9 @@ class _ChatResultsView extends StatelessWidget {
   /// strip, no "Online" heading over the comparison, no All / Local / Deals /
   /// Online chips (hidden UI; the data behind them is unchanged).
   final bool workspace;
+
+  /// Inside the answer (owner 2026-12-02): plain sections with one swipe rail each -- no price strip, no tab board.
+  final bool inline;
   final bool te;
 
   /// The conversation language (labels in hi/or/... come from the table).
@@ -7627,19 +7636,19 @@ class _ChatResultsView extends StatelessWidget {
                 ? 'మీ అభ్యర్థనను ${results.broadcastSent} నమోదైన ASKODOX ప్రొవైడర్లకు కూడా పంపాను.'
                 : 'Also sent to ${results.broadcastSent} registered ASKODOX provider(s) nearby.',
           ),
-        if (!workspace)
+        if (!workspace && !inline)
           if (AskodoxLocalOnlineSummary.of(results.matches) case final summary?) _compareStrip(summary),
         // Several kinds of results (local, sponsored, online, ...): ONE
         // compact horizontal comparison, like the approved reference. A
         // single kind, or an option with a live request/order, keeps the
         // sectioned layout below.
         if (_comparison case final groups?
-            when !workspace &&
+            when !workspace && !inline &&
                 !groups.any((g) => g.$1 == AskodoxCompareKind.local) &&
                 groups.any((g) => g.$1 == AskodoxCompareKind.online))
           _heading(askodoxSegmentTitle(AskodoxResultSegment.online, telugu: te, hasLocal: false, lang: lang),
               Icons.public_rounded),
-        if (_comparison case final groups?)
+        if (_comparison case final groups? when !inline)
           _ComparisonBoard(
             key: const Key('askodoxComparison'),
             groups: groups,
