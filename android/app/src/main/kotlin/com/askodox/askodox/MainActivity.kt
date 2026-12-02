@@ -698,9 +698,18 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun startVoiceRecording(result: MethodChannel.Result) {
-        if (recorder != null || pendingRecordingStart != null) {
-            result.error("voice_busy", "Voice recording is already active", null)
-            return
+        // The app only asks when its own mic is idle, so a recorder or a permission wait left here is stale
+        // (owner phone 2026-12-02: "Voice could not start" on every tap). Clear it and start fresh.
+        recorder?.let { stale ->
+            try { stale.stop() } catch (_: Exception) {}
+            try { stale.release() } catch (_: Exception) {}
+            recorder = null
+            recordingFile?.delete()
+            recordingFile = null
+        }
+        pendingRecordingStart?.let { old ->
+            pendingRecordingStart = null
+            try { old.success(false) } catch (_: Exception) {}
         }
         // Interruption: when the user starts talking, ASKODOX stops speaking.
         stopSpeaking()
