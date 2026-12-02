@@ -216,6 +216,10 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   final List<Map<String, String>> _aiTurns = [];
   bool _aiBusy = false;
   Timer? _clock;
+  // The talk comes from the server (owner 2026-12-02): the greeting, ASKODOX Answer's replies AND the owner's own
+  // replies all show and are spoken here; before, the owner's replies never reached this screen.
+  Timer? _talkPoll;
+  int _spoken = 0;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   String _t(String te, String en) => _te ? te : en;
@@ -236,11 +240,39 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
 
   void _redraw() {
     if (mounted) setState(() {});
+    if (_engine.state == 'ai' && _engine.caller && _talkPoll == null) {
+      unawaited(_loadTalk());
+      _talkPoll = Timer.periodic(const Duration(seconds: 3), (_) => unawaited(_loadTalk()));
+    }
+  }
+
+  Future<void> _loadTalk() async {
+    try {
+      final result =
+          await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('/api/calls/${_engine.id}/ai-talk');
+      if (!mounted || result is! ApiSuccess<Map<String, Object?>>) return;
+      final data = result.data;
+      final turns = <Map<String, String>>[
+        if ('${data['ask'] ?? ''}'.isNotEmpty) {'who': 'ai', 'text': '${data['ask']}'},
+        for (final t in (data['turns'] as List? ?? const []).whereType<Map>())
+          {'who': t['who'] == 'person' ? 'me' : '${t['who']}', 'text': '${t['text'] ?? ''}'},
+      ];
+      setState(() => _aiTurns
+        ..clear()
+        ..addAll(turns));
+      // Speak what is new and not the caller's own words, once.
+      final fresh = [for (var i = _spoken; i < turns.length; i++) if (turns[i]['who'] != 'me') turns[i]['text']!];
+      _spoken = turns.length;
+      if (fresh.isNotEmpty) {
+        unawaited(ref.read(askodoxGuideSpeakerProvider)(fresh.join(' '), _te ? 'te' : 'en').catchError((_) {}));
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _clock?.cancel();
+    _talkPoll?.cancel();
     _engine.removeListener(_redraw);
     if (askodoxCallLiveStates.contains(_engine.state)) unawaited(_engine.end());
     _engine.dispose();
@@ -257,11 +289,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
           .read(askodoxSignedApiProvider)
           .post<Map<String, Object?>>('/api/calls/${_engine.id}/ai-say', body: {'text': text});
       if (!mounted) return;
-      if (result is ApiSuccess<Map<String, Object?>>) {
-        final reply = '${result.data['reply'] ?? ''}';
-        setState(() => _aiTurns.add({'who': 'ai', 'text': reply}));
-        unawaited(ref.read(askodoxGuideSpeakerProvider)(reply, _te ? 'te' : 'en').catchError((_) {}));
-      }
+      if (result is ApiSuccess<Map<String, Object?>>) await _loadTalk();
     } catch (_) {
     } finally {
       if (mounted) setState(() => _aiBusy = false);
@@ -361,10 +389,12 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: turn['who'] == 'me' ? AskodoxLook.raised : AskodoxLook.sheet,
-                      border: Border.all(color: AskodoxLook.line),
+                      border: Border.all(color: turn['who'] == 'owner' ? AskodoxLook.accentText : AskodoxLook.line),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text('${turn['text']}'),
+                    child: Text(turn['who'] == 'owner'
+                        ? '${_t('ఓనర్', 'Owner')}: ${turn['text']}'
+                        : '${turn['text']}'),
                   ),
                 ),
             ]),

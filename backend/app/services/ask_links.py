@@ -189,6 +189,15 @@ class AskLinks:
             conn.commit()
         return self._own(owner, token)
 
+    def close_oldest(self, owner: str) -> None:
+        """Make room for a new call answer (a busy shop gets many calls): the oldest open link is closed."""
+        with closing(self._connect()) as conn:
+            row = conn.execute("SELECT token FROM ask_links WHERE owner = ? AND state = 'open' ORDER BY created_at"
+                               " LIMIT 1", (owner,)).fetchone()
+            if row:
+                conn.execute("UPDATE ask_links SET state = 'closed' WHERE token = ?", (row["token"],))
+                conn.commit()
+
     def forget(self, owner: str) -> int:
         """Account deletion: the sender's links and every turn in them go."""
         with closing(self._connect()) as conn:

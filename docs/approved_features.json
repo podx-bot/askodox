@@ -9578,7 +9578,7 @@
       "id": "askodox_answer_context_calls",
       "name": "ASKODOX Answer: call mode + calls that know where they came from",
       "purpose": "Owner 2026-12-02: the person called picks ONE mode (I pick up / ASKODOX Answer); a customer's ASKODOX call from a shop page, item, order, delivery or bill carries that place and ASKODOX Answer answers at once from the shop's real records -- the owner writes no question-answer lists.",
-      "expected_behavior": "PUT /api/me/call-settings {mode: me|answer}; mode answer = nothing rings, the call goes straight to state ai (an ask link of the callee) and the callee gets one push 'ASKODOX Answer మాట్లాడుతోంది · <what>'. POST /api/calls {business, about: shop|item|order|delivery|payment|dues, ref, offer} calls the shop owner; call_context.build reads the shop profile + items + stock (public), and the order / delivery / bills ONLY when the caller is that customer (same user or same 10-digit number). Answered in the SHOP's name. Owner's recent calls show about_label and open the talk (/ask-links?open=<ai_token>). App: ☰ 'Calls & ASKODOX Answer' (askodoxMenu-calls), mode cards askodoxCallMode-me|answer, AskodoxCallShopButton on the shop page, bill / baaki sheet (My bills) and the order track ⋮ menu. BAAKI CALL: POST /api/pos/businesses/{id}/dues/{invoice_id}/call (sell perm) rings a customer who is on ASKODOX (reminders list item on_askodox); picking up = ASKODOX Answer's FIXED reminder words (no AI, free like every baaki tool) + Pay / tell a date (/me/bills) + talk to the shop; counts as today's reminder; one ringing reminder per customer; not on ASKODOX -> 404 (WhatsApp).",
+      "expected_behavior": "PUT /api/me/call-settings {mode: me|answer}; mode answer = nothing rings, the call goes straight to state ai (an ask link of the callee) and the callee gets one push 'ASKODOX Answer మాట్లాడుతోంది · <what>'. POST /api/calls {business, about: shop|item|order|delivery|payment|dues, ref, offer} calls the shop owner; call_context.build reads the shop profile + items + stock (public), and the order / delivery / bills ONLY when the caller is that customer (same user or same 10-digit number). Answered in the SHOP's name. Owner's recent calls show about_label and open the talk (/ask-links?open=<ai_token>). App: ☰ 'Calls & ASKODOX Answer' (askodoxMenu-calls), mode cards askodoxCallMode-me|answer, AskodoxCallShopButton on the shop page, bill / baaki sheet (My bills) and the order track ⋮ menu. BAAKI CALL: POST /api/pos/businesses/{id}/dues/{invoice_id}/call (sell perm) rings a customer who is on ASKODOX (reminders list item on_askodox); picking up = ASKODOX Answer's FIXED reminder words (no AI, free like every baaki tool) + Pay / tell a date (/me/bills) + talk to the shop; counts as today's reminder; one ringing reminder per customer; not on ASKODOX -> 404 (WhatsApp). TALK (phone test 2026-12-02): the caller's call screen polls GET /api/calls/{id}/ai-talk every 3 s and shows + speaks the Telugu greeting, ASKODOX Answer's replies and the OWNER's own replies (before, the owner's ask-link replies never reached the caller); a full open-talk limit closes the owner's oldest talk instead of leaving the call unanswered.",
       "roles": [
         "any"
       ],
@@ -9605,6 +9605,14 @@
           "path": "/api/pos/businesses/{business_id}/dues/{invoice_id}/call",
           "response_keys": [
             "call"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/calls/{call_id}/ai-talk",
+          "response_keys": [
+            "ask",
+            "turns"
           ]
         }
       ],

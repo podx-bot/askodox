@@ -36,11 +36,21 @@ def _calls(request: Request) -> AppCalls:
 
     def open_ai_link(callee: str, callee_label: str, caller_label: str, note: str) -> str:
         from app.api.routes.ask_links import _links
+        from app.services.ask_links import AskLinkError
 
-        link = _links(request).create(
-            callee, owner_label=callee_label, to_name=caller_label,
-            ask=f"ASKODOX Answer is answering for {callee_label}.",
-            facts=note, choices=[], lang="te")
+        links = _links(request)
+        # The greeting the caller sees and hears first (owner 2026-12-02: the talk must start by itself).
+        ask = f"నమస్తే, నేను {callee_label} తరఫున ASKODOX Answer. ఏం కావాలో అడగండి."
+        try:
+            link = links.create(callee, owner_label=callee_label, to_name=caller_label, ask=ask, facts=note,
+                                choices=[], lang="te")
+        except AskLinkError as error:
+            if error.code != "too_many":
+                raise
+            # A busy shop gets many calls: never stop answering -- close the oldest open talk and go on.
+            links.close_oldest(callee)
+            link = links.create(callee, owner_label=callee_label, to_name=caller_label, ask=ask, facts=note,
+                                choices=[], lang="te")
         return str(link.get("token") or "")
 
     existing = AppCalls(container.settings.database_path, notify=notify, open_ai_link=open_ai_link)
@@ -176,6 +186,22 @@ def call_ice_add(call_id: str, body: IceIn, request: Request) -> dict:
 def end_call(call_id: str, body: EndIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     return {"call": _call(_calls(request).end, call_id, user, body.reason)}
+
+
+@router.get("/api/calls/{call_id}/ai-talk")
+def call_ai_talk(call_id: str, request: Request) -> dict:
+    """The whole ASKODOX Answer talk for the caller (owner 2026-12-02 phone test: the owner's own replies,
+    written in the ask link, never reached the caller's call screen). Caller side only."""
+    user = _authenticated_app_user(request)
+    view = _call(_calls(request).view, call_id, user)
+    if view["side"] != "caller" or not view.get("ai_token"):
+        raise HTTPException(status_code=409, detail="not_ai")
+    from app.api.routes.ask_links import _links
+
+    talk = _links(request).view(view["ai_token"])
+    if talk is None:
+        raise HTTPException(status_code=404, detail="gone")
+    return {"ask": talk["ask"], "owner_label": talk["owner_label"], "open": talk["open"], "turns": talk["turns"]}
 
 
 @router.post("/api/calls/{call_id}/ai-say")
