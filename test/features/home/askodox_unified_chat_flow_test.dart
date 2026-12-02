@@ -1674,6 +1674,19 @@ void main() {
       expect(find.byKey(const Key('askodoxResultContext')), findsOneWidget, reason: 'one board, not two');
     });
 
+    testWidgets('owner 2026-12-02: results sit INSIDE the answer, no board above the chat', (tester) async {
+      askodoxResultsInAnswer = true;
+      addTearDown(() => askodoxResultsInAnswer = false);
+      final h = harness([search('refurbished phones')], const [UniversalMatchResult(dealId: 'rb9', matches: [a, b])]);
+      await h.pump(tester);
+      await h.send(tester, 'show me refurbished phones');
+      expect(board(), findsNothing, reason: 'no separate board above the chat');
+      expect(find.byKey(const Key('askodoxResultPill')), findsNothing);
+      expect(find.byWidgetPredicate(
+          (w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('askodoxChatResults-')), findsOneWidget,
+          reason: 'the cards are drawn inside the conversation');
+    });
+
     testWidgets('a genuinely unrelated topic retires the board and its pill automatically', (tester) async {
       final h = harness([
         search('refurbished phones'),
