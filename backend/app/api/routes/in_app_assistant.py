@@ -198,6 +198,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # FIRST reply -- the person's own writing wins over the app's locale (a bare "ok" / number keeps it).
     # A language the person CHOSE (header / "reply in English") stays: the app says so with "lang_lock".
     locale = payload.locale if "lang_lock" in capabilities else romanized_language.reply_locale(payload.locale, user_words)
+    # Owner phone 2026-12-02: app language English, question typed in TELUGU SCRIPT -> the reply streamed and spoke in
+    # English, then the card came in Telugu. Words typed in an Indian script are the clearest choice there is: they win
+    # even over a language picked earlier (English letters keep the lock as before).
+    typed_script = romanized_language.script_language(user_words)
+    if typed_script and "lang_lock" in capabilities:
+        locale = typed_script
     if ("lang_lock" not in capabilities and romanized_language.script_language(user_words) is None
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
