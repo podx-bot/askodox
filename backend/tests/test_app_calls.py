@@ -33,17 +33,22 @@ def test_call_setup_flows_only_to_the_two_people(tmp_path):
     assert calls.end(call["id"], "app-phone-9000000001")["state"] == "ended"
 
 
-def test_no_answer_goes_to_ai_when_switched_on(tmp_path, monkeypatch):
+def test_no_answer_in_i_pick_up_mode_is_a_missed_call_never_a_late_ai(tmp_path, monkeypatch):
+    # Owner 2026-12-02 ("30 sec kuda vadhu"): no ASKODOX Answer after waiting; only its own mode answers (at once).
     made = []
     calls, told = _calls(tmp_path, ai=lambda callee, me, them, note: made.append(note) or "a" * 32)
     calls.save_settings("app-phone-9000000002", ai_answer=True, ai_note="Busy till 6 pm. Orders on WhatsApp.",
-                        label="Ram Stores")
+                        label="Ram Stores", mode="me")
+    assert calls.settings("app-phone-9000000002")["ai_answer"] is False
     call = calls.start("app-phone-9000000001", "app-phone-9000000002", "OFFER")
     monkeypatch.setattr(ac, "RING_SECONDS", -1)
     view = calls.view(call["id"], "app-phone-9000000001")
-    assert view["state"] == "ai" and view["ai_path"] == "/c/" + "a" * 32 and view["peer"] == "Ram Stores"
-    assert made == ["Busy till 6 pm. Orders on WhatsApp."]
+    assert view["state"] == "missed" and view["peer"] == "Ram Stores" and made == []
     assert ("app-phone-9000000002", "/calls") in told
+    calls.save_settings("app-phone-9000000002", ai_answer=False, ai_note="Busy till 6 pm.", label="Ram Stores",
+                        mode="answer")
+    now = calls.start("app-phone-9000000001", "app-phone-9000000002", "OFFER")
+    assert now["state"] == "ai" and now["ai_path"] == "/c/" + "a" * 32 and made == ["Busy till 6 pm."]
 
 
 def test_decline_with_ai_button_and_busy_line(tmp_path):
@@ -114,4 +119,4 @@ def test_routes(tmp_path, monkeypatch):
     assert client.get(f"/api/calls/{call_id}", headers=a).json()["call"]["answer"] == "A"
     assert client.post(f"/api/calls/{call_id}/end", headers=b, json={}).json()["call"]["state"] == "ended"
     saved = client.put("/api/me/call-settings", headers=b, json={"ai_answer": True, "ai_note": "Back at 6", "label": "Ravi"})
-    assert saved.json()["settings"] == {"ai_answer": True, "ai_note": "Back at 6", "label": "Ravi", "mode": "me"}
+    assert saved.json()["settings"] == {"ai_answer": False, "ai_note": "Back at 6", "label": "Ravi", "mode": "me"}

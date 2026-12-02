@@ -26,7 +26,6 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
   final _number = TextEditingController();
   final _note = TextEditingController();
   final _label = TextEditingController();
-  bool _aiAnswer = false;
   String _mode = 'me';
   List<Map<String, Object?>> _recent = const [];
 
@@ -63,7 +62,6 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
         if (prefs is ApiSuccess<Map<String, Object?>>) {
           final s = (prefs.data['settings'] as Map? ?? const {}).cast<String, Object?>();
           _mode = s['mode'] == 'answer' ? 'answer' : 'me';
-          _aiAnswer = s['ai_answer'] == true;
           _note.text = '${s['ai_note'] ?? ''}';
           _label.text = '${s['label'] ?? ''}';
         }
@@ -73,7 +71,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
 
   Future<void> _saveSettings() async {
     final result = await ref.read(askodoxSignedApiProvider).put<Map<String, Object?>>('/api/me/call-settings',
-        body: {'mode': _mode, 'ai_answer': _aiAnswer, 'ai_note': _note.text.trim(), 'label': _label.text.trim()});
+        body: {'mode': _mode, 'ai_answer': _mode == 'answer', 'ai_note': _note.text.trim(), 'label': _label.text.trim()});
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(result is ApiSuccess ? _t('సేవ్ అయింది', 'Saved') : _t('సేవ్ కాలేదు', 'Could not save'))));
@@ -122,7 +120,8 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
                 const SizedBox(height: 6),
                 // Owner 2026-12-02: the person called picks ONE mode; the caller never chooses anything.
                 for (final (id, te, en, teSub, enSub) in const [
-                  ('me', 'నేనే ఎత్తుతా', 'I pick up', 'కాల్ రింగ్ అవుతుంది.', 'The call rings on this phone.'),
+                  ('me', 'నేనే ఎత్తుతా', 'I pick up', 'కాల్ రింగ్ అవుతుంది. ఎత్తకపోతే మిస్డ్ కాల్.',
+                      'The call rings. Not picked up = a missed call.'),
                   ('answer', 'ASKODOX Answer', 'ASKODOX Answer',
                       'రింగ్ అవ్వదు. ASKODOX Answer వెంటనే ఎత్తి, కాల్ ఎక్కడ నుంచి వచ్చిందో (షాపు / ఐటమ్ / ఆర్డర్ / బిల్లు) ఆ వివరాలతో జవాబిస్తుంది.',
                       'Nothing rings. ASKODOX Answer picks up at once and answers from where the call came (shop / item / order / bill).'),
@@ -131,22 +130,13 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
                     key: Key('askodoxCallMode-$id'),
                     color: _mode == id ? AskodoxLook.raised : null,
                     child: ListTile(
+                      key: id == 'answer' ? const Key('askodoxCallAiAnswer') : null,
                       leading: Icon(_mode == id ? Icons.radio_button_checked : Icons.radio_button_off,
                           color: AskodoxLook.accentText),
                       title: Text(_t(te, en)),
                       subtitle: Text(_t(teSub, enSub)),
                       onTap: () => setState(() => _mode = id),
                     ),
-                  ),
-                if (_mode == 'me')
-                  SwitchListTile(
-                    key: const Key('askodoxCallAiAnswer'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _aiAnswer,
-                    onChanged: (on) => setState(() => _aiAnswer = on),
-                    title: Text(_t('ఎత్తకపోతే ASKODOX Answer', 'If I don\'t pick up, ASKODOX Answer')),
-                    subtitle: Text(_t('30 సెకన్లు రింగ్ అయ్యాక ASKODOX Answer మాట్లాడుతుంది.',
-                        'After 30 seconds of ringing, ASKODOX Answer talks.')),
                   ),
                 TextField(
                     key: const Key('askodoxCallLabel'),
