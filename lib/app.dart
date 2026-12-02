@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/brand/brand_config.dart';
 import 'config/router/app_router.dart';
+import 'core/navigation/back_goes_home.dart';
 import 'config/theme/app_theme.dart';
 import 'shared/widgets/askodox_inner_theme.dart';
 import 'config/theme/askodox_design_tokens.dart';
@@ -63,7 +64,11 @@ class PodxApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      routerConfig: ref.watch(appRouterProvider),
+      // Back never closes the app from an inner page: with nothing under it, it goes Home (owner 2026-12-02).
+      routeInformationProvider: ref.watch(appRouterProvider).routeInformationProvider,
+      routeInformationParser: ref.watch(appRouterProvider).routeInformationParser,
+      routerDelegate: ref.watch(appRouterProvider).routerDelegate,
+      backButtonDispatcher: AskodoxBackGoesHome.of(ref.watch(appRouterProvider)),
       builder: (context, child) => _AppReadyCallback(
         onReady: onReady,
         child: _StartupGate(
