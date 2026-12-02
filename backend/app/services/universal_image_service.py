@@ -17,6 +17,9 @@ from app.services.image_normalization_service import ImageNormalizationService
 
 # Long bills / menus: room for every row (a 27-line bill needs several thousand tokens of JSON).
 PHOTO_MAX_OUTPUT_TOKENS = 32768
+# Haiku photo reads (owner 2026-12-02): pictures Claude takes, and room for a long menu.
+CLAUDE_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+CLAUDE_PHOTO_MAX_TOKENS = 16000
 
 
 def _close_cut_json(text: str) -> str:
@@ -377,6 +380,7 @@ class UniversalImageService:
         max_models: int = 1,
         allow_second_provider: bool = False,
         fast: bool = False,
+        claude: bool = True,
     ) -> tuple[Dict[str, Any], int]:
         """One bounded JSON call over 1..n images with a caller's prompt
         (Vision Inspection). Returns (payload, model_calls). Tries at most
@@ -387,6 +391,21 @@ class UniversalImageService:
         if not parts:
             return {}, 0
         calls = 0
+        # Owner 2026-12-02 ("Haiku best, run everything on it"): Haiku reads photos for about a fifteenth of
+        # Gemini Flash / GPT-5, so it goes FIRST; Gemini / OpenAI only when Haiku gave nothing or failed. Videos and
+        # other files still go to Gemini (Claude reads pictures only). ``claude=False`` = the caller already asked it.
+        if claude and self.anthropic_api_key and all(m in CLAUDE_IMAGE_TYPES for _d, m in parts):
+            calls += 1
+            try:
+                payload = self._analyze_claude_many(prompt, parts)
+                if payload:
+                    print(f"ASKODOX INSPECT BRAIN: provider=anthropic model={self.anthropic_model} "
+                          f"images={len(parts)} status=success", flush=True)
+                    return payload, calls
+                print("ASKODOX INSPECT BRAIN: provider=anthropic status=empty", flush=True)
+            except Exception as error:
+                print(f"ASKODOX INSPECT BRAIN: provider=anthropic status=failed error={type(error).__name__}",
+                      flush=True)
         if self.client is not None:
             for model in self.GEMINI_IMAGE_MODELS[: max(1, int(max_models))]:
                 calls += 1
@@ -456,6 +475,32 @@ class UniversalImageService:
         )
         response.raise_for_status()
         return self._parse_json(self._openai_output_text(response.json()))
+
+    def _analyze_claude_many(self, prompt: str, parts: list[tuple[bytes, str]]) -> Dict[str, Any]:
+        """One Haiku call over 1..n pictures; the JSON it wrote ({} when none). Long output allowed (a full menu)."""
+        content: list[Dict[str, Any]] = [
+            {"type": "image", "source": {"type": "base64", "media_type": mime,
+                                         "data": base64.b64encode(data).decode("ascii")}}
+            for data, mime in parts
+        ]
+        content.append({"type": "text", "text": prompt + "\nReturn ONLY the JSON object, no markdown."})
+        response = self.http.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={"x-api-key": self.anthropic_api_key, "anthropic-version": "2023-06-01",
+                     "content-type": "application/json"},
+            json={"model": self.anthropic_model, "max_tokens": CLAUDE_PHOTO_MAX_TOKENS,
+                  "messages": [{"role": "user", "content": content}]},
+            timeout=75.0,
+        )
+        response.raise_for_status()
+        data = response.json()
+        text = "\n".join(
+            str(block.get("text") or "")
+            for block in (data.get("content") or [])
+            if isinstance(block, dict) and block.get("type") == "text"
+        ).strip()
+        payload = self._parse_json(text)
+        return payload if isinstance(payload, dict) else {}
 
     def _analyze_claude(self, prompt: str, image_bytes: bytes, mime_type: str) -> Dict[str, Any]:
         encoded = base64.b64encode(image_bytes).decode("ascii")

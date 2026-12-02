@@ -98,7 +98,8 @@ def count(image_service: Any, photo: Tuple[bytes, str]) -> Dict[str, Any]:
         try:
             try:
                 payload, _calls = image_service.analyze_with_prompt([(data, mime)], PROMPT, max_models=1,
-                                                                    allow_second_provider=True, fast=True)
+                                                                    allow_second_provider=True, fast=True,
+                                                                    claude=False)
             except TypeError:
                 payload, _calls = image_service.analyze_with_prompt([(data, mime)], PROMPT, max_models=1,
                                                                     allow_second_provider=True)

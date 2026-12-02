@@ -1,11 +1,20 @@
 """Owner 2026-11-10: a long answer (how-to guide / advice) shows word by word while Claude
 writes it, so it feels like 2-3 seconds instead of 15. The final JSON stays the real answer.
 Universal: the same stream for every domain and language; old app builds keep /assistant."""
+import pytest
 import json
 import json as json_module
 
 from tests.test_guide_mode_claude_brain import SCREENSHOT, _brain, _decision
 from app.services import universal_ai_assistant_service as svc
+
+
+@pytest.fixture(autouse=True)
+def _old_auto_strong_model(monkeypatch):
+    """These tests cover the old automatic Sonnet choice (ASKODOX_AUTO_STRONG_MODEL=yes); the Haiku-only default
+    (owner 2026-12-02) is covered in test_haiku_first.py."""
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "yes")
+
 
 
 def _sse(*texts, stop="end_turn", error=None):
