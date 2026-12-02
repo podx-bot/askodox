@@ -115,6 +115,10 @@ const _ink = Color(0xFF2B1A0B);
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
 bool askodoxSpeakTypedReplies = false;
 
+/// Owner 2026-12-02: "chat chesthe chat lo, voice chepthe voice lo" -- a typed turn (or a tapped chip) is answered in
+/// text only; a spoken turn is answered in voice (streamed while it is written). Mute still silences everything.
+bool askodoxReplyFollowsInput = false;
+
 /// The route to open for a chat request: a new bill carries the spoken items (with a number in them) so the bill
 /// screen starts with them in its review sheet ("chicken biryani 2, cash bill").
 String askodoxAppActionRoute(String route, String said) {
@@ -2078,7 +2082,7 @@ class _AskodoxPrimaryHomeScreenState
     // The running-order chips above the chat follow what is happening (a new order, a finished one).
     if (askodoxLiveOrderChip) unawaited(ref.read(askodoxLiveOrdersProvider.notifier).refresh());
     // Owner 2026-11-19: EVERY reply is text + voice (typed turns too); the Mute button is the only way off.
-    speakResponse = speakResponse || (askodoxSpeakTypedReplies && !_speechMuted);
+    if (!askodoxReplyFollowsInput) speakResponse = speakResponse || (askodoxSpeakTypedReplies && !_speechMuted);
     // Owner 2026-11-23 (Lite step 3): NO net -> the phone answers what its own payment records know; any other
     // question is kept and asked by itself when the net is back (never lost, never a guessed answer).
     if (attachments.isEmpty && typed.isNotEmpty && AskodoxNetQuality.instance.state.value == AskodoxNet.offline) {

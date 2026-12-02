@@ -320,7 +320,22 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
     card = None
-    if answer_card.wanted(capabilities):
+    if answer_card.chips_mode(capabilities):
+        # Owner 2026-12-02: text + chips, no extra card call -- except a shared photo / SMS / file to check (the risk
+        # card) and slides / sheet files (their download button lives on a card).
+        facts = ""
+        if hasattr(service, "attachment_facts_of"):
+            try:
+                facts = str(service.attachment_facts_of(payload.message) or "")
+            except Exception:  # noqa: BLE001
+                facts = ""
+        if facts.strip():
+            card = _answer_card(service, decision, payload.message, user_words)
+        else:
+            decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
+        card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
+        card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
+    elif answer_card.wanted(capabilities):
         card = _answer_card(service, decision, payload.message, user_words)
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)

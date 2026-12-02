@@ -19,7 +19,7 @@ import 'core/startup/startup_hint.dart';
 import 'core/net/net_quality.dart';
 import 'features/guide_session/guide_reminders.dart';
 import 'shared/widgets/chat_pins.dart' show askodoxLiveOrderChip;
-import 'features/home/presentation/askodox_primary_home_screen.dart' show askodoxSpeakTypedReplies;
+import 'features/home/presentation/askodox_primary_home_screen.dart' show askodoxSpeakTypedReplies, askodoxReplyFollowsInput;
 import 'services/in_app_assistant_service.dart' show askodoxAutoOpenAppActions;
 import 'features/location/application/location_controller.dart' show LocationController;
 import 'features/pos/data/pos_payment_alerts.dart' show askodoxAutoJoinStaffVoices;
@@ -38,6 +38,7 @@ void main() {
   AskodoxStartupMetrics.markMain();
   askodoxLiveOrderChip = true; // running orders sit above the chat by themselves
   askodoxSpeakTypedReplies = true; // owner 2026-11-19: text + voice on every reply
+  askodoxReplyFollowsInput = true; // owner 2026-12-02: typed -> text only, spoken -> voice (ElevenLabs costs)
   // Owner 2026-11-26: no guide chip / intro, no mics inside pages, ONE Ask button on every page (one place: ui_switches).
   askodoxApplyOwnerUi();
   askodoxClosingChip = true; // owner 2026-11-27: after his closing time a chip asks to close the stock

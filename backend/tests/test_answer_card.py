@@ -144,6 +144,7 @@ def _route(monkeypatch, reply, caps, writer_text="", message="e sms akadi unchi 
 
 
 def test_route_sends_card_and_language_only_to_new_apps(monkeypatch):
+    monkeypatch.setenv("ASKODOX_ANSWER_CARD", "yes")  # the old card-on-every-answer mode
     caps = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "talk_brief", "auto_open",
             "shopping_mode", "shopping_tools", "buyer_mode", "answer_card"]  # 11 > the old limit of 10
     body, seen = _route(monkeypatch, SMS_REPLY, caps, json.dumps(MODEL_CARD, ensure_ascii=False))
@@ -160,6 +161,20 @@ def test_language_the_person_chose_is_kept(monkeypatch):
     body, seen = _route(monkeypatch, "Sure.", ["answer_card", "lang_lock"])
     if body["source"] == "universal_ai":
         assert seen["locale"] == "en" and body["reply_language"] == "en"
+
+
+def test_chat_answers_are_text_and_chips_without_a_card_call(monkeypatch):
+    """Owner 2026-12-02: the big card costs one more AI call and comes late -> text + chips."""
+    monkeypatch.delenv("ASKODOX_ANSWER_CARD", raising=False)
+    caps = ["suggestions", "answer_card"]
+    body, _ = _route(monkeypatch, SMS_REPLY, caps, writer_text="MODEL CARD CALL")
+    if body["source"] != "universal_ai":
+        return
+    assert body["card"] is None and ac.MARK not in body["reply"]
+    assert body["suggestions"]
+    assert ac.prompt_block(caps) == ac.CHIPS_RULES and "[[more]] line, " in ac.CHIPS_RULES
+    monkeypatch.setenv("ASKODOX_ANSWER_CARD", "yes")
+    assert ac.prompt_block(caps) == ac.PROMPT_RULES
 
 
 def test_indian_script_typed_wins_over_an_english_lock(monkeypatch):

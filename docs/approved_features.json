@@ -10325,6 +10325,41 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [
+        "haiku_first_models"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-02 owner: chat in chat, voice in voice; chips under the answer to cut cost and time."
+      ],
+      "id": "chat_text_chips_voice_follows_input",
+      "name": "Text + chips instead of the big card; voice only for spoken turns",
+      "purpose": "Cut one AI call per answer and ElevenLabs cost: typed turns get text + tap chips, spoken turns get voice.",
+      "expected_behavior": "answer_card.chips_mode: no card model call for plain answers (CHIPS_RULES in the brain prompt, [[more]] stripped); the card stays for shared photo / SMS / file checks and slide / sheet downloads; ASKODOX_ANSWER_CARD=yes restores the card on every answer. App askodoxReplyFollowsInput (on in main): typed or tapped turns are not spoken; voice turns stream voice as before.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_answer_card.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxReplyFollowsInput"
+        ]
+      }
+    },
+    {
       "id": "one_voice_per_reply_and_bank_wins",
       "name": "One voice per chat reply; payment voice ElevenLabs in time; bank SMS wins over a wrong app row",
       "roles": [
