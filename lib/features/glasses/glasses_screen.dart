@@ -122,13 +122,13 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
             style: const TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 6),
         _card(Column(children: [
-          for (final (when, what) in presses)
+          for (final (moment, what) in presses)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
                     width: 110,
-                    child: Text(when,
+                    child: Text(moment,
                         style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700))),
                 Expanded(child: Text(what, style: const TextStyle(color: AskodoxLook.text))),
               ]),
