@@ -557,6 +557,9 @@ class _AskodoxPrimaryHomeScreenState
           'mic_denied' => te
               ? 'మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.'
               : 'Microphone permission is off. Allow it in Settings and try again.',
+          'voice_unavailable' => te
+              ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది ఆపి మళ్లీ నొక్కండి.'
+              : 'Another app or call is using the mic. Close it and tap again.',
           _ => te
               ? 'వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.'
               : 'Voice could not start. Please try again.',
