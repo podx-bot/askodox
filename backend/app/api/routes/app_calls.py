@@ -39,7 +39,7 @@ def _calls(request: Request) -> AppCalls:
 
         link = _links(request).create(
             callee, owner_label=callee_label, to_name=caller_label,
-            ask=f"{callee_label} is busy right now. ASKODOX AI is answering for them.",
+            ask=f"ASKODOX Answer is answering for {callee_label}.",
             facts=note, choices=[], lang="te")
         return str(link.get("token") or "")
 
@@ -67,6 +67,11 @@ def _env(field: str) -> str:
 class StartIn(BaseModel):
     to: str = Field(default="", max_length=20)
     offer: str = Field(default="", max_length=20000)
+    # Where the caller pressed Call (owner 2026-12-02): a shop and what on it (shop / item / order / delivery /
+    # payment / dues + that thing's id). The shop's owner is called and ASKODOX Answer knows what it is about.
+    business: str = Field(default="", max_length=80)
+    about: str = Field(default="", max_length=20)
+    ref: str = Field(default="", max_length=80)
 
 
 class SdpIn(BaseModel):
@@ -82,6 +87,7 @@ class EndIn(BaseModel):
 
 
 class SettingsIn(BaseModel):
+    mode: str = Field(default="", max_length=10)
     ai_answer: bool = False
     ai_note: str = Field(default="", max_length=800)
     label: str = Field(default="", max_length=40)
@@ -105,9 +111,21 @@ def start_call(body: StartIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "app-call", limit=10)
     calls = _calls(request)
+    about = None
     with closing(calls._connect()) as conn:
-        callee = callee_for_phone(conn, body.to)
-    return {"call": _call(calls.start, user, callee, body.offer)}
+        if body.business:
+            from app.services import call_context
+
+            ctx = call_context.build(conn, body.business, body.about, body.ref, user)
+            if not ctx["owner"]:
+                raise HTTPException(status_code=404, detail={"code": "no_shop", "message": "Shop not found."})
+            callee = ctx["owner"]
+            te = str(request.headers.get("accept-language") or "").lower().startswith("te")
+            about = {"kind": ctx["kind"], "label": ctx["label_te"] if te else ctx["label_en"],
+                     "facts": ctx["facts"], "business_id": body.business}
+        else:
+            callee = callee_for_phone(conn, body.to)
+    return {"call": _call(calls.start, user, callee, body.offer, about)}
 
 
 @router.get("/api/calls/incoming")
@@ -132,7 +150,7 @@ def get_call_settings(request: Request) -> dict:
 def put_call_settings(body: SettingsIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     return {"settings": _call(_calls(request).save_settings, user, ai_answer=body.ai_answer, ai_note=body.ai_note,
-                              label=body.label)}
+                              label=body.label, mode=body.mode or None)}
 
 
 @router.get("/api/calls/{call_id}")

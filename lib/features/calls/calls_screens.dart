@@ -27,6 +27,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
   final _note = TextEditingController();
   final _label = TextEditingController();
   bool _aiAnswer = false;
+  String _mode = 'me';
   List<Map<String, Object?>> _recent = const [];
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -61,6 +62,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
         }
         if (prefs is ApiSuccess<Map<String, Object?>>) {
           final s = (prefs.data['settings'] as Map? ?? const {}).cast<String, Object?>();
+          _mode = s['mode'] == 'answer' ? 'answer' : 'me';
           _aiAnswer = s['ai_answer'] == true;
           _note.text = '${s['ai_note'] ?? ''}';
           _label.text = '${s['label'] ?? ''}';
@@ -71,7 +73,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
 
   Future<void> _saveSettings() async {
     final result = await ref.read(askodoxSignedApiProvider).put<Map<String, Object?>>('/api/me/call-settings',
-        body: {'ai_answer': _aiAnswer, 'ai_note': _note.text.trim(), 'label': _label.text.trim()});
+        body: {'mode': _mode, 'ai_answer': _aiAnswer, 'ai_note': _note.text.trim(), 'label': _label.text.trim()});
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(result is ApiSuccess ? _t('సేవ్ అయింది', 'Saved') : _t('సేవ్ కాలేదు', 'Could not save'))));
@@ -116,15 +118,36 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SwitchListTile(
-                  key: const Key('askodoxCallAiAnswer'),
-                  contentPadding: EdgeInsets.zero,
-                  value: _aiAnswer,
-                  onChanged: (on) => setState(() => _aiAnswer = on),
-                  title: Text(_t('నేను ఎత్తలేకపోతే ASKODOX AI మాట్లాడాలి', 'When I can\'t pick up, ASKODOX AI answers')),
-                  subtitle: Text(_t('కింద మీరు రాసినవే చెబుతుంది; మిగతావి మీకు వస్తాయి.',
-                      'It tells only what you write below; anything else comes to you.')),
-                ),
+                Text(_t('నా కాల్ మోడ్', 'My call mode'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 6),
+                // Owner 2026-12-02: the person called picks ONE mode; the caller never chooses anything.
+                for (final (id, te, en, teSub, enSub) in const [
+                  ('me', 'నేనే ఎత్తుతా', 'I pick up', 'కాల్ రింగ్ అవుతుంది.', 'The call rings on this phone.'),
+                  ('answer', 'ASKODOX Answer', 'ASKODOX Answer',
+                      'రింగ్ అవ్వదు. ASKODOX Answer వెంటనే ఎత్తి, కాల్ ఎక్కడ నుంచి వచ్చిందో (షాపు / ఐటమ్ / ఆర్డర్ / బిల్లు) ఆ వివరాలతో జవాబిస్తుంది.',
+                      'Nothing rings. ASKODOX Answer picks up at once and answers from where the call came (shop / item / order / bill).'),
+                ])
+                  Card(
+                    key: Key('askodoxCallMode-$id'),
+                    color: _mode == id ? AskodoxLook.raised : null,
+                    child: ListTile(
+                      leading: Icon(_mode == id ? Icons.radio_button_checked : Icons.radio_button_off,
+                          color: AskodoxLook.accentText),
+                      title: Text(_t(te, en)),
+                      subtitle: Text(_t(teSub, enSub)),
+                      onTap: () => setState(() => _mode = id),
+                    ),
+                  ),
+                if (_mode == 'me')
+                  SwitchListTile(
+                    key: const Key('askodoxCallAiAnswer'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _aiAnswer,
+                    onChanged: (on) => setState(() => _aiAnswer = on),
+                    title: Text(_t('ఎత్తకపోతే ASKODOX Answer', 'If I don\'t pick up, ASKODOX Answer')),
+                    subtitle: Text(_t('30 సెకన్లు రింగ్ అయ్యాక ASKODOX Answer మాట్లాడుతుంది.',
+                        'After 30 seconds of ringing, ASKODOX Answer talks.')),
+                  ),
                 TextField(
                     key: const Key('askodoxCallLabel'),
                     controller: _label,
@@ -136,7 +159,9 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
                   minLines: 2,
                   maxLines: 5,
                   decoration: InputDecoration(
-                      labelText: _t('AI చెప్పొచ్చిన విషయాలు', 'What the AI may tell callers'),
+                      labelText: _t('ASKODOX Answer కి అదనంగా (ఐచ్ఛికం)', 'Extra for ASKODOX Answer (optional)'),
+                      helperText: _t('షాపు, ఐటమ్స్, ఆర్డర్లు, బిల్లుల వివరాలు అది తనే తీసుకుంటుంది.',
+                          'It already takes your shop, items, orders and bills by itself.'),
                       hintText: _t('ఉదా: సాయంత్రం 6 వరకు busy. Orders WhatsApp లో పంపండి. షాప్ 9-9.',
                           'e.g. Busy till 6 pm. Send orders on WhatsApp. Shop open 9-9.')),
                 ),
@@ -157,8 +182,18 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
               leading: Icon(call['side'] == 'caller' ? Icons.call_made_rounded : Icons.call_received_rounded,
                   color: AskodoxLook.accentText),
               title: Text('${call['peer']}'),
-              subtitle: Text(askodoxCallStateText('${call['state']}',
-                  te: _te, caller: call['side'] == 'caller', reason: '${call['end_reason'] ?? ''}')),
+              subtitle: Text([
+                askodoxCallStateText('${call['state']}',
+                    te: _te, caller: call['side'] == 'caller', reason: '${call['end_reason'] ?? ''}'),
+                if ('${call['about_label'] ?? ''}'.isNotEmpty) '${call['about_label']}',
+              ].join(' · ')),
+              // The owner reads what ASKODOX Answer said (and answers what it could not) in that talk.
+              trailing: call['side'] == 'callee' && '${call['ai_token'] ?? ''}'.isNotEmpty
+                  ? const Icon(Icons.forum_outlined, color: AskodoxLook.accentText)
+                  : null,
+              onTap: call['side'] == 'callee' && '${call['ai_token'] ?? ''}'.isNotEmpty
+                  ? () => unawaited(context.push('/ask-links?open=${call['ai_token']}'))
+                  : null,
             ),
         ]),
       ),
@@ -168,7 +203,13 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
 
 /// One call on screen: ringing / talking / over, and ASKODOX AI answering for a busy person.
 class AskodoxCallScreen extends ConsumerStatefulWidget {
-  const AskodoxCallScreen({super.key, this.callId = '', this.to = ''});
+  const AskodoxCallScreen(
+      {super.key, this.callId = '', this.to = '', this.business = '', this.about = 'shop', this.ref = ''});
+
+  /// A shop to call (owner 2026-12-02) and what on it: shop / item / order / delivery / payment / dues.
+  final String business;
+  final String about;
+  final String ref;
 
   /// An existing call (incoming ring / push tap).
   final String callId;
@@ -194,7 +235,9 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
     super.initState();
     _engine = AskodoxCallEngine(ref.read(askodoxSignedApiProvider))..addListener(_redraw);
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _redraw());
-    if (widget.to.isNotEmpty) {
+    if (widget.business.isNotEmpty) {
+      unawaited(_engine.callShop(widget.business, about: widget.about, ref: widget.ref));
+    } else if (widget.to.isNotEmpty) {
       unawaited(_engine.callNumber(widget.to));
     } else if (widget.callId.isNotEmpty) {
       unawaited(_engine.open(widget.callId));
@@ -268,8 +311,12 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
 
   Widget _ai() => Expanded(
         child: Column(children: [
-          Text(_t('${_engine.peer} busy గా ఉన్నారు. ASKODOX AI వాళ్ళ తరఫున జవాబిస్తుంది.',
-              '${_engine.peer} is busy. ASKODOX AI answers for them.'), textAlign: TextAlign.center),
+          Text(_t('ASKODOX Answer · ${_engine.peer}', 'ASKODOX Answer · ${_engine.peer}'),
+              key: const Key('askodoxCallAnswerTitle'),
+              style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+          if (_engine.about.isNotEmpty) Text(_engine.about, textAlign: TextAlign.center),
+          Text(_t('అడగండి. ఓనర్‌తో మాట్లాడాలంటే అలాగే చెప్పండి.', 'Ask anything. Say so if you want the owner.'),
+              style: const TextStyle(color: AskodoxLook.muted), textAlign: TextAlign.center),
           Expanded(
             child: ListView(children: [
               for (final turn in _aiTurns)
@@ -334,7 +381,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                 _round(const Key('askodoxCallDecline'), Icons.call_end_rounded, _t('వద్దు', 'Decline'),
                     () => unawaited(e.end(why: 'declined')), color: AskodoxLook.paperInk),
-                _round(const Key('askodoxCallLetAi'), Icons.smart_toy_rounded, _t('AI ఎత్తాలి', 'Let AI answer'),
+                _round(const Key('askodoxCallLetAi'), Icons.smart_toy_rounded, _t('ASKODOX Answer', 'ASKODOX Answer'),
                     () => unawaited(e.end(why: 'ai'))),
                 _round(const Key('askodoxCallAnswer'), Icons.call_rounded, _t('ఎత్తు', 'Answer'),
                     () => unawaited(e.answer()), color: AskodoxLook.good),

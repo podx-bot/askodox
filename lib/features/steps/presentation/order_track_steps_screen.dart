@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequestsPanel;
 import '../../pos/presentation/shop_rating_screens.dart';
 import 'step_kit.dart';
+import '../../calls/call_shop_button.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
 /// Top = where the order is now (one big line), middle = ONE list (the steps with their times, then the items and the
@@ -178,6 +179,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       if (o?['can_cancel'] == true)
         AskodoxStepMore('askodoxOrderTrackStepsCancel', te ? 'ఆర్డర్ రద్దు' : 'Cancel the order', Icons.cancel_outlined, _cancel),
       if (phone.isNotEmpty) AskodoxStepMore('askodoxOrderTrackStepsCall', te ? 'షాప్‌కి కాల్' : 'Call the shop', Icons.call, () => _call(phone)),
+      if ('${o?['business_id'] ?? ''}'.isNotEmpty)
+        // Owner 2026-12-02: an ASKODOX call about THIS order (ASKODOX Answer tells its status when the owner set it).
+        AskodoxStepMore('askodoxOrderTrackStepsAskodoxCall', te ? 'ఈ ఆర్డర్ గురించి ASKODOX కాల్' : 'ASKODOX call about this order',
+            Icons.support_agent_rounded,
+            () => context.push(askodoxCallShopRoute('${o!['business_id']}',
+                about: '${o['kind'] ?? ''}' == 'delivery' ? 'delivery' : 'order', ref: widget.orderId))),
       if ('${o?['business_id'] ?? ''}'.isNotEmpty)
         AskodoxStepMore('askodoxOrderTrackStepsShop', te ? 'షాప్ పేజీ' : 'Shop page', Icons.storefront_outlined,
             () => context.push('/shops/${o!['business_id']}')),

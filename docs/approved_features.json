@@ -9575,6 +9575,61 @@
       ]
     },
     {
+      "id": "askodox_answer_context_calls",
+      "name": "ASKODOX Answer: call mode + calls that know where they came from",
+      "purpose": "Owner 2026-12-02: the person called picks ONE mode (I pick up / ASKODOX Answer); a customer's ASKODOX call from a shop page, item, order, delivery or bill carries that place and ASKODOX Answer answers at once from the shop's real records -- the owner writes no question-answer lists.",
+      "expected_behavior": "PUT /api/me/call-settings {mode: me|answer}; mode answer = nothing rings, the call goes straight to state ai (an ask link of the callee) and the callee gets one push 'ASKODOX Answer మాట్లాడుతోంది · <what>'. POST /api/calls {business, about: shop|item|order|delivery|payment|dues, ref, offer} calls the shop owner; call_context.build reads the shop profile + items + stock (public), and the order / delivery / bills ONLY when the caller is that customer (same user or same 10-digit number). Answered in the SHOP's name. Owner's recent calls show about_label and open the talk (/ask-links?open=<ai_token>). App: ☰ 'Calls & ASKODOX Answer' (askodoxMenu-calls), mode cards askodoxCallMode-me|answer, AskodoxCallShopButton on the shop page, bill / baaki sheet (My bills) and the order track ⋮ menu. Not built: a spoken baaki reminder call from the shop to the customer.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/calls",
+          "response_keys": [
+            "call"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/me/call-settings",
+          "response_keys": [
+            "settings"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxMenu-calls",
+          "askodoxCallAnswerTitle",
+          "askodoxOrderTrackStepsAskodoxCall"
+        ],
+        "symbols": [
+          "AskodoxCallShopButton",
+          "askodoxCallShopRoute"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_call_context.py"
+        ]
+      },
+      "dependencies": [
+        "talk_modes_face_to_face_and_ai_links"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "change": "new: call modes + context calls (owner 2026-12-02)",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
       "id": "owner_key_phone_code",
       "name": "Command Center owner key + code on the owner's phone",
       "purpose": "Owner 2026-12-01 (AI-hacker video: two-factor login is where the attack stopped) + 'do all'.",
