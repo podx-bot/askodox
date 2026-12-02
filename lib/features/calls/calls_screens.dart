@@ -196,7 +196,18 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
 /// One call on screen: ringing / talking / over, and ASKODOX AI answering for a busy person.
 class AskodoxCallScreen extends ConsumerStatefulWidget {
   const AskodoxCallScreen(
-      {super.key, this.callId = '', this.to = '', this.business = '', this.about = 'shop', this.ref = ''});
+      {super.key,
+      this.callId = '',
+      this.to = '',
+      this.business = '',
+      this.about = 'shop',
+      this.ref = '',
+      this.order = '',
+      this.who = 'shop'});
+
+  /// A call from an order (owner 2026-12-02): `who` shop / delivery (the server decides who is reached).
+  final String order;
+  final String who;
 
   /// A shop to call (owner 2026-12-02) and what on it: shop / item / order / delivery / payment / dues.
   final String business;
@@ -233,7 +244,9 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
     super.initState();
     _engine = AskodoxCallEngine(ref.read(askodoxSignedApiProvider))..addListener(_redraw);
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _redraw());
-    if (widget.business.isNotEmpty) {
+    if (widget.order.isNotEmpty) {
+      unawaited(_engine.callFromOrder(widget.order, who: widget.who));
+    } else if (widget.business.isNotEmpty) {
       unawaited(_engine.callShop(widget.business, about: widget.about, ref: widget.ref));
     } else if (widget.to.isNotEmpty) {
       unawaited(_engine.callNumber(widget.to));
@@ -245,7 +258,8 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   void _redraw() {
     if (mounted) setState(() {});
     final shop = widget.business.isNotEmpty ? widget.business : _engine.business;
-    if (_engine.state == 'ai' && _engine.caller && shop.isNotEmpty && _order == null) {
+    final ordering = const ['shop', 'item', ''].contains(widget.business.isNotEmpty ? widget.about : _engine.aboutKind);
+    if (_engine.state == 'ai' && _engine.caller && shop.isNotEmpty && ordering && _order == null) {
       _order = AskodoxCallOrderController(ref.read(askodoxPosRepositoryProvider), shop,
           te: _te,
           speak: (line) => unawaited(

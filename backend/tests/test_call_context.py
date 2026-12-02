@@ -148,3 +148,28 @@ def test_caller_sees_greeting_ai_and_owner_replies_and_many_calls_keep_answering
     talk = client.get(f"/api/calls/{last['id']}/ai-talk", headers=me).json()
     assert [t["who"] for t in talk["turns"]] == ["owner"] and talk["turns"][0]["text"] == "Open till 9 pm"
     assert client.get(f"/api/calls/{last['id']}/ai-talk", headers=owner).status_code == 409
+
+
+def test_order_call_reaches_the_right_person_only(tmp_path):
+    import sqlite3
+
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
+
+    db = str(tmp_path / "o.db")
+    store = PosStore(db)
+    biz = store.create_business(OWNER, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37",
+                                        "template": "kirana", "invoice_prefix": "SK"})["id"]
+    rice = store.add_product(biz, OWNER, {"name": "Rice 1kg", "unit": "pcs", "price_paise": 6000, "rate_bp": 0})
+    desk = PosFrontDesk(store, PosRestaurant(store))
+    order = desk.place(CUSTOMER, biz, {"client_txn_id": "call-order-1", "kind": "takeaway",
+                                       "items": [{"product_id": rice["id"], "qty": 1}]})
+    conn = sqlite3.connect(db)
+    assert call_context.order_callee(conn, order["id"], CUSTOMER, "shop") == {"callee": OWNER, "business": biz}
+    assert call_context.order_callee(conn, order["id"], CUSTOMER, "delivery") == {"error": "no_delivery_person"}
+    conn.execute("UPDATE pos_desk_orders SET assignee_user = ? WHERE id = ?", ("app-phone-9500000044", order["id"]))
+    conn.commit()
+    assert call_context.order_callee(conn, order["id"], CUSTOMER, "delivery")["callee"] == "app-phone-9500000044"
+    assert call_context.order_callee(conn, order["id"], "app-phone-9500000044", "")["callee"] == CUSTOMER
+    assert call_context.order_callee(conn, order["id"], OWNER, "")["callee"] == CUSTOMER
+    assert call_context.order_callee(conn, order["id"], STRANGER, "shop") == {}

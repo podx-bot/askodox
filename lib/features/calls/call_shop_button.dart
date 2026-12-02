@@ -7,6 +7,10 @@ String askodoxCallShopRoute(String business, {String about = 'shop', String ref 
     '/call/new?business=${Uri.encodeQueryComponent(business)}&about=$about'
     '${ref.isEmpty ? '' : '&ref=${Uri.encodeQueryComponent(ref)}'}';
 
+/// A call from an order (owner 2026-12-02): `who` = shop / delivery (customer side) or customer (shop side).
+String askodoxCallOrderRoute(String order, {String who = 'shop'}) =>
+    '/call/new?order=${Uri.encodeQueryComponent(order)}&who=$who';
+
 class AskodoxCallShopButton extends StatelessWidget {
   const AskodoxCallShopButton({super.key, required this.business, this.about = 'shop', this.ref = ''});
 

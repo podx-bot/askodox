@@ -981,8 +981,19 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         launchRoute = intent?.getStringExtra("askodox_route")
+        showOverLockForCall(launchRoute)
         captureShared(intent)
         handleInstallStatus(intent)
+    }
+
+    /** An incoming ASKODOX call opens over the lock screen and wakes the screen (owner 2026-12-02). */
+    private fun showOverLockForCall(route: String?) {
+        if (route?.startsWith("/call/") != true) return
+        AskodoxIncomingCall.cancelAll(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
     }
 
     private fun captureShared(intent: Intent?) {
@@ -995,6 +1006,7 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.getStringExtra("askodox_route")?.let { launchRoute = it }
+        showOverLockForCall(launchRoute)
         captureShared(intent)
         handleInstallStatus(intent)
     }

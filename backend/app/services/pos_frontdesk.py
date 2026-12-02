@@ -1240,6 +1240,8 @@ class PosFrontDesk:
             "gst": bool(business and business["registration_type"] != "unregistered"),
             "business_phone": business["phone"] if business else "", "invoice": None, "pay": [],
             "pay_choice": row.get("pay_choice") or "",
+            # Owner 2026-12-02: the people of an order can reach each other by an ASKODOX call from it.
+            "customer_on_askodox": bool(row.get("customer_user")) and not str(row.get("customer_user")).startswith("weblink-"),
         }
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",

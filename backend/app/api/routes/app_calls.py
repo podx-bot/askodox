@@ -53,7 +53,28 @@ def _calls(request: Request) -> AppCalls:
                                 choices=[], lang="te")
         return str(link.get("token") or "")
 
-    existing = AppCalls(container.settings.database_path, notify=notify, open_ai_link=open_ai_link)
+    def ring(callee: str, call_id: str, title: str, body: str) -> None:
+        """Owner 2026-12-02: ring like a phone call with ASKODOX closed -- a 30 s data push that the phone shows as a
+        full-screen incoming call; a phone without that push gets the plain notification instead."""
+        import threading
+
+        def run() -> None:
+            sent = 0
+            try:
+                from app.services.push_service import push_service
+
+                sent = push_service(container).send_data(
+                    callee, data={"type": "call", "call_id": call_id, "title": title, "text": body,
+                                  "route": f"/call/{call_id}"},
+                    event_key=f"callring:{call_id}", ttl_seconds=30)
+            except Exception:
+                sent = 0
+            if not sent:
+                notify(callee, title, f"{body} · tap to answer", f"/call/{call_id}", f"call:{call_id}")
+
+        threading.Thread(target=run, daemon=True).start()
+
+    existing = AppCalls(container.settings.database_path, notify=notify, open_ai_link=open_ai_link, ring=ring)
     try:
         container.app_calls = existing
     except Exception:
@@ -82,6 +103,9 @@ class StartIn(BaseModel):
     business: str = Field(default="", max_length=80)
     about: str = Field(default="", max_length=20)
     ref: str = Field(default="", max_length=80)
+    # A call FROM an order (owner 2026-12-02): customer -> shop / delivery person, shop / delivery person -> customer.
+    order: str = Field(default="", max_length=80)
+    who: str = Field(default="", max_length=20)
 
 
 class SdpIn(BaseModel):
@@ -123,7 +147,21 @@ def start_call(body: StartIn, request: Request) -> dict:
     calls = _calls(request)
     about = None
     with closing(calls._connect()) as conn:
-        if body.business:
+        if body.order:
+            from app.services import call_context
+
+            found = call_context.order_callee(conn, body.order, user, body.who)
+            if found.get("error"):
+                raise HTTPException(status_code=409, detail={"code": found["error"],
+                                                              "message": "No delivery person on this order yet."})
+            if not found.get("callee"):
+                raise HTTPException(status_code=404, detail={"code": "no_call", "message": "You cannot call from this order."})
+            callee = found["callee"]
+            ctx = call_context.build(conn, found["business"], "order", body.order, user)
+            te = str(request.headers.get("accept-language") or "").lower().startswith("te")
+            about = {"kind": "order", "label": ctx["label_te"] if te else ctx["label_en"], "facts": ctx["facts"],
+                     "business_id": found["business"] if callee == ctx["owner"] else ""}
+        elif body.business:
             from app.services import call_context
 
             ctx = call_context.build(conn, body.business, body.about, body.ref, user)

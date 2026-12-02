@@ -204,6 +204,33 @@ def _dues_lines(conn: sqlite3.Connection, business_id: str, caller: str) -> List
     return lines
 
 
+def order_callee(conn: sqlite3.Connection, order_id: str, caller: str, who: str) -> Dict[str, str]:
+    """Who an ASKODOX call FROM an order reaches (owner 2026-12-02: the customer, the shop and the delivery person
+    of one order talk by calls). The customer calls the shop (`who` shop) or the delivery person (`who` delivery);
+    the delivery person or anyone of the shop calls the customer. Anybody else -> {} (no call)."""
+    conn.row_factory = sqlite3.Row
+    if not order_id or not _has_table(conn, "pos_desk_orders"):
+        return {}
+    row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()
+    if row is None:
+        return {}
+    keys = row.keys()
+    customer = row["customer_user"] or ""
+    rider = row["assignee_user"] if "assignee_user" in keys else ""
+    owner = business_owner(conn, row["business_id"])
+    if customer and caller == customer:
+        if who == "delivery":
+            return {"callee": rider, "business": row["business_id"]} if rider else {"error": "no_delivery_person"}
+        return {"callee": owner, "business": row["business_id"]}
+    staff = caller == owner or caller == rider
+    if not staff and _has_table(conn, "pos_members"):
+        staff = conn.execute("SELECT 1 FROM pos_members WHERE business_id = ? AND app_user_id = ? AND active = 1",
+                             (row["business_id"], caller)).fetchone() is not None
+    if staff and customer and not customer.startswith("weblink-"):
+        return {"callee": customer, "business": row["business_id"]}
+    return {}
+
+
 def build(conn: sqlite3.Connection, business_id: str, kind: str, ref: str, caller: str) -> Dict[str, Any]:
     """{owner, kind, label_te, label_en, facts} for a call from that place; owner '' = no such shop."""
     conn.row_factory = sqlite3.Row
