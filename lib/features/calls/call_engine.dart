@@ -108,7 +108,13 @@ class AskodoxCallEngine extends ChangeNotifier {
     peer = '${call['peer'] ?? peer}';
     reason = '${call['end_reason'] ?? ''}';
     about = '${call['about_label'] ?? about}';
+    reminder = '${call['reminder'] ?? reminder}';
+    business = '${call['business_id'] ?? business}';
   }
+
+  /// A shop's baaki reminder call (owner 2026-12-02): the fixed words ASKODOX Answer says, and the shop.
+  String reminder = '';
+  String business = '';
 
   /// What the call is about ("Order", "Item: Rice"), '' for a plain number call.
   String about = '';

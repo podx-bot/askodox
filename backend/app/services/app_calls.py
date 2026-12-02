@@ -196,6 +196,28 @@ class AppCalls:
             self.notify(callee, f"📞 {who}", "ASKODOX call · tap to answer", f"/call/{call_id}", f"call:{call_id}")
         return self.view(call_id, caller)
 
+    def remind(self, shop_owner: str, customer: str, *, shop: str, text: str, business_id: str) -> Dict[str, Any]:
+        """A baaki reminder CALL from a shop to its customer on ASKODOX (owner 2026-12-02): it rings like a call;
+        picking up plays ASKODOX Answer's fixed reminder (no AI, so it stays free like every baaki tool) with
+        pay / pay-later buttons. Never more than one ringing reminder per customer at a time."""
+        if not customer or customer == shop_owner:
+            raise CallError(404, "not_on_askodox", "This customer is not on ASKODOX yet.")
+        now = _now()
+        with closing(self._connect()) as conn:
+            self._expire(conn)
+            if conn.execute("SELECT 1 FROM app_calls WHERE callee = ? AND state = 'ringing' AND about_kind = 'reminder'",
+                            (customer,)).fetchone():
+                raise CallError(409, "already_ringing", "A reminder is already ringing for this customer.")
+            call_id = secrets.token_hex(12)
+            conn.execute("INSERT INTO app_calls (id, caller, callee, state, created_at, about_kind, about_label,"
+                         " about_facts, business_id) VALUES (?,?,?,?,?,?,?,?,?)",
+                         (call_id, shop_owner, customer, "ringing", now.isoformat(), "reminder", str(shop)[:80],
+                          str(text)[:600], str(business_id)[:80]))
+            conn.commit()
+        self.notify(customer, f"📞 {shop}", "ASKODOX Answer · బాకీ గుర్తు / dues reminder", f"/call/{call_id}",
+                    f"callrem:{call_id}")
+        return self.view(call_id, shop_owner)
+
     def incoming(self, user: str) -> List[Dict[str, Any]]:
         """Calls ringing for this person now (the app polls this while open, so a call rings without a push)."""
         with closing(self._connect()) as conn:
@@ -219,6 +241,12 @@ class AppCalls:
                "ice_after": ice[-1]["id"] if ice else since}
         if side == "callee" and row["state"] == "ringing":
             out["offer"] = row["offer"]
+        if "about_kind" in row.keys() and row["about_kind"] == "reminder":
+            # A shop's baaki reminder: the shop's name is the caller, the fixed words are what is said.
+            out["reminder"] = row["about_facts"] if side == "callee" else ""
+            out["business_id"] = row["business_id"]
+            if side == "callee":
+                out["peer"] = row["about_label"] or out["peer"]
         if side == "caller" and row["answer"]:
             out["answer"] = row["answer"]
         keys = row.keys()
@@ -262,7 +290,10 @@ class AppCalls:
             row = self._row(conn, call_id, user)
         if row["state"] in ("ended", "declined", "missed", "ai"):
             return self.view(call_id, user)
-        if row["state"] == "ringing" and row["callee"] == user:
+        if row["state"] == "ringing" and row["callee"] == user and row["about_kind"] == "reminder":
+            # The customer heard the reminder (or let it go); nothing is sent to an AI.
+            self._finish(call_id, "ended", "heard" if reason in ("heard", "hangup") else "declined")
+        elif row["state"] == "ringing" and row["callee"] == user:
             self._finish(call_id, "declined", "ai" if reason == "ai" else "declined")
             if reason == "ai":
                 self._maybe_ai(call_id, force=True)
@@ -343,6 +374,11 @@ class AppCalls:
         if not row:
             return
         prefs = self.settings(row["callee"])
+        if row["about_kind"] == "reminder":
+            if tell_missed:
+                self.notify(row["callee"], f"📞 {row['about_label']}", "బాకీ గుర్తు / dues reminder", "/me/bills",
+                            f"callremmiss:{call_id}")
+            return
         if tell_missed:
             self.notify(row["callee"], f"📞 {self._label(row['caller'])}", "Missed ASKODOX call", "/calls",
                         f"callmiss:{call_id}")
