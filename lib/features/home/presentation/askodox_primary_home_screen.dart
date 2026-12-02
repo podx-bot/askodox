@@ -4331,6 +4331,8 @@ class _AskodoxPrimaryHomeScreenState
     final plain = [for (final c in chunks) askodoxPlainReply(markup.substring(c.start, c.end)).trim()];
     var skip = 0;
     var restOfFirst = '';
+    // The answer's text was streamed onto the screen already (not a plain final reply).
+    final shownWhileWritten = continueLive && (_liveText.isNotEmpty || _liveTurn != null || _liveHeard.isNotEmpty);
     if (continueLive && _liveStopped) {
       _liveVoiceIdle(); // the person pressed Stop: the whole text shows, nothing more is spoken
       return;
@@ -4380,7 +4382,7 @@ class _AskodoxPrimaryHomeScreenState
         // Lite mode: the whole text is already on screen; only the voice is still coming.
         // Owner phone 2026-12-03: a streamed answer is already on screen in full -- hiding it again and re-showing it
         // with the voice looked like the answer going back. Its text stays; only the voice goes on.
-        if (revealIndex >= 0 && !AskodoxNetQuality.instance.lite && !continueLive) {
+        if (revealIndex >= 0 && !AskodoxNetQuality.instance.lite && !shownWhileWritten) {
           _revealTurn = revealIndex;
           _revealEnd = skip > 0 ? chunks[skip - 1].end : (restOfFirst.isEmpty ? 0 : chunks[skip].start);
         }
