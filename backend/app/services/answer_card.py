@@ -582,6 +582,26 @@ def build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
     return card
 
 
+def answer_script_line(reply: str) -> str:
+    """Owner phone 2026-12-02: the answer was read aloud in English and the card came in Telugu (the card writer
+    followed the user's message). The card is the SAME answer: it must use the answer's own script, named outright."""
+    from app.services import romanized_language
+
+    lang = romanized_language.script_language(without_mark(str(reply or "")))
+    if lang:
+        name = _SCRIPT_NAMES.get(lang, lang)
+        return (f"CARD LANGUAGE: the ANSWER is written in {name} script, so every card text is in {name} script too "
+                "(never the user's message language when it differs).\n")
+    return ("CARD LANGUAGE: the ANSWER is written in English letters, so every card text is in English letters too "
+            "(the same language as the answer; never switch to a native script, even when the user's message uses "
+            "one).\n")
+
+
+_SCRIPT_NAMES = {"te": "Telugu", "hi": "Hindi (Devanagari)", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam",
+                 "bn": "Bengali", "mr": "Marathi (Devanagari)", "gu": "Gujarati", "pa": "Punjabi (Gurmukhi)",
+                 "or": "Odia", "ur": "Urdu"}
+
+
 def _build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
            suggestions: list[str] | None = None) -> dict[str, Any] | None:
     text = str(reply or "").strip()
@@ -600,6 +620,7 @@ def _build(writer: Any, *, reply: str, user_text: str = "", facts: str = "",
     prompt = _CARD_PROMPT % {"icons": "|".join(TAB_ICONS), "dont_icons": "|".join(DONT_ICONS),
                              "user": str(user_text or "")[:1200], "facts": str(facts or "")[:2500] or "(none)",
                              "reply": without_mark(text)[:6000]}
+    prompt = answer_script_line(text) + prompt
     try:
         raw = writer(prompt)
     except Exception:

@@ -115,7 +115,7 @@ def test_build_uses_the_model_card_and_falls_back_on_bad_json():
     assert calls == []
 
 
-def _route(monkeypatch, reply, caps, writer_text=""):
+def _route(monkeypatch, reply, caps, writer_text="", message="e sms akadi unchi vachidhi"):
     from server import app, container
 
     seen = {}
@@ -139,7 +139,7 @@ def _route(monkeypatch, reply, caps, writer_text=""):
 
     monkeypatch.setattr(container, "universal_ai_assistant_service", _Brain())
     body = TestClient(app).post("/api/in-app/assistant", json={
-        "message": "e sms akadi unchi vachidhi", "locale": "en", "capabilities": caps}).json()
+        "message": message, "locale": "en", "capabilities": caps}).json()
     return body, seen
 
 
@@ -160,6 +160,29 @@ def test_language_the_person_chose_is_kept(monkeypatch):
     body, seen = _route(monkeypatch, "Sure.", ["answer_card", "lang_lock"])
     if body["source"] == "universal_ai":
         assert seen["locale"] == "en" and body["reply_language"] == "en"
+
+
+def test_indian_script_typed_wins_over_an_english_lock(monkeypatch):
+    """Owner phone 2026-12-02: app in English, question typed in Telugu script -> the reply spoke English and the
+    card came in Telugu. Telugu letters typed are the clearest choice: the whole answer follows them."""
+    body, seen = _route(monkeypatch, "Sure.", ["answer_card", "lang_lock"], message="నా షాప్ లో లాభం ఎలా పెంచాలి?")
+    if body["source"] == "universal_ai":
+        assert seen["locale"] == "te" and body["reply_language"] == "te"
+
+
+def test_card_is_written_in_the_answers_own_script():
+    prompts = []
+
+    def writer(prompt):
+        prompts.append(prompt)
+        return json.dumps(MODEL_CARD, ensure_ascii=False)
+
+    english = "Raise margins first.\n[[more]]\n## Steps\n- Check cost vs price\n- Push fast sellers"
+    ac.build(writer, reply=english, user_text="నా షాప్ లో లాభం ఎలా పెంచాలి?")
+    assert prompts[-1].startswith("CARD LANGUAGE: the ANSWER is written in English letters")
+    telugu = "ముందు మార్జిన్ చూడండి.\n[[more]]\n## పనులు\n- ఖర్చు vs ధర\n- వేగంగా అమ్మేవి"
+    ac.build(writer, reply=telugu, user_text="how to increase shop profit")
+    assert prompts[-1].startswith("CARD LANGUAGE: the ANSWER is written in Telugu script")
 
 
 def test_tidy_layout_puts_steps_bullets_and_headings_on_their_own_lines():
