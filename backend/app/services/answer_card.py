@@ -60,7 +60,7 @@ SAFE_URL_HOSTS = ("cybercrime.gov.in", "sancharsaathi.gov.in", "www.sancharsaath
                   "uidai.gov.in", "myaadhaar.uidai.gov.in", "www.india.gov.in", "pmkisan.gov.in", "jansamarth.in",
                   "www.jansamarth.in", "sachet.rbi.org.in", "tafcop.sancharsaathi.gov.in")
 
-PROMPT_RULES = (
+_CARD_SHAPE = (
     "One-screen answer (this app draws the answer as ONE phone-screen card): write the reply in two parts. "
     "PART 1 (shown big and read aloud): the direct answer in ONE short line (at most 15 words), then at most one more "
     "short sentence. No headings, no lists, no question lists in part 1. Then a line that is exactly [[more]] . "
@@ -69,6 +69,9 @@ PROMPT_RULES = (
     "numbered steps where order matters, [risk] lines for things not to do, and when you need the user to choose, "
     "a last section '## Choose' with 2-4 short options as '- ' points (never '(a) (b) (c) type'). "
     "Keep every point under 12 words. Part 2 may be empty for a short chat reply (then no [[more]] line). "
+)
+
+_ANSWER_LAWS = (
     "SIZE THE ANSWER TO THE QUESTION: feelings, comfort or encouragement, small talk, a joke, a greeting and a refusal "
     "of something harmful get PART 1 ONLY -- warm plain sentences, no headings, no lists, no options, no [[more]] (a "
     "refusal = one short line why + one safe thing they can do instead). A fix-it question (something not working) "
@@ -88,6 +91,21 @@ PROMPT_RULES = (
     "never only one slide or an outline of the headings. A shopping ask with a budget: name real models that fit "
     "the budget, and never a model you cannot say is within it. "
 )
+
+PROMPT_RULES = _CARD_SHAPE + _ANSWER_LAWS
+
+# Owner 2026-12-02 ("chips కింద చూపించాలి -- ఖర్చు తగ్గాలి, స్పీడ్ అవ్వాలి"): the big swipe card costs one more AI call
+# per answer and arrives late. Chat now answers in short text + tap chips (reply_suggestions); the card is built only
+# when the person shared a photo / SMS / file to check (risk meter) or asked for slides / a sheet file.
+# ASKODOX_ANSWER_CARD=yes brings back the card on every answer.
+_CHIPS_SHAPE = (
+    "Short chat answer (the app shows this text with tap chips under it, no big card): give the answer first in 1-2 "
+    "short lines; add at most 3-4 short '- ' points only when they really help; no '## ' headings, no [[more]] line, "
+    "and no list of options in the text -- the choices go in suggestions (chips) so the person taps instead of "
+    "reading. The laws below still win (a letter / message / slides asked for is written complete). "
+)
+
+CHIPS_RULES = _CHIPS_SHAPE + _ANSWER_LAWS
 
 _CARD_PROMPT = """You turn an assistant answer into ONE phone-screen answer card for the ASKODOX app (India).
 Return ONLY one JSON object, no markdown fence. Every text in the SAME language as the ANSWER (keep English words the
@@ -151,8 +169,21 @@ def wanted(capabilities: Any) -> bool:
     return CAPABILITY in (capabilities or ())
 
 
+def card_every_answer() -> bool:
+    import os
+
+    return os.environ.get("ASKODOX_ANSWER_CARD", "").strip().lower() in {"1", "yes", "true", "on"}
+
+
+def chips_mode(capabilities: Any) -> bool:
+    """An app that can draw the card now gets text + chips instead (owner 2026-12-02), unless the switch is on."""
+    return wanted(capabilities) and not card_every_answer()
+
+
 def prompt_block(capabilities: Any) -> str:
-    return PROMPT_RULES if wanted(capabilities) else ""
+    if not wanted(capabilities):
+        return ""
+    return PROMPT_RULES if card_every_answer() else CHIPS_RULES
 
 
 def spoken_part(reply: str) -> str:
