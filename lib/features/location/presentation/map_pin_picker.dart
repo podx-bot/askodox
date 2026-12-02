@@ -246,6 +246,8 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                           child: const Icon(Icons.location_on_rounded, size: 44, color: Color(0xFFCF2E17)),
                         ),
                     ]),
+                    // The newer flutter_map marks this deprecated; deps float (no pubspec.lock), so keep it until we pin.
+                    // ignore: deprecated_member_use
                     const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
                   ],
                 )
