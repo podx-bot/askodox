@@ -26,7 +26,9 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
 
   @override
   void dispose() {
-    _mode.testing(false);
+    // After this page has gone (changing the state while it is still listening would rebuild a dead page).
+    final mode = _mode;
+    Future.microtask(() => mode.testing(false));
     super.dispose();
   }
 
