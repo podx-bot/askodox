@@ -42,14 +42,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCallNumber')), findsOneWidget);
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('askodoxCallAiAnswer'))).value, isTrue);
+    expect(find.byKey(const Key('askodoxCallAiAnswer')), findsOneWidget);
     expect(find.text('Busy till 6'), findsOneWidget);
     expect(find.text('Ravi'), findsOneWidget);
     expect(find.text('On another call'), findsOneWidget);
-    // Owner 2026-12-02: one mode; ASKODOX Answer hides the "if I don't pick up" switch (it always answers).
+    // Owner 2026-12-02: two modes only, no 30-second wait anywhere.
     expect(find.byKey(const Key('askodoxCallMode-me')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxCallMode-answer')));
-    await tester.pump();
-    expect(find.byKey(const Key('askodoxCallAiAnswer')), findsNothing);
+    expect(find.byKey(const Key('askodoxCallMode-answer')), findsOneWidget);
+    expect(find.textContaining('30'), findsNothing);
   });
 }

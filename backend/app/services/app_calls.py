@@ -133,7 +133,9 @@ class AppCalls:
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT * FROM app_call_settings WHERE user_id = ?", (user,)).fetchone()
         mode = (row["mode"] if row and row["mode"] in MODES else "me")
-        return {"ai_answer": bool(row and row["ai_answer"]) or mode == "answer", "ai_note": row["ai_note"] if row else "",
+        # Owner 2026-12-02 ("30 sec kuda vadhu"): no waiting -- ASKODOX Answer answers ONLY in its own mode (at once);
+        # "I pick up" rings and a call not picked up is a missed call, never a late AI answer.
+        return {"ai_answer": mode == "answer", "ai_note": row["ai_note"] if row else "",
                 "label": row["label"] if row else "", "mode": mode}
 
     def save_settings(self, user: str, *, ai_answer: bool, ai_note: str, label: str,
@@ -382,7 +384,7 @@ class AppCalls:
         if tell_missed:
             self.notify(row["callee"], f"📞 {self._label(row['caller'])}", "Missed ASKODOX call", "/calls",
                         f"callmiss:{call_id}")
-        if not self.open_ai_link or not (prefs["ai_answer"] or force):
+        if not self.open_ai_link or not (prefs["mode"] == "answer" or force):
             return
         try:
             facts = "\n".join(part for part in (prefs["ai_note"], row["about_facts"] if "about_facts" in row.keys()
