@@ -6585,15 +6585,18 @@ class _AskodoxPrimaryHomeScreenState
           suffixIcon: GestureDetector(
             key: const Key('askodoxComposerMicHold'),
             onLongPress: _sending ? null : () => unawaited(_voiceModes(te)),
-            child: IconButton(
-            key: const Key('askodoxComposerMic'),
-            tooltip: _voicePhase == _VoicePhase.recording
+            // No tooltip here: a tooltip takes the long press for itself, so holding the mic only showed
+            // "Speak" and the talk ways never opened (owner phone 2026-12-02). The words stay for screen readers.
+            child: Semantics(
+            label: _voicePhase == _VoicePhase.recording
                 ? (te ? 'ఆపండి' : 'Stop')
                 : (te ? 'మాట్లాడండి' : 'Speak'),
+            child: IconButton(
+            key: const Key('askodoxComposerMic'),
             onPressed: _sending ? null : () => unawaited(_startVoice()),
             icon: Icon(
                 _voicePhase == _VoicePhase.recording ? Icons.stop_circle_rounded : Icons.mic_rounded,
-                color: _voicePhase == _VoicePhase.recording ? const Color(0xFFCF1D17) : AskodoxLook.accent))),
+                color: _voicePhase == _VoicePhase.recording ? const Color(0xFFCF1D17) : AskodoxLook.accent)))),
           hintStyle: const TextStyle(
             color: Color(0xFF5F4933), fontWeight: FontWeight.w500),
           filled: true,
