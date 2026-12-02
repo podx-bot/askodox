@@ -149,13 +149,13 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
     );
   }
 
-  Widget _card(Widget child) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+  // A Material card (not a coloured box), so the switch row's ink shows on it.
+  Widget _card(Widget child) => Material(
+        color: AskodoxLook.cardA,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AskodoxLook.line),
+          side: const BorderSide(color: AskodoxLook.line),
         ),
-        child: child,
+        child: Padding(padding: const EdgeInsets.all(14), child: child),
       );
 }
