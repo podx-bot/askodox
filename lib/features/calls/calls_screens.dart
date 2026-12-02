@@ -309,6 +309,50 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
             child: Text(_t('AI లింక్ పంపు', 'Send an AI link'))),
       ]);
 
+  bool _reminderSaid = false;
+
+  Future<void> _hearReminder(AskodoxCallEngine e) async {
+    setState(() => _reminderSaid = true);
+    if (e.state == 'ringing') unawaited(e.end(why: 'heard'));
+    final words = _te ? e.reminder.split('Hello,').first.trim() : e.reminder;
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(words, _te ? 'te' : 'en').catchError((_) {}));
+  }
+
+  /// A shop's baaki reminder (owner 2026-12-02): ASKODOX Answer says the fixed words; pay or give a date.
+  Widget _reminder(AskodoxCallEngine e) => Expanded(
+        child: ListView(children: [
+          Text('ASKODOX Answer', key: const Key('askodoxCallReminderTitle'),
+              style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          if (_reminderSaid || e.state != 'ringing')
+            Text(_te ? e.reminder.split('Hello,').first.trim() : e.reminder, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          if (!_reminderSaid && e.state == 'ringing')
+            FilledButton.icon(
+                key: const Key('askodoxCallReminderHear'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: () => unawaited(_hearReminder(e)),
+                icon: const Icon(Icons.call_rounded),
+                label: Text(_t('ఎత్తి వినండి', 'Pick up and listen')))
+          else ...[
+            FilledButton.icon(
+                key: const Key('askodoxCallReminderPay'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: () => context.pushReplacement('/me/bills'),
+                icon: const Icon(Icons.payments_outlined),
+                label: Text(_t('కట్టు / తేదీ చెప్పు', 'Pay / tell a date'))),
+            const SizedBox(height: 8),
+            if (e.business.isNotEmpty)
+              OutlinedButton.icon(
+                  key: const Key('askodoxCallReminderShop'),
+                  onPressed: () => context.pushReplacement(
+                      '/call/new?business=${Uri.encodeQueryComponent(e.business)}&about=dues'),
+                  icon: const Icon(Icons.support_agent_rounded),
+                  label: Text(_t('షాపుతో మాట్లాడు', 'Talk to the shop'))),
+          ],
+        ]),
+      );
+
   Widget _ai() => Expanded(
         child: Column(children: [
           Text(_t('ASKODOX Answer · ${_engine.peer}', 'ASKODOX Answer · ${_engine.peer}'),
@@ -376,8 +420,11 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
                 key: const Key('askodoxCallState')),
             const SizedBox(height: 24),
             if (e.error == 'not_on_askodox') _notOnAskodox(),
-            if (e.state == 'ai' && e.caller) _ai() else const Spacer(),
-            if (ringingForMe)
+            if (e.reminder.isNotEmpty && !e.caller) _reminder(e)
+            else if (e.state == 'ai' && e.caller) _ai() else const Spacer(),
+            if (e.reminder.isNotEmpty && !e.caller)
+              const SizedBox.shrink()
+            else if (ringingForMe)
               Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                 _round(const Key('askodoxCallDecline'), Icons.call_end_rounded, _t('వద్దు', 'Decline'),
                     () => unawaited(e.end(why: 'declined')), color: AskodoxLook.paperInk),

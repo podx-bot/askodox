@@ -80,3 +80,40 @@ def test_route_call_to_a_shop_reaches_its_owner(tmp_path, monkeypatch):
     assert made.status_code == 200, made.text
     assert made.json()["call"]["state"] == "ai" and made.json()["call"]["peer"]
     assert client.post("/api/calls", headers=me, json={"business": "missing", "offer": "O"}).status_code == 404
+
+
+def test_baaki_reminder_call_rings_the_customer_free(tmp_path, monkeypatch):
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "d.db"))
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.services.session_tokens import issue_token
+
+    app = create_app()
+    client = TestClient(app)
+    store = PosStore(str(tmp_path / "d.db"))
+    biz = store.create_business(OWNER, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37",
+                                        "template": "kirana", "invoice_prefix": "SK"})["id"]
+    rice = store.add_product(biz, OWNER, {"name": "Rice 1kg", "unit": "pcs", "price_paise": 6000, "rate_bp": 0})
+    cust = store.add_customer(biz, OWNER, {"name": "Ravi", "phone": "9300000022"})
+    inv = store.create_invoice(biz, OWNER, {"client_txn_id": "bill-call-1", "payments": [], "customer_id": cust["id"],
+                                            "lines": [{"product_id": rice["id"], "qty_milli": 2000}]})
+    secret = app.state.container.settings.session_token_secret
+    owner = {"Authorization": f"Bearer {issue_token(OWNER, secret)}"}
+    me = {"Authorization": f"Bearer {issue_token(CUSTOMER, secret)}"}
+    # Not on ASKODOX yet -> the owner uses WhatsApp.
+    assert client.post(f"/api/pos/businesses/{biz}/dues/{inv['id']}/call", headers=owner).status_code == 404
+    with closing(store._connect()) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS auth_accounts (phone_key TEXT PRIMARY KEY, user_id TEXT NOT NULL,"
+                     " created_at TEXT NOT NULL, last_sign_in_at TEXT NOT NULL, sign_ins INTEGER NOT NULL DEFAULT 0)")
+        conn.execute("INSERT INTO auth_accounts VALUES ('9300000022', ?, 'x', 'x', 1)", (CUSTOMER,))
+        conn.commit()
+    listed = client.get(f"/api/pos/businesses/{biz}/dues/reminders", headers=owner).json()["items"]
+    assert listed and listed[0]["on_askodox"] is True
+    made = client.post(f"/api/pos/businesses/{biz}/dues/{inv['id']}/call", headers=owner)
+    assert made.status_code == 200, made.text
+    ring = client.get("/api/calls/incoming", headers=me).json()["calls"][0]
+    assert ring["peer"] == "Sai Kirana" and "120" in ring["reminder"] and ring["business_id"] == biz
+    assert client.post(f"/api/pos/businesses/{biz}/dues/{inv['id']}/call", headers=owner).status_code == 409
+    done = client.post(f"/api/calls/{ring['id']}/end", headers=me, json={"reason": "heard"}).json()["call"]
+    assert done["state"] == "ended" and done["end_reason"] == "heard"

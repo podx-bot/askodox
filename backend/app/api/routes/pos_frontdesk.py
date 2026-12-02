@@ -724,6 +724,39 @@ def dues_mark_sent(business_id: str, invoice_id: str, request: Request) -> dict:
                  _user(request, "dues-sent", 300), invoice_id)
 
 
+@router.post("/businesses/{business_id}/dues/{invoice_id}/call")
+def dues_call(business_id: str, invoice_id: str, request: Request) -> dict:
+    """Owner 2026-12-02: a baaki reminder as an ASKODOX call to a customer who is on ASKODOX (free, no AI).
+    Counts as today's reminder for the bill. A customer not on ASKODOX -> 404 not_on_askodox (use WhatsApp)."""
+    from app.api.routes.app_calls import _calls
+    from app.services.app_calls import CallError, callee_for_phone
+
+    user = _user(request, "dues-call", 60)
+    follow = dues_followup(request.app.state.container, _store(request), _bills(request))
+    store = _store(request)
+    with store._connect() as conn:
+        store._require(conn, business_id, user, "sell")
+        inv = conn.execute("SELECT * FROM pos_invoices WHERE id = ? AND business_id = ?", (invoice_id, business_id)).fetchone()
+        if inv is None:
+            raise HTTPException(status_code=404, detail="Bill not found.")
+        due = follow.bills._due(conn, inv)
+        phone = follow._phone_of(conn, inv)
+        biz = store._business_row(conn, business_id)
+        customer = callee_for_phone(conn, phone) if phone else ""
+    if due <= 0:
+        raise HTTPException(status_code=409, detail={"code": "paid", "message": "This bill is already paid."})
+    rupees = f"{due // 100}" + (f".{due % 100:02d}" if due % 100 else "")
+    text = (f"నమస్తే. {biz['name']} నుంచి ASKODOX Answer. బిల్లు {inv['number']} మీద మీ బాకీ {rupees} రూపాయలు ఉంది. "
+            f"కింద 'కట్టు' నొక్కి కట్టొచ్చు, లేదా ఎప్పుడు కడతారో తేదీ చెప్పొచ్చు. "
+            f"Hello, ASKODOX Answer for {biz['name']}: Rs {rupees} is due on bill {inv['number']}.")
+    try:
+        call = _calls(request).remind(user, customer, shop=str(biz["name"]), text=text, business_id=business_id)
+    except CallError as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})
+    _call(follow.mark_sent, business_id, user, invoice_id)
+    return {"call": call}
+
+
 class ReserveIn(BaseModel):
     table_id: str
     at: str

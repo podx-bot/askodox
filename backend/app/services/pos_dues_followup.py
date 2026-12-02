@@ -228,6 +228,7 @@ class PosDuesFollowup:
 
     def reminders(self, business_id: str, user: str, *, base_url: str = "") -> Dict[str, Any]:
         """The owner's "Baaki reminders" list: to remind today (3 days before .. the date), overdue, and later."""
+        from app.services.app_calls import callee_for_phone
         from app.services.pos_bills import whatsapp_number
 
         today = self._today()
@@ -262,6 +263,8 @@ class PosDuesFollowup:
                     "sent_today": bool(row is not None and row["owner_sent_day"] == today),
                     "sent_auto": bool(row is not None and row["auto_sent_day"] == today),
                     "whatsapp_to": whatsapp_number(phone) if phone else "",
+                    # Owner 2026-12-02: a customer on ASKODOX can get the reminder as a free ASKODOX call.
+                    "on_askodox": bool(phone and callee_for_phone(conn, phone)),
                 }
                 if state == "remind" and phone:
                     link = self._pay_link(conn, inv, phone, user, base_url)

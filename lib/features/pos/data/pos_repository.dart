@@ -458,6 +458,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> setDueDate(String id, String invoiceId, String date) =>
       _send('PUT', '${_b(id)}/dues/$invoiceId/date', body: {'date': date});
   Future<AskodoxJson> markDueReminded(String id, String invoiceId) => _send('POST', '${_b(id)}/dues/$invoiceId/sent');
+
+  /// Owner 2026-12-02: the baaki reminder as a free ASKODOX call (customer on ASKODOX only).
+  Future<AskodoxJson> callDueCustomer(String id, String invoiceId) => _send('POST', '${_b(id)}/dues/$invoiceId/call');
   Future<AskodoxJson> myBillPromise(String token, String date) =>
       _send('POST', '/api/pos/me/bills/$token/promise', body: {'date': date});
   Future<AskodoxJson> renameBusiness(String id, String name) => _send('PATCH', _b(id), body: {'name': name});

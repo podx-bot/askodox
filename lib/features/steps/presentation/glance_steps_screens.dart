@@ -84,6 +84,20 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
     await _load();
   }
 
+  Future<void> _askodoxCall(AskodoxJson r) async {
+    final te = _te;
+    try {
+      await _repo.callDueCustomer(widget.businessId, '${r['invoice_id']}');
+      if (mounted) {
+        askodoxPosSnack(context, te ? 'కస్టమర్ ఫోన్‌లో ASKODOX కాల్ రింగ్ అవుతోంది. బాకీ గుర్తు ASKODOX Answer చెప్తుంది.'
+            : 'ASKODOX call is ringing on the customer\'s phone. ASKODOX Answer tells the reminder.');
+      }
+      await _load();
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(te));
+    }
+  }
+
   /// Owner 2026-11-25: the shop owner's own switch -- reminders for people who are not on ASKODOX go by themselves.
   Future<void> _setAuto(bool on) async {
     final te = _te;
@@ -143,6 +157,22 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
             label: const Text('WhatsApp', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
         ),
+      // Owner 2026-12-02: a customer on ASKODOX gets the reminder as a free ASKODOX call.
+      if (r['on_askodox'] == true) ...[
+        const SizedBox(height: 8),
+        Builder(
+          builder: (ctx) => OutlinedButton.icon(
+            key: Key('askodoxDuesStepsCall-${r['invoice_id']}'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            onPressed: () {
+              Navigator.pop(ctx);
+              unawaited(_askodoxCall(r));
+            },
+            icon: const Icon(Icons.call_rounded),
+            label: Text(te ? 'ASKODOX కాల్‌తో గుర్తు చేయి' : 'Remind with an ASKODOX call'),
+          ),
+        ),
+      ],
       if (r['state'] == 'remind' && '${r['whatsapp_to'] ?? ''}'.isEmpty)
         Text(te ? 'ఫోన్ నంబర్ లేదు — కస్టమర్ వివరాల్లో నంబర్ చేర్చండి.' : 'No phone number — add it to the customer.'),
       const SizedBox(height: 10),
