@@ -1,0 +1,82 @@
+"""ASKODOX Answer (owner 2026-12-02): answer mode picks up at once; the call knows where Call was pressed and
+ASKODOX Answer gets the REAL facts of that shop / item / bill -- order and money facts only for that customer."""
+from contextlib import closing
+
+from app.services import call_context
+from app.services.app_calls import AppCalls
+from app.services.pos_store import PosStore
+
+OWNER = "app-phone-9100000001"
+CUSTOMER = "app-phone-9300000022"
+STRANGER = "app-phone-9400000033"
+
+
+def _shop(tmp_path):
+    db = str(tmp_path / "c.db")
+    store = PosStore(db)
+    biz = store.create_business(OWNER, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37",
+                                        "template": "kirana", "invoice_prefix": "SK", "address": "Main road"})["id"]
+    rice = store.add_product(biz, OWNER, {"name": "Rice 1kg", "unit": "pcs", "price_paise": 6000, "rate_bp": 0})
+    cust = store.add_customer(biz, OWNER, {"name": "Ravi", "phone": "9300000022"})
+    store.create_invoice(biz, OWNER, {"client_txn_id": "bill-ctx-1", "payments": [], "customer_id": cust["id"],
+                                      "lines": [{"product_id": rice["id"], "qty_milli": 2000}]})
+    return db, store, biz, rice
+
+
+def test_item_and_shop_facts_come_from_the_shop_records(tmp_path):
+    db, store, biz, rice = _shop(tmp_path)
+    with closing(store._connect()) as conn:
+        ctx = call_context.build(conn, biz, "item", rice["id"], STRANGER)
+    assert ctx["owner"] == OWNER and ctx["kind"] == "item" and "Rice 1kg" in ctx["label_en"]
+    assert "Rs 60 per pcs" in ctx["facts"] and "Shop: Sai Kirana" in ctx["facts"] and "Main road" in ctx["facts"]
+    with closing(store._connect()) as conn:
+        assert call_context.build(conn, "nope", "shop", "", STRANGER)["owner"] == ""
+
+
+def test_dues_facts_only_for_that_customer(tmp_path):
+    db, store, biz, _ = _shop(tmp_path)
+    with closing(store._connect()) as conn:
+        mine = call_context.build(conn, biz, "dues", "", CUSTOMER)["facts"]
+        other = call_context.build(conn, biz, "dues", "", STRANGER)["facts"]
+    assert "unpaid balance here: Rs 120" in mine
+    assert "Rs 120" not in other and "No bills of this caller" in other
+
+
+def test_answer_mode_picks_up_at_once_with_the_call_facts(tmp_path):
+    made, told = [], []
+    calls = AppCalls(str(tmp_path / "a.db"), notify=lambda u, t, b, r, k: told.append((u, b)),
+                     open_ai_link=lambda callee, me, them, facts: made.append(facts) or "t" * 32)
+    calls.save_settings(OWNER, ai_answer=False, ai_note="Home delivery till 9 pm.", label="Sai", mode="answer")
+    assert calls.settings(OWNER)["mode"] == "answer" and calls.settings(OWNER)["ai_answer"] is True
+    call = calls.start(CUSTOMER, OWNER, "OFFER", {"kind": "item", "label": "Item: Rice 1kg",
+                                                   "facts": "Rice 1kg: Rs 60 per pcs", "business_id": ""})
+    assert call["state"] == "ai" and call["ai_path"] == "/c/" + "t" * 32 and call["about_label"] == "Item: Rice 1kg"
+    assert made == ["Home delivery till 9 pm.\nRice 1kg: Rs 60 per pcs"]
+    assert calls.incoming(OWNER) == [], "nothing rings in answer mode"
+    assert any("ASKODOX Answer" in body and "Rice 1kg" in body for _, body in told)
+    owner_side = calls.recent(OWNER)[0]
+    assert owner_side["ai_token"] == "t" * 32 and "ai_path" not in owner_side
+    calls.save_settings(OWNER, ai_answer=False, ai_note="", label="Sai", mode="me")
+    assert calls.start(CUSTOMER, OWNER, "OFFER")["state"] == "ringing"
+
+
+def test_route_call_to_a_shop_reaches_its_owner(tmp_path, monkeypatch):
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "r.db"))
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.services.session_tokens import issue_token
+
+    app = create_app()
+    client = TestClient(app)
+    store = PosStore(str(tmp_path / "r.db"))
+    biz = store.create_business(OWNER, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37",
+                                        "template": "kirana", "invoice_prefix": "SK"})["id"]
+    secret = app.state.container.settings.session_token_secret
+    me = {"Authorization": f"Bearer {issue_token(CUSTOMER, secret)}"}
+    owner = {"Authorization": f"Bearer {issue_token(OWNER, secret)}"}
+    assert client.put("/api/me/call-settings", headers=owner, json={"mode": "answer"}).json()["settings"]["mode"] == "answer"
+    made = client.post("/api/calls", headers=me, json={"business": biz, "about": "shop", "offer": "O"})
+    assert made.status_code == 200, made.text
+    assert made.json()["call"]["state"] == "ai" and made.json()["call"]["peer"]
+    assert client.post("/api/calls", headers=me, json={"business": "missing", "offer": "O"}).status_code == 404

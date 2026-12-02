@@ -33,6 +33,9 @@ void main() {
   });
 
   testWidgets('calls page shows AI answering settings and recent calls', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       overrides: [apiClientProvider.overrideWithValue(_Fake())],
       child: const MaterialApp(home: AskodoxCallsScreen()),
@@ -43,5 +46,10 @@ void main() {
     expect(find.text('Busy till 6'), findsOneWidget);
     expect(find.text('Ravi'), findsOneWidget);
     expect(find.text('On another call'), findsOneWidget);
+    // Owner 2026-12-02: one mode; ASKODOX Answer hides the "if I don't pick up" switch (it always answers).
+    expect(find.byKey(const Key('askodoxCallMode-me')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxCallMode-answer')));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxCallAiAnswer')), findsNothing);
   });
 }

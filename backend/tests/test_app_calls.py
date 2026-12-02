@@ -114,4 +114,4 @@ def test_routes(tmp_path, monkeypatch):
     assert client.get(f"/api/calls/{call_id}", headers=a).json()["call"]["answer"] == "A"
     assert client.post(f"/api/calls/{call_id}/end", headers=b, json={}).json()["call"]["state"] == "ended"
     saved = client.put("/api/me/call-settings", headers=b, json={"ai_answer": True, "ai_note": "Back at 6", "label": "Ravi"})
-    assert saved.json()["settings"] == {"ai_answer": True, "ai_note": "Back at 6", "label": "Ravi"}
+    assert saved.json()["settings"] == {"ai_answer": True, "ai_note": "Back at 6", "label": "Ravi", "mode": "me"}

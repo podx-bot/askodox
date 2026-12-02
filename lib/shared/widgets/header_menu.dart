@@ -355,6 +355,8 @@ class AskodoxMenuBox extends ConsumerWidget {
       ('askodoxMenu-notifications', Icons.notifications_none_rounded, te ? 'నోటిఫికేషన్లు' : 'Notifications',
           '/settings/notifications'),
       ('askodoxMenu-credits', Icons.bolt_rounded, te ? 'AI క్రెడిట్స్' : 'AI Credits', '/me/ai-credits'),
+      // Owner 2026-12-02: the call mode (me / ASKODOX Answer) lives here, never on the chat mic.
+      ('askodoxMenu-calls', Icons.call_rounded, te ? 'కాల్స్ & ASKODOX Answer' : 'Calls & ASKODOX Answer', '/calls'),
       // Owner 2026-11-26: the phone's own settings that stop payment voice / notifications, checked and fixed here.
       ('askodoxMenu-phone', Icons.health_and_safety_outlined, te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health', '/phone-health'),
     ];

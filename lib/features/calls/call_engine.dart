@@ -107,16 +107,28 @@ class AskodoxCallEngine extends ChangeNotifier {
     side = '${call['side'] ?? side}';
     peer = '${call['peer'] ?? peer}';
     reason = '${call['end_reason'] ?? ''}';
+    about = '${call['about_label'] ?? about}';
   }
 
+  /// What the call is about ("Order", "Item: Rice"), '' for a plain number call.
+  String about = '';
+
   /// Call a 10-digit number. A number not on ASKODOX comes back as error 'not_on_askodox' (offer an AI link).
-  Future<void> callNumber(String number) async {
+  Future<void> callNumber(String number) => _start({'to': number});
+
+  /// Call a SHOP from where the Call button was pressed (owner 2026-12-02): `about` = shop / item / order /
+  /// delivery / payment / dues and `ref` = that thing's id. The shop's owner is called; in ASKODOX Answer mode
+  /// the answer comes at once from that shop's real records (nothing rings).
+  Future<void> callShop(String business, {String about = 'shop', String ref = ''}) =>
+      _start({'business': business, 'about': about, 'ref': ref});
+
+  Future<void> _start(Map<String, String> who) async {
     try {
       await _setUp();
       final offer = await _pc!.createOffer({'offerToReceiveAudio': true});
       await _pc!.setLocalDescription(offer);
       final result =
-          await _api.post<Map<String, Object?>>('/api/calls', body: {'to': number, 'offer': offer.sdp ?? ''});
+          await _api.post<Map<String, Object?>>('/api/calls', body: {...who, 'offer': offer.sdp ?? ''});
       if (result is ApiSuccess<Map<String, Object?>>) {
         _read((result.data['call'] as Map).cast<String, Object?>());
         unawaited(_flushIce());

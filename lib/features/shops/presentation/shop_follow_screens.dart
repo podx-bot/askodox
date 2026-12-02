@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
+import '../../calls/call_shop_button.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -123,13 +124,16 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
                       icon: const Icon(Icons.edit_outlined),
                       label: Text(te ? 'ఈ రోజు పోస్ట్ చేయండి' : "Post today's picture"),
                     ),
-                  ] else
+                  ] else ...[
                     FilledButton(
                       onPressed: _busy ? null : _toggle,
                       child: Text(shop['following'] == true
                           ? (te ? 'ఫాలో ఆపండి' : 'Unfollow')
                           : (te ? 'ఫాలో చేయండి' : 'Follow')),
                     ),
+                    const SizedBox(height: 8),
+                    AskodoxCallShopButton(business: widget.businessId),
+                  ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(_errorText(_error!, te)),

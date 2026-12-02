@@ -26,6 +26,16 @@ MAX_CALL_SECONDS = 60 * 60
 MAX_CALLS_PER_HOUR = 30
 STUN = [{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]
 STATES = ("ringing", "accepted", "ended", "declined", "missed", "ai")
+# The person called picks ONE mode (owner 2026-12-02): "me" = it rings (and, with ai_answer on, ASKODOX Answer
+# takes it when not picked up); "answer" = ASKODOX Answer picks up AT ONCE, nothing rings, no waiting.
+MODES = ("me", "answer")
+MIGRATIONS = [
+    ("app_call_settings", "mode", "TEXT NOT NULL DEFAULT 'me'"),
+    ("app_calls", "about_kind", "TEXT NOT NULL DEFAULT ''"),
+    ("app_calls", "about_label", "TEXT NOT NULL DEFAULT ''"),
+    ("app_calls", "about_facts", "TEXT NOT NULL DEFAULT ''"),
+    ("app_calls", "business_id", "TEXT NOT NULL DEFAULT ''"),
+]
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS app_calls (id TEXT PRIMARY KEY, caller TEXT NOT NULL, callee TEXT NOT NULL,"
@@ -107,6 +117,10 @@ class AppCalls:
         with closing(self._connect()) as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            for table, column, kind in MIGRATIONS:
+                have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+                if column not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -118,24 +132,31 @@ class AppCalls:
     def settings(self, user: str) -> Dict[str, Any]:
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT * FROM app_call_settings WHERE user_id = ?", (user,)).fetchone()
-        return {"ai_answer": bool(row and row["ai_answer"]), "ai_note": row["ai_note"] if row else "",
-                "label": row["label"] if row else ""}
+        mode = (row["mode"] if row and row["mode"] in MODES else "me")
+        return {"ai_answer": bool(row and row["ai_answer"]) or mode == "answer", "ai_note": row["ai_note"] if row else "",
+                "label": row["label"] if row else "", "mode": mode}
 
-    def save_settings(self, user: str, *, ai_answer: bool, ai_note: str, label: str) -> Dict[str, Any]:
+    def save_settings(self, user: str, *, ai_answer: bool, ai_note: str, label: str,
+                      mode: Optional[str] = None) -> Dict[str, Any]:
+        mode = mode if mode in MODES else self.settings(user)["mode"]
         note = re.sub(r"\s+", " ", str(ai_note or "")).strip()[:800]
         name = re.sub(r"\s+", " ", str(label or "")).strip()[:40]
         if re.search(r"https?://|www\.", note, re.I):
             raise CallError(400, "no_links", "Web links cannot be in the AI note.")
         with closing(self._connect()) as conn:
-            conn.execute("INSERT INTO app_call_settings (user_id, ai_answer, ai_note, label, updated_at) VALUES"
-                         " (?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET ai_answer = excluded.ai_answer,"
-                         " ai_note = excluded.ai_note, label = excluded.label, updated_at = excluded.updated_at",
-                         (user, 1 if ai_answer else 0, note, name, _now().isoformat()))
+            conn.execute("INSERT INTO app_call_settings (user_id, ai_answer, ai_note, label, mode, updated_at) VALUES"
+                         " (?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET ai_answer = excluded.ai_answer,"
+                         " ai_note = excluded.ai_note, label = excluded.label, mode = excluded.mode,"
+                         " updated_at = excluded.updated_at",
+                         (user, 1 if ai_answer else 0, note, name, mode, _now().isoformat()))
             conn.commit()
         return self.settings(user)
 
     # ------------------------------------------------------------------ calls
-    def start(self, caller: str, callee: str, offer: str) -> Dict[str, Any]:
+    def start(self, caller: str, callee: str, offer: str,
+              about: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """`about` = where the caller pressed Call (call_context.build): kind, label, facts, business_id."""
+        about = about or {}
         if not callee:
             raise CallError(404, "not_on_askodox", "This number is not on ASKODOX yet. Send an AI link instead.")
         if callee == caller:
@@ -154,11 +175,21 @@ class AppCalls:
                 "SELECT 1 FROM app_calls WHERE caller = ? AND state = 'accepted'", (callee,)).fetchone()
             call_id = secrets.token_hex(12)
             state = "ringing"
-            conn.execute("INSERT INTO app_calls (id, caller, callee, state, created_at, offer) VALUES (?,?,?,?,?,?)",
-                         (call_id, caller, callee, state, now.isoformat(), offer))
+            conn.execute("INSERT INTO app_calls (id, caller, callee, state, created_at, offer, about_kind, about_label,"
+                         " about_facts, business_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                         (call_id, caller, callee, state, now.isoformat(), offer, str(about.get("kind") or "")[:20],
+                          str(about.get("label") or "")[:80], str(about.get("facts") or "")[:1500],
+                          str(about.get("business_id") or "")[:80]))
             conn.commit()
         who = self._label(caller)
-        if busy:
+        if self.settings(callee)["mode"] == "answer":
+            # ASKODOX Answer picks up at once: nothing rings, the owner is told what the call was about.
+            self._finish(call_id, "missed", "answer_mode")
+            self._maybe_ai(call_id, force=True)
+            what = str(about.get("label") or "").strip()
+            self.notify(callee, f"📞 {who}", f"ASKODOX Answer మాట్లాడుతోంది{' · ' + what if what else ''}",
+                        "/calls", f"callans:{call_id}")
+        elif busy:
             self._finish(call_id, "missed", "busy")
             self._maybe_ai(call_id)
         else:
@@ -190,9 +221,13 @@ class AppCalls:
             out["offer"] = row["offer"]
         if side == "caller" and row["answer"]:
             out["answer"] = row["answer"]
-        if side == "caller" and row["state"] == "ai" and row["ai_token"]:
-            out["ai_path"] = f"/c/{row['ai_token']}"
+        keys = row.keys()
+        if "about_label" in keys:
+            out["about_kind"], out["about_label"] = row["about_kind"], row["about_label"]
+        if row["state"] == "ai" and row["ai_token"]:
             out["ai_token"] = row["ai_token"]
+            if side == "caller":
+                out["ai_path"] = f"/c/{row['ai_token']}"
         return out
 
     def answer(self, call_id: str, user: str, sdp: str) -> Dict[str, Any]:
@@ -267,6 +302,19 @@ class AppCalls:
         name = self.settings(user).get("label") or ""
         return name or (f"••{last4(user)}" if last4(user) else "ASKODOX")
 
+    def _shop_or_label(self, row: sqlite3.Row) -> str:
+        """A call to a shop is answered in the SHOP's name; a person-to-person call in the person's call name."""
+        business = row["business_id"] if "business_id" in row.keys() else ""
+        if business:
+            try:
+                with closing(self._connect()) as conn:
+                    found = conn.execute("SELECT name FROM pos_businesses WHERE id = ?", (business,)).fetchone()
+                if found and found["name"]:
+                    return str(found["name"])[:40]
+            except sqlite3.Error:
+                pass
+        return self._label(row["callee"])
+
     def _finish(self, call_id: str, state: str, reason: str) -> None:
         with closing(self._connect()) as conn:
             conn.execute("UPDATE app_calls SET state = ?, end_reason = ?, ended_at = ?, offer = '', answer = ''"
@@ -301,8 +349,9 @@ class AppCalls:
         if not self.open_ai_link or not (prefs["ai_answer"] or force):
             return
         try:
-            token = self.open_ai_link(row["callee"], self._label(row["callee"]), self._label(row["caller"]),
-                                      prefs["ai_note"])
+            facts = "\n".join(part for part in (prefs["ai_note"], row["about_facts"] if "about_facts" in row.keys()
+                                                             else "") if part)
+            token = self.open_ai_link(row["callee"], self._shop_or_label(row), self._label(row["caller"]), facts)
         except Exception:
             token = ""
         if token:
