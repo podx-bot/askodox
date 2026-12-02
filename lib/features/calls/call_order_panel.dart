@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_commands.dart';
+import 'call_shop_button.dart';
 
 /// Owner 2026-12-02: an ASKODOX call to a shop is ALSO the order. While ASKODOX Answer talks, the caller's screen
 /// follows the talk in steps -- what (menu) -> parcel or delivery -> UPI or cash -> send -> placed + pay -- and the
@@ -351,6 +353,15 @@ class AskodoxCallOrderPanel extends StatelessWidget {
                 else if (o.pay == 'online')
                   Text(_t('షాపు బిల్లు వేయగానే UPI లింక్ ఇక్కడ వస్తుంది.', 'The UPI link comes here once the shop bills it.'),
                       style: const TextStyle(color: AskodoxLook.muted)),
+                // Owner 2026-12-02: the delivery person is one tap away once the shop gives the order to someone.
+                if ('${o.order?['assignee_user'] ?? ''}'.isNotEmpty)
+                  OutlinedButton.icon(
+                    key: const Key('askodoxCallOrderRider'),
+                    onPressed: () =>
+                        unawaited(context.push(askodoxCallOrderRoute('${o.order?['id']}', who: 'delivery'))),
+                    icon: const Icon(Icons.delivery_dining_rounded),
+                    label: Text('${_t('డెలివరీ', 'Delivery')} ${o.order?['assignee'] ?? ''} · ${_t('కాల్', 'call')}'),
+                  ),
               ],
             ]),
           );

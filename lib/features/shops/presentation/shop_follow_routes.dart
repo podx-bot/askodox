@@ -67,7 +67,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/calls', builder: (context, state) => AskodoxCallsScreen(to: state.uri.queryParameters['to'] ?? '')),
   GoRoute(path: '/call/new', builder: (context, state) => AskodoxCallScreen(
       to: state.uri.queryParameters['to'] ?? '', business: state.uri.queryParameters['business'] ?? '',
-      about: state.uri.queryParameters['about'] ?? 'shop', ref: state.uri.queryParameters['ref'] ?? '')),
+      about: state.uri.queryParameters['about'] ?? 'shop', ref: state.uri.queryParameters['ref'] ?? '',
+      order: state.uri.queryParameters['order'] ?? '', who: state.uri.queryParameters['who'] ?? 'shop')),
   GoRoute(path: '/call/:id', builder: (context, state) => AskodoxCallScreen(callId: state.pathParameters['id'] ?? '')),
   GoRoute(path: '/me/tell-business', builder: (context, state) => const AskodoxBusinessStoryScreen()),
   GoRoute(path: '/me/solutions', builder: (context, state) => AskodoxExplainersScreen(only: state.uri.queryParameters['card'] ?? '')),

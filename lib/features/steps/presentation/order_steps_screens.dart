@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../calls/call_shop_button.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -156,6 +157,17 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             const SizedBox(height: 6),
             Text(askodoxPaise(estimate), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (o['kind'] == 'delivery' && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}'),
+            // Owner 2026-12-02: the shop / delivery person reaches the customer by an ASKODOX call from the order.
+            if (o['customer_on_askodox'] == true)
+              TextButton.icon(
+                key: Key('askodoxOrdersStepsCallCustomer-${o['id']}'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  unawaited(context.push(askodoxCallOrderRoute('${o['id']}', who: 'customer')));
+                },
+                icon: const Icon(Icons.call_rounded),
+                label: Text(te ? 'కస్టమర్‌కి ASKODOX కాల్' : 'ASKODOX call the customer'),
+              ),
             const SizedBox(height: 14),
             Wrap(spacing: 10, runSpacing: 10, children: [
               if (stage == 'placed') ...[

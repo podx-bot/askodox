@@ -109,11 +109,15 @@ class AskodoxCallEngine extends ChangeNotifier {
     reason = '${call['end_reason'] ?? ''}';
     about = '${call['about_label'] ?? about}';
     reminder = '${call['reminder'] ?? reminder}';
+    aboutKind = '${call['about_kind'] ?? aboutKind}';
     business = '${call['business_id'] ?? business}';
   }
 
   /// A shop's baaki reminder call (owner 2026-12-02): the fixed words ASKODOX Answer says, and the shop.
   String reminder = '';
+
+  /// shop / item / order / delivery / payment / dues / reminder ('' = a plain number call).
+  String aboutKind = '';
   String business = '';
 
   /// What the call is about ("Order", "Item: Rice"), '' for a plain number call.
@@ -127,6 +131,10 @@ class AskodoxCallEngine extends ChangeNotifier {
   /// the answer comes at once from that shop's real records (nothing rings).
   Future<void> callShop(String business, {String about = 'shop', String ref = ''}) =>
       _start({'business': business, 'about': about, 'ref': ref});
+
+  /// Call from an order (owner 2026-12-02): the customer calls the shop (`who` shop) or the delivery person
+  /// (`who` delivery); the shop / delivery person calls the customer. The server decides who is reached.
+  Future<void> callFromOrder(String order, {String who = 'shop'}) => _start({'order': order, 'who': who});
 
   Future<void> _start(Map<String, String> who) async {
     try {

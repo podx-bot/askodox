@@ -185,6 +185,10 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
             Icons.support_agent_rounded,
             () => context.push(askodoxCallShopRoute('${o!['business_id']}',
                 about: '${o['kind'] ?? ''}' == 'delivery' ? 'delivery' : 'order', ref: widget.orderId))),
+      if ('${o?['assignee_user'] ?? ''}'.isNotEmpty)
+        AskodoxStepMore('askodoxOrderTrackStepsRiderCall', te ? 'డెలివరీ వ్యక్తికి ASKODOX కాల్' : 'ASKODOX call the delivery person',
+            Icons.delivery_dining_rounded,
+            () => context.push(askodoxCallOrderRoute(widget.orderId, who: 'delivery'))),
       if ('${o?['business_id'] ?? ''}'.isNotEmpty)
         AskodoxStepMore('askodoxOrderTrackStepsShop', te ? 'షాప్ పేజీ' : 'Shop page', Icons.storefront_outlined,
             () => context.push('/shops/${o!['business_id']}')),

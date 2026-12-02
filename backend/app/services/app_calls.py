@@ -109,9 +109,13 @@ def has_relay(servers: List[Dict[str, Any]]) -> bool:
 class AppCalls:
     def __init__(self, database_path: str, *,
                  notify: Optional[Callable[[str, str, str, str, str], None]] = None,
-                 open_ai_link: Optional[Callable[[str, str, str, str], str]] = None):
+                 open_ai_link: Optional[Callable[[str, str, str, str], str]] = None,
+                 ring: Optional[Callable[[str, str, str, str], None]] = None):
         self.database_path = database_path
         self.notify = notify or (lambda user, title, body, route, key: None)
+        # (callee, call_id, title, body): a high-priority data push the phone turns into a FULL-SCREEN ring, even
+        # with ASKODOX closed or the phone locked (owner 2026-12-02); falls back to a plain notification.
+        self.ring = ring
         # (callee, callee_label, caller_label, note) -> ask link token (ask_links.AskLinks.create)
         self.open_ai_link = open_ai_link
         with closing(self._connect()) as conn:
@@ -194,6 +198,8 @@ class AppCalls:
         elif busy:
             self._finish(call_id, "missed", "busy")
             self._maybe_ai(call_id)
+        elif self.ring is not None:
+            self.ring(callee, call_id, f"📞 {who}", "ASKODOX call")
         else:
             self.notify(callee, f"📞 {who}", "ASKODOX call · tap to answer", f"/call/{call_id}", f"call:{call_id}")
         return self.view(call_id, caller)

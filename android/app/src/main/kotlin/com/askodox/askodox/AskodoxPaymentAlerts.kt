@@ -2602,6 +2602,11 @@ class AskodoxPaymentAlertListener : NotificationListenerService() {
 class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService() {
     override fun onMessageReceived(remoteMessage: com.google.firebase.messaging.RemoteMessage) {
         val data = remoteMessage.data
+        if (data["type"] == "call") {
+            // Owner 2026-12-02: an ASKODOX call rings full screen even with the app closed / the phone locked.
+            try { AskodoxIncomingCall.show(applicationContext, data) } catch (_: Exception) {}
+            return
+        }
         if (data["type"] == "say") {
             // Owner 2026-11-17: a new order / a table asking for water is SAID on the staff phone, even with the app closed.
             val ctx = applicationContext
