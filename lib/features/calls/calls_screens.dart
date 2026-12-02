@@ -9,7 +9,9 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
+import '../pos/data/pos_repository.dart';
 import 'call_engine.dart';
+import 'call_order_panel.dart';
 
 /// ASKODOX calls page (owner 2026-12-01): call any ASKODOX user by number (internet call, no phone bill), recent
 /// calls, and "when I can't pick up, ASKODOX AI answers" with the person's own note.
@@ -220,6 +222,8 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   // replies all show and are spoken here; before, the owner's replies never reached this screen.
   Timer? _talkPoll;
   int _spoken = 0;
+  // Owner 2026-12-02: a call to a shop is also the order -- the screen follows the talk step by step.
+  AskodoxCallOrderController? _order;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   String _t(String te, String en) => _te ? te : en;
@@ -240,6 +244,14 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
 
   void _redraw() {
     if (mounted) setState(() {});
+    final shop = widget.business.isNotEmpty ? widget.business : _engine.business;
+    if (_engine.state == 'ai' && _engine.caller && shop.isNotEmpty && _order == null) {
+      _order = AskodoxCallOrderController(ref.read(askodoxPosRepositoryProvider), shop,
+          te: _te,
+          speak: (line) => unawaited(
+              ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en').catchError((_) {})));
+      unawaited(_order!.load());
+    }
     if (_engine.state == 'ai' && _engine.caller && _talkPoll == null) {
       unawaited(_loadTalk());
       _talkPoll = Timer.periodic(const Duration(seconds: 3), (_) => unawaited(_loadTalk()));
@@ -273,6 +285,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   void dispose() {
     _clock?.cancel();
     _talkPoll?.cancel();
+    _order?.dispose();
     _engine.removeListener(_redraw);
     if (askodoxCallLiveStates.contains(_engine.state)) unawaited(_engine.end());
     _engine.dispose();
@@ -280,6 +293,9 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   }
 
   Future<void> _aiSay(String text) async {
+    // Words about the order (an item, parcel / delivery, UPI / cash, "send") are handled on the phone; the rest
+    // goes to ASKODOX Answer.
+    if (_order?.hear(text) ?? false) return;
     setState(() {
       _aiBusy = true;
       _aiTurns.add({'who': 'me', 'text': text});
@@ -381,6 +397,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
               style: const TextStyle(color: AskodoxLook.muted), textAlign: TextAlign.center),
           Expanded(
             child: ListView(children: [
+              if (_order case final order?) AskodoxCallOrderPanel(order: order, te: _te),
               for (final turn in _aiTurns)
                 Align(
                   alignment: turn['who'] == 'me' ? Alignment.centerRight : Alignment.centerLeft,

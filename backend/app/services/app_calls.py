@@ -254,6 +254,8 @@ class AppCalls:
         keys = row.keys()
         if "about_label" in keys:
             out["about_kind"], out["about_label"] = row["about_kind"], row["about_label"]
+            # The shop a call is about (owner 2026-12-02): the caller's screen shows its menu to order in the call.
+            out["business_id"] = row["business_id"]
         if row["state"] == "ai" and row["ai_token"]:
             out["ai_token"] = row["ai_token"]
             if side == "caller":
