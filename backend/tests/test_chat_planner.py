@@ -1,10 +1,19 @@
 """Owner 2026-11-14: the chat decides itself whether to search, WHAT to search (the real subject from the whole
 conversation / screenshot, in English) and how hard the question is (simple -> Haiku, medium -> Sonnet,
 hard -> Opus). The old word lists stay only as a backup."""
+import pytest
 
 import json
 
 from app.services import universal_ai_assistant_service as svc
+
+
+@pytest.fixture(autouse=True)
+def _old_auto_strong_model(monkeypatch):
+    """These tests cover the old automatic Sonnet choice (ASKODOX_AUTO_STRONG_MODEL=yes); the Haiku-only default
+    (owner 2026-12-02) is covered in test_haiku_first.py."""
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "yes")
+
 
 
 class _Resp:

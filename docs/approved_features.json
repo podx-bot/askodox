@@ -10227,6 +10227,39 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [
+        "chat_think_deeper_offer"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-02 owner: Haiku best for us, run everything on it; a bigger model only with the person's permission."
+      ],
+      "id": "haiku_first_models",
+      "name": "Haiku first: every chat answer and photo read on the cheapest model",
+      "purpose": "Keep AI cost low: Claude Haiku answers every chat turn and reads every photo; Sonnet runs only after the person taps 'think deeper'.",
+      "expected_behavior": "UniversalAIAssistantService._model_for and the routing call use anthropic_model unless _REQUEST.deep (think deeper) or ASKODOX_AUTO_STRONG_MODEL=yes. UniversalImageService.analyze_with_prompt asks Claude (_analyze_claude_many, all pictures in one call) first for image/jpeg|png|gif|webp; Gemini / OpenAI only when Claude read nothing or failed; videos / files go to Gemini; claude=False skips it for callers that already asked Claude.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_haiku_first.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "id": "one_voice_per_reply_and_bank_wins",
       "name": "One voice per chat reply; payment voice ElevenLabs in time; bank SMS wins over a wrong app row",
       "roles": [

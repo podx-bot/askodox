@@ -821,10 +821,22 @@ class UniversalAIAssistantService:
         use the reasoning model; staff can still choose a model with ANTHROPIC_HARD_MODEL."""
         return (os.environ.get("ANTHROPIC_HARD_MODEL", "") or self.anthropic_reasoning_model).strip()
 
+    @staticmethod
+    def auto_strong() -> bool:
+        """Owner 2026-12-02 ("Haiku best, run everything on it; deep only with permission"): every answer is written
+        by the fast model (Haiku, ~20x cheaper than Sonnet). A bigger model runs ONLY when the person tapped "think
+        deeper" (``_REQUEST.deep``). ASKODOX_AUTO_STRONG_MODEL=yes brings back the old automatic Sonnet for hard /
+        medium / written answers."""
+        return os.environ.get("ASKODOX_AUTO_STRONG_MODEL", "").strip().lower() in {"1", "yes", "true", "on"}
+
     def _model_for(self, level: str, *, answer: bool = False) -> str:
-        """simple -> the fast model (routing) / reasoning model (written answers); medium -> reasoning; hard -> the
-        hard model (= the reasoning model unless staff set ANTHROPIC_HARD_MODEL)."""
-        if level == "hard" or getattr(_REQUEST, "deep", False):
+        """Fast model (Haiku) for every answer; the hard model only for "think deeper". With ASKODOX_AUTO_STRONG_MODEL:
+        simple -> fast (routing) / reasoning (written answers); medium -> reasoning; hard -> the hard model."""
+        if getattr(_REQUEST, "deep", False):
+            return self.anthropic_hard_model
+        if not self.auto_strong():
+            return self.anthropic_model
+        if level == "hard":
             return self.anthropic_hard_model
         if level == "medium" or answer:
             return self.anthropic_reasoning_model
@@ -2237,8 +2249,14 @@ class UniversalAIAssistantService:
         # routing JSON on the strongest model took ~10 s, first words ~8 s): the routing decision (and the reply it
         # carries) uses the reasoning model for hard questions; the strongest model stays for the long written answers
         # (guide / advice, ``_model_for(answer=True)``).
-        brain = (self.anthropic_reasoning_model if level == "hard" or getattr(_REQUEST, "strong", False)
-                 else self.anthropic_model)
+        # Owner 2026-12-02: Haiku for every routing call; the reasoning model only after "think deeper" (or when
+        # ASKODOX_AUTO_STRONG_MODEL brings back the old automatic choice).
+        if getattr(_REQUEST, "deep", False):
+            brain = self.anthropic_reasoning_model
+        elif self.auto_strong() and (level == "hard" or getattr(_REQUEST, "strong", False)):
+            brain = self.anthropic_reasoning_model
+        else:
+            brain = self.anthropic_model
         # "reply" FIRST (owner 2026-11-22: first words came ~5 s into this call): the app speaks it while the rest of
         # the JSON is still being written.
         claude_text = self._call_claude(prompt + "\nReturn ONLY the JSON object, no markdown. Write the \"reply\" key "

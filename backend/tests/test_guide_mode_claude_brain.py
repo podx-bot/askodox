@@ -10,6 +10,14 @@ import pytest
 
 from app.services import universal_ai_assistant_service as svc
 
+
+@pytest.fixture(autouse=True)
+def _old_auto_strong_model(monkeypatch):
+    """These tests cover the old automatic Sonnet choice (ASKODOX_AUTO_STRONG_MODEL=yes); the Haiku-only default
+    (owner 2026-12-02) is covered in test_haiku_first.py."""
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "yes")
+
+
 # The exact text installed APKs send in place of words for a wordless attachment.
 APP_ATTACHMENT_ASK = (
     "The customer sent this attachment without a question. Say what it is and help with the likely need "

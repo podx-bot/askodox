@@ -1,9 +1,18 @@
 """Owner 2026-11-26 ("chat speed"): the 5.5 models think by default (deploy log: Haiku's first word after 5-7 s).
 Chat calls turn up-front thinking off -- Haiku "disabled", Sonnet "between_tools", the strongest model untouched --
 and a model that refuses the setting is asked again without it (chat never breaks). Short plain replies get no card."""
+import pytest
 
 from app.services import answer_card
 from app.services import universal_ai_assistant_service as svc
+
+
+@pytest.fixture(autouse=True)
+def _old_auto_strong_model(monkeypatch):
+    """These tests cover the old automatic Sonnet choice (ASKODOX_AUTO_STRONG_MODEL=yes); the Haiku-only default
+    (owner 2026-12-02) is covered in test_haiku_first.py."""
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "yes")
+
 
 
 class _Resp:

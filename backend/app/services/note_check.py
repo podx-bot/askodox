@@ -132,7 +132,8 @@ def check(image_service: Any, photos: Sequence[Tuple[str, bytes, str]]) -> Dict[
             labelled = PROMPT + " Photos in order: " + ", ".join(k.upper() for k in taken) + "."
             try:
                 payload, _ = image_service.analyze_with_prompt([(d, m) for _k, d, m in photos], labelled, max_models=1,
-                                                               allow_second_provider=True, fast=True)
+                                                               allow_second_provider=True, fast=True,
+                                                                    claude=False)
             except TypeError:
                 payload, _ = image_service.analyze_with_prompt([(d, m) for _k, d, m in photos], labelled, max_models=1,
                                                                allow_second_provider=True)
