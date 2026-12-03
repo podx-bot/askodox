@@ -48,4 +48,20 @@ void main() {
     expect(spoken.last, 'The ship sails to the USA.');
     expect(tester.takeException(), isNull);
   });
+
+  test('explainer pictures are kept by caption, links only, bounded', () {
+    askodoxRememberStoryPictures([
+      {'caption': 'Gearbox makes it strong.', 'url': 'https://api.example.com/api/in-app/files/png/abc'},
+      {'caption': 'Bad link', 'url': 'javascript:alert(1)'},
+      'not a map',
+    ]);
+    expect(askodoxStoryPictureFor('Gearbox makes it strong.'), 'https://api.example.com/api/in-app/files/png/abc');
+    expect(askodoxStoryPictureFor('Bad link'), isNull);
+    askodoxRememberStoryPictures([
+      for (var i = 0; i < 250; i++) {'caption': 'c$i', 'url': 'https://x.com/$i'},
+    ]);
+    expect(askodoxStoryPictureFor('c249'), 'https://x.com/249');
+    expect(askodoxStoryPictureFor('c0'), isNull);
+    askodoxRememberStoryPictures(null);
+  });
 }

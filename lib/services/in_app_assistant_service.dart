@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/flags/askodox_release_phase.dart';
 import '../features/home/domain/answer_card.dart';
+import '../shared/widgets/lesson_story.dart' show askodoxRememberStoryPictures;
 
 /// Live voice conversation (talk mode): the brain keeps answers to a couple of short spoken sentences.
 bool askodoxTalkBrief = false;
@@ -234,6 +235,8 @@ class InAppAssistantDecision {
   bool get usable => source == 'universal_ai' && reply.trim().isNotEmpty;
 
   factory InAppAssistantDecision.fromJson(Map<String, dynamic> json) {
+    // Explainer engine: the pictures of this answer's story slides (lesson_story.dart finds them by caption).
+    askodoxRememberStoryPictures(json['story_pictures']);
     final rawEntities = json['entities'];
     final entities = <String, Object?>{};
     if (rawEntities is Map) {

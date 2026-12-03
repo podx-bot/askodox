@@ -10450,6 +10450,50 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/in-app/explain/{token}/video"
+        }
+      ],
+      "dependencies": [
+        "chat_files_charts_real_photo"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner after the escalator / teleprompter videos: explain and guide with pictures, the part lit, cheap first; deeper and 3D only when asked."
+      ],
+      "id": "explainer_engine_pictures",
+      "name": "Explainer engine: picture per story scene, photo use-guide, video on tap",
+      "purpose": "'How does it work / how do I use it' answers are SHOWN: a picture per scene with the part lit, or steps drawn on the person's own photo, voice, and a video when tapped.",
+      "expected_behavior": "explainer.py: a reply with 2+ '@@' story lines -> one write_text JSON (parts + scene focus) -> one PNG per scene (part lit orange, others faded); a photo sent with how-to-use words (/api/attachments/analyze) -> parts with boxes + steps from the photo reader -> numbered marks on the photo per step, lines + [[story:token]] in the facts; response story_pictures [{caption,url}] (app lesson_story finds pictures by caption), reply gets a video link (GET /api/in-app/explain/{token}/video makes the MP4 on first open: picture + caption + voice per scene, kept 24 h) and chips '3D బొమ్మలతో చూపించు' + the think-deeper chip; '3D' after a story = up to 3 photo-like scene pictures, one silent AI Credits image use each, given back on failure. Provider / cost never shown.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_explainer.py",
+          "tests/test_chat_files_route.py"
+        ],
+        "flutter": [
+          "test/shared/lesson_story_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxRememberStoryPictures",
+          "askodoxStoryPictureFor"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [],
       "domains": [

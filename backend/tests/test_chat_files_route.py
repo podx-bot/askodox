@@ -115,3 +115,15 @@ def test_a_quotation_becomes_a_pdf(tmp_path):
     card, _ = route._with_files(request, container, _Service(json.dumps(doc)), None, {"reply": "Here"},
                                 "quotation ivvu", "en", payload)
     assert card["primary"]["label"] == "Download PDF"
+
+
+def test_real_photo_after_a_story_makes_a_picture_per_scene(tmp_path, credits):
+    container, request, _ = _setup(tmp_path, images=_Images())
+    story = "@@ 1 | Motor | Motor తిరుగుతుంది.\n@@ 2 | Gearbox | Gearbox బలం పెంచుతుంది.\n@@ 3 | Steps | Steps పైకి."
+    payload = SimpleNamespace(history=[SimpleNamespace(role="user", text="escalator"),
+                                       SimpleNamespace(role="assistant", text=story)])
+    card, decision = route._with_files(request, container, _Service("photorealistic escalator motor"), None,
+                                       {"reply": "Sure."}, "3D బొమ్మలతో చూపించు", "te", payload)
+    assert card is None and len(decision["story_pictures"]) == 3
+    assert decision["reply"].count("@@") == 3 and "/video)" in decision["reply"]
+    assert [c for c in credits if c[0] == "reserve"] == [("reserve", "app-user-1", "image")] * 3

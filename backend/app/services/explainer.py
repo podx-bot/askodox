@@ -1,0 +1,424 @@
+"""Explainer engine (owner 2026-12-03, escalator + teleprompter videos): "how does it work / how do I use it" answers
+SHOWN as pictures, with the part being talked about lit up, voice, and a video on request -- cheap first.
+
+Two ways in, one picture story out:
+- A picture story the brain wrote ('@@ emoji | title | sentence' lines, #711): ONE extra Haiku call draws the thing
+  as labelled parts (boxes + arrows) and says which part each scene is about; the server draws one PNG per scene
+  with that part lit (orange) and the rest faded.
+- A photo the person sent with "how do I use this?": the photo reader (Haiku first) names the parts with boxes and
+  writes the steps; the server draws numbered marks ON THE PERSON'S OWN PHOTO, one picture per step.
+Every story is kept 24 h under an unguessable token (pictures + captions); the video is made only when the person
+taps it (voice per caption + ffmpeg), so nobody pays for a video nobody watches. The person never sees which AI or
+tool made it. Any subject, any product -- no per-category drawing."""
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import secrets
+import subprocess
+import tempfile
+import time
+from typing import Any
+
+from app.services import diagram_file
+
+_STORY = re.compile(r"^\s*@@\s*(.+)$")
+_TOKEN = re.compile(r"^[0-9a-f]{32}$")
+KEEP_SECONDS = 24 * 3600
+MAX_SCENES = 8
+MAX_PARTS = 16
+W, H = 1080, 810  # 4:3, the app's story frame
+
+# "How do I use / set up / fit this?" in the person's own words (any main language; English letters too).
+_HOW_USE = re.compile(
+    r"\b(how\s+(do|to|can)\s+(i\s+)?(use|set\s?up|install|fit|connect|operate|start|open|fold|clean)|how\s+does\s+(it|this)"
+    r"\s+work|user\s+guide|manual|ela\s+vada(li|alo|ali)|ela\s+pettali|ela\s+use|kaise\s+(use|istemaal|chalaye|lagaye))\b|"
+    r"ఎలా\s?వాడ|ఎలా\s?వాడాలి|ఎలా\s?పెట్టాలి|ఎలా\s?వాడతారు|ఎలా\s?పని\s?చేస్తుంది|ఎలా\s?పనిచేస్తుంది|ఎలా\s?ఆన్|"
+    r"ఎలా\s?కనెక్ట్|ఎలా\s?బిగించాలి|कैसे\s?(इस्तेमाल|चलाएं|लगाएं|यूज़|यूज)|कैसे\s?काम",
+    re.IGNORECASE)
+
+CHIP_3D = {"te": "3D బొమ్మలతో చూపించు", "te_latin": "3D bommalatho chupinchu", "en": "Show it in 3D pictures"}
+VIDEO_LINE = {"te": "వీడియోగా చూడండి", "en": "Watch it as a video"}
+
+_SCENE_PROMPT = """Draw the thing explained below as ONE simple labelled diagram, and say which part each scene is
+about. Return ONLY one JSON object, no markdown fence:
+{"parts": [{"label": "Motor", "x": 70, "y": 50, "w": 20, "h": 12, "color": "teal"}],
+ "arrows": [{"from": 0, "to": 1}],
+ "scenes": [{"focus": [0]}, {"focus": [0, 1]}]}
+Rules:
+- The canvas is 100 wide and 75 high; x, y = a part's top-left; parts never overlap and leave room for arrows.
+- 3-14 parts: the real pieces or stages the scenes talk about, placed where they sit or in the order things flow.
+- label = 1-3 words in the SAME language and script as the SCENES.
+- color = one of teal, blue, green, yellow, orange, pink, purple, grey.
+- "scenes" has EXACTLY one entry per scene, in order; focus = the part indexes that scene talks about ([] = whole).
+
+SCENES:
+%(scenes)s
+"""
+
+_PHOTO_PROMPT = """The person sent this photo and asked: %(question)s
+Find the product and its parts that matter for using it, and write the steps to use it. Read any printed usage steps
+on the box or label. Return ONLY one JSON object, no markdown fence:
+{"product": "short name", "parts": [{"label": "Hood", "box": [ymin, xmin, ymax, xmax]}],
+ "steps": [{"title": "Open the hood", "say": "Lift the hood up; it locks open in one second.", "part": 0}]}
+Rules:
+- box = the part's place on THIS photo, numbers 0-1000 (top-left 0,0); only parts you can see.
+- 3-6 steps in order: what it is, how to set it up, how to use it, when / why, one care or problem tip. part = the
+  part index the step is about, or -1.
+- title max 4 words, say max 22 words; both in %(language)s, the person's own language and script.
+- Never invent a part you cannot see or a feature the product may not have; say "check the manual" when unsure.
+"""
+
+
+# ---------- the story lines ----------
+
+def slides_of(reply: str) -> list[dict[str, str]]:
+    """The '@@' lines of a reply, the way the app reads them: title + caption (the emoji is the app's)."""
+    out: list[dict[str, str]] = []
+    for line in str(reply or "").splitlines():
+        m = _STORY.match(line)
+        if not m:
+            continue
+        parts = [p.strip() for p in m.group(1).split("|")]
+        if len(parts) < 2:
+            continue
+        title = parts[1] if len(parts) >= 3 else parts[0]
+        caption = " ".join(parts[2:]) if len(parts) >= 3 else parts[1]
+        if caption:
+            out.append({"title": title[:60], "caption": caption[:300]})
+    return out[:MAX_SCENES]
+
+
+def how_to_use(user_text: str) -> bool:
+    return bool(_HOW_USE.search(str(user_text or "")))
+
+
+def _json(raw: Any) -> dict[str, Any] | None:
+    if isinstance(raw, dict):
+        return raw
+    text = str(raw or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        data = json.loads(text[start:end + 1], strict=False)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _num(value: Any, default: float = 0.0) -> float:
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return default
+    return out if out == out and abs(out) < 1e6 else default
+
+
+def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | None:
+    if not data:
+        return None
+    parts = []
+    for raw in (data.get("parts") or [])[:MAX_PARTS]:
+        if not isinstance(raw, dict) or not str(raw.get("label") or "").strip():
+            continue
+        x, y = min(max(_num(raw.get("x")), 0.0), 95.0), min(max(_num(raw.get("y")), 0.0), 70.0)
+        w, h = _num(raw.get("w"), 18.0), _num(raw.get("h"), 10.0)
+        w, h = max(4.0, min(w, 100.0 - x)), max(4.0, min(h, 75.0 - y))
+        color = str(raw.get("color") or "").lower()
+        parts.append({"label": str(raw["label"]).strip()[:30], "x": x, "y": y, "w": w, "h": h,
+                      "color": color if color in diagram_file._COLORS else "teal"})
+    if not parts:
+        return None
+    arrows = []
+    for raw in (data.get("arrows") or [])[:30]:
+        if isinstance(raw, dict):
+            a, b = int(_num(raw.get("from"), -1)), int(_num(raw.get("to"), -1))
+            if 0 <= a < len(parts) and 0 <= b < len(parts) and a != b:
+                arrows.append((a, b))
+    focus: list[list[int]] = []
+    raw_scenes = data.get("scenes") if isinstance(data.get("scenes"), list) else []
+    for i in range(scenes):
+        item = raw_scenes[i] if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else {}
+        idx = [int(_num(v, -1)) for v in (item.get("focus") or []) if 0 <= int(_num(v, -1)) < len(parts)]
+        focus.append(idx[:4])
+    return {"parts": parts, "arrows": arrows, "focus": focus}
+
+
+# ---------- drawing ----------
+
+def _fit(draw, text: str, max_w: float, max_h: float, start: int):
+    return diagram_file._fit(draw, text, max_w, max_h, start)
+
+
+def draw_scene(diagram: dict[str, Any], focus: list[int], title: str) -> bytes:
+    """One scene: the whole thing drawn, the scene's parts lit (orange ring + tint), the others faded."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side = 90, 40
+    scale = min((W - 2 * side) / 100.0, (H - top - 30) / 75.0)
+    left = (W - 100 * scale) / 2
+
+    def box(p):
+        return (left + p["x"] * scale, top + p["y"] * scale, left + (p["x"] + p["w"]) * scale,
+                top + (p["y"] + p["h"]) * scale)
+
+    lit = set(focus)
+    for a, b in diagram["arrows"]:
+        ax0, ay0, ax1, ay1 = box(diagram["parts"][a])
+        bx0, by0, bx1, by1 = box(diagram["parts"][b])
+        start, end = ((ax0 + ax1) / 2, (ay0 + ay1) / 2), ((bx0 + bx1) / 2, (by0 + by1) / 2)
+        hot = a in lit or b in lit
+        draw.line([start, end], fill=(255, 138, 61) if hot else (200, 188, 170), width=6 if hot else 4)
+        draw.ellipse([end[0] - 8, end[1] - 8, end[0] + 8, end[1] + 8], fill=(255, 138, 61) if hot else (200, 188, 170))
+    for index, part in enumerate(diagram["parts"]):
+        x0, y0, x1, y1 = box(part)
+        fill, line = diagram_file._COLORS[part["color"]]
+        if lit and index not in lit:
+            fill, line, ink = (246, 242, 235), (214, 205, 190), (170, 160, 148)
+        else:
+            ink = (43, 26, 11)
+        if index in lit:
+            draw.rounded_rectangle([x0 - 10, y0 - 10, x1 + 10, y1 + 10], radius=22, outline=(255, 138, 61), width=8)
+            fill = (255, 227, 199)
+        draw.rounded_rectangle([x0, y0, x1, y1], radius=14, fill=fill, outline=line, width=4)
+        font, tw, th = _fit(draw, part["label"], (x1 - x0) - 12, (y1 - y0) - 8, 34)
+        draw.text(((x0 + x1) / 2 - tw / 2, (y0 + y1) / 2 - th / 2 - 4), part["label"], font=font, fill=ink)
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def draw_photo_step(photo: bytes, parts: list[dict[str, Any]], focus: int, number: int, title: str) -> bytes:
+    """One step on the person's own photo: every part numbered, the step's part ringed in orange."""
+    from PIL import Image, ImageDraw, ImageOps
+
+    image = ImageOps.exif_transpose(Image.open(io.BytesIO(photo))).convert("RGB")
+    image.thumbnail((W, 1440))
+    w, h = image.size
+    canvas = Image.new("RGB", (w, h + 90), (15, 94, 99))
+    canvas.paste(image, (0, 90))
+    draw = ImageDraw.Draw(canvas)
+    for index, part in enumerate(parts):
+        y0, x0, y1, x1 = part["box"]
+        bx0, by0, bx1, by1 = x0 * w / 1000, 90 + y0 * h / 1000, x1 * w / 1000, 90 + y1 * h / 1000
+        hot = index == focus
+        if hot:
+            draw.rounded_rectangle([bx0, by0, bx1, by1], radius=12, outline=(255, 138, 61), width=8)
+        cx, cy, r = bx0 + 6, by0 + 6, 24 if hot else 18
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 138, 61) if hot else (255, 255, 255),
+                     outline=(43, 26, 11), width=2)
+        label = str(index + 1)
+        font, tw, th = _fit(draw, label, r * 1.6, r * 1.6, 30 if hot else 24)
+        draw.text((cx - tw / 2, cy - th / 2 - 4), label, font=font, fill=(43, 26, 11))
+    head = f"{number}. {title}"
+    font, tw, th = _fit(draw, head, w - 40, 54, 40)
+    draw.text((20, (90 - th) / 2 - 4), head, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    canvas.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+# ---------- keeping a story ----------
+
+def _folder(database_path: str) -> str:
+    return diagram_file.folder(database_path)
+
+
+def save_story(database_path: str, slides: list[dict[str, str]], pictures: list[str], language: str) -> str:
+    token = secrets.token_hex(16)
+    path = os.path.join(_folder(database_path), f"story_{token}.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({"slides": slides, "pictures": pictures, "language": language, "at": time.time()}, handle,
+                  ensure_ascii=False)
+    return token
+
+
+def load_story(database_path: str, token: str) -> dict[str, Any] | None:
+    if not _TOKEN.match(str(token or "")):
+        return None
+    path = os.path.join(_folder(database_path), f"story_{token}.json")
+    try:
+        if time.time() - os.path.getmtime(path) > KEEP_SECONDS:
+            return None
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None
+
+
+def _picture_url(base_url: str, token: str) -> str:
+    return diagram_file.url_for(base_url, token)
+
+
+def video_url(base_url: str, token: str) -> str:
+    return diagram_file.url_for(base_url, token).replace("/api/in-app/files/png/", "/api/in-app/explain/") + "/video"
+
+
+# ---------- the two ways in ----------
+
+def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: str,
+                       language: str) -> dict[str, Any] | None:
+    """{token, pictures: [{caption, url}]} for the reply's picture story, or None (no story / nothing drawn)."""
+    slides = slides_of(reply)
+    if len(slides) < 2 or writer is None:
+        return None
+    scenes = "\n".join(f"{i + 1}. {s['title']}: {s['caption']}" for i, s in enumerate(slides))
+    try:
+        diagram = clean_diagram(_json(writer(_SCENE_PROMPT % {"scenes": scenes})), len(slides))
+    except Exception:
+        diagram = None
+    if diagram is None:
+        return None
+    urls = []
+    for slide, focus in zip(slides, diagram["focus"]):
+        try:
+            png = draw_scene(diagram, focus, slide["title"])
+        except Exception:
+            return None
+        urls.append(_picture_url(base_url, diagram_file.store(database_path, png)))
+    token = save_story(database_path, slides, urls, language)
+    return {"token": token, "pictures": [{"caption": s["caption"], "url": u} for s, u in zip(slides, urls)]}
+
+
+def guide_from_photo(image_service: Any, database_path: str, base_url: str, photo: bytes, mime: str,
+                     question: str, language: str) -> dict[str, Any] | None:
+    """The person's photo + "how do I use this?" -> {token, lines (the '@@' story), pictures}; None when unread."""
+    if image_service is None or not hasattr(image_service, "analyze_with_prompt"):
+        return None
+    lang_name = {"te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "bn": "Bengali",
+                 "mr": "Marathi", "gu": "Gujarati"}.get(str(language or "")[:2], "the language of the question")
+    try:
+        payload, _calls = image_service.analyze_with_prompt(
+            [(photo, mime)], _PHOTO_PROMPT % {"question": str(question or "")[:300], "language": lang_name}, fast=True)
+    except Exception:
+        return None
+    data = _json(payload) or {}
+    parts = []
+    for raw in (data.get("parts") or [])[:10]:
+        box = raw.get("box") if isinstance(raw, dict) else None
+        if isinstance(box, list) and len(box) == 4:
+            y0, x0, y1, x1 = (min(max(_num(v), 0.0), 1000.0) for v in box)
+            if y1 > y0 and x1 > x0:
+                parts.append({"label": str(raw.get("label") or "").strip()[:30], "box": [y0, x0, y1, x1]})
+    steps = []
+    for raw in (data.get("steps") or [])[:6]:
+        if isinstance(raw, dict) and str(raw.get("say") or "").strip():
+            part = int(_num(raw.get("part"), -1))
+            steps.append({"title": str(raw.get("title") or "").strip()[:40] or "•",
+                          "caption": str(raw["say"]).strip()[:240],
+                          "part": part if 0 <= part < len(parts) else -1})
+    if len(steps) < 2:
+        return None
+    urls = []
+    for number, step in enumerate(steps, 1):
+        try:
+            png = draw_photo_step(photo, parts, step["part"], number, step["title"])
+        except Exception:
+            return None
+        urls.append(_picture_url(base_url, diagram_file.store(database_path, png)))
+    slides = [{"title": s["title"], "caption": s["caption"]} for s in steps]
+    token = save_story(database_path, slides, urls, language)
+    lines = "\n".join(f"@@ {i + 1} | {s['title']} | {s['caption']}" for i, s in enumerate(slides))
+    return {"token": token, "lines": lines, "product": str(data.get("product") or "").strip()[:60],
+            "pictures": [{"caption": s["caption"], "url": u} for s, u in zip(slides, urls)]}
+
+
+# ---------- the video, made only when tapped ----------
+
+def _frame_with_caption(picture: bytes, caption: str) -> bytes:
+    from PIL import Image, ImageDraw
+
+    image = Image.open(io.BytesIO(picture)).convert("RGB")
+    image.thumbnail((W, 1200))
+    w, h = image.size
+    frame = Image.new("RGB", (W, 1350), (255, 252, 245))
+    frame.paste(image, ((W - w) // 2, max(0, (1000 - h) // 2)))
+    draw = ImageDraw.Draw(frame)
+    draw.rectangle([0, 1010, W, 1350], fill=(15, 94, 99))
+    font = diagram_file._font(40, caption)
+    lines, line = [], ""
+    for word in caption.split():
+        trial = (line + " " + word).strip()
+        if draw.textlength(trial, font=font) <= W - 100 or not line:
+            line = trial
+        else:
+            lines.append(line)
+            line = word
+    lines.append(line)
+    y = 1040
+    for text in lines[:5]:
+        draw.text((50, y), text, font=font, fill=(255, 255, 255))
+        y += 58
+    out = io.BytesIO()
+    frame.save(out, format="PNG")
+    return out.getvalue()
+
+
+def make_video(container: Any, database_path: str, token: str) -> bytes | None:
+    """The story as an MP4 (picture + caption + voice per scene), cached beside the story. None when it can't."""
+    story = load_story(database_path, token)
+    if story is None:
+        return None
+    cached = os.path.join(_folder(database_path), f"story_{token}.mp4")
+    if os.path.exists(cached):
+        with open(cached, "rb") as handle:
+            return handle.read()
+    from app.services.product_video import synthesize
+
+    work = tempfile.mkdtemp(prefix="explain_")
+    pieces = []
+    try:
+        for index, (slide, url) in enumerate(zip(story["slides"], story["pictures"])):
+            picture = diagram_file.read(database_path, url.rsplit("/", 1)[-1])
+            if picture is None:
+                return None
+            frame = os.path.join(work, f"f{index}.png")
+            with open(frame, "wb") as handle:
+                handle.write(_frame_with_caption(picture, slide["caption"]))
+            audio, _path = synthesize(container, slide["caption"], "automatic")
+            piece = os.path.join(work, f"p{index}.mp4")
+            args = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", frame]
+            if audio:
+                voice = os.path.join(work, f"a{index}.mp3")
+                with open(voice, "wb") as handle:
+                    handle.write(audio)
+                args += ["-i", voice, "-shortest"]
+            else:
+                args += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", str(2 + len(slide["caption"]) // 14)]
+            args += ["-vf", "scale=720:900,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-tune",
+                     "stillimage", "-r", "25", "-c:a", "aac", "-ar", "44100", "-ac", "1", "-b:a", "96k", piece]
+            if subprocess.run(args, timeout=120).returncode != 0:
+                return None
+            pieces.append(piece)
+        listing = os.path.join(work, "list.txt")
+        with open(listing, "w") as handle:
+            handle.write("".join(f"file '{p}'\n" for p in pieces))
+        out = os.path.join(work, "story.mp4")
+        if subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing, "-c",
+                           "copy", "-movflags", "+faststart", out], timeout=120).returncode != 0:
+            return None
+        with open(out, "rb") as handle:
+            data = handle.read()
+        with open(cached, "wb") as handle:
+            handle.write(data)
+        return data
+    except Exception:
+        return None
+    finally:
+        for name in os.listdir(work):
+            try:
+                os.remove(os.path.join(work, name))
+            except OSError:
+                pass
+        try:
+            os.rmdir(work)
+        except OSError:
+            pass

@@ -27,6 +27,30 @@ AskodoxStorySlide? askodoxStorySlideOf(String line) {
   return AskodoxStorySlide(picture: picture.characters.take(4).toString(), title: title, caption: caption);
 }
 
+/// Explainer engine (owner 2026-12-03): the server draws a picture per story slide (the scene with its part lit,
+/// or the step on the person's own photo) and sends them as `story_pictures` [{caption, url}]. They are kept here by
+/// caption, so any story on screen finds its pictures without the chat passing them around. Bounded.
+final Map<String, String> _storyPictures = {};
+
+/// Keeps the server's slide pictures (only https / http links).
+void askodoxRememberStoryPictures(Object? raw) {
+  if (raw is! List) return;
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final caption = '${item['caption'] ?? ''}'.trim();
+    final url = '${item['url'] ?? ''}'.trim();
+    if (caption.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) continue;
+    _storyPictures.remove(caption);
+    _storyPictures[caption] = url;
+  }
+  while (_storyPictures.length > 200) {
+    _storyPictures.remove(_storyPictures.keys.first);
+  }
+}
+
+/// The picture the server drew for this slide's caption, if any.
+String? askodoxStoryPictureFor(String caption) => _storyPictures[caption.trim()];
+
 /// The language code for the voice from the letters of [text] (owner 2026-12-01: one story, any language).
 String askodoxStoryVoiceLanguage(String text) {
   const scripts = <String, (int, int)>{
@@ -150,11 +174,29 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
                 style: widget.style.copyWith(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 13)),
           ),
           Expanded(
-            child: Center(
-              child: FittedBox(
-                child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture, style: const TextStyle(fontSize: 72)),
-              ),
-            ),
+            child: switch (askodoxStoryPictureFor(s.caption)) {
+              final url? => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(url,
+                        key: ValueKey('askodoxStoryPicture-$i'),
+                        fit: BoxFit.contain,
+                        semanticLabel: s.title,
+                        errorBuilder: (context, error, stack) => Center(
+                              child: FittedBox(
+                                child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture,
+                                    style: const TextStyle(fontSize: 72)),
+                              ),
+                            )),
+                  ),
+                ),
+              _ => Center(
+                  child: FittedBox(
+                    child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture, style: const TextStyle(fontSize: 72)),
+                  ),
+                ),
+            },
           ),
           Container(
             width: double.infinity,
