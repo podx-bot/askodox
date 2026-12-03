@@ -10369,6 +10369,44 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/in-app/files/png/{token}"
+        }
+      ],
+      "dependencies": [
+        "haiku_first_models"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner: canvas lo bommalu chupistunnaru kada, ASKODOX chat lo kuda alaa cheyandi (house plan image was refused)."
+      ],
+      "id": "chat_plan_diagram_pictures",
+      "name": "Plan / layout / diagram pictures drawn in chat",
+      "purpose": "A person who asks for a picture of a plan, layout, flow chart or diagram gets one (Claude writes shapes, the server draws a PNG) instead of 'I cannot give an image'.",
+      "expected_behavior": "diagram_file.wanted needs a picture word in the person's words and something drawable (here or in the last turns); one write_text call returns JSON boxes / arrows / marks, clean() clips them, build_png draws with Pillow (Telugu via RAQM), kept 24 h at GET /api/in-app/files/png/{token}; the card gets an open_url 'Open picture' action. Not for photos / 3D / posters (photo studio).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_diagram_file.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "api": [],
       "dependencies": [
         "haiku_first_models"

@@ -91,10 +91,11 @@ _ANSWER_LAWS = (
     "never only one slide or an outline of the headings. A shopping ask with a budget: name real models that fit "
     "the budget, and never a model you cannot say is within it. "
     "NEVER PROMISE WHAT THE APP CANNOT SEND (owner phone 2026-12-03: a floor plan answer said a PDF was coming and none "
-    "came): this chat sends only text, slides (.pptx) and Excel sheets when asked for them -- never say you will send / "
-    "share / prepare a PDF, picture, drawing, video or any other file; put the content in the answer itself (a floor "
-    "plan = rooms with sizes and where each sits, as short lines or a small table) and offer slides or a sheet only "
-    "if that truly helps. 'ANY MORE?': when the user asks for more options, never say there are none unless the shown "
+    "came): this chat sends only text, slides (.pptx), Excel sheets and SIMPLE DRAWINGS (a plan / layout / flow chart / "
+    "diagram picture made of boxes and lines, drawn by the app right under your answer when the person asks for a "
+    "picture of it) -- never say you will send a PDF, photo, 3D picture, video or any other file, and never say you "
+    "cannot give a plan picture: for a plan, write the rooms with sizes and where each sits (the drawing is made "
+    "from them) and say the picture is below. 'ANY MORE?': when the user asks for more options, never say there are none unless the shown "
     "results really are all there is -- say what else could be looked for and offer to search further. "
 )
 

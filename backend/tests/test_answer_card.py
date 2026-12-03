@@ -211,5 +211,5 @@ def test_tidy_layout_puts_steps_bullets_and_headings_on_their_own_lines():
 def test_chat_never_promises_a_file_it_cannot_send():
     """Owner phone 2026-12-03: a floor plan answer promised a PDF that never came."""
     for rules in (ac.CHIPS_RULES, ac.PROMPT_RULES):
-        assert "never say you will send" in rules and "slides (.pptx) and Excel" in rules
+        assert "never say you will send" in rules and "SIMPLE DRAWINGS" in rules
         assert "'ANY MORE?'" in rules
