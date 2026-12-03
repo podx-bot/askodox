@@ -125,7 +125,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           key: ValueKey(key),
           style: FilledButton.styleFrom(
             backgroundColor: teal ? AskodoxLook.accentText : AskodoxLook.accent,
-            foregroundColor: teal ? Colors.white : AskodoxLook.onAccent,
+            foregroundColor: teal ? AskodoxLook.sheet : AskodoxLook.onAccent,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           onPressed: _busy ? null : onTap,

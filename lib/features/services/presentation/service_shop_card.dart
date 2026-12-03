@@ -142,7 +142,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                   key: const Key('askodoxServiceCopyAmount'),
                   tooltip: te ? 'కాపీ' : 'Copy',
                   icon: const Icon(Icons.copy, size: 18),
-                  onPressed: () => _copy('${((r['amount_paise'] as num? ?? 0) / 100).toStringAsFixed(0)}'),
+                  onPressed: () => _copy(((r['amount_paise'] as num? ?? 0) / 100).toStringAsFixed(0)),
                 ),
             ]),
           ),
