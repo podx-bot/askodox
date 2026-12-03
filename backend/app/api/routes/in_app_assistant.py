@@ -323,6 +323,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
+    decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
     decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
     card = None
     if answer_card.chips_mode(capabilities):
@@ -526,6 +527,52 @@ def explain_video(token: str, request: Request):
         raise HTTPException(status_code=404, detail="expired")
     return Response(content=data, media_type="video/mp4",
                     headers={"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
+
+
+def _with_idea_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,
+                     locale: Any, payload: Any) -> dict:
+    """Owner 2026-12-03 (Founder-skill video): "I want to start X in Y" -> the idea tested with REAL local data
+    (ASKODOX searches in that area, similar places nearby), a 100-buyer AI panel, the money sum, a verdict and a
+    30-day launch plan, plus a PDF of it. Two Haiku calls; the answer says plainly it is an estimate."""
+    from app.services import document_file, idea_check
+
+    if not idea_check.wanted(user_words):
+        return decision
+    try:
+        writer = None
+        if hasattr(service, "write_text") and getattr(service, "any_model", False):
+            writer = lambda prompt: service.write_text(prompt, max_tokens=2500)  # noqa: E731
+        context = "\n".join(str(getattr(t, "text", "") or "") for t in list(payload.history or [])[-6:])
+        typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+        language = "te" if typed_te or str(locale or "").startswith("te") else str(locale or "en")[:2]
+        repo = None
+        try:
+            from app.api.routes.platform import platform
+
+            repo = platform(container).repo
+        except Exception:
+            repo = None
+        check = idea_check.run(writer, user_words, context, language,
+                               maps=getattr(container, "google_maps_service", None), repo=repo)
+        print(f"ASKODOX IDEA CHECK: made={check is not None}", flush=True)
+        if check is None:
+            return decision
+        text = idea_check.render(check, language)
+        labels = idea_check.LABELS["te" if language == "te" else "en"]
+        try:
+            db = container.settings.database_path
+            data = document_file.build_pdf(document_file.clean(idea_check.pdf_doc(check, language)))
+            token = document_file.store(db, data, "pdf")
+            base = str(request.base_url).rstrip("/")
+            if base.startswith("http://") and "localhost" not in base and "127.0.0.1" not in base:
+                base = "https://" + base[len("http://"):]
+            text += f"\n\n[📄 {labels['pdf']}]({base}/api/in-app/files/pdf/{token})"
+        except Exception:
+            logger.exception("in_app_assistant: idea check pdf failed")
+        return _chip({**decision, "reply": text}, labels["chip"])
+    except Exception:
+        logger.exception("in_app_assistant: idea check failed")
+        return decision
 
 
 def _empty_card(decision: dict) -> dict:

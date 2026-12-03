@@ -10495,6 +10495,39 @@
     },
     {
       "api": [],
+      "dependencies": [
+        "chat_files_charts_real_photo"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner after the Founder-skill video: test a business idea before starting, with our real data; design canvas 6dvrsGK2ADt96oDRMHujCh screen 4."
+      ],
+      "id": "chat_idea_check",
+      "name": "Idea check before starting a business",
+      "purpose": "Test a business idea before money goes in: real local demand + nearby similar places, a 100-buyer AI panel, the money sum, a verdict and a 30-day launch plan, with a PDF.",
+      "expected_behavior": "idea_check.wanted (start / open a business words, any main language) -> one write_text extracts idea / kind / place / the person's numbers -> Places search 'kind in place' + ASKODOX search events in that area (30 days) -> one write_text analysis (score, panel bought + doubts, money with assumptions listed, verdict go / change / wait, launch days) -> reply drawn with headings, '%%' bars, a '>>' flow and a meaning tag, always says it is an AI estimate to test on real people; PDF link (document_file) and chip 'test on real people'.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_idea_check.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
       "dependencies": [],
       "domains": [
         "buyer",
