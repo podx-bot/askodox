@@ -151,6 +151,8 @@ class MainActivity : FlutterActivity() {
         AskodoxPaymentAlerts.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Glasses Mode: the play / pause key of Bluetooth glasses / earbuds = the ASKODOX listen button.
         AskodoxGlassesButton.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Creator Camera noise filter: sound through the phone's voice path, joined under the video.
+        AskodoxCleanAudio.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
         val device = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannel)
         deviceMethods = device

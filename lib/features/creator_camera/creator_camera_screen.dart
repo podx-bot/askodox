@@ -15,6 +15,10 @@ import 'frame_guide.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
+/// Noise filter (owner 2026-12-03): the sound is recorded through the phone's own voice path (its noise suppressor),
+/// then joined under the video on the phone (`AskodoxCleanAudio.kt`).
+const _cleanAudio = MethodChannel('com.askodox.app/clean_audio');
+
 /// Creator Camera (owner 2026-12-03, "no motor tripod"): record a video while the phone watches the frame.
 /// * Before recording: the face is found on the phone (Google ML Kit, free, no internet) and a voice says where to
 ///   move; the light is checked.
@@ -51,6 +55,11 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   // Voice
   bool _voiceOn = true;
   bool _autoPause = true;
+
+  // Noise filter: off until the person turns it on; `_noiseOnPhone` = the phone has a noise suppressor.
+  bool _clean = false;
+  bool? _noiseOnPhone;
+  bool _cleanRecording = false;
   String _spoken = '';
   int _spokenAt = 0;
   int _buzzAt = 0;
@@ -81,6 +90,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     _glassesSeen = ref.read(askodoxGlassesProvider).testPresses;
     _glassesMode.testing(true);
     unawaited(_keepScreenOn(true));
+    unawaited(_checkNoiseFilter());
     unawaited(_open());
   }
 
@@ -92,6 +102,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     try {
       _glassesMode.testing(false);
     } catch (_) {}
+    if (_cleanRecording) unawaited(_cleanCall('cancel'));
     unawaited(_camera?.dispose());
     unawaited(_detector.close());
     unawaited(_player?.dispose());
@@ -104,6 +115,40 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     } catch (_) {}
   }
 
+  Future<void> _checkNoiseFilter() async {
+    try {
+      final got = await _cleanAudio.invokeMapMethod<String, Object?>('available');
+      // Android 6 cannot pause a sound recording: the sound would run ahead of the video, so no filter there.
+      if (got == null || got['pause'] != true) return;
+      if (mounted) setState(() => _noiseOnPhone = got['noise'] == true);
+    } catch (_) {
+      // An older build without the filter: the chip stays hidden.
+    }
+  }
+
+  Future<Object?> _cleanCall(String method, [Map<String, Object?>? args]) async {
+    try {
+      return await _cleanAudio.invokeMethod<Object?>(method, args);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The filter switch: the camera is opened again without (or with) its own sound.
+  Future<void> _setClean(bool on) async {
+    if (_stage != _Stage.check || on == _clean) return;
+    final old = _camera;
+    setState(() {
+      _clean = on;
+      _camera = null;
+    });
+    try {
+      await old?.stopImageStream();
+    } catch (_) {}
+    await old?.dispose();
+    await _open();
+  }
+
   Future<void> _open() async {
     try {
       if (_cameras.isEmpty) _cameras = await availableCameras();
@@ -113,11 +158,11 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       CameraController camera;
       try {
         camera = CameraController(desc, ResolutionPreset.veryHigh,
-            enableAudio: true, imageFormatGroup: ImageFormatGroup.nv21);
+            enableAudio: !_clean, imageFormatGroup: ImageFormatGroup.nv21);
         await camera.initialize();
       } catch (_) {
         // A smaller phone: one step down.
-        camera = CameraController(desc, ResolutionPreset.high, enableAudio: true, imageFormatGroup: ImageFormatGroup.nv21);
+        camera = CameraController(desc, ResolutionPreset.high, enableAudio: !_clean, imageFormatGroup: ImageFormatGroup.nv21);
         await camera.initialize();
       }
       if (!mounted) {
@@ -300,12 +345,30 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       await _speak(startLine);
       await Future<void>.delayed(_speechTime(startLine));
     }
+    if (_clean) {
+      // The clean sound starts first; without it the video would have no sound, so nothing starts.
+      _cleanRecording = await _cleanCall('start') == true;
+      if (!_cleanRecording) {
+        _starting = false;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(_te
+                  ? 'నాయిస్ ఫిల్టర్ తో మైక్ తెరవలేకపోయా. ఫిల్టర్ ఆఫ్ చేసి రికార్డ్ చేయండి.'
+                  : 'Could not open the mic with the noise filter. Turn the filter off and record.')));
+        }
+        return;
+      }
+    }
     try {
       try {
         await camera.stopImageStream();
       } catch (_) {}
       await camera.startVideoRecording(onAvailable: _onFrame);
     } catch (_) {
+      if (_cleanRecording) {
+        _cleanRecording = false;
+        await _cleanCall('cancel');
+      }
       _starting = false;
       if (mounted) {
         setState(() => _error = _te ? 'రికార్డ్ మొదలవ్వలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Recording did not start. Try again.');
@@ -330,6 +393,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     try {
       await camera.pauseVideoRecording();
     } catch (_) {}
+    if (_cleanRecording) await _cleanCall('pause');
     if (mounted) setState(() {});
     final line = askodoxCameraLine(byHand ? 'paused' : 'paused_out', _lang);
     _spokenAt = 0;
@@ -350,6 +414,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     try {
       await camera.resumeVideoRecording();
     } catch (_) {}
+    if (_cleanRecording) await _cleanCall('resume');
     _resuming = false;
     if (mounted) setState(() {});
   }
@@ -373,7 +438,25 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     try {
       file = await camera.stopVideoRecording();
     } catch (_) {}
+    var mixNote = '';
+    if (_cleanRecording) {
+      _cleanRecording = false;
+      final audio = '${await _cleanCall('stop') ?? ''}';
+      if (file != null && audio.isNotEmpty) {
+        final out = '${File(file.path).parent.path}/askodox-clean-${DateTime.now().millisecondsSinceEpoch}.mp4';
+        if (await _cleanCall('mux', {'video': file.path, 'audio': audio, 'out': out}) == true) {
+          file = XFile(out);
+        } else {
+          mixNote = _te ? 'శుభ్రమైన శబ్దం వీడియోతో కలవలేదు.' : 'The clean sound could not be joined to the video.';
+        }
+      } else if (file != null) {
+        mixNote = _te ? 'శబ్దం రికార్డ్ కాలేదు.' : 'The sound was not recorded.';
+      }
+    }
     if (!mounted) return;
+    if (mixNote.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mixNote)));
+    }
     if (file == null) {
       setState(() => _error = _te ? 'వీడియో సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The video was not saved. Try again.');
       return;
@@ -594,6 +677,15 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               label: Text(te ? 'వాయిస్ గైడ్' : 'Voice guide'),
               onSelected: (v) => setState(() => _voiceOn = v),
             ),
+            if (_noiseOnPhone != null)
+              FilterChip(
+                key: const Key('askodoxCreatorCameraNoise'),
+                selected: _clean,
+                label: Text(_noiseOnPhone!
+                    ? (te ? 'నాయిస్ ఫిల్టర్' : 'Noise filter')
+                    : (te ? 'నాయిస్ ఫిల్టర్ (ఈ ఫోన్ లో తక్కువ)' : 'Noise filter (weak on this phone)')),
+                onSelected: (v) => unawaited(_setClean(v)),
+              ),
             FilterChip(
               key: const Key('askodoxCreatorCameraAutoPause'),
               selected: _autoPause,
