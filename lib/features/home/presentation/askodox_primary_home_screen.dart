@@ -98,6 +98,7 @@ import '../domain/result_board_tabs.dart';
 import 'result_board_tab_row.dart';
 import 'attachment_menu.dart';
 import 'chat_bill_card.dart';
+import '../domain/make_intent.dart';
 import 'chat_calc_card.dart';
 import 'fare_card.dart';
 import '../../trips/domain/trip_logic.dart';
@@ -2798,14 +2799,20 @@ class _AskodoxPrimaryHomeScreenState
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     if (aiUsable && decision!.appAction != null && askodoxRouteShownNow(decision.appAction!.route)) {
       _appActionByTurn[userTurnIndex] = decision.appAction!;
-      if (askodoxAutoOpenAppActions && decision.shopMenu == null) {
+      if (askodoxAutoOpenAppActions && decision.shopMenu == null &&
+          !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {
         final target = askodoxAppActionRoute(decision.appAction!.route, text);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) context.push(target);
         });
       }
     }
-    if (aiUsable && decision!.shopMenu != null && askodoxRouteShownNow('/order-desk')) {
+    // A poster / photo / design ask is never a shop order (owner 2026-12-03), even from an older server.
+    final asksVisual = askodoxAsksVisual(text);
+    if (asksVisual) {
+      _appActionByTurn.removeWhere((k, v) => k == userTurnIndex && v.key == 'order_shop');
+    }
+    if (aiUsable && decision!.shopMenu != null && !asksVisual && askodoxRouteShownNow('/order-desk')) {
       _shopMenuByTurn[userTurnIndex] = decision.shopMenu!;
       // Owner 2026-11-18: the shop's menu is the answer -- earlier search cards fold into the pill (tap restores).
       if (_pinnedResultsTurn case final pinned?) _boardMinimizedFor = pinned;

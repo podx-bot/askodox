@@ -3,10 +3,12 @@
 done here, in integer paise, never by a model.
 
 Rules (owner):
-- Answer first, the work is already done: "బిల్లు రెడీ — WhatsApp పంపనా? QR చూపించనా?" (never "open the bill page?").
+- Answer first: total + the bill shown at once, then ONE question "save చేయనా?" -- NOTHING is saved without the
+  person's yes (owner 2026-12-03, a ₹6,88,400 bill was saved by itself); after yes: "WhatsApp పంపనా? QR చూపించనా?".
+- "₹220 kg" / "220/kg" / "Rs 220 per kg" = a RATE, never 220 kg; rates alone (a price list) are never a bill.
 - Only the ONE missing thing is asked ("చికెన్ కేజీ రేటు చెప్పలేదు — ఎంత?"); the next message that gives it finishes
   the bill (kept 30 minutes per person).
-- The person's own way of saying it is learned: a rate they gave for an item is remembered and used next time, and the
+- The person's own way of saying it is learned: a rate in a SAVED bill is remembered and used next time, and the
   reply says so ("మీ చివరి రేటు ₹240 వేశాను") so a changed price is one word away.
 - History only when asked ("నిన్నటి బిల్లులు", "today's bills").
 - Never hijack ordinary talk: a list of numbers needs a sum word / "+" / only numbers; item lines need a bill word,
@@ -51,7 +53,23 @@ _FILLERS = {
 }
 _SPLIT = re.compile(r"[;\n]|,(?!\d{3}\b)|\band\b|మరియు|और|\+")
 _CUSTOMER = re.compile(r"^\s*([^\d:,;\n]{1,30}?)\s*(?:కి|కు|ki|ku|को|for)\s*[:\-–]\s*", re.IGNORECASE)
+# The answer to "save చేయనా?" (owner 2026-12-03: a bill is NEVER saved without the person's yes).
+_YES = re.compile(r"^\s*(?:అవును|అవ్ను|సరే|ఓకే|ok|okay|yes|ya|yeah|haan|ha|हाँ|हां|ठीक|save|సేవ్|సేవ్\s*చేయి|సేవ్\s*చెయ్యి|"
+                  r"save\s*(?:it|chey|cheyi|karo)?|చేయి|చెయ్యి|కరో|कर\s*दो|done)\s*[.!]*\s*$", re.IGNORECASE)
+_NO = re.compile(r"^\s*(?:వద్దు|కాదు|no|nope|cancel|నో|వద్దులే|नहीं|नही|mat|vaddu|వొద్దు|తప్పు|wrong)\s*[.!]*\s*$",
+                 re.IGNORECASE)
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d{1,2})?")
+# Money said WITH a unit right after it = a RATE, never a weight (owner 2026-12-03: "చికెన్ ₹220 kg" became 220 kg):
+# "₹220 kg", "Rs 220/kg", "220 రూపాయలు కేజీ", "220/kg", "220 per kg", "220 కేజీ కి".
+_UNIT_WORDS = r"kgs?|kilo|g|gm|grams|l|litre|liter|ml|pcs?|pieces?|plates?|dozen|packets?|కేజీలు|కేజీ|కిలో|గ్రాములు|" \
+    r"గ్రా|లీటర్లు|లీటర్|ముక్కలు|ప్లేట్లు|ప్లేట్|డజన్|ప్యాకెట్లు|ప్యాకెట్|किलो|ग्राम|लीटर|प्लेट|दर्जन"
+_MONEY_BEFORE = re.compile(r"(?:₹|\brs\.?|\binr\b|రూ\.?)\s*$", re.IGNORECASE)
+_MONEY_AFTER = re.compile(r"^\s*(?:₹|/-|rs\b\.?|rupees?\b|రూపాయలు|రూపాయి|రూ\.?|रुपये|रुपए)", re.IGNORECASE)
+_PER_UNIT_AFTER = re.compile(
+    r"^\s*(?:(?:₹|/-|rs\b\.?|rupees?\b|రూపాయలు|రూపాయి|రూ\.?|रुपये|रुपए)\s*)?"
+    r"(?:/\s*|per\s+|ప్రతి\s*|प्रति\s*|a\s+|an\s+)?(?:" + _UNIT_WORDS + r")(?:\s*(?:కి|కు|ki|ka|ke|को))?(?![\w])",
+    re.IGNORECASE)
+_SLASH_OR_PER = re.compile(r"^\s*(?:(?:₹|/-|rs\b\.?|rupees?\b|రూపాయలు|రూపాయి|రూ\.?)\s*)?(?:/|per\b|ప్రతి|प्रति)", re.IGNORECASE)
 
 
 def _now() -> datetime:
@@ -131,16 +149,22 @@ def _line(segment: str) -> Optional[Dict[str, Any]]:
     clean = re.sub(r"(\d)\s*[x×*]\s*(\d)", r"\1 @ \2", seg)
     has_rate_mark = has_rate_mark or "@" in clean
     unit = None
-    for w in _words(clean):
+    plain = clean.replace("/", " ")  # "220/kg": the unit is a word of its own
+    for w in _words(plain):
         if w in _UNITS:
             unit = _UNITS[w]
             break
     if unit is None:
-        m = re.search(r"\d\s*(kg|g|gm|l|ml|pcs)\b", clean, re.IGNORECASE)
+        m = re.search(r"\d\s*/?\s*(kg|g|gm|l|ml|pcs)\b", clean, re.IGNORECASE)
         if m:
             unit = _UNITS[m.group(1).lower()]
-    nums = [n for n, _, _ in _numbers(clean)]
-    name_words = [w for w in _words(_RATE_MARK.sub(" ", _RUPEE.sub(" ", clean)))
+    spans = _numbers(clean)
+    nums = [n for n, _, _ in spans]
+    money = [bool(_MONEY_BEFORE.search(clean[:a]) or _MONEY_AFTER.match(clean[b:])) for _, a, b in spans]
+    # "₹220 kg" / "220/kg" / "Rs 220 per kg": this number is the RATE of one unit
+    per_unit = [bool((money[i] and _PER_UNIT_AFTER.match(clean[b:])) or _SLASH_OR_PER.match(clean[b:]))
+                for i, (_, a, b) in enumerate(spans)]
+    name_words = [w for w in _words(_RATE_MARK.sub(" ", _RUPEE.sub(" ", plain)))
                   if w not in _UNITS and w not in _FILLERS and not _SUM_WORDS.fullmatch(w)]
     name = " ".join(name_words).strip()
     if not name and not nums:
@@ -148,6 +172,22 @@ def _line(segment: str) -> Optional[Dict[str, Any]]:
     qty: Optional[float] = None
     rate: Optional[int] = None
     amount: Optional[int] = None
+    if any(per_unit):
+        r_i = per_unit.index(True)
+        rate = _paise(nums[r_i])
+        if rate is None:
+            return None
+        others = [n for i, n in enumerate(nums) if i != r_i]
+        if others:
+            q = float(others[0].replace(",", ""))
+            if q <= 0:
+                return None
+            qty = q
+            amount = round(q * rate)
+        # else: only the rate was said -> quantity missing (a price list line, or ask "how many?")
+        return {"name": name or "ఐటమ్", "qty": qty, "unit": unit, "rate_paise": rate, "amount_paise": amount}
+    if len(nums) >= 2 and money[0] and not money[1]:
+        nums = [nums[1], nums[0]]  # "₹440 2 kg": the money one is the amount, the other the quantity
     if len(nums) >= 2:
         q = float(nums[0].replace(",", ""))
         second = _paise(nums[1])
@@ -161,7 +201,7 @@ def _line(segment: str) -> Optional[Dict[str, Any]]:
             amount = second
             rate = round(second / q) if unit else None
     elif len(nums) == 1:
-        if unit:
+        if unit and not money[0]:
             q = float(nums[0].replace(",", ""))
             if q <= 0:
                 return None
@@ -193,9 +233,11 @@ def parse_items(text: str) -> Optional[Dict[str, Any]]:
         return None
     body = _BILL_WORDS.sub(" ", body)
     lines = [ln for ln in (_line(s) for s in _SPLIT.split(body)) if ln]
-    lines = [ln for ln in lines if ln["name"] != "ఐటమ్" or ln["amount_paise"]]
+    lines = [ln for ln in lines if ln["name"] != "ఐటమ్" or ln["amount_paise"] or ln["rate_paise"]]
     if not lines:
         return None
+    if all(ln["qty"] is None for ln in lines):
+        return None  # "చికెన్ ₹220 kg, మటన్ ₹800 kg" = rates only: a price list, never a bill (owner 2026-12-03)
     if len(lines) == 1 and not customer and lines[0]["amount_paise"] is None and not _BILL_WORDS.search(raw):
         return None  # "2 కేజీ చికెన్ ఎంత ఉంది?" is a question, not a bill
     return {"customer": customer, "lines": lines[:MAX_LINES]}
@@ -268,6 +310,15 @@ class ChatCalc:
             return None
         with self._connect() as conn:
             pending = self._pending(conn, user)
+            if pending is not None and pending.get("confirm"):
+                # The bill waits for "save?" (owner 2026-12-03): yes saves it, no drops it, a new sum replaces it.
+                if _YES.match(text):
+                    return self._save(conn, user, pending, te)
+                if _NO.match(text):
+                    conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
+                    return {"reply": "సరే, బిల్లు save చేయలేదు." if te else "OK, the bill was not saved.",
+                            "card": None, "pending": False}
+                pending = None
             if pending is not None:
                 filled = self._fill(pending, text)
                 if filled is not None:
@@ -298,7 +349,13 @@ class ChatCalc:
             return None
         for ln in pending["lines"]:
             if ln.get("amount_paise") is None:
-                if ln.get("qty") and ln.get("unit"):
+                if ln.get("qty") is None and ln.get("rate_paise"):
+                    qty = float(nums[0][0].replace(",", ""))  # "ఎన్ని కేజీలు?" -> the quantity
+                    if qty <= 0:
+                        return None
+                    ln["qty"] = qty
+                    ln["amount_paise"] = round(qty * int(ln["rate_paise"]))
+                elif ln.get("qty") and ln.get("unit"):
                     ln["rate_paise"] = value
                     ln["amount_paise"] = round(float(ln["qty"]) * value)
                 else:
@@ -310,7 +367,7 @@ class ChatCalc:
     def _finish(self, conn: sqlite3.Connection, user: str, calc: Dict[str, Any], te: bool) -> Dict[str, Any]:
         used_memory: List[str] = []
         for ln in calc["lines"]:
-            if ln.get("amount_paise") is None and ln.get("unit"):
+            if ln.get("amount_paise") is None and ln.get("unit") and ln.get("qty") is not None:
                 known = self._known_rate(conn, user, ln["name"], ln["unit"])
                 if known:
                     ln["rate_paise"] = known
@@ -323,40 +380,87 @@ class ChatCalc:
                 "ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, at = excluded.at",
                 (user, json.dumps(calc, ensure_ascii=False), _now().isoformat()))
             first = missing[0]
-            if first.get("unit"):
+            unit_te = {"kg": "కేజీలు", "g": "గ్రాములు", "l": "లీటర్లు", "plate": "ప్లేట్లు", "dozen": "డజన్లు",
+                       "packet": "ప్యాకెట్లు"}.get(first.get("unit") or "", "")
+            if first.get("qty") is None:
+                rate = _rupees(int(first["rate_paise"]))
+                ask = (f"{first['name']} రేటు {rate} — ఎన్ని {unit_te or 'ఐటమ్స్'}?" if te
+                       else f"{first['name']} at {rate} — how many {first.get('unit') or 'pieces'}?")
+            elif first.get("unit"):
                 unit = {"kg": "కేజీ", "g": "గ్రాము", "l": "లీటర్", "plate": "ప్లేట్", "dozen": "డజన్"}.get(first["unit"], "ఒక్కటి")
                 ask = (f"{first['name']} {unit} రేటు చెప్పలేదు. ఎంత?" if te
                        else f"You did not say the rate of {first['name']} (per {first['unit']}). How much?")
             else:
                 ask = (f"{first['name']} ఎంత? (మొత్తం రూపాయలు)" if te else f"How much for {first['name']}?")
             return {"reply": ask, "ask": {"name": first["name"], "unit": first.get("unit")}, "card": None, "pending": True}
-        conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
-        self._remember(conn, user, calc["lines"])
+        # Never saved here (owner 2026-12-03): the total + bill are SHOWN and wait for the person's "save".
         total = sum(int(ln["amount_paise"]) for ln in calc["lines"])
-        bill_id = uuid.uuid4().hex[:12]
         lines = [{"name": ln["name"], "qty": ln.get("qty"), "unit": ln.get("unit"), "rate_paise": ln.get("rate_paise"),
                   "amount_paise": int(ln["amount_paise"])} for ln in calc["lines"]]
-        conn.execute("INSERT INTO chat_calc_bills(id, user_id, customer, lines, total_paise, created_at) VALUES (?,?,?,?,?,?)",
-                     (bill_id, user, calc.get("customer") or "", json.dumps(lines, ensure_ascii=False), total,
-                      _now().isoformat()))
-        card = {"kind": "calc_bill", "id": bill_id, "customer": calc.get("customer") or "", "lines": lines,
-                "total_paise": total, "plain_sum": bool(calc.get("plain_sum")),
-                "share_text": share_text(calc.get("customer") or "", lines, total, te)}
+        bill_id = uuid.uuid4().hex[:12]
+        waiting = {**calc, "lines": lines, "confirm": True, "id": bill_id, "used_memory": used_memory}
+        conn.execute(
+            "INSERT INTO chat_calc_pending(user_id, data, at) VALUES (?,?,?) "
+            "ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, at = excluded.at",
+            (user, json.dumps(waiting, ensure_ascii=False), _now().isoformat()))
+        card = self._card(bill_id, calc.get("customer") or "", lines, total, bool(calc.get("plain_sum")), te, saved=False)
         who = calc.get("customer") or ""
         if calc.get("plain_sum"):
             sums = " + ".join(_rupees(ln["amount_paise"]).lstrip("₹") for ln in lines)
-            head = (f"మొత్తం {_rupees(total)} ({sums}). బిల్లు రెడీ, మీ పేరు మీద save అయింది." if te
-                    else f"Total {_rupees(total)} ({sums}). The bill is ready and saved in your name.")
+            head = (f"మొత్తం {_rupees(total)} ({sums})." if te else f"Total {_rupees(total)} ({sums}).")
         else:
-            head = ((f"{who} — " if who else "") + f"మొత్తం {_rupees(total)}. బిల్లు రెడీ, మీ పేరు మీద save అయింది." if te
-                    else (f"{who} — " if who else "") + f"Total {_rupees(total)}. The bill is ready and saved in your name.")
-        ask = ((f" {who} కి WhatsApp పంపనా? QR చూపించనా?" if who else " WhatsApp పంపనా? QR చూపించనా?") if te
-               else " Send it on WhatsApp, or show the QR?")
-        reply = head + ask
+            head = ((f"{who} — " if who else "") + f"మొత్తం {_rupees(total)}." if te
+                    else (f"{who} — " if who else "") + f"Total {_rupees(total)}.")
+        big = [ln for ln in lines if ln.get("unit") in ("kg", "l") and float(ln.get("qty") or 0) >= 50]
+        check = ""
+        if big:  # a big weight is said back so a slip ("₹220 kg" = 220 kg) is caught before saving
+            b = big[0]
+            q = int(b["qty"]) if float(b["qty"]).is_integer() else b["qty"]
+            check = (f" గమనించండి: {b['name']} {q} {b['unit']} అని తీసుకున్నాను." if te
+                     else f" Note: I took {b['name']} as {q} {b['unit']}.")
+        ask = (" బిల్లు save చేయనా?" if te else " Save this bill?")
+        reply = head + check + ask
         if used_memory:
             reply += (f" (మీ చివరి రేటు వేశాను: {', '.join(used_memory)} — మారితే చెప్పండి)" if te
                       else f" (Used your last rate: {', '.join(used_memory)} — say if it changed)")
+        return {"reply": reply, "card": card, "pending": True}
+
+    @staticmethod
+    def _card(bill_id: str, customer: str, lines: List[Dict[str, Any]], total: int, plain_sum: bool, te: bool,
+              saved: bool) -> Dict[str, Any]:
+        return {"kind": "calc_bill", "id": bill_id, "customer": customer, "lines": lines, "total_paise": total,
+                "plain_sum": plain_sum, "saved": saved, "share_text": share_text(customer, lines, total, te)}
+
+    def _save(self, conn: sqlite3.Connection, user: str, waiting: Dict[str, Any], te: bool) -> Dict[str, Any]:
+        """The person said yes: the shown bill is saved, its rates remembered."""
+        conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
+        lines = waiting["lines"]
+        total = sum(int(ln["amount_paise"]) for ln in lines)
+        bill_id = str(waiting.get("id") or uuid.uuid4().hex[:12])
+        self._remember(conn, user, lines)
+        conn.execute("INSERT INTO chat_calc_bills(id, user_id, customer, lines, total_paise, created_at) VALUES (?,?,?,?,?,?)",
+                     (bill_id, user, waiting.get("customer") or "", json.dumps(lines, ensure_ascii=False), total,
+                      _now().isoformat()))
+        who = waiting.get("customer") or ""
+        card = self._card(bill_id, who, lines, total, bool(waiting.get("plain_sum")), te, saved=True)
+        reply = (f"✓ {_rupees(total)} బిల్లు save అయింది." + (f" {who} కి WhatsApp పంపనా? QR చూపించనా?" if who
+                                                              else " WhatsApp పంపనా? QR చూపించనా?") if te
+                 else f"✓ Bill of {_rupees(total)} saved. Send it on WhatsApp, or show the QR?")
         return {"reply": reply, "card": card, "pending": False}
+
+    def confirm(self, user: str, bill_id: str, save: bool, te: bool = True) -> Optional[Dict[str, Any]]:
+        """The card's Save / Don't save buttons. None when that bill is no longer waiting (30 min passed, replaced)."""
+        if not str(user or "").startswith("app-"):
+            return None
+        with self._connect() as conn:
+            waiting = self._pending(conn, user)
+            if not waiting or not waiting.get("confirm") or str(waiting.get("id")) != str(bill_id):
+                return None
+            if not save:
+                conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
+                return {"reply": "సరే, బిల్లు save చేయలేదు." if te else "OK, the bill was not saved.", "card": None,
+                        "pending": False}
+            return self._save(conn, user, waiting, te)
 
     def _history(self, conn: sqlite3.Connection, user: str, text: str, te: bool) -> Dict[str, Any]:
         today = _now().date()

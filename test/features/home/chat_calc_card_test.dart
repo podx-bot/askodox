@@ -63,6 +63,30 @@ void main() {
     expect(find.byKey(const Key('askodoxCalcQrCode')), findsOneWidget);
   });
 
+  testWidgets('(3) an unsaved bill shows Save / Don\'t save, never WhatsApp or QR (owner 2026-12-03)', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: AskodoxCalcBillCard(te: true, card: {
+            'kind': 'calc_bill',
+            'id': 'x9',
+            'saved': false,
+            'lines': [
+              {'name': 'చికెన్', 'qty': 2.0, 'unit': 'kg', 'amount_paise': 44000},
+            ],
+            'total_paise': 44000,
+            'share_text': 'బిల్లు',
+          }),
+        ),
+      ),
+    ));
+    expect(find.text('₹440'), findsWidgets);
+    expect(find.byKey(const Key('askodoxCalcSave')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCalcDontSave')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCalcWhatsApp')), findsNothing);
+    expect(find.byKey(const Key('askodoxCalcQr')), findsNothing);
+  });
+
   testWidgets('standard measures card: scaled lines + steps', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(

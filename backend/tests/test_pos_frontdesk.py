@@ -884,3 +884,30 @@ def _owner_accepts_by_hand(monkeypatch):
     from app.services import shop_order_rules
 
     monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)
+
+
+def test_poster_ask_never_shows_the_shop_menu(env, monkeypatch):
+    """Owner phone test 2026-12-03 21:57: "<shop> కి ఈ రోజు ధరల పోస్టర్ తయారు చేయి: ..." showed that shop's menu card.
+    A poster / photo / design ask names the shop for the poster, not to order: no menu card, no order button."""
+    from types import SimpleNamespace
+
+    from app.api.routes import in_app_assistant, pos_frontdesk
+
+    desk, *_ = env
+    monkeypatch.setattr(pos_frontdesk, "_desk", lambda request: desk)
+    brain = {"reply": "పోస్టర్ ఇదిగో.", "mode": "chat", "transactional": False, "search_ready": False}
+    caps = ["app_actions", "shop_menu", "shopping_mode"]
+
+    def ask(text):
+        payload = SimpleNamespace(message=text, history=[], locale="te", capabilities=caps)
+        return in_app_assistant._own_shop_order(None, payload, dict(brain))
+
+    named = ask("Murali Hotel menu")
+    assert named["app_action"]["key"] == "order_shop" and named.get("shop_menu"), "control: a named shop opens its menu"
+    for text in ["Murali Hotel కి ఈ రోజు ధరల పోస్టర్ తయారు చేయి: చికెన్ బిర్యానీ ₹160",
+                 "Murali Hotel biryani photo design cheyi",
+                 "make a price list poster for Murali Hotel: chicken biryani Rs 160",
+                 "Murali Hotel का पोस्टर बनाओ"]:
+        out = ask(text)
+        assert out == brain, text
+        assert "shop_menu" not in out and "app_action" not in out
