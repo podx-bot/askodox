@@ -108,10 +108,10 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
     final lines = _tally.lines;
     return Scaffold(
       key: const Key('askodoxCashLive'),
-      backgroundColor: const Color(0xFF1C1917),
+      backgroundColor: AskodoxLook.camBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1C1917),
-        foregroundColor: Colors.white,
+        backgroundColor: AskodoxLook.camBg,
+        foregroundColor: AskodoxLook.camText,
         title: Text(te ? 'Live లెక్క' : 'Live count'),
       ),
       body: SafeArea(
@@ -128,7 +128,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                         child: Padding(
                       padding: const EdgeInsets.all(20),
                       child: Text(te ? 'కెమెరా తెరవలేకపోయాను. వీడియో లేదా ఫోటోతో లెక్కించండి.' : 'Could not open the camera. Count with a video or a photo.',
-                          textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                          textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.camText)),
                     ))
                   else if (camera != null && camera.value.isInitialized)
                     FittedBox(
@@ -145,7 +145,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                       heightFactor: 0.55,
                       child: DecoratedBox(
                           decoration: BoxDecoration(
-                              border: Border.all(color: const Color(0xFF5EEAD4), width: 3), borderRadius: BorderRadius.circular(14))),
+                              border: Border.all(color: AskodoxLook.camMint, width: 3), borderRadius: BorderRadius.circular(14))),
                     ),
                   ),
                   if (_flash.isNotEmpty)
@@ -157,8 +157,8 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                         child: Container(
                           key: const Key('askodoxCashLiveFlash'),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(color: const Color(0xFF0F766E), borderRadius: BorderRadius.circular(12)),
-                          child: Text(_flash, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                          decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(12)),
+                          child: Text(_flash, style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800)),
                         ),
                       ),
                     ),
@@ -173,14 +173,14 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                     ? 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.'
                     : 'Hold one note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFD6D3D1), fontSize: 13)),
+                style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13)),
           ),
           Expanded(
             flex: 3,
             child: Container(
               margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: const Color(0xFF292524), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AskodoxLook.camCard, borderRadius: BorderRadius.circular(16)),
               child: Column(children: [
                 Expanded(
                   child: ListView(children: [
@@ -190,22 +190,22 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                         child: Row(children: [
                           Expanded(
                               child: Text('${askodoxCashRupees(l.value * 100)}${l.kind == 'coin' ? (te ? ' నాణెం' : ' coin') : ''} × ${l.count}',
-                                  style: const TextStyle(color: Colors.white, fontSize: 15))),
+                                  style: const TextStyle(color: AskodoxLook.camText, fontSize: 15))),
                           Text(askodoxCashRupees(l.amountPaise),
-                              style: const TextStyle(color: Colors.white, fontFeatures: AskodoxLook.figures)),
+                              style: const TextStyle(color: AskodoxLook.camText, fontFeatures: AskodoxLook.figures)),
                         ]),
                       ),
                   ]),
                 ),
-                const Divider(color: Color(0xFF44403C)),
+                const Divider(color: AskodoxLook.camLine),
                 Row(children: [
                   Expanded(
                       child: Text('${askodoxCashPieces(lines)} ${te ? 'పీసులు' : 'pieces'}',
-                          style: const TextStyle(color: Color(0xFFD6D3D1)))),
+                          style: const TextStyle(color: AskodoxLook.camMuted))),
                   Text(askodoxCashRupees(askodoxCashTotalPaise(lines)),
                       key: const Key('askodoxCashLiveTotal'),
                       style: const TextStyle(
-                          color: Color(0xFF5EEAD4), fontSize: 26, fontWeight: FontWeight.w900, fontFeatures: AskodoxLook.figures)),
+                          color: AskodoxLook.camMint, fontSize: 26, fontWeight: FontWeight.w900, fontFeatures: AskodoxLook.figures)),
                 ]),
               ]),
             ),
@@ -217,7 +217,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                 child: OutlinedButton(
                   key: const Key('askodoxCashLiveUndo'),
                   style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF78716C)), minimumSize: const Size.fromHeight(52)),
+                      foregroundColor: AskodoxLook.camText, side: const BorderSide(color: AskodoxLook.camEdge), minimumSize: const Size.fromHeight(52)),
                   onPressed: _tally.added.isEmpty ? null : _undo,
                   child: Text(te ? 'చివరిది తీసేయి' : 'Remove last'),
                 ),

@@ -204,8 +204,8 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   CircleAvatar(
                       radius: 14,
-                      backgroundColor: const Color(0xFFCCFBF1),
-                      child: Text('${i + 1}', style: const TextStyle(color: Color(0xFF0F766E), fontWeight: FontWeight.w800))),
+                      backgroundColor: AskodoxLook.tealTint,
+                      child: Text('${i + 1}', style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w800))),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -217,12 +217,12 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
               ),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(14)),
               child: Text(
                   te
                       ? 'కట్ట పక్క నుంచి తీసినా, నోట్లు పూర్తిగా ఒకదాని మీద ఒకటి ఉన్నా లెక్క రాదు. 100 కంటే ఎక్కువ నోట్లు అయితే వీడియో మేలు.'
                       : 'A bundle shot from the side, or notes fully on top of each other, cannot be counted. Over 100 notes: use a video.',
-                  style: const TextStyle(color: Color(0xFF78350F))),
+                  style: const TextStyle(color: AskodoxLook.warnText)),
             ),
             const SizedBox(height: 14),
             Row(children: [
@@ -254,7 +254,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
           color: AskodoxLook.cardA,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: main ? const Color(0xFF0F766E) : AskodoxLook.line, width: main ? 2 : 1)),
+              side: BorderSide(color: main ? AskodoxLook.accentText : AskodoxLook.line, width: main ? 2 : 1)),
           child: InkWell(
             key: key,
             borderRadius: BorderRadius.circular(16),
@@ -264,8 +264,8 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
               child: Row(children: [
                 CircleAvatar(
                     radius: 22,
-                    backgroundColor: main ? const Color(0xFFCCFBF1) : AskodoxLook.raised,
-                    child: Icon(icon, color: const Color(0xFF0F766E))),
+                    backgroundColor: main ? AskodoxLook.tealTint : AskodoxLook.raised,
+                    child: Icon(icon, color: AskodoxLook.accentText)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -507,18 +507,18 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   key: const Key('askodoxCashVideoUnclear'),
                   margin: const EdgeInsets.only(top: 10),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(14)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                         te
                             ? '${_video!.unclear} నోట్ల అంకె కనిపించలేదు (వేగంగా తిప్పారు). రంగుని బట్టి ${askodoxCashRupees(_video!.likelyValue * 100)} లా ఉన్నాయి — కలపాలా?'
                             : '${_video!.unclear} notes could not be read (flipped fast). They look like ${askodoxCashRupees(_video!.likelyValue * 100)} — add them?',
-                        style: const TextStyle(color: Color(0xFF78350F))),
+                        style: const TextStyle(color: AskodoxLook.warnText)),
                     const SizedBox(height: 8),
                     Row(children: [
                       FilledButton(
                           key: const Key('askodoxCashVideoUnclearAdd'),
-                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB45309)),
+                          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.warnStrong),
                           onPressed: _addUnclear,
                           child: Text(te ? 'అవును, కలుపు' : 'Yes, add')),
                       const SizedBox(width: 8),
