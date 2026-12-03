@@ -9619,6 +9619,45 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "The two sides of the app are named by askodoxSideLabel: \"నేను / Me\" and \"నా బిజినెస్ / My Business\" (menu pills askodoxMenuSide-buy / askodoxMenuSide-sell, bottom-bar switch, chat chip askodoxSwitchToLabel). My Business lists the shop pages from its Business Kit: flow pages by kit.flows, food pages by page_family, and optional tools (kit.tools from business_kit.OPTIONAL_TOOLS: yield, selfshop) only when listed; a shop from an older server with no tools keeps them.",
+      "flags": {},
+      "history": [],
+      "id": "me_my_business_sides",
+      "name": "Me / My Business sides + kit-only business pages",
+      "purpose": "Owner 2026-12-03: not Buy / Sell -- a shop owner buys for himself on Me; My Business shows only what his business needs.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_business_kit.py"
+        ],
+        "flutter": [
+          "test/core/ui/mode_names_test.dart",
+          "test/features/business/business_kit_pages_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMenuSide-buy",
+          "askodoxMenuSide-sell"
+        ],
+        "symbols": [
+          "askodoxSideLabel",
+          "askodoxSwitchToLabel",
+          "askodoxKitTools"
+        ]
+      }
+    },
+    {
       "id": "askodox_answer_context_calls",
       "name": "ASKODOX Answer: call mode + calls that know where they came from",
       "purpose": "Owner 2026-12-02: the person called picks ONE mode (I pick up / ASKODOX Answer); a customer's ASKODOX call from a shop page, item, order, delivery or bill carries that place and ASKODOX Answer answers at once from the shop's real records -- the owner writes no question-answer lists.",

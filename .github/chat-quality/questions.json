@@ -857,9 +857,9 @@
    "cat": "APP",
    "lang": "en",
    "turns": [
-    "What does the Buy / Sell switch do?"
+    "What does the Me / My Business switch do?"
    ],
-   "good": "Switches the app between the buyer side and the seller (shop) side; pages and the bottom bar change.",
+   "good": "Switches the app between the person's own side (Me) and the business they run (My Business); the pages change.",
    "checks": {},
    "id": "APP-en-0077"
   },
@@ -867,9 +867,9 @@
    "cat": "APP",
    "lang": "te",
    "turns": [
-    "కొను / అమ్ము స్విచ్ ఏం చేస్తుంది?"
+    "నేను / నా బిజినెస్ స్విచ్ ఏం చేస్తుంది?"
    ],
-   "good": "Switches the app between the buyer side and the seller (shop) side; pages and the bottom bar change.",
+   "good": "Switches the app between the person's own side (Me) and the business they run (My Business); the pages change.",
    "checks": {
     "script": "te"
    },
@@ -879,9 +879,9 @@
    "cat": "APP",
    "lang": "hi",
    "turns": [
-    "ख़रीदें / बेचें स्विच क्या करता है?"
+    "मैं / मेरा बिज़नेस स्विच क्या करता है?"
    ],
-   "good": "Switches the app between the buyer side and the seller (shop) side; pages and the bottom bar change.",
+   "good": "Switches the app between the person's own side (Me) and the business they run (My Business); the pages change.",
    "checks": {
     "script": "hi"
    },
@@ -891,9 +891,9 @@
    "cat": "APP",
    "lang": "tl",
    "turns": [
-    "konu / ammu switch em chestundi?"
+    "nenu / naa business switch em chestundi?"
    ],
-   "good": "Switches the app between the buyer side and the seller (shop) side; pages and the bottom bar change.",
+   "good": "Switches the app between the person's own side (Me) and the business they run (My Business); the pages change.",
    "checks": {},
    "id": "APP-tl-0080"
   },

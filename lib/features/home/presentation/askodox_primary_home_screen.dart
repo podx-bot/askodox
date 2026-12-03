@@ -1,3 +1,4 @@
+import '../../../core/ui/mode_names.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../finance/finance_item_screen.dart';
 import '../../../core/flags/askodox_remote_flags.dart';
@@ -6370,9 +6371,7 @@ class _AskodoxPrimaryHomeScreenState
                   ActionChip(
                     key: ValueKey('askodoxSwitchMode-$side'),
                     avatar: const Icon(Icons.swap_horiz_rounded, size: 18),
-                    label: Text(side == 'seller'
-                        ? (te ? 'సెల్లర్ మోడ్‌కి మారండి' : 'Switch to Seller mode')
-                        : (te ? 'బయ్యర్ మోడ్‌కి మారండి' : 'Switch to Buyer mode')),
+                    label: Text(askodoxSwitchToLabel(seller: side == 'seller', te: te)),
                     onPressed: () => askodoxSetSellerMode(ref, side == 'seller'),
                   ),
                 ]),

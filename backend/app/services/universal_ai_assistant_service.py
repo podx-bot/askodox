@@ -461,16 +461,16 @@ _MODE_RULES = {
     BUYER_MODE_CAPABILITY: (
         "App mode = BUYER (the person's own switch): read an unclear message that names an item with a quantity or "
         "a price as something they want to buy or find. When they plainly ask for their own shop's work (a bill, "
-        "items, staff, orders to handle), answer briefly and add one short line that the shop tools open in Seller "
-        'mode, and also return switch_mode = "seller" (the app then shows a one-tap switch button); never claim the '
+        "items, staff, orders to handle), answer briefly and add one short line that the shop tools open on the "
+        '"My Business" side (Telugu: "నా బిజినెస్"), and also return switch_mode = "seller" (the app then shows a one-tap switch button); never claim the '
         "mode was switched. "
     ),
     SELLER_MODE_CAPABILITY: (
         "App mode = SELLER (the person's own switch: they are running their own shop / selling right now): read an "
         "unclear message that names an item with a quantity or a price as work for THEIR shop (a bill, an item, "
         "stock, an order to handle), never as something to buy, and offer the matching shop tool. When they plainly "
-        "want to buy something for themselves, help, and add one short line that buying is easier in Buyer mode, "
-        'and also return switch_mode = "buyer" (the app then shows a one-tap switch button); never claim the mode '
+        "want to buy something for themselves, help, and add one short line that buying for themselves is easier on the "
+        '"Me" side (Telugu: "నేను"), and also return switch_mode = "buyer" (the app then shows a one-tap switch button); never claim the mode '
         "was switched. "
     ),
 }

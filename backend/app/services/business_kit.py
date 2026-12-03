@@ -42,6 +42,32 @@ ADDED_FLOWS: Dict[str, List[str]] = {
     "9": ["clinic", "dental_clinic", "hospital", "physiotherapy", "ayurveda_homeopathy", "veterinary_pet_clinic"],
 }
 TRY_ON_KINDS = ("", "on_me", "in_home")
+
+# Owner 2026-12-03: "My Business" shows only the pages THIS business needs. Most pages follow the ways of working
+# (FLOWS) or page_family; a few optional tools fit only some kinds of work. ONE data table (never per-category code):
+# a tool is on for a shop when any pick matches its kinds / subs / flows, or a staff row lists it in ``tools``.
+OPTIONAL_TOOLS: Dict[str, Dict[str, Any]] = {
+    # Buy in one form, sell in another (live bird -> dressed, paddy -> rice, cloth roll -> pieces, kg -> plates).
+    "yield": {"kinds": ["meat_fish", "vegetables", "restaurant", "bakery"],
+              "subs": ["rice_grains", "textiles_wholesale", "vegetable_fruit_wholesale", "grocery_wholesale"],
+              "flows": ["2"]},
+    # Customers scan and bill items themselves: shops that sell packed items at a counter.
+    "selfshop": {"kinds": ["kirana", "supermarket", "stationery", "pharmacy", "clothing", "electronics", "hardware"],
+                 "subs": [], "flows": []},
+}
+
+
+def optional_tools(picks: Iterable[Dict[str, Any]]) -> List[str]:
+    """The optional tools a shop's picks need (``OPTIONAL_TOOLS`` + a staff row's own ``tools``)."""
+    out: set = set()
+    for pick in picks:
+        out.update(t for t in pick.get("tools") or [] if t in OPTIONAL_TOOLS)
+        for tool, rule in OPTIONAL_TOOLS.items():
+            if (pick.get("kind") in rule["kinds"] or pick.get("key") in rule["subs"]
+                    or any(f in rule["flows"] for f in pick.get("flows") or [])):
+                out.add(tool)
+    return sorted(out)
+
 MAX_MORE = 12
 
 # A shop made before it picked a category (setup card kind only): its main pick until the owner chooses one.
@@ -2407,6 +2433,7 @@ def _build() -> List[Dict[str, Any]]:
             "try_on": try_on if try_on in TRY_ON_KINDS else "",
             "try_on_note": str(data.get("try_on_note") or ""),
             "aliases": _list(data.get("aliases")),
+            "tools": [t for t in _list(data.get("tools")) if t in OPTIONAL_TOOLS] or old.get("tools") or [],
             "high_stakes": bool(data.get("high_stakes")),
             "order": int(order) if isinstance(order, (int, float)) else old.get("order", 10_000),
         }
@@ -2517,6 +2544,8 @@ def shop_kit(category_key: str, subcategory_key: str, more: Any = "", template: 
         "catalogue": main["catalogue"] if main else "",
         "try_on": sorted({s["try_on"] for s in picks if s["try_on"]}),
         "high_stakes": any(s["high_stakes"] for s in picks),
+        # Optional tools (owner 2026-12-03): the app shows such a page on "My Business" only when it is listed here.
+        "tools": optional_tools(picks) if picks else sorted(OPTIONAL_TOOLS),
     }
 
 

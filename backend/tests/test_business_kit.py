@@ -187,3 +187,16 @@ def test_matching_reads_word_forms_in_any_script():
     assert business_kit.match_question("ఎంత?", cands) is None
     assert not business_kit.looks_like_question("Murali Hotel")
     assert business_kit.looks_like_question("రేపు సాయంత్రం తెరిచి ఉంటుందా ?")
+
+
+def test_optional_tools_follow_the_kind_of_work_never_a_category_name():
+    """Owner 2026-12-03: My Business shows only the pages this business needs."""
+    assert business_kit.shop_kit("meat_fish", "chicken")["tools"] == ["yield"]
+    assert "yield" in business_kit.shop_kit("food", "meals")["tools"], "kg bought, plates sold"
+    assert business_kit.shop_kit("", "", "", "kirana")["tools"] == ["selfshop"]
+    assert business_kit.shop_kit("home_needs", "furniture")["tools"] == []
+    assert "yield" not in business_kit.shop_kit("repair", "mobile_repair")["tools"]
+    # A shop with no pick yet keeps every optional page (nothing disappears before the owner chooses).
+    assert business_kit.shop_kit("", "")["tools"] == sorted(business_kit.OPTIONAL_TOOLS)
+    # A staff row can switch a tool on for its sub-category (data, not code).
+    assert business_kit.optional_tools([{"key": "x", "kind": "general", "flows": ["1"], "tools": ["yield", "nope"]}]) == ["yield"]

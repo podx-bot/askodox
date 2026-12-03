@@ -79,6 +79,14 @@ Set<String> askodoxKitFlows(Object? business) {
   return flows is List ? {for (final f in flows) '$f'} : const <String>{};
 }
 
+/// The shop's optional tools from its Business Kit (`kit.tools`, owner 2026-12-03: My Business shows only what this
+/// business needs); null from an older server -- then every optional page stays.
+Set<String>? askodoxKitTools(Object? business) {
+  final kit = business is Map ? business['kit'] : null;
+  final tools = kit is Map ? kit['tools'] : null;
+  return tools is List ? {for (final t in tools) '$t'} : null;
+}
+
 /// Every page the hub, the ASK bar and the chat may open: page key -> route. Keys match the server's
 /// `pos_hub.PAGES`; a key without a route here falls back to the group page.
 String askodoxBizRoute(String id, String page) => switch (page) {
