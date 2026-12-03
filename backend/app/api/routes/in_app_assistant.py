@@ -835,6 +835,12 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
         from app.api.routes.pos_frontdesk import _desk
 
         user_words = str(payload.message or "").split("\n\n")[0]
+        from app.services import make_intent
+
+        if make_intent.asks_visual(user_words):
+            # "<shop> కి ధరల పోస్టర్ తయారు చేయి" (owner 2026-12-03): the person wants a poster / photo / design, not
+            # that shop's menu -- no menu card, no order button; the brain's own answer stays.
+            return decision
         shops = _desk(request).find_shops(user_words, 1)
         if not shops:
             shops = _shop_in_conversation(request, payload, decision, user_words)

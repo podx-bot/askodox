@@ -587,7 +587,12 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
     person's name (no AI call, paise arithmetic). Only the one missing rate / amount is asked; the next message that
     gives it finishes the bill. ``card`` null + no ``reply`` = not a sum -- the chat answers normally."""
     user = _user(request, "calc-bill", 120)
+    from app.services import make_intent
     from app.services.chat_sop import ChatSop
+
+    if make_intent.wants_creation(body.text):
+        # "పోస్టర్ / ఫోటో / design / price list తయారు చేయి" (owner 2026-12-03): never a bill -- the assistant answers.
+        return {"card": None}
 
     container: Any = request.app.state.container
     sop = getattr(container, "chat_sop", None)
@@ -601,6 +606,10 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
     out = sop.solve(user, body.text, body.te) or _chat_calc(request).solve(user, body.text, body.te)
     if out is None:
         return {"card": None}
+    return _with_pay(request, user, out)
+
+
+def _with_pay(request: Request, user: str, out: dict) -> dict:
     card = out.get("card")
     if card and card.get("kind") == "calc_bill":
         try:
@@ -611,6 +620,23 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
         except Exception:
             card["pay"] = []
     return out
+
+
+class CalcBillConfirmIn(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    save: bool = True
+    te: bool = True
+
+
+@router.post("/calc-bill/confirm")
+def calc_bill_confirm(body: CalcBillConfirmIn, request: Request) -> dict:
+    """The bill card's Save / Don't save (owner 2026-12-03: nothing is saved without the person's yes). 409 when that
+    bill no longer waits (30 minutes passed, or a newer sum replaced it)."""
+    user = _user(request, "calc-bill", 120)
+    out = _chat_calc(request).confirm(user, body.id, body.save, body.te)
+    if out is None:
+        raise HTTPException(status_code=409, detail="calc_bill_expired")
+    return _with_pay(request, user, out)
 
 
 @router.post("/businesses/{business_id}/bills/{invoice_id}/printed")

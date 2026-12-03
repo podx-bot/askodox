@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../domain/make_intent.dart';
 import '../../pos/data/pos_repository.dart'
     show AskodoxJson, AskodoxPosException, askodoxPosInt, askodoxPosList, askodoxPosRepositoryProvider;
 
@@ -14,13 +15,25 @@ import '../../pos/data/pos_repository.dart'
 bool askodoxLooksLikeCalc(String text, {bool pending = false}) {
   final t = text.trim();
   if (t.isEmpty || t.length > 600) return false;
+  // "పోస్టర్ / ఫోటో / design / price list తయారు చేయి" (owner 2026-12-03): never a bill -- the assistant answers.
+  if (askodoxWantsCreation(t)) return false;
   final numbers = RegExp(r'\d+').allMatches(t).length;
   if (pending && numbers >= 1) return true;
+  // The answer to "బిల్లు save చేయనా?": yes / no words go back to the waiting bill.
+  if (pending && askodoxCalcYesNo.hasMatch(t)) return true;
   if (RegExp(r'బిల్లులు|\bbills\b|హిస్టరీ|history', caseSensitive: false).hasMatch(t) && numbers == 0) return true;
   // Standard measures (owner 2026-11-30): "బిర్యానీ 3 ప్లేట్లకి కొలతలు" / "recipe for 10 plates: ...".
   if (numbers >= 1 && RegExp(r'రెసిపీ|recipe|\bsop\b|కొలతలు|కొలత|measures?', caseSensitive: false).hasMatch(t)) return true;
   return numbers >= 2;
 }
+
+/// Short yes / no answers to "save చేయనా?" (same words as `_YES` / `_NO` in `chat_calc.py`).
+final RegExp askodoxCalcYesNo = RegExp(
+  r'^\s*(అవును|అవ్ను|సరే|ఓకే|ok|okay|yes|ya|yeah|haan|ha|हाँ|हां|ठीक|save|సేవ్|సేవ్\s*చేయి|సేవ్\s*చెయ్యి|'
+  r'save\s*(it|chey|cheyi|karo)?|చేయి|చెయ్యి|కరో|कर\s*दो|done|వద్దు|కాదు|no|nope|cancel|నో|వద్దులే|नहीं|नही|mat|vaddu|'
+  r'వొద్దు|తప్పు|wrong)\s*[.!]*\s*$',
+  caseSensitive: false,
+);
 
 String _rupees(int paise) {
   final r = paise / 100;
@@ -45,7 +58,52 @@ class AskodoxCalcBillCard extends StatefulWidget {
 class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
   bool _qr = false;
 
-  AskodoxJson get _c => widget.card;
+  /// After Save, the server's saved card (with the pay link) replaces the shown one.
+  AskodoxJson? _savedCard;
+  bool _saving = false;
+  bool _dropped = false;
+  String _saveNote = '';
+
+  AskodoxJson get _c => _savedCard ?? widget.card;
+
+  /// Owner 2026-12-03: a bill is saved ONLY after the person's yes. Older servers send no `saved` = already saved.
+  bool get _saved => _c['saved'] != false;
+
+  Future<void> _confirm(bool save) async {
+    final te = widget.te;
+    setState(() => _saving = true);
+    try {
+      final out = await ProviderScope.containerOf(context, listen: false)
+          .read(askodoxPosRepositoryProvider)
+          .calcBillConfirm('${widget.card['id']}', save: save, te: te);
+      if (!mounted) return;
+      final card = out['card'];
+      setState(() {
+        _saving = false;
+        if (save && card is Map) {
+          _savedCard = Map<String, Object?>.from(card);
+          _saveNote = '${out['reply'] ?? ''}';
+        } else {
+          _dropped = true;
+          _saveNote = '${out['reply'] ?? (te ? 'save చేయలేదు.' : 'Not saved.')}';
+        }
+      });
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveNote = e.kind == 'conflict'
+            ? (te ? 'ఈ బిల్లు సమయం అయిపోయింది — మళ్ళీ చెప్పండి.' : 'This bill expired — please say it again.')
+            : e.message(te);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveNote = te ? 'ఇప్పుడు save కాలేదు, మళ్ళీ నొక్కండి.' : 'Could not save now, tap again.';
+      });
+    }
+  }
 
   String? get _upi {
     for (final p in askodoxPosList(_c['pay'])) {
@@ -185,6 +243,39 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       const Divider(color: AskodoxLook.line),
       _row(te ? 'మొత్తం' : 'Total', _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
       const SizedBox(height: 10),
+      if (_saveNote.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(_saveNote, key: const Key('askodoxCalcSaveNote'), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+        ),
+      if (!_saved && !_dropped)
+        Row(children: [
+          Expanded(
+            child: FilledButton(
+              key: const Key('askodoxCalcSave'),
+              style: FilledButton.styleFrom(
+                  backgroundColor: AskodoxLook.accent,
+                  foregroundColor: AskodoxLook.onAccent,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: _saving ? null : () => _confirm(true),
+              child: Text(te ? 'సేవ్ చేయి' : 'Save bill', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(
+              key: const Key('askodoxCalcDontSave'),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: _saving ? null : () => _confirm(false),
+              child: Text(te ? 'వద్దు' : "Don't save", style: const TextStyle(color: AskodoxLook.text)),
+            ),
+          ),
+        ]),
+      if (_saved)
       Row(children: [
         Expanded(
           child: FilledButton(
@@ -211,7 +302,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
           ),
         ),
       ]),
-      if (_qr)
+      if (_saved && _qr)
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: upi == null

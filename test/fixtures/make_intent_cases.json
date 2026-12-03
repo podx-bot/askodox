@@ -1,0 +1,22 @@
+{
+  "_about": "Owner 2026-12-03: a poster / photo / design / price list ask is never a bill and never a shop menu. Both make_intent.py and make_intent.dart run these cases.",
+  "cases": [
+    {"text": "Murali Manohar Mutton Chicken Shop కి ఈ రోజు ధరల పోస్టర్ తయారు చేయి: చికెన్ ₹220 kg, మటన్ ₹800 kg", "visual": true, "creation": true},
+    {"text": "చికెన్ ₹220 kg మటన్ ₹800 kg ఫోటో చేయి", "visual": true, "creation": true},
+    {"text": "make a poster: chicken Rs 220 kg, mutton Rs 800 kg", "visual": true, "creation": true},
+    {"text": "today's rate list chicken 220/kg mutton 800/kg", "visual": true, "creation": true},
+    {"text": "design a banner for my shop 50% off", "visual": true, "creation": true},
+    {"text": "chicken 220 mutton 800 ka poster banao", "visual": true, "creation": true},
+    {"text": "चिकन ₹220 किलो, मटन ₹800 किलो का पोस्टर बनाओ", "visual": true, "creation": true},
+    {"text": "WhatsApp status కోసం ఈ రోజు ధరలు చికెన్ 220 మటన్ 800", "visual": true, "creation": true},
+    {"text": "shop ki logo tayaru cheyi", "visual": true, "creation": true},
+    {"text": "చికెన్ 220, మటన్ 800 తో ఏదైనా తయారు చేయి", "visual": false, "creation": true},
+    {"text": "బిల్లు తయారు చేయి: చికెన్ 2 కేజీ 440", "visual": false, "creation": false},
+    {"text": "రాము కి: చికెన్ 2 కేజీ, మటన్ 1 కేజీ 800", "visual": false, "creation": false},
+    {"text": "310, 410, 513 ఎంత?", "visual": false, "creation": false},
+    {"text": "bill rice 5 kg @ 60", "visual": false, "creation": false},
+    {"text": "card తో 450 + 300 ఎంత?", "visual": false, "creation": false},
+    {"text": "Murali shop నుండి 2 చికెన్ బిర్యానీ", "visual": false, "creation": false},
+    {"text": "hello", "visual": false, "creation": false}
+  ]
+}
