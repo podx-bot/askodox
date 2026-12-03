@@ -17,15 +17,23 @@ from typing import Any
 
 # A word that asks for a picture (a plan alone is answered in text) (any main language; English letters too).
 _DRAW = re.compile(
-    r"\b(image|picture|pic|drawing|draw|sketch|diagram|flow\s?chart|chart|blueprint|map|bomma|chitram)\b|బొమ్మ|ఇమేజ్|చిత్రం|గీయ|గీసి|డ్రాయింగ్|డయాగ్రామ్|"
-    r"चित्र|तस्वीर|डायग्राम|नक्शा|ड्रॉइंग|படம்|ವರೈ|ಚಿತ್ರ|ചിത്രം|ছবি|नकाशा",
+    r"\b(image|picture|pic|drawing|draw|sketch|diagram|flow\s?chart|chart|graph|blueprint|map|bomma|chitram)\b|"
+    r"బొమ్మ|ఇమేజ్|చిత్రం|గీయ|గీసి|డ్రాయింగ్|డయాగ్రామ్|గ్రాఫ్|చార్ట్|"
+    r"चित्र|तस्वीर|डायग्राम|नक्शा|ड्रॉइंग|ग्राफ|चार्ट|படம்|ವರೈ|ಚಿತ್ರ|ചിത്രം|ছবি|नकाशा",
     re.IGNORECASE)
 # A thing that is boxes + lines, so a plain drawing does it.
 _PLANNABLE = re.compile(
     r"\b(plan|layout|floor|house|home|room|rooms|bhk|shop|store|office|kitchen|hall|plot|site|garden|seating|"
-    r"rack|flow|process|steps|chart|org|diagram|blueprint|map|sketch|vastu|duplex|villa|building)\b|"
+    r"rack|flow|process|steps|chart|graph|org|diagram|blueprint|map|sketch|vastu|duplex|villa|building|sales|"
+    r"expenses?|income|profit|marks|votes|share|budget|month|monthly|week|weekly|year)\b|అమ్మకాలు|ఖర్చు|ఆదాయం|లాభం|బడ్జెట్|నెల|"
     r"ఇల్లు|ఇంటి|గది|గదుల|ప్లాన్|షాప్|కొట్టు|ఆఫీస్|వంటగది|హాల్|స్థలం|వాస్తు|లేఅవుట్|అంతస్తు|"
-    r"घर|कमरा|प्लान|दुकान|नक्शा|वास्तु|मंजिल",
+    r"घर|कमरा|प्लान|दुकान|नक्शा|वास्तु|मंजिल|बिक्री|खर्च|मुनाफा|बजट|महीना",
+    re.IGNORECASE)
+# Places / flows that read better as a picture (the chip offer; numbers need the person's own figures, so not here).
+_PLANNABLE_STRONG = re.compile(
+    r"\b(floor\s?plan|house\s?plan|home\s?plan|layout|bhk|seating|vastu|duplex|flow\s?chart|org\s?chart|"
+    r"process\s?flow|site\s?plan|room\s?plan)\b|ఇంటి\s?ప్లాన్|ఇల్లు\s?ప్లాన్|ప్లాన్|లేఅవుట్|వాస్తు|గదుల|"
+    r"घर\s?का\s?नक्शा|नक्शा|प्लान|वास्तु",
     re.IGNORECASE)
 _TOKEN = re.compile(r"^[0-9a-f]{32}$")
 KEEP_SECONDS = 24 * 3600
@@ -35,13 +43,14 @@ MAX_MARKS = 20
 WIDTH_PX = 1080
 
 _PROMPT = """The person wants a PICTURE. Draw it as simple shapes. Return ONLY one JSON object, no markdown fence:
-{"draw": true, "title": "short title", "kind": "plan" | "diagram",
+{"draw": true, "title": "short title", "kind": "plan" | "diagram" | "chart",
  "unit": "ft" or "m" or "" , "width": 40, "height": 30,
  "boxes": [{"label": "Hall", "x": 0, "y": 0, "w": 15, "h": 12, "size": "15 x 12 ft", "color": "blue"}],
  "arrows": [{"from": 0, "to": 1, "label": ""}],
  "marks": [{"label": "Main door", "x": 7, "y": 30}],
  "north": "up" | "down" | "left" | "right" | "",
- "note": "one short line"}
+ "note": "one short line",
+ "chart": "bar" | "pie", "items": [{"label": "Jan", "value": 12000}], "value_unit": "₹"}
 Rules:
 - "plan" = a real place drawn to scale (house / floor / shop / office / plot / garden / seating / racks): width and
   height = the whole plot in the unit; every box = a room / area with x, y = its top-left corner from the plot's
@@ -50,6 +59,9 @@ Rules:
   and say "approx" in note. Put marks for doors / gate / stairs; "north" only when the person said a facing.
 - "diagram" = steps / flow / org chart / comparison / idea map: width 100, height 100, unit "", boxes placed in a
   clear grid (no overlap, room for arrows between), arrows from box index to box index.
+- "chart" = numbers to compare (sales by month, expenses by type, marks, shares): fill "chart" (bar for
+  values over time / between things, pie for parts of a whole) and "items" with the person's OWN numbers (never
+  invent numbers -- if they gave none, return {"draw": false}); boxes may be [] for a chart.
 - color = one of blue, green, yellow, orange, pink, purple, grey, teal (same kind of room = same colour).
 - label = 1-3 words in the SAME language and SCRIPT as the USER MESSAGE; size as "12 x 10 ft".
 - At most 40 boxes. Use the details already worked out in the conversation (ANSWER and CONVERSATION).
@@ -108,6 +120,8 @@ def clean(data: dict[str, Any] | None) -> dict[str, Any] | None:
     """The drawing, checked: sizes positive, boxes clipped to the plot, bad rows dropped. None = nothing to draw."""
     if not data or data.get("draw") is False:
         return None
+    if str(data.get("kind") or "") == "chart":
+        return _clean_chart(data)
     width = _num(data.get("width"), 100.0)
     height = _num(data.get("height"), 100.0)
     if width <= 0 or height <= 0:
@@ -148,6 +162,85 @@ def clean(data: dict[str, Any] | None) -> dict[str, Any] | None:
             "boxes": boxes, "arrows": arrows, "marks": marks,
             "north": north if north in {"up", "down", "left", "right"} else "",
             "note": str(data.get("note") or "").strip()[:120]}
+
+
+def _clean_chart(data: dict[str, Any]) -> dict[str, Any] | None:
+    items = []
+    for raw in (data.get("items") or [])[:24]:
+        if isinstance(raw, dict) and str(raw.get("label") or "").strip():
+            value = _num(raw.get("value"), -1.0)
+            if value >= 0:
+                items.append({"label": str(raw["label"]).strip()[:24], "value": value})
+    if len(items) < 2 or not any(item["value"] > 0 for item in items):
+        return None
+    shape = "pie" if str(data.get("chart") or "") == "pie" else "bar"
+    return {"kind": "chart", "chart": shape, "title": str(data.get("title") or "").strip()[:80], "items": items,
+            "value_unit": str(data.get("value_unit") or "").strip()[:4], "note": str(data.get("note") or "").strip()[:120]}
+
+
+def _money(value: float, unit: str) -> str:
+    whole = int(round(value))
+    digits = str(abs(whole))
+    if len(digits) > 3:  # Indian grouping 12,34,567
+        head, tail = digits[:-3], digits[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        digits = ",".join(groups) + "," + tail
+    text = ("-" if whole < 0 else "") + digits if float(value).is_integer() or abs(value) >= 100 else f"{value:.1f}"
+    return f"{unit}{text}" if unit in {"₹", "$", "Rs"} else (f"{text} {unit}".strip())
+
+
+def build_chart_png(chart: dict[str, Any]) -> bytes:
+    from PIL import Image, ImageDraw
+
+    width, height = WIDTH_PX, (700 if chart["chart"] == "pie" else 900)
+    image = Image.new("RGB", (width, height), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    title = chart["title"] or "ASKODOX"
+    font, tw, _ = _fit(draw, title, width - 100, 50, 40)
+    draw.text(((width - tw) / 2, 30), title, font=font, fill=(43, 26, 11))
+    items, unit = chart["items"], chart["value_unit"]
+    palette = [_COLORS[name][1] for name in _ORDER]
+    if chart["chart"] == "pie":
+        total = sum(item["value"] for item in items) or 1.0
+        box = [80, 140, 560, 620]
+        angle = -90.0
+        for index, item in enumerate(items):
+            sweep = 360.0 * item["value"] / total
+            draw.pieslice(box, angle, angle + sweep, fill=palette[index % len(palette)], outline=(255, 252, 245), width=3)
+            angle += sweep
+        y = 160
+        for index, item in enumerate(items[:14]):
+            draw.rectangle([600, y + 6, 628, y + 34], fill=palette[index % len(palette)])
+            text = f"{item['label']}  {_money(item['value'], unit)}  ({round(100 * item['value'] / total)}%)"
+            lf, _, lh = _fit(draw, text, width - 660, 34, 26)
+            draw.text((640, y + 4), text, font=lf, fill=(43, 26, 11))
+            y += 46
+    else:
+        top, bottom, left, right = 140, height - 150, 110, width - 50
+        peak = max(item["value"] for item in items) or 1.0
+        step = (right - left) / len(items)
+        bar = step * 0.62
+        draw.line([left, bottom, right, bottom], fill=(120, 100, 80), width=3)
+        for index, item in enumerate(items):
+            x0 = left + index * step + (step - bar) / 2
+            bar_h = (bottom - top) * item["value"] / peak
+            draw.rectangle([x0, bottom - bar_h, x0 + bar, bottom], fill=_COLORS["teal"][1])
+            vf, vw, vh = _fit(draw, _money(item["value"], unit), step - 4, 28, 24)
+            draw.text((x0 + bar / 2 - vw / 2, bottom - bar_h - vh - 10), _money(item["value"], unit), font=vf,
+                      fill=(43, 26, 11))
+            lf, lw, lh = _fit(draw, item["label"], step - 4, 60, 24)
+            draw.text((x0 + bar / 2 - lw / 2, bottom + 12), item["label"], font=lf, fill=(43, 26, 11))
+    foot = (chart["note"] + " · " if chart["note"] else "") + "ASKODOX"
+    ff, fw, _ = _fit(draw, foot, width - 100, 34, 22)
+    draw.text(((width - fw) / 2, height - 50), foot, font=ff, fill=(120, 100, 80))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
 
 
 def drawing_from_model(writer: Any, user_text: str, reply: str, context: str) -> dict[str, Any] | None:
@@ -337,7 +430,7 @@ def make_picture(writer: Any, database_path: str, base_url: str, user_text: str,
     if drawing is None:
         return None
     try:
-        data = build_png(drawing)
+        data = build_chart_png(drawing) if drawing.get("kind") == "chart" else build_png(drawing)
     except Exception:
         return None
     token = store(database_path, data)
@@ -345,4 +438,16 @@ def make_picture(writer: Any, database_path: str, base_url: str, user_text: str,
     if base.startswith("http://") and "localhost" not in base and "127.0.0.1" not in base:
         base = "https://" + base[len("http://"):]
     return {"kind": "open_url", "label": "బొమ్మ చూడు" if telugu else "Open picture",
-            "value": f"{base}/api/in-app/files/png/{token}"}
+            "value": f"{base}/api/in-app/files/png/{token}", "drawn": drawing.get("kind", "diagram")}
+
+
+def url_for(base_url: str, token: str) -> str:
+    base = str(base_url or "").rstrip("/")
+    if base.startswith("http://") and "localhost" not in base and "127.0.0.1" not in base:
+        base = "https://" + base[len("http://"):]
+    return f"{base}/api/in-app/files/png/{token}"
+
+
+def offer_picture(user_text: str, reply: str) -> bool:
+    """A text answer about something drawable (a plan / layout / flow) when no picture was asked: offer one chip."""
+    return bool(_PLANNABLE_STRONG.search(str(user_text or ""))) and len(str(reply or "")) >= 120

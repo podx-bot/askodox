@@ -10407,6 +10407,49 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/in-app/files/pdf/{token}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/in-app/files/docx/{token}"
+        }
+      ],
+      "dependencies": [
+        "chat_plan_diagram_pictures"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner: PDF / Word / quotation / letters whatever asked; cheap first, real photo only when asked; never show which AI or the credits."
+      ],
+      "id": "chat_files_charts_real_photo",
+      "name": "PDF / Word files, charts and real-photo pictures from chat",
+      "purpose": "Whatever the person asks to be handed over, the chat hands it over: cheap first, a photo-like picture only on request, provider and cost never shown.",
+      "expected_behavior": "document_file: pdf / word / document / print or a quotation / estimate / resume ask -> one write_text JSON -> PDF (Pillow A4 pages, RAQM) or .docx, 24 h token, download action. diagram_file: kind chart (bar / pie, only the person's numbers). A text plan answer gets the chip 'బొమ్మగా చూపించు'; a drawn plan/diagram gets 'నిజమైన ఫోటోలా చూపించు'; that ask (real_photo.wanted) -> sign-in, daily picture cap, one silent AI Credits 'image' use, generate, release on failure, plain lines that never name the provider or credits cost (only 'recharge' when the balance is empty).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_document_file.py",
+          "tests/test_chat_files_route.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "api": [],
       "dependencies": [],
       "domains": [
