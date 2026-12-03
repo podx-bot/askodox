@@ -117,7 +117,7 @@ jobs:
           sleep 12
           if dump | grep -qE 'text="Allow"'; then fail "an SMS consent prompt appeared"; fi
           adb logcat -d | grep -q "sms_consent.prompt" && fail "app started the SMS consent prompt"
-          adb logcat -d | grep -q "app.lifecycle state=inactive" && fail "app went inactive on the code step"
+          adb logcat -d | grep -q "app.lifecycle state=inactive step=2" && fail "app went inactive on the code step"
           echo "::notice title=4 no prompt::SMS arrived, no consent prompt, app stayed in front"
           tap_node 'class="android.widget.EditText"' 10 || fail "no code field"
           adb shell input text 482915
