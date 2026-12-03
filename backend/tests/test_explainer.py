@@ -133,9 +133,15 @@ def test_plain_answers_are_left_alone(tmp_path):
 def test_how_it_works_and_how_to_words_want_a_picture_story():
     for words in ("కుక్కర్ విజిల్ ఎలా వేస్తుంది", "cooker ela pani chestundi", "how does a pressure cooker work",
                   "how to drive a car", "ఇంట్లో తక్కువ ఖర్చులో cooler ఎలా తయారు చేయాలి", "DIY phone stand",
-                  "fridge kaise kaam karta hai", "how escalator works"):
+                  "fridge kaise kaam karta hai", "how escalator works",
+                  # any topic, decided by the way it is asked -- never a topic list (owner: 'apply to everything')
+                  "ఆకాశం నీలంగా ఎందుకు ఉంటుంది", "varsham ela padutundi", "why do plants need sunlight",
+                  "what happens when we sleep", "మొక్కలు ఎలా పెరుగుతాయి", "aeroplane kaise udta hai",
+                  "बारिश क्यों होती है", "how is paper made", "inti lo soap ela tayaru cheyali",
+                  "how can i grow tomatoes on my terrace", "bank loan process step by step"):
         assert explainer.wants_story(words), words
-    for words in ("how are you", "ఎలా ఉన్నావు", "nuvvu ela unnav", "price of rice today", "hi"):
+    for words in ("how are you", "ఎలా ఉన్నావు", "nuvvu ela unnav", "price of rice today", "hi", "how much is it",
+                  "how many shops", "kaise ho", "how is it going", "aap kaise hain"):
         assert not explainer.wants_story(words), words
 
 

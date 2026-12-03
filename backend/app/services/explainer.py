@@ -98,14 +98,14 @@ def how_to_use(user_text: str) -> bool:
 # Owner 2026-12-03 ("I asked how a cooker whistles -- only text came"): a how-it-works / how-to / DIY question always
 # gets picture steps. Words of the person only, any main language; "how are you" style talk never matches.
 _WANTS_STORY = re.compile(
-    r"\bhow\s+(does|do|did|is|are|can|to|would|should)\b(?!\s+(you|u)\b)(?!\s+are\s+you)|\bhow\s+\w+\s+works?\b|"
-    r"\b(diy|step\s*by\s*step|steps\s+to|explain\s+how|working\s+principle|mechanism\s+of)\b|"
-    r"\b(ela|elaa|ela\s+ga)\s+(pani|chey|chest|chesta|vest|vasth|vast|tayar|thayar|nerchu|nadap|nadup|vaad|vaad|pett|katt|"
-    r"bigin|repair|fix|maarch|march|tiyy|teey|undi\s+lopala|work|avut|ostundi|vastundi)|"
-    r"ఎలా\s?(పని|చేయ|చేస్త|చేస్తా|వేస్తు|వేయ|తయారు|వస్తుంది|వస్తాయి|ఏర్పడ|నేర్చు|నడప|నడుప|వాడ|పెట్ట|కట్ట|బిగించ|రిపేర్|"
-    r"ఫిక్స్|మార్చ|తీయ|పెంచ|తగ్గించ|నడుస్తుంది|తిరుగు|కాలు|మండు|ఎగురు|పుడ|జరుగు)|"
-    r"\bkaise\s+(kaam|kam|bana|kar|chala|sikh|seekh|laga|theek|thik|hota|hoti|ud|baj|chal)|"
-    r"कैसे\s?(काम|बना|करें|करते|चला|सीख|लगा|ठीक|होता|होती|उड़|बजती|बजता|चलता|चलती)",
+    # The WAY the question is asked, never a topic list: how / why / what happens / step by step, any subject.
+    r"\bhow\s+(does|do|did|is|was|are|can|could|to|would|should|will)\b(?!\s+(you|u|ya|it\s+going|life|everything|things|your|ur)\b)|"
+    r"\bhow\s+\w+\s+works?\b|\bwhy\s+(does|do|did|is|are|was|were|can|can't|don't|doesn't)\b(?!\s+(you|u)\b)|"
+    r"\bwhat\s+happens\b|\b(diy|step\s*by\s*step|steps\s+to|explain\s+how|explain\s+why|working\s+principle|"
+    r"mechanism|process\s+of|life\s+cycle|how\s+it\s+is\s+made)\b|"
+    r"\b(ela|elaa|yela)\s+(?!(unna|unnav|unnaru|unnavu|undi|unnaav|unnav)\b)[a-z]{3,}|\b(enduku|endhuku|yenduku)\b|"
+    r"ఎలా\s?(?!ఉన్న|ఉంద|ఉన్నా|వున్న)[\u0c00-\u0c7f]|ఎందుకు|ఏం\s?జరుగుతుంది|"
+    r"\b(kaise|kaisa|kyun|kyon|kyu)\b(?!\s+(ho|hai|hain|ho\s+aap)\b)|कैसे\s?(?!हो\b|हैं\b)\S|क्यों|क्या\s?होता",
     re.IGNORECASE)
 
 _STORY_FROM_REPLY = """Turn the answer below into a picture story of 3-6 steps, in order, for the question asked.
