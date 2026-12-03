@@ -128,14 +128,16 @@ class UniversalImageService:
         """Analyze short-video visual and spoken evidence with the same brain."""
         if not video_bytes or not str(mime_type).lower().startswith("video/"):
             return None
-        if self.client is None:
-            return None
         prompt = self._prompt(caption) + (
             "\nThis is a short video. Inspect visual frames and listen to spoken audio. "
             "Return both visual evidence and a spoken transcript when present. "
             "Keep the user's current request intent separate from observed facts.\n"
         ) + _video_study_schema()
-        payload = self._generate_from_media(video_bytes, mime_type, prompt)
+        payload = self._generate_from_media(video_bytes, mime_type, prompt) if self.client is not None else {}
+        if not payload and self.anthropic_api_key:
+            # Owner 2026-12-02: a chat video must not fail when the video model is down -- read still frames with Haiku
+            # (no audio then: the answer says so instead of inventing what was said).
+            payload = self._video_frames_with_claude(video_bytes, mime_type, prompt)
         if not payload:
             return None
         return {
@@ -143,6 +145,25 @@ class UniversalImageService:
             "visual_summary": payload.get("visual_summary") or payload.get("summary"),
             "spoken_transcript": payload.get("spoken_transcript") or payload.get("transcript"),
         }
+
+    def _video_frames_with_claude(self, video_bytes: bytes, mime_type: str, prompt: str) -> Dict[str, Any]:
+        try:
+            from app.services.cash_video import video_study_frames
+
+            frames = video_study_frames(video_bytes, str(mime_type).lower())
+            if not frames:
+                return {}
+            payload = self._analyze_claude_many(
+                prompt + "\nYou get still FRAMES from the video in time order, without its sound: leave "
+                         "spoken_transcript empty and never guess what was said.",
+                [(frame, "image/jpeg") for frame in frames])
+            print(f"ASKODOX MEDIA BRAIN: provider=anthropic frames={len(frames)} status={'ok' if payload else 'empty'}",
+                  flush=True)
+            return payload if isinstance(payload, dict) else {}
+        except Exception as error:
+            print(f"ASKODOX MEDIA BRAIN: provider=anthropic mime={mime_type} status=failed error={type(error).__name__}",
+                  flush=True)
+            return {}
 
     def analyze_pdf(self, pdf_bytes: bytes, caption: str | None = None) -> Optional[Dict[str, Any]]:
         """Read a PDF that has no text layer (a scanned bill, a photographed

@@ -1148,13 +1148,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '"సర్వీస్ కోసం షేర్" వస్తువు, కొన్న తేదీ, సీరియల్ నంబర్ పంపుతుంది. బిల్స్, ఫోటోలు ఈ ఫోన్‌లో మీ ఖాతాలోనే ఉంటాయి.',
   ]),
   '/me/cash-count': _H('Cash count', 'క్యాష్ లెక్క', [
-    'Spread the notes apart on a table and take a photo. AI counts how many of each note / coin and the total.',
-    'More money? Take another photo: it is added. Fix any count with - / +, or "Add by hand".',
-    '"WhatsApp" shares the slip; "Save" keeps it on this phone. The photo is never kept; a phone cannot confirm a fake note.',
+    'Three ways: a VIDEO of you counting notes by hand (up to 2 minutes) gives an approximate total with a range; LIVE: hold one note at a time in the box and it says each value; PHOTO: fan the notes like playing cards so every corner number shows.',
+    'More money? Add another video / photo: it is added. Fix any count with - / +, or "Add by hand". Unread notes from a video can be added with one tap.',
+    '"WhatsApp" shares the slip; "Save" keeps it on this phone. The photo / video is never kept; a phone cannot confirm a fake note.',
   ], [
-    'నోట్లు టేబుల్ మీద విడివిడిగా పరిచి ఫోటో తీయండి. ఏ నోటు / నాణెం ఎన్నో, మొత్తం ఎంతో AI లెక్క పెడుతుంది.',
-    'ఇంకా డబ్బు ఉందా? మరో ఫోటో తీయండి: లెక్కకు కలుస్తుంది. ఏ లెక్క అయినా - / + తో లేదా "చేత్తో కలపండి" తో సరిచేయండి.',
-    '"వాట్సాప్" స్లిప్ పంపుతుంది; "సేవ్" ఈ ఫోన్‌లో ఉంచుతుంది. ఫోటో ఎక్కడా సేవ్ అవ్వదు; ఫోన్ నకిలీ నోటును నిర్ధారించలేదు.',
+    'మూడు రకాలు: చేతితో లెక్కపెడుతూ తీసిన వీడియో (2 నిమిషాల వరకు) — సుమారు మొత్తం, రేంజ్‌తో; Live — ఒక్కొక్క నోటు డబ్బాలో చూపిస్తే విలువ చెప్పి కలుపుతుంది; ఫోటో — నోట్లు పేక ముక్కల్లా విప్పి, మూల అంకెలు కనిపించేలా తీయండి.',
+    'ఇంకా డబ్బు ఉందా? మరో వీడియో / ఫోటో కలపండి. ఏ లెక్క అయినా - / + తో లేదా "చేత్తో కలపండి" తో సరిచేయండి. వీడియోలో చదవని నోట్లను ఒక్క టచ్‌తో కలపొచ్చు.',
+    '"వాట్సాప్" స్లిప్ పంపుతుంది; "సేవ్" ఈ ఫోన్‌లో ఉంచుతుంది. ఫోటో / వీడియో ఎక్కడా సేవ్ అవ్వదు; ఫోన్ నకిలీ నోటును నిర్ధారించలేదు.',
   ]),
   '/me/note-check': _H('Note check', 'నోటు చెక్', [
     'Take 3 photos of ONE note: flat, tilted, and held against a light. A 4th under a UV torch is optional.',
