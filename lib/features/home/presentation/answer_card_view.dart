@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/widgets/picture_viewer.dart';
 import '../../../shared/widgets/rich_reply.dart';
 import '../domain/answer_card.dart';
 
@@ -244,6 +245,8 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               _header(tall),
               if (card.seenText.isNotEmpty) _seen(),
               if (card.tabs.length >= 2 && picked == null) _tabBar(),
+              if (askodoxCardPictureUrl(card) case final url? when picked == null)
+                Flexible(flex: 4, child: _picture(url)),
               Flexible(child: _body(picked)),
               if (card.shownReplyIndexes.isNotEmpty) _replies(),
               _bottom(),
@@ -894,6 +897,29 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
     );
   }
 
+  /// The poster / drawing the server made for this answer, shown in the card (owner 2026-12-04: "poster below"
+  /// must mean a poster on the screen). Tap = open it full size to save / share.
+  Widget _picture(String url) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+      child: GestureDetector(
+        onTap: () => askodoxOpenPicture(context, url, title: _card.headline),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.network(
+            url,
+            key: const Key('askodoxAnswerCardPicture'),
+            fit: BoxFit.contain,
+            loadingBuilder: (context, child, progress) => progress == null
+                ? child
+                : const SizedBox(height: 160, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+            errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _bottom() {
     final primary = _card.primary;
     return Padding(
@@ -993,6 +1019,16 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
       ]),
     );
   }
+}
+
+/// The picture link of a card whose button opens a picture the server drew (poster / drawing / chart), else null.
+String? askodoxCardPictureUrl(AskodoxAnswerCard card) {
+  for (final action in [card.primary, ...card.actions]) {
+    if (action == null || action.kind != 'open_url') continue;
+    final uri = Uri.tryParse(action.value);
+    if (uri != null && uri.scheme == 'https' && uri.path.contains('/api/in-app/files/png/')) return action.value;
+  }
+  return null;
 }
 
 IconData askodoxCardActionIcon(String kind) => switch (kind) {

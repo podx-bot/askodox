@@ -151,3 +151,19 @@ def test_a_story_is_made_from_the_answer_when_the_brain_left_it_out():
     assert out.count("@@") == 2 and "noise" not in out
     assert explainer.story_from_reply(lambda prompt: "no story here", "q", "a") == ""
     assert explainer.story_from_reply(None, "q", "a") == ""
+
+
+def test_glued_slides_are_split_like_the_app_does():
+    """Owner phone 2026-12-04: '... పట్టుకుంటారు. @@ 💨 | వాక్యూమ్ | ...' showed '@@ 💨' inside a slide."""
+    glued = "@@ 🐄 | కప్పులు | టీట్ కప్పులను అమర్చి పట్టుకుంటారు. @@ 💨 | వాక్యూమ్ | పంపు గాలిని బయటకు తీస్తుంది."
+    assert explainer.split_glued(glued).count("\n@@ ") == 1
+    slides = explainer.slides_of(glued)
+    assert [s["title"] for s in slides] == ["కప్పులు", "వాక్యూమ్"]
+    assert "@@" not in slides[0]["caption"]
+
+
+def test_story_video_uses_the_bundled_ffmpeg():
+    """Production has no system ffmpeg: the video 404'd as 'expired' (owner 2026-12-04)."""
+    import os
+
+    assert os.path.exists(explainer._ffmpeg())

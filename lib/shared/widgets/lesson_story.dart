@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../features/guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import 'picture_viewer.dart';
 
 /// One slide of a picture story: a big picture sign, a short title, one sentence.
 class AskodoxStorySlide {
@@ -175,20 +176,39 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
           ),
           Expanded(
             child: switch (askodoxStoryPictureFor(s.caption)) {
+              // Owner 2026-12-04: the picture fills the slide's width and a tap opens it full screen to zoom.
               final url? => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(url,
-                        key: ValueKey('askodoxStoryPicture-$i'),
-                        fit: BoxFit.contain,
-                        semanticLabel: s.title,
-                        errorBuilder: (context, error, stack) => Center(
-                              child: FittedBox(
-                                child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture,
-                                    style: const TextStyle(fontSize: 72)),
-                              ),
-                            )),
+                  child: GestureDetector(
+                    key: ValueKey('askodoxStoryPictureTap-$i'),
+                    onTap: () => askodoxOpenPicture(context, url, title: s.title),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Stack(fit: StackFit.expand, children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(url,
+                              key: ValueKey('askodoxStoryPicture-$i'),
+                              fit: BoxFit.contain,
+                              semanticLabel: s.title,
+                              errorBuilder: (context, error, stack) => Center(
+                                    child: FittedBox(
+                                      child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture,
+                                          style: const TextStyle(fontSize: 72)),
+                                    ),
+                                  )),
+                        ),
+                        const Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: CircleAvatar(
+                            radius: 15,
+                            backgroundColor: AskodoxLook.sheet70,
+                            child: Icon(Icons.zoom_in_rounded, size: 18, color: AskodoxLook.accentText),
+                          ),
+                        ),
+                      ]),
+                    ),
                   ),
                 ),
               _ => Center(

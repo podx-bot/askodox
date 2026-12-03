@@ -154,6 +154,14 @@ void main() {
     test('explicit tool names', () {
       expect(askodoxToolIntent('open the compass')?.explicit, isTrue);
       expect(idOf('spirit level'), 'level');
+      expect(idOf('బబుల్ లెవెల్ తెరువు'), 'level');
+    });
+
+    test('"engineer level lo cheppu" is a way of explaining, never the bubble level (owner 2026-12-04)', () {
+      for (final text in ['ఇంజనీర్ లెవెల్లో చెప్పు', 'Engineer level lo cheppu', 'PhD level lo explain cheyi',
+        'explain at engineer level', 'इंजीनियर लेवल में बताओ', 'simple level lo cheppu']) {
+        expect(askodoxToolIntent(text), isNull, reason: text);
+      }
       expect(idOf('దిక్సూచి చూపించు'), 'compass');
       expect(idOf('connect my tv'), 'smart_home');
       expect(askodoxToolIntent('connect my tv')?.route, isNull, reason: 'smart-home control is not built: never opened');
