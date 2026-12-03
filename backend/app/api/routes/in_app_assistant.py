@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, Response, Upl
 from pydantic import BaseModel, Field
 
 import logging
+import re
 import os
 
 from app.repositories.hybrid_support_repository import SupportEscalationRepository
@@ -335,12 +336,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
-        card = _with_picture(request, container, service, card, decision, user_words, locale, payload)
+        card, decision = _with_files(request, container, service, card, decision, user_words, locale, payload)
     elif answer_card.wanted(capabilities):
         card = _answer_card(service, decision, payload.message, user_words)
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
-        card = _with_picture(request, container, service, card, decision, user_words, locale, payload)
+        card, decision = _with_files(request, container, service, card, decision, user_words, locale, payload)
     else:
         # An app that cannot draw the card never sees the [[more]] mark.
         decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
@@ -425,37 +426,121 @@ def _with_sheet_file(request: Request, container: Any, service: Any, card: dict 
         return card
 
 
-def _with_picture(request: Request, container: Any, service: Any, card: dict | None, decision: dict,
-                  user_words: str, locale: Any, payload: Any) -> dict | None:
-    """Owner 2026-12-03: "house plan image ivvu" -> "cannot give an image". A plan / layout / diagram ask gets a
-    picture drawn from shapes (diagram_file.py, Claude writes the shapes, Pillow draws) as an "open picture" button."""
-    from app.services import diagram_file
+def _empty_card(decision: dict) -> dict:
+    return {"v": 1, "kind": "answer", "label": "", "headline": answer_card_headline(decision), "speak": "",
+            "risk": None, "risk_label": "", "seen": None, "tabs": [], "donts": [], "replies": [], "primary": None,
+            "actions": [], "share": False}
+
+
+def _add_action(card: dict | None, decision: dict, action: dict) -> dict:
+    card = dict(card) if card else _empty_card(decision)
+    if not card.get("primary"):
+        card["primary"] = action
+    else:
+        card["actions"] = [*(card.get("actions") or []), action][:2]
+    return card
+
+
+def _chip(decision: dict, text: str) -> dict:
+    chips = [str(c) for c in (decision.get("suggestions") or []) if str(c).strip()]
+    if text not in chips:
+        chips = [text, *chips][:5]
+    return {**decision, "suggestions": chips}
+
+
+def _with_files(request: Request, container: Any, service: Any, card: dict | None, decision: dict,
+                user_words: str, locale: Any, payload: Any) -> tuple[dict | None, dict]:
+    """Owner 2026-12-03: whatever the person asks for, hand it over -- cheap first (Haiku writes, the server draws a
+    PDF / Word / drawing / chart), and a photo-like picture only when they want it real (one 'image' use from their
+    AI Credits, silently). The person never sees which AI or tool made it, nor what it cost."""
+    from app.services import diagram_file, document_file, real_photo
 
     try:
         context = "\n".join(str(getattr(turn, "text", "") or "") for turn in list(payload.history or [])[-6:])
-        if not diagram_file.wanted(user_words, context):
-            return card
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
-            writer = lambda prompt: service.write_text(prompt, max_tokens=3000)  # noqa: E731
-        action = diagram_file.make_picture(
-            writer, container.settings.database_path, str(request.base_url), user_words,
-            str(decision.get("reply") or ""), context, telugu=str(locale or "").startswith("te"))
-        print(f"ASKODOX PICTURE: drawn={action is not None}", flush=True)
-        if action is None:
-            return card
-        card = dict(card) if card else {
-            "v": 1, "kind": "answer", "label": "", "headline": answer_card_headline(decision), "speak": "",
-            "risk": None, "risk_label": "", "seen": None, "tabs": [], "donts": [], "replies": [], "primary": None,
-            "actions": [], "share": False}
-        if not card.get("primary"):
-            card["primary"] = action
-        else:
-            card["actions"] = [*(card.get("actions") or []), action][:2]
-        return card
+            writer = lambda prompt: service.write_text(prompt, max_tokens=4000)  # noqa: E731
+        reply = str(decision.get("reply") or "")
+        typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+        te_locale = str(locale or "").startswith("te")
+        telugu = typed_te or te_locale
+        db, base = container.settings.database_path, str(request.base_url)
+
+        if real_photo.wanted(user_words):
+            card, decision = _real_photo(request, container, card, decision, writer, user_words, context,
+                                         "te" if telugu else "en")
+            return card, decision
+        if document_file.wanted(user_words):
+            action = document_file.make_file(writer, db, base, user_words, reply, context, telugu=telugu)
+            print(f"ASKODOX DOCUMENT: made={action is not None} kind={document_file.kind_of(user_words)}", flush=True)
+            if action is not None:
+                return _add_action(card, decision, action), decision
+        if diagram_file.wanted(user_words, context):
+            action = diagram_file.make_picture(writer, db, base, user_words, reply, context, telugu=telugu)
+            print(f"ASKODOX PICTURE: drawn={action is not None}", flush=True)
+            if action is not None:
+                drawn = action.pop("drawn", "diagram")
+                card = _add_action(card, decision, action)
+                if drawn != "chart":
+                    decision = _chip(decision, "నిజమైన ఫోటోలా చూపించు" if typed_te else
+                                     ("Real photo laga chupinchu" if te_locale else "Show it as a real photo"))
+                return card, decision
+        elif diagram_file.offer_picture(user_words, reply):
+            decision = _chip(decision, "బొమ్మగా చూపించు" if typed_te else
+                             ("Bomma ga chupinchu" if te_locale else "Show it as a picture"))
+        return card, decision
     except Exception:
-        logger.exception("in_app_assistant: picture failed")
-        return card
+        logger.exception("in_app_assistant: files failed")
+        return card, decision
+
+
+def _real_photo(request: Request, container: Any, card: dict | None, decision: dict, writer: Any, user_words: str,
+                context: str, lang: str) -> tuple[dict | None, dict]:
+    from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.image_studio import _finish, _start
+    from app.services import diagram_file, platform_settings, real_photo
+    from app.services.ai_credits import CreditsError
+    from app.services.session_tokens import verify_token
+
+    lines = real_photo.LINES[lang]
+
+    def say(key: str) -> dict:
+        print(f"ASKODOX REAL PHOTO: {key}", flush=True)
+        return {**decision, "reply": (str(decision.get("reply") or "").rstrip() + "\n\n" + lines[key]).strip()}
+
+    header = request.headers.get("authorization") or ""
+    token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    user = verify_token(token, container.settings.session_token_secret) if token else None
+    if not user:
+        return card, say("sign_in")
+    service = getattr(container, "openai_image_service", None)
+    cap = int(platform_settings.get("image_edit.daily_per_user"))
+    if service is None or not getattr(service, "configured", False) or cap <= 0:
+        return card, say("failed")
+    credits = ai_credits(container)
+    pricing = credits.settings()
+    pay_as_you_go = bool(pricing["charging"]) and int(pricing["rates_paise"].get("image", 0)) > 0
+    use_id, _used = _start(container, user, "chat_photo", 0, None if pay_as_you_go else cap)
+    if not use_id:
+        return card, say("limit")
+    ref = f"image:{use_id}"
+    try:
+        credits.reserve(user, "image", ref)
+    except CreditsError as error:
+        _finish(container, use_id, "refused", reason=error.code)
+        return card, say("credits" if error.code == "insufficient" else "failed")
+    result, reason = service.generate(real_photo.prompt_for(writer, user_words, context))
+    if result is None:
+        credits.release(user, ref)
+        _finish(container, use_id, "failed", reason=reason)
+        logger.warning("chat real photo failed: %s", reason)
+        return card, say("failed")
+    _finish(container, use_id, "ok", model=result.model)
+    stored = diagram_file.store(container.settings.database_path, result.data)
+    action = {"kind": "open_url", "label": lines["label"],
+              "value": diagram_file.url_for(str(request.base_url), stored)}
+    print("ASKODOX REAL PHOTO: made", flush=True)
+    return _add_action(card, decision, action), say("ready")
 
 
 def answer_card_headline(decision: dict) -> str:
@@ -490,6 +575,33 @@ def open_picture(token: str, request: Request):
         raise HTTPException(status_code=404, detail="expired")
     return Response(content=data, media_type="image/png",
                     headers={"Content-Disposition": 'inline; filename="askodox-picture.png"'})
+
+
+@router.get("/files/pdf/{token}")
+def download_pdf(token: str, request: Request):
+    """A PDF made for one answer: unguessable token, kept 24 h, opens in the browser."""
+    return _document_response("pdf", token, request)
+
+
+@router.get("/files/docx/{token}")
+def download_docx(token: str, request: Request):
+    """A Word file made for one answer: unguessable token, kept 24 h."""
+    return _document_response("docx", token, request)
+
+
+def _document_response(ext: str, token: str, request: Request):
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from app.services import document_file
+
+    data = document_file.read(request.app.state.container.settings.database_path, token, ext)
+    if data is None:
+        raise HTTPException(status_code=404, detail="expired")
+    mime = "application/pdf" if ext == "pdf" else \
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    disposition = "inline" if ext == "pdf" else "attachment"
+    return Response(content=data, media_type=mime,
+                    headers={"Content-Disposition": f'{disposition}; filename="askodox-document.{ext}"'})
 
 
 @router.get("/files/ppt/{token}")
