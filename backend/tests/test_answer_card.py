@@ -206,3 +206,10 @@ def test_tidy_layout_puts_steps_bullets_and_headings_on_their_own_lines():
     assert got == "ok.\n\n## Steps\n1. Open Profile.\n2. Go to Settings.\n3. Delete.\n## Free\n- UPI ki.\n- App record."
     for kept in ("Price Rs 2.5 lakh. Time 10.30 ki.", "Model 3. 5 star", "Steps:\n1. a\n2. b"):
         assert tidy_layout(kept) == kept
+
+
+def test_chat_never_promises_a_file_it_cannot_send():
+    """Owner phone 2026-12-03: a floor plan answer promised a PDF that never came."""
+    for rules in (ac.CHIPS_RULES, ac.PROMPT_RULES):
+        assert "never say you will send" in rules and "slides (.pptx) and Excel" in rules
+        assert "'ANY MORE?'" in rules

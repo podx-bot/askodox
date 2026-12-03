@@ -455,6 +455,9 @@ class _AskodoxPrimaryHomeScreenState
   int? _liveTurn; // the speech turn the live voice holds (null = not running)
   bool _liveHalt = false; // the final answer took over: stop after the part playing now
   bool _liveFailed = false; // a part had no server voice: the final answer speaks the rest
+  // Owner phone 2026-12-03: Stop during a spoken answer must END it. Stop cut the part playing, that looked like a
+  // failed part, and the final answer then spoke everything again from the start (text hidden and re-shown).
+  bool _liveStopped = false;
   bool _liveTextDone = false; // the server said the streamed text is complete
   String _liveText = '';
   String _liveLanguage = 'en';
@@ -772,6 +775,7 @@ class _AskodoxPrimaryHomeScreenState
 
   Future<void> _stopSpeaking() async {
     _speechTurn++;
+    if (_liveTurn != null || _sending) _liveStopped = true; // the final answer of this turn stays silent
     _pausedRemainder = null;
     _speechQueue = const [];
     _clearReveal();
@@ -4355,6 +4359,12 @@ class _AskodoxPrimaryHomeScreenState
     final plain = [for (final c in chunks) askodoxPlainReply(markup.substring(c.start, c.end)).trim()];
     var skip = 0;
     var restOfFirst = '';
+    // The answer's text was streamed onto the screen already (not a plain final reply).
+    final shownWhileWritten = continueLive && (_liveText.isNotEmpty || _liveTurn != null || _liveHeard.isNotEmpty);
+    if (continueLive && _liveStopped) {
+      _liveVoiceIdle(); // the person pressed Stop: the whole text shows, nothing more is spoken
+      return;
+    }
     if (continueLive && (_liveTurn != null || _liveHeard.isNotEmpty)) {
       // Speak while writing: the live voice may already have said the first parts of this answer. It finishes the
       // part playing now; the rest goes on from the first part not heard -- never said twice.
@@ -4398,7 +4408,9 @@ class _AskodoxPrimaryHomeScreenState
       setState(() {
         _voicePhase = _VoicePhase.speaking;
         // Lite mode: the whole text is already on screen; only the voice is still coming.
-        if (revealIndex >= 0 && !AskodoxNetQuality.instance.lite) {
+        // Owner phone 2026-12-03: a streamed answer is already on screen in full -- hiding it again and re-showing it
+        // with the voice looked like the answer going back. Its text stays; only the voice goes on.
+        if (revealIndex >= 0 && !AskodoxNetQuality.instance.lite && !shownWhileWritten) {
           _revealTurn = revealIndex;
           _revealEnd = skip > 0 ? chunks[skip - 1].end : (restOfFirst.isEmpty ? 0 : chunks[skip].start);
         }
@@ -4661,6 +4673,7 @@ class _AskodoxPrimaryHomeScreenState
     _liveStarted = 0;
     _liveHalt = false;
     _liveFailed = false;
+    _liveStopped = false;
     _liveTextDone = false;
     _liveText = '';
     _liveFirstAudio = null;
@@ -4819,6 +4832,7 @@ class _AskodoxPrimaryHomeScreenState
             true;
         _lipSyncTimer?.cancel();
         if (!played) {
+          if (!current()) break; // Stop / a newer reply cut it: not a failure, nothing is said again
           _liveStarted--; // not heard: the final answer says it
           _liveFailed = true;
           break;
