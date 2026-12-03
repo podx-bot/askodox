@@ -16176,6 +16176,80 @@
       "api": [
         {
           "method": "POST",
+          "path": "/api/me/cash-count/video",
+          "response_keys": [
+            "read",
+            "approx",
+            "lines",
+            "pieces",
+            "total_paise",
+            "low_paise",
+            "high_paise",
+            "unclear",
+            "likely_value",
+            "confidence",
+            "hints"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/cash-count/one",
+          "response_keys": [
+            "value",
+            "kind",
+            "clear"
+          ]
+        }
+      ],
+      "dependencies": [
+        "universal_image_service",
+        "ai_credits"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "cash"
+      ],
+      "expected_behavior": "A video of notes counted by hand (up to 2 minutes, 3 read) is cut into frames on the server and read by Claude Haiku in overlapping parts: an APPROXIMATE total with a range and the unread notes (one tap adds them as their likely value); one AI Credits image use, given back when nothing was counted. Live: one camera frame every ~1.2 s, a note is counted when it appears in the box (never twice while held), its value spoken, remove-last. Photo opens a how-to guide first (fan the notes). Chat videos are read by Haiku over still frames when the video model gives nothing. Nothing is stored.",
+      "flags": {},
+      "history": [
+        "2026-12-03 owner: count from a video / live like a counting machine (design canvas LkJs9A17wMYQTqLPkGeBGo)"
+      ],
+      "id": "cash_count_video_live",
+      "name": "Cash count by video and live camera",
+      "purpose": "Count cash from a hand-counting video or a live one-note-at-a-time camera, not only a spread-out photo.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_cash_video.py"
+        ],
+        "flutter": [
+          "test/features/cash_count/cash_count_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxCashModeVideo",
+          "askodoxCashModeLive",
+          "askodoxCashModePhoto",
+          "askodoxCashLive",
+          "askodoxCashLiveDone"
+        ],
+        "symbols": [
+          "AskodoxCashLiveScreen",
+          "AskodoxCashLiveTally",
+          "AskodoxCashVideoResult"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
           "path": "/api/me/cash-count/note-check",
           "response_keys": [
             "read",
