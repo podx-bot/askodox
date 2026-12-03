@@ -72,7 +72,7 @@ const _domainWords = <String, List<String>>{
   'construction': ['crack', 'wall', 'ceiling', 'పగులు', 'గోడ'],
 };
 
-/// "<engineer / PhD / simple / expert ...> level lo cheppu / లెవెల్లో చెప్పు / level में बताओ / at ... level":
+/// "engineer / PhD / simple level lo cheppu / లెవెల్లో చెప్పు / level में बताओ / at ... level":
 /// a way of explaining, never a measuring tool.
 bool askodoxAsksExplainLevel(String text) => RegExp(
       r'(లెవెల్లో|లెవల్లో|లెవెల్\s*లో|లెవల్\s*లో|\blevel\s*(lo|loo|mein|me|pe)\b|level\s+(explain|cheppu|chepp|batao|samjhao)|'

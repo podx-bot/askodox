@@ -15,12 +15,16 @@ void main() {
       ),
     ));
     await tester.tap(find.text('open'));
-    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     expect(find.byKey(const Key('askodoxPictureViewer')), findsOneWidget);
     final zoom = tester.widget<InteractiveViewer>(find.byKey(const Key('askodoxPictureViewerZoom')));
     expect(zoom.maxScale, greaterThanOrEqualTo(4));
     await tester.tap(find.byKey(const Key('askodoxPictureViewerClose')));
-    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     expect(find.byKey(const Key('askodoxPictureViewer')), findsNothing);
   });
 

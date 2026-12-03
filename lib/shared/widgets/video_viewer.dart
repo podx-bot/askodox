@@ -4,7 +4,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
 
-/// A picture-story video ("/api/in-app/explain/<token>/video") played INSIDE the app (owner 2026-12-04: the link
+/// A picture-story video (`/api/in-app/explain/TOKEN/video`) played INSIDE the app (owner 2026-12-04: the link
 /// opened a server page in the browser and said "expired"). Other links keep opening outside.
 bool askodoxIsStoryVideo(Uri uri) =>
     uri.scheme == 'https' && RegExp(r'/api/in-app/explain/[0-9a-f]{32}/video$').hasMatch(uri.path);
