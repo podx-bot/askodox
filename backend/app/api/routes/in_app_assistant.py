@@ -112,6 +112,9 @@ class AssistantDecision(BaseModel):
     card: dict[str, Any] | None = None
     # The language this answer was written in (the person's own: script or romanized, else the app's locale).
     reply_language: str = ""
+    # Explainer engine (owner 2026-12-03): one picture per '@@' story slide, [{caption, url}] in slide order --
+    # the scene with its part lit, or the step drawn on the person's own photo. Older apps ignore it.
+    story_pictures: list[dict[str, str]] = Field(default_factory=list)
 
 
 # "Near me" words a model may put in entities.location: a relative place, never a town to filter shops by.
@@ -320,6 +323,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
+    decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
     card = None
     if answer_card.chips_mode(capabilities):
         # Owner 2026-12-02: text + chips, no extra card call -- except a shared photo / SMS / file to check (the risk
@@ -426,6 +430,104 @@ def _with_sheet_file(request: Request, container: Any, service: Any, card: dict 
         return card
 
 
+_STORY_TOKEN = re.compile(r"\[\[story:([0-9a-f]{32})\]\]")
+
+
+def _with_story_pictures(request: Request, container: Any, service: Any, decision: dict, user_words: str,
+                         locale: Any, payload: Any) -> dict:
+    """Owner 2026-12-03 (escalator / teleprompter videos): a picture story gets a real picture per slide -- the
+    steps drawn on the person's own photo (made when the photo was read), else the thing drawn with each scene's part
+    lit -- plus a video link and the "deeper" / "3D" chips. The person never sees which AI or tool made it."""
+    from app.services import deep_think, explainer
+
+    try:
+        reply = _STORY_TOKEN.sub("", str(decision.get("reply") or "")).strip()
+        decision = {**decision, "reply": reply}
+        if decision.get("story_pictures"):
+            return decision
+        db, base = container.settings.database_path, str(request.base_url)
+        lang = str(decision.get("reply_language") or locale or "en")[:5]
+        made = None
+        found = _STORY_TOKEN.search(str(getattr(payload, "message", "") or ""))
+        if found and (story := explainer.load_story(db, found.group(1))):
+            if len(explainer.slides_of(reply)) < 2:  # the brain left the steps out: put the drawn ones back
+                lines = "\n".join(f"@@ {i + 1} | {s['title']} | {s['caption']}" for i, s in enumerate(story["slides"]))
+                reply = (reply + "\n\n" + lines).strip()
+            slides = explainer.slides_of(reply)
+            made = {"token": found.group(1), "pictures": [
+                {"caption": s["caption"], "url": u} for s, u in zip(slides, story["pictures"])]}
+        elif len(explainer.slides_of(reply)) >= 2:
+            writer = None
+            if hasattr(service, "write_text") and getattr(service, "any_model", False):
+                writer = lambda prompt: service.write_text(prompt, max_tokens=1500)  # noqa: E731
+            made = explainer.pictures_for_story(writer, db, base, reply, lang)
+        print(f"ASKODOX EXPLAINER: pictures={len(made['pictures']) if made else 0}", flush=True)
+        if not made or not made["pictures"]:
+            return {**decision, "reply": reply}
+        typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+        te = typed_te or str(locale or "").startswith("te")
+        link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, made['token'])})"
+        decision = {**decision, "reply": reply + "\n\n" + link, "story_pictures": made["pictures"]}
+        decision = _chip(decision, explainer.CHIP_3D["te" if typed_te else ("te_latin" if te else "en")])
+        return _chip(decision, deep_think.chip(user_words, str(locale or "")))
+    except Exception:
+        logger.exception("in_app_assistant: story pictures failed")
+        return decision
+
+
+def _real_story(container: Any, decision: dict, writer: Any, user: str, use_id: str, ref: str, credits: Any,
+                service: Any, scenes: list[dict[str, str]], context: str, lines: dict, base: str, say: Any) -> tuple:
+    """The last picture story again, each scene as a photo-like picture (the first use is already reserved; each
+    further scene takes one more 'image' use, silently; a scene that fails gives its use back)."""
+    from app.api.routes.image_studio import _finish
+    from app.services import diagram_file, explainer, real_photo
+    from app.services.ai_credits import CreditsError
+
+    pictures = []
+    for index, scene in enumerate(scenes):
+        scene_ref = ref if index == 0 else f"{ref}:{index}"
+        if index:
+            try:
+                credits.reserve(user, "image", scene_ref)
+            except CreditsError:
+                break
+        result, reason = service.generate(real_photo.prompt_for(
+            writer, f"{scene['title']}: {scene['caption']}", context))
+        if result is None:
+            credits.release(user, scene_ref)
+            logger.warning("chat real story scene failed: %s", reason)
+            continue
+        pictures.append({"caption": scene["caption"],
+                         "url": diagram_file.url_for(base, diagram_file.store(container.settings.database_path,
+                                                                              result.data))})
+    _finish(container, use_id, "ok" if pictures else "failed")
+    if not pictures:
+        return None, say("failed")
+    shown = [s for s in scenes if any(p["caption"] == s["caption"] for p in pictures)]
+    story = "\n".join(f"@@ {i + 1} | {s['title']} | {s['caption']}" for i, s in enumerate(shown))
+    token = explainer.save_story(container.settings.database_path, shown, [p["url"] for p in pictures], "")
+    print(f"ASKODOX REAL PHOTO: story={len(pictures)}", flush=True)
+    te = lines is real_photo.LINES["te"]
+    link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, token)})"
+    return None, {**decision, "reply": story + "\n\n" + link, "story_pictures": pictures}
+
+
+@router.get("/explain/{token}/video")
+def explain_video(token: str, request: Request):
+    """The picture story as an MP4, made the first time it is opened (voice per caption) and kept 24 h."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from app.services import explainer
+
+    container = request.app.state.container
+    data = explainer.make_video(container, container.settings.database_path, token)
+    print(f"ASKODOX EXPLAINER VIDEO: made={data is not None}", flush=True)
+    if data is None:
+        raise HTTPException(status_code=404, detail="expired")
+    return Response(content=data, media_type="video/mp4",
+                    headers={"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
+
+
 def _empty_card(decision: dict) -> dict:
     return {"v": 1, "kind": "answer", "label": "", "headline": answer_card_headline(decision), "speak": "",
             "risk": None, "risk_label": "", "seen": None, "tabs": [], "donts": [], "replies": [], "primary": None,
@@ -467,8 +569,13 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
         db, base = container.settings.database_path, str(request.base_url)
 
         if real_photo.wanted(user_words):
+            from app.services import explainer
+
+            earlier = [str(getattr(t, "text", "") or "") for t in list(payload.history or [])
+                       if str(getattr(t, "role", "")) != "user"]
+            scenes = explainer.slides_of(earlier[-1]) if earlier else []
             card, decision = _real_photo(request, container, card, decision, writer, user_words, context,
-                                         "te" if telugu else "en")
+                                         "te" if telugu else "en", scenes=scenes[:3] if len(scenes) >= 2 else [])
             return card, decision
         if document_file.wanted(user_words):
             action = document_file.make_file(writer, db, base, user_words, reply, context, telugu=telugu)
@@ -495,7 +602,7 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
 
 
 def _real_photo(request: Request, container: Any, card: dict | None, decision: dict, writer: Any, user_words: str,
-                context: str, lang: str) -> tuple[dict | None, dict]:
+                context: str, lang: str, scenes: list[dict[str, str]] | None = None) -> tuple[dict | None, dict]:
     from app.api.routes.ai_credits import ai_credits
     from app.api.routes.image_studio import _finish, _start
     from app.services import diagram_file, platform_settings, real_photo
@@ -529,6 +636,9 @@ def _real_photo(request: Request, container: Any, card: dict | None, decision: d
     except CreditsError as error:
         _finish(container, use_id, "refused", reason=error.code)
         return card, say("credits" if error.code == "insufficient" else "failed")
+    if scenes:
+        return _real_story(container, decision, writer, user, use_id, ref, credits, service, scenes, context, lines,
+                           str(request.base_url), say)
     result, reason = service.generate(real_photo.prompt_for(writer, user_words, context))
     if result is None:
         credits.release(user, ref)

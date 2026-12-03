@@ -170,6 +170,11 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     facts = attachment_facts(kind, analysis)
     if not analysis or not facts:
         raise HTTPException(status_code=422, detail=f"the {kind} could not be understood")
+    guide = _use_guide(container, request, kind, data, mime, caption, payload.language)
+    if guide:
+        facts += ("\n\nUSE GUIDE (the app drew these steps on the person's own photo -- answer with EXACTLY these "
+                  "picture-story lines, in this order, then one short line; translate only if the person's language "
+                  "differs):\n" + guide["lines"] + f"\n[[story:{guide['token']}]]")
     record = {
         "id": "att_" + uuid.uuid4().hex[:20], "kind": kind, "mime_type": mime, "size": len(data),
         "filename": payload.filename[:120], "sha256": hashlib.sha256(data).hexdigest(),
@@ -187,9 +192,29 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
         pass  # the analysis is still returned; only the reference record failed
     response = {"status": "success", "attachment": record, "analysis": analysis, "facts": facts,
                 "understanding": understanding(kind, analysis, container), "language": payload.language}
+    if guide:
+        response["story_pictures"] = guide["pictures"]
     if kind == "video":
         response["video_study"] = _upload_study(container, record["sha256"], analysis, data, payload.language)
     return response
+
+
+def _use_guide(container: Any, request: Request, kind: str, data: bytes, mime: str, caption: str | None,
+               language: str) -> dict | None:
+    """Owner 2026-12-03 (teleprompter video): a photo sent with "how do I use this?" gets its steps drawn on the
+    photo itself (explainer.py); None for anything else or when the photo could not be read."""
+    from app.services import explainer
+
+    if kind != "image" or not caption or not explainer.how_to_use(caption):
+        return None
+    try:
+        guide = explainer.guide_from_photo(getattr(container, "universal_image_service", None),
+                                           container.settings.database_path, str(request.base_url), data, mime,
+                                           caption, language)
+    except Exception:
+        guide = None
+    print(f"ASKODOX USE GUIDE: steps={len(guide['pictures']) if guide else 0}", flush=True)
+    return guide
 
 
 def _upload_study(container: Any, sha256: str, analysis: dict, data: bytes, language: str) -> dict:
