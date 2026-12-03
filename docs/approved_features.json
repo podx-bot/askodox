@@ -10408,6 +10408,41 @@
     },
     {
       "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner: result cards scroll away as the talk goes on (sales lost); pinned board confused, repeating cards irritates -> small link icon at the start of the reply that names a result."
+      ],
+      "id": "chat_reply_link_chips",
+      "name": "Tiny result link chips at the start of a reply",
+      "purpose": "Keep shown results one tap away while the conversation goes on, without pinning or repeating the result board.",
+      "expected_behavior": "A reply (assistant turn without its own results) that names a result of the latest earlier result turn -- its store from the link host, its source name or the first words of its title -- shows up to 3 chips (one per store, only rows with a link) above the reply text; a tap opens the row like its card (deep link, tracked link, web fallback; click recorded).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/home/domain/reply_links_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxReplyLinks",
+          "askodoxReplyLinkLabel",
+          "AskodoxReplyLinkChips"
+        ]
+      }
+    },
+    {
+      "api": [],
       "dependencies": [
         "haiku_first_models"
       ],

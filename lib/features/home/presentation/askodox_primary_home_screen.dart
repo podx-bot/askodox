@@ -49,6 +49,8 @@ import '../application/saved_options.dart';
 import '../domain/follow_up_router.dart';
 import '../domain/search_readiness.dart';
 import '../domain/shopping_mode.dart';
+import '../domain/reply_links.dart';
+import 'reply_link_chips.dart';
 import '../../../services/self_heal_reporter.dart';
 import '../data/greeting_repository.dart';
 import '../domain/attachment_intent.dart';
@@ -6118,6 +6120,9 @@ class _AskodoxPrimaryHomeScreenState
                               style: TextStyle(
                                   fontSize: 12, color: turn.isUser ? AskodoxLook.sheet70 : _muted)),
                         ),
+                    if (!turn.isUser && turn.text.isNotEmpty)
+                      if (_replyLinksFor(index, turn) case final links when links.isNotEmpty)
+                        AskodoxReplyLinkChips(turn: index, matches: links, te: te),
                     if (turn.text.isNotEmpty)
                       // Assistant replies render their structure (headings,
                       // points, bold, tables, links) -- never raw "**".
@@ -6232,6 +6237,20 @@ class _AskodoxPrimaryHomeScreenState
                 onNotifyMe: _sending ? null : () => _notifyWhenAvailable(index, results),
               ),
       ];
+
+  /// Owner 2026-12-03: the results a later reply talks about, as tiny link
+  /// chips at its start (the cards themselves stay where they were shown).
+  /// A reply that drew its own results needs none.
+  List<UniversalMatch> _replyLinksFor(int index, ConversationTurnRecord turn) {
+    if (_resultsByTurn.containsKey(index)) return const [];
+    int? earlier;
+    for (final key in _resultsByTurn.keys) {
+      if (key < index && (earlier == null || key > earlier)) earlier = key;
+    }
+    final results = earlier == null ? null : _resultsByTurn[earlier];
+    if (results == null || results.matches.isEmpty) return const [];
+    return askodoxReplyLinks(turn.text, results.matches);
+  }
 
   bool _growthPromptAllowed(int assistantTurn) {
     for (var i = assistantTurn - 1; i >= 0 && i < _turns.length; i--) {
