@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1862]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 47098172600 -R "$GITHUB_REPOSITORY" -n askodox-android-862 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1862.aab
+          sha256sum askodox-play-1862.aab
+          gh release create play-bundle-1862 askodox-play-1862.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1862" --notes "Play Console upload only (not installable on a phone). Main up to #738: glasses mode #727, files from chat #729-#731, result link chips #730, explainer pictures + lenses + idea check #732-#734, situation voice + mystery answers #735-#736, DIY picture steps #738."
