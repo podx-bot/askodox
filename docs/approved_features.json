@@ -10606,12 +10606,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner: instead of watching YouTube, decode any how-to / DIY ('how to drive', 'how to make X at home cheaply') into attractive picture steps 1, 2, 3 at low cost."
+        "2026-12-03 owner: instead of watching YouTube, decode any how-to / DIY ('how to drive', 'how to make X at home cheaply') into attractive picture steps 1, 2, 3 at low cost.",
+        "2026-12-03 owner test: 'cooker whistle ela vestundi' came as text only (log EXPLAINER pictures=0: the brain wrote no @@ lines) -> safety net."
       ],
       "id": "chat_diy_picture_steps",
       "name": "How-to / DIY as picture steps",
       "purpose": "Any how-to, DIY or skill question becomes a picture-step answer the app draws, instead of a video search.",
-      "expected_behavior": "DIY_PICTURE_STEPS_RULES in the routing + advice prompts: result + time, 'What you need' (home items first, cheap shop items with an approx rupee range, cheaper swaps), 3-8 '@@' picture-story steps naming visible parts (explainer draws one picture per step + video), beginner mistakes + how to check, short safety; licence / dangerous work = the idea + how to check a professional. Video only when asked.",
+      "expected_behavior": "DIY_PICTURE_STEPS_RULES in the routing + advice prompts: result + time, 'What you need' (home items first, cheap shop items with an approx rupee range, cheaper swaps), 3-8 '@@' picture-story steps naming visible parts (explainer draws one picture per step + video), beginner mistakes + how to check, short safety; licence / dangerous work = the idea + how to check a professional. Video only when asked. Safety net: when the person's words ask how something works / how to (explainer.wants_story, te / Tenglish / en / hi / Hinglish; 'how are you' never) and the answer has no picture story, explainer.story_from_reply makes 3-6 '@@' lines from the answer itself (one small call) and they are drawn; log 'ASKODOX EXPLAINER: slides= added= pictures='. Machines / devices / body parts 'how it works' = picture story in the brain rule.",
       "roles": [
         "buyer",
         "seller"
