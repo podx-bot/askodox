@@ -111,6 +111,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.myhome', 'My home', 'నా ఇల్లు', Icons.home_outlined, AskodoxLook.good, route: '/me/home'),
   AskodoxLaunchPage('b.vault', 'Bills & warranty', 'బిల్స్ & వారంటీ', Icons.verified_user_outlined, AskodoxLook.good,
       route: '/me/vault'),
+  // Owner 2026-12-03: record a video with a frame guide (auto pause when you leave, earbuds key). For everyone = Me side.
+  AskodoxLaunchPage('b.creatorcam', 'Creator Camera', 'క్రియేటర్ కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
+      route: '/me/creator-camera'),
   AskodoxLaunchPage('b.cashcount', 'Cash count', 'క్యాష్ లెక్క', Icons.payments_outlined, AskodoxLook.accentText,
       route: '/me/cash-count'),
   AskodoxLaunchPage('b.kitchen', 'Kitchen stock', 'వంటగది స్టాక్', Icons.kitchen_outlined, AskodoxLook.accentText,

@@ -129,6 +129,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "count cash / క్యాష్ లెక్క పెట్టు / count these notes / denomination / నోట్లు లెక్క వీడియో / live note counter: a "
      "video of notes counted by hand (approximate total), a live one-note-at-a-time counter, or a photo of fanned "
      "notes and coins -> how many of each rupee value and the total, a slip to share"),
+    # Owner 2026-12-03: record a video / reel with a frame guide -- no motor tripod needed.
+    ("creator_camera", "/me/creator-camera", "Creator Camera", "క్రియేటర్ కెమెరా",
+     "record a video / reel / vlog / product video by myself, selfie or back camera, am I in the frame, tripod that "
+     "follows me: the phone tells where to stand, pauses when you leave the frame and goes on when you are back, "
+     "earbuds button pauses, then save or share"),
     # Owner 2026-12-01: count ANY thing from a phone photo (bricks, bottles, sacks, eggs, items on a counter /
     # shelf / basket); a dot on each one to fix by tapping. Lengths = Photo measure in the same Tools page.
     ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",
@@ -166,7 +171,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
+    "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode",
 })
 

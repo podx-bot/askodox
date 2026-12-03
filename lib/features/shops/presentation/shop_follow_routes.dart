@@ -17,6 +17,7 @@ import '../../home_hub/home_hub_screen.dart';
 import '../../kitchen/kitchen_screen.dart';
 import '../../vault/vault_screen.dart';
 import '../../cash_count/cash_count_screen.dart';
+import '../../creator_camera/creator_camera_screen.dart';
 import '../../cash_count/note_check_screen.dart';
 import '../../seats/seats_screens.dart';
 import '../../rights/rights_help_screen.dart';
@@ -50,6 +51,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/follow-ups', builder: (context, state) => const AskodoxMyFollowUpsScreen()),
   // Owner 2026-11-27 (phase 6): bills & warranty papers, kept on the person's own phone.
   GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
+  // Owner 2026-12-03: Creator Camera -- the phone watches the frame while a video is recorded (no motor tripod).
+  GoRoute(path: '/me/creator-camera', builder: (context, state) => const AskodoxCreatorCameraScreen()),
   GoRoute(path: '/me/cash-count', builder: (context, state) => AskodoxCashCountScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   GoRoute(path: '/me/note-check', builder: (context, state) => const AskodoxNoteCheckScreen()),
   // Owner 2026-11-27 (phase 6): "My home" reads the kitchen stock and the papers kept on this phone.

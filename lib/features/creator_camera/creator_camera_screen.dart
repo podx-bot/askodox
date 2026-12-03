@@ -1,0 +1,781 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:video_player/video_player.dart';
+
+import '../glasses/glasses_mode.dart';
+import 'frame_guide.dart';
+
+const _device = MethodChannel('com.askodox.app/device');
+
+/// Creator Camera (owner 2026-12-03, "no motor tripod"): record a video while the phone watches the frame.
+/// * Before recording: the face is found on the phone (Google ML Kit, free, no internet) and a voice says where to
+///   move; the light is checked.
+/// * While recording: going out of the frame PAUSES the recording (so that part is never in the video) and the voice
+///   speaks only while paused (never into the clip); coming back goes on by itself. The pause button and the play /
+///   pause key of Bluetooth earbuds / glasses (Glasses Mode) pause and go on too. Small drifts = a vibration only.
+/// * After: the parts left out are listed, then save to the phone (Movies/ASKODOX) or share.
+/// The video stays on this phone; nothing is uploaded.
+class AskodoxCreatorCameraScreen extends ConsumerStatefulWidget {
+  const AskodoxCreatorCameraScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxCreatorCameraScreen> createState() => _CreatorCameraState();
+}
+
+enum _Stage { check, recording, done }
+
+class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
+  CameraController? _camera;
+  List<CameraDescription> _cameras = const [];
+  bool _back = true;
+  String? _error;
+  _Stage _stage = _Stage.check;
+
+  final _detector = FaceDetector(
+      options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast, minFaceSize: 0.05));
+  bool _busy = false;
+  int _lastRead = 0;
+  AskodoxFrameHint _hint = AskodoxFrameHint.out;
+  AskodoxFrameBox? _face;
+  AskodoxLight _light = AskodoxLight.ok;
+  int _failedReads = 0;
+
+  // Voice
+  bool _voiceOn = true;
+  bool _autoPause = true;
+  String _spoken = '';
+  int _spokenAt = 0;
+  int _buzzAt = 0;
+
+  // Recording
+  AskodoxFrameWatch _watch = AskodoxFrameWatch();
+  final Stopwatch _take = Stopwatch();
+  Timer? _tick;
+  bool _resuming = false;
+  bool _starting = false;
+  XFile? _video;
+  VideoPlayerController? _player;
+  int _glassesSeen = 0;
+  late final AskodoxGlassesMode _glassesMode;
+
+  String get _lang {
+    final code = Localizations.localeOf(context).languageCode;
+    return code == 'te' || code == 'hi' ? code : 'en';
+  }
+
+  bool get _te => _lang == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    // The earbuds / glasses key belongs to this screen while it is open (it never jumps to the chat from here).
+    _glassesMode = ref.read(askodoxGlassesProvider.notifier);
+    _glassesSeen = ref.read(askodoxGlassesProvider).testPresses;
+    _glassesMode.testing(true);
+    unawaited(_keepScreenOn(true));
+    unawaited(_open());
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    unawaited(_stopVoice());
+    unawaited(_keepScreenOn(false));
+    try {
+      _glassesMode.testing(false);
+    } catch (_) {}
+    unawaited(_camera?.dispose());
+    unawaited(_detector.close());
+    unawaited(_player?.dispose());
+    super.dispose();
+  }
+
+  Future<void> _keepScreenOn(bool on) async {
+    try {
+      await _device.invokeMethod<bool>('keepScreenOn', {'on': on});
+    } catch (_) {}
+  }
+
+  Future<void> _open() async {
+    try {
+      if (_cameras.isEmpty) _cameras = await availableCameras();
+      final want = _back ? CameraLensDirection.back : CameraLensDirection.front;
+      final desc = _cameras.where((c) => c.lensDirection == want).firstOrNull ?? _cameras.firstOrNull;
+      if (desc == null) throw StateError('no camera');
+      CameraController camera;
+      try {
+        camera = CameraController(desc, ResolutionPreset.veryHigh,
+            enableAudio: true, imageFormatGroup: ImageFormatGroup.nv21);
+        await camera.initialize();
+      } catch (_) {
+        // A smaller phone: one step down.
+        camera = CameraController(desc, ResolutionPreset.high, enableAudio: true, imageFormatGroup: ImageFormatGroup.nv21);
+        await camera.initialize();
+      }
+      if (!mounted) {
+        await camera.dispose();
+        return;
+      }
+      final old = _camera;
+      setState(() {
+        _camera = camera;
+        _error = null;
+      });
+      await old?.dispose();
+      await camera.startImageStream(_onFrame);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = _te
+            ? 'కెమెరా / మైక్ తెరవలేకపోయా. సెట్టింగ్స్ లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి.'
+            : 'Could not open the camera / mic. Allow the camera and the microphone for ASKODOX in Settings.');
+      }
+    }
+  }
+
+  Future<void> _switchCamera() async {
+    if (_stage != _Stage.check) return;
+    final old = _camera;
+    setState(() {
+      _back = !_back;
+      _camera = null;
+    });
+    try {
+      await old?.stopImageStream();
+    } catch (_) {}
+    await old?.dispose();
+    await _open();
+  }
+
+  // ---------------------------------------------------------------------------------------------------- reading
+
+  void _onFrame(CameraImage image) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_busy || now - _lastRead < 330) return;
+    _busy = true;
+    _lastRead = now;
+    unawaited(_read(image).whenComplete(() => _busy = false));
+  }
+
+  Future<void> _read(CameraImage image) async {
+    final camera = _camera;
+    if (camera == null || !mounted) return;
+    final nv21 = _nv21(image);
+    if (nv21 == null) return;
+    final rotation = InputImageRotationValue.fromRawValue(camera.description.sensorOrientation) ??
+        InputImageRotation.rotation0deg;
+    final List<Face> faces;
+    try {
+      faces = await _detector.processImage(InputImage.fromBytes(
+        bytes: nv21,
+        metadata: InputImageMetadata(
+          size: Size(image.width.toDouble(), image.height.toDouble()),
+          rotation: rotation,
+          format: InputImageFormat.nv21,
+          bytesPerRow: image.width,
+        ),
+      ));
+      _failedReads = 0;
+    } catch (_) {
+      if (++_failedReads == 6 && mounted) {
+        setState(() => _error = _te
+            ? 'ముఖం చూసే భాగం ఈ ఫోన్ లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ తెరవండి.'
+            : 'The face finder is still getting ready on this phone (Google Play services). Turn on the internet and open again in a minute.');
+      }
+      return;
+    }
+    // ML Kit gives boxes in the upright picture: turned 90 / 270 -> width and height swap.
+    final turned = rotation == InputImageRotation.rotation90deg || rotation == InputImageRotation.rotation270deg;
+    final w = (turned ? image.height : image.width).toDouble(), h = (turned ? image.width : image.height).toDouble();
+    final boxes = [
+      for (final f in faces)
+        AskodoxFrameBox(f.boundingBox.left / w, f.boundingBox.top / h, f.boundingBox.right / w, f.boundingBox.bottom / h),
+    ];
+    final hint = askodoxFrameHint(boxes);
+    final light = askodoxLightOf(askodoxAverageLuma(nv21, count: image.width * image.height));
+    if (!mounted) return;
+    setState(() {
+      _hint = hint;
+      _light = light;
+      _face = boxes.isEmpty ? null : boxes.reduce((a, b) => a.width * a.height >= b.width * b.height ? a : b);
+    });
+    _afterReading(hint, light);
+  }
+
+  /// NV21 bytes of a frame (the camera gives NV21 when asked; some phones still give YUV 420 planes).
+  Uint8List? _nv21(CameraImage image) {
+    if (image.planes.length == 1) return image.planes.first.bytes;
+    if (image.planes.length != 3) return null;
+    final w = image.width, h = image.height;
+    final out = Uint8List(w * h + 2 * (w ~/ 2) * (h ~/ 2));
+    final y = image.planes[0];
+    var o = 0;
+    for (var row = 0; row < h; row++) {
+      out.setRange(o, o + w, y.bytes, row * y.bytesPerRow);
+      o += w;
+    }
+    final u = image.planes[1], v = image.planes[2];
+    final px = u.bytesPerPixel ?? 1;
+    for (var row = 0; row < h ~/ 2; row++) {
+      for (var col = 0; col < w ~/ 2; col++) {
+        final i = row * u.bytesPerRow + col * px;
+        if (i >= v.bytes.length || i >= u.bytes.length) return out;
+        out[o++] = v.bytes[i];
+        out[o++] = u.bytes[i];
+      }
+    }
+    return out;
+  }
+
+  void _afterReading(AskodoxFrameHint hint, AskodoxLight light) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_stage == _Stage.check) {
+      if (_starting) return;
+      // Before recording the voice may speak freely (nothing is being recorded).
+      final line = light != AskodoxLight.ok && hint != AskodoxFrameHint.out
+          ? askodoxCameraLine(light == AskodoxLight.dark ? 'dark' : 'bright', _lang)
+          : askodoxFrameLine(hint, _lang);
+      _say(line, now, gapMs: 3500);
+      return;
+    }
+    if (_stage != _Stage.recording || _resuming) return;
+    final step = _watch.reading(hint, _take.elapsedMilliseconds);
+    if (step == AskodoxRecordStep.pause) {
+      unawaited(_pauseRecording(byHand: false));
+    } else if (step == AskodoxRecordStep.resume) {
+      unawaited(_resumeRecording());
+    } else if (_watch.paused && _watch.pausedFor == AskodoxCutReason.out) {
+      // Paused because they left: the voice guides them back (nothing is recorded now).
+      _say(askodoxFrameLine(hint, _lang), now, gapMs: 3000);
+    } else if (!_watch.paused && hint != AskodoxFrameHint.ok && hint != AskodoxFrameHint.out && now - _buzzAt > 4000) {
+      // A small drift while recording: a vibration only -- a voice now would be in the video.
+      _buzzAt = now;
+      unawaited(HapticFeedback.heavyImpact());
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------------------ voice
+
+  void _say(String line, int now, {int gapMs = 3000}) {
+    if (!_voiceOn || line.isEmpty) return;
+    // The same line is not said again for a while (a person standing right is told once, not every few seconds).
+    if (line == _spoken && now - _spokenAt < 12000) return;
+    if (now - _spokenAt < gapMs) return;
+    _spoken = line;
+    _spokenAt = now;
+    unawaited(_speak(line));
+  }
+
+  Future<void> _speak(String line) async {
+    try {
+      await _device.invokeMethod<bool>('stopSpeaking');
+      await _device.invokeMethod<bool>('speakReply', {'text': line, 'languageCode': _lang, 'voicePreference': 'female'});
+    } catch (_) {}
+  }
+
+  Future<void> _stopVoice() async {
+    try {
+      await _device.invokeMethod<bool>('stopSpeaking');
+    } catch (_) {}
+  }
+
+  /// About how long the phone voice needs for [line] (the recording goes on only after it).
+  Duration _speechTime(String line) => Duration(milliseconds: (900 + line.length * 75).clamp(1200, 4500));
+
+  // -------------------------------------------------------------------------------------------------- recording
+
+  Future<void> _start() async {
+    final camera = _camera;
+    if (camera == null || _stage != _Stage.check) return;
+    _starting = true;
+    final startLine = askodoxCameraLine('start', _lang);
+    if (_voiceOn) {
+      await _speak(startLine);
+      await Future<void>.delayed(_speechTime(startLine));
+    }
+    try {
+      try {
+        await camera.stopImageStream();
+      } catch (_) {}
+      await camera.startVideoRecording(onAvailable: _onFrame);
+    } catch (_) {
+      _starting = false;
+      if (mounted) {
+        setState(() => _error = _te ? 'రికార్డ్ మొదలవ్వలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Recording did not start. Try again.');
+      }
+      return;
+    }
+    _watch = AskodoxFrameWatch(autoPause: _autoPause);
+    _take
+      ..reset()
+      ..start();
+    _tick = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (mounted) setState(() {});
+    });
+    _starting = false;
+    if (mounted) setState(() => _stage = _Stage.recording);
+  }
+
+  Future<void> _pauseRecording({required bool byHand}) async {
+    final camera = _camera;
+    if (camera == null || _stage != _Stage.recording) return;
+    if (byHand) _watch.pauseByHand(_take.elapsedMilliseconds);
+    try {
+      await camera.pauseVideoRecording();
+    } catch (_) {}
+    if (mounted) setState(() {});
+    final line = askodoxCameraLine(byHand ? 'paused' : 'paused_out', _lang);
+    _spokenAt = 0;
+    _say(line, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  Future<void> _resumeRecording({bool byHand = false}) async {
+    final camera = _camera;
+    if (camera == null || _stage != _Stage.recording || _resuming) return;
+    _resuming = true;
+    if (byHand) _watch.resumeByHand(_take.elapsedMilliseconds);
+    // Said while still paused, so the voice is never inside the video.
+    final line = askodoxCameraLine('resumed', _lang);
+    if (_voiceOn) {
+      await _speak(line);
+      await Future<void>.delayed(_speechTime(line));
+    }
+    try {
+      await camera.resumeVideoRecording();
+    } catch (_) {}
+    _resuming = false;
+    if (mounted) setState(() {});
+  }
+
+  void _togglePause() {
+    if (_stage != _Stage.recording) return;
+    if (_watch.paused) {
+      unawaited(_resumeRecording(byHand: true));
+    } else {
+      unawaited(_pauseRecording(byHand: true));
+    }
+  }
+
+  Future<void> _stop() async {
+    final camera = _camera;
+    if (camera == null || _stage != _Stage.recording) return;
+    _tick?.cancel();
+    _watch.stop(_take.elapsedMilliseconds);
+    _take.stop();
+    XFile? file;
+    try {
+      file = await camera.stopVideoRecording();
+    } catch (_) {}
+    if (!mounted) return;
+    if (file == null) {
+      setState(() => _error = _te ? 'వీడియో సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The video was not saved. Try again.');
+      return;
+    }
+    final player = VideoPlayerController.file(File(file.path));
+    setState(() {
+      _video = file;
+      _player = player;
+      _stage = _Stage.done;
+    });
+    try {
+      await player.initialize();
+      await player.setLooping(true);
+      if (mounted) setState(() {});
+    } catch (_) {}
+    if (_voiceOn) unawaited(_speak(askodoxCameraLine('done', _lang, count: _watch.cuts.length)));
+  }
+
+  Future<void> _again() async {
+    final old = _player;
+    setState(() {
+      _player = null;
+      _video = null;
+      _stage = _Stage.check;
+      _watch = AskodoxFrameWatch(autoPause: _autoPause);
+    });
+    await old?.dispose();
+    try {
+      await _camera?.startImageStream(_onFrame);
+    } catch (_) {
+      await _open();
+    }
+  }
+
+  Future<void> _save() async {
+    final file = _video;
+    if (file == null) return;
+    var saved = false;
+    try {
+      saved = await _device.invokeMethod<bool>('saveImageToGallery', {
+            'path': file.path,
+            'mime': 'video/mp4',
+            'name': 'askodox-video-${DateTime.now().millisecondsSinceEpoch}.mp4',
+          }) ??
+          false;
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(saved
+            ? (_te ? 'ఫోన్ లో సేవ్ అయింది (Movies / ASKODOX)' : 'Saved on the phone (Movies / ASKODOX)')
+            : (_te ? 'ఈ ఫోన్ లో సేవ్ కాలేదు. "షేర్" తో పంపండి.' : 'Could not save on this phone. Use "Share".'))));
+  }
+
+  Future<void> _share() async {
+    final file = _video;
+    if (file == null) return;
+    try {
+      await _device.invokeMethod<bool>('shareFile', {
+        'path': file.path,
+        'mime': 'video/mp4',
+        'title': _te ? 'వీడియో షేర్' : 'Share video',
+      });
+    } catch (_) {}
+  }
+
+  // ------------------------------------------------------------------------------------------------------- view
+
+  @override
+  Widget build(BuildContext context) {
+    // Earbuds / glasses key: pause / go on while recording.
+    ref.listen<int>(askodoxGlassesProvider.select((s) => s.testPresses), (previous, next) {
+      if (next > _glassesSeen) {
+        _glassesSeen = next;
+        if (_stage == _Stage.recording) {
+          _togglePause();
+        } else if (_stage == _Stage.check) {
+          unawaited(_start());
+        }
+      }
+    });
+    final te = _te;
+    return Scaffold(
+      key: const Key('askodoxCreatorCamera'),
+      backgroundColor: const Color(0xFF11191B),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF11191B),
+        foregroundColor: Colors.white,
+        title: Text(te ? 'క్రియేటర్ కెమెరా' : 'Creator Camera'),
+        actions: [
+          if (_stage == _Stage.recording) _recChip(te),
+        ],
+      ),
+      body: SafeArea(
+        child: _error != null
+            ? _errorView(te)
+            : (_stage == _Stage.done ? _doneView(te) : _cameraView(te)),
+      ),
+    );
+  }
+
+  Widget _errorView(bool te) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(_error!,
+              key: const Key('askodoxCreatorCameraError'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 16),
+          FilledButton(
+              onPressed: () {
+                setState(() => _error = null);
+                unawaited(_open());
+              },
+              child: Text(te ? 'మళ్ళీ' : 'Try again')),
+        ]),
+      );
+
+  Widget _recChip(bool te) {
+    final paused = _watch.paused;
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: Center(
+        child: Container(
+          key: const Key('askodoxCreatorCameraRec'),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+              color: paused ? const Color(0x33FFFFFF) : const Color(0xFFB42318), borderRadius: BorderRadius.circular(99)),
+          child: Text(
+              paused ? (te ? 'పాజ్' : 'Paused') : 'REC ${askodoxClock(_take.elapsedMilliseconds - _cutSoFar())}',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+        ),
+      ),
+    );
+  }
+
+  /// Time not in the clip so far (closed parts + the pause now open).
+  int _cutSoFar() => _watch.cuts.fold(0, (sum, c) => sum + c.ms);
+
+  Widget _cameraView(bool te) {
+    final camera = _camera;
+    final good = _hint == AskodoxFrameHint.ok;
+    final color = good ? const Color(0xFF4ADE80) : const Color(0xFFFF8A3D);
+    final glassesOn = ref.watch(askodoxGlassesProvider).on;
+    final line = _light != AskodoxLight.ok && _hint != AskodoxFrameHint.out && _stage == _Stage.check
+        ? askodoxCameraLine(_light == AskodoxLight.dark ? 'dark' : 'bright', _lang)
+        : (_watch.paused && _watch.pausedFor == AskodoxCutReason.paused
+            ? askodoxCameraLine('paused', _lang)
+            : askodoxFrameLine(_hint, _lang));
+    return Column(children: [
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: camera == null || !camera.value.isInitialized
+                ? const Center(child: CircularProgressIndicator())
+                : LayoutBuilder(builder: (context, box) {
+                    final face = _face;
+                    return Stack(fit: StackFit.expand, children: [
+                      FittedBox(
+                        fit: BoxFit.cover,
+                        child: SizedBox(
+                          width: camera.value.previewSize?.height ?? box.maxWidth,
+                          height: camera.value.previewSize?.width ?? box.maxHeight,
+                          child: CameraPreview(camera),
+                        ),
+                      ),
+                      // The good zone, green when the person is in place.
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Container(
+                            margin: EdgeInsets.symmetric(horizontal: box.maxWidth * 0.2, vertical: box.maxHeight * 0.08),
+                            decoration: BoxDecoration(
+                                border: Border.all(color: color, width: 3), borderRadius: BorderRadius.circular(16)),
+                          ),
+                        ),
+                      ),
+                      if (face != null)
+                        Positioned(
+                          // The preview of the front camera is a mirror.
+                          left: (_back ? face.cx : 1 - face.cx) * box.maxWidth - 9,
+                          top: face.cy * box.maxHeight - 9,
+                          child: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                        ),
+                      Positioned(
+                        left: 10,
+                        right: 10,
+                        bottom: 10,
+                        child: Container(
+                          key: const Key('askodoxCreatorCameraHint'),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(color: const Color(0xD911191B), borderRadius: BorderRadius.circular(14)),
+                          child: Row(children: [
+                            Icon(good ? Icons.check_circle_rounded : Icons.info_rounded, color: color),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(line,
+                                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ]);
+                  }),
+          ),
+        ),
+      ),
+      if (_stage == _Stage.check)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Wrap(spacing: 8, runSpacing: 6, children: [
+            FilterChip(
+              key: const Key('askodoxCreatorCameraVoice'),
+              selected: _voiceOn,
+              label: Text(te ? 'వాయిస్ గైడ్' : 'Voice guide'),
+              onSelected: (v) => setState(() => _voiceOn = v),
+            ),
+            FilterChip(
+              key: const Key('askodoxCreatorCameraAutoPause'),
+              selected: _autoPause,
+              label: Text(te ? 'బయటికి వెళ్తే ఆటో పాజ్' : 'Auto pause when I leave'),
+              onSelected: (v) => setState(() => _autoPause = v),
+            ),
+            ActionChip(
+              key: const Key('askodoxCreatorCameraGlasses'),
+              avatar: Icon(Icons.headset_rounded, size: 18, color: glassesOn ? const Color(0xFF167A4B) : null),
+              label: Text(glassesOn
+                  ? (te ? 'ఇయర్‌బడ్స్ బటన్ = పాజ్' : 'Earbuds button = pause')
+                  : (te ? 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి' : 'Turn on the earbuds button')),
+              onPressed: glassesOn ? null : () => context.push('/glasses'),
+            ),
+          ]),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          _round(
+            key: 'askodoxCreatorCameraSwitch',
+            icon: _stage == _Stage.check ? Icons.cameraswitch_rounded : (_watch.paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+            label: _stage == _Stage.check
+                ? (te ? 'కెమెరా మార్చు' : 'Switch camera')
+                : (_watch.paused ? (te ? 'మళ్ళీ మొదలు' : 'Resume') : (te ? 'పాజ్' : 'Pause')),
+            onTap: _stage == _Stage.check ? _switchCamera : _togglePause,
+          ),
+          Semantics(
+            button: true,
+            label: _stage == _Stage.check ? (te ? 'రికార్డ్' : 'Record') : (te ? 'ఆపు' : 'Stop'),
+            child: GestureDetector(
+              key: const Key('askodoxCreatorCameraRecord'),
+              onTap: _stage == _Stage.check ? _start : _stop,
+              child: Container(
+                width: 78,
+                height: 78,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                alignment: Alignment.center,
+                child: Container(
+                  width: _stage == _Stage.check ? 58 : 30,
+                  height: _stage == _Stage.check ? 58 : 30,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5484D),
+                    borderRadius: BorderRadius.circular(_stage == _Stage.check ? 29 : 6),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _round(
+            key: 'askodoxCreatorCameraHelp',
+            icon: Icons.help_outline_rounded,
+            label: te ? 'ఎలా?' : 'How?',
+            onTap: () => _howSheet(te),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _round({required String key, required IconData icon, required String label, required VoidCallback onTap}) =>
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(
+          key: Key(key),
+          onPressed: onTap,
+          iconSize: 28,
+          style: IconButton.styleFrom(
+              minimumSize: const Size(56, 56), side: const BorderSide(color: Colors.white, width: 2), foregroundColor: Colors.white),
+          icon: Icon(icon),
+          tooltip: label,
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ]);
+
+  void _howSheet(bool te) {
+    unawaited(showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Text(
+            te
+                ? '• ఫోన్ ని ఒక చోట నిలబెట్టండి. వెనక కెమెరా quality ఎక్కువ.\n'
+                    '• రికార్డ్ ముందు వాయిస్ ఎక్కడ నిలబడాలో చెప్తుంది.\n'
+                    '• రికార్డ్ అవుతున్నప్పుడు మీరు బయటికి వెళ్తే రికార్డ్ ఆగుతుంది — ఆ భాగం వీడియోలో ఉండదు. మళ్ళీ వస్తే అదే మొదలవుతుంది.\n'
+                    '• వాయిస్ పాజ్ లో ఉన్నప్పుడే మాట్లాడుతుంది, వీడియోలోకి రాదు. చిన్న మార్పులకు ఫోన్ వైబ్రేట్ అవుతుంది.\n'
+                    '• Bluetooth ఇయర్‌బడ్స్ / గ్లాసెస్ బటన్ = పాజ్ / మళ్ళీ మొదలు (గ్లాసెస్ మోడ్ ఆన్ చేయాలి).\n'
+                    '• వీడియో ఈ ఫోన్ లోనే ఉంటుంది. మీరు షేర్ చేస్తేనే బయటికి వెళ్తుంది.'
+                : '• Stand the phone somewhere steady. The back camera has better quality.\n'
+                    '• Before recording, a voice tells you where to stand.\n'
+                    '• While recording, leaving the frame pauses the recording -- that part is not in the video. Coming back goes on by itself.\n'
+                    '• The voice speaks only while paused, never into the video. Small drifts = a vibration.\n'
+                    '• Bluetooth earbuds / glasses button = pause / resume (turn on Glasses Mode).\n'
+                    '• The video stays on this phone. It leaves only when you share it.',
+            style: const TextStyle(fontSize: 15, height: 1.5),
+          ),
+        ),
+      ),
+    ));
+  }
+
+  Widget _doneView(bool te) {
+    final player = _player;
+    final cuts = _watch.cuts;
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      Text(te ? 'వీడియో సిద్ధం ✓' : 'Video ready ✓',
+          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 10),
+      AspectRatio(
+        aspectRatio: player != null && player.value.isInitialized ? player.value.aspectRatio : 9 / 16,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: player != null && player.value.isInitialized
+              ? GestureDetector(
+                  onTap: () async {
+                    if (player.value.isPlaying) {
+                      await player.pause();
+                    } else {
+                      await player.play();
+                    }
+                    if (mounted) setState(() {});
+                  },
+                  child: Stack(alignment: Alignment.center, children: [
+                    VideoPlayer(player),
+                    if (!player.value.isPlaying) const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 64),
+                  ]),
+                )
+              : const ColoredBox(color: Color(0xFF24353A)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        key: const Key('askodoxCreatorCameraCuts'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              cuts.isEmpty
+                  ? (te ? 'ఏ భాగమూ వదలలేదు' : 'Nothing was left out')
+                  : (te ? 'రికార్డ్ కాకుండా వదిలిన భాగాలు (${cuts.length})' : 'Parts left out (${cuts.length})'),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+          for (final c in cuts)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                  '${askodoxClock(c.fromMs)} – ${askodoxClock(c.toMs)} · '
+                  '${c.reason == AskodoxCutReason.out ? (te ? 'ఫ్రేమ్ బయట' : 'out of the frame') : (te ? 'మీరు పాజ్ చేశారు' : 'you paused')}',
+                  style: const TextStyle(color: Color(0xFFD5E1E3), fontSize: 14)),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(
+          child: FilledButton.icon(
+            key: const Key('askodoxCreatorCameraSave'),
+            onPressed: _save,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+            icon: const Icon(Icons.download_rounded),
+            label: Text(te ? 'ఫోన్ లో సేవ్' : 'Save on phone'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('askodoxCreatorCameraShare'),
+            onPressed: _share,
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 52), foregroundColor: Colors.white, side: const BorderSide(color: Colors.white)),
+            icon: const Icon(Icons.share_rounded),
+            label: Text(te ? 'షేర్' : 'Share'),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      TextButton(
+        key: const Key('askodoxCreatorCameraAgain'),
+        onPressed: _again,
+        child: Text(te ? 'మళ్ళీ రికార్డ్' : 'Record again', style: const TextStyle(color: Colors.white70)),
+      ),
+      Text(te ? 'వీడియో ఈ ఫోన్ లోనే ఉంటుంది.' : 'The video stays on this phone.',
+          textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+    ]);
+  }
+}
