@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../config/theme/askodox_look.dart';
 import '../glasses/glasses_mode.dart';
 import 'frame_guide.dart';
 
@@ -456,10 +457,10 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final te = _te;
     return Scaffold(
       key: const Key('askodoxCreatorCamera'),
-      backgroundColor: const Color(0xFF11191B),
+      backgroundColor: AskodoxLook.camBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF11191B),
-        foregroundColor: Colors.white,
+        backgroundColor: AskodoxLook.camBg,
+        foregroundColor: AskodoxLook.camText,
         title: Text(te ? 'క్రియేటర్ కెమెరా' : 'Creator Camera'),
         actions: [
           if (_stage == _Stage.recording) _recChip(te),
@@ -479,7 +480,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           Text(_error!,
               key: const Key('askodoxCreatorCameraError'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              style: const TextStyle(color: AskodoxLook.camText, fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
           FilledButton(
               onPressed: () {
@@ -499,10 +500,10 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           key: const Key('askodoxCreatorCameraRec'),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-              color: paused ? const Color(0x33FFFFFF) : const Color(0xFFB42318), borderRadius: BorderRadius.circular(99)),
+              color: paused ? AskodoxLook.camGlass2 : AskodoxLook.camRec, borderRadius: BorderRadius.circular(99)),
           child: Text(
               paused ? (te ? 'పాజ్' : 'Paused') : 'REC ${askodoxClock(_take.elapsedMilliseconds - _cutSoFar())}',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+              style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800, fontSize: 13)),
         ),
       ),
     );
@@ -514,7 +515,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   Widget _cameraView(bool te) {
     final camera = _camera;
     final good = _hint == AskodoxFrameHint.ok;
-    final color = good ? const Color(0xFF4ADE80) : const Color(0xFFFF8A3D);
+    final color = good ? AskodoxLook.camInPlace : AskodoxLook.accent;
     final glassesOn = ref.watch(askodoxGlassesProvider).on;
     final line = _light != AskodoxLight.ok && _hint != AskodoxFrameHint.out && _stage == _Stage.check
         ? askodoxCameraLine(_light == AskodoxLight.dark ? 'dark' : 'bright', _lang)
@@ -567,13 +568,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                         child: Container(
                           key: const Key('askodoxCreatorCameraHint'),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(color: const Color(0xD911191B), borderRadius: BorderRadius.circular(14)),
+                          decoration: BoxDecoration(color: AskodoxLook.camScrim, borderRadius: BorderRadius.circular(14)),
                           child: Row(children: [
                             Icon(good ? Icons.check_circle_rounded : Icons.info_rounded, color: color),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(line,
-                                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                                  style: const TextStyle(color: AskodoxLook.camText, fontSize: 15, fontWeight: FontWeight.w800)),
                             ),
                           ]),
                         ),
@@ -601,7 +602,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
             ),
             ActionChip(
               key: const Key('askodoxCreatorCameraGlasses'),
-              avatar: Icon(Icons.headset_rounded, size: 18, color: glassesOn ? const Color(0xFF167A4B) : null),
+              avatar: Icon(Icons.headset_rounded, size: 18, color: glassesOn ? AskodoxLook.good : null),
               label: Text(glassesOn
                   ? (te ? 'ఇయర్‌బడ్స్ బటన్ = పాజ్' : 'Earbuds button = pause')
                   : (te ? 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి' : 'Turn on the earbuds button')),
@@ -629,13 +630,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               child: Container(
                 width: 78,
                 height: 78,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AskodoxLook.camText, width: 4)),
                 alignment: Alignment.center,
                 child: Container(
                   width: _stage == _Stage.check ? 58 : 30,
                   height: _stage == _Stage.check ? 58 : 30,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5484D),
+                    color: AskodoxLook.camRecButton,
                     borderRadius: BorderRadius.circular(_stage == _Stage.check ? 29 : 6),
                   ),
                 ),
@@ -660,12 +661,12 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           onPressed: onTap,
           iconSize: 28,
           style: IconButton.styleFrom(
-              minimumSize: const Size(56, 56), side: const BorderSide(color: Colors.white, width: 2), foregroundColor: Colors.white),
+              minimumSize: const Size(56, 56), side: const BorderSide(color: AskodoxLook.camText, width: 2), foregroundColor: AskodoxLook.camText),
           icon: Icon(icon),
           tooltip: label,
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(label, style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 12)),
       ]);
 
   void _howSheet(bool te) {
@@ -700,7 +701,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final cuts = _watch.cuts;
     return ListView(padding: const EdgeInsets.all(14), children: [
       Text(te ? 'వీడియో సిద్ధం ✓' : 'Video ready ✓',
-          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+          style: const TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w900)),
       const SizedBox(height: 10),
       AspectRatio(
         aspectRatio: player != null && player.value.isInitialized ? player.value.aspectRatio : 9 / 16,
@@ -718,30 +719,30 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                   },
                   child: Stack(alignment: Alignment.center, children: [
                     VideoPlayer(player),
-                    if (!player.value.isPlaying) const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 64),
+                    if (!player.value.isPlaying) const Icon(Icons.play_circle_fill_rounded, color: AskodoxLook.camText, size: 64),
                   ]),
                 )
-              : const ColoredBox(color: Color(0xFF24353A)),
+              : const ColoredBox(color: AskodoxLook.camPanel),
         ),
       ),
       const SizedBox(height: 12),
       Container(
         key: const Key('askodoxCreatorCameraCuts'),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: AskodoxLook.camGlass, borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
               cuts.isEmpty
                   ? (te ? 'ఏ భాగమూ వదలలేదు' : 'Nothing was left out')
                   : (te ? 'రికార్డ్ కాకుండా వదిలిన భాగాలు (${cuts.length})' : 'Parts left out (${cuts.length})'),
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+              style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800, fontSize: 15)),
           for (final c in cuts)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                   '${askodoxClock(c.fromMs)} – ${askodoxClock(c.toMs)} · '
                   '${c.reason == AskodoxCutReason.out ? (te ? 'ఫ్రేమ్ బయట' : 'out of the frame') : (te ? 'మీరు పాజ్ చేశారు' : 'you paused')}',
-                  style: const TextStyle(color: Color(0xFFD5E1E3), fontSize: 14)),
+                  style: const TextStyle(color: AskodoxLook.camSoft, fontSize: 14)),
             ),
         ]),
       ),
@@ -762,7 +763,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
             key: const Key('askodoxCreatorCameraShare'),
             onPressed: _share,
             style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 52), foregroundColor: Colors.white, side: const BorderSide(color: Colors.white)),
+                minimumSize: const Size(0, 52), foregroundColor: AskodoxLook.camText, side: const BorderSide(color: AskodoxLook.camText)),
             icon: const Icon(Icons.share_rounded),
             label: Text(te ? 'షేర్' : 'Share'),
           ),
@@ -772,10 +773,10 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       TextButton(
         key: const Key('askodoxCreatorCameraAgain'),
         onPressed: _again,
-        child: Text(te ? 'మళ్ళీ రికార్డ్' : 'Record again', style: const TextStyle(color: Colors.white70)),
+        child: Text(te ? 'మళ్ళీ రికార్డ్' : 'Record again', style: const TextStyle(color: AskodoxLook.camMuted)),
       ),
       Text(te ? 'వీడియో ఈ ఫోన్ లోనే ఉంటుంది.' : 'The video stays on this phone.',
-          textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.camFaint, fontSize: 12)),
     ]);
   }
 }
