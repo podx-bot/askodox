@@ -43,4 +43,22 @@ void main() {
     expect(askodoxBizRoute('h1', 'money.monthly'), '/biz/h1/monthly');
     expect(askodoxKitFlows({'kit': {'flows': ['1', '4']}}), {'1', '4'});
   });
+
+  test('My Business shows an optional tool only when the kit lists it (owner 2026-12-03)', () {
+    Set<String> pages(Map<String, Object?> kit) => {
+          for (final p in askodoxSellerPages('c1', {'role': 'owner', 'template': 'general', 'kit': kit})) p.id,
+        };
+    final chicken = pages({'flows': ['1'], 'page_family': 'retail', 'tools': ['yield']});
+    final furniture = pages({'flows': ['1', '4'], 'page_family': 'retail', 'tools': <String>[]});
+    final older = pages({'flows': ['1'], 'page_family': 'retail'});
+    expect(furniture.contains('s.yield'), isFalse);
+    expect(furniture.contains('s.selfshop'), isFalse);
+    expect(chicken.contains('s.selfshop'), isFalse);
+    // Pages every business needs never depend on the tools list.
+    expect(furniture, containsAll(['s.bill', 's.dues', 's.sales']));
+    // A yield page is shown when the kit asks for it, and an older server (no tools) keeps whatever it had.
+    expect(chicken.contains('s.yield'), older.contains('s.yield'));
+    expect(askodoxKitTools({'kit': {'tools': ['yield']}}), {'yield'});
+    expect(askodoxKitTools({'kit': {}}), isNull);
+  });
 }

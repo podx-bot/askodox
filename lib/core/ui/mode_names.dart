@@ -1,19 +1,30 @@
-/// Owner 2026-11-26: the two sides of the app are named "My" and "Biz" (not Buy / Sell, not "Dual Role"), so a
-/// person, a shop owner, a job giver and a freelancer all read the switch the same way. ONE place: the bottom-bar
-/// switch, the header chip and the screen-reader label all read these; change a word here and the whole app follows.
-/// The words stay in English in every language (short enough for the switch, like the ASKODOX name itself).
+/// Owner 2026-12-03: the two sides of the app are "నేను / Me" (the person: buying, own money, own tools) and
+/// "నా బిజినెస్ / My Business" (the shop / work the person runs) -- never "కొను / అమ్ము" (Buy / Sell): a shop owner
+/// also buys for himself, and the business side is about running the business, not only selling. ONE place: the
+/// menu pills, the bottom-bar switch, the chat's switch chip and the screen-reader label all read these; change a word
+/// here and the whole app follows.
 library;
 
-const askodoxMyName = 'My';
-const askodoxMyBizName = 'Biz';
+/// Short name of a side, in Telugu when [te], else English.
+String askodoxSideLabel({required bool seller, required bool te}) =>
+    seller ? (te ? 'నా బిజినెస్' : 'My Business') : (te ? 'నేను' : 'Me');
+
+/// Kept for older callers: the English short names.
+const askodoxMyName = 'Me';
+const askodoxMyBizName = 'My Business';
 
 /// The small line under the switch: what the side is, in the person's language.
 String askodoxSideStateName({required bool seller, required bool te}) =>
-    seller ? (te ? 'వ్యాపారం' : 'Business') : (te ? 'వ్యక్తిగతం' : 'Personal');
+    seller ? (te ? 'నా బిజినెస్' : 'My Business') : (te ? 'నా పనులు' : 'Personal');
 
 String askodoxSideName({required bool seller}) => seller ? askodoxMyBizName : askodoxMyName;
 
+/// The chat chip that moves the app to a side.
+String askodoxSwitchToLabel({required bool seller, required bool te}) => seller
+    ? (te ? 'నా బిజినెస్ కి మారండి' : 'Switch to My Business')
+    : (te ? 'నేను కి మారండి' : 'Switch to Me');
+
 /// Read aloud by screen readers on the switch.
 String askodoxSwitchSemantics({required bool seller, required bool te}) => te
-    ? '${seller ? 'Biz వైపు' : 'My వైపు'}. My నొక్కితే మీ వ్యక్తిగత పేజీ, Biz నొక్కితే మీ షాప్ పేజీ'
-    : '${seller ? 'Biz side' : 'My side'}. My opens your personal page, Biz opens your shop page';
+    ? '${seller ? 'నా బిజినెస్ వైపు' : 'నేను వైపు'}. నేను నొక్కితే మీ సొంత పేజీ, నా బిజినెస్ నొక్కితే మీ షాప్ పేజీ'
+    : '${seller ? 'My Business side' : 'Me side'}. Me opens your own page, My Business opens your shop page';

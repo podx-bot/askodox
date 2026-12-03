@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/sign_out.dart';
 import '../../core/flags/askodox_release_phase.dart';
+import '../../core/ui/mode_names.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../features/business/presentation/biz_hub.dart' show askodoxBizHubProvider;
@@ -341,7 +342,7 @@ class AskodoxMenuBox extends ConsumerWidget {
       ('askodoxMenu-livework', Icons.directions_walk_rounded, te ? 'లైవ్ వర్క్' : 'Live Work', '/work'),
       ('askodoxMenu-money', Icons.account_balance_wallet_outlined, te ? 'మనీ' : 'Money', '/money-home'),
       ('askodoxMenu-side', seller ? Icons.storefront_outlined : Icons.shopping_bag_outlined,
-          seller ? (te ? 'నా షాప్' : 'My shop') : (te ? 'నా కొనుగోళ్లు' : 'My buying'), '/mode'),
+          askodoxSideLabel(seller: seller, te: te), '/mode'),
       // Phase 2 places, each on its own side.
       for (final e in askodoxHeaderMenuEntries)
         if (e.key != 'saved' && e.key != 'more' && askodoxRouteShownNow(e.route) &&
@@ -411,14 +412,14 @@ class AskodoxMenuBox extends ConsumerWidget {
                 child: Row(children: [
                   _SidePill(
                       key: const Key('askodoxMenuSide-buy'),
-                      text: te ? 'కొను' : 'Buy',
+                      text: askodoxSideLabel(seller: false, te: te),
                       active: !seller,
                       color: _buyerColor,
                       onTap: () => askodoxSetSellerMode(ref, false)),
                   const SizedBox(width: 6),
                   _SidePill(
                       key: const Key('askodoxMenuSide-sell'),
-                      text: te ? 'అమ్ము' : 'Sell',
+                      text: askodoxSideLabel(seller: true, te: te),
                       active: seller,
                       color: _sellerColor,
                       onTap: () => askodoxSetSellerMode(ref, true)),

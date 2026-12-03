@@ -157,7 +157,7 @@ AskodoxLaunchLayout askodoxBuyerShippedLayout() =>
 /// - `staff`: only someone working there (my month's attendance and salary).
 class _SellerSpec {
   const _SellerSpec(this.id, this.page, this.en, this.te, this.icon, this.color,
-      {this.who = 'all', this.tool, this.perm, this.food = false, this.staffEn, this.staffTe, this.flow});
+      {this.who = 'all', this.tool, this.perm, this.food = false, this.staffEn, this.staffTe, this.flow, this.need});
   final String id, page, en, te;
   final IconData icon;
   final Color color;
@@ -175,6 +175,10 @@ class _SellerSpec {
 
   /// Business Kit way of working the shop must have ('3' bookings, '4' job cards, '5' monthly); null = every shop.
   final String? flow;
+
+  /// An optional tool of the Business Kit (`kit.tools`, owner 2026-12-03): the page shows only when the shop's kit
+  /// lists it (a shop from an older server, with no `tools`, keeps it).
+  final String? need;
 }
 
 const _sellerSpecs = <_SellerSpec>[
@@ -205,7 +209,7 @@ const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.monthly', 'money.monthly', 'Monthly members', 'నెలవారీ సభ్యులు', Icons.event_repeat_rounded,
       Color(0xFF0F5E63), tool: 'customers|sale', perm: 'customers', flow: '5'),
   _SellerSpec('s.yield', 'money.yield', 'Yield & rates', 'యీల్డ్ & రేట్లు', Icons.balance_rounded, AskodoxLook.accentText,
-      tool: 'suppliers', perm: 'purchases'),
+      tool: 'suppliers', perm: 'purchases', need: 'yield'),
   _SellerSpec('s.op', 'orders.op', 'OP & doctors', 'OP & డాక్టర్లు', Icons.local_hospital_rounded, AskodoxLook.accentText,
       tool: 'customers|sale', perm: 'customers', flow: '9'),
   _SellerSpec('s.kiosk', 'orders.kiosk', 'Entrance tab', 'ఎంట్రన్స్ టాబ్', Icons.tablet_mac_rounded, AskodoxLook.accentText,
@@ -283,7 +287,7 @@ const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.printer', 'settings.printer', 'Printer', 'ప్రింటర్', Icons.print_rounded, Color(0xFF297F74),
       tool: 'printer', perm: 'settings'),
   _SellerSpec('s.selfshop', 'settings.selfshop', 'Self-shopping', 'సెల్ఫ్ షాపింగ్', Icons.shopping_cart_rounded,
-      Color(0xFF2B823E), tool: 'selfshop', perm: 'settings'),
+      Color(0xFF2B823E), tool: 'selfshop', perm: 'settings', need: 'selfshop'),
   // Owner 2026-11-24: the "AI agents" page was unclear -- asking / doing things by voice lives in the guide + chat.
   _SellerSpec('s.reportset', 'reports.settings', 'Report settings', 'రిపోర్ట్ సెట్టింగ్స్', Icons.edit_calendar_rounded,
       Color(0xFF4E3C2A), who: 'owner'),
@@ -328,6 +332,7 @@ bool _sees(_SellerSpec spec, String role, AskodoxJson business) {
 List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson business) {
   final food = askodoxBizKindOf(business) == AskodoxBizKind.food;
   final flows = askodoxKitFlows(business);
+  final kitTools = askodoxKitTools(business);
   final role = '${business['my_role'] ?? business['role'] ?? ''}';
   final staff = role != 'owner';
   final out = <AskodoxLaunchPage>[];
@@ -338,6 +343,7 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
   for (final s in _sellerSpecs) {
     if (s.food && !food) continue;
     if (s.flow != null && !flows.contains(s.flow)) continue;
+    if (s.need != null && kitTools != null && !kitTools.contains(s.need)) continue;
     if (seesMenu && _mergedIntoItems.contains(s.id)) continue;
     final route = _sellerRoute(businessId, s.page);
     if (!askodoxRouteShownNow(route) || !_sees(s, role, business)) continue;

@@ -509,8 +509,8 @@ class _PrimaryBottomBar extends ConsumerWidget {
                 height: 28,
                 decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
-                  side('askodoxNavBuy', askodoxMyName, !seller, onBuy),
-                  side('askodoxNavSell', askodoxMyBizName, seller, onSell),
+                  side('askodoxNavBuy', askodoxSideLabel(seller: false, te: isTe), !seller, onBuy),
+                  side('askodoxNavSell', askodoxSideLabel(seller: true, te: isTe), seller, onSell),
                 ]),
               ),
             ),
