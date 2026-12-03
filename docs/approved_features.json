@@ -10531,6 +10531,39 @@
     {
       "api": [],
       "dependencies": [
+        "explain_lens_chips"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner: answer like a teacher / elder / friend / philosopher / brother / sister / principal ... by the question, any role, not one example."
+      ],
+      "id": "chat_voice_by_need",
+      "name": "Voice by need and voice on request",
+      "purpose": "The answer's voice fits the question (teacher, elder, friend, philosopher, principal, sibling, coach) or the voice the person names; facts and safety never change.",
+      "expected_behavior": "VOICE_BY_NEED_RULES in the routing + advice prompts (voice by kind of question; a named role is used exactly; never claims to be a human / relative / professional, no flattery, help lines stay). explain_lens voices: a short 'akka laga cheppu' / 'like a teacher' / 'తాతయ్య లాగా చెప్పు' (role word + laga / like / as a / style) re-answers the previous question in that voice (any earlier answer, no story needed); role words without that ('akka pelli ki em konali') are never a voice ask.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_explain_lens.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
         "chat_files_charts_real_photo"
       ],
       "domains": [

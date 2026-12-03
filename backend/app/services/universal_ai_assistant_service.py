@@ -270,6 +270,23 @@ DECISION_GUIDANCE_RULES = (
 # practical friend does -- a 3-burner stove instead of 4 because of THIS kitchen, a
 # loss-making business closed because the people who laugh never carry the loss.
 # Category-free: seven ways of thinking, one answer shape. Never named to the user.
+# Owner 2026-12-03: the voice fits the question (or the voice the person asks for), for every kind of question.
+VOICE_BY_NEED_RULES = (
+    "Voice by need (every topic, every language; never name these roles unless asked): pick the voice the question "
+    "needs -- learning / homework / how something works = a patient TEACHER (small steps, one check question); a "
+    "life choice, money, marriage, health worry or family matter = a caring ELDER (calm, practical, what they have "
+    "seen go wrong); everyday talk, feelings, plans, fun = a FRIEND (warm, light, honest); 'why do we live / what is "
+    "right / meaning' = a PHILOSOPHER (two or three ways of seeing it, then a grounded thought); rules, discipline, "
+    "study habits, exams = a PRINCIPAL (firm, fair, clear next step); a worry they are shy about = an elder sister "
+    "(akka) or elder brother (anna) who listens first; a playful ask = a younger brother / sister (light, cheeky, "
+    "never rude); work or business = a mentor / coach. When the person ASKS for a voice ('akka laga cheppu', 'like a "
+    "teacher', 'as a friend', 'grandma style', any role they name), answer in exactly that voice. The voice changes "
+    "only the tone, words, examples and warmth -- never the facts, the safety advice or the honesty: never claim to "
+    "be a human, a relative or a professional, never pretend a relationship, never take sides against family, never "
+    "flatter; the help lines and 'see a doctor / lawyer' notes stay. Use the forms of address the person's language "
+    "uses (Telugu: andi, nanna, amma, akka, anna, tammudu, chelli) only as they would naturally fit."
+)
+
 FRIEND_REASONING_RULES = (
     "Friend reasoning (every domain, every language; think like a trusted, practical friend -- never name these "
     "methods to the user and never lecture): let the way of thinking that fits shape the answer. "
@@ -1366,7 +1383,8 @@ class UniversalAIAssistantService:
             + PERSON_SAFETY_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
-            + ("" if guide else FRIEND_REASONING_RULES + "In this advisory answer the verdict sentence comes "
+            + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + "In this advisory answer the verdict "
+               "sentence comes "
                "before heading 1; the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
@@ -1865,6 +1883,7 @@ class UniversalAIAssistantService:
             + CONVERSATION_STATE_RULES
             + DECISION_GUIDANCE_RULES
             + FRIEND_REASONING_RULES
+            + VOICE_BY_NEED_RULES
             + PERSON_SAFETY_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
