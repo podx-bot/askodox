@@ -8,7 +8,7 @@ HISTORY = [{"role": "user", "text": "ఎస్కలేటర్ ఎలా ప�
 
 
 def test_every_chip_is_read_back_as_its_own_lens():
-    for lens in el.LENSES:
+    for lens in [lens for lens in el.LENSES if lens.story]:
         for text in lens.chips.values():
             assert el.lens_of(text).key == lens.key, text
 
@@ -36,3 +36,30 @@ def test_chips_skip_the_lens_just_used_and_follow_the_letters():
 def test_previous_question_skips_earlier_lens_asks():
     history = [*HISTORY, {"role": "user", "text": "చరిత్ర చెప్పు"}, {"role": "assistant", "text": STORY}]
     assert deep_think.previous_question(history) == "ఎస్కలేటర్ ఎలా పనిచేస్తుంది?"
+
+
+ANSWER = [{"role": "user", "text": "Exam lo marks takkuva vachayi, em cheyali?"},
+          {"role": "assistant", "text": "Ee 3 pani cheyandi: timetable, revision, sleep."}]
+
+
+def test_a_named_voice_reanswers_the_previous_question_in_that_voice():
+    for ask, who in (("akka laga cheppu", "ELDER SISTER"), ("అక్కలాగా చెప్పు", "ELDER SISTER"),
+                     ("teacher la cheppu", "TEACHER"), ("explain like a friend", "FRIEND"),
+                     ("ప్రిన్సిపల్ లాగా చెప్పు", "PRINCIPAL"), ("తాతయ్య లాగా చెప్పు", "GRANDPARENT"),
+                     ("philosopher la alochinchi cheppu", "PHILOSOPHER"), ("chelli laga cheppu", "YOUNGER")):
+        text, deep = el.again(ask, ANSWER)
+        assert text.startswith("Exam lo marks") and who in text and not deep, ask
+        assert "never claim to be a person" in text
+
+
+def test_role_words_alone_are_not_a_voice_ask():
+    for words in ("naa friend ki gift", "akka pelli ki em konali", "teacher salary entha", "amma ki medicine"):
+        assert el.again(words, ANSWER) is None, words
+
+
+def test_voice_rule_is_in_the_brain_prompts():
+    from app.services import universal_ai_assistant_service as svc
+
+    rules = svc.VOICE_BY_NEED_RULES
+    assert "TEACHER" in rules and "PHILOSOPHER" in rules and "PRINCIPAL" in rules and "akka" in rules
+    assert "never the facts, the safety advice or the honesty" in rules and "never claim to be a human" in rules

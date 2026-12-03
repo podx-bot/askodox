@@ -17,6 +17,7 @@ class Lens:
     chips: dict
     rule: str
     deep: bool = False
+    story: bool = True  # a lens redraws the picture story; a voice only changes how the answer is said
 
 
 _STORY = (" Draw it as a picture story ('@@' lines, 4-6 scenes) and keep the person's own language and script. Say "
@@ -51,6 +52,33 @@ LENSES = [
          "Explain how it shows up in REAL LIFE: where the person meets it at home, in a shop, on the road, what to "
          "watch for and one practical tip."),
 ]
+# Voices (owner 2026-12-03): "akka laga cheppu", "like a teacher", "friend la cheppu" ... -- the previous answer again,
+# said in that voice; any earlier answer, not only a story. The role word must come with "laga / like / as a / style".
+_LIKE_AFTER = r"\s*(?:లాగా|లాగ|లా\b|laaga|laga|lāga|la\b|style|stylelo|ga\b)"
+_VOICES = [
+    ("teacher", r"teacher|టీచర్|ఉపాధ్యాయ|sir|madam|మాస్టారు|టీచరు|गुरु|शिक्षक", "a patient TEACHER"),
+    ("principal", r"principal|ప్రిన్సిపల్|प्रिंसिपल", "a firm but fair PRINCIPAL"),
+    ("elder", r"elder|పెద్దవాళ్ళ|పెద్దవాళ్ల|పెద్దాయన|peddavalla|peddavaalla|बड़ों|बुज़ुर्ग", "a caring ELDER"),
+    ("grand", r"grandma|grandpa|grandmother|grandfather|అమ్మమ్మ|నానమ్మ|తాతయ్య|తాత|ammamma|nanamma|thatha|दादी|नानी|दादा",
+     "a loving GRANDPARENT with old wisdom"),
+    ("parent", r"mother|father|mom|dad|అమ్మ|నాన్న|amma|nanna|माँ|पापा", "a caring PARENT"),
+    ("friend", r"friend|ఫ్రెండ్|స్నేహితుడ|స్నేహితురాల|snehithudu|dost|दोस्त", "a close FRIEND"),
+    ("philosopher", r"philosopher|ఫిలాసఫర్|తత్వవేత్త|दार्शनिक", "a PHILOSOPHER"),
+    ("akka", r"akka|అక్క|elder sister|didi|दीदी", "an ELDER SISTER (akka)"),
+    ("anna", r"anna|అన్న|elder brother|bhaiya|भैया", "an ELDER BROTHER (anna)"),
+    ("young", r"chelli|చెల్లి|thammudu|tammudu|తమ్ముడు|younger (?:sister|brother)|छोटी बहन|छोटा भाई",
+     "a playful YOUNGER sibling"),
+    ("coach", r"coach|mentor|కోచ్|గురువు|guruvu", "a COACH / mentor"),
+]
+for _key, _words, _who in _VOICES:
+    LENSES.append(Lens(
+        f"voice_{_key}",
+        re.compile(rf"(?:(?:{_words}){_LIKE_AFTER}|\b(?:like|as)\s+(?:a|an|my)?\s*(?:{_words}))", re.I),
+        {"te": "", "te_latin": "", "en": ""},
+        f"Say the answer above again in the voice of {_who}: same facts, same safety notes and help lines, only the "
+        "tone, words, examples and warmth change; never claim to be a person or a relative.",
+        story=False))
+
 _BY_KEY = {lens.key: lens for lens in LENSES}
 OFFER = ["engineer", "science", "history", "phd", "social", "simple"]
 
@@ -67,6 +95,8 @@ def lens_of(user_text: str) -> Lens | None:
 
 
 def instruction(lens: Lens) -> str:
+    if not lens.story:
+        return f"({lens.rule} Keep the person's own language and script.)"
     return f"(Answer the question above again. {lens.rule}{_STORY})"
 
 
@@ -87,7 +117,7 @@ def again(own_words: str, history: list | None) -> tuple[str, bool] | None:
     turns = list(history or [])
     last_reply = next((str(t.get("text") or "") for t in reversed(turns) if str(t.get("role") or "").lower() != "user"),
                       "")
-    if "@@" not in last_reply:
+    if lens.story and "@@" not in last_reply:
         return None
     from app.services import deep_think
 
