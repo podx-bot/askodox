@@ -126,8 +126,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "(current / electricity bill, recharge, EMI, premium), bills that came and upcoming dues"),
     # Owner 2026-12-01: count notes / coins from a photo -- a simple facility for everyone (home, shop, delivery cash).
     ("cash_count", "/me/cash-count", "Cash count", "క్యాష్ లెక్క",
-     "count cash / క్యాష్ లెక్క పెట్టు / count these notes / denomination: photo of notes and coins -> how many of each "
-     "rupee value and the total, a slip to share"),
+     "count cash / క్యాష్ లెక్క పెట్టు / count these notes / denomination / నోట్లు లెక్క వీడియో / live note counter: a "
+     "video of notes counted by hand (approximate total), a live one-note-at-a-time counter, or a photo of fanned "
+     "notes and coins -> how many of each rupee value and the total, a slip to share"),
     # Owner 2026-12-01: count ANY thing from a phone photo (bricks, bottles, sacks, eggs, items on a counter /
     # shelf / basket); a dot on each one to fix by tapping. Lengths = Photo measure in the same Tools page.
     ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",

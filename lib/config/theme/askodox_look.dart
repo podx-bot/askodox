@@ -35,6 +35,21 @@ abstract final class AskodoxLook {
   static const sheet70 = Color(0xB3FFFFFF);
   static const sheet54 = Color(0x8AFFFFFF);
 
+  /// A soft teal tint behind teal icons, and the "check this" (warning) card.
+  static const tealTint = Color(0xFFCCFBF1);
+  static const warnBg = Color(0xFFFEF3C7);
+  static const warnText = Color(0xFF78350F);
+  static const warnStrong = Color(0xFFB45309);
+
+  /// Camera screens stay dark around the live picture (cash live count, scanners).
+  static const camBg = Color(0xFF1C1917);
+  static const camCard = Color(0xFF292524);
+  static const camLine = Color(0xFF44403C);
+  static const camEdge = Color(0xFF78716C);
+  static const camMuted = Color(0xFFD6D3D1);
+  static const camText = Color(0xFFFFFFFF);
+  static const camMint = Color(0xFF5EEAD4);
+
   /// Paper (QR posters, bill pictures, anything shared or printed) stays black on white. See [AskodoxPaper].
   static const paperWhite = Color(0xFFFFFFFF);
   static const paperInk = Color(0xFF0F172A);

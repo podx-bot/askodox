@@ -642,6 +642,12 @@ class AskodoxPosRepository {
       _send('POST', '/api/me/photo-count/read', body: photo, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cashCountRead(AskodoxJson photo) =>
       _send('POST', '/api/me/cash-count/read', body: photo, timeout: const Duration(seconds: 60));
+  /// Cash count from a video of notes counted by hand (owner 2026-12-02): approximate total + range. Long: frames read.
+  Future<AskodoxJson> cashCountVideo(AskodoxJson video) =>
+      _send('POST', '/api/me/cash-count/video', body: video, timeout: const Duration(seconds: 200));
+  /// Live counter: one small camera frame -> the single note / coin in the box (value 0 = none).
+  Future<AskodoxJson> cashCountOne(AskodoxJson frame) =>
+      _send('POST', '/api/me/cash-count/one', body: frame, timeout: const Duration(seconds: 15));
   /// Note check (owner 2026-12-01): one note in flat / tilt / light (+ uv) photos -> RBI marks seen. Nothing stored.
   Future<AskodoxJson> noteCheck(List<AskodoxJson> photos) =>
       _send('POST', '/api/me/cash-count/note-check', body: {'photos': photos}, timeout: const Duration(seconds: 75));

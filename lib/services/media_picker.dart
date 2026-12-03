@@ -11,7 +11,7 @@ import 'multimodal_capture_service.dart';
 /// Camera / Photos / Video / Files -> real attachments (bytes + MIME).
 /// Injectable so tests drive the same chat flow with real bytes.
 abstract interface class AskodoxMediaPicker {
-  /// [source]: camera | scan | photos | video | files. `scan` = the document scanner (papers: edges found, straightened,
+  /// [source]: camera | scan | photos | video | livecam | cashvideo | files. `scan` = the document scanner (papers: edges found, straightened,
   /// cleaned like a real scan); when it cannot open it falls back to the plain camera. Empty when cancelled.
   Future<List<ChatAttachment>> pick(String source);
 }
@@ -77,6 +77,7 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
       'camera' => await capture.captureCamera(),
       'video' => await capture.chooseVideo(),
       'livecam' => await capture.recordLive(),
+      'cashvideo' => await capture.recordCashVideo(),
       _ => await capture.chooseGallery(),
     };
     if (file == null) return const [];

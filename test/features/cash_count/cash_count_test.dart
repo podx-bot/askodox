@@ -55,4 +55,43 @@ void main() {
     expect(askodoxCashTotalPaise(back.single.lines), 152000);
     expect(askodoxCashDecode('not json'), isEmpty);
   });
+
+  test('video result: approximate range and the unread notes (owner 2026-12-02)', () {
+    final r = AskodoxCashVideoResult.from({
+      'lines': [
+        {'kind': 'note', 'value': 500, 'count': 19},
+        {'kind': 'note', 'value': 200, 'count': 3},
+      ],
+      'low_paise': 1110000,
+      'high_paise': 1210000,
+      'unclear': 2,
+      'likely_value': 500,
+      'confidence': 'medium',
+    });
+    expect(askodoxCashTotalPaise(r.lines), 1010000);
+    expect(r.range(), '₹11,100 – ₹12,100');
+    expect(r.unclear, 2);
+    expect(r.likelyValue, 500);
+    expect(AskodoxCashVideoResult.from({'likely_value': 300}).likelyValue, 0);
+    expect(AskodoxCashVideoResult.from(const {}).range(), '');
+  });
+
+  test('live tally counts a note when it appears, never twice while held', () {
+    final t = AskodoxCashLiveTally();
+    expect(t.see(kind: 'note', value: 500)?.value, 500);
+    expect(t.see(kind: 'note', value: 500), isNull); // same note still in the box
+    expect(t.see(kind: '', value: 0), isNull); // box emptied
+    expect(t.see(kind: 'note', value: 500)?.value, 500); // the next 500
+    expect(t.see(kind: 'note', value: 200)?.value, 200); // a different value straight after
+    expect(t.see(kind: 'note', value: 300), isNull); // not a real value
+    expect(t.see(kind: 'note', value: 100, clear: false), isNull); // blurred
+    expect(t.see(kind: 'coin', value: 10)?.kind, 'coin');
+    expect(askodoxCashTotalPaise(t.lines), 121000);
+    expect(t.undo()?.value, 10);
+    expect(askodoxCashPieces(t.lines), 3);
+    expect(askodoxCashSpokenPiece(const AskodoxCashLine(kind: 'note', value: 500, count: 1), true), 'ఐదు వందలు');
+    expect(askodoxCashSpokenPiece(const AskodoxCashLine(kind: 'coin', value: 10, count: 1), false), '10 coin');
+    expect(askodoxCashHintText('too_long', true), isNotEmpty);
+    expect(askodoxCashHintText('unreadable', false), isNotEmpty);
+  });
 }

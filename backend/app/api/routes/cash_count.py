@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.ai_credits import ai_credits
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import cash_count, note_check, rate_limit
+from app.services import cash_count, cash_video, note_check, rate_limit
 from app.services.ai_credits import CreditsError
 
 router = APIRouter(tags=["cash-count"])
@@ -54,6 +54,60 @@ async def cash_count_read(body: CashCountIn, request: Request) -> dict:
     if not out["read"]:
         credits.release(user, ref)
     return out
+
+
+class CashVideoIn(BaseModel):
+    data: str = ""
+    mime: str = "video/mp4"
+
+
+@router.post("/api/me/cash-count/video")
+async def cash_count_video(body: CashVideoIn, request: Request) -> dict:
+    """A video of notes being counted by hand -> an APPROXIMATE total with a range (owner 2026-12-02). Nothing kept."""
+    user = _authenticated_app_user(request)
+    rate_limit.check(request, "cash-count-video", limit=10)
+    if len(body.data) > 82_000_000:
+        raise HTTPException(status_code=413, detail="VIDEO_TOO_LARGE")
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Video could not be read.") from None
+    mime = str(body.mime or "video/mp4").lower()
+    if mime not in cash_video.VIDEO_MIMES:
+        mime = "video/mp4"
+    if not data:
+        raise HTTPException(status_code=400, detail="Send a video of the money.")
+    container: Any = request.app.state.container
+    credits = ai_credits(container)
+    ref = f"cashv:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "image", ref)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+        raise
+    out = await run_in_threadpool(cash_video.count_video, getattr(container, "universal_image_service", None), data, mime)
+    if not out["read"]:
+        credits.release(user, ref)
+    return out
+
+
+@router.post("/api/me/cash-count/one")
+async def cash_count_one(body: CashCountIn, request: Request) -> dict:
+    """Live counter: one small camera frame -> the single note / coin held in the box, or none."""
+    _authenticated_app_user(request)
+    rate_limit.check(request, "cash-count-live", limit=90)
+    if len(body.data) > 2_000_000:
+        raise HTTPException(status_code=413, detail="Frame too large.")
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Frame could not be read.") from None
+    mime = str(body.mime or "image/jpeg").lower()
+    if mime not in ("image/jpeg", "image/png", "image/webp"):
+        mime = "image/jpeg"
+    container: Any = request.app.state.container
+    return await run_in_threadpool(cash_video.read_one, getattr(container, "universal_image_service", None), data, mime)
 
 
 class NoteCheckIn(BaseModel):

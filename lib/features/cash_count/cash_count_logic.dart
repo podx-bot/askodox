@@ -132,8 +132,80 @@ String askodoxCashHintText(String code, bool te) => switch (code) {
       'odd' => te
           ? 'ఒక నోటు కొంచెం వేరుగా కనిపిస్తోంది — చేత్తో చూడండి. అసలు/నకిలీ ఫోన్ చెప్పలేదు; బ్యాంక్ మెషిన్ చెబుతుంది.'
           : 'A note looks a little different. Check it by hand: a phone cannot say if a note is real; a bank machine can.',
+      'unreadable' => te
+          ? 'ఈ వీడియో తెరవలేకపోయాను. ఫోన్ కెమెరాతో మళ్ళీ తీయండి.'
+          : 'Could not open this video. Record it again with the phone camera.',
+      'too_long' => te
+          ? 'వీడియో 3 నిమిషాల కంటే పెద్దది — మొదటి 3 నిమిషాలే లెక్కించాను. మిగతాది ఇంకో వీడియోగా కలపండి.'
+          : 'The video is over 3 minutes: only the first 3 were counted. Add the rest as another video.',
       _ => '',
     };
+
+/// A video count's honest frame (owner 2026-12-02): the total is APPROXIMATE, with a range and the unread notes.
+class AskodoxCashVideoResult {
+  const AskodoxCashVideoResult(
+      {required this.lines, this.lowPaise = 0, this.highPaise = 0, this.unclear = 0, this.likelyValue = 0, this.confidence = ''});
+
+  final List<AskodoxCashLine> lines;
+  final int lowPaise;
+  final int highPaise;
+  final int unclear;
+  final int likelyValue;
+  final String confidence;
+
+  factory AskodoxCashVideoResult.from(Map<String, Object?> out) => AskodoxCashVideoResult(
+        lines: askodoxCashLinesFrom(out['lines']),
+        lowPaise: _int(out['low_paise']),
+        highPaise: _int(out['high_paise']),
+        unclear: _int(out['unclear']),
+        likelyValue: askodoxCashNoteValues.contains(_int(out['likely_value'])) ? _int(out['likely_value']) : 0,
+        confidence: '${out['confidence'] ?? ''}',
+      );
+
+  /// "₹11,100 – ₹12,100" (empty when the server gave no range).
+  String range() => highPaise > lowPaise ? '${askodoxCashRupees(lowPaise)} – ${askodoxCashRupees(highPaise)}' : '';
+}
+
+/// Live counter (owner 2026-12-02, like a counting machine): each frame says which single note / coin is in the box
+/// (0 = none). A piece is counted when it APPEARS: after an empty box or a different value. The same note held still
+/// is never counted twice; two notes of the same value need the box emptied between them (the screen says so).
+class AskodoxCashLiveTally {
+  AskodoxCashLiveTally();
+
+  final List<AskodoxCashLine> added = [];
+  String _inBox = '';
+
+  /// One frame's answer -> the piece just counted, or null.
+  AskodoxCashLine? see({required String kind, required int value, bool clear = true}) {
+    final key = value > 0 && clear && (kind == 'note' || kind == 'coin') ? '$kind:$value' : '';
+    if (value <= 0 || kind.isEmpty) {
+      _inBox = '';
+      return null;
+    }
+    if (key.isEmpty || key == _inBox) return null; // blurred frame or the same note still there
+    final allowed = kind == 'note' ? askodoxCashNoteValues : askodoxCashCoinValues;
+    if (!allowed.contains(value)) return null;
+    _inBox = key;
+    final piece = AskodoxCashLine(kind: kind, value: value, count: 1);
+    added.add(piece);
+    return piece;
+  }
+
+  /// "Remove the last one" (a wrong read). Null when nothing was counted.
+  AskodoxCashLine? undo() => added.isEmpty ? null : added.removeLast();
+
+  List<AskodoxCashLine> get lines => askodoxCashMerge(const [], added);
+}
+
+/// The spoken word for a live piece ("ఐదు వందలు" / "500").
+String askodoxCashSpokenPiece(AskodoxCashLine piece, bool te) {
+  if (!te) return '${piece.value}${piece.kind == 'coin' ? ' coin' : ''}';
+  const words = {
+    2000: 'రెండు వేలు', 500: 'ఐదు వందలు', 200: 'రెండు వందలు', 100: 'వంద', 50: 'యాభై', 20: 'ఇరవై', 10: 'పది',
+    5: 'ఐదు', 2: 'రెండు', 1: 'ఒకటి',
+  };
+  return '${words[piece.value] ?? piece.value}${piece.kind == 'coin' ? ' నాణెం' : ''}';
+}
 
 /// One saved count, on this phone only.
 class AskodoxCashSlip {
