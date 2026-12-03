@@ -61,5 +61,13 @@ def test_voice_rule_is_in_the_brain_prompts():
     from app.services import universal_ai_assistant_service as svc
 
     rules = svc.VOICE_BY_NEED_RULES
-    assert "TEACHER" in rules and "PHILOSOPHER" in rules and "PRINCIPAL" in rules and "akka" in rules
+    # Owner 2026-12-03: automatic by the situation, never a character the person has to ask for.
+    assert "automatic" in rules and "never play a character" in rules and "Shift as the talk shifts" in rules
+    assert "teacher" in rules and "elder" in rules and "friend" in rules and "thinker" in rules
     assert "never the facts, the safety advice or the honesty" in rules and "never claim to be a human" in rules
+    mystery = svc.MYSTERY_REVEAL_RULES
+    assert "the hook" in mystery and "the turn" in mystery and "WHY it works" in mystery
+    assert "do NOT give the answer" in mystery and "జవాబు చెప్పు" in mystery
+    assert "never step-by-step how to do it to someone" in mystery and "name the knot" in mystery
+    source = open(svc.__file__, encoding="utf-8").read()
+    assert source.count("VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES") == 2  # routing + advice prompts

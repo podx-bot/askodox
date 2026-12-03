@@ -10539,12 +10539,46 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner: answer like a teacher / elder / friend / philosopher / brother / sister / principal ... by the question, any role, not one example."
+        "2026-12-03 owner: answer like a teacher / elder / friend / philosopher / brother / sister / principal ... by the question, any role, not one example.",
+        "2026-12-03 owner: not a character on request -- the way of telling follows the situation, the asking and the talk by itself."
       ],
       "id": "chat_voice_by_need",
       "name": "Voice by need and voice on request",
       "purpose": "The answer's voice fits the question (teacher, elder, friend, philosopher, principal, sibling, coach) or the voice the person names; facts and safety never change.",
-      "expected_behavior": "VOICE_BY_NEED_RULES in the routing + advice prompts (voice by kind of question; a named role is used exactly; never claims to be a human / relative / professional, no flattery, help lines stay). explain_lens voices: a short 'akka laga cheppu' / 'like a teacher' / 'తాతయ్య లాగా చెప్పు' (role word + laga / like / as a / style) re-answers the previous question in that voice (any earlier answer, no story needed); role words without that ('akka pelli ki em konali') are never a voice ask.",
+      "expected_behavior": "VOICE_BY_NEED_RULES in the routing + advice prompts: the way of telling follows the situation automatically (teacher-like for learning, elder-like for life worries, friend-like for everyday talk, thinker for meaning, firm for discipline, mentor for work), shifts as the talk shifts, never plays or announces a character; facts / safety / help lines never change. A person who names a style ('akka laga cheppu') still gets the previous answer in that style (explain_lens voices).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_explain_lens.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "chat_voice_by_need"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner after two mystery-reveal reels (visual microphone from a chips packet, the lift-only-in-rain riddle): ASKODOX must answer mysteries, puzzles and stuck situations in that untangling way."
+      ],
+      "id": "chat_mystery_reveal",
+      "name": "Mystery, puzzle and stuck answers",
+      "purpose": "Explain a 'how did they do it' mystery as a reveal, pose puzzles with hint / answer buttons, untangle a stuck situation.",
+      "expected_behavior": "MYSTERY_REVEAL_RULES in the routing + advice prompts: (1) hook, clues, turn, reveal, why it works, real use; real cases called real, made-up stories called puzzles; spying / break-in / fraud tricks = idea + protection only; steps may be @@ story lines so the explainer draws pictures. (2) A riddle to solve = answer first; 'give me a puzzle' = puzzle with clues, no answer, two suggestion buttons 'Give a hint' / 'Tell the answer'. (3) Stuck = name the knot, known vs assumed, the one unlock, one small step today.",
       "roles": [
         "buyer",
         "seller"
