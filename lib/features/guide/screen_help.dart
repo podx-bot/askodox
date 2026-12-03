@@ -1258,11 +1258,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/me/creator-camera': _H('Creator Camera', 'క్రియేటర్ కెమెరా', [
     'Stand the phone somewhere steady and step back. The voice says where to stand and if the light is low.',
     'Tap Record. If you leave the frame the recording pauses by itself and goes on when you are back; that part is not in the video.',
-    'Pause button or the earbuds key pauses / resumes. After Stop: the parts left out are listed, then Save on phone or Share.',
+    'Pause button or the earbuds key pauses / resumes. After Stop: the parts left out are listed, then Save on phone or Share. "Noise filter" cuts traffic / fan sound as much as this phone allows.',
   ], [
     'ఫోన్ ని ఒక చోట నిలబెట్టి వెనక్కి వెళ్ళండి. ఎక్కడ నిలబడాలో, వెలుతురు తక్కువ ఉంటే వాయిస్ చెప్తుంది.',
     'రికార్డ్ నొక్కండి. మీరు ఫ్రేమ్ బయటికి వెళ్తే రికార్డ్ ఆటోగా ఆగుతుంది, తిరిగి వస్తే మొదలవుతుంది; ఆ భాగం వీడియోలో ఉండదు.',
-    'పాజ్ బటన్ లేదా ఇయర్‌బడ్స్ బటన్ తో ఆపి మళ్ళీ మొదలు. ఆపాక: వదిలిన భాగాల లిస్ట్, తర్వాత ఫోన్ లో సేవ్ లేదా షేర్.',
+    'పాజ్ బటన్ లేదా ఇయర్‌బడ్స్ బటన్ తో ఆపి మళ్ళీ మొదలు. ఆపాక: వదిలిన భాగాల లిస్ట్, తర్వాత ఫోన్ లో సేవ్ లేదా షేర్. "నాయిస్ ఫిల్టర్" ఈ ఫోన్ ఇచ్చినంత వరకు ట్రాఫిక్ / ఫ్యాన్ శబ్దం తగ్గిస్తుంది.',
   ]),
   '/glasses': _H('Glasses Mode', 'గ్లాసెస్ మోడ్', [
     'Connect your Bluetooth glasses, earbuds or neckband first; music should play in them.',

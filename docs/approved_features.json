@@ -6768,7 +6768,7 @@
       "domains": [
         "buyer"
       ],
-      "expected_behavior": "Me page b.creatorcam and chat action creator_camera open /me/creator-camera (AskodoxCreatorCameraScreen): back camera by default (askodoxCreatorCameraSwitch), ML Kit face boxes on the phone -> askodoxFrameHint (ok / out / move left / right / closer / farther / raise / lower phone, in the upright not-mirrored picture) + askodoxLightOf; before recording the phone voice (speakReply) says the hint; Record (askodoxCreatorCameraRecord) -> AskodoxFrameWatch: out of the frame 1.2 s = pauseVideoRecording from the moment they left, back 0.7 s = the voice says it while still paused, then resumeVideoRecording; the voice speaks only while paused, drifts = vibration; pause button and the Glasses Mode media key (testing presses) pause / resume; Stop lists cuts (askodoxCreatorCameraCuts), Save (saveImageToGallery video/mp4 -> Movies/ASKODOX) or Share (shareFile). Screen kept on (keepScreenOn). Nothing uploaded.",
+      "expected_behavior": "Me page b.creatorcam and chat action creator_camera open /me/creator-camera (AskodoxCreatorCameraScreen): back camera by default (askodoxCreatorCameraSwitch), ML Kit face boxes on the phone -> askodoxFrameHint (ok / out / move left / right / closer / farther / raise / lower phone, in the upright not-mirrored picture) + askodoxLightOf; before recording the phone voice (speakReply) says the hint; Record (askodoxCreatorCameraRecord) -> AskodoxFrameWatch: out of the frame 1.2 s = pauseVideoRecording from the moment they left, back 0.7 s = the voice says it while still paused, then resumeVideoRecording; the voice speaks only while paused, drifts = vibration; pause button and the Glasses Mode media key (testing presses) pause / resume; Stop lists cuts (askodoxCreatorCameraCuts), Save (saveImageToGallery video/mp4 -> Movies/ASKODOX) or Share (shareFile). Screen kept on (keepScreenOn). Nothing uploaded. Noise filter chip askodoxCreatorCameraNoise (shown when the phone can pause a sound recording, Android 7+): the camera opens without its own sound, AskodoxCleanAudio.kt (channel com.askodox.app/clean_audio: available / start / pause / resume / stop / cancel / mux) records through AudioSource.VOICE_COMMUNICATION (the phone noise suppressor / echo / gain), pauses with the video, and MediaMuxer joins video + clean sound into one mp4 on the phone; a failed start stops nothing and asks to turn the filter off.",
       "flags": {},
       "history": [],
       "id": "creator_camera_frame_guide",
@@ -6794,7 +6794,8 @@
           "askodoxCreatorCameraSwitch",
           "askodoxCreatorCameraCuts",
           "askodoxCreatorCameraSave",
-          "askodoxCreatorCameraShare"
+          "askodoxCreatorCameraShare",
+          "askodoxCreatorCameraNoise"
         ],
         "symbols": [
           "askodoxFrameHint",
