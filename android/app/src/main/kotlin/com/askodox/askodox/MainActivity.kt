@@ -18,6 +18,7 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.view.KeyEvent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -148,6 +149,8 @@ class MainActivity : FlutterActivity() {
         AskodoxHardware.register(this, flutterEngine.dartExecutor.binaryMessenger)
         AskodoxGameAudio.register(this, flutterEngine.dartExecutor.binaryMessenger)
         AskodoxPaymentAlerts.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Glasses Mode: the play / pause key of Bluetooth glasses / earbuds = the ASKODOX listen button.
+        AskodoxGlassesButton.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
         val device = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannel)
         deviceMethods = device
@@ -1246,11 +1249,18 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         activityResumed = true
         smsConsent?.onResume()
+        AskodoxGlassesButton.onResume(this)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (AskodoxGlassesButton.onKey(event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onPause() {
         activityResumed = false
         smsConsent?.onPause()
+        AskodoxGlassesButton.onPause()
         // Leaving the app (call, home button) cancels an in-flight recording
         // instead of silently recording in the background.
         if (recorder != null) cancelVoiceRecording()
@@ -1258,6 +1268,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        AskodoxGlassesButton.onDestroy()
         smsConsent?.stop()
         smsConsent = null
         smsChannel = null

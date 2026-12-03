@@ -9361,6 +9361,50 @@
       ]
     },
     {
+      "id": "glasses_mode_media_button",
+      "name": "Glasses Mode: Bluetooth glasses / earbuds play-pause key = the ASKODOX listen button",
+      "purpose": "Owner 2026-12-03 (tested Rs 2,500 xk one Pro camera glasses, TuneBuds app; the touch area sends play / pause to the phone): shop staff and anyone talk to ASKODOX without holding the phone, with ANY Bluetooth glasses, earbuds or neckband, no glasses SDK.",
+      "expected_behavior": "Menu Settings 'Glasses Mode' (/glasses, chat action glasses_mode): one switch (default OFF, prefs askodox.glasses.on.v1) + a press test that only shows a tick while the page is open. ON + ASKODOX on screen: AskodoxGlassesButton.kt holds a media session (and plays half a second of silence so Android routes the media key to ASKODOX); play / pause / headset-hook = one press (600 ms gap) -> Home chat comes to the front and: idle = listen, listening = I'm done, speaking = stop and listen, thinking = nothing; talk mode uses its orb. Leaving the screen releases the session, so the key plays music in other apps again. Nothing is recorded or sent by the native side.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxMenu-glasses",
+          "askodoxGlassesSwitch",
+          "askodoxGlassesTest"
+        ],
+        "symbols": [
+          "AskodoxGlassesScreen",
+          "AskodoxGlassesMode",
+          "askodoxGlassesPressAction",
+          "askodoxGlassesProvider"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_glasses_mode.py"
+        ],
+        "flutter": [
+          "test/features/glasses/glasses_mode_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: Glasses Mode (owner 'Ok start' after the touch-area play / pause test)",
+          "date": "2026-12-03"
+        }
+      ]
+    },
+    {
       "id": "rights_help_law_library",
       "name": "Rights help: law points for a run-in with police / an officer",
       "purpose": "Owner 2026-12-01 (long-held idea): most people do not know the law or what an officer may do; press the mic, say what is happening, get the law points for BOTH sides, side by side, from a library on the server (free).",

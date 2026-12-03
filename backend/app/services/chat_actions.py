@@ -111,6 +111,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "answer in any browser and ASKODOX replies from the user's facts"),
     ("app_calls", "/calls", "ASKODOX calls", "ASKODOX కాల్స్",
      "call another ASKODOX user over the internet (no phone bill), or set ASKODOX AI to answer calls when busy"),
+    # Owner 2026-12-03: any Bluetooth glasses / earbuds / neckband play-pause key = the ASKODOX listen button.
+    ("glasses_mode", "/glasses", "Glasses Mode", "గ్లాసెస్ మోడ్",
+     "smart glasses / AI glasses / Bluetooth earbuds / neckband / headset: talk to ASKODOX hands-free, press the "
+     "play-pause button or touch area to ask, connect glasses / గ్లాసెస్ కనెక్ట్"),
     ("privacy", "/privacy", "Privacy & data", "Privacy & Data",
      "export or delete the user's data or account"),
     ("watchlist", "/watchlist", "Watchlist", "Watchlist",
@@ -162,7 +166,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
-    "follow_ups",
+    "follow_ups", "glasses_mode",
 })
 
 

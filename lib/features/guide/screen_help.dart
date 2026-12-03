@@ -1255,6 +1255,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఎరుపు లేదా నారింజ లైన్: "ఆ page తెరువు" నొక్కి, మీ ఫోన్ కి bold లో చెప్పింది చేయండి. వెనక్కి వస్తే అదే ఆకుపచ్చ అవుతుంది.',
     'ఇంకా సమస్య ఉందా? "report పంపు" నొక్కితే ఫోన్ కంపెనీ పేరు, app వెర్షన్, ఈ లైన్లు మాత్రమే వెళ్తాయి. మీరు "పంపు" నొక్కితేనే.',
   ]),
+  '/glasses': _H('Glasses Mode', 'గ్లాసెస్ మోడ్', [
+    'Connect your Bluetooth glasses, earbuds or neckband first; music should play in them.',
+    'Turn the switch on and press the play / pause button or touch area once: a tick shows here.',
+    'In the chat: one press = ASKODOX listens, press again = answer now, press while it speaks = stop and listen.',
+  ], [
+    'ముందు Bluetooth గ్లాసెస్ / ఇయర్‌బడ్స్ / నెక్‌బ్యాండ్ కనెక్ట్ చేయండి; పాట శబ్దం వాటిలోనే రావాలి.',
+    'స్విచ్ ఆన్ చేసి Play / Pause బటన్ లేదా టచ్ ఏరియా ఒకసారి నొక్కండి: ఇక్కడ ✓ వస్తుంది.',
+    'చాట్ లో: ఒక్కసారి నొక్కితే ASKODOX వింటుంది, మళ్ళీ నొక్కితే వెంటనే జవాబు, మాట్లాడుతుండగా నొక్కితే ఆపి వింటుంది.',
+  ]),
   '/pos/:id/automations': _H('ASKODOX noticed', 'ASKODOX గమనించింది', [
     'Running low: items at their low mark, grouped by the supplier you last bought them from. "Make an order draft" only makes a draft in Purchase orders; you check and send it.',
     'Regulars not seen: customers who used to come often. Change the message, then "Open in WhatsApp" and send it yourself.',
