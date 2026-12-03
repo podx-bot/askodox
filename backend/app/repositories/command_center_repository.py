@@ -252,6 +252,8 @@ FEATURE_FLAGS: Dict[str, str] = {
     "billing.radio_checkout": "Travel Radio passes may be paid for (OFF until the Owner approves Radio billing; even testers)",
     "radio.internal_testing": "Travel Radio internal testers may listen while the customer flag is off (kill switch)",
     "radio.enabled": "Travel Radio add-on (location audio segments; plans stay inactive until the Owner approves billing)",
+    "services.assisted": "Recharge & bill requests done by nearby shops (users pay the shop's own UPI; OFF = only the "
+                         "owner, shops and distributors can test)",
 }
 
 # Flags that start OFF until the Owner switches them on (everything else
@@ -260,7 +262,7 @@ FLAG_DEFAULTS: Dict[str, bool] = {"companion.screen_guide": False, "selfheal.gre
                                   "referrals.priority_credits": False, "location.proximity_alerts": False,
                                   "location.background_optin": False, "delivery.matching": False,
                                   "radio.enabled": False, "billing.live_pricing": False,
-                                  "billing.radio_checkout": False}
+                                  "billing.radio_checkout": False, "services.assisted": False}
 
 ESCALATION_STATUSES = ("OPEN", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED")
 NO_MATCH_STATUSES = ("OPEN", "INVESTIGATING", "SOURCE_ADDED", "CATEGORY_ADDED", "RESOLVED", "DISMISSED")

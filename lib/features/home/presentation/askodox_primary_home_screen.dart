@@ -101,6 +101,8 @@ import 'chat_bill_card.dart';
 import '../domain/make_intent.dart';
 import 'chat_calc_card.dart';
 import 'fare_card.dart';
+import '../../services/domain/service_logic.dart';
+import '../../services/presentation/service_card.dart';
 import '../../trips/domain/trip_logic.dart';
 import '../../trips/presentation/join_card.dart';
 import '../../trips/presentation/trip_card.dart';
@@ -1283,6 +1285,7 @@ class _AskodoxPrimaryHomeScreenState
   // A spoken sum / bill (owner 2026-11-30): the ready bill under that ASSISTANT turn; _calcPending = one rate asked.
   final Map<int, AskodoxJson> _calcByTurn = {};
   final Map<int, AskodoxJson> _fareByTurn = {};
+  final Map<int, AskodoxJson> _serviceByTurn = {};
   // Owner 2026-12-01: the live trip card and the join card under that ASSISTANT turn (chat-only, no pages).
   final Map<int, AskodoxJson> _tripByTurn = {};
   final Map<int, AskodoxJson> _joinByTurn = {};
@@ -1312,6 +1315,7 @@ class _AskodoxPrimaryHomeScreenState
     _chatBillByTurn.clear();
     _calcByTurn.clear();
     _fareByTurn.clear();
+    _serviceByTurn.clear();
     _tripByTurn.clear();
     _joinByTurn.clear();
     _calcPending = false;
@@ -2230,6 +2234,38 @@ class _AskodoxPrimaryHomeScreenState
         unawaited(_saveSnapshot());
         return;
       }
+    }
+
+    // Recharge / bill through a nearby shop (owner 2026-12-04): "రీఛార్జ్ చేయి", "dth recharge", "current bill" -> ONE
+    // card in the chat (number -> operator సరేనా? -> 3 plans -> verify -> shop -> pay the SHOP's UPI -> status).
+    // The server's flag decides who may use it; "not switched on" falls through to the ordinary chat.
+    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
+        askodoxLooksLikeService(typed)) {
+      setState(() => _sending = true);
+      AskodoxJson? service;
+      try {
+        service = await ref.read(askodoxPosRepositoryProvider).serviceFlow('start', data: {'text': typed}, te: _te);
+      } catch (_) {
+        service = null;
+      }
+      if (!mounted) return;
+      final serviceReply = '${service?['reply'] ?? ''}';
+      final serviceCard = service?['card'];
+      if (serviceCard is Map) {
+        setState(() {
+          _active = true;
+          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
+          _turns.add(ConversationTurnRecord(text: serviceReply.isEmpty ? '…' : serviceReply, isUser: false));
+          _serviceByTurn[_turns.length - 1] = Map<String, Object?>.from(serviceCard);
+          _sending = false;
+        });
+        if (preset == null) _controller.clear();
+        _scrollBottom();
+        if (speakResponse && serviceReply.isNotEmpty) unawaited(_speakReply(serviceReply, userText: typed));
+        unawaited(_saveSnapshot());
+        return;
+      }
+      setState(() => _sending = false);
     }
 
     // A ride / parcel price question (owner 2026-12-01): 3 estimated prices + the minimum per vehicle, from the
@@ -6332,6 +6368,25 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxChatShopMenuCard(card: shopMenu, te: te),
             if (_chatBillByTurn[index] case final bill? when !turn.isUser) AskodoxChatBillCard(card: bill, te: te),
             if (_calcByTurn[index] case final calc? when !turn.isUser) AskodoxCalcBillCard(card: calc, te: te),
+            if (_serviceByTurn[index] case final service? when !turn.isUser)
+              AskodoxServiceCard(
+                card: service,
+                te: te,
+                location: ref.read(locationControllerProvider).hasPlace
+                    ? (
+                        lat: ref.read(locationControllerProvider).centre.latitude,
+                        lon: ref.read(locationControllerProvider).centre.longitude
+                      )
+                    : null,
+                onAction: (action, data) async {
+                  final out = await ref
+                      .read(askodoxPosRepositoryProvider)
+                      .serviceFlow(action, requestId: '${service['id']}', data: data, te: _te);
+                  final card = out['card'];
+                  if (card is Map) _serviceByTurn[index] = Map<String, Object?>.from(card);
+                  return out;
+                },
+              ),
             if (_fareByTurn[index] case final fare? when !turn.isUser)
               AskodoxFareCard(card: fare, te: te, onFind: (vehicle) => unawaited(_findTrip(fare, vehicle))),
             if (_tripByTurn[index] case final trip? when !turn.isUser)

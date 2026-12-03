@@ -164,6 +164,11 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
 
             conn.commit()
             FamilyLists(_db(request)).delete_user(user_id)
+        if "svc_requests" in tables:  # recharge / bill requests: saved numbers go, requests lose the number
+            from app.services.assisted_services import AssistedServices
+
+            conn.commit()
+            AssistedServices(_db(request)).delete_user(user_id)
         if "fu_plans" in tables:  # follow-up plans: the person's plans stop and lose the number
             from app.services.followup_plans import FollowUpPlans
             from app.services.pos_store import PosStore

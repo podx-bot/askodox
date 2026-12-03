@@ -384,6 +384,35 @@ class AskodoxPosRepository {
   Future<AskodoxJson> fareEstimate(String text, {required bool te, double? km}) =>
       _send('POST', '/api/mobility/estimate', body: {'text': text, 'te': te, if (km != null) 'km': km});
 
+  // ---- Recharge & bills done by nearby shops (routes/assisted_services.py, owner 2026-12-04): ASKODOX never holds
+  // money -- the user pays the SHOP's own UPI. Flag `services.assisted` OFF = only the owner / shops / distributors.
+  Future<AskodoxJson> serviceStatus({required bool te}) =>
+      _send('GET', '/api/services/status', query: {'locale': te ? 'te' : 'en'});
+
+  /// One step of the user's request (start | number | operator | plan | amount | send | paid | not_received | got_it
+  /// | cancel | card | reminder | rate): {reply, card}.
+  Future<AskodoxJson> serviceFlow(String action,
+          {String requestId = '', Map<String, Object?> data = const {}, required bool te}) =>
+      _send('POST', '/api/services/flow',
+          body: {'action': action, if (requestId.isNotEmpty) 'request_id': requestId, ...data, 'locale': te ? 'te' : 'en'});
+
+  Future<AskodoxJson> serviceCompare(String requestId, {required bool te}) =>
+      _send('POST', '/api/services/requests/$requestId/compare', query: {'locale': te ? 'te' : 'en'});
+
+  Future<AskodoxJson> serviceShopInbox({required bool te}) =>
+      _send('GET', '/api/services/shop', query: {'locale': te ? 'te' : 'en'});
+
+  /// accept | money | done | cannot
+  Future<AskodoxJson> serviceShopAction(String requestId, String action,
+          {String txnId = '', bool refunded = false, required bool te}) =>
+      _send('POST', '/api/services/shop/requests/$requestId/$action',
+          body: {'txn_id': txnId, 'refunded': refunded, 'locale': te ? 'te' : 'en'});
+
+  Future<AskodoxJson> serviceShopSettings(String shopId, Map<String, Object?> data) =>
+      _send('PUT', '/api/services/shop/$shopId', body: data);
+
+  Future<AskodoxJson> serviceShopSummary(String shopId) => _send('GET', '/api/services/shop/$shopId/summary');
+
   // ---- Auto delivery & rides in the chat (routes/dispatch.py, owner 2026-12-01): ONE dispatcher for every category.
   /// Find a person NOW (from the fare card or any delivery ask): the live trip card back, or the honest "nobody" card.
   Future<AskodoxJson> dispatchRequest({

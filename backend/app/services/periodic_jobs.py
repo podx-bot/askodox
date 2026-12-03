@@ -322,6 +322,13 @@ def _followup_nudges(container: Any) -> Any:
     return plans(container).nudges()
 
 
+def _service_requests(container: Any) -> Any:
+    """Recharge / bill requests by shops: 2 min accept -> next shop, 10 min reminders, 24 h refund -> strike."""
+    from app.api.routes.assisted_services import services
+
+    return services(container).tick()
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -332,4 +339,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
-            ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges)]
+            ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
+            ("service_requests", 30.0, _service_requests)]
