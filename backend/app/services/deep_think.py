@@ -55,9 +55,15 @@ def previous_question(history: list[dict[str, str]] | None) -> str:
         if str(turn.get("role") or "").lower() != "user":
             continue
         text = str(turn.get("text") or "").strip()
-        if text and not asked(text):
+        if text and not asked(text) and not _is_lens(text):
             return text
     return ""
+
+
+def _is_lens(text: str) -> bool:
+    from app.services import explain_lens
+
+    return explain_lens.lens_of(text) is not None
 
 
 def should_offer(level: str, mode: str, deep: bool) -> bool:

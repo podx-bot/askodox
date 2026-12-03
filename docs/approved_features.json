@@ -10496,6 +10496,41 @@
     {
       "api": [],
       "dependencies": [
+        "explainer_engine_pictures",
+        "chat_think_deeper_offer"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-03 owner: explain at engineer / scientific / social / historical / maths / science / PhD / real-time level."
+      ],
+      "id": "explain_lens_chips",
+      "name": "Explain-lens chips under picture stories",
+      "purpose": "The same topic explained from the angle the person picks, again as a picture story.",
+      "expected_behavior": "Under a picture-story answer the chips are 4 lenses (engineer, science + maths, history, PhD, then society / simple; the lens just used left out) + 3D. explain_lens.again: a short lens ask right after a '@@' answer re-answers the PREVIOUS question with the lens rule (draw a story, same language, say what is unverified); only PhD runs on the strongest model; deep_think.previous_question skips lens asks; an ordinary short message with no story before is never a lens.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_explain_lens.py",
+          "tests/test_explainer.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
         "chat_files_charts_real_photo"
       ],
       "domains": [

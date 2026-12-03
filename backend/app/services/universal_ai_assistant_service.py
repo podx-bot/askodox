@@ -1791,6 +1791,15 @@ class UniversalAIAssistantService:
         if deep_question:
             _REQUEST.deep = True
             clean = askodox_self.fix_spoken_name(deep_question)
+        else:
+            # Explain lens (owner 2026-12-03): "engineer level / maths / history / PhD ..." right after a picture-story
+            # explanation re-answers THAT question through the lens; PhD alone goes to the strongest model.
+            from app.services import explain_lens
+
+            again = explain_lens.again(self.own_words(clean), history)
+            if again:
+                _REQUEST.deep = again[1]
+                clean = askodox_self.fix_spoken_name(again[0])
         clean_location = str(location or "").strip()[:300]
         ledger = advice_memory.sanitize_ledger(advice_given)
 
