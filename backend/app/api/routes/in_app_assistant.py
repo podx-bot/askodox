@@ -439,7 +439,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
     """Owner 2026-12-03 (escalator / teleprompter videos): a picture story gets a real picture per slide -- the
     steps drawn on the person's own photo (made when the photo was read), else the thing drawn with each scene's part
     lit -- plus a video link and the "deeper" / "3D" chips. The person never sees which AI or tool made it."""
-    from app.services import deep_think, explainer
+    from app.services import explain_lens, explainer
 
     try:
         reply = _STORY_TOKEN.sub("", str(decision.get("reply") or "")).strip()
@@ -469,8 +469,11 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
         te = typed_te or str(locale or "").startswith("te")
         link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, made['token'])})"
         decision = {**decision, "reply": reply + "\n\n" + link, "story_pictures": made["pictures"]}
-        decision = _chip(decision, explainer.CHIP_3D["te" if typed_te else ("te_latin" if te else "en")])
-        return _chip(decision, deep_think.chip(user_words, str(locale or "")))
+        # Owner 2026-12-03: the same topic from another angle (engineer / science + maths / history / PhD ...) and
+        # the 3D pictures -- these chips replace the generic ones under a picture story.
+        offer = [*explain_lens.chips(user_words, str(locale or "")),
+                 explainer.CHIP_3D["te" if typed_te else ("te_latin" if te else "en")]]
+        return {**decision, "suggestions": offer[:5]}
     except Exception:
         logger.exception("in_app_assistant: story pictures failed")
         return decision
