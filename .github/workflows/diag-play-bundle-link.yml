@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1873]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 47160547109 -R "$GITHUB_REPOSITORY" -n askodox-android-873 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1873.aab
+          sha256sum askodox-play-1873.aab
+          gh release create play-bundle-1873 askodox-play-1873.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1873" --notes "Play Console upload only (not installable on a phone). main 687bf98: everything up to #743 (poster ask never a bill, confirm before save) incl. #727 glasses mode, #729-#740 files from chat / explainer / cash count video, #737 Me / My Business, #739 creator camera."
