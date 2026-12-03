@@ -335,10 +335,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
+        card = _with_picture(request, container, service, card, decision, user_words, locale, payload)
     elif answer_card.wanted(capabilities):
         card = _answer_card(service, decision, payload.message, user_words)
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
+        card = _with_picture(request, container, service, card, decision, user_words, locale, payload)
     else:
         # An app that cannot draw the card never sees the [[more]] mark.
         decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
@@ -423,6 +425,39 @@ def _with_sheet_file(request: Request, container: Any, service: Any, card: dict 
         return card
 
 
+def _with_picture(request: Request, container: Any, service: Any, card: dict | None, decision: dict,
+                  user_words: str, locale: Any, payload: Any) -> dict | None:
+    """Owner 2026-12-03: "house plan image ivvu" -> "cannot give an image". A plan / layout / diagram ask gets a
+    picture drawn from shapes (diagram_file.py, Claude writes the shapes, Pillow draws) as an "open picture" button."""
+    from app.services import diagram_file
+
+    try:
+        context = "\n".join(str(getattr(turn, "text", "") or "") for turn in list(payload.history or [])[-6:])
+        if not diagram_file.wanted(user_words, context):
+            return card
+        writer = None
+        if hasattr(service, "write_text") and getattr(service, "any_model", False):
+            writer = lambda prompt: service.write_text(prompt, max_tokens=3000)  # noqa: E731
+        action = diagram_file.make_picture(
+            writer, container.settings.database_path, str(request.base_url), user_words,
+            str(decision.get("reply") or ""), context, telugu=str(locale or "").startswith("te"))
+        print(f"ASKODOX PICTURE: drawn={action is not None}", flush=True)
+        if action is None:
+            return card
+        card = dict(card) if card else {
+            "v": 1, "kind": "answer", "label": "", "headline": answer_card_headline(decision), "speak": "",
+            "risk": None, "risk_label": "", "seen": None, "tabs": [], "donts": [], "replies": [], "primary": None,
+            "actions": [], "share": False}
+        if not card.get("primary"):
+            card["primary"] = action
+        else:
+            card["actions"] = [*(card.get("actions") or []), action][:2]
+        return card
+    except Exception:
+        logger.exception("in_app_assistant: picture failed")
+        return card
+
+
 def answer_card_headline(decision: dict) -> str:
     from app.services import answer_card
 
@@ -441,6 +476,20 @@ def download_sheet(token: str, request: Request):
         raise HTTPException(status_code=404, detail="expired")
     return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="askodox-sheet.xlsx"'})
+
+
+@router.get("/files/png/{token}")
+def open_picture(token: str, request: Request):
+    """The picture drawn for one answer: unguessable token, kept 24 h, shown in the browser."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from app.services import diagram_file
+
+    data = diagram_file.read(request.app.state.container.settings.database_path, token)
+    if data is None:
+        raise HTTPException(status_code=404, detail="expired")
+    return Response(content=data, media_type="image/png",
+                    headers={"Content-Disposition": 'inline; filename="askodox-picture.png"'})
 
 
 @router.get("/files/ppt/{token}")
