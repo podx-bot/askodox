@@ -55,13 +55,10 @@ abstract final class AskodoxLook {
   static const paperInk = Color(0xFF0F172A);
 
   /// A camera screen is dark so the picture stands out (Creator Camera, owner 2026-12-03).
-  static const camBg = Color(0xFF11191B);
   static const camPanel = Color(0xFF24353A);
   static const camScrim = Color(0xD911191B);
   static const camGlass = Color(0x1AFFFFFF);
   static const camGlass2 = Color(0x33FFFFFF);
-  static const camText = Color(0xFFFFFFFF);
-  static const camMuted = Color(0xB3FFFFFF);
   static const camFaint = Color(0x8AFFFFFF);
   static const camSoft = Color(0xFFD5E1E3);
   static const camInPlace = Color(0xFF4ADE80);
