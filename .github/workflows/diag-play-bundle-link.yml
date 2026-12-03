@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1859]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 47011944418 -R "$GITHUB_REPOSITORY" -n askodox-android-859 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1859.aab
+          sha256sum askodox-play-1859.aab
+          gh release create play-bundle-1859 askodox-play-1859.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1859" --notes "Play Console upload only (not installable on a phone). Main up to #728: Haiku first (#718), one language per answer (#720), text + chips and voice only for spoken turns (#726), Glasses Mode (#727), Stop ends a spoken answer + no rewind + no promised files (#728)."
