@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/askodox_release_phase.dart';
-import '../business/presentation/biz_hub.dart' show AskodoxBizKind, askodoxBizKindOf, askodoxBizRoute, askodoxKitFlows;
+import '../business/presentation/biz_hub.dart' show AskodoxBizKind, askodoxBizKindOf, askodoxBizRoute, askodoxKitFlows, askodoxKitTools;
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/shop_page_names.dart';
 import 'launcher_layout.dart';
