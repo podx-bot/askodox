@@ -143,6 +143,10 @@ abstract class AskodoxPhoneAuth {
   Future<void> signOut();
 }
 
+/// How long Firebase waits to read the SMS by itself (auto-retrieval) before
+/// the person types the code. Never zero: zero switches auto-retrieval off.
+const askodoxFirebaseAutoRetrievalTimeout = Duration(seconds: 60);
+
 class FirebasePhoneAuth implements AskodoxPhoneAuth {
   const FirebasePhoneAuth();
 
@@ -182,12 +186,14 @@ class FirebasePhoneAuth implements AskodoxPhoneAuth {
     await FirebaseAuth.instance.verifyPhoneNumber(
       phoneNumber: e164,
       forceResendingToken: resendToken,
-      // 0 = Firebase's own SMS auto-retrieval OFF. Its internal SMS receiver
-      // crashed the app (APK 1339: NullPointerException in Pattern.matcher
-      // inside Firebase's onReceive) when Android delivered the SMS User
-      // Consent broadcast, which carries no message text. The code is read
-      // by ASKODOX's consent prompt / the keyboard instead.
-      timeout: Duration.zero,
+      // Firebase's own SMS auto-retrieval ON (owner 2026-12-03): it reads the
+      // code through the SMS Retriever API (no popup, no SMS permission) and
+      // calls verificationCompleted -> signed in by itself. ASKODOX's SMS User
+      // Consent prompt is gone from sign-in: that popup made every verify fail
+      // with invalid-verification-id, and its broadcast (no message text) is
+      // what crashed Firebase's receiver on APK 1339 -- so never start the
+      // consent prompt again while this is on. Typing the code always works.
+      timeout: askodoxFirebaseAutoRetrievalTimeout,
       verificationCompleted: (credential) async {
         try {
           final user = (await FirebaseAuth.instance.signInWithCredential(credential)).user;

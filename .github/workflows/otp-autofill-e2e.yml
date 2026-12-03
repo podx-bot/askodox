@@ -3,8 +3,8 @@ name: OTP autofill full-app emulator test
 # The REAL app (debug build of this commit, production backend, real Firebase
 # config) on an emulator with Google Play services:
 #   number -> Send OTP (Firebase is NOT asked to send: ASKODOX_E2E_FAKE_SMS_SEND,
-#   the script delivers the SMS) -> code step -> real SMS -> Android consent
-#   prompt -> Allow -> code autofilled -> REAL Firebase confirm runs ->
+#   the script delivers the SMS) -> code step -> real SMS -> NO consent prompt
+#   (removed 2026-12-03) -> code typed -> REAL Firebase confirm runs ->
 #   the app must still be running and show Firebase's answer (the fake
 #   verification id is rejected by Firebase -- no account is created).
 on:
@@ -105,33 +105,33 @@ jobs:
           adb shell input keyevent KEYCODE_BACK
           sleep 1
           tap_node '(text|content-desc)="Send OTP"' 10 || fail "no Send OTP button"
-          # From here until the SMS no screen reads (uiautomator): reading the
-          # screen through accessibility makes Google's autofill start its own
-          # SMS request, which replaces the app's. A person never does that.
-          for i in $(seq 1 30); do adb logcat -d | grep -q "sms_consent.listening step=2" && break; sleep 1; done
+          # Owner 2026-12-03: NO SMS User Consent prompt on sign-in any more (the
+          # popup sent the app inactive -> resumed and Firebase then answered
+          # invalid-verification-id). The SMS arrives, NO "Allow" prompt may
+          # appear, the app stays in front, and the TYPED code reaches the real
+          # Firebase confirm.
+          for i in $(seq 1 30); do adb logcat -d | grep -q "send_otp.code_sent" && break; sleep 1; done
           adb logcat -d | grep -q "send_otp.code_sent" || fail "code step did not open"
-          adb logcat -d | grep -q "sms_consent.listening step=2" || fail "not listening on the code step"
           sleep 3
           adb emu sms send 5551234 "482915 is your verification code for askodox-81252.firebaseapp.com."
-          # Still no screen reads until the app says the prompt is open.
-          for i in $(seq 1 40); do adb logcat -d | grep -q "sms_consent.prompt" && break; sleep 1; done
-          if ! tap_node 'text="Allow"' 30; then
-            adb shell content query --uri content://sms/inbox --projection address 2>/dev/null | head -3 | sed 's/^/::warning title=sms inbox::/'
-            echo "::warning title=timeline::$(adb logcat -d -v time | grep -E "askodox.auth|SmsRetriever|ConsentPrompt|BoundBrokerSvc.*SmsRetriever|onCreateInlineSuggestionsRequest|Bugle.*Received sms" | grep -v MmsSms | sed -E 's/^[0-9-]+ ([0-9:.]+) [A-Z]\/([A-Za-z]+).*(askodox\.auth |: )/\1 \2 /' | cut -c1-110 | tail -45 | tr '\n' '|')"
-            fail "no Android consent prompt"
-          fi
-          echo "::notice title=4 consent::Android prompt shown, tapped Allow"
+          sleep 12
+          if dump | grep -qE 'text="Allow"'; then fail "an SMS consent prompt appeared"; fi
+          adb logcat -d | grep -q "sms_consent.prompt" && fail "app started the SMS consent prompt"
+          adb logcat -d | grep -q "app.lifecycle state=inactive step=2" && fail "app went inactive on the code step"
+          echo "::notice title=4 no prompt::SMS arrived, no consent prompt, app stayed in front"
+          tap_node 'class="android.widget.EditText"' 10 || fail "no code field"
+          adb shell input text 482915
           sleep 15
-          [ -n "$(alive)" ] || fail "APP CLOSED after Allow"
-          echo "::notice title=5 alive::app still running after Allow (pid $(alive))"
-          echo "::notice title=trail::$(adb logcat -d | grep -E "askodox.auth (sms_consent|verify_otp|firebase|firebase_verify)" | tail -15 | sed -E 's/^.*askodox\.auth //' | cut -c1-80 | tr '\n' ';')"
-          adb logcat -d | grep -q "sms_consent.filled" || fail "code was not filled"
+          [ -n "$(alive)" ] || fail "APP CLOSED after typing the code"
+          echo "::notice title=5 alive::app still running after typing (pid $(alive))"
+          echo "::notice title=trail::$(adb logcat -d | grep -E "askodox.auth (verify_otp|firebase|firebase_verify|app.lifecycle)" | tail -15 | sed -E 's/^.*askodox\.auth //' | cut -c1-80 | tr '\n' ';')"
           adb logcat -d | grep -qE "askodox.auth verify_otp.tap path=firebase" || fail "verify did not run"
+          adb logcat -d | grep -q "invalid-verification-id" && echo "::notice title=fake id::Firebase rejected the E2E fake verification id (expected; no account made)"
           echo "::notice title=6 screen after verify::$(screen)"
           if adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime" | grep -q .; then fail "crash in logcat"; fi
           if adb shell run-as $PKG ls files/askodox_last_crash.txt >/dev/null 2>&1; then fail "native crash recorded"; fi
           if adb shell dumpsys package $PKG | grep -qE "android.permission.(READ|RECEIVE)_SMS"; then fail "SMS permission present"; fi
-          echo "::notice title=7 result::autofill + real Firebase confirm ran; app alive; no crash; no SMS permission"
+          echo "::notice title=7 result::no consent prompt; typed code reached the real Firebase confirm; app alive; no crash; no SMS permission"
           SH
       - name: Emulator (Play services) full app
         uses: reactivecircus/android-emulator-runner@v2
