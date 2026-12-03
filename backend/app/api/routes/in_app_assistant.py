@@ -431,6 +431,7 @@ def _with_sheet_file(request: Request, container: Any, service: Any, card: dict 
         return card
 
 
+_NO_STORY_ACTIONS = {"search", "search_videos", "find_local", "order", "book", "clarify_need"}
 _STORY_TOKEN = re.compile(r"\[\[story:([0-9a-f]{32})\]\]")
 
 
@@ -457,12 +458,22 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
             slides = explainer.slides_of(reply)
             made = {"token": found.group(1), "pictures": [
                 {"caption": s["caption"], "url": u} for s, u in zip(slides, story["pictures"])]}
-        elif len(explainer.slides_of(reply)) >= 2:
+        else:
             writer = None
             if hasattr(service, "write_text") and getattr(service, "any_model", False):
                 writer = lambda prompt: service.write_text(prompt, max_tokens=1500)  # noqa: E731
-            made = explainer.pictures_for_story(writer, db, base, reply, lang)
-        print(f"ASKODOX EXPLAINER: pictures={len(made['pictures']) if made else 0}", flush=True)
+            added = False
+            # Owner 2026-12-03 (cooker whistle came as text only): a how-it-works / how-to question whose answer
+            # has no picture story gets one made from the answer itself (one small cheap call), then drawn.
+            if len(explainer.slides_of(reply)) < 2 and explainer.wants_story(user_words) \
+                    and len(reply) >= 120 and decision.get("action") not in _NO_STORY_ACTIONS:
+                lines = explainer.story_from_reply(writer, user_words, reply)
+                if lines:
+                    reply, added = (reply + "\n\n" + lines).strip(), True
+            if len(explainer.slides_of(reply)) >= 2:
+                made = explainer.pictures_for_story(writer, db, base, reply, lang)
+            print(f"ASKODOX EXPLAINER: slides={len(explainer.slides_of(reply))} added={added} "
+                  f"pictures={len(made['pictures']) if made else 0}", flush=True)
         if not made or not made["pictures"]:
             return {**decision, "reply": reply}
         typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
