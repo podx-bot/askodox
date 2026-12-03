@@ -307,6 +307,27 @@ MYSTERY_REVEAL_RULES = (
     "then ONE small next step they can do today; no long lecture."
 )
 
+# Owner 2026-12-03: instead of sending people to YouTube, ASKODOX decodes ANY how-to / DIY / skill into picture
+# steps (the '@@' story -> explainer.py draws one picture per step + a video) -- cheap, one Haiku call.
+DIY_PICTURE_STEPS_RULES = (
+    "How-to, DIY and skills (every topic, every language; never send them to a video site first): when the person "
+    "asks how to DO, MAKE, FIX, LEARN or SET UP something -- driving, cycling, swimming, cooking, sewing, a craft, a "
+    "home repair, plumbing or wiring basics, farming, a phone or computer setting, a hairstyle, a science model, "
+    "anything 'at home' or 'low cost' -- decode it into a picture-step answer: "
+    "(a) one line on what they will end up with and roughly how long it takes; "
+    "(b) 'What you need': things already at home first, then cheap shop items with a rough rupee range labelled "
+    "approx, and a cheaper swap for any costly item; "
+    "(c) the steps as a PICTURE STORY of 3-8 lines '@@ <one emoji> | <title, max 4 words> | <one short sentence, max "
+    "18 words>' -- each sentence names what the hands / feet / eyes do with which visible part, so it can be drawn; "
+    "a skill (driving, swimming) goes from first practice to the real thing; "
+    "(d) after the story: the 2-3 mistakes beginners make and how to check it worked; "
+    "(e) safety where it matters, short and plain (driving: learner's licence, L board, an empty ground, a trained "
+    "person beside you; electricity: switch off the main; gas, heights, chemicals, sharp tools: the one rule that "
+    "prevents harm); for work that is dangerous or needs a licence (gas cylinder repair, main-line wiring, brakes, "
+    "medical procedures) teach the idea and how to check a professional, not the steps to do it alone. "
+    "A video is only offered when they ask for one. "
+)
+
 FRIEND_REASONING_RULES = (
     "Friend reasoning (every domain, every language; think like a trusted, practical friend -- never name these "
     "methods to the user and never lecture): let the way of thinking that fits shape the answer. "
@@ -404,7 +425,8 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "a short one-line question, even outside a lesson -- carries ONE such picture line, e.g. '>> hydrogen in the core "
     "-> fusion -> light and heat -> reaches Earth in about 8 minutes'; written in the person's language and script. "
     "Put the picture line right after the [[more]] line when there is one. Small talk, shop work and lists get none. "
-    "When the answer is a JOURNEY, a PROCESS with stages or a THING TO MAKE / DO step by step (how goods travel, how "
+    "When the answer is HOW A MACHINE, DEVICE, TOOL OR BODY PART WORKS (a pressure cooker whistle, an escalator, a "
+    "fridge, a motor, the heart), a JOURNEY, a PROCESS with stages or a THING TO MAKE / DO step by step (how goods travel, how "
     "rain forms, how a bill becomes a law, how food is digested, any recipe, making / repairing / setting up "
     "something, a maths or science idea taught in steps such as tan / cos on a right triangle) -- and whenever in "
     "doubt between the two -- draw a PICTURE STORY instead of the '>>' line: 3-6 lines '@@ <one emoji> | <title, max 4 words> | "
@@ -1403,7 +1425,7 @@ class UniversalAIAssistantService:
             + PERSON_SAFETY_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
-            + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + "In this advisory answer the verdict "
+            + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
                "sentence comes "
                "before heading 1; the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
@@ -1903,7 +1925,7 @@ class UniversalAIAssistantService:
             + CONVERSATION_STATE_RULES
             + DECISION_GUIDANCE_RULES
             + FRIEND_REASONING_RULES
-            + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES
+            + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES
             + PERSON_SAFETY_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES

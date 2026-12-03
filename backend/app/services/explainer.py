@@ -95,6 +95,49 @@ def how_to_use(user_text: str) -> bool:
     return bool(_HOW_USE.search(str(user_text or "")))
 
 
+# Owner 2026-12-03 ("I asked how a cooker whistles -- only text came"): a how-it-works / how-to / DIY question always
+# gets picture steps. Words of the person only, any main language; "how are you" style talk never matches.
+_WANTS_STORY = re.compile(
+    # The WAY the question is asked, never a topic list: how / why / what happens / step by step, any subject.
+    r"\bhow\s+(does|do|did|is|was|are|can|could|to|would|should|will)\b(?!\s+(you|u|ya|it\s+going|life|everything|things|your|ur)\b)|"
+    r"\bhow\s+\w+\s+works?\b|\bwhy\s+(does|do|did|is|are|was|were|can|can't|don't|doesn't)\b(?!\s+(you|u)\b)|"
+    r"\bwhat\s+happens\b|\b(diy|step\s*by\s*step|steps\s+to|explain\s+how|explain\s+why|working\s+principle|"
+    r"mechanism|process\s+of|life\s+cycle|how\s+it\s+is\s+made)\b|"
+    r"\b(ela|elaa|yela)\s+(?!(unna|unnav|unnaru|unnavu|undi|unnaav|unnav)\b)[a-z]{3,}|\b(enduku|endhuku|yenduku)\b|"
+    r"ఎలా\s?(?!ఉన్న|ఉంద|ఉన్నా|వున్న)[\u0c00-\u0c7f]|ఎందుకు|ఏం\s?జరుగుతుంది|"
+    r"\b(kaise|kaisa|kyun|kyon|kyu)\b(?!\s+(ho|hai|hain|ho\s+aap)\b)|कैसे\s?(?!हो\b|हैं\b)\S|क्यों|क्या\s?होता",
+    re.IGNORECASE)
+
+_STORY_FROM_REPLY = """Turn the answer below into a picture story of 3-6 steps, in order, for the question asked.
+Write ONLY the lines, nothing else, each exactly:
+@@ <one emoji> | <title, max 4 words> | <one short sentence, max 18 words>
+Each sentence names the visible part and what happens to it (or what the hands / feet / eyes do), so it can be drawn.
+Use the SAME language and script as the answer. Use only facts that are in the answer.
+
+QUESTION: %(question)s
+
+ANSWER:
+%(answer)s
+"""
+
+
+def wants_story(user_text: str) -> bool:
+    """True when the person's own words ask how something works / how to do or make something."""
+    return bool(_WANTS_STORY.search(str(user_text or "")))
+
+
+def story_from_reply(writer: Any, question: str, reply: str) -> str:
+    """The '@@' lines for an answer the brain wrote without them ('' when nothing usable came back)."""
+    if writer is None or not str(reply or "").strip():
+        return ""
+    try:
+        raw = str(writer(_STORY_FROM_REPLY % {"question": str(question or "")[:400], "answer": str(reply)[:3000]}))
+    except Exception:
+        return ""
+    lines = [line.strip() for line in raw.splitlines() if _STORY.match(line)]
+    return "\n".join(lines[:MAX_SCENES]) if len(slides_of("\n".join(lines))) >= 2 else ""
+
+
 def _json(raw: Any) -> dict[str, Any] | None:
     if isinstance(raw, dict):
         return raw

@@ -70,4 +70,17 @@ def test_voice_rule_is_in_the_brain_prompts():
     assert "do NOT give the answer" in mystery and "జవాబు చెప్పు" in mystery
     assert "never step-by-step how to do it to someone" in mystery and "name the knot" in mystery
     source = open(svc.__file__, encoding="utf-8").read()
-    assert source.count("VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES") == 2  # routing + advice prompts
+    assert source.count("VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES") == 2  # routing + advice prompts
+
+
+def test_how_to_and_diy_answers_become_picture_steps():
+    from app.services import universal_ai_assistant_service as svc
+    from app.services import explainer
+
+    rules = svc.DIY_PICTURE_STEPS_RULES
+    for word in ("driving", "cooking", "home repair", "low cost", "What you need", "approx", "3-8 lines",
+                 "learner's licence", "switch off the main", "never send them to a video site first"):
+        assert word in rules, word
+    assert explainer.MAX_SCENES >= 8  # every DIY step gets its own picture
+    reply = "\n".join(f"@@ 🔧 | Step {n} | Hold the pipe and turn the nut {n} times." for n in range(1, 9))
+    assert len(explainer.slides_of(reply)) == 8
