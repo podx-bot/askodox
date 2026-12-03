@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -387,127 +385,97 @@ void main() {
     await _dispose(tester);
   });
 
-  testWidgets('each autofill step is reported at once; Firebase auto-verify + SMS autofill never sign in twice',
-      (tester) async {
-    final api = _api(firebase: true);
-    final sms = FakeSmsSource();
-    final phone = FakePhoneAuth();
-    await _pumpApp(tester, api, phoneAuth: phone, sms: sms);
-    await _sendCode(tester, '9876543210');
-    sms.emit('prompt');
-    await _settle(tester);
-    expect(api.to('POST', '/onboarding/diagnostics/trace').map((c) => (c.$3! as Map)['code']), contains('prompt'));
-    // Firebase verifies by itself (late auto-verification) while the SMS code also arrives.
-    phone.lastOnLate!(const AskodoxPhoneAutoVerified('firebase-id-token'));
-    sms.emit('code', '482915');
-    await _settle(tester);
-    expect(api.to('POST', '/onboarding/firebase/verify'), hasLength(1), reason: 'one sign-in only');
-    expect(find.byKey(const ValueKey('name-input')), findsOneWidget);
-    await _dispose(tester);
-  });
-
-  testWidgets('after a crash inside an SMS receiver the prompt is not used again (no crash loop); typing works',
-      (tester) async {
-    final api = _api(firebase: true);
-    final sms = FakeSmsSource()
-      ..lastCrash = 'type=RuntimeException root=NullPointerException thread=main '
-          'at=Matcher.reset:386;Matcher.<init>:210;Pattern.matcher:983;zzafu.zza:120;zzafy.onReceive:40';
-    final phone = FakePhoneAuth();
-    await _pumpApp(tester, api, phoneAuth: phone, sms: sms);
-    await _sendCode(tester, '9876543210');
-    await tester.pump(const Duration(seconds: 1));
-    await _settle(tester);
-    expect(sms.starts, 0, reason: 'SMS prompt switched off on this phone after that crash');
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'askodox-otp-focus');
-    await _enterCode(tester, '123456');
-    expect(phone.confirmed, [('vid-1', '123456')]);
-    await _dispose(tester);
-  });
-
-  group('OTP autofill (Android SMS User Consent)', () {
+  group('OTP without the SMS consent prompt (Firebase auto-retrieval + typing)', () {
     String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
 
-    testWidgets('Firebase path: prompt only once the code step is open; the SMS code fills the field and verifies once',
-        (tester) async {
-      final api = _api(firebase: true);
+    testWidgets('Firebase path never starts the SMS User Consent prompt', (tester) async {
       final sms = FakeSmsSource();
-      late int startsWhenRequested;
-      final phone = FakePhoneAuth()..script = null;
-      final watching = _WatchingPhoneAuth(phone, () => startsWhenRequested = sms.starts);
-      await _pumpApp(tester, api, phoneAuth: watching, sms: sms);
+      await _pumpApp(tester, _api(firebase: true), phoneAuth: FakePhoneAuth(), sms: sms);
       await _sendCode(tester, '9876543210');
-      expect(startsWhenRequested, 0, reason: 'not while Firebase is still working (its own SMS receiver crashed on the consent broadcast)');
-      expect(find.byKey(const ValueKey('otp-input')), findsOneWidget);
-      expect(focused(), 'askodox-otp-focus', reason: 'keyboard up for the code (Gboard SMS suggestion)');
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 2));
       await _settle(tester);
-      expect(sms.starts, 1, reason: 'listening once the code field has focus');
+      expect(sms.starts, 0, reason: 'the consent popup broke Firebase sessions (invalid-verification-id)');
+      expect(focused(), 'askodox-otp-focus', reason: 'keyboard up to type the code');
+      await _dispose(tester);
+    });
 
-      sms.emit('prompt');
-      sms.emit('code', '482915');
+    testWidgets('server SMS path never starts the SMS User Consent prompt either', (tester) async {
+      final sms = FakeSmsSource();
+      await _pumpApp(tester, _api(), sms: sms);
+      await _sendCode(tester, '9876543210');
+      await tester.pump(const Duration(seconds: 2));
       await _settle(tester);
-      expect(phone.confirmed, [('vid-1', '482915')]);
+      expect(sms.starts, 0);
+      await _dispose(tester);
+    });
+
+    test('Firebase auto-retrieval stays ON (never Duration.zero)', () {
+      expect(askodoxFirebaseAutoRetrievalTimeout, const Duration(seconds: 60));
+    });
+
+    testWidgets('Firebase reads the SMS by itself after the code step opened: signed in, no typing', (tester) async {
+      final api = _api(firebase: true);
+      final phone = FakePhoneAuth();
+      await _pumpApp(tester, api, phoneAuth: phone);
+      await _sendCode(tester, '9876543210');
+      expect(find.byKey(const ValueKey('otp-input')), findsOneWidget);
+      phone.lastOnLate!(const AskodoxPhoneAutoVerified('firebase-id-token'));
+      await _settle(tester);
+      expect(phone.confirmed, isEmpty, reason: 'no typed code needed');
       expect(api.to('POST', '/onboarding/firebase/verify'), hasLength(1));
       expect(find.byKey(const ValueKey('name-input')), findsOneWidget);
-      expect(sms.stops, greaterThanOrEqualTo(1), reason: 'listener stopped once verified');
-
-      sms.emit('code', '482915');
-      await _settle(tester);
-      expect(phone.confirmed, hasLength(1), reason: 'never submitted twice');
       await _dispose(tester);
     });
 
-    testWidgets('SMS code that arrives before "code sent" is used when the code step opens', (tester) async {
+    testWidgets('instant verification before "code sent" signs in at once', (tester) async {
       final api = _api(firebase: true);
-      final sms = FakeSmsSource();
-      final phone = FakePhoneAuth()
-        ..script = (session) {
-          sms.emit('code', '771204'); // SMS faster than Firebase's codeSent callback
-          Timer(const Duration(milliseconds: 100), () => session.codeSent('vid-2', 3));
-        };
-      await _pumpApp(tester, api, phoneAuth: phone, sms: sms);
+      final phone = FakePhoneAuth()..script = (session) => session.autoVerified('firebase-id-token');
+      await _pumpApp(tester, api, phoneAuth: phone);
       await _sendCode(tester, '9876543210');
       await _settle(tester);
-      expect(phone.confirmed, [('vid-2', '771204')]);
+      expect(api.to('POST', '/onboarding/firebase/verify'), hasLength(1));
       expect(find.byKey(const ValueKey('name-input')), findsOneWidget);
       await _dispose(tester);
     });
 
-    testWidgets('only a valid 6-digit code is used; denied / timeout keep manual entry + Verify', (tester) async {
+    testWidgets('typed code + auto-retrieval together: one sign-in, the losing typed code shows no error',
+        (tester) async {
       final api = _api(firebase: true);
-      final sms = FakeSmsSource();
-      final phone = FakePhoneAuth();
-      await _pumpApp(tester, api, phoneAuth: phone, sms: sms);
+      final phone = _AutoWinsPhoneAuth();
+      await _pumpApp(tester, api, phoneAuth: phone);
       await _sendCode(tester, '9876543210');
-      for (final bad in ['12345', '1234567', 'abcdef', '']) {
-        sms.emit('code', bad);
-      }
-      sms.emit('denied');
-      sms.emit('timeout');
+      await tester.enterText(find.byKey(const ValueKey('otp-input')), '482915');
+      await _settle(tester);
+      expect(phone.confirmed, hasLength(1));
+      expect(api.to('POST', '/onboarding/firebase/verify'), hasLength(1), reason: 'one sign-in only');
+      expect(find.byKey(const Key('askodoxSignInErrorSnack')), findsNothing);
+      expect(find.byKey(const ValueKey('name-input')), findsOneWidget);
+      await _dispose(tester);
+    });
+
+    testWidgets('typing the code verifies at once (6 digits); a short code does not', (tester) async {
+      final api = _api(firebase: true);
+      final phone = FakePhoneAuth();
+      await _pumpApp(tester, api, phoneAuth: phone);
+      await _sendCode(tester, '9876543210');
+      await tester.enterText(find.byKey(const ValueKey('otp-input')), '1234');
       await _settle(tester);
       expect(phone.confirmed, isEmpty);
-      expect(tester.widget<TextField>(find.byKey(const ValueKey('otp-input'))).controller!.text, isEmpty);
-      expect(focused(), 'askodox-otp-focus');
-
-      // Manual entry with the Verify button still works.
-      await tester.enterText(find.byKey(const ValueKey('otp-input')), '1234');
       await tester.enterText(find.byKey(const ValueKey('otp-input')), '123456');
       await _settle(tester);
       expect(phone.confirmed, [('vid-1', '123456')]);
+      expect(find.byKey(const ValueKey('name-input')), findsOneWidget);
       await _dispose(tester);
     });
 
-    testWidgets('a wrong SMS code is shown as wrong, never retried in a loop; typing still works', (tester) async {
+    testWidgets('a wrong typed code is shown as wrong; Verify again works', (tester) async {
       final api = _api(firebase: true);
-      final sms = FakeSmsSource();
       final phone = FakePhoneAuth()..confirmError = 'invalid-verification-code';
-      await _pumpApp(tester, api, phoneAuth: phone, sms: sms);
+      await _pumpApp(tester, api, phoneAuth: phone);
       await _sendCode(tester, '9876543210');
-      sms.emit('code', '111222');
+      await tester.enterText(find.byKey(const ValueKey('otp-input')), '111222');
       await _settle(tester);
       expect(_inlineError(tester), 'Incorrect OTP. (Firebase: invalid-verification-code)');
-      sms.emit('code', '111222');
-      await _settle(tester);
       expect(phone.confirmed, hasLength(1));
       phone.confirmError = null;
       await tester.tap(find.byKey(const Key('askodoxVerifyOtp')));
@@ -518,16 +486,11 @@ void main() {
     });
 
     testWidgets('back from another app (resume): the empty code field gets focus again', (tester) async {
-      final sms = FakeSmsSource();
-      await _pumpApp(tester, _api(firebase: true), phoneAuth: FakePhoneAuth(), sms: sms);
+      await _pumpApp(tester, _api(firebase: true), phoneAuth: FakePhoneAuth());
       await _sendCode(tester, '9876543210');
       FocusManager.instance.primaryFocus?.unfocus();
       await _settle(tester);
       expect(focused(), isNot('askodox-otp-focus'));
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await _settle(tester);
@@ -535,13 +498,11 @@ void main() {
       await _dispose(tester);
     });
 
-    testWidgets('server SMS path: the code step also autofills', (tester) async {
+    testWidgets('server SMS path: typed code is verified', (tester) async {
       final api = _api();
-      final sms = FakeSmsSource();
-      await _pumpApp(tester, api, sms: sms);
+      await _pumpApp(tester, api);
       await _sendCode(tester, '9876543210');
-      expect(sms.starts, 1);
-      sms.emit('code', '654321');
+      await tester.enterText(find.byKey(const ValueKey('otp-input')), '654321');
       await _settle(tester);
       expect((api.to('POST', '/onboarding/otp/verify').single.$3! as Map)['otp'], '654321');
       await _dispose(tester);
@@ -549,22 +510,14 @@ void main() {
   });
 }
 
-/// Records the moment Firebase is asked to send the SMS.
-class _WatchingPhoneAuth implements AskodoxPhoneAuth {
-  _WatchingPhoneAuth(this.inner, this.onStart);
-  final FakePhoneAuth inner;
-  final void Function() onStart;
+/// Firebase's auto-retrieval signs in while the typed code is being confirmed;
+/// the typed confirm then fails because the session was already used.
+class _AutoWinsPhoneAuth extends FakePhoneAuth {
   @override
-  bool get available => inner.available;
-  @override
-  Future<AskodoxPhoneAuthStart> start(String e164,
-      {int? resendToken, void Function(AskodoxPhoneAuthStart event)? onLate}) {
-    onStart();
-    return inner.start(e164, resendToken: resendToken, onLate: onLate);
+  Future<String> confirm(String verificationId, String code) async {
+    confirmed.add((verificationId, code));
+    lastOnLate!(const AskodoxPhoneAutoVerified('firebase-id-token'));
+    await Future<void>.delayed(Duration.zero);
+    throw const AskodoxPhoneAuthError('invalid-verification-id');
   }
-
-  @override
-  Future<String> confirm(String verificationId, String code) => inner.confirm(verificationId, code);
-  @override
-  Future<void> signOut() => inner.signOut();
 }

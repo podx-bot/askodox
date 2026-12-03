@@ -139,27 +139,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // while ASKODOX was behind the browser check (paused) or in front.
   AppLifecycleListener? _lifecycle;
 
-  // OTP autofill (Android SMS User Consent): the code fills the field and is
-  // verified once; typing it and the Verify button always keep working.
+  // NO SMS User Consent prompt on sign-in (owner 2026-12-03, production): the "Allow ASKODOX to read this
+  // message?" popup sent the app inactive -> resumed, and every Firebase verify after it failed with
+  // invalid-verification-id (29 Nov: no-app at the same place) -- the popup lost Firebase's native session.
+  // The code now comes from Firebase's own auto-retrieval (verifyPhoneNumber timeout 60 s, signs in by itself)
+  // or the person types it; 6 digits verify at once, the Verify button always works.
   final _otpFocus = FocusNode(debugLabel: 'askodox-otp-focus');
-  StreamSubscription<AskodoxSmsEvent>? _smsEvents;
-  AskodoxSmsCodeSource? _smsSource;
-  String? _smsCodeWaiting; // arrived before the code step opened
-  String? _autoSubmitted; // the attempt whose SMS code was already submitted
-  Timer? _relisten;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onStateChange: (state) {
       askodoxAuthLog('app.lifecycle', {'state': state.name, 'step': _step});
-      // Back from the SMS app / consent prompt: the code field is ready to type or paste into.
+      // Back from the SMS app: the code field is ready to type or paste into.
       if (state == AppLifecycleState.resumed && _step == 2 && !_busy && _otp.text.isEmpty) _focusOtp();
     });
     _restore();
-    try {
-      _subscribeSms();
-    } catch (_) {}
     unawaited(_reportLastCrash());
   }
 
@@ -171,111 +166,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (record == null || record.isEmpty || !mounted) return;
       askodoxAuthTrail.reset();
       askodoxAuthLog('native.crash', askodoxCrashFields(record));
-      if (askodoxCrashFromSmsReceiver(record)) {
-        // Never loop into the same crash: no SMS prompt for 7 days on this phone.
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt(_consentOffKey, DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch);
-        askodoxAuthLog('sms_consent.off_after_crash', {'days': 7});
-      }
       _sendTrace('crash', stage: 'app', code: askodoxCrashFields(record)['type'] ?? 'unknown');
     } catch (_) {}
   }
 
-  /// Listen for ONE OTP SMS before the code is requested (Android asks the
-  /// person "Allow ASKODOX to read this message?"; no SMS permission).
-  static const _consentOffKey = 'askodox.sms_consent.off_until';
-
-  void _listenForSms() => unawaited(_listenForSmsChecked());
-
-  Future<void> _listenForSmsChecked() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final offUntil = prefs.getInt(_consentOffKey) ?? 0;
-      if (DateTime.now().millisecondsSinceEpoch < offUntil) {
-        // The app closed during an SMS prompt before: the keyboard / typing
-        // remain, the prompt is not used again for a while.
-        askodoxAuthLog('sms_consent.off_after_crash');
-        if (mounted && _step == 2) _focusOtp();
-        return;
-      }
-    } catch (_) {}
-    if (!mounted) return;
-    try {
-      final source = _subscribeSms();
-      _smsCodeWaiting = null;
-      unawaited(source.start().then((ok) => askodoxAuthLog('sms_consent.start', {'ok': ok}), onError: (_) {}));
-    } catch (_) {}
-  }
-
-  /// The SMS answers are followed for the whole screen (independent of when
-  /// listening starts), so no answer is ever missed.
-  AskodoxSmsCodeSource _subscribeSms() {
-    final source = ref.read(askodoxSmsCodeSourceProvider);
-    if (!identical(source, _smsSource)) {
-      _smsEvents?.cancel();
-      _smsSource = source;
-      _smsEvents = source.events.listen(_onSmsEvent);
-    }
-    return source;
-  }
-
-  void _stopSmsListener() {
-    _smsCodeWaiting = null;
-    try {
-      unawaited(_smsSource?.stop() ?? Future<void>.value());
-    } catch (_) {}
-  }
-
-  void _onSmsEvent(AskodoxSmsEvent event) {
-    askodoxAuthLog('sms_consent.${event.event}', {'step': _step, 'busy': _busy}); // never the code itself
-    if (!mounted) return;
-    // Each autofill step reaches the server at once: if the app closes right
-    // after, the trail still shows how far it got.
-    if (event.event != 'listening') _sendTrace('sms_consent', stage: 'sms_consent', code: event.event);
-    if (event.event == 'code' && askodoxValidOtp(event.code)) {
-      if (_step == 2) {
-        _useSmsCode(event.code!);
-      } else if (_step == 1 && _busy) {
-        _smsCodeWaiting = event.code; // Firebase has not answered "code sent" yet
-      }
-    } else if (_step == 2 && _otp.text.isEmpty) {
-      _focusOtp(); // denied / timeout / no code: type it in
-    }
-  }
-
-  /// Fill the field and verify ONCE per attempt; only a valid 6-digit code.
-  void _useSmsCode(String code) {
-    if (!askodoxValidOtp(code) || _step != 2 || _busy || _completing) return;
-    final attemptKey = '$_attempt:${_verificationId ?? _e164 ?? ''}';
-    if (_autoSubmitted == attemptKey) return;
-    _autoSubmitted = attemptKey;
-    _otp.value = TextEditingValue(text: code, selection: TextSelection.collapsed(offset: code.length));
-    askodoxAuthLog('sms_consent.filled', {'auto_submit': true});
-    unawaited(_verifyOtp());
-  }
-
-  /// The code step opened: focus the field (keyboard up, so Android / Gboard
-  /// can offer the SMS code) and use a code that already arrived.
-  void _onCodeStepOpened() {
-    final waiting = _smsCodeWaiting;
-    _smsCodeWaiting = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _step != 2) return;
-      if (waiting != null) {
-        _useSmsCode(waiting);
-        return;
-      }
-      _focusOtp();
-      // Focusing the code field (autofill hint oneTimeCode) makes Google's own
-      // SMS-code autofill register for this app, which replaces an SMS request
-      // made earlier: ask again AFTER the field has focus so the consent
-      // prompt is the active one (emulator: no prompt without this).
-      _relisten?.cancel();
-      _relisten = Timer(const Duration(milliseconds: 900), () {
-        if (mounted && _step == 2 && !_busy && _otp.text.isEmpty) _listenForSms();
-      });
-    });
-  }
+  /// The code step opened: keyboard up on the code field. No SMS prompt is
+  /// started (see above); Firebase may still sign in by itself meanwhile.
+  void _onCodeStepOpened() => _focusOtp();
 
   void _focusOtp() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -394,9 +291,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     _lifecycle?.dispose();
-    _smsEvents?.cancel();
-    _relisten?.cancel();
-    _stopSmsListener();
     _otpFocus.dispose();
     _resendTimer?.cancel();
     _mobile.dispose();
@@ -644,7 +538,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// Back to the number: any code request still on its way is ignored.
   void _changeNumber() {
     _attempt++;
-    _stopSmsListener();
     _resendTimer?.cancel();
     setState(() {
       _otp.clear();
@@ -688,9 +581,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     final attempt = ++_attempt;
-    // Server SMS: listen before it can arrive. Firebase SMS: only once the
-    // code step is open (after Firebase has answered), see _onCodeStepOpened.
-    if (!_useFirebase) _listenForSms();
     setState(() {
       _e164 = e164;
       _busy = true;
@@ -809,6 +699,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         await _completeWithFirebase(idToken);
       } on AskodoxPhoneAuthError catch (e) {
         if (!mounted) return;
+        if (_completing || _verifiedToken != null) {
+          // Firebase's auto-retrieval already signed in with this SMS: the typed code lost the race, not an error.
+          askodoxAuthLog('verify_otp.after_auto_verify', {'code': e.code});
+          return;
+        }
         setState(() => _busy = false);
         if (e.code == 'session-expired' || e.code == 'code-expired') _startCountdown(0);
         _say(e.code, stage: 'verify_otp', detail: e.detail);
@@ -874,7 +769,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// (nothing is created twice); a new person adds a name and roles.
   Future<void> _onVerified(Map<String, dynamic> data) async {
     _resendTimer?.cancel();
-    _stopSmsListener();
     _verifiedToken = data['token']?.toString();
     _verifiedAccount = data['app_user_id']?.toString();
     final profile = data['profile'] is Map ? Map<String, dynamic>.from(data['profile'] as Map) : const <String, dynamic>{};
@@ -1415,10 +1309,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           enabled: !_busy,
           keyboardType: TextInputType.number,
           // No autofillHints.oneTimeCode: that hint makes Google's own SMS-code
-          // autofill start a second SMS request for the app, which REPLACES the
-          // SMS User Consent request (one active request per app) -- emulator
-          // timeline: the consent prompt then never appears. The consent prompt
-          // (Allow) is the one way the code is filled; typing always works.
+          // autofill start its own SMS request (a popup over the app) -- the same
+          // inactive / resumed jump that broke Firebase's session. The code comes
+          // from Firebase auto-retrieval or is typed (6 digits verify at once).
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           maxLength: 6,
           onChanged: (value) {
