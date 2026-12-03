@@ -127,6 +127,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // Owner 2026-12-01 (Hospital Kit): the person's own visits and prescriptions across hospitals.
   AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
       AskodoxLook.accentText, route: '/me/health-history'),
+  // Owner 2026-12-03: record a video with a frame guide (auto pause when you leave, earbuds key). For everyone = Me side.
+  AskodoxLaunchPage('b.creatorcam', 'Creator Camera', 'క్రియేటర్ కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
+      route: '/me/creator-camera'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,

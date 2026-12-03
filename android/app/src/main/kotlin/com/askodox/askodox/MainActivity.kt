@@ -194,6 +194,15 @@ class MainActivity : FlutterActivity() {
                         stopSpeaking()
                         result.success(true)
                     }
+                    // Creator Camera (owner 2026-12-03): the screen stays on while a video is recorded.
+                    "keepScreenOn" -> {
+                        if (call.argument<Boolean>("on") == true) {
+                            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        result.success(true)
+                    }
                     "speakAcknowledgement" -> speakAcknowledgement(
                         call.argument("languageCode"),
                         call.argument("voicePreference"),
@@ -311,11 +320,14 @@ class MainActivity : FlutterActivity() {
                             result.success(false)
                         } else {
                             try {
-                                val media = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                                // Creator Camera (owner 2026-12-03): a video goes to Movies/ASKODOX, a picture to Pictures/ASKODOX.
+                                val video = (call.argument<String>("mime") ?: "").startsWith("video/")
+                                val media = if (video) android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                                    else android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                                 val values = android.content.ContentValues().apply {
                                     put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, call.argument<String>("name") ?: file.name)
                                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, call.argument<String>("mime") ?: "image/png")
-                                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ASKODOX")
+                                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, if (video) "Movies/ASKODOX" else "Pictures/ASKODOX")
                                     put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
                                 }
                                 val uri = contentResolver.insert(media, values)
