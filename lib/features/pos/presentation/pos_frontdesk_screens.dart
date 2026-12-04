@@ -18,6 +18,7 @@ import 'pos_collect_screens.dart' show askodoxQrReaderProvider;
 import 'pos_common.dart';
 import 'shop_rating_screens.dart';
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Front desk, customer side (owner 2026-11-15): scan / type the shop's order code -> the menu + a receptionist
 /// (voice or typing) -> one order that goes to the kitchen, then follow it live. Money is paid to the shop's own UPI.
@@ -201,7 +202,7 @@ class _AskodoxOrderCodeScreenState extends ConsumerState<AskodoxOrderCodeScreen>
           decoration: InputDecoration(
               border: const OutlineInputBorder(),
               labelText: te ? 'ఆర్డర్ కోడ్' : 'Order code',
-              suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: () => _open(_code.text))),
+              suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.arrow_forward), icon: const Icon(Icons.arrow_forward), onPressed: () => _open(_code.text))),
           onSubmitted: _open,
         ),
         const SizedBox(height: 18),
@@ -518,7 +519,7 @@ class _AskodoxOrderDeskScreenState extends ConsumerState<AskodoxOrderDeskScreen>
           labelText: te ? 'చెప్పండి: "2 చికెన్ బిర్యానీ"' : 'Say it: "2 chicken biryani"',
           suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
             askodoxBoxMic(context, _say, changed: () => unawaited(_ask())),
-            IconButton(icon: const Icon(Icons.send), onPressed: _ask),
+            IconButton(tooltip: askodoxIconTip(Icons.send), icon: const Icon(Icons.send), onPressed: _ask),
           ]),
         ),
       ),
@@ -722,9 +723,9 @@ class _AskodoxOrderDeskScreenState extends ConsumerState<AskodoxOrderDeskScreen>
       trailing: !available
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [
-              if (q > 0) IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: () => _change(id, -1)),
+              if (q > 0) IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), icon: const Icon(Icons.remove_circle_outline), onPressed: () => _change(id, -1)),
               if (q > 0) Text(q.round().toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-              IconButton(icon: const Icon(Icons.add_circle), onPressed: () => _change(id, 1)),
+              IconButton(tooltip: askodoxIconTip(Icons.add_circle), icon: const Icon(Icons.add_circle), onPressed: () => _change(id, 1)),
             ]),
     );
   }
@@ -1160,7 +1161,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
               labelText: te ? 'చెప్పండి: "ఆనియన్స్, నీళ్లు"' : 'Say it: "onions and water"',
               suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
                 askodoxBoxMic(context, _say, changed: () => unawaited(_ask(text: _say.text))),
-                IconButton(icon: const Icon(Icons.send), onPressed: () => _ask(text: _say.text)),
+                IconButton(tooltip: askodoxIconTip(Icons.send), icon: const Icon(Icons.send), onPressed: () => _ask(text: _say.text)),
               ]),
             ),
           ),

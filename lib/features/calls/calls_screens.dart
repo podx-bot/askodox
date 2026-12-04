@@ -336,6 +336,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
   Widget _round(Key key, IconData icon, String label, VoidCallback onTap, {Color? color}) => Column(children: [
         IconButton.filled(
           key: key,
+          tooltip: label,
           onPressed: onTap,
           style: IconButton.styleFrom(minimumSize: const Size(64, 64), backgroundColor: color),
           icon: Icon(icon, size: 28),

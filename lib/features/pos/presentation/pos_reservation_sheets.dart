@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 String _clock(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
@@ -151,7 +152,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
           Row(children: [
             Text(te ? 'ఎంత మంది?' : 'How many people?', style: const TextStyle(fontWeight: FontWeight.w700)),
             const Spacer(),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
                 key: const Key('askodoxReservePeopleLess'),
                 onPressed: _people <= 1
                     ? null
@@ -161,7 +162,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                       },
                 icon: const Icon(Icons.remove_circle_outline)),
             Text('$_people', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.add_circle), 
                 key: const Key('askodoxReservePeopleMore'),
                 onPressed: _people >= 20
                     ? null

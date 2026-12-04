@@ -12,6 +12,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
 import '../native_video/native_video.dart';
 import 'creator_library.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -167,7 +168,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
               child: Text(te ? 'నా వీడియోలు (ASKODOX లోపల)' : 'My videos (inside ASKODOX)',
                   style: const TextStyle(color: AskodoxLook.camText, fontSize: 18, fontWeight: FontWeight.w900)),
             ),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.close_rounded), 
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded, color: AskodoxLook.camText)),
           ]),
@@ -210,7 +211,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
       decoration: BoxDecoration(color: AskodoxLook.camGlass, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          IconButton(
+          IconButton(tooltip: askodoxIconTip(Icons.play_circle_fill_rounded), 
             onPressed: () => _play(clip),
             iconSize: 34,
             icon: const Icon(Icons.play_circle_fill_rounded, color: AskodoxLook.camText),

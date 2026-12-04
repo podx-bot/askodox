@@ -10,6 +10,7 @@ import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/service_logic.dart';
 import 'service_shop_card.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -124,7 +125,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               title: Text(te ? 'రిక్వెస్ట్‌లు తీసుకుంటాను' : 'Taking requests'),
             ),
             TextField(controller: upi, decoration: InputDecoration(labelText: te ? 'మీ UPI ID' : 'Your UPI ID')),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: app,
               decoration: InputDecoration(labelText: te ? 'రీఛార్జ్ యాప్' : 'Recharge app'),
               items: const [
@@ -142,7 +143,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             for (final op in askodoxDirectRechargeApps.entries)
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true, 
                 key: Key('askodoxServiceOpApp-${op.key}'),
                 initialValue: apps[op.key] == op.value.$2 ? op.value.$2 : '',
                 decoration: InputDecoration(labelText: op.value.$1),
@@ -361,7 +362,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text('${shop['name']}', style: const TextStyle(fontWeight: FontWeight.w800))),
-            IconButton(icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
+            IconButton(tooltip: askodoxIconTip(Icons.settings), icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
           ]),
           if (shop['effect'] != 'active')
             Text(te ? 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది — ASKODOX ని సంప్రదించండి' : 'Paused by strikes -- contact ASKODOX',

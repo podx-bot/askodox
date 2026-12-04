@@ -14,6 +14,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/live_face_screen.dart';
 import 'biz_hub.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Staff & attendance (owner 2026-11-18): who came when (own phone lock + location, or the shop phone with a photo),
 /// the month calendar P / A / OT / leave, salary worked out line by line, advances, tasks.
@@ -722,14 +723,14 @@ class _AskodoxBizStaffPersonScreenState extends ConsumerState<AskodoxBizStaffPer
         Container(
           decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.chevron_left), 
                 onPressed: () {
                   setState(() => _month = DateTime(_month.year, _month.month - 1));
                   unawaited(_load());
                 },
                 icon: const Icon(Icons.chevron_left)),
             Expanded(child: Text(_ym, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: _purple))),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.chevron_right), 
                 onPressed: () {
                   setState(() => _month = DateTime(_month.year, _month.month + 1));
                   unawaited(_load());

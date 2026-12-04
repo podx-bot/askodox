@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import 'biz_hub.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Bills & money inner pages (owner 2026-11-18): cashbook, dues, bill history -- the same page shape as the groups.
 
@@ -161,12 +162,12 @@ class _AskodoxBizCashbookScreenState extends ConsumerState<AskodoxBizCashbookScr
         Container(
           decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            IconButton(key: const Key('askodoxCashPrevMonth'), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+            IconButton(tooltip: askodoxIconTip(Icons.chevron_left), key: const Key('askodoxCashPrevMonth'), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
             Expanded(
               child: Text(_monthLabel(_month, te),
                   textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF0F5E63))),
             ),
-            IconButton(key: const Key('askodoxCashNextMonth'), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+            IconButton(tooltip: askodoxIconTip(Icons.chevron_right), key: const Key('askodoxCashNextMonth'), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
           ]),
         ),
         const SizedBox(height: 8),

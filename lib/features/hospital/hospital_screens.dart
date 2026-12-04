@@ -392,7 +392,7 @@ class _DoctorSheetState extends ConsumerState<_DoctorSheet> {
               controller: _name,
               decoration: InputDecoration(labelText: te ? 'డాక్టర్ పేరు' : 'Doctor name')),
           const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<String>(isExpanded: true, 
             initialValue: _dept,
             decoration: InputDecoration(labelText: te ? 'విభాగం' : 'Department'),
             items: [

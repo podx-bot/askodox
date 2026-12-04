@@ -1,0 +1,84 @@
+name: Screen Auditor
+
+# Owner 2026-12-05: a robot opens EVERY page of the app (small + normal phone, Telugu + English) and reports
+# overflow, buttons on top of each other, buttons outside the screen, buttons too small / with no name, faint
+# text and page errors. test/audit/screen_audit_test.dart; report = artifact + public release screen-audit-<run>.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only routes starting with (e.g. /pos); empty = all"
+        required: false
+        default: ""
+  schedule:
+    - cron: "40 20 * * *" # 02:10 IST every day
+  push:
+    branches: ["claude/app-auditor*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screen-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use pinned Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Open every page
+        env:
+          AUDIT_ONLY: ${{ github.event.inputs.only }}
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          set +e
+          flutter test test/audit/screen_audit_test.dart --run-skipped --reporter expanded \
+            --dart-define=API_BASE_URL=https://audit.invalid --dart-define=APP_ENV=production > audit.log 2>&1
+          echo "exit=$?" >> audit.log
+          tail -40 audit.log
+          exit 0
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f build/screen_audit/report.json ]; then
+            python3 tool/screen_audit_summary.py build/screen_audit/report.json | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report was written." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-audit-${{ github.run_number }}
+          path: |
+            build/screen_audit/report.json
+            audit.log
+
+      - name: Publish the report as a download
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          cp build/screen_audit/report.json out/ 2>/dev/null || true
+          gzip -c audit.log > out/audit.log.gz || true
+          gh release create "screen-audit-${GITHUB_RUN_NUMBER}" out/* -R "$GITHUB_REPOSITORY" --prerelease \
+            --target "$GITHUB_SHA" --title "Screen Auditor ${GITHUB_RUN_NUMBER}" \
+            --notes "Screen Auditor report (every page, small + normal phone, te + en). Not an app build." || true

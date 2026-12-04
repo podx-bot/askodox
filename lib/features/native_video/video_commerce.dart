@@ -8,6 +8,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../home/application/conversation_archive.dart';
 import 'native_video.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Registered-video commerce on top of the backend's `/api/videos/...`
 /// (video_commerce.py): owner details + review status, metadata suggested
@@ -614,7 +615,7 @@ class _VideoQuestionsSheetState extends ConsumerState<VideoQuestionsSheet> {
                         maxLength: 1000,
                         decoration: InputDecoration(
                             counterText: '', hintText: t('Ask about this video…', 'ఈ వీడియో గురించి అడగండి…')))),
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.send_rounded), 
                     key: const ValueKey('video-question-send'),
                     onPressed: _busy ? null : _post,
                     icon: const Icon(Icons.send_rounded)),

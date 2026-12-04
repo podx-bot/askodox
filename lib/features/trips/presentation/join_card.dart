@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import 'trip_card.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// What each vehicle usually takes (the person changes the ticks). ONE list for every category (owner 2026-12-01):
 /// bike / auto / cab, goods, food / grocery / medical deliveries and home-service workers.
@@ -113,7 +114,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                 ),
               ),
               if ('${invite['share_text'] ?? ''}'.isNotEmpty)
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.share), 
                   key: const Key('askodoxJoinShare'),
                   icon: const Icon(Icons.share, color: AskodoxLook.accentText),
                   onPressed: () => askodoxShareText('${invite['share_text']}'),

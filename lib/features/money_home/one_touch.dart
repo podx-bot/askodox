@@ -83,11 +83,11 @@ class _Touch {
 }
 
 Widget _strip(List<_Touch> touches) => SizedBox(
-      height: 58,
+      height: 60, // 48 px chips (finger size, Screen Auditor 2026-12-05) + 12 px air
       child: ListView.separated(
         key: const Key('askodoxOneTouch'),
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         itemCount: touches.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
@@ -105,7 +105,7 @@ Widget _strip(List<_Touch> touches) => SizedBox(
               borderRadius: BorderRadius.circular(16),
               onTap: t.onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 46),
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [

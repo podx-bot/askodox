@@ -10,6 +10,7 @@ import 'product_not_found_screen.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../../watchlist/domain/watchlist_models.dart';
 import '../../price_benchmark/presentation/price_benchmark_section.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
@@ -40,7 +41,7 @@ class _Comparison extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
+        leading: IconButton(tooltip: askodoxIconTip(Icons.arrow_back), 
           onPressed: () => context.canPop() ? context.pop() : context.go('/search'),
           icon: const Icon(Icons.arrow_back),
         ),
@@ -149,7 +150,7 @@ class _Comparison extends ConsumerWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: DropdownButtonFormField<SearchSortOption>(
+                                child: DropdownButtonFormField<SearchSortOption>(isExpanded: true, 
                                   initialValue: sort,
                                   decoration: InputDecoration(labelText: _t(context, 'Sort by', 'క్రమపరచండి')),
                                   items: SearchSortOption.values
@@ -226,7 +227,7 @@ class _Comparison extends ConsumerWidget {
                     SwitchListTile(title: Text(_t(context, 'In stock only', 'స్టాక్‌లో ఉన్నవి మాత్రమే')), value: f.inStockOnly, onChanged: (v) => set(f.copyWith(inStockOnly: v))),
                     SwitchListTile(title: Text(_t(context, 'Offers only', 'ఆఫర్లు ఉన్నవి మాత్రమే')), value: f.offersOnly, onChanged: (v) => set(f.copyWith(offersOnly: v))),
                     SwitchListTile(title: Text(_t(context, 'Verified sellers only', 'వెరిఫైడ్ సెల్లర్లు మాత్రమే')), value: f.verifiedOnly, onChanged: (v) => set(f.copyWith(verifiedOnly: v))),
-                    DropdownButtonFormField<String?>(
+                    DropdownButtonFormField<String?>(isExpanded: true, 
                       decoration: InputDecoration(labelText: _t(context, 'Shop category', 'షాప్ కేటగిరీ')),
                       initialValue: f.shopCategory,
                       items: [

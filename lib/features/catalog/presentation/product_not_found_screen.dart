@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'widgets/product_request_actions.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 class ProductNotFoundScreen extends StatelessWidget {
   const ProductNotFoundScreen({super.key});
@@ -12,7 +13,7 @@ class ProductNotFoundScreen extends StatelessWidget {
     String t(String en, String telugu) => te ? telugu : en;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
+        leading: IconButton(tooltip: askodoxIconTip(Icons.arrow_back), 
           onPressed: () => context.canPop() ? context.pop() : context.go('/search'),
           icon: const Icon(Icons.arrow_back),
         ),

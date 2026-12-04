@@ -8,6 +8,7 @@ import '../../growth/presentation/benefits_widgets.dart';
 import '../../orders/data/order_repository.dart';
 import '../../pos/presentation/pos_collect_screens.dart';
 import '../domain/conversation_language.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// The live deal inside the conversation: request → seller/provider reply →
 /// negotiation → accept/decline → payment state → delivery/service →
@@ -302,7 +303,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
                 leading: const Icon(Icons.account_balance, size: 18),
                 title: Text('${m['account_holder']} · ${m['bank_name'] ?? ''}'),
                 subtitle: SelectableText('A/c ${m['account_number'] ?? '••${m['account_last4']}'} · IFSC ${m['ifsc']}'),
-                trailing: IconButton(
+                trailing: IconButton(tooltip: askodoxIconTip(Icons.copy), 
                   icon: const Icon(Icons.copy, size: 16),
                   onPressed: () => Clipboard.setData(
                       ClipboardData(text: '${m['account_holder']}\nA/c ${m['account_number'] ?? ''}\nIFSC ${m['ifsc']}')),

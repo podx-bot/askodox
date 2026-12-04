@@ -1186,7 +1186,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                     ]),
                   ),
                 if (_gst)
-                  DropdownButtonFormField<int>(
+                  DropdownButtonFormField<int>(isExpanded: true, 
                     key: const Key('askodoxDeskMenuGst'),
                     initialValue: _rateBp,
                     decoration: InputDecoration(labelText: te ? 'ఈ ఐటమ్స్‌కి GST % (మీరే ఎంచుకోండి)' : 'GST % for these items (your choice)'),

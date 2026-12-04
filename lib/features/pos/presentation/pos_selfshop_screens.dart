@@ -9,6 +9,7 @@ import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'pos_sale_screen.dart' show AskodoxPosPaymentSheet, AskodoxPosPayResult;
 import '../../../shared/widgets/qr_poster.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 String _itemName(AskodoxJson item, bool te) =>
     te && '${item['name_te'] ?? ''}'.isNotEmpty ? '${item['name_te']}' : '${item['name'] ?? ''}';
@@ -649,7 +650,7 @@ class _AskodoxSelfShopScreenState extends ConsumerState<AskodoxSelfShopScreen> {
                       trailing: status != 'OPEN'
                           ? Text(askodoxPaise(askodoxPosInt(item['total_paise'])))
                           : Row(mainAxisSize: MainAxisSize.min, children: [
-                              IconButton(
+                              IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
                                 key: ValueKey('askodoxSelfShopLess-${item['product_id']}-${item['pack']}'),
                                 onPressed: _busy
                                     ? null
@@ -657,7 +658,7 @@ class _AskodoxSelfShopScreenState extends ConsumerState<AskodoxSelfShopScreen> {
                                         '${item['pack'] ?? ''}', askodoxPosInt(item['qty_milli']) - 1000)),
                                 icon: const Icon(Icons.remove_circle_outline),
                               ),
-                              IconButton(
+                              IconButton(tooltip: askodoxIconTip(Icons.add_circle_outline), 
                                 key: ValueKey('askodoxSelfShopMore-${item['product_id']}-${item['pack']}'),
                                 onPressed: _busy
                                     ? null

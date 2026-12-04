@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/askodox_video_service.dart';
 import 'question_mic.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 String _pick(String lang, String en, String te, String hi) => switch (lang) { 'te' => te, 'hi' => hi, _ => en };
 
@@ -326,7 +327,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
             if (!_asking) unawaited(_ask(words));
           },
         ),
-        IconButton(
+        IconButton(tooltip: askodoxIconTip(Icons.send_rounded), 
           key: const Key('askodoxVideoAskSend'),
           onPressed: _asking ? null : () => _ask(_question.text),
           icon: _asking

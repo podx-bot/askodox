@@ -141,7 +141,7 @@ class AskodoxHeaderSquareButton extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: onPressed,
-            child: SizedBox(width: 46, height: 46, child: Icon(icon, size: 24, color: AskodoxLook.text)),
+            child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 24, color: AskodoxLook.text)),
           ),
         ),
       );

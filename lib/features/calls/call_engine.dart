@@ -163,9 +163,10 @@ class AskodoxCallEngine extends ChangeNotifier {
   Future<void> open(String callId) async {
     id = callId;
     final result = await _api.get<Map<String, Object?>>('/api/calls/$callId');
-    if (result is ApiSuccess<Map<String, Object?>>) {
-      _read((result.data['call'] as Map).cast<String, Object?>());
-      _offer = '${(result.data['call'] as Map)['offer'] ?? ''}';
+    final call = result is ApiSuccess<Map<String, Object?>> ? result.data['call'] : null;
+    if (call is Map) {
+      _read(call.cast<String, Object?>());
+      _offer = '${call['offer'] ?? ''}';
       if (!caller && state == 'ringing') _startPolling();
     } else {
       error = 'not_found';

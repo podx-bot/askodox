@@ -9,6 +9,7 @@ import '../domain/pos_money.dart';
 import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import 'pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// The shop's order desk settings (owner 2026-11-16): WHO hears each step of an order (new order -> owner / cashier,
 /// kitchen -> the cook, ready -> waiter / cashier, delivery -> the delivery person) and the auto-confirm switch.
@@ -386,7 +387,7 @@ class _AskodoxDeskSettingsScreenState extends ConsumerState<AskodoxDeskSettingsS
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
                       labelText: te ? 'మీ సొంతది చేర్చండి (ఉదా: అప్పడం)' : 'Add your own (e.g. Papad)',
-                      suffixIcon: IconButton(icon: const Icon(Icons.add), onPressed: _addQuick),
+                      suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.add), icon: const Icon(Icons.add), onPressed: _addQuick),
                     ),
                   ),
                   ],
@@ -415,7 +416,7 @@ class _AskodoxDeskSettingsScreenState extends ConsumerState<AskodoxDeskSettingsS
                       controller: _label,
                       decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name', border: const OutlineInputBorder())),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
+                  DropdownButtonFormField<String>(isExpanded: true, 
                     key: const Key('askodoxDeskStaffRole'),
                     initialValue: _role,
                     decoration: InputDecoration(labelText: te ? 'పాత్ర' : 'Role', border: const OutlineInputBorder()),

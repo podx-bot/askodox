@@ -10110,6 +10110,37 @@
         "buyer",
         "seller"
       ],
+      "expected_behavior": "Screen Auditor: test/audit/screen_audit_test.dart opens EVERY screen route of the real app (real router, Ask layer, theme, fonts; fake empty server; production config) at 360 Telugu, 320 Telugu and 360 English and reports error / overflow / overlap / offscreen / small_tap (48 px) / no_label / low_contrast / redirected per page with the widget named. Skipped in the normal run (dart_test.yaml tag screen-audit); .github/workflows/screen-audit.yml runs it daily 02:10 IST, by hand and on claude/app-auditor* pushes, summary via tool/screen_audit_summary.py, report released as screen-audit-<run>. Every IconButton has a tooltip (askodoxIconTip, guard test).",
+      "flags": {},
+      "history": [],
+      "id": "screen_auditor_every_page",
+      "name": "Screen Auditor: every page checked for layout problems",
+      "purpose": "Owner 2026-12-05 (the Auditor in the 4-AI-employees reel): a robot checks every page for buttons on top of each other, overflow, small / unnamed buttons, faint text and errors.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/shared/icon_buttons_named_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxIconTip"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
       "expected_behavior": "The two sides of the app are named by askodoxSideLabel: \"నేను / Me\" and \"నా బిజినెస్ / My Business\" (menu pills askodoxMenuSide-buy / askodoxMenuSide-sell, bottom-bar switch, chat chip askodoxSwitchToLabel). My Business lists the shop pages from its Business Kit: flow pages by kit.flows, food pages by page_family, and optional tools (kit.tools from business_kit.OPTIONAL_TOOLS: yield, selfshop) only when listed; a shop from an older server with no tools keeps them.",
       "flags": {},
       "history": [],

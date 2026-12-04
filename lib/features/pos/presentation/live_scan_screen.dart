@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/pos_hardware.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Full-screen live scanner: back camera preview, every frame's brightness is read for a barcode / QR in a background
 /// isolate; the first code found closes the screen with its text. Cancel closes with null; a camera that cannot start
@@ -121,7 +122,7 @@ class _AskodoxLiveScanScreenState extends State<AskodoxLiveScanScreen> {
           Positioned(
             top: 4,
             left: 4,
-            child: IconButton(
+            child: IconButton(tooltip: askodoxIconTip(Icons.close_rounded), 
               key: const Key('askodoxLiveScanClose'),
               color: Colors.white,
               icon: const Icon(Icons.close_rounded),

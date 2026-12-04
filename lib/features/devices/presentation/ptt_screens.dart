@@ -97,7 +97,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
       if (!mounted) return;
       setState(() => _error = null);
       await context.push('/ptt/${channel.id}?name=${Uri.encodeComponent(channel.name)}&code=${channel.code}');
-      if (mounted) setState(() => _future = ref.read(askodoxPttRepositoryProvider).mine());
+      if (mounted) setState(() { _future = ref.read(askodoxPttRepositoryProvider).mine(); });
     } on AskodoxPttException catch (e) {
       if (mounted) setState(() => _error = e.message(te));
     }

@@ -1,0 +1,5 @@
+# The Screen Auditor (test/audit/) opens every page of the app; it is slow, so it runs only in
+# .github/workflows/screen-audit.yml (flutter test test/audit --run-skipped), never in the normal test run.
+tags:
+  screen-audit:
+    skip: "Runs only in screen-audit.yml"

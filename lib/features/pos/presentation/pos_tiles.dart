@@ -13,6 +13,7 @@ import '../data/pos_repository.dart';
 import '../domain/pos_item_icons.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// An item's photo, keyed "business|product|photo_at" so a new photo is fetched
 /// once and an item without one never calls the server.
@@ -443,7 +444,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                     exampleEn: '45',
                   ),
                 ),
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.close), 
                   key: ValueKey('askodoxPosTierRemove-$i'),
                   onPressed: () => setState(() => _rows.removeAt(i)),
                   icon: const Icon(Icons.close, size: 18),
