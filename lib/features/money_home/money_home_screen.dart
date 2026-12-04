@@ -143,7 +143,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           ),
           TextButton(
             key: const Key('askodoxSideNowOff'),
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => unawaited(_setNowOff(seller, true)),
             child: Text(te ? 'నా ఆర్డర్ ఉంచు' : 'Keep my order', style: TextStyle(color: color, fontSize: 12)),
           ),

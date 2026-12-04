@@ -9,6 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../home/presentation/question_mic.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// The public address of a link (askodox.com proxies /c/* to the backend).
 String askodoxAskLinkUrl(String token) => 'https://askodox.com/c/$token';
@@ -245,7 +246,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                         controller: box,
                         decoration: InputDecoration(hintText: _t('మీ జవాబు (వాళ్ళ పేజీలో కనిపిస్తుంది)', 'Your answer (shows on their page)'))),
                   ),
-                  IconButton(
+                  IconButton(tooltip: askodoxIconTip(Icons.send_rounded), 
                     key: const Key('askodoxAskLinkReplySend'),
                     icon: const Icon(Icons.send_rounded),
                     onPressed: () async {

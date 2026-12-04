@@ -8,6 +8,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Canvas "Order" (owner 2026-11-29): a spoken order ("4 chicken biryani, 2 extra packets, 1 kilo mutton") -> ONE card
 /// with each part and the person it goes to -> "OK, send" gives each part as a TASK to that person (their phone rings,
@@ -253,7 +254,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                     onSubmitted: _read,
                     decoration: InputDecoration(
                       hintText: te ? 'ఆర్డర్ చెప్పండి / టైప్ చేయండి' : 'Say or type the order',
-                      suffixIcon: IconButton(
+                      suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.auto_fix_high_rounded), 
                           key: const Key('askodoxOrderSplitRead'),
                           icon: const Icon(Icons.auto_fix_high_rounded),
                           onPressed: () => _read(_words.text)),

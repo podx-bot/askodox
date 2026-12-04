@@ -10,6 +10,7 @@ import '../domain/pos_tax.dart';
 import 'pos_common.dart';
 import 'pos_reservation_sheets.dart';
 import 'pos_sale_screen.dart' show AskodoxPosPaymentSheet, askodoxDefaultUpi;
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Floor view: tables with their open orders; takeaway / delivery orders below.
 class AskodoxPosTablesScreen extends ConsumerStatefulWidget {
@@ -85,9 +86,9 @@ class _AskodoxPosTablesScreenState extends ConsumerState<AskodoxPosTablesScreen>
               tooltip: te ? 'రిజర్వేషన్లు' : 'Reservations',
               onPressed: () => askodoxShowShopReservations(context, ref, widget.businessId),
               icon: const Icon(Icons.event_seat_outlined)),
-          IconButton(key: const Key('askodoxPosKitchenOpen'), onPressed: () => context.push('/pos/${widget.businessId}/kitchen'),
+          IconButton(tooltip: askodoxIconTip(Icons.soup_kitchen_outlined), key: const Key('askodoxPosKitchenOpen'), onPressed: () => context.push('/pos/${widget.businessId}/kitchen'),
               icon: const Icon(Icons.soup_kitchen_outlined)),
-          IconButton(key: const Key('askodoxPosAddTable'), onPressed: _addTable, icon: const Icon(Icons.table_restaurant_outlined)),
+          IconButton(tooltip: askodoxIconTip(Icons.table_restaurant_outlined), key: const Key('askodoxPosAddTable'), onPressed: _addTable, icon: const Icon(Icons.table_restaurant_outlined)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -383,9 +384,9 @@ class _AskodoxPosOrderScreenState extends ConsumerState<AskodoxPosOrderScreen> {
             ? (te ? 'ఆర్డర్' : 'Order')
             : '${order['table_name'] ?? order['kind']}${order['status'] == 'open' ? '' : ' · ${order['status']}'}'),
         actions: [
-          if (open) IconButton(key: const Key('askodoxPosMoveOrder'), onPressed: _busy ? null : _move, icon: const Icon(Icons.swap_horiz)),
+          if (open) IconButton(tooltip: askodoxIconTip(Icons.swap_horiz), key: const Key('askodoxPosMoveOrder'), onPressed: _busy ? null : _move, icon: const Icon(Icons.swap_horiz)),
           if (open && askodoxPosCan(business, 'cancel'))
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.block), 
               key: const Key('askodoxPosVoidOrder'),
               onPressed: _busy
                   ? null
@@ -425,7 +426,7 @@ class _AskodoxPosOrderScreenState extends ConsumerState<AskodoxPosOrderScreen> {
                         if ('${item['note'] ?? ''}'.isNotEmpty) '${item['note']}',
                       ].join(' · ')),
                       trailing: open && (item['status'] == 'pending' || item['status'] == 'sent')
-                          ? IconButton(onPressed: _busy ? null : () => _remove(item), icon: const Icon(Icons.close, size: 18))
+                          ? IconButton(tooltip: askodoxIconTip(Icons.close), onPressed: _busy ? null : () => _remove(item), icon: const Icon(Icons.close, size: 18))
                           : null,
                     ),
                   Padding(
@@ -630,7 +631,7 @@ class _AskodoxPosDraftsScreenState extends ConsumerState<AskodoxPosDraftsScreen>
                 title: Text('${d['title']}'),
                 subtitle: Text('${d['updated_at']}'.split('.').first.replaceFirst('T', ' ')),
                 onTap: () => Navigator.of(context).pop(d),
-                trailing: IconButton(
+                trailing: IconButton(tooltip: askodoxIconTip(Icons.delete_outline), 
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
                     await ref.read(askodoxPosRepositoryProvider).deleteDraft(widget.businessId, '${d['id']}');

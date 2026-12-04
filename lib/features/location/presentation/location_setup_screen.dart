@@ -8,6 +8,7 @@ import '../../notifications/application/askodox_notifications.dart';
 import '../application/location_controller.dart';
 import '../domain/geo_models.dart';
 import 'map_pin_picker.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Location in one step: "Use my location" OR search a place. Done -- the
 /// chat uses it for every nearby request. Recently used places are one tap
@@ -192,7 +193,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searching
                   ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2))
-                  : IconButton(
+                  : IconButton(tooltip: askodoxIconTip(Icons.arrow_forward_rounded), 
                       key: const Key('askodoxLocationSearchGo'),
                       icon: const Icon(Icons.arrow_forward_rounded),
                       onPressed: _runSearch,

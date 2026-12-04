@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../home/domain/conversation_language.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../data/benefits.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 String _money(double value) => '₹${value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(2)}';
 
@@ -143,7 +144,7 @@ class _AskodoxBenefitsSheetState extends ConsumerState<AskodoxBenefitsSheet> {
                       SelectableText(_codes[offer.id]!,
                           key: ValueKey('askodoxCouponCode-${offer.id}'),
                           style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-                      IconButton(
+                      IconButton(tooltip: askodoxIconTip(Icons.copy_rounded), 
                         icon: const Icon(Icons.copy_rounded, size: 16),
                         onPressed: () => Clipboard.setData(ClipboardData(text: _codes[offer.id]!)),
                       ),

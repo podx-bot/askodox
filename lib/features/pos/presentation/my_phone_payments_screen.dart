@@ -20,6 +20,7 @@ import 'pos_collect_screens.dart' show askodoxQrReaderProvider;
 import 'pos_common.dart';
 import 'pay_alert_disclaimer.dart';
 import 'payment_source_icon.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// "My phone" payments (owner 2026-11-15): any signed-in person -- no shop, no registered UPI id -- gets the payment
 /// notifications and bank SMS of the apps THEY choose read out on their own phone and kept in their own history.
@@ -1036,12 +1037,12 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                       ? null
                       : (on) => _setSide(m, p, on ? _side : 'off', te),
                 ),
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.edit_outlined), 
                   key: ValueKey('askodoxMineAccountEdit-${p.key}'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => _editPlace(m, te, place: p),
                 ),
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.delete_outline_rounded), 
                   key: ValueKey('askodoxMineAccountDelete-${p.key}'),
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () async {

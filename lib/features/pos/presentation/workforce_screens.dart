@@ -13,6 +13,7 @@ import '../../steps/presentation/live_face_screen.dart';
 import '../data/pos_repository.dart';
 import 'delivery_jobs_screens.dart' show askodoxRupee;
 import 'pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Workers under an authority (owner plan 2026-11-24, design 73xSUHd4dbqVsLgRfCuX9X, steps 3-6).
 /// `/me/work` = the worker; `/pos/:id/team` = the authority; `/hire` = a customer.
@@ -260,7 +261,7 @@ class _MyWorkState extends ConsumerState<AskodoxMyWorkScreen> {
             '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
             if (w['rating'] != null) '${w['rating']} ⭐',
           ].join(' · ')),
-          trailing: IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () => setState(() => _editing = true)),
+          trailing: IconButton(tooltip: askodoxIconTip(Icons.edit_rounded), icon: const Icon(Icons.edit_rounded), onPressed: () => setState(() => _editing = true)),
         ),
       ),
       Container(

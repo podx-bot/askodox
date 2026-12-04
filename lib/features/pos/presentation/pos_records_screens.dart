@@ -24,6 +24,7 @@ import 'pos_advance_screens.dart';
 import 'pos_combo_sheet.dart';
 import 'pos_common.dart';
 import 'pos_sale_screen.dart' show askodoxPrintInvoice;
+import '../../../shared/widgets/icon_tips.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -172,7 +173,7 @@ class _AskodoxPosItemsScreenState extends ConsumerState<AskodoxPosItemsScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('1 ${k['name']} = ${askodoxQty(askodoxPosInt(k['factor_milli']), '${p['unit']}')}'),
                 subtitle: Text(k['price_paise'] == null ? (te ? 'ధర: లెక్క ప్రకారం' : 'price: computed') : askodoxPaise(askodoxPosInt(k['price_paise']))),
-                trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => Navigator.pop(ctx, 'remove:${k['name']}')),
+                trailing: IconButton(tooltip: askodoxIconTip(Icons.delete_outline), icon: const Icon(Icons.delete_outline), onPressed: () => Navigator.pop(ctx, 'remove:${k['name']}')),
               ),
             const Divider(),
             Text(te ? 'కొత్త యూనిట్' : 'Add a unit', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -437,7 +438,7 @@ class _AskodoxPosItemsScreenState extends ConsumerState<AskodoxPosItemsScreen> {
                       onPressed: () => _offer(p),
                       icon: Icon(Icons.local_offer_outlined, color: p['offer'] == null ? null : const Color(0xFF2B8251))),
                   if (p['track_stock'] == true && p['track_serials'] != true)
-                    IconButton(onPressed: () => _stock(p), icon: const Icon(Icons.inventory_outlined)),
+                    IconButton(tooltip: askodoxIconTip(Icons.inventory_outlined), onPressed: () => _stock(p), icon: const Icon(Icons.inventory_outlined)),
                 ]),
                 onTap: () async {
                   final next = await context.push<String>('/pos/${widget.businessId}/item/${p['id']}');
@@ -1095,11 +1096,11 @@ class _AskodoxPosCustomerScreenState extends ConsumerState<AskodoxPosCustomerScr
             Text('${askodoxPosMap(st['customer'])['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             AskodoxPosCustomerAdvanceCard(businessId: widget.businessId, customerId: widget.customerId),
             Row(children: [
-              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left)),
+              IconButton(tooltip: askodoxIconTip(Icons.chevron_left), onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left)),
               Text(_month, style: const TextStyle(fontWeight: FontWeight.w700)),
-              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right)),
+              IconButton(tooltip: askodoxIconTip(Icons.chevron_right), onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right)),
               const Spacer(),
-              IconButton(onPressed: () => _share(st), icon: const Icon(Icons.share_outlined)),
+              IconButton(tooltip: askodoxIconTip(Icons.share_outlined), onPressed: () => _share(st), icon: const Icon(Icons.share_outlined)),
             ]),
             ListTile(dense: true, title: Text(te ? 'మొదటి బాకీ' : 'Opening balance'), trailing: Text(askodoxPaise(askodoxPosInt(st['opening_paise'])))),
             for (final e in askodoxPosList(st['entries']))
@@ -1484,9 +1485,9 @@ class _AskodoxPosGstScreenState extends ConsumerState<AskodoxPosGstScreen> {
           final r = snap.data!;
           return ListView(key: const Key('askodoxPosGst'), padding: const EdgeInsets.all(12), children: [
             Row(children: [
-              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+              IconButton(tooltip: askodoxIconTip(Icons.chevron_left), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
               Text(_month, style: const TextStyle(fontWeight: FontWeight.w700)),
-              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+              IconButton(tooltip: askodoxIconTip(Icons.chevron_right), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
             ]),
             Text('${(te ? r['disclaimer_te'] : null) ?? r['disclaimer']}', key: const Key('askodoxPosGstDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
             Text(te ? 'రేటు వారీగా (పన్ను విధించదగిన విలువ)' : 'By rate (taxable value)', style: const TextStyle(fontWeight: FontWeight.w800)),

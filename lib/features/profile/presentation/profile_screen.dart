@@ -27,6 +27,7 @@ import '../../settings/developer_diagnostics_screen.dart';
 import '../../guide/in_app_guide.dart';
 import '../../guide/screen_help_button.dart' show askodoxGuideButtonOn;
 import '../../home/presentation/question_mic.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Which part of Profile is open: 'me' (default), 'settings' (opened from the
 /// header Menu in Phase 1 -- owner 2026-11-09: settings live in the Menu so
@@ -272,7 +273,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       final uri = Uri.tryParse(m.destinationUrl ?? '') ?? askodoxDirectionsUri(m);
                                       if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
                                     },
-                                    trailing: IconButton(
+                                    trailing: IconButton(tooltip: askodoxIconTip(Icons.delete_outline_rounded), 
                                       icon: const Icon(Icons.delete_outline_rounded),
                                       onPressed: () => ref.read(askodoxSavedOptionsProvider.notifier).toggle(m),
                                     ),

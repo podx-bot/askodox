@@ -10,6 +10,7 @@ import 'product_not_found_screen.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../../watchlist/domain/watchlist_models.dart';
 import '../../price_benchmark/presentation/price_benchmark_section.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
@@ -40,7 +41,7 @@ class _Comparison extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
+        leading: IconButton(tooltip: askodoxIconTip(Icons.arrow_back), 
           onPressed: () => context.canPop() ? context.pop() : context.go('/search'),
           icon: const Icon(Icons.arrow_back),
         ),

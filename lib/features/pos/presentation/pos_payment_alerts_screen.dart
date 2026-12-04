@@ -28,6 +28,7 @@ import 'pos_payment_alerts_setup.dart';
 import 'pay_alert_disclaimer.dart';
 import 'pay_alert_phones_card.dart';
 import 'payment_alert_banner.dart' show askodoxPayAlertHearOnlyKey;
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Short time "10:21 AM" (local) from an ISO timestamp.
 String askodoxPayAlertTime(Object? iso) {
@@ -837,7 +838,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         title: Text(title),
         actions: [
           if (history)
-            IconButton(key: const Key('askodoxPayAlertExport'), onPressed: _events.isEmpty ? null : _export, icon: const Icon(Icons.ios_share)),
+            IconButton(tooltip: askodoxIconTip(Icons.ios_share), key: const Key('askodoxPayAlertExport'), onPressed: _events.isEmpty ? null : _export, icon: const Icon(Icons.ios_share)),
         ],
       ),
       body: _loading
@@ -1075,7 +1076,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                     : TextButton(key: const Key('askodoxPayAlertGrant'), onPressed: _turnOnAccess, child: Text(te ? 'ఆన్ చేయండి' : 'Turn on'))),
           if (!unavailable)
             row(const Key('askodoxPayAlertAudio'), vol > 0, '$outputText · ${te ? 'మీడియా వాల్యూమ్' : 'media volume'} $vol%',
-                action: IconButton(onPressed: () async {
+                action: IconButton(tooltip: askodoxIconTip(Icons.volume_up_outlined), onPressed: () async {
                   final r = await _bridge.showVolume();
                   if (mounted) setState(() => _status = {..._status, 'audio': r});
                 }, icon: const Icon(Icons.volume_up_outlined))),

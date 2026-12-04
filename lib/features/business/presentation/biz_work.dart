@@ -8,6 +8,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/collect_qr_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Business Kit ways of working 3-5 (owner 2026-11-24, "do all of it"): ONE set of pages for every business that
 /// works that way -- bookings (rooms, chairs, doctor, hall, rentals), job cards (repair, tailoring, cake, Mee Seva)
@@ -252,8 +253,8 @@ class _AskodoxBizBookingsScreenState extends ConsumerState<AskodoxBizBookingsScr
                 Row(children: [
                   Text(te ? 'రాత్రులు: $nights' : 'Nights: $nights'),
                   const Spacer(),
-                  IconButton(onPressed: nights > 1 ? () => set(() => nights--) : null, icon: const Icon(Icons.remove)),
-                  IconButton(onPressed: () => set(() => nights++), icon: const Icon(Icons.add)),
+                  IconButton(tooltip: askodoxIconTip(Icons.remove), onPressed: nights > 1 ? () => set(() => nights--) : null, icon: const Icon(Icons.remove)),
+                  IconButton(tooltip: askodoxIconTip(Icons.add), onPressed: () => set(() => nights++), icon: const Icon(Icons.add)),
                 ])
               else
                 OutlinedButton.icon(
@@ -753,8 +754,8 @@ class _AskodoxBizMonthlyScreenState extends ConsumerState<AskodoxBizMonthlyScree
               Row(children: [
                 Text(te ? 'ప్రతి నెల $dueDay వ తేదీకి కట్టాలి' : 'Pays by day $dueDay each month'),
                 const Spacer(),
-                IconButton(onPressed: dueDay > 1 ? () => set(() => dueDay--) : null, icon: const Icon(Icons.remove)),
-                IconButton(onPressed: dueDay < 28 ? () => set(() => dueDay++) : null, icon: const Icon(Icons.add)),
+                IconButton(tooltip: askodoxIconTip(Icons.remove), onPressed: dueDay > 1 ? () => set(() => dueDay--) : null, icon: const Icon(Icons.remove)),
+                IconButton(tooltip: askodoxIconTip(Icons.add), onPressed: dueDay < 28 ? () => set(() => dueDay++) : null, icon: const Icon(Icons.add)),
               ]),
             ]),
           ),
@@ -877,7 +878,7 @@ class _AskodoxBizMonthlyScreenState extends ConsumerState<AskodoxBizMonthlyScree
                               : '${te ? 'రావాలి' : 'Due'} ${askodoxPaise(askodoxPosInt(m['left_paise']))}'
                                   '${m['late'] == true ? (te ? ' · ఆలస్యం' : ' · late') : ''}'),
                       trailing: askodoxPosInt(m['left_paise']) == 0
-                          ? IconButton(onPressed: () => _more(m), icon: const Icon(Icons.more_vert))
+                          ? IconButton(tooltip: askodoxIconTip(Icons.more_vert), onPressed: () => _more(m), icon: const Icon(Icons.more_vert))
                           : Row(mainAxisSize: MainAxisSize.min, children: [
                               if ('${m['whatsapp_url'] ?? ''}'.isNotEmpty)
                                 IconButton(

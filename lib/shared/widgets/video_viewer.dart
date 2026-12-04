@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
+import 'icon_tips.dart';
 
 /// A picture-story video (`/api/in-app/explain/TOKEN/video`) played INSIDE the app (owner 2026-12-04: the link
 /// opened a server page in the browser and said "expired"). Other links keep opening outside.
@@ -102,7 +103,7 @@ class _AskodoxVideoViewerState extends State<AskodoxVideoViewer> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       AspectRatio(aspectRatio: video.value.aspectRatio, child: VideoPlayer(video)),
                       VideoProgressIndicator(video, allowScrubbing: true),
-                      IconButton(
+                      IconButton(tooltip: askodoxIconTip(Icons.pause_circle_rounded), 
                         key: const Key('askodoxVideoViewerPlay'),
                         iconSize: 48,
                         color: AskodoxLook.camText,
