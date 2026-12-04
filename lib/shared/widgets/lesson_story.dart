@@ -126,8 +126,9 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
   Widget build(BuildContext context) {
     final slides = widget.slides;
     return Column(key: const Key('askodoxLessonStory'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Owner 2026-12-04: a BIG picture with the story sentence under it (taller slide than the old 4:3).
       AspectRatio(
-        aspectRatio: 4 / 3,
+        aspectRatio: 4 / 5,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: PageView.builder(
@@ -223,10 +224,10 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
             child: Text(s.caption,
-                maxLines: 4,
+                maxLines: 5,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: widget.style.copyWith(fontWeight: FontWeight.w700, fontSize: 14, height: 1.4)),
+                style: widget.style.copyWith(fontWeight: FontWeight.w700, fontSize: 17, height: 1.45)),
           ),
         ]),
       );

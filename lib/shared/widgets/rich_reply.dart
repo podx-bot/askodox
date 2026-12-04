@@ -402,11 +402,19 @@ class AskodoxRichReply extends StatelessWidget {
     final tall = askodoxNeedsTallLines(text);
     final style = tall && (this.style.height ?? 1.0) < 1.5 ? this.style.copyWith(height: 1.5) : this.style;
     if (!askodoxHasMarkup(text)) return Text(text, style: style);
-    final blocks = askodoxParseReply(text);
+    final parsed = askodoxParseReply(text);
+    // Owner 2026-12-04: a picture story IS the answer -- the slides come first and the rest of the text waits
+    // behind one "full explanation" button, shown only when the person wants it.
+    final story = parsed.whereType<AskodoxStory>().firstOrNull;
+    bool videoLink(AskodoxReplyBlock b) => b is AskodoxParagraph && b.text.contains('/api/in-app/explain/');
+    final rest = story == null
+        ? const <AskodoxReplyBlock>[]
+        : parsed.where((b) => b is! AskodoxStory && !videoLink(b)).toList();
+    final links = parsed.where(videoLink).toList(); // a video the person asked for stays in sight
     Widget inline(String value, [TextStyle? s]) =>
         Text.rich(TextSpan(style: s ?? style, children: askodoxInlineSpans(value, s ?? style, context: context)));
-    return Column(
-      key: const Key('askodoxRichReply'),
+    Widget column(List<AskodoxReplyBlock> blocks, {Key? key}) => Column(
+      key: key,
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -459,5 +467,48 @@ class AskodoxRichReply extends StatelessWidget {
           ),
       ],
     );
+    if (story == null) return column(parsed, key: const Key('askodoxRichReply'));
+    if (rest.isEmpty) return column([story, ...links], key: const Key('askodoxRichReply'));
+    return Column(
+      key: const Key('askodoxRichReply'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        column([story, ...links]),
+        AskodoxFoldedText(telugu: askodoxStoryVoiceLanguage(text) == 'te', child: column(rest)),
+      ],
+    );
+  }
+}
+
+/// The rest of a story answer behind one button (key `askodoxStoryFullText`).
+class AskodoxFoldedText extends StatefulWidget {
+  const AskodoxFoldedText({super.key, required this.child, this.telugu = false});
+  final Widget child;
+  final bool telugu;
+
+  @override
+  State<AskodoxFoldedText> createState() => _AskodoxFoldedTextState();
+}
+
+class _AskodoxFoldedTextState extends State<AskodoxFoldedText> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.telugu
+        ? (_open ? 'వివరణ మూసేయి' : 'పూర్తి వివరణ')
+        : (_open ? 'Hide explanation' : 'Full explanation');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(height: 6),
+      OutlinedButton.icon(
+        key: const Key('askodoxStoryFullText'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), visualDensity: VisualDensity.compact),
+        onPressed: () => setState(() => _open = !_open),
+        icon: Icon(_open ? Icons.expand_less_rounded : Icons.description_outlined, size: 18),
+        label: Text(label),
+      ),
+      if (_open) Padding(padding: const EdgeInsets.only(top: 8), child: widget.child),
+    ]);
   }
 }
