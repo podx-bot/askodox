@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1894]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 47345195134 -R "$GITHUB_REPOSITORY" -n askodox-android-894 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1894.aab
+          sha256sum askodox-play-1894.aab
+          gh release create play-bundle-1894 askodox-play-1894.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1894" --notes "Play Console upload only (not installable on a phone). main cd47112: shop video catalogue (#756), colour options / ask-the-price / shop answers (#758), ask-price billing (#759), item reels (#760), plus everything merged since bundle 1871."
