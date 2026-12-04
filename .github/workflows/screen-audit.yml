@@ -48,7 +48,8 @@ jobs:
           export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           flutter precache --no-android --no-ios >/dev/null 2>&1 || true
           set +e
-          flutter test test/audit/screen_audit_test.dart --run-skipped --reporter expanded > audit.log 2>&1
+          flutter test test/audit/screen_audit_test.dart --run-skipped --reporter expanded \
+            --dart-define=API_BASE_URL=https://audit.invalid --dart-define=APP_ENV=production > audit.log 2>&1
           echo "exit=$?" >> audit.log
           tail -40 audit.log
           exit 0

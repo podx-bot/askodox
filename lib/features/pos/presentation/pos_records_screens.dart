@@ -296,7 +296,7 @@ class _AskodoxPosItemsScreenState extends ConsumerState<AskodoxPosItemsScreen> {
         builder: (ctx, setLocal) => AlertDialog(
           title: Text('${p['name']}'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: kind,
               items: [
                 DropdownMenuItem(value: 'purchase', child: Text(te ? 'కొనుగోలు (+)' : 'Purchase (+)')),
@@ -667,7 +667,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
                   exampleEn: '1450', exampleTe: '1450')),
           const SizedBox(width: 8),
           Expanded(
-            child: DropdownButtonFormField<String>(
+            child: DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: _unit,
               decoration: InputDecoration(labelText: te ? 'యూనిట్' : 'Unit', border: const OutlineInputBorder(), isDense: true),
               items: [for (final u in _units) DropdownMenuItem(value: u, child: Text(u))],
@@ -684,7 +684,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
         ),
         const SizedBox(height: 10),
         if (_category == 'taxable')
-          DropdownButtonFormField<int>(
+          DropdownButtonFormField<int>(isExpanded: true, 
             key: const Key('askodoxPosRate'),
             initialValue: _rate,
             decoration: InputDecoration(

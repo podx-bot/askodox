@@ -124,7 +124,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               title: Text(te ? 'రిక్వెస్ట్‌లు తీసుకుంటాను' : 'Taking requests'),
             ),
             TextField(controller: upi, decoration: InputDecoration(labelText: te ? 'మీ UPI ID' : 'Your UPI ID')),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: app,
               decoration: InputDecoration(labelText: te ? 'రీఛార్జ్ యాప్' : 'Recharge app'),
               items: const [
@@ -142,7 +142,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             for (final op in askodoxDirectRechargeApps.entries)
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true, 
                 key: Key('askodoxServiceOpApp-${op.key}'),
                 initialValue: apps[op.key] == op.value.$2 ? op.value.$2 : '',
                 decoration: InputDecoration(labelText: op.value.$1),

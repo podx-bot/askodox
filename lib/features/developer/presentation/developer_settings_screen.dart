@@ -65,7 +65,7 @@ class DeveloperSettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          DropdownButtonFormField<UserRole>(
+          DropdownButtonFormField<UserRole>(isExpanded: true, 
             initialValue:
                 session.role == UserRole.guest ? UserRole.buyer : session.role,
             decoration: const InputDecoration(labelText: 'Mock user role'),

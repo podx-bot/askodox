@@ -11,7 +11,7 @@ ORDER = ["error", "overflow", "overlap", "offscreen", "small_tap", "no_label", "
 NAMES = {
     "error": "Page error / crash", "overflow": "Text / row overflow", "overlap": "Buttons on top of each other",
     "offscreen": "Button outside the screen", "small_tap": "Button smaller than 48x48", "no_label": "Button with no name",
-    "low_contrast": "Faint text", "redirected": "Opened another page", "check_failed": "Check could not run",
+    "low_contrast": "Faint text (check by eye: thin letters can fool it)", "redirected": "Opened another page", "check_failed": "Check could not run",
     "platform": "Phone-only feature (ignored)",
 }
 
@@ -39,7 +39,7 @@ def main(path):
         if not real:
             break
         top = collections.Counter(p["kind"] for p in real)
-        print(f"- `{row['pass']}` {row['route']}: " + ", ".join(f"{k} {n}" for k, n in top.most_common()))
+        print(f"- `{row['pass']}` {row['route']}: " + ", ".join(f"{k} {n}" for k, n in top.most_common()), flush=False)
 
 
 if __name__ == "__main__":

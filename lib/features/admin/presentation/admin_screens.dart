@@ -105,7 +105,7 @@ class AnnouncementScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 TextField(controller: body, maxLines: 4, decoration: InputDecoration(labelText: te ? 'సందేశం' : 'Message')),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<AnnouncementType>(
+                DropdownButtonFormField<AnnouncementType>(isExpanded: true, 
                   initialValue: type,
                   decoration: InputDecoration(labelText: te ? 'రకం' : 'Type'),
                   items: [for (final value in AnnouncementType.values) DropdownMenuItem(value: value, child: Text(value.name))],

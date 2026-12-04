@@ -1807,7 +1807,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
           ]),
           if (_gstShop) ...[
             const SizedBox(height: 6),
-            DropdownButtonFormField<int>(
+            DropdownButtonFormField<int>(isExpanded: true, 
               key: const Key('askodoxQuickBillGst'),
               initialValue: _rateBp,
               decoration: InputDecoration(labelText: te ? 'GST % (ధరలో కలిసి ఉంది)' : 'GST % (included in the prices)', border: const OutlineInputBorder()),

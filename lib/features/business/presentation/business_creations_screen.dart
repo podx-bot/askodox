@@ -247,7 +247,7 @@ class _ComposerState extends State<_Composer> {
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<String>(isExpanded: true, 
             initialValue: _kind,
             decoration: InputDecoration(labelText: _t('What to create', 'ఏమి సృష్టించాలి')),
             items: [
