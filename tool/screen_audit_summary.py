@@ -1,0 +1,46 @@
+"""Turns build/screen_audit/report.json into a short Markdown summary (owner 2026-12-05, Screen Auditor).
+
+Usage: python3 tool/screen_audit_summary.py build/screen_audit/report.json > summary.md
+"""
+import collections
+import json
+import sys
+
+ORDER = ["error", "overflow", "overlap", "offscreen", "small_tap", "no_label", "low_contrast", "redirected",
+         "check_failed", "platform"]
+NAMES = {
+    "error": "Page error / crash", "overflow": "Text / row overflow", "overlap": "Buttons on top of each other",
+    "offscreen": "Button outside the screen", "small_tap": "Button smaller than 48x48", "no_label": "Button with no name",
+    "low_contrast": "Faint text", "redirected": "Opened another page", "check_failed": "Check could not run",
+    "platform": "Phone-only feature (ignored)",
+}
+
+
+def main(path):
+    data = json.load(open(path, encoding="utf-8"))
+    results = data.get("results", [])
+    kinds = collections.Counter()
+    pages = collections.defaultdict(set)
+    for row in results:
+        for p in row.get("problems", []):
+            kinds[p["kind"]] += 1
+            pages[p["kind"]].add(row["route"])
+    clean = sum(1 for r in results if not [p for p in r["problems"] if p["kind"] != "platform"])
+    print(f"# Screen Auditor\n\n{data.get('routes')} pages x {len(data.get('passes', []))} passes = "
+          f"{len(results)} checks, **{clean} clean**.\n")
+    print("| Problem | Count | Pages |\n|---|---:|---:|")
+    for k in ORDER:
+        if kinds[k]:
+            print(f"| {NAMES.get(k, k)} | {kinds[k]} | {len(pages[k])} |")
+    worst = sorted(results, key=lambda r: -len([p for p in r["problems"] if p["kind"] != "platform"]))[:25]
+    print("\n## Worst pages\n")
+    for row in worst:
+        real = [p for p in row["problems"] if p["kind"] != "platform"]
+        if not real:
+            break
+        top = collections.Counter(p["kind"] for p in real)
+        print(f"- `{row['pass']}` {row['route']}: " + ", ".join(f"{k} {n}" for k, n in top.most_common()))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "build/screen_audit/report.json")
