@@ -55,6 +55,8 @@ object AskodoxPaymentAlerts {
             try {
                 when (call.method) {
                     "status" -> result.success(status(app))
+                    // Recharge card (owner 2026-12-04): the operator "recharge successful" SMS kept on this phone.
+                    "operatorSms" -> result.success(prefs(app).getString(OPERATOR_SMS, "[]"))
                     "configure" -> {
                         val json = call.argument<String>("config") ?: "{}"
                         val next = JSONObject(json)
@@ -794,11 +796,37 @@ object AskodoxPaymentAlerts {
 
     // -------------------------------------------------------------- pipeline
     /** Returns a small map describing what happened (for tests / the simulate button). */
+    private fun keepOperatorSms(context: Context, cfg: JSONObject, pkg: String, title: String?, text: String?, at: Long) {
+        try {
+            val smsApp = kindOf(cfg, pkg) == "sms" || pkg == android.provider.Telephony.Sms.getDefaultSmsPackage(context)
+            if (!smsApp) return
+            val hit = OperatorSms.parse(title, text) ?: return
+            val p = prefs(context)
+            val old = try { org.json.JSONArray(p.getString(OPERATOR_SMS, "[]")) } catch (_: Exception) { org.json.JSONArray() }
+            val now = System.currentTimeMillis()
+            val out = org.json.JSONArray()
+            out.put(JSONObject().put("operator", hit.operator).put("amount_paise", hit.amountPaise)
+                .put("valid_till", hit.validTill ?: "").put("at", if (at > 0) at else now))
+            for (i in 0 until old.length()) {
+                val o = old.optJSONObject(i) ?: continue
+                if (now - o.optLong("at") < OPERATOR_SMS_KEEP_MS && out.length() < 20) out.put(o)
+            }
+            p.edit().putString(OPERATOR_SMS, out.toString()).apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    private const val OPERATOR_SMS = "operator_sms"
+    private const val OPERATOR_SMS_KEEP_MS = 40L * 24 * 3600 * 1000
+
     fun handle(context: Context, pkg: String, title: String?, text: String?, notificationKey: String, whenMillis: Long,
                test: Boolean = false, cfgIn: JSONObject? = null, messageTime: Long = 0L,
                summaryKey: String? = null, summaryTaken: MutableSet<String>? = null,
                parts: List<String>? = null, routed: Boolean = false): Map<String, Any?> {
         val cfg = cfgIn ?: config(context)
+        // Owner 2026-12-04 (recharge through shops): an operator's "recharge successful" SMS is kept ON THIS PHONE for
+        // the recharge card's own check (used only after the person says yes there); never a payment row, never spoken.
+        if (!test && summaryKey == null) keepOperatorSms(context, cfg, pkg, title, text, whenMillis)
         if (!test && !cfg.optBoolean("enabled", false)) return mapOf("result" to "disabled")
         // Owner 2026-11-25: a mail app is read ONLY for a BANK's alert e-mail (sender names a bank). A shop's / app's
         // receipt mail ("payment of Rs 499 successful") is never money.

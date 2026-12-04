@@ -136,6 +136,8 @@ class FlowIn(BaseModel):
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
     need_gb_day: float = Field(default=0, ge=0, le=100)
+    current_paise: int = Field(default=0, ge=0, le=10_000_00)
+    current_till: str = Field(default="", max_length=12)
     sms: bool = False
     sms_consent: bool = False
     on: bool = True
@@ -212,7 +214,8 @@ def flow(body: FlowIn, request: Request) -> dict:
         _call(svc.rate, user, rid, body.stars)
         card = _call(svc.card, user, rid, te=te)
     else:
-        card = _call(svc.card, user, rid, te=te, need_gb_day=body.need_gb_day)
+        card = _call(svc.card, user, rid, te=te, need_gb_day=body.need_gb_day,
+                     current_paise=body.current_paise if body.sms_consent else 0, current_till=body.current_till)
     return {"reply": _reply(card, te), "card": card}
 
 

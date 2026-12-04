@@ -432,3 +432,21 @@ def test_expiry_helper():
     assert not A.expiry_reminder_due(t0, 28, datetime(2026, 12, 29, 6, tzinfo=timezone.utc))
     assert A.expiry_reminder_due(t0, 28, datetime(2026, 12, 30, 6, tzinfo=timezone.utc))
     assert not A.expiry_reminder_due(t0, 0, datetime(2027, 1, 30, tzinfo=timezone.utc))
+
+
+def test_current_plan_from_operator_sms_only_for_own_line(world):
+    svc, _, _ = world
+    user = _user()
+    own = A.phone_of_user(user)
+    card = svc.start(user, "recharge")
+    card = svc.set_number(user, card["id"], "", own=True)
+    card = svc.set_operator(user, card["id"], "jio", "AP")
+    assert card["own_line"] is True
+    out = svc.card(user, card["id"], current_paise=23900, current_till="2026-12-31")
+    assert out["current_from"] == "operator_sms" and "2026-12-31" in out["current_line"]
+    assert any(p["pick"] == "same_as_now" and p["price_paise"] == 23900 for p in out["plans"]) or \
+        any(p["price_paise"] == 23900 for p in out["plans"])
+    other = svc.start(user, "9876543210 recharge")
+    other = svc.set_operator(user, other["id"], "jio", "AP")
+    assert other["own_line"] is False
+    assert svc.card(user, other["id"], current_paise=23900)["current_from"] == ""

@@ -122,6 +122,19 @@ class AskodoxPaymentAlertsBridge {
     }
   }
 
+  /// Operator "recharge successful" SMS kept on THIS phone (owner 2026-12-04, recharge through shops): each
+  /// {operator, amount_paise, valid_till, at}. Read only after the person says yes in the recharge card; empty off a
+  /// phone or when payment alerts are not reading messages.
+  Future<List<Map<String, Object?>>> operatorSms() async {
+    try {
+      final out = await _ch.invokeMethod<String>('operatorSms');
+      final j = jsonDecode(out ?? '[]');
+      return j is List ? [for (final e in j) if (e is Map) Map<String, Object?>.from(e)] : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Says the example of one kind with the same words and voice a real message gets.
   Future<void> speakKind(String kind, {required bool personal, String? language}) =>
       _call('speakKind', {'kind': kind, 'scope': personal ? 'personal' : 'shop', if (language != null) 'language': language});
