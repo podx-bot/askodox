@@ -649,6 +649,24 @@ SCHEMA = [
 ]
 
 
+# New columns go here (ALTER TABLE ADD COLUMN), never by recreating a table.
+MIGRATIONS = [
+    ("expiry_reminded", "ALTER TABLE svc_requests ADD COLUMN expiry_reminded INTEGER NOT NULL DEFAULT 0"),
+]
+
+
+def expiry_reminder_due(done_at: str, plan_days: int, now: datetime) -> bool:
+    """The day BEFORE the plan's last day (validity counted from the day the shop finished it): remind ONCE."""
+    if not done_at or int(plan_days or 0) <= 0:
+        return False
+    try:
+        start = datetime.fromisoformat(done_at)
+    except ValueError:
+        return False
+    day_before_end = (start + timedelta(days=max(0, int(plan_days) - 2))).astimezone(IST).date()
+    return now.astimezone(IST).date() >= day_before_end
+
+
 class AssistedServices:
     def __init__(self, database_path: str, *,
                  notify: Optional[Callable[[str, str, str, str, str], None]] = None,
@@ -662,6 +680,10 @@ class AssistedServices:
         with closing(self._connect()) as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(svc_requests)")}
+            for col, ddl in MIGRATIONS:
+                if col not in cols:
+                    conn.execute(ddl)
             conn.commit()
         self.seed_first_shop()
 
@@ -1567,7 +1589,7 @@ class AssistedServices:
     # ------------------------------------------------------------------------------------------ timers + trust --
     def tick(self) -> Dict[str, int]:
         """Moves the clocks: 2 min accept -> next shop; 10 min complete -> reminders; 24 h refund -> a strike."""
-        moved = {"reassigned": 0, "reminded": 0, "strikes": 0}
+        moved = {"reassigned": 0, "reminded": 0, "strikes": 0, "expiry": 0}
         try:
             with closing(self._connect()) as conn:
                 offered = [r["id"] for r in conn.execute("SELECT * FROM svc_requests WHERE state = 'offered'")
@@ -1600,6 +1622,11 @@ class AssistedServices:
                     except Exception:
                         pass
                 moved["reminded"] += 1
+        for r in self._expiry_due():
+            self._tell_user(r, "రేపు మీ ప్లాన్ గడువు ముగుస్తుంది",
+                            f"{OPERATORS.get(r['operator'], {}).get('en', '')} ••{r['number_tail']} · మళ్లీ రీఛార్జ్ చేయాలంటే ఇక్కడ నొక్కండి",
+                            "expiry")
+            moved["expiry"] += 1
         for r in late:
             with closing(self._connect()) as conn:
                 row = self._req(conn, r["id"])
@@ -1613,6 +1640,24 @@ class AssistedServices:
                 conn.commit()
             moved["strikes"] += 1
         return moved
+
+    def _expiry_due(self) -> List[sqlite3.Row]:
+        """Done requests whose user asked for the expiry reminder, on the plan's last day; marked so it goes once."""
+        import json
+
+        out = []
+        try:
+            with closing(self._connect()) as conn:
+                for r in conn.execute("SELECT * FROM svc_requests WHERE state = 'done' AND reminder_on = 1 AND"
+                                      " expiry_reminded = 0 AND plan_json != ''").fetchall():
+                    days = int((json.loads(r["plan_json"] or "{}") or {}).get("days") or 0)
+                    if expiry_reminder_due(r["done_at"], days, self.now()):
+                        conn.execute("UPDATE svc_requests SET expiry_reminded = 1 WHERE id = ?", (r["id"],))
+                        out.append(r)
+                conn.commit()
+        except (sqlite3.Error, ValueError):
+            return out
+        return out
 
     def _add_strike(self, conn: sqlite3.Connection, shop_id: str, actor: str, why: str) -> None:
         conn.execute("UPDATE svc_shops SET strikes = strikes + 1, updated_at = ? WHERE id = ?", (self._iso(), shop_id))
