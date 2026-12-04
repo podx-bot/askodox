@@ -360,6 +360,12 @@ def platform(container: Any) -> Platform:
             seed_work_types(existing.resources)
         except Exception:
             pass
+        try:  # recharge commission table (owner's Biznext rates; only into an empty store)
+            from app.services.assisted_services import seed_defaults as seed_svc
+
+            seed_svc(existing.resources)
+        except Exception:
+            pass
         try:  # the real-phone acceptance checklist (CODE READY until a phone test)
             from app.services.owner_os import seed_acceptance_checks
 
@@ -379,6 +385,10 @@ def platform(container: Any) -> Platform:
     from app.services import workforce
 
     workforce.set_source(lambda: repo.list("work_types"), key=repo.db_path)
+    from app.services import assisted_services
+
+    for name in ("svc_types", "svc_plans", "svc_operator_prefixes", "svc_commissions"):
+        assisted_services.set_source(name, (lambda n: lambda: repo.list(n))(name), key=repo.db_path)
     return existing
 
 

@@ -1273,6 +1273,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'స్విచ్ ఆన్ చేసి Play / Pause బటన్ లేదా టచ్ ఏరియా ఒకసారి నొక్కండి: ఇక్కడ ✓ వస్తుంది.',
     'చాట్ లో: ఒక్కసారి నొక్కితే ASKODOX వింటుంది, మళ్ళీ నొక్కితే వెంటనే జవాబు, మాట్లాడుతుండగా నొక్కితే ఆపి వింటుంది.',
   ]),
+  '/services/shop': _H('Recharge requests', 'రీఛార్జ్ రిక్వెస్ట్‌లు', [
+    'A new request rings here: tap Accept within 2 minutes (the full number shows only after Accept).',
+    'Open your recharge app, copy the number and amount, recharge, then tap "Recharge done".',
+    'Cannot do it? Tap "Cannot do it"; if the customer already paid, send the money back to the same UPI first.',
+  ], [
+    'కొత్త రిక్వెస్ట్ ఇక్కడ వస్తుంది: 2 నిమిషాల్లో Accept నొక్కండి (పూర్తి నంబర్ Accept తర్వాతే కనిపిస్తుంది).',
+    'మీ రీఛార్జ్ యాప్ తెరిచి నంబర్, మొత్తం కాపీ చేసి రీఛార్జ్ చేయండి, తర్వాత "రీఛార్జ్ అయింది" నొక్కండి.',
+    'చేయలేకపోతే "చేయలేను" నొక్కండి; కస్టమర్ పే చేసి ఉంటే ముందు అదే UPI కి డబ్బు వెనక్కి పంపండి.',
+  ]),
+  '/services/request/:id': _H('Recharge / bill request', 'రీఛార్జ్ / బిల్ రిక్వెస్ట్', [
+    'This card shows where your request is: sent, accepted, paid, done.',
+    'Pay only after the shop accepts: the money goes straight to the shop, not to ASKODOX.',
+    'Recharge did not come? Tap "Recharge not received" and the shop must send the money back within 24 hours.',
+  ], [
+    'మీ రిక్వెస్ట్ ఎక్కడ ఉందో ఈ కార్డు చూపిస్తుంది: పంపాం, ఒప్పుకున్నారు, పే చేశారు, అయింది.',
+    'షాప్ ఒప్పుకున్నాకే పే చేయండి: డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX కి కాదు.',
+    'రీఛార్జ్ రాలేదా? "రీఛార్జ్ రాలేదా?" నొక్కండి; షాప్ 24 గంటల్లో డబ్బు వెనక్కి పంపాలి.',
+  ]),
   '/pos/:id/automations': _H('ASKODOX noticed', 'ASKODOX గమనించింది', [
     'Running low: items at their low mark, grouped by the supplier you last bought them from. "Make an order draft" only makes a draft in Purchase orders; you check and send it.',
     'Regulars not seen: customers who used to come often. Change the message, then "Open in WhatsApp" and send it yourself.',

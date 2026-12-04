@@ -63,6 +63,8 @@ import '../../core/startup/startup_hint.dart';
 import '../../features/guide_session/guide_session_screen.dart';
 import '../../features/phone_health/phone_health_screen.dart';
 import '../../features/glasses/glasses_screen.dart';
+import '../../features/services/presentation/service_request_screen.dart';
+import '../../features/services/presentation/service_shop_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(authSessionProvider);
@@ -266,6 +268,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: '/phone-health',
           builder: (context, state) => AskodoxPhoneHealthScreen(why: state.uri.queryParameters['why'] ?? 'user_asked')),
       GoRoute(path: '/glasses', builder: (context, state) => const AskodoxGlassesScreen()),
+      // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
+      GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),
+      GoRoute(
+          path: '/services/request/:id',
+          builder: (context, state) => AskodoxServiceRequestScreen(requestId: state.pathParameters['id'] ?? '')),
       GoRoute(
           path: '/me/ideas',
           builder: (context, state) => AskodoxIdeasScreen(about: state.uri.queryParameters['about'] ?? '')),

@@ -1240,6 +1240,19 @@ class PosPaymentAlerts:
             conn.execute("UPDATE pos_payment_requests SET status = 'matched', matched_event_id = ?, updated_at = ?"
                          " WHERE id = ?", (event_id, self._now().isoformat(), row["id"]))
             self._tell_both(conn, business_id, row["id"])
+            self._service_money_seen(conn, row["id"])
+
+    def _service_money_seen(self, conn: sqlite3.Connection, request_id: str) -> None:
+        """A recharge / bill request (assisted_services, ref_key svc:<id>): the shop card shows the money came."""
+        try:
+            got = conn.execute("SELECT ref_key FROM pos_payment_requests WHERE id = ?", (request_id,)).fetchone()
+            key = str(got["ref_key"] or "") if got else ""
+            if key.startswith("svc:"):
+                from app.services.assisted_services import payment_seen_in
+
+                payment_seen_in(conn, key[4:], self._now().isoformat())
+        except Exception:
+            pass
 
     def _tell_both(self, conn: sqlite3.Connection, business_id: str, request_id: str) -> None:
         """Owner 2026-11-24: when the owner's phone sees the money of an open QR, BOTH the owner and the person who

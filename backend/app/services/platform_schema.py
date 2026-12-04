@@ -1133,6 +1133,82 @@ _register(Resource(
     actions=ENABLE_DISABLE,
 ))
 
+# Assisted service requests (owner 2026-12-04): recharge / bills done by nearby shops (assisted_services.py).
+# Every list here is DATA the staff edit; the code only has the built-in defaults.
+_SVC_OPERATORS = ("jio", "airtel", "vi", "bsnl", "dish_tv", "sun_direct", "airtel_dth", "tata_play", "videocon_dth")
+
+_register(Resource(
+    name="svc_types", label="Service types (recharge / bills)", group="Advisor", prefix="svt",
+    permission="advisor", name_field="label_en", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="Kinds of requests a nearby shop can do for a user: mobile prepaid, DTH, postpaid, electricity, gas, "
+                "water, FASTag, broadband ... A row with a built-in key changes that type; a new key adds a type (a "
+                "bill type only needs a number + amount). Lookup = guess the operator from the number (always asks "
+                "the user to confirm). Plans = the plan table must hold today's plan at that price before pay.",
+    fields=(
+        F("key", "Key (stable id)", required=True, list_column=True, filter=True, help="e.g. mobile_prepaid, gas"),
+        F("label_en", "Name (English)", required=True, list_column=True),
+        F("label_te", "Name (Telugu)", list_column=True),
+        F("field_en", "What number to ask (English)"),
+        F("field_te", "What number to ask (Telugu)"),
+        F("operators", "Operators / billers (keys)", "list"),
+        F("lookup", "Guess the operator from the number", "bool"),
+        F("plans", "Needs a plan from the plan table", "bool"),
+        F("order", "Order", "int"),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
+_register(Resource(
+    name="svc_plans", label="Recharge plans (checked by staff)", group="Advisor", prefix="svp",
+    permission="advisor", name_field="plan_id", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="Plans users can pick. A user can pay only when a plan of that operator, circle and PRICE is valid "
+                "TODAY here (valid from / till). Circle blank or 'All' = every circle. Keep prices as the operator "
+                "shows them; disable a plan the day it stops.",
+    fields=(
+        F("plan_id", "Plan id (stable)", required=True, list_column=True, help="e.g. jio-ap-299"),
+        F("service", "Service type key", list_column=True, filter=True, help="mobile_prepaid (default) or dth"),
+        F("operator", "Operator", "enum", options=_SVC_OPERATORS, required=True, list_column=True, filter=True),
+        F("circle", "Circle (state) or All", list_column=True, filter=True),
+        F("price", "Price ₹", "number", min=1, max=10000, required=True, list_column=True),
+        F("days", "Validity days", "int", min=0, max=400, list_column=True),
+        F("data_gb_day", "Data GB per day", "number", min=0, max=100),
+        F("data_gb_total", "Data GB total", "number", min=0, max=5000),
+        F("calls", "Calls"),
+        F("sms", "SMS"),
+        F("extras", "Extras (OTT etc.)"),
+        F("valid_from", "Valid from", "date"),
+        F("valid_till", "Valid till", "date", list_column=True),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
+_register(Resource(
+    name="svc_operator_prefixes", label="Mobile number series -> operator", group="Advisor", prefix="svx",
+    permission="advisor", name_field="prefix", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="First 4-5 digits of a mobile number -> the operator it was issued to. Only a GUESS (numbers move "
+                "between operators): the user always confirms. The longest matching prefix wins.",
+    fields=(
+        F("prefix", "Prefix (4-5 digits)", required=True, list_column=True, filter=True),
+        F("operator", "Operator", "enum", options=_SVC_OPERATORS, required=True, list_column=True),
+        F("circle", "Circle (state)", list_column=True),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
+_register(Resource(
+    name="svc_commissions", label="Recharge commission table", group="Advisor", prefix="svm",
+    permission="advisor", name_field="operator", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="Retailer commission % per operator (as the recharge app pays the shop) and the distributor's "
+                "share. Used only for the shop's ESTIMATED commission in its daily summary and ledger.",
+    fields=(
+        F("operator", "Operator", "enum", options=_SVC_OPERATORS, required=True, list_column=True),
+        F("retailer_pct", "Retailer %", "number", min=0, max=20, list_column=True),
+        F("distributor_pct", "Distributor %", "number", min=0, max=20, list_column=True),
+        F("seen_on", "Rates seen on", "date"),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
 _register(Resource(
     name="business_kit", label="Business Kit (shop categories)", group="Advisor", prefix="bkt",
     permission="advisor", name_field="label_en", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
@@ -1281,6 +1357,14 @@ _register(Resource(
 
 SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # key: (minimum, maximum, default)
+    # Assisted service requests (recharge / bills by shops): timers + trust numbers (assisted_services.SETTINGS).
+    "svc.accept_seconds": (30, 900, 120),
+    "svc.complete_minutes": (2, 120, 10),
+    "svc.refund_hours": (1, 168, 24),
+    "svc.strikes_pause": (1, 10, 2),
+    "svc.strikes_hide": (1, 20, 3),
+    "svc.shop_radius_km": (1, 200, 25),
+    "svc.match_minutes": (5, 240, 30),
     "video_study.max_seconds": (10, 600, 180),
     # Automations (owner 2026-11-25 / 26): every number here, never in the app.
     "automation.habit_times": (2, 12, 3),  # same shop, same weekday, this many times = a habit
