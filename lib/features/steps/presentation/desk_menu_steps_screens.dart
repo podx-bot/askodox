@@ -125,6 +125,26 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     }
   }
 
+  /// Offers the video showed go on the shop's own page, never over what the owner wrote (owner 2026-12-04): EMI and
+  /// the like stay the shop's own deal -- buyers call the shop about it; courier words go to "delivery" (the shop then
+  /// gives each parcel's AWB on the order).
+  Future<Object?> _saveOffers(List<String> offers) async {
+    final state = await _repo.shopState(widget.businessId);
+    final fields = askodoxPosMap(askodoxPosMap(state['profile'])['fields']);
+    final ship = RegExp(r'courier|parcel|dtdc|rtc|post|delivery|shipping|కొరియర్|పార్సెల్', caseSensitive: false);
+    String join(String old, Iterable<String> add, int max) {
+      final parts = [if (old.trim().isNotEmpty) old.trim(), for (final a in add) if (!old.toLowerCase().contains(a.toLowerCase())) a];
+      final text = parts.join(' · ');
+      return text.length > max ? text.substring(0, max) : text;
+    }
+    final next = <String, Object?>{
+      ...fields,
+      'offers': join('${fields['offers'] ?? ''}', offers.where((o) => !ship.hasMatch(o)), 300),
+      'delivery': join('${fields['delivery'] ?? ''}', offers.where(ship.hasMatch), 120),
+    };
+    return _repo.saveShopProfile(widget.businessId, next);
+  }
+
   /// The shop's phone / area from the video -> the shop's own details, after one yes (owner rule: we fill, they confirm).
   Future<void> _saveShop(bool yes) async {
     final name = '${_shop['name'] ?? ''}';
@@ -133,6 +153,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     if (yes) {
       final ok = await _do(() => _repo.updateBusinessDetails(widget.businessId,
           name: name.isEmpty ? null : name, phone: phone.isEmpty ? null : phone, address: area.isEmpty ? null : area));
+      final offers = [for (final o in (_shop['offers'] is List ? _shop['offers'] as List : const [])) '$o'];
+      if (ok && offers.isNotEmpty) await _do(() => _saveOffers(offers));
       if (!mounted) return;
       if (ok) askodoxPosSnack(context, _te ? 'షాప్ వివరాలు పెట్టాను.' : 'Shop details saved.');
     }
@@ -483,7 +505,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
           AskodoxStepBigNumber(_saved, label: te ? 'మెనూలో సేవ్ అయింది' : 'Saved to the menu', size: 30),
-          if (!_shopAsked && [_shop['name'], _shop['phone'], _shop['area']].any((v) => '${v ?? ''}'.isNotEmpty)) ...[
+          if (!_shopAsked &&
+              ([_shop['name'], _shop['phone'], _shop['area']].any((v) => '${v ?? ''}'.isNotEmpty) ||
+                  (_shop['offers'] is List && (_shop['offers'] as List).isNotEmpty))) ...[
             const SizedBox(height: 22),
             Card(
               key: const Key('askodoxDeskMenuStepsShop'),
@@ -497,6 +521,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                     if ('${_shop['name'] ?? ''}'.isNotEmpty) '🏪 ${_shop['name']}',
                     if ('${_shop['phone'] ?? ''}'.isNotEmpty) '📞 ${_shop['phone']}',
                     if ('${_shop['area'] ?? ''}'.isNotEmpty) '📍 ${_shop['area']}',
+                    for (final o in (_shop['offers'] is List ? _shop['offers'] as List : const [])) '🏷️ $o',
                   ])
                     Text(line),
                   const SizedBox(height: 10),

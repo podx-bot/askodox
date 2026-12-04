@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../services/media_picker.dart';
+import 'courier_sheet.dart';
 import '../../../shared/widgets/askodox_fill_bar.dart';
 import '../../shops/presentation/my_business_screens.dart' show askodoxBoxMic;
 import '../data/pos_repository.dart';
@@ -270,13 +271,38 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
   Future<void> _advance(AskodoxJson order, String stage) async {
     var who = '';
     var whoId = '';
+    var courier = '';
+    var awb = '';
     if (stage == 'out_for_delivery' && '${order['assignee'] ?? ''}'.isEmpty) {
-      final picked = await _pickPerson(order, onlyRole: 'delivery');
-      if (picked == null || '${picked['label']}'.isEmpty) return;
-      who = '${picked['label']}';
-      whoId = '${picked['id']}';
+      final te = askodoxPosTe(context);
+      // Owner 2026-12-04: a person takes it, or it goes by courier with its AWB number.
+      final byCourier = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => SimpleDialog(title: Text(te ? 'ఎలా పంపుతున్నారు?' : 'How does it go?'), children: [
+          SimpleDialogOption(
+              key: const Key('askodoxDeskSendPerson'),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(te ? 'డెలివరీ వ్యక్తి' : 'A delivery person')),
+          SimpleDialogOption(
+              key: const Key('askodoxDeskSendCourier'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(te ? 'కొరియర్ (AWB నంబర్‌తో)' : 'Courier (with the AWB number)')),
+        ]),
+      );
+      if (byCourier == null || !mounted) return;
+      if (byCourier) {
+        final sent = await askodoxAskCourier(context, te: te);
+        if (sent == null) return;
+        (courier, awb) = sent;
+      } else {
+        final picked = await _pickPerson(order, onlyRole: 'delivery');
+        if (picked == null || '${picked['label']}'.isEmpty) return;
+        who = '${picked['label']}';
+        whoId = '${picked['id']}';
+      }
     }
-    await _run(() => ref.read(askodoxPosRepositoryProvider).deskAdvance(widget.businessId, '${order['id']}', stage, assignee: who, assigneeUser: whoId));
+    await _run(() => ref.read(askodoxPosRepositoryProvider).deskAdvance(widget.businessId, '${order['id']}', stage,
+        assignee: who, assigneeUser: whoId, courier: courier, awb: awb));
   }
 
   Future<void> _bill(AskodoxJson order) async {

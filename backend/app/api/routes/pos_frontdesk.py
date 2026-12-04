@@ -92,6 +92,14 @@ class AdvanceIn(BaseModel):
     stage: str = Field(max_length=20)
     assignee: str = Field(default="", max_length=40)
     assignee_user: str = Field(default="", max_length=60)
+    # Owner 2026-12-04: a delivery order sent by courier -- its name + the AWB / consignment number on the receipt.
+    courier: str = Field(default="", max_length=40)
+    awb: str = Field(default="", max_length=40)
+
+
+class CourierIn(BaseModel):
+    courier: str = Field(min_length=1, max_length=40)
+    awb: str = Field(min_length=4, max_length=40)
 
 
 class BillIn(BaseModel):
@@ -289,7 +297,15 @@ def desk_reject(business_id: str, order_id: str, body: ReasonIn, request: Reques
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/advance")
 def desk_advance(business_id: str, order_id: str, body: AdvanceIn, request: Request) -> dict:
-    return _call(_desk(request).advance, business_id, _user(request, "desk", 300), order_id, body.stage, body.assignee, body.assignee_user)
+    return _call(_desk(request).advance, business_id, _user(request, "desk", 300), order_id, body.stage, body.assignee,
+                 body.assignee_user, body.courier, body.awb)
+
+
+@router.post("/businesses/{business_id}/desk/orders/{order_id}/courier")
+def desk_courier(business_id: str, order_id: str, body: CourierIn, request: Request) -> dict:
+    """Owner 2026-12-04: the courier + AWB number of a parcel the shop sent (typed or fixed later); the customer sees it
+    with a tracking link. A packed order goes out with it."""
+    return _call(_desk(request).set_courier, business_id, _user(request, "desk", 300), order_id, body.courier, body.awb)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/bill")

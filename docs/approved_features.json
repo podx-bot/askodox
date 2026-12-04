@@ -18318,6 +18318,63 @@
           "date": "2026-12-04"
         }
       ]
+    },
+    {
+      "id": "courier_awb_on_shop_orders",
+      "name": "Shop delivery order sent by courier: courier name + AWB, customer tracks it",
+      "purpose": "Owner 2026-12-04: shops that sell to far customers send parcels themselves (DTDC, India Post, RTC parcel, any courier) and give the transit / AWB number; EMI stays the shop's own deal, talked over a call.",
+      "expected_behavior": "A delivery order at 'out for delivery': the shop picks a person OR 'Sent by courier' (askodoxOrdersStepsCourier on the 3-step orders page; askodoxDeskSendCourier on the old page) -> sheet askodoxCourierPick-<name> / askodoxCourierName / askodoxCourierAwb / askodoxCourierSave -> advance with courier + awb (courier_track.courier_name normalises 'speed post' -> India Post, 'rtc' -> APSRTC Parcel, any other name kept; clean_awb 4-40 letters / digits / - / spaces, else refused). POST .../desk/orders/{id}/courier sets or fixes it later (a packed order goes out with it). The customer is pushed '<courier> కొరియర్‌లో పంపారు · AWB <n>' and the order view carries courier, awb, track_url (a web search '<courier> tracking <awb>', works for every courier); the track page shows AskodoxCourierCard (copy AWB, askodoxCourierTrack). ASKODOX books nothing and claims no live status. Offers a shop video shows (EMI, courier) go to the shop page offers / delivery fields on the owner's yes, never over the owner's own words.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/courier"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/advance"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxOrdersStepsCourier",
+          "askodoxDeskSendCourier",
+          "askodoxCourierAwb",
+          "askodoxCourierSave",
+          "askodoxCourierCard",
+          "askodoxCourierTrack"
+        ],
+        "symbols": [
+          "askodoxAskCourier",
+          "AskodoxCourierCard",
+          "askodoxAwbOk",
+          "deskCourier"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_courier_awb.py"
+        ],
+        "flutter": [
+          "test/features/pos/courier_sheet_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: courier + AWB on delivery orders (owner explained EMI by call, courier by AWB)",
+          "date": "2026-12-04"
+        }
+      ]
     }
   ]
 }

@@ -27,7 +27,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import pos_menu_voice
+from app.services import courier_track, pos_menu_voice
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -140,6 +140,11 @@ class PosFrontDesk:
                 conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN pay_choice TEXT NOT NULL DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
+            for column in ("courier", "awb"):  # owner 2026-12-04: sent by courier -> its name + AWB number
+                try:
+                    conn.execute(f"ALTER TABLE pos_desk_orders ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                except sqlite3.OperationalError:
+                    pass
             from app.services.shop_order_rules import SCHEMA as RULES_SCHEMA
 
             conn.execute(RULES_SCHEMA)  # owner 2026-12-01: auto-accept rules said in the chat
@@ -1257,6 +1262,9 @@ class PosFrontDesk:
             "gst": bool(business and business["registration_type"] != "unregistered"),
             "business_phone": business["phone"] if business else "", "invoice": None, "pay": [],
             "pay_choice": row.get("pay_choice") or "",
+            # Owner 2026-12-04: a parcel the shop sent by courier -- the courier, its AWB and a link that tracks it.
+            "courier": row.get("courier") or "", "awb": row.get("awb") or "",
+            "track_url": courier_track.track_url(row.get("courier") or "", row.get("awb") or ""),
             # Owner 2026-12-02: the people of an order can reach each other by an ASKODOX call from it.
             "customer_on_askodox": bool(row.get("customer_user")) and not str(row.get("customer_user")).startswith("weblink-"),
         }
@@ -1520,8 +1528,16 @@ class PosFrontDesk:
         return self.order(business_id, user, order_id)
 
     def advance(self, business_id: str, user: str, order_id: str, stage: str, assignee: str = "",
-                assignee_user: str = "") -> Dict[str, Any]:
-        """Forward only along this order's own lane; 'preparing' may be skipped."""
+                assignee_user: str = "", courier: str = "", awb: str = "") -> Dict[str, Any]:
+        """Forward only along this order's own lane; 'preparing' may be skipped. A delivery order may go out by courier
+        (owner 2026-12-04): the courier's name + its AWB number stand in for the delivery person."""
+        courier, awb = courier_track.courier_name(courier), courier_track.clean_awb(awb)
+        if courier and not awb and stage == "out_for_delivery":
+            raise PosError(400, "awb", "Type the AWB / consignment number from the courier receipt.")
+        if awb and not courier:
+            raise PosError(400, "courier", "Say which courier it went by.")
+        if courier and awb and not _clean(assignee, 40):
+            assignee = courier
         with self.store._tx() as conn:
             role = self._floor(conn, business_id, user, delivery_ok=True)
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
@@ -1548,6 +1564,10 @@ class PosFrontDesk:
             fields: Dict[str, Any] = {}
             if _clean(assignee, 40):
                 fields["assignee"] = _clean(assignee, 40)
+            if courier and awb:
+                if row["kind"] != "delivery":
+                    raise PosError(409, "kind", "Only a delivery order goes by courier.")
+                fields.update(courier=courier, awb=awb)
             self._set_stage(conn, row, stage, user, **fields)
             # keep the kitchen display in step
             if row["pos_order_id"] and stage in ("preparing", "ready"):
@@ -1558,8 +1578,39 @@ class PosFrontDesk:
                         conn.execute("UPDATE pos_kots SET status = 'ready', updated_at = ? WHERE id = ?", (self._now().isoformat(), kot["id"]))
         if stage in ("ready", "out_for_delivery") or stage in _THANKS:
             extra = f"{fields.get('assignee', row['assignee'])} తీసుకొస్తున్నారు" if stage == "out_for_delivery" else ""
+            if stage == "out_for_delivery" and fields.get("awb"):
+                extra = f"{fields['courier']} కొరియర్‌లో పంపారు · AWB {fields['awb']}"
             self._tell_customer(row, stage, extra)
         self._tell_staff_step(row, stage, user)
+        return self.order(business_id, user, order_id)
+
+    def set_courier(self, business_id: str, user: str, order_id: str, courier: str, awb: str) -> Dict[str, Any]:
+        """Owner 2026-12-04: the courier name / AWB typed (or fixed) after the parcel left. A packed delivery order goes
+        out with it; one already on the way or delivered just gets the number. The customer is told."""
+        courier, awb = courier_track.courier_name(courier), courier_track.clean_awb(awb)
+        if not courier or not awb:
+            raise PosError(400, "awb", "Give the courier's name and the AWB / consignment number.")
+        with self.store._tx() as conn:
+            role = self._floor(conn, business_id, user)
+            if role == "delivery":
+                raise PosError(403, "permission", "Only the shop sets the courier details.")
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+            if row is None:
+                raise PosError(404, "order", "Order not found.")
+            row = dict(row)
+            if row["kind"] != "delivery":
+                raise PosError(409, "kind", "Only a delivery order goes by courier.")
+            if row["stage"] not in ("packed", "ready", "out_for_delivery", "delivered", "done"):
+                raise PosError(409, "stage", "Pack the order first.")
+            if row["stage"] in ("packed", "ready"):
+                self._set_stage(conn, row, "out_for_delivery", user, f"{courier} {awb}", courier=courier, awb=awb,
+                                assignee=row["assignee"] or courier)
+            else:
+                conn.execute("UPDATE pos_desk_orders SET courier = ?, awb = ?, updated_at = ? WHERE id = ?",
+                             (courier, awb, self._now().isoformat(), order_id))
+                self._event(conn, order_id, business_id, row["stage"], user, f"{courier} {awb}")
+        self._tell_customer(row, "out_for_delivery" if row["stage"] in ("packed", "ready", "out_for_delivery") else row["stage"],
+                            f"{courier} కొరియర్‌లో పంపారు · AWB {awb}")
         return self.order(business_id, user, order_id)
 
     def _tell_staff_step(self, row: Dict[str, Any], stage: str, actor: str) -> None:

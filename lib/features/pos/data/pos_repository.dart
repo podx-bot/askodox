@@ -313,8 +313,19 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/orders/$id/confirm', body: {'decisions': decisions});
   Future<AskodoxJson> deskReject(String biz, String id, String reason) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/reject', body: {'reason': reason});
-  Future<AskodoxJson> deskAdvance(String biz, String id, String stage, {String assignee = '', String assigneeUser = ''}) =>
-      _send('POST', '${_b(biz)}/desk/orders/$id/advance', body: {'stage': stage, 'assignee': assignee, 'assignee_user': assigneeUser});
+  /// [courier] + [awb] (owner 2026-12-04): a delivery order sent by courier instead of a delivery person.
+  Future<AskodoxJson> deskAdvance(String biz, String id, String stage,
+          {String assignee = '', String assigneeUser = '', String courier = '', String awb = ''}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/advance', body: {
+        'stage': stage,
+        'assignee': assignee,
+        'assignee_user': assigneeUser,
+        if (courier.isNotEmpty) 'courier': courier,
+        if (awb.isNotEmpty) 'awb': awb,
+      });
+  /// The courier + AWB typed (or fixed) after the parcel left; a packed order goes out with it.
+  Future<AskodoxJson> deskCourier(String biz, String id, String courier, String awb) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/courier', body: {'courier': courier, 'awb': awb});
   Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/bill',
           body: {'payments': payments, 'client_txn_id': askodoxNewTxnId(), 'customer_id': customerId});
