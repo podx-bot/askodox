@@ -103,9 +103,6 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/follow-ups'),
   AskodoxLaunchPage('b.memberships', 'My memberships', 'నా సభ్యత్వాలు', Icons.badge_rounded, AskodoxLook.accentText,
       route: '/me/memberships'),
-  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup).
-  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
-      route: '/meeting'),
   AskodoxLaunchPage('b.solutions', 'Problem → solution', 'సమస్య → పరిష్కారం', Icons.lightbulb_outline, AskodoxLook.good, route: '/me/solutions'),
   AskodoxLaunchPage('b.story', 'Tell about my business', 'నా బిజినెస్ చెప్పండి', Icons.record_voice_over_outlined, AskodoxLook.accentText,
       route: '/me/tell-business'),
@@ -132,7 +129,10 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       AskodoxLook.accentText, route: '/me/health-history'),
   // Owner 2026-12-03: record a video with a frame guide (auto pause when you leave, earbuds key). For everyone = Me side.
   AskodoxLaunchPage('b.creatorcam', 'Creator Camera', 'క్రియేటర్ కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
-      route: '/me/creator-camera'),
+      route: '/me/creator-camera'),  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup). At the end: new pages never
+  // push the person's first screen around.
+  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
+      route: '/meeting'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,

@@ -31,7 +31,7 @@ void main() {
       child: MaterialApp(
         home: Scaffold(
           body: Row(children: [
-            SizedBox(width: 320, child: AskodoxMenuBox(te: false, onPick: picked.add)),
+            SizedBox(width: 384, child: AskodoxMenuBox(te: false, onPick: picked.add)),
             const Expanded(child: SizedBox()),
           ]),
         ),

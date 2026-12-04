@@ -199,7 +199,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     if (!big) return app;
     return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
-        width: 320,
+        // The menu is drawn for a phone's width (its chips sit in one row), so the panel is a phone wide.
+        width: 384,
         child: AskodoxMenuBox(te: te, onPick: (value) => unawaited(askodoxRunMenuChoice(context, ref, value, te: te))),
       ),
       const VerticalDivider(width: 1, thickness: 1, color: AskodoxLook.line),
