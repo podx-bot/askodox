@@ -7,6 +7,18 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/skill-engine` (2026-12-04, owner "ఇది ఓకే చేయండి" on design canvas DwHvLtuB5V6t163ML8yo5G after Meta's Muse
+  agent video): SKILL ENGINE -- `skill_engine.py` + `skill_sandbox.py` + `routes/skills.py` (`/api/me/skills*`, staff
+  `/admin/cc/skills*`, console view `skills`), periodic job `skill_runs` 60 s. Chat actions `skill_make` / `kit_make` /
+  `my_skills` (PHASE1_KEYS): hook `_with_skill` (after `_with_idea_check`) makes ONE draft (Haiku, ASKODOX pays) and
+  points the button at `/skills/<id>` = yes / no / stop preview (`lib/features/skills/`). Types: recipe = blocks only
+  (web_read, ai_extract, condition, code, notify, message_draft, open_page; triggers daily / every / once / ask), code =
+  one `run(inputs)` checked by an AST whitelist + run in a separate `-I -S` process with CPU / memory / time limits
+  (never on the phone), kit = new Business Kit sub-category added on yes (resource `business_kit`, actor
+  `agent:skill_engine`). Runs with web / AI / code take AI Credits `skill_run` (free until staff set a rate; released
+  when nothing came out). Judge agent (`judge`, thread after yes): safe + test + useful -> GENERIC ready skill for
+  everyone, unsafe = held; staff stop / restore. Never pays / OTP / sends by itself. Browser agent NOT built (owner:
+  later). Registry `skill_engine_self_made_tools`. Not verified on the real model; nothing phone verified.
 - `main` PR #761-#766 (2026-12-04, owner "Start" on the app-audit design canvas 5bESMSB6GfavZMmBge4vKB; owner rule:
   every feature ends in అవును / కాదు / ఆపు; NOT in any Play bundle): (#761) a reply never shows AI guidance text when the
   AI is down (`askodoxOptionFactsOf`; money question -> phone records). (#762) ☰ = card (shop: today's sales / dues / new

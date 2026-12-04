@@ -343,6 +343,13 @@ def _service_requests(container: Any) -> Any:
     return services(container).tick()
 
 
+def _skill_runs(container: Any) -> Any:
+    """Skill Engine (owner 2026-12-04): every skill a person switched on runs at its own time."""
+    from app.api.routes.skills import tick
+
+    return tick(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -355,4 +362,4 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests),
-            ("site_sync", 3600.0, _site_sync)]
+            ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs)]

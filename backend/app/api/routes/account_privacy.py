@@ -185,6 +185,9 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
             conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
                          (user_id,))
             conn.execute("DELETE FROM ask_links WHERE owner=?", (user_id,))
+        if "skills" in tables:  # Skill Engine: the person's own skills + their runs (ready skills for all hold nothing personal)
+            conn.execute("DELETE FROM skill_runs WHERE skill_id IN (SELECT id FROM skills WHERE owner=?)", (user_id,))
+            conn.execute("DELETE FROM skills WHERE owner=?", (user_id,))
         if "auto_dub_voices" in tables:  # the cloned voice goes (here and at ElevenLabs) + any waiting videos
             from app.services.auto_dub import AutoDub
 

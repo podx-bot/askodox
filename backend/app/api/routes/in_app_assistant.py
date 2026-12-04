@@ -324,6 +324,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
     decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
+    decision = _with_skill(request, container, service, decision, user_words, locale, payload)
     decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
     card = None
     if answer_card.chips_mode(capabilities):
@@ -587,6 +588,59 @@ def _with_idea_check(request: Request, container: Any, service: Any, decision: d
     except Exception:
         logger.exception("in_app_assistant: idea check failed")
         return decision
+
+
+def _with_skill(request: Request, container: Any, service: Any, decision: dict, user_words: str,
+                locale: Any, payload: Any) -> dict:
+    """Owner 2026-12-04 (Skill Engine): the brain picked ``skill_make`` / ``kit_make`` = no page does this -> ONE
+    draft skill is made now (ASKODOX pays the build) and the button opens its preview, where the person only says
+    అవును / కాదు / ఆపు. Nothing runs before that yes."""
+    action = decision.get("app_action") if isinstance(decision.get("app_action"), dict) else None
+    if not action or action.get("key") not in ("skill_make", "kit_make"):
+        return decision
+    typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+    te = typed_te or str(locale or "").startswith("te")
+    language = "te" if te else str(locale or "en")[:2]
+    try:
+        from app.api.routes.in_app_deal import _authenticated_app_user
+
+        user = _authenticated_app_user(request)
+    except Exception:
+        return decision  # not signed in: the button opens My skills, which asks to sign in
+    from app.api.routes.skills import engine, writer_of
+    from app.services.skill_engine import SkillError
+
+    context = "\n".join(str(getattr(t, "text", "") or "") for t in list(payload.history or [])[-4:])
+    try:
+        made = engine(container).draft(user, user_words, writer_of(service), context=context, language=language)
+    except SkillError as error:
+        print(f"ASKODOX SKILL ENGINE: draft refused code={error.code}", flush=True)
+        if error.code == "known":  # the kit already knows this business: the normal shop setup does it
+            return decision
+        if error.code == "none":
+            reason, _, page = error.message.partition("|page:")
+            from app.services import chat_actions
+
+            target = chat_actions.resolve(page, te) if page else None
+            out = {**decision, "reply": reason}
+            if target:
+                out["app_action"] = target
+            else:
+                out.pop("app_action", None)
+            return out
+        return decision
+    except Exception:
+        logger.exception("in_app_assistant: skill draft failed")
+        return decision
+    print(f"ASKODOX SKILL ENGINE: draft kind={made.get('kind')}", flush=True)
+    head = ("మీ కోసం కొత్త skill తయారు చేశాను" if made.get("kind") != "kit" else "మీ business కోసం kit తయారు చేశాను") \
+        if te else ("I made a new skill for you" if made.get("kind") != "kit" else "I made a kit for your business")
+    lines = "\n".join(f"• {line}" for line in (made.get("lines") or [])[:6])
+    tail = "చూసి అవును / కాదు / ఆపు చెప్పండి." if te else "Have a look and say yes / no / stop."
+    return {**decision, "reply": f"{head}: {made.get('title', '')}\n{lines}\n{tail}", "mode": "advice",
+            "transactional": False, "search_ready": False,
+            "app_action": {"key": action["key"], "route": f"/skills/{made['id']}",
+                           "label": "చూసి అవును చెప్పండి" if te else "See it and say yes"}}
 
 
 def _empty_card(decision: dict) -> dict:

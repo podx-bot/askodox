@@ -584,6 +584,12 @@ def create_app() -> FastAPI:
     from app.api.routes.shop_autosetup import router as shop_autosetup_router
 
     app.include_router(shop_autosetup_router)
+    # Owner 2026-12-04: Skill Engine -- ASKODOX makes the missing tool itself; the person says yes / no / stop.
+    from app.api.routes.skills import admin_router as skills_admin_router
+    from app.api.routes.skills import router as skills_router
+
+    app.include_router(skills_router)
+    app.include_router(skills_admin_router)
     from app.api.routes.app_integrity import admin_router as app_integrity_admin_router
     from app.api.routes.app_integrity import router as app_integrity_router
 

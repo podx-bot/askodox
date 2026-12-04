@@ -38,6 +38,18 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_catalog_site", "/catalog-site", "Items from your website", "వెబ్‌సైట్ నుండి ఐటమ్స్",
      "the person gives the link of THEIR OWN shop website and wants its items in ASKODOX: 'naa website idi, items "
      "anni pettu', 'my online store items here too', 'sync my website products' -- reads every item from that site"),
+    # Owner 2026-12-04 (Skill Engine, after Meta's Muse agent): no page does it -> ASKODOX makes the tool itself.
+    ("skill_make", "/skills", "New skill", "కొత్త skill",
+     "the person wants ASKODOX to do something for them AGAIN AND AGAIN or WHEN something happens, and no other key "
+     "here does it: 'tomato kg 30 kanna takkuva aite poddunne cheppu', 'tell me every morning if gold price falls', "
+     "'remind me on the 5th of every month', 'check this every day and tell me', 'alert me when ...', 'make a tool "
+     "that works out ...' -- ASKODOX makes a new skill for it and the person only says yes / no / stop"),
+    ("kit_make", "/me/auto-setup", "Business kit", "బిజినెస్ kit",
+     "the person runs or starts an UNUSUAL kind of business or service (not an ordinary shop) and wants ASKODOX set "
+     "up for it: 'nenu drone tho polalaki mandu kotte service chestanu', 'I run a mobile car wash van', 'I do "
+     "event drone shoots' -- ASKODOX makes a business kit (pages, item details, customer questions) for it"),
+    ("my_skills", "/skills", "My skills", "నా skills",
+     "my skills: the skills / tools ASKODOX made for me, ready skills, pause / stop / remove one"),
     ("shop_suppliers", "/my-shop/suppliers", "Purchases", "కొనుగోళ్లు",
      "suppliers, purchase bills, stock bought, supplier ledger"),
     ("shop_expiry", "/my-shop/expiry", "Expiry & stock value", "ఎక్స్‌పైరీ & స్టాక్ విలువ",
@@ -195,6 +207,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
+    "skill_make", "kit_make", "my_skills",
 })
 
 
