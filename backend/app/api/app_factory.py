@@ -64,6 +64,12 @@ from app.services.whatsapp_support_only_gate import WhatsAppSupportOnlyGate
 
 def create_app() -> FastAPI:
     app = FastAPI(title="ASKODOX", version="2.0.0")
+    try:  # Telugu next to the server's English error sentences (owner 2026-12-04); never blocks start-up
+        from app.services import error_words
+
+        error_words.install(app)
+    except Exception:
+        pass
 
     container = UniversalCommerceAppContainer()
     try:  # AI usage metering (counts only) -> AI Credit rates from evidence; never blocks start-up

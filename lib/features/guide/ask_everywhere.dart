@@ -12,6 +12,7 @@ import '../home/presentation/question_mic.dart';
 import 'guide_sheet.dart';
 import '../pos/data/pos_repository.dart' show askodoxPosMap, askodoxPosRepositoryProvider;
 import '../../shared/widgets/page_boxes.dart';
+import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 
@@ -107,12 +108,14 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (navContext == null || _open) return;
     final te = Localizations.maybeLocaleOf(navContext)?.languageCode == 'te';
     setState(() => _open = true);
+    AskodoxPageBoxes.snapshotScreen(); // every box of the page in front, before the sheet covers it
     final flow = await showModalBottomSheet<AskodoxGuideFlow>(
       context: navContext,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (ctx) => AskodoxAskSheet(help: askodoxScreenHelpFor(pattern), path: path, te: te),
     );
+    AskodoxPageBoxes.clearSnapshot();
     if (!mounted) return;
     setState(() => _open = false);
     if (flow != null) ref.read(askodoxGuideProvider.notifier).start(flow);
@@ -185,7 +188,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
 
   /// Boxes the person's words filled on the page below: (label, new value), and the values before (for కాదు / ఆపు).
   List<(String, String)> _filled = const [];
-  Map<TextEditingController, String> _before = const {};
+  List<(AskodoxFillField, String)> _before = const [];
 
   /// Owner 2026-12-04 ("users only say yes / no / stop"): words said on a page with boxes fill those boxes first; the
   /// person checks and says అవును. Returns true when something was filled. Nothing is saved here.
@@ -197,14 +200,14 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
         for (final f in boxes) {'key': f.key, 'label': f.label, 'kind': f.kind, 'options': f.options}
       ], words, locale: _te ? 'te' : 'en');
       final values = askodoxPosMap(out['values']);
-      final before = <TextEditingController, String>{};
+      final before = <(AskodoxFillField, String)>[];
       final filled = <(String, String)>[];
       for (final f in boxes) {
         final v = values[f.key];
         final c = f.controller;
         if (v == null || c == null || '$v'.trim().isEmpty) continue;
-        before[c] = c.text;
-        c.text = '$v';
+        before.add((f, c.text));
+        _put(f, '$v');
         filled.add((f.label, '$v'));
       }
       if (filled.isEmpty || !mounted) return false;
@@ -218,13 +221,23 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     }
   }
 
+  /// A found box also tells its page (onChanged), a wrapped box only gets the text.
+  void _put(AskodoxFillField f, String value) {
+    final apply = f.apply;
+    if (apply != null) {
+      apply(value);
+    } else {
+      f.controller?.text = value;
+    }
+  }
+
   void _undoFill({bool close = false}) {
-    for (final e in _before.entries) {
-      e.key.text = e.value;
+    for (final (f, old) in _before) {
+      _put(f, old);
     }
     setState(() {
       _filled = const [];
-      _before = const {};
+      _before = const [];
     });
     if (close) Navigator.pop(context);
   }
@@ -250,7 +263,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       _answer = null;
       _none = false;
       _filled = const [];
-      _before = const {};
+      _before = const [];
       _flow = askodoxFlowForQuestion(question);
     });
     if (await _fillPage(question)) {

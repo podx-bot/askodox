@@ -9948,6 +9948,41 @@
         "buyer",
         "seller"
       ],
+      "expected_behavior": "Every HTTP error whose detail is {code, message, ...} also carries message_te when backend/app/services/error_words_te.json knows the sentence (one handler, error_words.install in create_app; sentences with values matched by skeleton, Telugu may reorder {0} {1}). The app (askodoxErrorLanguage, set from the screen locale) shows message_te on a Telugu screen and the English message on every other. Every PosError sentence must have its Telugu line (tests/test_error_words.py). The Ask sheet also finds EVERY labelled TextField of the page in front (askodoxFindScreenBoxes via AskodoxPageBoxes.snapshotScreen before the sheet opens): hidden (obscure), read-only, offstage and other-route boxes are never filled; a found box gets the text and its onChanged; no / stop put the old text back the same way.",
+      "flags": {},
+      "history": [],
+      "id": "server_errors_in_telugu_and_all_page_boxes",
+      "name": "Server error sentences in Telugu; Ask fills every box on the page",
+      "purpose": "Owner 2026-12-04 app audit: Telugu screens showed English server words; the Ask button must fill any page's boxes, not only wrapped ones.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_error_words.py"
+        ],
+        "flutter": [
+          "test/shared/page_boxes_test.dart",
+          "test/core/api/rest_api_client_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxErrorLanguage",
+          "askodoxFindScreenBoxes"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
       "expected_behavior": "The two sides of the app are named by askodoxSideLabel: \"నేను / Me\" and \"నా బిజినెస్ / My Business\" (menu pills askodoxMenuSide-buy / askodoxMenuSide-sell, bottom-bar switch, chat chip askodoxSwitchToLabel). My Business lists the shop pages from its Business Kit: flow pages by kit.flows, food pages by page_family, and optional tools (kit.tools from business_kit.OPTIONAL_TOOLS: yield, selfshop) only when listed; a shop from an older server with no tools keeps them.",
       "flags": {},
       "history": [],

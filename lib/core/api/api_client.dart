@@ -5,6 +5,10 @@ import 'package:http/http.dart' as http;
 
 import 'api_models.dart';
 
+/// The app's language for server error sentences (set in app.dart from the screen's locale). On 'te' the server's
+/// `message_te` is shown instead of its English `message` (owner 2026-12-04, error_words.py).
+String askodoxErrorLanguage = 'en';
+
 class ApiRequestOptions {
   const ApiRequestOptions({
     this.headers = const {},
@@ -150,9 +154,9 @@ class RestApiClient implements ApiClient {
         // {"message": "...", "reasons": [...]} -> "message: reason; reason"
         if (detail is Map && detail['message'] != null) {
           final reasons = detail['reasons'];
-          return reasons is List && reasons.isNotEmpty
-              ? '${detail['message']}: ${reasons.join('; ')}'
-              : '${detail['message']}';
+          final te = '${detail['message_te'] ?? ''}'.trim();
+          final words = askodoxErrorLanguage == 'te' && te.isNotEmpty ? te : '${detail['message']}';
+          return reasons is List && reasons.isNotEmpty ? '$words: ${reasons.join('; ')}' : words;
         }
         if (detail != null) return '$detail';
       }

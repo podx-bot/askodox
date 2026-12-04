@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/brand/brand_config.dart';
 import 'config/router/app_router.dart';
+import 'core/api/api_client.dart';
 import 'core/navigation/back_goes_home.dart';
 import 'config/theme/app_theme.dart';
 import 'shared/widgets/askodox_inner_theme.dart';
@@ -69,7 +70,10 @@ class PodxApp extends ConsumerWidget {
       routeInformationParser: ref.watch(appRouterProvider).routeInformationParser,
       routerDelegate: ref.watch(appRouterProvider).routerDelegate,
       backButtonDispatcher: AskodoxBackGoesHome.of(ref.watch(appRouterProvider)),
-      builder: (context, child) => _AppReadyCallback(
+      builder: (context, child) {
+        // Server error sentences follow the screen's language (message_te on Telugu, error_words.py).
+        askodoxErrorLanguage = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
+        return _AppReadyCallback(
         onReady: onReady,
         child: _StartupGate(
           // The in-app Screen Guide points at real buttons on every screen.
@@ -86,7 +90,8 @@ class PodxApp extends ConsumerWidget {
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
                           : (child ?? const SizedBox.shrink()))))),
         ),
-      ),
+      );
+      },
     );
   }
 }
