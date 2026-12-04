@@ -11,6 +11,7 @@ import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_commands.dart';
 import '../../pos/domain/pos_item_icons.dart';
+import '../../pos/presentation/ask_price_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
@@ -85,11 +86,15 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
   AskodoxJson? _item(String id) => _items.where((m) => '${m['id']}' == id).firstOrNull;
 
+  /// This sale's price typed for an "ask the price" item (owner 2026-12-04), else the item's own price.
+  final _typedPrice = <String, int>{};
+  int _priceOf(AskodoxJson m) => _typedPrice['${m['id']}'] ?? askodoxPosInt(m['price_paise']);
+
   int get _totalPaise {
     var sum = 0;
     for (final e in _qty.entries) {
       final m = _item(e.key);
-      if (m != null) sum += askodoxLinePaise(askodoxPosInt(m['price_paise']), e.value);
+      if (m != null) sum += askodoxLinePaise(_priceOf(m), e.value);
     }
     for (final x in _extras) {
       sum += x.paise;
@@ -166,6 +171,15 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   void _tap(AskodoxJson m) {
     HapticFeedback.selectionClick();
     final id = '${m['id']}';
+    if (askodoxAsksPrice(m) && !_typedPrice.containsKey(id)) {
+      // No fixed price: ask this sale's price once, then the tile adds like any other.
+      unawaited(askodoxAskItemPrice(context, _name(m)).then((typed) {
+        if (typed == null || !mounted) return;
+        setState(() => _typedPrice[id] = typed);
+        _tap(m);
+      }));
+      return;
+    }
     setState(() {
       _qty[id] = askodoxBillTapQty(_qty[id] ?? 0, '${m['unit'] ?? 'pcs'}');
       _txn = askodoxNewTxnId();
@@ -336,7 +350,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   AskodoxJson _lineFor(AskodoxJson m, int milli) {
-    final price = askodoxPosInt(m['price_paise']);
+    final price = _priceOf(m);
     final no = askodoxPosInt(m['item_no']);
     return {
       if (no > 0) 'item_no': no,
@@ -908,7 +922,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, height: 1.25, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                 ),
-                Text('${no > 0 ? '#$no · ' : ''}${askodoxStepRupees(askodoxPosInt(m['price_paise']))}/${_unitTe(unit)}',
+                Text('${no > 0 ? '#$no · ' : ''}${askodoxAsksPrice(m) && _priceOf(m) <= 0 ? (_te ? 'ధర అడగండి' : 'Ask price') : '${askodoxStepRupees(_priceOf(m))}/${_unitTe(unit)}'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11.5, color: askodoxStepMuted)),

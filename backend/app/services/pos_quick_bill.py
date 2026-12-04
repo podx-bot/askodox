@@ -63,13 +63,13 @@ class PosQuickBill:
                 if item_no > 0:
                     # Billed by the item's NUMBER on the menu ("3 two"): the menu's own name and price.
                     PosBills.number_items(conn, business_id)
-                    found = conn.execute("SELECT id, name, price_paise FROM pos_products WHERE business_id = ? AND"
+                    found = conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND"
                                          " active = 1 AND item_no = ?", (business_id, item_no)).fetchone()
                     if found is None:
                         raise PosError(400, "item_no", f"Line {index}: there is no item number {item_no} on the menu.")
                     name = found["name"]
                 elif name:
-                    found = conn.execute("SELECT id, name, price_paise FROM pos_products WHERE business_id = ? AND"
+                    found = conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND"
                                          " active = 1 AND lower(name) = lower(?)", (business_id, name)).fetchone()
             name = name or f"Item {index}"
             if found is not None and count > 0 and amount <= 0:
@@ -96,8 +96,11 @@ class PosQuickBill:
                 product_id, listed = found["id"], found["price_paise"]
             line: Dict[str, Any] = {"product_id": product_id, "qty_milli": qty_milli if weighed else 1000}
             unit_price = rate if weighed else amount
+            asks = found is not None and "ask_price" in found.keys() and bool(found["ask_price"])
             if unit_price != listed:
-                if not can_override:
+                # An "ask the price" item has no fixed price: the price typed for this sale is the price (owner
+                # 2026-12-04), not an override of a set one.
+                if not can_override and not asks:
                     raise PosError(403, "price_override", f"Line {index}: only a manager / owner can bill {name} at a different price.")
                 line["unit_price_paise"] = unit_price
             lines.append(line)

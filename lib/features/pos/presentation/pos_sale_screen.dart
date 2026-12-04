@@ -20,6 +20,7 @@ import '../domain/pos_money.dart';
 import '../domain/pos_pricing.dart';
 import '../domain/pos_scale.dart';
 import '../domain/pos_tax.dart';
+import 'ask_price_sheet.dart';
 import 'pos_common.dart';
 import 'pos_counter_orders.dart';
 import 'pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
@@ -261,6 +262,15 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   void _addLine(AskodoxJson product, int qtyMilli,
       {int? price, int? gross, int? tare, bool fromScale = false, AskodoxJson? pack, List<String> serials = const []}) {
+    if (price == null && askodoxAsksPrice(product)) {
+      // No fixed price ("ask the price"): ask this sale's price first, never bill it at Rs 0.
+      unawaited(askodoxAskItemPrice(context, '${product['name']}').then((typed) {
+        if (typed != null && mounted) {
+          _addLine(product, qtyMilli, price: typed, gross: gross, tare: tare, fromScale: fromScale, pack: pack, serials: serials);
+        }
+      }));
+      return;
+    }
     final minimum = pack == null ? askodoxMinQty(product) : null;
     if (minimum != null) {
       final already = _cart

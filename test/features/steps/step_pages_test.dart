@@ -129,6 +129,37 @@ void main() {
     expect(find.text('1½'), findsNothing);
   });
 
+  testWidgets('an "ask the price" item: the tile asks this sale\'s price once, then bills at it (never Rs 0)', (tester) async {
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/desk/menu')) {
+        return {
+          'items': [
+            {'id': 'p9', 'name': 'Induction Stove', 'price_paise': 0, 'ask_price': true, 'unit': 'pcs', 'item_no': 9,
+             'available': true},
+          ],
+        };
+      }
+      if (path.endsWith('/quick-bill')) {
+        return {'id': 'inv9', 'number': 'B1/26-27/000010', 'totals': {'grand_total_paise': 4200000}, 'pending_paise': 0};
+      }
+      return _common(method, path) ?? {};
+    });
+    await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
+    expect(find.textContaining('Ask price'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillTile-p9')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxPosAskPrice')), '42000');
+    await tester.tap(find.byKey(const Key('askodoxPosAskPriceOk')));
+    await tester.pumpAndSettle();
+    expect(find.text('Next · ₹42,000'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
+    await tester.pumpAndSettle();
+    final lines = (api.calls['POST /api/pos/businesses/b1/quick-bill']! as Map)['lines'] as List;
+    expect(lines.single, {'item_no': 9, 'name': 'Induction Stove', 'amount_paise': 4200000, 'rate_paise': 4200000, 'qty_milli': 1000});
+  });
+
   testWidgets('calculator bill (owner 2026-11-26): qty x rate rows are added to the bill and billed as real lines', (tester) async {
     final api = _Api((method, path, body) {
       if (path.endsWith('/desk/menu')) return _menu;

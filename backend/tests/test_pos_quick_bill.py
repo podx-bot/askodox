@@ -81,3 +81,18 @@ def test_weighed_line_is_billed_as_weight_times_rate(tmp_path):
         "lines": [{"name": "Chicken curry cut", "amount_paise": 100000, "rate_paise": 21000, "qty_milli": 30000}],
         "advance_paise": 100000, "client_txn_id": "weighed-0002"})
     assert lump["totals"]["grand_total_paise"] == 100000
+
+
+def test_ask_price_item_is_billed_at_the_price_typed_for_this_sale_even_by_a_cashier(tmp_path):
+    """Owner 2026-12-04: an item kept as "ask the price" (shop video, no price shown) has no fixed price, so the
+    price typed at the counter is the price -- not an override a cashier may not make; never billed at Rs 0."""
+    store, biz = _store(tmp_path)
+    store.add_product(biz, OWNER, {"name": "Induction Stove", "unit": "pcs", "price_paise": 0, "ask_price": True})
+    quick = PosQuickBill(store)
+    out = quick.make(biz, CASHIER, {"lines": [{"name": "Induction Stove", "amount_paise": 4200000, "qty_milli": 1000,
+                                               "rate_paise": 4200000}],
+                                    "advance_paise": 4200000, "client_txn_id": "qb-ask-0001"})
+    assert out["totals"]["grand_total_paise"] == 4200000
+    with pytest.raises(PosError):  # no amount typed: refused, never Rs 0
+        quick.make(biz, CASHIER, {"lines": [{"name": "Induction Stove", "amount_paise": 0}], "advance_paise": 0,
+                                  "client_txn_id": "qb-ask-0002"})
