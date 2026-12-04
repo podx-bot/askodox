@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../shared/widgets/page_boxes.dart';
 
 import '../../guide/guide_watch.dart';
 import '../data/pos_repository.dart';
@@ -120,7 +121,12 @@ class AskodoxPosField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final field = Padding(
+    // Owner 2026-12-04: every POS box is known to the ONE Ask button, which can fill the page from spoken words.
+    final field = AskodoxPageBox(
+      controller: controller,
+      label: label,
+      kind: number ? 'number' : 'text',
+      child: Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextField(
         controller: controller,
@@ -137,6 +143,7 @@ class AskodoxPosField extends StatelessWidget {
             isDense: true,
             counterText: ''),
       ),
+    ),
     );
     // No "?" icon: the guide on the left offers this text when the person stops on the empty box.
     if (guideEn == null) return field;

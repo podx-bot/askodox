@@ -10,6 +10,8 @@ import '../../core/ui/ui_switches.dart';
 import '../home/application/conversation_archive.dart';
 import '../home/presentation/question_mic.dart';
 import 'guide_sheet.dart';
+import '../pos/data/pos_repository.dart' show askodoxPosMap, askodoxPosRepositoryProvider;
+import '../../shared/widgets/page_boxes.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 
@@ -181,6 +183,52 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   bool _none = false;
   AskodoxGuideFlow? _flow;
 
+  /// Boxes the person's words filled on the page below: (label, new value), and the values before (for కాదు / ఆపు).
+  List<(String, String)> _filled = const [];
+  Map<TextEditingController, String> _before = const {};
+
+  /// Owner 2026-12-04 ("users only say yes / no / stop"): words said on a page with boxes fill those boxes first; the
+  /// person checks and says అవును. Returns true when something was filled. Nothing is saved here.
+  Future<bool> _fillPage(String words) async {
+    final boxes = AskodoxPageBoxes.current();
+    if (boxes.isEmpty) return false;
+    try {
+      final out = await ref.read(askodoxPosRepositoryProvider).formFill([
+        for (final f in boxes) {'key': f.key, 'label': f.label, 'kind': f.kind, 'options': f.options}
+      ], words, locale: _te ? 'te' : 'en');
+      final values = askodoxPosMap(out['values']);
+      final before = <TextEditingController, String>{};
+      final filled = <(String, String)>[];
+      for (final f in boxes) {
+        final v = values[f.key];
+        final c = f.controller;
+        if (v == null || c == null || '$v'.trim().isEmpty) continue;
+        before[c] = c.text;
+        c.text = '$v';
+        filled.add((f.label, '$v'));
+      }
+      if (filled.isEmpty || !mounted) return false;
+      setState(() {
+        _filled = filled;
+        _before = before;
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _undoFill({bool close = false}) {
+    for (final e in _before.entries) {
+      e.key.text = e.value;
+    }
+    setState(() {
+      _filled = const [];
+      _before = const {};
+    });
+    if (close) Navigator.pop(context);
+  }
+
   bool get _te => widget.te;
 
   @override
@@ -201,8 +249,19 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       _asked = question;
       _answer = null;
       _none = false;
+      _filled = const [];
+      _before = const {};
       _flow = askodoxFlowForQuestion(question);
     });
+    if (await _fillPage(question)) {
+      if (!mounted) return;
+      setState(() => _asking = false);
+      final said = _filled.map((f) => '${f.$1} ${f.$2}').join(', ');
+      unawaited(ref.read(askodoxGuideSpeakerProvider)(_te ? '$said. సరేనా?' : '$said. Is that right?', _te ? 'te' : 'en')
+          .catchError((_) {}));
+      return;
+    }
+    if (!mounted) return;
     final help = widget.help;
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,
@@ -263,6 +322,45 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                   : const Icon(Icons.send),
             ),
           ]),
+          if (_filled.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              key: const Key('askodoxAskFilled'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(te ? 'ఇవి నింపాను:' : 'I filled these:', style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                for (final (label, value) in _filled) Text('$label: $value', style: const TextStyle(fontSize: 15)),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  key: const Key('askodoxAskFilledYes'),
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(te ? 'అవును' : 'Yes'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxAskFilledNo'),
+                  onPressed: () => _undoFill(),
+                  child: Text(te ? 'కాదు' : 'No'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxAskFilledStop'),
+                  onPressed: () => _undoFill(close: true),
+                  child: Text(te ? 'ఆపు' : 'Stop'),
+                ),
+              ),
+            ]),
+          ],
           if (_answer != null) ...[
             const SizedBox(height: 12),
             Container(
