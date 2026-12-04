@@ -338,7 +338,7 @@ jobs:
         # Owner 2026-12-01: release code is renamed (--obfuscate). The map stays a PRIVATE artifact -- never
         # attach build/debug-info to a public release (it would undo the renaming).
         if: steps.signing.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: askodox-debug-info-${{ github.run_number }}
           path: build/debug-info
@@ -427,7 +427,7 @@ jobs:
             fi
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: askodox-android-${{ github.run_number }}
           path: dist/*
@@ -515,7 +515,7 @@ jobs:
 
       - name: Upload verified phone-test APK
         if: steps.signing.outputs.configured == 'true' && steps.verify.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: askodox-phone-test-${{ env.BUILD_NUMBER }}
           path: phone-test/*
