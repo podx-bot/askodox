@@ -34,6 +34,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the person sent a VIDEO of their shop / products and wants them listed or sold: 'ఇవన్నీ అమ్మాలి', 'మొత్తం "
      "పెట్టేయ్', 'make a catalogue from this video', 'put all these items in my shop' -- reads every product, photo "
      "and price from that video"),
+    # Owner 2026-12-04: the shop's own website (no API) -> its items in ASKODOX, read again every day.
+    ("shop_catalog_site", "/catalog-site", "Items from your website", "వెబ్‌సైట్ నుండి ఐటమ్స్",
+     "the person gives the link of THEIR OWN shop website and wants its items in ASKODOX: 'naa website idi, items "
+     "anni pettu', 'my online store items here too', 'sync my website products' -- reads every item from that site"),
     ("shop_suppliers", "/my-shop/suppliers", "Purchases", "కొనుగోళ్లు",
      "suppliers, purchase bills, stock bought, supplier ledger"),
     ("shop_expiry", "/my-shop/expiry", "Expiry & stock value", "ఎక్స్‌పైరీ & స్టాక్ విలువ",
@@ -178,7 +182,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
-    "follow_ups", "glasses_mode", "shop_catalog_video",
+    "follow_ups", "glasses_mode", "shop_catalog_video", "shop_catalog_site",
 })
 
 

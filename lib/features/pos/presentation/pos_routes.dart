@@ -162,7 +162,9 @@ final askodoxFrontDeskRoutes = <GoRoute>[
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
           ? AskodoxDeskMenuScreen(businessId: state.pathParameters['id']!)
           : AskodoxDeskMenuStepsScreen(
-              businessId: state.pathParameters['id']!, startVideo: state.uri.queryParameters['video'] == '1')),
+              businessId: state.pathParameters['id']!,
+              startVideo: state.uri.queryParameters['video'] == '1',
+              startSite: state.uri.queryParameters['site'])),
   GoRoute(
       path: '/desk/:id/settings',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -208,6 +210,13 @@ final askodoxPosRoutes = <GoRoute>[
       path: '/catalog-video',
       builder: (context, state) =>
           const AskodoxShopToolScreen(tool: 'catalog-video', page: '/desk/<id>/menu', query: 'video=1')),
+  // Owner 2026-12-04: "my website is this, put all its items" -> the menu page reads that website.
+  GoRoute(
+      path: '/catalog-site',
+      builder: (context, state) => AskodoxShopToolScreen(
+          tool: 'catalog-site',
+          page: '/desk/<id>/menu',
+          query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

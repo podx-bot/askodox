@@ -358,6 +358,13 @@ class AskodoxPosRepository {
   /// Frames + the sound are read on the server (up to 3 minutes), so this waits up to 4 minutes.
   Future<AskodoxJson> deskMenuVideo(String biz, AskodoxJson video) =>
       _send('POST', '${_b(biz)}/desk/menu/video', body: video, timeout: const Duration(seconds: 240));
+  /// Owner 2026-12-04: the shop's OWN website link -> every item on it as a PREVIEW + {how, site, verified, verify_code,
+  /// blocked}. Several pages are read, so this waits up to 3 minutes.
+  Future<AskodoxJson> deskMenuSite(String biz, String url) =>
+      _send('POST', '${_b(biz)}/desk/menu/site', body: {'url': url}, timeout: const Duration(seconds: 180));
+  /// Saves website items (only for a verified own website); the site is then read again every day.
+  Future<AskodoxJson> deskMenuSiteImport(String biz, List<AskodoxJson> items, {int rateBp = 0}) =>
+      _send('POST', '${_b(biz)}/desk/menu/site/import', body: {'items': items, 'rate_bp': rateBp});
   /// A scanned barcode -> {found, item: {name, brand, pack, mrp_paise, photo, source, credit}} (never a selling price).
   Future<AskodoxJson> barcodeLookup(String biz, String barcode) =>
       _send('GET', '${_b(biz)}/barcode-lookup', query: {'barcode': barcode});

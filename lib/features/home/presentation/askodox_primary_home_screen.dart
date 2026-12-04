@@ -132,6 +132,7 @@ bool askodoxReplyFollowsInput = false;
 String askodoxAppActionRoute(String route, String said) {
   // Canvas StaffAdd / Order (owner 2026-11-29): today's attendance and the order split page get the words too.
   final carriesWords = route == '/my-shop/attendance' ||
+      route == '/catalog-site' ||
       route == '/my-shop/split' ||
       RegExp(r'^/biz/[^/]+/staff/(today|split)$').hasMatch(route);
   if (carriesWords && said.trim().isNotEmpty) {

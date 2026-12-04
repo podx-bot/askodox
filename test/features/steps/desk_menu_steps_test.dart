@@ -150,4 +150,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuStepsVideo')), findsOneWidget);
   });
+
+  test('the website link is found in the person words', () {
+    expect(askodoxSiteLinkIn('naa website shop.example.in, items anni pettu'), 'shop.example.in');
+    expect(askodoxSiteLinkIn('https://kitchen.example/shop/'), 'https://kitchen.example/shop/');
+    expect(askodoxSiteLinkIn('items anni pettu'), '');
+  });
+
+  testWidgets('menu: the shop website from the chat -> prove it is yours -> save', (tester) async {
+    var proven = false;
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/desk/menu/site')) {
+        return {
+          'items': [
+            {'name': 'Kanchi Pattu Saree', 'price_paise': 420000, 'pack': 'Red, Green', 'site_url': 'https://shop.example.in/products/k'},
+          ],
+          'gst': false,
+          'how': 'shopify',
+          'verified': proven,
+          'verify_code': 'askodox-ab12cd',
+          'blocked': false,
+        };
+      }
+      if (path.endsWith('/desk/menu/site/import')) return {'created': 1, 'updated': 0};
+      if (path.endsWith('/desk/menu')) return {'items': <Object?>[]};
+      return {'ok': true};
+    });
+    await _pump(tester, api,
+        const AskodoxDeskMenuStepsScreen(businessId: 'b1', startSite: 'naa website shop.example.in, items anni pettu'));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/desk/menu/site'] as Map?)?['url'], 'shop.example.in');
+    expect(find.byKey(const Key('askodoxDeskMenuStepsSiteProve')), findsOneWidget);
+    expect(find.text('askodox-ab12cd'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.any((k) => k.contains('/site/import')), isFalse, reason: 'not saved before the site is proven');
+    proven = true;
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSiteRecheck')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuStepsSiteProve')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/site/import'] as Map?;
+    expect((saved?['items'] as List).single['site_url'], 'https://shop.example.in/products/k');
+  });
 }

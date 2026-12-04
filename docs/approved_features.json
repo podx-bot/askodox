@@ -10061,6 +10061,65 @@
       ]
     },
     {
+      "id": "shop_website_catalogue",
+      "name": "Shop's own website -> its items in ASKODOX, read again every day",
+      "purpose": "Owner 2026-12-04: a shop with only a website (no API) must have its items in ASKODOX too.",
+      "expected_behavior": "POST /api/pos/businesses/{id}/desk/menu/site {url} (owner only): pos_site_import.read_site tries Shopify /products.json, WooCommerce /wp-json/wc/store/v1/products, then the site's own sitemap product pages (schema.org / Open Graph via affiliate_catalog.parse_metadata, max 40 pages), photos thumbnailed; public https only (affiliate_catalog._open_public); a site that refuses everything = blocked, never guessed; missing price = needs_price. The site is the owner's only when its home page shows the owner's sign-in number or the code askodox-xxxxxx (pos_site_links); POST .../desk/menu/site/import refuses 403 site_not_verified otherwise, and records each item's page (pos_site_items). Periodic job site_sync (hourly, each site once in 20 h): price follows the site only while the owner has not changed it in ASKODOX, out of stock there = out today, gone from the site = hidden (never deleted), a site that does not answer changes nothing. App: 3-step menu step 1 askodoxDeskMenuStepsSite (link box askodoxDeskMenuStepsSiteUrl / Read), step 2 card askodoxDeskMenuStepsSiteProve with the code askodoxDeskMenuStepsSiteCode + askodoxDeskMenuStepsSiteRecheck, save blocked until proven; chat action shop_catalog_site -> /catalog-site?say= -> the person's shop -> /desk/<id>/menu?site=<words> (askodoxSiteLinkIn finds the link).",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/site"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/site/import"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/site"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeskMenuStepsSite",
+          "askodoxDeskMenuStepsSiteUrl",
+          "askodoxDeskMenuStepsSiteRead",
+          "askodoxDeskMenuStepsSiteProve",
+          "askodoxDeskMenuStepsSiteCode",
+          "askodoxDeskMenuStepsSiteRecheck"
+        ],
+        "symbols": [
+          "askodoxSiteLinkIn",
+          "deskMenuSite",
+          "deskMenuSiteImport"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pos_site_import.py"
+        ],
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: own website -> items + daily sync (owner 'Yee')",
+          "date": "2026-12-04"
+        }
+      ]
+    },
+    {
       "id": "results_inside_answer",
       "name": "Result cards inside the chat answer",
       "purpose": "Owner 2026-12-02: no separate result board above the chat; the cards sit inside the answer they belong to, in neat sections (Google-business style local cards, buy-online cards, videos).",

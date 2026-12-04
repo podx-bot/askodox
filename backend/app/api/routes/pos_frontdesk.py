@@ -131,6 +131,7 @@ class MenuItemIn(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, ge=1, le=10_00_00_000_00)
     photo: str = Field(default="", max_length=40)  # a shared pack photo ref ("p:<id>" / "m:<barcode>")
     photo_b64: str = Field(default="", max_length=200_000)  # the pack cut out of the shelf photo
+    site_url: str = Field(default="", max_length=500)  # owner 2026-12-04: the item's page on the shop's own website
 
 
 class MenuImportIn(BaseModel):
@@ -437,6 +438,51 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     if not out.get("items"):
         credits.release(user, ref)
     return out
+
+
+class SiteIn(BaseModel):
+    url: str = Field(min_length=4, max_length=500)
+
+
+def _site(request: Request):
+    from app.services.pos_site_import import PosSiteImport
+
+    container: Any = request.app.state.container
+    existing = getattr(container, "pos_site_import", None)
+    desk = _desk(request)
+    if existing is None or existing.store is not desk.store:
+        existing = PosSiteImport(desk.store, desk)
+        try:
+            container.pos_site_import = existing
+        except Exception:
+            pass
+    return existing
+
+
+@router.post("/businesses/{business_id}/desk/menu/site")
+def desk_menu_site(business_id: str, body: SiteIn, request: Request) -> dict:
+    """Owner 2026-12-04: the shop's OWN website (no API) -> every item on it as a preview (Shopify / WooCommerce lists,
+    else the sitemap's product pages), plus whether the site is proven his (his number or our code on it)."""
+    return _call(_site(request).preview, business_id, _user(request, "desk-site", 10), body.url)
+
+
+@router.post("/businesses/{business_id}/desk/menu/site/import")
+def desk_menu_site_import(business_id: str, body: MenuImportIn, request: Request) -> dict:
+    """The owner's yes for website items: only a verified own website; each item keeps its page for the daily re-read."""
+    out = _call(_site(request).save, business_id, _user(request, "desk", 120), [i.model_dump() for i in body.items],
+                body.rate_bp)
+    try:
+        from app.api.routes.pos import _online_sync
+
+        _online_sync(request, business_id, None)
+    except Exception:
+        pass
+    return out
+
+
+@router.get("/businesses/{business_id}/desk/menu/site")
+def desk_menu_site_status(business_id: str, request: Request) -> dict:
+    return _call(_site(request).status, business_id, _user(request, "desk", 300))
 
 
 def _photos(body: "MenuPhotoIn") -> list:

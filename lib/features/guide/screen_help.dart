@@ -22,6 +22,7 @@ typedef _H = AskodoxScreenHelp;
 const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',
   '/catalog-video': 'finds the shop (or makes one in one yes) and opens its menu page, which has its own help',
+  '/catalog-site': 'finds the shop and opens its menu page with the website link, which has its own help',
   '/my-shop/payment-alerts': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/collect': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/orders': 'finds the shop and opens that tool page (which has its own help)',
