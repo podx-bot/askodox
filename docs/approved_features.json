@@ -10394,6 +10394,42 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "On the నేను / నా బిజినెస్ side pages a row askodoxSideNow shows up to 4 pages ASKODOX picks itself (askodoxSideNowIds: most opened on this phone for this shop / me, then time-of-day defaults: morning start the day, daytime counter, evening close the day). The person's own arranged layout below is never changed. askodoxSideNowOff ('నా ఆర్డర్ ఉంచు') hides the row (prefs askodox.sidenow.off.v1.<side>); askodoxSideNowOn brings it back.",
+      "flags": {},
+      "history": [],
+      "id": "side_pages_now_first",
+      "name": "Side pages: ASKODOX picks the pages needed now",
+      "purpose": "Owner 2026-12-04: guess what each user needs first instead of a fixed wall of 29 / 56 pages.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/money_home/side_now_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSideNow",
+          "askodoxSideNowOff",
+          "askodoxSideNowOn"
+        ],
+        "symbols": [
+          "askodoxSideNowIds",
+          "askodoxSideNowOffKey"
+        ]
+      }
+    },
+    {
       "id": "recharge_proof_pictures",
       "name": "Recharge proof pictures (shop success screen, customer screenshot only in a dispute)",
       "purpose": "Owner 2026-12-04: who uploads proof -- the shop staff who did the recharge; the customer only when they say it did not come. Staff see both on the ticket.",

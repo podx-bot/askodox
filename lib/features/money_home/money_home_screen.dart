@@ -22,6 +22,8 @@ import 'money_home_store.dart';
 import 'one_touch.dart';
 import 'payment_voice_sheet.dart';
 import 'shop_setup_card.dart';
+import 'side_now.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _buyerColor = Color(0xFF0F5E63);
 const _sellerColor = Color(0xFF2A8450);
@@ -89,6 +91,91 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   }
 
   bool get _side => widget.section == 'side';
+
+  /// "నా ఆర్డర్ ఉంచు" on this side (owner 2026-12-04): true = no AI row on top. null = not read yet.
+  bool? _nowOff;
+  bool? _nowOffFor;
+
+  Future<void> _readNowOff(bool seller) async {
+    _nowOffFor = seller;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final off = prefs.getBool(askodoxSideNowOffKey(seller)) ?? false;
+      if (mounted && _nowOffFor == seller) setState(() => _nowOff = off);
+    } catch (_) {}
+  }
+
+  Future<void> _setNowOff(bool seller, bool off) async {
+    setState(() => _nowOff = off);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(askodoxSideNowOffKey(seller), off);
+    } catch (_) {}
+  }
+
+  /// "ఇప్పుడు ముందు": up to 4 pages ASKODOX picks (most opened, then time of day) above the person's own layout.
+  Widget _nowRow(bool te, String? shop, List<AskodoxLaunchPage> pages, Color color) {
+    final seller = shop != null;
+    if (_nowOffFor != seller) {
+      _nowOff = null;
+      unawaited(_readNowOff(seller));
+    }
+    if (_nowOff == null) return const SizedBox.shrink();
+    if (_nowOff!) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          key: const Key('askodoxSideNowOn'),
+          onPressed: () => unawaited(_setNowOff(seller, false)),
+          child: Text(te ? 'AI ఆర్డర్ వాడు' : 'Use AI order', style: TextStyle(color: color, fontSize: 12)),
+        ),
+      );
+    }
+    final byId = {for (final p in pages) p.id: p};
+    final ids = askodoxSideNowIds(
+      available: [for (final p in pages) p.id],
+      uses: ref.watch(askodoxPageUseProvider).counts,
+      scope: shop ?? 'me',
+      seller: seller,
+      hour: DateTime.now().hour,
+    );
+    if (ids.isEmpty) return const SizedBox.shrink();
+    return Container(
+      key: const Key('askodoxSideNow'),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AskodoxLook.line, width: 1.5)),
+      child: Column(children: [
+        Row(children: [
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(te ? 'ఇప్పుడు ముందు' : 'Now first',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
+          ),
+          TextButton(
+            key: const Key('askodoxSideNowOff'),
+            onPressed: () => unawaited(_setNowOff(seller, true)),
+            child: Text(te ? 'నా ఆర్డర్ ఉంచు' : 'Keep my order', style: TextStyle(color: color, fontSize: 12)),
+          ),
+        ]),
+        Row(children: [
+          for (final id in ids)
+            Expanded(
+              child: InkWell(
+                key: ValueKey('askodoxSideNow-$id'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => _open(byId[id]!, shop),
+                child: _pageFace(te, byId[id]!, size: 46),
+              ),
+            ),
+          for (var i = ids.length; i < askodoxSideNowShown; i++) const Expanded(child: SizedBox()),
+        ]),
+      ]),
+    );
+  }
 
   /// The page search on the కొను / అమ్ము page (owner 2026-11-23): finds a page of either section of this side.
   String _query = '';
@@ -431,6 +518,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       if (_side && !_editing) _searchBox(te),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && oneTouch != null) oneTouch,
+      // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now; the layout below stays the person's.
+      if (_side && !_editing && _query.trim().isEmpty) _nowRow(te, shop, pages, color),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           final h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
