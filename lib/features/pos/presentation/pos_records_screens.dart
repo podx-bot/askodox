@@ -1488,7 +1488,7 @@ class _AskodoxPosGstScreenState extends ConsumerState<AskodoxPosGstScreen> {
               Text(_month, style: const TextStyle(fontWeight: FontWeight.w700)),
               IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
             ]),
-            Text('${r['disclaimer']}', key: const Key('askodoxPosGstDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
+            Text('${(te ? r['disclaimer_te'] : null) ?? r['disclaimer']}', key: const Key('askodoxPosGstDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
             Text(te ? 'రేటు వారీగా (పన్ను విధించదగిన విలువ)' : 'By rate (taxable value)', style: const TextStyle(fontWeight: FontWeight.w800)),
             for (final row in askodoxPosList(r['by_rate'])) _row('${askodoxRate(askodoxPosInt(row['rate_bp']))} · ${row['category']}', row),
             _row('B2B', askodoxPosMap(r['b2b'])),

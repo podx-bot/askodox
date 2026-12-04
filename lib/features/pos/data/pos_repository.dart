@@ -35,6 +35,9 @@ class AskodoxPosException implements Exception {
             : 'Could not reach ASKODOX (no or slow internet). Please tap again.',
         'permission' => te ? 'మీ పాత్రకు ఈ అనుమతి లేదు.' : 'Your role cannot do this.',
         'not_found' => te ? 'కనబడలేదు.' : 'Not found.',
+        // Owner 2026-12-04 (app audit): server words shown in English on a Telugu screen. Known codes get their own
+        // words here; others still show the server's sentence.
+        _ when te && code == 'code' => 'ఇది షాప్ ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీద ఉన్న QR ఫోటో తీయండి.',
         _ => detail.isNotEmpty ? detail : (te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.'),
       };
 }
