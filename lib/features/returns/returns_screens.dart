@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -479,6 +480,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
                     hintText: te ? 'ఉదా: 7 రోజుల్లో రిటర్న్ / కూరగాయలు రిటర్న్ లేదు' : 'e.g. returns within 7 days / no returns on vegetables',
                     suffixIcon: IconButton(
                       key: const Key('askodoxShopReturnSaySend'),
+                      tooltip: askodoxIconTip(Icons.send_rounded),
                       icon: const Icon(Icons.send_rounded),
                       onPressed: () {
                         final text = _say.text.trim();
