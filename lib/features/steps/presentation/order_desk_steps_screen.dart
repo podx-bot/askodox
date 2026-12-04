@@ -120,7 +120,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             final id = part.substring(0, at);
             final qty = double.tryParse(part.substring(at + 1)) ?? 0;
             final item = _item(id);
-            if (item != null && item['available'] == true && qty > 0 && qty <= 50) _qty[id] = qty;
+            if (item != null && item['available'] == true && item['ask_price'] != true && qty > 0 && qty <= 50) _qty[id] = qty;
           }
           // The chat's menu card already chose the items: go on to the next question.
           if (_qty.isNotEmpty) _step = modes.contains(widget.kind) && widget.kind != 'delivery' ? 3 : 2;
@@ -435,7 +435,21 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final id = '${m['id']}';
     final q = (_qty[id] ?? 0).round();
     final available = m['available'] == true;
+    // Owner 2026-12-04: an item the shop sells with no fixed price (shop video "CALL NOW") is shown, never put in a cart.
+    final askPrice = m['ask_price'] == true;
     final mark = '${m['food_type'] ?? ''}';
+    if (askPrice && available) {
+      return AskodoxStepPersonRow(
+        key: Key('askodoxOrderDeskStepsItem-$id'),
+        photoUrl: _photoUrl(m),
+        name: '${askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}')} '
+            '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
+        sub: te ? 'ధర షాప్‌ని అడగండి' : 'Ask the shop for the price',
+        amount: te ? 'ధర?' : 'Price?',
+        amountColor: askodoxStepMuted,
+        onTap: () => askodoxPosSnack(context, te ? 'ఈ ఐటమ్ ధర షాప్‌ని అడగండి (కాల్ / చాట్).' : 'Ask the shop for this item\'s price (call / chat).'),
+      );
+    }
     return Opacity(
       opacity: available ? 1 : 0.5,
       child: GestureDetector(

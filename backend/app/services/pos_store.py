@@ -219,6 +219,7 @@ MIGRATIONS = [
     # Owner 2026-11-26: an item the shop BUYS but does not sell as it is (live birds bought, meat sold): no selling
     # price is asked; it never reaches a bill, the customer menu or the online listing until a price is set.
     ("pos_products", "buy_only", "INTEGER NOT NULL DEFAULT 0"),
+    ("pos_products", "ask_price", "INTEGER NOT NULL DEFAULT 0"),  # owner 2026-12-04: price on asking (video items)
     ("pos_products", "track_batches", "INTEGER NOT NULL DEFAULT 0"),
     ("pos_stock_moves", "batch_no", "TEXT"),
     ("pos_stock_moves", "expiry_date", "TEXT"),
@@ -668,6 +669,10 @@ class PosStore:
             out["price_paise"] = price
             if price > 0 and partial:
                 out["buy_only"] = 0  # a selling price was set: the item can be sold now
+            if price > 0:
+                out["ask_price"] = 0  # a price was set: no longer "ask the price"
+        if data.get("ask_price") and not out.get("price_paise"):
+            out["ask_price"] = 1  # owner 2026-12-04: shown to buyers as "ask the price", billed only with a typed price
         if "buy_only" in data:
             out["buy_only"] = 1 if data.get("buy_only") else 0
         elif not partial:
@@ -882,7 +887,7 @@ class PosStore:
         except (TypeError, ValueError):
             out["offer"] = None
         for key in ("price_includes_tax", "track_stock", "is_service", "active", "track_batches", "track_serials",
-                    "buy_only"):
+                    "buy_only", "ask_price"):
             out[key] = bool(out.get(key))
         out["stock_milli"] = stock if out["track_stock"] else None
         try:
@@ -1371,6 +1376,9 @@ class PosStore:
             if "buy_only" in product.keys() and product["buy_only"] and raw.get("unit_price_paise") is None:
                 raise PosError(400, "buy_only", f"{product['name']} has no selling price yet (it is a bought item). "
                                                 "Set its selling price in Items first.")
+            if "ask_price" in product.keys() and product["ask_price"] and not raw.get("unit_price_paise"):
+                raise PosError(400, "ask_price", f"{product['name']} has no fixed price (price on asking). "
+                                                 "Type this sale's price on the line.")
             pack = None
             if raw.get("pack"):
                 pack = conn.execute("SELECT * FROM pos_product_packs WHERE business_id = ? AND product_id = ? AND name = ?",

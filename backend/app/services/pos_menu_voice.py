@@ -244,8 +244,15 @@ def _line(item: Dict[str, Any], qty: int) -> Dict[str, Any]:
     return {"product_id": item["id"], "name": item["name"], "qty": qty, "price_paise": int(item.get("price_paise") or 0)}
 
 
+def _price_of(item: Dict[str, Any], te: bool) -> str:
+    """The item's price in words; an item with no fixed price (owner 2026-12-04: shop video "CALL NOW") says so."""
+    if item.get("ask_price"):
+        return _t(te, "(price on asking)", "(ధర షాప్‌ని అడగండి)")
+    return rupees(int(item.get("price_paise") or 0))
+
+
 def _describe(menu: Sequence[Dict[str, Any]], te: bool, limit: int = 8) -> str:
-    shown = [f"{m['name']} {rupees(int(m['price_paise']))}" for m in menu[:limit]]
+    shown = [f"{m['name']} {_price_of(m, te)}" for m in menu[:limit]]
     more = len(menu) - limit
     tail = _t(te, f" and {more} more", f" ఇంకా {more}") if more > 0 else ""
     return ", ".join(shown) + tail
@@ -338,15 +345,19 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
     # price / availability of a named item
     if hits and (set(q) & PRICE_WORDS or "how much" in norm):
         item = hits[0]["item"]
+        if item.get("ask_price"):
+            base.update(intent="price", reply=_t(te, f"{item['name']} has no fixed price. Please call or ask the shop.",
+                                                 f"{item['name']} ధర షాప్‌ని అడగండి (కాల్ చేయండి)."))
+            return base
         base.update(intent="price", options=[_line(item, 1)],
                     reply=_t(te, f"{item['name']} is {rupees(int(item['price_paise']))}.", f"{item['name']} ధర {rupees(int(item['price_paise']))}."))
         return base
     if set(q) & AVAILABLE_WORDS or "do you have" in norm:
         if hits:
             item = hits[0]["item"]
-            base.update(intent="available", options=[_line(item, 1)],
-                        reply=_t(te, f"Yes, {item['name']} is available at {rupees(int(item['price_paise']))}.",
-                                 f"అవును, {item['name']} ఉంది, ధర {rupees(int(item['price_paise']))}."))
+            base.update(intent="available", options=[] if item.get("ask_price") else [_line(item, 1)],
+                        reply=_t(te, f"Yes, {item['name']} is available, price {_price_of(item, False)}.",
+                                 f"అవును, {item['name']} ఉంది, ధర {_price_of(item, True)}."))
             return base
         wanted = [w for w in q if w not in AVAILABLE_WORDS and w not in _FILLER and not w.isdigit()]
         sold = [m for m in menu if not m.get("available", True) and any(_word_matches(w, x) for w in wanted for x in _item_words(m))]
@@ -383,18 +394,26 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
             return base
         consumed: set = set()
         add: List[Dict[str, Any]] = []
+        asked: List[str] = []
         for h in hits:
             found = _match_one(q, h["item"], consumed)
             if found is None:
                 continue
             score, positions = found
             if score >= 0.99 or (h is top and score >= 0.5):
-                add.append(_line(h["item"], _quantity(q, positions)))
                 consumed |= set(positions)
+                if h["item"].get("ask_price"):  # no fixed price: never put in a cart at Rs 0
+                    asked.append(h["item"]["name"])
+                    continue
+                add.append(_line(h["item"], _quantity(q, positions)))
         if add:
             said = ", ".join(f"{a['name']} ×{a['qty']}" for a in add)
             base.update(intent="order", add=add, reply=_t(te, f"Added {said}. Anything else? Say 'that's all' to order.",
                                                           f"చేర్చాను: {said}. ఇంకేమైనా? ఆర్డర్ చేయాలంటే 'అంతే' అనండి."))
+            return base
+        if asked:
+            base.update(intent="price", reply=_t(te, f"{asked[0]} has no fixed price. Please call or ask the shop.",
+                                                 f"{asked[0]} ధర షాప్‌ని అడగండి (కాల్ చేయండి)."))
             return base
 
     base["reply"] = _t(te, "I could not find that on our menu. Say 'menu' to hear what we have.",

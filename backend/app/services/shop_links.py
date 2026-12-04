@@ -390,7 +390,7 @@ class ShopLinks:
 
     def order(self, page: Dict[str, Any], quantities: Dict[str, Any], name: str = "", note: str = "") -> Dict[str, Any]:
         """The customer's picks -> lines, a rough total and the WhatsApp message (nothing is saved)."""
-        menu = {str(i.get("id")): i for i in page.get("items") or [] if i.get("available", True)}
+        menu = {str(i.get("id")): i for i in page.get("items") or [] if i.get("available", True) and not i.get("ask_price")}
         lines: List[Dict[str, Any]] = []
         total = 0
         for item_id, raw in list(quantities.items())[:120]:

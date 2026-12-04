@@ -143,6 +143,60 @@ void main() {
     expect(find.byKey(const Key('askodoxDeskMenuStepsShop')), findsNothing);
   });
 
+  testWidgets('menu: a video design in many colours = one item; no price = "ask the price"; what was said = shop answers',
+      (tester) async {
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/desk/menu/video')) {
+        return {
+          'items': [
+            {'name': 'Party Wear Saree DB1', 'price_paise': 140000, 'options': ['Red', 'Green', 'Blue'],
+             'about': 'Soft silk', 'unit': 'pcs'},
+            {'name': 'Jackson Induction Stove', 'price_paise': 0, 'needs_price': true, 'ask_price': true, 'unit': 'pcs'},
+          ],
+          'gst': false,
+          'shop': {'name': '', 'phone': '', 'area': '', 'offers': [],
+                   'qa': [{'question': 'Do you deliver outside Vijayawada?', 'answer': 'Yes, courier all over AP'}]},
+          'hints': [],
+        };
+      }
+      if (path.endsWith('/desk/menu/import')) return {'created': 2, 'updated': 0};
+      if (path.endsWith('/desk/menu')) return {'items': <Object?>[]};
+      return {'ok': true};
+    });
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+        askodoxCatalogVideoProvider.overrideWith((ref) =>
+            AskodoxCatalogVideo(bytes: Uint8List.fromList([0, 0, 0, 24]), mimeType: 'video/mp4', at: DateTime.now())),
+      ],
+      child: const MaterialApp(home: AskodoxDeskMenuStepsScreen(businessId: 'b1', startVideo: true)),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Red, Green, Blue'), findsOneWidget);
+    expect(find.text('Ask price'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/import'] as Map?;
+    final items = saved?['items'] as List;
+    expect(items.length, 2, reason: 'the no-price item goes in as "ask the price"');
+    expect((items[1] as Map)['ask_price'], true);
+    expect(find.textContaining('Yes, courier all over AP'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsShopYes')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('PATCH /api/pos/businesses/b1'), isFalse, reason: 'no shop details: nothing to change');
+    final qa = api.calls['POST /api/pos/businesses/b1/desk/menu/video/qa'] as Map?;
+    expect(((qa?['qa'] as List).single as Map)['answer'], 'Yes, courier all over AP');
+  });
+
+  test('a menu item is saved with a price, or as "ask the price"', () {
+    expect(askodoxDeskMenuSavable({'price_paise': 100}), isTrue);
+    expect(askodoxDeskMenuSavable({'price_paise': 0, 'ask_price': true}), isTrue);
+    expect(askodoxDeskMenuSavable({'price_paise': 0, 'needs_price': true}), isFalse);
+  });
+
   testWidgets('menu: step 1 offers a shop video', (tester) async {
     final api = _Api((m, path, b) => path.endsWith('/desk/menu') ? {'items': <Object?>[]} : {'ok': true});
     await _pump(tester, api, const AskodoxDeskMenuStepsScreen(businessId: 'b1'));

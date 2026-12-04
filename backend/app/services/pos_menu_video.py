@@ -41,19 +41,25 @@ PROMPT = (
     "owner showing items to buyers: products held up or laid out, on-screen text banners with the model / size / "
     "price, price tags, boards). The frames are numbered 1, 2, 3 ... in the order given. {said}List every DIFFERENT "
     "product the video offers for sale. Return ONLY JSON: {{\"items\": [{{\"name\": string, \"brand\": string or null, "
-    "\"variant\": string or null, \"condition\": string or null, \"price\": number or null, \"frame\": number, "
-    "\"box\": [ymin, xmin, ymax, xmax] or null}}], \"shop\": {{\"name\": string or null, \"phone\": string or null, "
-    "\"area\": string or null, \"offers\": [string]}}}}. Rules: name = the product / model as written on screen or on "
+    "\"variant\": string or null, \"code\": string or null, \"condition\": string or null, \"price\": number or null, "
+    "\"about\": string or null, \"frame\": number, \"box\": [ymin, xmin, ymax, xmax] or null}}], \"shop\": {{\"name\": "
+    "string or null, \"phone\": string or null, \"area\": string or null, \"offers\": [string], \"qa\": "
+    "[{{\"question\": string, \"answer\": string}}]}}}}. Rules: name = the product / model as written on screen or on "
     "the product / box (e.g. 'X300 FE', 'Kanchi pattu saree', '3 seater sofa'), in the language shown; brand = the "
     "brand shown, else null; variant = size / weight / colour / RAM-storage shown for it (e.g. '12/256 GB', '1 kg', "
-    "'Red'), else null; condition = 'new', 'open box', or 'used' with how long when shown or said (e.g. 'used 60 "
+    "'Red'), else null; code = the product / design code or number shown for it (e.g. 'DB1', 'Art 204'), else null "
+    "-- the SAME design in several colours keeps the same name and code and differs only in variant; condition = "
+    "'new', 'open box', or 'used' with how long when shown or said (e.g. 'used 60 "
     "days'), else null; price = the rupees shown on screen for THAT product (a banner like 'Only at ₹55000', a tag) or "
     "clearly said for it, as a plain number (1.15 lakh = 115000), else null -- NEVER guess, and a price with hidden or "
-    "masked digits (like ₹8*000) is null; frame = the frame number where that product is seen best; box = where the "
+    "masked digits (like ₹8*000) is null; about = one short line of what is shown or said about THAT product (fabric, "
+    "features, warranty, size range), in the words used, never the price, else null; frame = the frame number where that product is seen best; box = where the "
     "product is in that frame, as numbers 0-1000 of the frame height / width, else null. The same product shown in "
     "several frames is ONE entry. Skip things only seen far in the background with nothing readable, and never "
     "describe people. shop = what the video shows or says about the shop itself: its name, phone number, area / "
-    "street, and short offers (EMI, courier, exchange, warranty); null / [] when not shown."
+    "street, and short offers (EMI, courier, exchange, warranty); qa = up to 6 things the seller SAYS about the shop "
+    "or its service that buyers usually ask (delivery places, warranty, returns, timings, cash on delivery), each "
+    "as a short buyer question and the seller's own answer, in the language spoken; null / [] when not shown."
 )
 SAID = ("What the seller SAYS in the video (written down from its sound, may hold prices; may have small errors): "
         "\"{text}\". Use it only together with what the frames show. ")
@@ -138,12 +144,47 @@ def _ask(image_service: Any, part: List[bytes], said: str) -> Dict[str, Any]:
         return {}
 
 
+def group_options(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Owner 2026-12-04 (saree video: "CODE DB1 PRICE 1400" in many colours): the SAME design (brand + name + code)
+    shown in several variants at ONE price is ONE item with its choices; variants at different prices (a phone's
+    8/128 and 12/256) stay separate items. Pure."""
+    groups: Dict[str, List[Dict[str, Any]]] = {}
+    order: List[str] = []
+    for item in items:
+        key = _norm(item.get("base") or item["name"])
+        if key not in groups:
+            order.append(key)
+        groups.setdefault(key, []).append(item)
+    out: List[Dict[str, Any]] = []
+    for key in order:
+        group = groups[key]
+        prices = {i["price_paise"] for i in group if i["price_paise"]}
+        variants = [i["variant"] for i in group if i["variant"]]
+        if len(group) < 2 or len(prices) > 1 or len(variants) < 2:
+            out.extend(group)
+            continue
+        first = dict(group[0])
+        price = next(iter(prices)) if prices else 0
+        seen: List[str] = []
+        for v in variants:
+            if v.lower() not in (x.lower() for x in seen):
+                seen.append(v)
+        first.update(name=(first.get("base") or first["name"])[:80], variant="", options=seen[:12],
+                     price_paise=price, needs_price=not price, price_from="video" if price else "",
+                     pack=first.get("condition") or "",
+                     photo_b64=next((i["photo_b64"] for i in group if i["photo_b64"]), ""),
+                     about=next((i["about"] for i in group if i.get("about")), ""),
+                     at_second=min(i["at_second"] for i in group))
+        out.append(first)
+    return out
+
+
 def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[bytes], seconds: float = 0.0
             ) -> Dict[str, Any]:
     """Each part's JSON (with the index of its first frame) -> one item list + shop hints. Pure: no AI, no I/O."""
     items: List[Dict[str, Any]] = []
     by_key: Dict[str, Dict[str, Any]] = {}
-    shop: Dict[str, Any] = {"name": "", "phone": "", "area": "", "offers": []}
+    shop: Dict[str, Any] = {"name": "", "phone": "", "area": "", "offers": [], "qa": []}
     per_frame = (min(seconds, MAX_SECONDS) / len(frames)) if seconds and frames else 1.0
     for start, raw in answers:
         data = raw if isinstance(raw, dict) else {}
@@ -154,10 +195,17 @@ def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[byte
             brand = _clean(entry.get("brand"), 40)
             variant = _clean(entry.get("variant"), 30)
             condition = _clean(entry.get("condition"), 30)
+            code = _clean(entry.get("code"), 20)
+            about = _clean(entry.get("about"), 200)
             if brand and name.lower().startswith(brand.lower()):
                 name = name[len(brand):].strip(" -") or name
-            full = " ".join(x for x in (brand, name, variant) if x)[:80]
-            key = _norm(" ".join(x for x in (brand, name, variant) if x))
+            if code and _norm(code) in _norm(name):
+                code_shown = ""  # the name already carries the code
+            else:
+                code_shown = code
+            base = " ".join(x for x in (brand, name, code_shown) if x)
+            full = " ".join(x for x in (base, variant) if x)[:80]
+            key = _norm(" ".join(x for x in (base, variant) if x))
             if len(_norm(name)) < 2:
                 continue
             price = _price_paise(entry.get("price"))
@@ -171,6 +219,8 @@ def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[byte
             if found is not None:  # the same product again (another part): fill what was missing, never overwrite
                 if not found["price_paise"] and price:
                     found.update(price_paise=price, needs_price=False, price_from="video")
+                if not found["about"] and about:
+                    found["about"] = about
                 if not found["condition"] and condition:
                     found["condition"] = condition
                     found["pack"] = " · ".join(x for x in (variant, condition) if x)[:30]
@@ -186,7 +236,8 @@ def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[byte
                     "variant": variant, "condition": condition, "mrp_paise": None, "price_paise": price or 0,
                     "needs_price": price is None, "price_from": "video" if price else "", "unit": "pcs",
                     "today_only": False, "menu_group": brand[:40], "food_type": "", "photo_b64": photo,
-                    "at_second": round(frame * per_frame, 1)}
+                    "at_second": round(frame * per_frame, 1), "code": code, "about": about,
+                    "base": base[:80], "options": []}
             by_key[key] = item
             items.append(item)
         about = data.get("shop") if isinstance(data.get("shop"), dict) else {}
@@ -199,6 +250,16 @@ def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[byte
             text = _clean(offer, 50)
             if text and text.lower() not in (o.lower() for o in shop["offers"]) and len(shop["offers"]) < 6:
                 shop["offers"].append(text)
+        for pair in about.get("qa") or []:
+            if not isinstance(pair, dict):
+                continue
+            question, answer = _clean(pair.get("question"), 200), _clean(pair.get("answer"), 300)
+            if (len(question) >= 4 and answer and len(shop["qa"]) < 6
+                    and _norm(question) not in (_norm(q["question"]) for q in shop["qa"])):
+                shop["qa"].append({"question": question, "answer": answer})
+    items = group_options(items)
+    for item in items:
+        item["ask_price"] = item["needs_price"]  # no price shown or said: kept as "ask the price" unless the owner types one
     return {"items": items, "read": bool(items), "shop": shop, "seconds": round(seconds, 1), "frames": len(frames)}
 
 
@@ -243,4 +304,4 @@ def voice_transcriber(container: Any) -> Optional[Callable[[bytes], str]]:
     return run
 
 
-__all__ = ["read_video", "combine", "parts_of", "video_frames", "voice_transcriber", "VIDEO_MIMES", "MAX_RUPEES"]
+__all__ = ["read_video", "combine", "group_options", "parts_of", "video_frames", "voice_transcriber", "VIDEO_MIMES", "MAX_RUPEES"]
