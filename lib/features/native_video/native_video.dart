@@ -143,8 +143,10 @@ class ApiNativeVideoRepository implements NativeVideoRepository {
       'as_business': asBusiness ? 'true' : 'false',
       'submit': submit ? 'true' : 'false',
     }).query;
+    // A long video on a slow phone line: about 100 KB a second is allowed, never under 3 minutes.
+    final seconds = bytes.length ~/ 100000 < 180 ? 180 : bytes.length ~/ 100000;
     final result = await _client.upload('/api/videos/upload?$query',
-        bytes: bytes, fileName: fileName, options: _auth(180));
+        bytes: bytes, fileName: fileName, options: _auth(seconds));
     return switch (result) {
       ApiSuccess() => null,
       ApiError(:final failure) => failure.message ?? 'Upload failed',

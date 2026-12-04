@@ -6768,9 +6768,14 @@
       "domains": [
         "buyer"
       ],
-      "expected_behavior": "Me page b.creatorcam and chat action creator_camera open /me/creator-camera (AskodoxCreatorCameraScreen): back camera by default (askodoxCreatorCameraSwitch), ML Kit face boxes on the phone -> askodoxFrameHint (ok / out / move left / right / closer / farther / raise / lower phone, in the upright not-mirrored picture) + askodoxLightOf; before recording the phone voice (speakReply) says the hint; Record (askodoxCreatorCameraRecord) -> AskodoxFrameWatch: out of the frame 1.2 s = pauseVideoRecording from the moment they left, back 0.7 s = the voice says it while still paused, then resumeVideoRecording; the voice speaks only while paused, drifts = vibration; pause button and the Glasses Mode media key (testing presses) pause / resume; Stop lists cuts (askodoxCreatorCameraCuts), Save (saveImageToGallery video/mp4 -> Movies/ASKODOX) or Share (shareFile). Screen kept on (keepScreenOn). Nothing uploaded. Noise filter chip askodoxCreatorCameraNoise (shown when the phone can pause a sound recording, Android 7+): the camera opens without its own sound, AskodoxCleanAudio.kt (channel com.askodox.app/clean_audio: available / start / pause / resume / stop / cancel / mux) records through AudioSource.VOICE_COMMUNICATION (the phone noise suppressor / echo / gain), pauses with the video, and MediaMuxer joins video + clean sound into one mp4 on the phone; a failed start stops nothing and asks to turn the filter off.",
+      "expected_behavior": "Me page b.creatorcam and chat action creator_camera open /me/creator-camera (AskodoxCreatorCameraScreen): back camera by default (askodoxCreatorCameraSwitch), ML Kit face boxes on the phone -> askodoxFrameHint (ok / out / move left / right / closer / farther / raise / lower phone, in the upright not-mirrored picture) + askodoxLightOf; before recording the phone voice (speakReply) says the hint; Record (askodoxCreatorCameraRecord) -> AskodoxFrameWatch: out of the frame 1.2 s = pauseVideoRecording from the moment they left, back 0.7 s = the voice says it while still paused, then resumeVideoRecording; the voice speaks only while paused, drifts = vibration; pause button and the Glasses Mode media key (testing presses) pause / resume; Stop lists cuts (askodoxCreatorCameraCuts) and (owner 2026-12-04, never the phone gallery) keeps the take INSIDE ASKODOX: AskodoxCreatorLibrary moves it into the app's own folder (askodox_creator, a note per file: title / uploaded / posted) and askodoxCreatorUpload copies it to the person's ASKODOX account as a private DRAFT (/api/videos/upload submit=false; card askodoxCreatorCameraSaved, retry askodoxCreatorCameraSave); Post in ASKODOX (askodoxCreatorCameraPost) = submit for staff review; My videos (askodoxCreatorCameraMine) lists the kept takes (play, put in account, post, share, remove from phone); Share copies to the cache then shareFile. Zoom: pinch (askodoxCreatorCameraPinch) + 1x / 2x / 5x chips (setZoomLevel, also while recording); askodoxClarityOf (zoom >= 4 or a soft picture by askodoxSharpness) -> the voice says 'put the phone closer, zoom out' before recording, text only while recording. Upright or sideways phone: askodoxFrameRotation reads the face in the upright picture, the preview follows the phone, lockCaptureOrientation at Record. Screen kept on (keepScreenOn). Noise filter chip askodoxCreatorCameraNoise (ON by itself on Android 7+, the person may switch it off): the camera opens without its own sound, AskodoxCleanAudio.kt (channel com.askodox.app/clean_audio: available / start / go / pause / resume / stop / cancel / mux) records with AudioRecord on VOICE_COMMUNICATION with NoiseSuppressor / AcousticEchoCanceler / AutomaticGainControl attached to its own session, then CleanVoice.kt (pure, gate CleanVoiceTest: 90 Hz rumble cut + soft gate between words) and MediaCodec AAC; sound is written only from 'go' (after the video started), pauses with the video, and MediaMuxer joins video + clean sound into one mp4 on the phone; a failed start stops nothing and asks to turn the filter off.",
       "flags": {},
-      "history": [],
+      "history": [
+        {
+          "date": "2026-12-04",
+          "change": "Owner phone test: zoom, noise filter, where the video goes (inside ASKODOX, not the gallery), sideways phone, zoom blur advice."
+        }
+      ],
       "id": "creator_camera_frame_guide",
       "name": "Creator Camera: frame guide + auto pause (no motor tripod)",
       "purpose": "Owner 2026-12-03: creators recording alone need to know they are in the frame without a 360 tripod; parts outside the frame / paused are never in the clip.",
@@ -6781,10 +6786,12 @@
       "status": "approved",
       "tests": {
         "backend": [
-          "tests/test_chat_actions.py"
+          "tests/test_chat_actions.py",
+          "tests/test_decision_brain.py"
         ],
         "flutter": [
-          "test/features/creator_camera/frame_guide_test.dart"
+          "test/features/creator_camera/frame_guide_test.dart",
+          "test/features/creator_camera/creator_library_test.dart"
         ]
       },
       "ui": {
@@ -6795,12 +6802,20 @@
           "askodoxCreatorCameraCuts",
           "askodoxCreatorCameraSave",
           "askodoxCreatorCameraShare",
-          "askodoxCreatorCameraNoise"
+          "askodoxCreatorCameraNoise",
+          "askodoxCreatorCameraMine",
+          "askodoxCreatorCameraPost",
+          "askodoxCreatorCameraSaved",
+          "askodoxCreatorCameraPinch"
         ],
         "symbols": [
           "askodoxFrameHint",
           "AskodoxFrameWatch",
-          "askodoxLightOf"
+          "askodoxLightOf",
+          "askodoxClarityOf",
+          "askodoxFrameRotation",
+          "AskodoxCreatorLibrary",
+          "askodoxCreatorUpload"
         ]
       }
     },

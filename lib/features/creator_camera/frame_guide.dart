@@ -57,6 +57,55 @@ double askodoxAverageLuma(List<int> yBytes, {int? count, int step = 97}) {
   return sum / seen;
 }
 
+/// The turn (degrees) ML Kit needs for a camera frame so the face is read in the UPRIGHT picture, whichever way the
+/// phone is held (owner 2026-12-04: "vertical ga pettina, horizontal ga pettina framing chudandi"). [deviceTurn] = the
+/// phone's own turn: 0 upright, 90 landscape-left, 180 upside down, 270 landscape-right.
+int askodoxFrameRotation({required int sensor, required int deviceTurn, required bool front}) =>
+    front ? (sensor + deviceTurn) % 360 : (sensor - deviceTurn + 360) % 360;
+
+/// Sharpness of the middle of a frame: the average jump between a pixel and its neighbours [step] pixels away on the
+/// Y plane (0..255). A clear picture has many jumps; a blurred one (too much zoom, out of focus, a shaking phone, a
+/// smudged lens) has few.
+double askodoxSharpness(List<int> y, int width, int height, {int step = 4}) {
+  if (width < step * 4 || height < step * 4 || y.length < width * height) return 0;
+  final x0 = (width * 0.2).round().clamp(step, width - step - 1),
+      x1 = (width * 0.8).round().clamp(step, width - step - 1),
+      y0 = (height * 0.2).round().clamp(step, height - step - 1),
+      y1 = (height * 0.8).round().clamp(step, height - step - 1);
+  var sum = 0, seen = 0;
+  for (var row = y0; row < y1; row += step * 2) {
+    final base = row * width;
+    for (var col = x0; col < x1; col += step * 2) {
+      final c = y[base + col] & 0xff;
+      final lap = 4 * c -
+          (y[base + col - step] & 0xff) -
+          (y[base + col + step] & 0xff) -
+          (y[base - step * width + col] & 0xff) -
+          (y[base + step * width + col] & 0xff);
+      sum += lap.abs();
+      seen++;
+    }
+  }
+  return seen == 0 ? 0 : sum / seen;
+}
+
+/// Under this the middle of the picture is soft (checked only when the light is fine).
+const askodoxBlurBelow = 6.0;
+
+/// Digital zoom from here on always loses clarity.
+const askodoxZoomTooMuch = 4.0;
+
+/// What to say about zoom / clarity.
+enum AskodoxClarity { fine, zoomTooMuch, zoomBlur, blur }
+
+AskodoxClarity askodoxClarityOf({required double zoom, required double sharpness, required bool lightOk}) {
+  final soft = lightOk && sharpness > 0 && sharpness < askodoxBlurBelow;
+  if (zoom >= askodoxZoomTooMuch) return AskodoxClarity.zoomTooMuch;
+  if (soft && zoom >= 1.8) return AskodoxClarity.zoomBlur;
+  if (soft && sharpness < askodoxBlurBelow / 2) return AskodoxClarity.blur;
+  return AskodoxClarity.fine;
+}
+
 /// Why a part of the take was left out.
 enum AskodoxCutReason { out, paused }
 
@@ -179,6 +228,14 @@ String askodoxFrameLine(AskodoxFrameHint hint, String lang) {
   return (lang == 'te' ? te : (lang == 'hi' ? hi : en))[hint]!;
 }
 
+/// The camera line for a clarity problem ('' when the picture is fine).
+String askodoxClarityLine(AskodoxClarity clarity, String lang) => switch (clarity) {
+      AskodoxClarity.zoomTooMuch => askodoxCameraLine('zoom_high', lang),
+      AskodoxClarity.zoomBlur => askodoxCameraLine('zoom_blur', lang),
+      AskodoxClarity.blur => askodoxCameraLine('blur', lang),
+      AskodoxClarity.fine => '',
+    };
+
 /// Short spoken lines of the camera itself.
 String askodoxCameraLine(String id, String lang, {int count = 0}) {
   final te = lang == 'te', hi = lang == 'hi';
@@ -194,6 +251,19 @@ String askodoxCameraLine(String id, String lang, {int count = 0}) {
     'bright' => te
         ? 'వెలుతురు మరీ ఎక్కువగా ఉంది, కొంచెం నీడలోకి రండి'
         : (hi ? 'रोशनी बहुत ज़्यादा है, थोड़ा छाँव में आइए' : 'Too bright, move a little into shade'),
+    'zoom_high' => te
+        ? 'జూమ్ ఎక్కువగా ఉంది, వీడియో బ్లర్ అవ్వొచ్చు. ఫోన్ కొంచెం దగ్గరికి పెట్టి జూమ్ తగ్గించండి'
+        : (hi
+            ? 'ज़ूम ज़्यादा है, वीडियो धुंधला हो सकता है. फ़ोन थोड़ा पास रखिए और ज़ूम कम कीजिए'
+            : 'Too much zoom, the video may be blurry. Put the phone a little closer and zoom out'),
+    'zoom_blur' => te
+        ? 'జూమ్ వల్ల బొమ్మ బ్లర్ అవుతోంది, క్లారిటీ రాకపోవచ్చు. ఫోన్ కొంచెం దగ్గరికి పెట్టి జూమ్ తగ్గించండి'
+        : (hi
+            ? 'ज़ूम से तस्वीर धुंधली हो रही है. फ़ोन थोड़ा पास रखिए और ज़ूम कम कीजिए'
+            : 'The zoom is making it blurry. Put the phone a little closer and zoom out'),
+    'blur' => te
+        ? 'బొమ్మ క్లియర్ గా లేదు. లెన్స్ తుడిచి, ఫోన్ కదలకుండా పెట్టండి'
+        : (hi ? 'तस्वीर साफ़ नहीं है. लेंस पोंछिए और फ़ोन स्थिर रखिए' : 'The picture is not clear. Wipe the lens and keep the phone still'),
     'start' => te ? 'రికార్డ్ మొదలైంది' : (hi ? 'रिकॉर्डिंग शुरू' : 'Recording started'),
     'done' => count == 0
         ? (te ? 'వీడియో సిద్ధం' : (hi ? 'वीडियो तैयार' : 'Your video is ready'))

@@ -74,4 +74,37 @@ void main() {
     expect(askodoxCameraLine('done', 'te', count: 3), contains('3'));
     expect(askodoxClock(62000), '1:02');
   });
+
+  test('the face is read upright whichever way the phone is held', () {
+    // Back camera, sensor 90 (most phones).
+    expect(askodoxFrameRotation(sensor: 90, deviceTurn: 0, front: false), 90);
+    expect(askodoxFrameRotation(sensor: 90, deviceTurn: 90, front: false), 0);
+    expect(askodoxFrameRotation(sensor: 90, deviceTurn: 270, front: false), 180);
+    // Front camera, sensor 270.
+    expect(askodoxFrameRotation(sensor: 270, deviceTurn: 0, front: true), 270);
+    expect(askodoxFrameRotation(sensor: 270, deviceTurn: 90, front: true), 0);
+  });
+
+  test('a soft picture and too much zoom are told, a clear one is not', () {
+    const w = 64, h = 64;
+    final flat = List<int>.filled(w * h, 120);
+    final sharp = [for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) ((x ~/ 4 + y ~/ 4) % 2 == 0) ? 30 : 220];
+    expect(askodoxSharpness(flat, w, h), 0);
+    expect(askodoxSharpness(sharp, w, h), greaterThan(askodoxBlurBelow * 10));
+    expect(askodoxSharpness(const [1, 2, 3], w, h), 0, reason: 'too few bytes = no reading');
+    expect(askodoxClarityOf(zoom: 1, sharpness: 40, lightOk: true), AskodoxClarity.fine);
+    expect(askodoxClarityOf(zoom: 5, sharpness: 40, lightOk: true), AskodoxClarity.zoomTooMuch);
+    expect(askodoxClarityOf(zoom: 2.5, sharpness: 3, lightOk: true), AskodoxClarity.zoomBlur);
+    expect(askodoxClarityOf(zoom: 1, sharpness: 2, lightOk: true), AskodoxClarity.blur);
+    expect(askodoxClarityOf(zoom: 1, sharpness: 4, lightOk: true), AskodoxClarity.fine, reason: 'a little soft without zoom is not said');
+    expect(askodoxClarityOf(zoom: 2.5, sharpness: 3, lightOk: false), AskodoxClarity.fine, reason: 'dark: the light line comes first');
+    expect(askodoxClarityOf(zoom: 1, sharpness: 0, lightOk: true), AskodoxClarity.fine, reason: 'no reading yet');
+    for (final lang in ['te', 'hi', 'en']) {
+      for (final c in [AskodoxClarity.zoomTooMuch, AskodoxClarity.zoomBlur, AskodoxClarity.blur]) {
+        expect(askodoxClarityLine(c, lang), isNotEmpty);
+      }
+      expect(askodoxClarityLine(AskodoxClarity.fine, lang), isEmpty);
+    }
+    expect(askodoxClarityLine(AskodoxClarity.zoomTooMuch, 'te'), contains('దగ్గరికి'));
+  });
 }

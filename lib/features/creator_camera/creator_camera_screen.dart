@@ -10,7 +10,11 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/providers/backend_providers.dart';
 import '../glasses/glasses_mode.dart';
+import '../native_video/native_video.dart';
+import 'creator_library.dart';
+import 'creator_upload.dart';
 import 'frame_guide.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
@@ -25,8 +29,12 @@ const _cleanAudio = MethodChannel('com.askodox.app/clean_audio');
 /// * While recording: going out of the frame PAUSES the recording (so that part is never in the video) and the voice
 ///   speaks only while paused (never into the clip); coming back goes on by itself. The pause button and the play /
 ///   pause key of Bluetooth earbuds / glasses (Glasses Mode) pause and go on too. Small drifts = a vibration only.
-/// * After: the parts left out are listed, then save to the phone (Movies/ASKODOX) or share.
-/// The video stays on this phone; nothing is uploaded.
+/// * Zoom (owner 2026-12-04): pinch with two fingers or the 1x / 2x / 5x chips; too much zoom or a soft picture is
+///   said before recording ("put the phone closer, zoom out") and shown while recording. Upright or sideways phone:
+///   the face is read in the upright picture either way, and the video keeps the way the phone was held at Record.
+/// * After (owner 2026-12-04, "gallery lo kaadu, ASKODOX lo ki"): the take is kept INSIDE ASKODOX by itself -- in the
+///   app's own folder on the phone (never the gallery) and copied to the person's ASKODOX account as a private draft.
+///   "My videos" lists them; "Post in ASKODOX" sends one to staff review; Share sends it out.
 class AskodoxCreatorCameraScreen extends ConsumerStatefulWidget {
   const AskodoxCreatorCameraScreen({super.key});
 
@@ -56,9 +64,22 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   bool _voiceOn = true;
   bool _autoPause = true;
 
-  // Noise filter: off until the person turns it on; `_noiseOnPhone` = the phone has a noise suppressor.
+  // Noise filter (owner 2026-12-04: "noise cancellation avaledu"): ON by itself on phones that can pause a sound
+  // recording; `_noiseOnPhone` = the phone also has its own noise suppressor (ASKODOX's own filter runs everywhere).
   bool _clean = false;
   bool? _noiseOnPhone;
+  bool _cleanChosen = false;
+
+  // Zoom
+  double _zoom = 1, _minZoom = 1, _maxZoom = 1, _pinchFrom = 1;
+  int _zoomSentAt = 0;
+  AskodoxClarity _clarity = AskodoxClarity.fine;
+
+  // Kept in ASKODOX
+  final _library = AskodoxCreatorLibrary();
+  AskodoxCreatorClip? _clip;
+  String _saveState = ''; // '' | saving | saved | local | failed | posting | posted
+  String _saveNote = '';
   bool _cleanRecording = false;
   String _spoken = '';
   int _spokenAt = 0;
@@ -90,8 +111,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     _glassesSeen = ref.read(askodoxGlassesProvider).testPresses;
     _glassesMode.testing(true);
     unawaited(_keepScreenOn(true));
-    unawaited(_checkNoiseFilter());
-    unawaited(_open());
+    unawaited(_boot());
   }
 
   @override
@@ -115,12 +135,23 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     } catch (_) {}
   }
 
+  /// The filter is known first, so the camera opens once (with or without its own sound).
+  Future<void> _boot() async {
+    await _checkNoiseFilter();
+    await _open();
+  }
+
   Future<void> _checkNoiseFilter() async {
     try {
       final got = await _cleanAudio.invokeMapMethod<String, Object?>('available');
       // Android 6 cannot pause a sound recording: the sound would run ahead of the video, so no filter there.
       if (got == null || got['pause'] != true) return;
-      if (mounted) setState(() => _noiseOnPhone = got['noise'] == true);
+      if (!mounted) return;
+      setState(() {
+        _noiseOnPhone = got['noise'] == true || got['own'] == true;
+        // On by itself (owner 2026-12-04); the person can still switch it off on the chip.
+        if (!_cleanChosen) _clean = true;
+      });
     } catch (_) {
       // An older build without the filter: the chip stays hidden.
     }
@@ -135,7 +166,8 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   }
 
   /// The filter switch: the camera is opened again without (or with) its own sound.
-  Future<void> _setClean(bool on) async {
+  Future<void> _setClean(bool on, {bool byHand = false}) async {
+    if (byHand) _cleanChosen = true;
     if (_stage != _Stage.check || on == _clean) return;
     final old = _camera;
     setState(() {
@@ -157,14 +189,23 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       if (desc == null) throw StateError('no camera');
       CameraController camera;
       try {
+        // 1080p at about 3.5 Mbit/s: a talking video stays clear and about 26 MB a minute (it goes up to ASKODOX).
         camera = CameraController(desc, ResolutionPreset.veryHigh,
-            enableAudio: !_clean, imageFormatGroup: ImageFormatGroup.nv21);
+            enableAudio: !_clean, videoBitrate: 3500000, imageFormatGroup: ImageFormatGroup.nv21);
         await camera.initialize();
       } catch (_) {
         // A smaller phone: one step down.
-        camera = CameraController(desc, ResolutionPreset.high, enableAudio: !_clean, imageFormatGroup: ImageFormatGroup.nv21);
+        camera = CameraController(desc, ResolutionPreset.high,
+            enableAudio: !_clean, videoBitrate: 2500000, imageFormatGroup: ImageFormatGroup.nv21);
         await camera.initialize();
       }
+      try {
+        _minZoom = await camera.getMinZoomLevel();
+        _maxZoom = await camera.getMaxZoomLevel();
+      } catch (_) {
+        _minZoom = _maxZoom = 1;
+      }
+      _zoom = _minZoom;
       if (!mounted) {
         await camera.dispose();
         return;
@@ -214,8 +255,12 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     if (camera == null || !mounted) return;
     final nv21 = _nv21(image);
     if (nv21 == null) return;
-    final rotation = InputImageRotationValue.fromRawValue(camera.description.sensorOrientation) ??
-        InputImageRotation.rotation0deg;
+    // The face is read in the upright picture whichever way the phone is held (owner 2026-12-04).
+    final turn = askodoxFrameRotation(
+        sensor: camera.description.sensorOrientation,
+        deviceTurn: _deviceTurn(camera.value.lockedCaptureOrientation ?? camera.value.deviceOrientation),
+        front: camera.description.lensDirection == CameraLensDirection.front);
+    final rotation = InputImageRotationValue.fromRawValue(turn) ?? InputImageRotation.rotation0deg;
     final List<Face> faces;
     try {
       faces = await _detector.processImage(InputImage.fromBytes(
@@ -245,10 +290,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     ];
     final hint = askodoxFrameHint(boxes);
     final light = askodoxLightOf(askodoxAverageLuma(nv21, count: image.width * image.height));
+    final sharp = askodoxSharpness(nv21, image.width, image.height);
+    final clarity = askodoxClarityOf(zoom: _zoom, sharpness: sharp, lightOk: light == AskodoxLight.ok);
     if (!mounted) return;
     setState(() {
       _hint = hint;
       _light = light;
+      _clarity = clarity;
       _face = boxes.isEmpty ? null : boxes.reduce((a, b) => a.width * a.height >= b.width * b.height ? a : b);
     });
     _afterReading(hint, light);
@@ -284,10 +332,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     if (_stage == _Stage.check) {
       if (_starting) return;
       // Before recording the voice may speak freely (nothing is being recorded).
-      final line = light != AskodoxLight.ok && hint != AskodoxFrameHint.out
-          ? askodoxCameraLine(light == AskodoxLight.dark ? 'dark' : 'bright', _lang)
-          : askodoxFrameLine(hint, _lang);
-      _say(line, now, gapMs: 3500);
+      _say(_checkLine(hint, light), now, gapMs: 3500);
       return;
     }
     if (_stage != _Stage.recording || _resuming) return;
@@ -305,6 +350,46 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       unawaited(HapticFeedback.heavyImpact());
     }
   }
+
+  /// The one line that matters most now: out of the frame, then light, then zoom / clarity, then where to stand.
+  String _checkLine(AskodoxFrameHint hint, AskodoxLight light) {
+    if (hint == AskodoxFrameHint.out) return askodoxFrameLine(hint, _lang);
+    if (light != AskodoxLight.ok) return askodoxCameraLine(light == AskodoxLight.dark ? 'dark' : 'bright', _lang);
+    final clear = askodoxClarityLine(_clarity, _lang);
+    return clear.isNotEmpty ? clear : askodoxFrameLine(hint, _lang);
+  }
+
+  static int _deviceTurn(DeviceOrientation o) => switch (o) {
+        DeviceOrientation.portraitUp => 0,
+        DeviceOrientation.landscapeLeft => 90,
+        DeviceOrientation.portraitDown => 180,
+        DeviceOrientation.landscapeRight => 270,
+      };
+
+  bool get _sideways {
+    final o = _camera?.value.lockedCaptureOrientation ?? _camera?.value.deviceOrientation;
+    return o == DeviceOrientation.landscapeLeft || o == DeviceOrientation.landscapeRight;
+  }
+
+  // ------------------------------------------------------------------------------------------------------- zoom
+
+  Future<void> _setZoom(double value, {bool now = false}) async {
+    final camera = _camera;
+    if (camera == null) return;
+    final z = value.clamp(_minZoom, _maxZoom).toDouble();
+    if (mounted) setState(() => _zoom = z);
+    final t = DateTime.now().millisecondsSinceEpoch;
+    if (!now && t - _zoomSentAt < 40) return; // a pinch sends many steps: the camera gets ~25 a second
+    _zoomSentAt = t;
+    try {
+      await camera.setZoomLevel(z);
+    } catch (_) {}
+  }
+
+  List<double> get _zoomSteps => [
+        for (final z in const [1.0, 2.0, 5.0])
+          if (z >= _minZoom && z <= _maxZoom) z,
+      ];
 
   // ------------------------------------------------------------------------------------------------------ voice
 
@@ -363,7 +448,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       try {
         await camera.stopImageStream();
       } catch (_) {}
+      // The video keeps the way the phone is held now (upright or sideways), even if it turns while recording.
+      try {
+        await camera.lockCaptureOrientation();
+      } catch (_) {}
       await camera.startVideoRecording(onAvailable: _onFrame);
+      // The clean sound is written from the moment the picture really started (never ahead of it).
+      if (_cleanRecording) await _cleanCall('go');
     } catch (_) {
       if (_cleanRecording) {
         _cleanRecording = false;
@@ -438,6 +529,9 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     try {
       file = await camera.stopVideoRecording();
     } catch (_) {}
+    try {
+      await camera.unlockCaptureOrientation();
+    } catch (_) {}
     var mixNote = '';
     if (_cleanRecording) {
       _cleanRecording = false;
@@ -461,12 +555,23 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       setState(() => _error = _te ? 'వీడియో సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The video was not saved. Try again.');
       return;
     }
-    final player = VideoPlayerController.file(File(file.path));
+    // Kept INSIDE ASKODOX at once (the app's own folder, never the gallery), then copied to the person's account.
+    var path = file.path;
+    try {
+      final clip = await _library.keep(file.path);
+      _clip = clip;
+      path = clip.path;
+    } catch (_) {
+      _clip = null;
+    }
+    if (!mounted) return;
+    final player = VideoPlayerController.file(File(path));
     setState(() {
-      _video = file;
+      _video = XFile(path);
       _player = player;
       _stage = _Stage.done;
     });
+    unawaited(_toAskodox());
     try {
       await player.initialize();
       await player.setLooping(true);
@@ -480,6 +585,9 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     setState(() {
       _player = null;
       _video = null;
+      _clip = null;
+      _saveState = '';
+      _saveNote = '';
       _stage = _Stage.check;
       _watch = AskodoxFrameWatch(autoPause: _autoPause);
     });
@@ -491,35 +599,51 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     }
   }
 
-  Future<void> _save() async {
-    final file = _video;
-    if (file == null) return;
-    var saved = false;
-    try {
-      saved = await _device.invokeMethod<bool>('saveImageToGallery', {
-            'path': file.path,
-            'mime': 'video/mp4',
-            'name': 'askodox-video-${DateTime.now().millisecondsSinceEpoch}.mp4',
-          }) ??
-          false;
-    } catch (_) {}
+  /// Copies the take to the person's ASKODOX account (a private draft) or, with [post], sends it to staff review.
+  /// The video always stays in the app's own folder on the phone first, so nothing is lost without internet.
+  Future<void> _toAskodox({bool post = false}) async {
+    final start = _clip;
+    if (start == null) {
+      setState(() {
+        _saveState = 'failed';
+        _saveNote = _te ? 'వీడియో దాచలేకపోయా. "షేర్" తో పంపండి.' : 'Could not keep the video. Use "Share".';
+      });
+      return;
+    }
+    final signedIn = ref.read(authSessionProvider).user != null;
+    if (!signedIn) {
+      setState(() {
+        _saveState = 'local';
+        _saveNote = _te
+            ? 'ASKODOX లోపల ఈ ఫోన్ లో ఉంది. మీ ASKODOX ఖాతాలోకి వెళ్ళాలంటే సైన్ ఇన్ చేయండి.'
+            : 'Kept inside ASKODOX on this phone. Sign in to put it in your ASKODOX account.';
+      });
+      return;
+    }
+    setState(() {
+      _saveState = post ? 'posting' : 'saving';
+      _saveNote = '';
+    });
+    var clip = start;
+    final error = await askodoxCreatorUpload(ref.read(nativeVideoRepositoryProvider), _library, start,
+        post: post, onMarked: (c) => clip = c);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(saved
-            ? (_te ? 'ఫోన్ లో సేవ్ అయింది (Movies / ASKODOX)' : 'Saved on the phone (Movies / ASKODOX)')
-            : (_te ? 'ఈ ఫోన్ లో సేవ్ కాలేదు. "షేర్" తో పంపండి.' : 'Could not save on this phone. Use "Share".'))));
+    _clip = clip;
+    setState(() {
+      if (error == null) {
+        _saveState = clip.posted ? 'posted' : 'saved';
+        _saveNote = '';
+      } else {
+        _saveState = 'failed';
+        _saveNote = askodoxCreatorUploadProblem(error, _lang);
+      }
+    });
   }
 
   Future<void> _share() async {
     final file = _video;
     if (file == null) return;
-    try {
-      await _device.invokeMethod<bool>('shareFile', {
-        'path': file.path,
-        'mime': 'video/mp4',
-        'title': _te ? 'వీడియో షేర్' : 'Share video',
-      });
-    } catch (_) {}
+    await askodoxShareCreatorVideo(file.path, _te);
   }
 
   // ------------------------------------------------------------------------------------------------------- view
@@ -547,6 +671,14 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
         title: Text(te ? 'క్రియేటర్ కెమెరా' : 'Creator Camera'),
         actions: [
           if (_stage == _Stage.recording) _recChip(te),
+          if (_stage != _Stage.recording)
+            TextButton.icon(
+              key: const Key('askodoxCreatorCameraMine'),
+              onPressed: () => askodoxOpenCreatorVideos(context, te: te),
+              style: TextButton.styleFrom(foregroundColor: AskodoxLook.camText),
+              icon: const Icon(Icons.video_library_rounded),
+              label: Text(te ? 'నా వీడియోలు' : 'My videos'),
+            ),
         ],
       ),
       body: SafeArea(
@@ -600,11 +732,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final good = _hint == AskodoxFrameHint.ok;
     final color = good ? AskodoxLook.camInPlace : AskodoxLook.accent;
     final glassesOn = ref.watch(askodoxGlassesProvider).on;
-    final line = _light != AskodoxLight.ok && _hint != AskodoxFrameHint.out && _stage == _Stage.check
-        ? askodoxCameraLine(_light == AskodoxLight.dark ? 'dark' : 'bright', _lang)
+    final clear = askodoxClarityLine(_clarity, _lang);
+    final line = _stage == _Stage.check
+        ? _checkLine(_hint, _light)
         : (_watch.paused && _watch.pausedFor == AskodoxCutReason.paused
             ? askodoxCameraLine('paused', _lang)
-            : askodoxFrameLine(_hint, _lang));
+            // While recording the voice stays quiet (it would be in the video): zoom / clarity is shown here.
+            : (_hint != AskodoxFrameHint.out && clear.isNotEmpty ? clear : askodoxFrameLine(_hint, _lang)));
     return Column(children: [
       Expanded(
         child: Padding(
@@ -615,13 +749,22 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : LayoutBuilder(builder: (context, box) {
                     final face = _face;
+                    final size = camera.value.previewSize;
+                    // The preview's long side follows the phone: upright = tall, sideways = wide.
+                    final w = size == null ? box.maxWidth : (_sideways ? size.width : size.height);
+                    final h = size == null ? box.maxHeight : (_sideways ? size.height : size.width);
                     return Stack(fit: StackFit.expand, children: [
-                      FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: camera.value.previewSize?.height ?? box.maxWidth,
-                          height: camera.value.previewSize?.width ?? box.maxHeight,
-                          child: CameraPreview(camera),
+                      // Zoom with two fingers (owner 2026-12-04: "camera ki zoom undi kani zoom avvatledu").
+                      GestureDetector(
+                        key: const Key('askodoxCreatorCameraPinch'),
+                        onScaleStart: (_) => _pinchFrom = _zoom,
+                        onScaleUpdate: (d) {
+                          if (d.pointerCount >= 2) unawaited(_setZoom(_pinchFrom * d.scale));
+                        },
+                        onScaleEnd: (_) => unawaited(_setZoom(_zoom, now: true)),
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          child: SizedBox(width: w, height: h, child: CameraPreview(camera)),
                         ),
                       ),
                       // The good zone, green when the person is in place.
@@ -634,6 +777,32 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                           ),
                         ),
                       ),
+                      if (_maxZoom > _minZoom + 0.05)
+                        Positioned(
+                          top: 10,
+                          left: 0,
+                          right: 0,
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            for (final z in _zoomSteps)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: ChoiceChip(
+                                  key: Key('askodoxCreatorCameraZoom-${z.round()}'),
+                                  selected: (_zoom - z).abs() < 0.15,
+                                  label: Text('${z.round()}x'),
+                                  onSelected: (_) => unawaited(_setZoom(z, now: true)),
+                                ),
+                              ),
+                            if (_zoomSteps.every((z) => (_zoom - z).abs() >= 0.15))
+                              Container(
+                                key: const Key('askodoxCreatorCameraZoomNow'),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(color: AskodoxLook.camScrim, borderRadius: BorderRadius.circular(99)),
+                                child: Text('${_zoom.toStringAsFixed(1)}x',
+                                    style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800)),
+                              ),
+                          ]),
+                        ),
                       if (face != null)
                         Positioned(
                           // The preview of the front camera is a mirror.
@@ -653,7 +822,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(color: AskodoxLook.camScrim, borderRadius: BorderRadius.circular(14)),
                           child: Row(children: [
-                            Icon(good ? Icons.check_circle_rounded : Icons.info_rounded, color: color),
+                            Icon(good && clear.isEmpty ? Icons.check_circle_rounded : Icons.info_rounded, color: color),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(line,
@@ -677,6 +846,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               label: Text(te ? 'వాయిస్ గైడ్' : 'Voice guide'),
               onSelected: (v) => setState(() => _voiceOn = v),
             ),
+            Chip(
+              key: const Key('askodoxCreatorCameraOrientation'),
+              avatar: Icon(_sideways ? Icons.stay_current_landscape_rounded : Icons.stay_current_portrait_rounded, size: 18),
+              label: Text(_sideways
+                  ? (te ? 'అడ్డం వీడియో' : 'Wide video')
+                  : (te ? 'నిలువు వీడియో' : 'Tall video')),
+            ),
             if (_noiseOnPhone != null)
               FilterChip(
                 key: const Key('askodoxCreatorCameraNoise'),
@@ -684,7 +860,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                 label: Text(_noiseOnPhone!
                     ? (te ? 'నాయిస్ ఫిల్టర్' : 'Noise filter')
                     : (te ? 'నాయిస్ ఫిల్టర్ (ఈ ఫోన్ లో తక్కువ)' : 'Noise filter (weak on this phone)')),
-                onSelected: (v) => unawaited(_setClean(v)),
+                onSelected: (v) => unawaited(_setClean(v, byHand: true)),
               ),
             FilterChip(
               key: const Key('askodoxCreatorCameraAutoPause'),
@@ -774,18 +950,58 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                     '• రికార్డ్ అవుతున్నప్పుడు మీరు బయటికి వెళ్తే రికార్డ్ ఆగుతుంది — ఆ భాగం వీడియోలో ఉండదు. మళ్ళీ వస్తే అదే మొదలవుతుంది.\n'
                     '• వాయిస్ పాజ్ లో ఉన్నప్పుడే మాట్లాడుతుంది, వీడియోలోకి రాదు. చిన్న మార్పులకు ఫోన్ వైబ్రేట్ అవుతుంది.\n'
                     '• Bluetooth ఇయర్‌బడ్స్ / గ్లాసెస్ బటన్ = పాజ్ / మళ్ళీ మొదలు (గ్లాసెస్ మోడ్ ఆన్ చేయాలి).\n'
-                    '• వీడియో ఈ ఫోన్ లోనే ఉంటుంది. మీరు షేర్ చేస్తేనే బయటికి వెళ్తుంది.'
+                    '• రెండు వేళ్ళతో జూమ్ చేయండి, లేదా 1x / 2x నొక్కండి. జూమ్ ఎక్కువైతే బ్లర్ అవుతుంది — ఫోన్ దగ్గరికి పెట్టడం మంచిది.\n'
+                    '• ఆపాక వీడియో ASKODOX లోపల "నా వీడియోలు" లో సేవ్ అవుతుంది (గ్యాలరీలో కాదు), మీ ఖాతాలో మీకు మాత్రమే. "పోస్ట్" చేస్తే స్టాఫ్ చూసాక అందరికీ.'
                 : '• Stand the phone somewhere steady. The back camera has better quality.\n'
                     '• Before recording, a voice tells you where to stand.\n'
                     '• While recording, leaving the frame pauses the recording -- that part is not in the video. Coming back goes on by itself.\n'
                     '• The voice speaks only while paused, never into the video. Small drifts = a vibration.\n'
                     '• Bluetooth earbuds / glasses button = pause / resume (turn on Glasses Mode).\n'
-                    '• The video stays on this phone. It leaves only when you share it.',
+                    '• Zoom with two fingers, or tap 1x / 2x. Too much zoom gets blurry -- better put the phone closer.\n'
+                    '• After Stop the video is saved in "My videos" inside ASKODOX (not the gallery), private in your account. "Post" = others see it after staff review.',
             style: const TextStyle(fontSize: 15, height: 1.5),
           ),
         ),
       ),
     ));
+  }
+
+  /// Where the take is now: going up / in the account (private) / posted / kept on the phone with a retry.
+  Widget _savedCard(bool te) {
+    final busy = _saveState == 'saving' || _saveState == 'posting';
+    final (IconData icon, String text) = switch (_saveState) {
+      'saving' => (Icons.cloud_upload_rounded, te ? 'ASKODOX లో సేవ్ అవుతోంది…' : 'Saving in ASKODOX…'),
+      'posting' => (Icons.cloud_upload_rounded, te ? 'పోస్ట్ కి పంపుతున్నా…' : 'Sending to post…'),
+      'saved' => (
+          Icons.check_circle_rounded,
+          te ? 'ASKODOX లో సేవ్ అయింది ✓ మీకు మాత్రమే కనిపిస్తుంది.' : 'Saved in ASKODOX ✓ Only you can see it.'
+        ),
+      'posted' => (
+          Icons.check_circle_rounded,
+          te ? 'పోస్ట్ కి పంపాను ✓ స్టాఫ్ చూసాక అందరికీ కనిపిస్తుంది.' : 'Sent to post ✓ Others see it after staff review.'
+        ),
+      _ => (Icons.phone_android_rounded, _saveNote.isNotEmpty ? _saveNote : (te ? 'ASKODOX లోపల ఉంది.' : 'Kept inside ASKODOX.')),
+    };
+    return Container(
+      key: const Key('askodoxCreatorCameraSaved'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AskodoxLook.camGlass, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        busy
+            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+            : Icon(icon, color: _saveState == 'failed' || _saveState == 'local' ? AskodoxLook.accent : AskodoxLook.camInPlace),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text, style: const TextStyle(color: AskodoxLook.camText, fontSize: 14, fontWeight: FontWeight.w700)),
+        ),
+        if (_saveState == 'failed' && _clip != null)
+          TextButton(
+            key: const Key('askodoxCreatorCameraSave'),
+            onPressed: () => unawaited(_toAskodox()),
+            child: Text(te ? 'మళ్ళీ' : 'Try again'),
+          ),
+      ]),
+    );
   }
 
   Widget _doneView(bool te) {
@@ -839,14 +1055,18 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
         ]),
       ),
       const SizedBox(height: 14),
+      _savedCard(te),
+      const SizedBox(height: 10),
       Row(children: [
         Expanded(
           child: FilledButton.icon(
-            key: const Key('askodoxCreatorCameraSave'),
-            onPressed: _save,
+            key: const Key('askodoxCreatorCameraPost'),
+            onPressed: _saveState == 'saving' || _saveState == 'posting' || _saveState == 'posted' || _clip == null
+                ? null
+                : () => unawaited(_toAskodox(post: true)),
             style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-            icon: const Icon(Icons.download_rounded),
-            label: Text(te ? 'ఫోన్ లో సేవ్' : 'Save on phone'),
+            icon: const Icon(Icons.public_rounded),
+            label: Text(te ? 'ASKODOX లో పోస్ట్' : 'Post in ASKODOX'),
           ),
         ),
         const SizedBox(width: 10),
@@ -867,8 +1087,12 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
         onPressed: _again,
         child: Text(te ? 'మళ్ళీ రికార్డ్' : 'Record again', style: const TextStyle(color: AskodoxLook.camMuted)),
       ),
-      Text(te ? 'వీడియో ఈ ఫోన్ లోనే ఉంటుంది.' : 'The video stays on this phone.',
-          textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.camFaint, fontSize: 12)),
+      Text(
+          te
+              ? 'ఫోన్ గ్యాలరీలోకి వెళ్ళదు. ASKODOX లోపల "నా వీడియోలు" లో ఉంటుంది.'
+              : 'It does not go to the phone gallery. It is in "My videos" inside ASKODOX.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AskodoxLook.camFaint, fontSize: 12)),
     ]);
   }
 }

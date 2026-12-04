@@ -2101,7 +2101,17 @@ class UniversalAIAssistantService:
                                 suggestions_raw = (again or {}).get("suggestions")
             mode = "commerce" if transactional else "chat"
             model_action = action  # what the routing call itself decided (action is rewritten below)
-            guide = not about_shown and self.wants_guide(said, facts, action)
+            about_app = not about_shown and askodox_self.is_about_app(askodox_self.fix_spoken_name(said))
+            if about_app and action not in {"open_app_feature"}:
+                # Owner 2026-12-04 ("creator videos lo save chesam kada, video ekkada save avutundi" -> a web search, a
+                # picture story about phone galleries and shop cards): a question about THIS app's own feature is answered
+                # from the app's facts only -- never a seller search, never a how-to guide written from general knowledge.
+                transactional = False
+                mode = "chat"
+                action = "answer_app_question"
+                data["search_ready"] = False
+                data["search_subject"] = None
+            guide = not about_shown and not about_app and self.wants_guide(said, facts, action)
             if about_shown:
                 # A follow-up about options already on screen: answer it from
                 # those options; never a new search, never a canned reply.
@@ -2119,6 +2129,8 @@ class UniversalAIAssistantService:
                 data["search_ready"] = False
                 data["next_question"] = None
                 data["search_subject"] = None
+            elif about_app:
+                pass  # answered from the app's own facts above: no video / shop search, no guide, no advice rewrite
             elif guide:
                 # Shown like an advice answer (installed APKs keep "advice" out of the
                 # deal flow: reply only, no cards); action explain_steps tells them apart.

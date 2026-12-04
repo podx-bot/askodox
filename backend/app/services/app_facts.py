@@ -34,7 +34,7 @@ FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ('otp', ('otp is not coming', 'otp not coming', 'otp రావట్లేదు', 'otp नहीं आ', 'otp ravatledu'), 'Check number and network, wait, resend, SMS permission, another channel (WhatsApp / Firebase SMS); ask one thing at a time.'),
     ('live_work', ('live work', 'లైవ్ వర్క్', 'लाइव वर्क'), 'Walking game that turns steps into progress on a job scene; on the phone only; no points or money.'),
     ('buy_sell', ('me / my business', 'నేను / నా బిజినెస్', 'my business', 'buy / sell', 'buy/sell', 'కొను / అమ్ము', 'ख़रीदें / बेचें', 'konu / ammu', 'buy sell switch'), 'Switches the app between the person\'s own side (Me) and the business they run (My Business); the pages change. The switch is at the top of the ☰ menu: "Me" (నేను) = the person\'s own side (buying for themselves, own money, own tools like Creator Camera), "My Business" (నా బిజినెస్) = the shop / business they run, showing only the pages that business needs. A shop owner who wants to buy something for himself switches to Me; stock for the shop is bought on My Business (Purchases).'),
-    ('creator_camera', ('creator camera', 'క్రియేటర్ కెమెరా', 'frame guide', 'tripod', 'ట్రైపాడ్', 'am i in the frame', 'ఫ్రేమ్ లో ఉన్నానా'), 'Me side > Creator Camera (or ask the chat): before recording the phone finds your face (on the phone, free, no internet) and a voice says where to stand and checks the light; while recording, leaving the frame PAUSES the recording so that part is not in the video, and coming back goes on by itself; the voice speaks only while paused, small drifts = a vibration; the pause button or the Bluetooth earbuds / glasses play-pause key (Glasses Mode on) pauses / resumes; after stopping it lists the parts left out, then Save on phone (Movies / ASKODOX) or Share. A "Noise filter" switch records the sound through the phone\'s own call-voice path (its noise suppressor) and joins it under the video on the phone -- how much traffic / fan noise it removes depends on the phone, and it is not a phone setting the user turns on elsewhere. Works with the front or back camera; the video stays on the phone. NOT in it yet: hand-sign commands, voice commands while recording, background blur / replace, AI voice cleaning after recording, face beauty, a motor tripod.'),
+    ('creator_camera', ('creator camera', 'క్రియేటర్ కెమెరా', 'क्रिएटर कैमरा', 'frame guide', 'tripod', 'ట్రైపాడ్', 'am i in the frame', 'ఫ్రేమ్ లో ఉన్నానా', 'creator video', 'క్రియేటర్ వీడియో', 'creator club', 'క్రియేటర్ క్లబ్'), 'Me side > Creator Camera (or ask the chat): before recording the phone finds your face (on the phone, free, no internet) and a voice says where to stand and checks the light; ZOOM = pinch with two fingers on the picture or tap the 1x / 2x / 5x chips (also while recording; how far depends on the phone); while recording, leaving the frame PAUSES the recording so that part is not in the video, and coming back goes on by itself; the voice speaks only while paused, small drifts = a vibration; the pause button or the Bluetooth earbuds / glasses play-pause key (Glasses Mode on) pauses / resumes. WHERE THE VIDEO GOES: after Stop it is saved INSIDE ASKODOX by itself -- kept in the app on the phone (NOT in the phone gallery) and copied to the person\'s ASKODOX account as a private draft only they can see; the "My videos" button at the top of the Creator Camera page lists them (play, post, share); "Post in ASKODOX" sends one to staff review before others can see it; "Share" sends it to WhatsApp / YouTube etc. Without internet it stays in the app and goes up with "Try again". The "Noise filter" chip (ON by itself when the phone allows) records the sound through the phone\'s call-voice path with its noise suppressor plus ASKODOX\'s own filter that cuts fan / traffic rumble and the hiss between words, all on the phone; how much noise goes depends on the phone and the place -- it is not a phone setting the user turns on elsewhere. This needs the newest app update; an older app saved only to Movies / ASKODOX when Save was pressed. NOT in it yet: hand-sign commands, voice commands while recording, background blur / replace, AI voice cleaning after recording, face beauty, 0.5x wide lens, a motor tripod.'),
     ('family_list', ('family list', 'ఫ్యామిలీ', 'परिवार एक ही शॉपिंग'), 'Family list: add members by 10-digit number; items open / done; others get a push.'),
     ('my_team', ('my team', 'నా టీమ్', 'माय टीम', 'ai agents'), 'AI role helpers (owner, sales, support, finance, inventory, hr, tax) that answer and propose; sensitive ones wait for approval.'),
     ('morning_brief', ('morning brief', 'మార్నింగ్ బ్రీఫ్', 'मॉर्निंग ब्रीफ'), 'Up to three things waiting today; read only; never sends anything by itself.'),
@@ -74,6 +74,23 @@ FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ('web', ('web chat', 'askodox.com chat', 'website chat'), 'A web chat exists but cannot send requests; the full app is on Android.'),
     ('accuracy', ('can the app be wrong', 'is the app accurate', 'how accurate'), 'Honest: can be wrong, prices are estimates unless on a card, verify important things; no overclaiming.'),
 )
+
+
+# Names that exist only in this app (any script): a message that says one of them is about ASKODOX even without the word "app"
+# (owner 2026-12-04: "creator videos lo save chesam kada, video ekkada save avutundi" went to a web search + a picture story about
+# phone galleries). Never an everyday phrase here ("live work", "cash count" can be the world's words too).
+NAMES: tuple[str, ...] = (
+    'creator camera', 'క్రియేటర్ కెమెరా', 'क्रिएटर कैमरा', 'creator video', 'క్రియేటర్ వీడియో', 'क्रिएटर वीडियो',
+    'creator club', 'క్రియేటర్ క్లబ్', 'glasses mode', 'గ్లాసెస్ మోడ్', 'ग्लासेस मोड', 'baaki reminder', 'బాకీ గుర్తు',
+    'payment voice', 'పేమెంట్ వాయిస్', 'पेमेंट वॉइस', 'askodox videos', 'ai credits', 'ai క్రెడిట్స్', 'shop link', 'షాప్ లింక్',
+    'హక్కుల సహాయం', 'rights help', 'note check', 'నోట్ చెక్', 'ask link', 'ఆస్క్ లింక్',
+)
+
+
+def names_feature(text: str) -> bool:
+    """The message names one of the app's own features (``NAMES``)."""
+    low = str(text or "").lower()
+    return any(n.lower() in low for n in NAMES)
 
 
 def matches(text: str) -> bool:
