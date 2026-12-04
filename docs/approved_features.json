@@ -10194,6 +10194,44 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "Home tiles answer at once from the person's own data, never through the AI: business side askodoxHomeTile-sales / -payments / -dues read the shop's /hub numbers (askodoxShopTileAnswer); personal side askodoxHomeTile-mymoney (this phone's payment records, askodoxOfflineAnswer), -bills (opens /me/dues), -nearby (asks the chat). Ask chips are per side. The everywhere Ask tab shrinks to a thin handle (askodoxAskHereSlim) while a page scrolls. GST report note in Telugu (disclaimer_te); the not-a-shop-QR error in Telugu; deal pages never show raw errors.",
+      "flags": {},
+      "history": [],
+      "id": "audit_fixes_tiles_from_data",
+      "name": "Home tiles from own data + audit fixes (2026-12-04)",
+      "purpose": "Owner 2026-12-04 app audit: tiles said 'tell me your goal' when the AI was down; the Ask tab covered list arrows; English words on Telugu screens.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos.py"
+        ],
+        "flutter": [
+          "test/features/home/home_tile_answers_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxHomeTile-mymoney",
+          "askodoxHomeTile-bills",
+          "askodoxHomeTile-nearby",
+          "askodoxAskHereSlim"
+        ],
+        "symbols": [
+          "askodoxShopTileAnswer"
+        ]
+      }
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",

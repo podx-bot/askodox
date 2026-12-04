@@ -108,6 +108,9 @@ VERIFICATION = {"cash": "cash_counted", "upi": "cashier_confirmed", "card": "cas
 MAX_OFFLINE_AGE = timedelta(days=7)
 DISCLAIMER = ("Prepared from invoices recorded in ASKODOX for accountant review. It is not a filed GST return; "
               "check every figure and classification with your accountant before filing.")
+# Owner 2026-12-04 (app audit): the Telugu screen showed this note in English.
+DISCLAIMER_TE = ("ASKODOX లో నమోదైన బిల్లుల నుండి మీ ఆడిటర్ చూసేందుకు తయారుచేసింది. ఇది ఫైల్ చేసిన GST రిటర్న్ కాదు; "
+                 "ఫైల్ చేసే ముందు ప్రతి అంకెను మీ ఆడిటర్‌తో సరిచూసుకోండి.")
 
 
 class PosError(Exception):
@@ -2086,7 +2089,7 @@ class PosStore:
         return {"from": date_from, "to": date_to, "by_rate": [by_rate[k] for k in sorted(by_rate)],
                 "hsn": sorted(hsn.values(), key=lambda r: (r["hsn_sac"], r["rate_bp"])), "b2b": b2b, "b2c": b2c,
                 "register": register, "cancelled_count": cancelled, "rules_version": pos_tax.RULES_VERSION,
-                "disclaimer": DISCLAIMER}
+                "disclaimer": DISCLAIMER, "disclaimer_te": DISCLAIMER_TE}
 
     def register_csv(self, business_id: str, user: str, date_from: str, date_to: str) -> str:
         summary = self.gst_summary(business_id, user, date_from, date_to)

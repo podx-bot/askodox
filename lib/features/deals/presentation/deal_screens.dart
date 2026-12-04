@@ -8,6 +8,18 @@ import '../../../core/providers/backend_providers.dart';
 
 String _appUser(String raw) => raw.startsWith('app-') ? raw : 'app-$raw';
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
+
+/// Plain words for a failed load (owner 2026-12-04 app audit: "Bad state: Not Found" was shown as it is).
+String _errorWords(BuildContext context, Object? error) {
+  final te = _te(context);
+  if (error is StateError) {
+    final m = error.message;
+    if (m.toLowerCase().contains('sign in')) return te ? 'డీల్స్ చూడాలంటే సైన్ ఇన్ చేయండి.' : m;
+    return te ? 'ఈ డీల్ కనబడలేదు.' : 'This deal was not found.';
+  }
+  if (error is ApiFailure && error.statusCode == 404) return te ? 'ఈ డీల్ కనబడలేదు.' : 'This deal was not found.';
+  return te ? 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not load right now. Please try again.';
+}
 String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
 String _statusLabel(BuildContext context, String raw) {
   final value = raw.toUpperCase();
@@ -122,7 +134,7 @@ class _DealInboxScreenState extends ConsumerState<DealInboxScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return _ErrorState(message: '${snapshot.error}', onRetry: _reload);
+            return _ErrorState(message: _errorWords(context, snapshot.error), onRetry: _reload);
           }
           final data = snapshot.data ?? const <String, Object?>{};
           final rows = (data['threads'] as List? ?? const [])
@@ -294,7 +306,7 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
                 if (snapshot.connectionState != ConnectionState.done) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (snapshot.hasError) return _ErrorState(message: '${snapshot.error}', onRetry: _refresh);
+                if (snapshot.hasError) return _ErrorState(message: _errorWords(context, snapshot.error), onRetry: _refresh);
                 final data = snapshot.data ?? const <String, Object?>{};
                 final deal = data['deal'] is Map ? Map<String, Object?>.from(data['deal'] as Map) : const <String, Object?>{};
                 final messages = (data['messages'] as List? ?? const []).whereType<Map>().map((e) => Map<String, Object?>.from(e)).toList();

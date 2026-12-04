@@ -7,6 +7,7 @@ import '../../notifications/application/askodox_notifications.dart' show askodox
 import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
+import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
 import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
@@ -28,6 +29,7 @@ import '../../../services/multimodal_capture_service.dart';
 import '../../../services/reply_speech_service.dart';
 import '../../../services/support_escalation_service.dart';
 import '../domain/app_care.dart';
+import '../domain/home_tile_answers.dart';
 import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
@@ -6592,18 +6594,69 @@ class _AskodoxPrimaryHomeScreenState
         ],
       );
 
-  /// Three big tiles under the greeting (canvas "Main"): each one only asks the chat -- nothing else.
+  /// A tile's answer straight from the person's own data, shown as a chat turn (owner 2026-12-04: tiles answer at
+  /// once, never through the AI). [asked] is shown as the person's words.
+  Future<void> _tileTurn(String asked, Future<String> Function() answer) async {
+    if (_sending) return;
+    String reply;
+    try {
+      reply = await answer();
+    } catch (_) {
+      reply = _te ? 'ఇప్పుడు చూడలేకపోయాను. మళ్ళీ నొక్కండి.' : 'Could not read it right now. Please tap again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _active = true;
+      _turns.add(ConversationTurnRecord(text: asked, isUser: true));
+      _turns.add(ConversationTurnRecord(text: reply, isUser: false));
+    });
+    _scrollBottom();
+    unawaited(_saveSnapshot());
+  }
+
+  /// The shop in view on the business side (the one Money / the menu shows).
+  Future<String?> _shopInView() async {
+    final shops = await ref.read(askodoxMyShopsProvider.future);
+    final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+    return shop == null ? null : '${shop['id']}';
+  }
+
+  /// Three big tiles under the greeting (canvas "Main"), per side (owner 2026-12-04): the business side answers
+  /// today's sales / money in / dues from the shop's own numbers; the personal side shows the person's own money,
+  /// bills to pay and shops nearby. Nothing waits for the AI.
   Widget _homeTiles(bool te) {
-    final items = <(String, String, Color, IconData, String)>[
-      ('askodoxHomeTile-sales', te ? 'అమ్మకం' : 'Sales', const Color(0xFFFFD9A8), Icons.storefront_outlined,
-          te ? 'ఈ రోజు అమ్మకం ఎంత?' : 'How much did I sell today?'),
-      ('askodoxHomeTile-payments', te ? 'పేమెంట్లు' : 'Payments', const Color(0xFFBFE9E4), Icons.account_balance_wallet_outlined,
-          te ? 'ఈ రోజు పేమెంట్లు ఎంత వచ్చాయి?' : 'How much money came in today?'),
-      ('askodoxHomeTile-dues', te ? 'బాకీ' : 'Dues', const Color(0xFFFFC9C0), Icons.receipt_long_outlined,
-          te ? 'ఎవరెవరు బాకీ ఉన్నారు?' : 'Who owes me money?'),
+    final seller = ref.watch(askodoxSellerModeProvider);
+    Future<String> shopAnswer(String tile) async {
+      final id = await _shopInView();
+      if (id == null) return te ? 'ఇంకా షాప్ లేదు. "నా షాప్ పెట్టు" అని చెప్పండి.' : 'No shop yet. Say "set up my shop".';
+      final hub = await ref.read(askodoxPosRepositoryProvider).hub(id);
+      return askodoxShopTileAnswer(tile, hub, te: te);
+    }
+
+    const peach = Color(0xFFFFD9A8), mint = Color(0xFFBFE9E4), rose = Color(0xFFFFC9C0);
+    final items = <(String, String, Color, IconData, VoidCallback)>[
+      if (seller) ...[
+        ('askodoxHomeTile-sales', te ? 'అమ్మకం' : 'Sales', peach, Icons.storefront_outlined,
+            () => unawaited(_tileTurn(te ? 'ఈ రోజు అమ్మకం ఎంత?' : 'How much did I sell today?', () => shopAnswer('sales')))),
+        ('askodoxHomeTile-payments', te ? 'పేమెంట్లు' : 'Payments', mint, Icons.account_balance_wallet_outlined,
+            () => unawaited(_tileTurn(te ? 'ఈ రోజు పేమెంట్లు ఎంత వచ్చాయి?' : 'How much money came in today?', () => shopAnswer('payments')))),
+        ('askodoxHomeTile-dues', te ? 'బాకీ' : 'Dues', rose, Icons.receipt_long_outlined,
+            () => unawaited(_tileTurn(te ? 'ఎవరెవరు బాకీ ఉన్నారు?' : 'Who owes me money?', () => shopAnswer('dues')))),
+      ] else ...[
+        ('askodoxHomeTile-mymoney', te ? 'నా డబ్బు' : 'My money', mint, Icons.account_balance_wallet_outlined,
+            () => unawaited(_tileTurn(te ? 'ఈ రోజు నా డబ్బు ఎంత వచ్చింది?' : 'How much money came to me today?', () async {
+                  final events = await ref.read(askodoxPaymentAlertsBridgeProvider).localEvents();
+                  return askodoxOfflineAnswer(
+                      const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false), events, DateTime.now(), _lang);
+                }))),
+        ('askodoxHomeTile-bills', te ? 'కట్టాల్సినవి' : 'Bills to pay', rose, Icons.receipt_long_outlined,
+            () => context.push('/me/dues')),
+        ('askodoxHomeTile-nearby', te ? 'దగ్గర షాపులు' : 'Shops nearby', peach, Icons.storefront_outlined,
+            () => unawaited(_send(te ? 'దగ్గరలో మంచి షాప్ చూపించు' : 'Show a good shop nearby'))),
+      ],
     ];
     return Row(children: [
-      for (final (i, (key, label, bg, icon, ask)) in items.indexed) ...[
+      for (final (i, (key, label, bg, icon, onTap)) in items.indexed) ...[
         if (i > 0) const SizedBox(width: 10),
         Expanded(
           child: Material(
@@ -6612,7 +6665,7 @@ class _AskodoxPrimaryHomeScreenState
             child: InkWell(
               key: Key(key),
               borderRadius: BorderRadius.circular(18),
-              onTap: _sending ? null : () => unawaited(_send(ask)),
+              onTap: _sending ? null : onTap,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 92),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
@@ -6634,9 +6687,14 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Example questions as white pills; a tap asks it.
   Widget _homeAskChips(bool te) {
-    final asks = te
-        ? const ['నా షాప్ లో ఈ రోజు ఏం జరిగింది?', 'ఒక బిల్ చేయి', 'దగ్గరలో మంచి షాప్ చూపించు', 'ఈ నెల ఖర్చు ఎంత?']
-        : const ['What happened in my shop today?', 'Make a bill', 'Show a good shop nearby', 'How much did I spend this month?'];
+    // One set per side (owner 2026-12-04): shop questions on the business side, the person's own on the personal side.
+    final asks = ref.watch(askodoxSellerModeProvider)
+        ? (te
+            ? const ['నా షాప్ లో ఈ రోజు ఏం జరిగింది?', 'ఒక బిల్ చేయి', 'బాకీ గుర్తులు పంపు', 'స్టాక్ తక్కువ ఉన్నవి ఏవి?']
+            : const ['What happened in my shop today?', 'Make a bill', 'Send dues reminders', 'What is low in stock?'])
+        : (te
+            ? const ['దగ్గరలో మంచి షాప్ చూపించు', 'ఈ నెల ఖర్చు ఎంత?', 'కరెంట్ బిల్ ఎప్పుడు కట్టాలి?', 'ఈ రోజు ఏం వండాలి?']
+            : const ['Show a good shop nearby', 'How much did I spend this month?', 'When is my power bill due?', 'What should I cook today?']);
     return Wrap(spacing: 8, runSpacing: 8, children: [
       for (final (i, q) in asks.indexed)
         ActionChip(

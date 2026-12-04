@@ -42,6 +42,25 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   bool _queued = false;
   bool _open = false;
 
+  // Owner 2026-12-04 (app audit): the tab covered list arrows while reading. While a page scrolls it shrinks to a thin
+  // handle and comes back 1.5 s after the scrolling stops (a tap on the handle still asks).
+  bool _slim = false;
+  Timer? _back;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollUpdateNotification && (n.scrollDelta ?? 0).abs() > 0.5 && !_slim) {
+      _back?.cancel();
+      setState(() => _slim = true);
+    } else if (n is ScrollEndNotification && _slim) {
+      _back?.cancel();
+      _back = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) setState(() => _slim = false);
+      });
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +79,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   @override
   void dispose() {
     widget.router?.routerDelegate.removeListener(_changed);
+    _back?.cancel();
     super.dispose();
   }
 
@@ -105,7 +125,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     final show = !_open && askodoxAskShownOn(pattern, path, keyboard: keyboard, guiding: guiding);
     return Stack(children: [
-      widget.child,
+      NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.child),
       if (show)
         Positioned(
           right: 0,
@@ -122,7 +142,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                   key: const Key('askodoxAskHere'),
                   borderRadius: const BorderRadius.horizontal(left: Radius.circular(22)),
                   onTap: () => _ask(pattern, path),
-                  child: Padding(
+                  child: _slim
+                      ? const SizedBox(key: Key('askodoxAskHereSlim'), width: 8, height: 52)
+                      : Padding(
                     padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
