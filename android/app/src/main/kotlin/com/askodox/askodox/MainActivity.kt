@@ -205,6 +205,18 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(true)
                     }
+                    // ASKODOX Desk (owner 2026-12-04): the shop's phone at the entrance is pinned to ASKODOX
+                    // (Android screen pinning: Home / Recents stay closed until the owner's PIN unpins it).
+                    // Android may show its own "app pinned" note the first time; nothing else is changed.
+                    "deskLock" -> {
+                        val on = call.argument<Boolean>("on") == true
+                        try {
+                            if (on) startLockTask() else stopLockTask()
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "speakAcknowledgement" -> speakAcknowledgement(
                         call.argument("languageCode"),
                         call.argument("voicePreference"),

@@ -144,6 +144,46 @@ def shop_brief(business_id: str, request: Request) -> Dict[str, Any]:
         raise _fail(error) from None
 
 
+# -------------------------------------------------------------- agents meeting --
+def agents_meeting(container: Any) -> Any:
+    from app.services.agents_meeting import AgentsMeeting
+
+    service = getattr(container, "agents_meeting", None)
+    if service is None:
+        service = AgentsMeeting(container.settings.database_path)
+        container.agents_meeting = service
+    return service
+
+
+@router.get("/api/me/meeting")
+def my_meeting(request: Request) -> Dict[str, Any]:
+    """Owner 2026-12-04: the person's own agents report (orders, bills, family list, usual order) and each asks one
+    yes / no. Read only and free: "yes" opens the page where that step is ready."""
+    from app.api.routes.pos_frontdesk import _bills
+
+    user = _user(request, "meeting")
+    container = request.app.state.container
+    return agents_meeting(container).me(_bills(request), automations(container), user)
+
+
+@router.get("/api/pos/businesses/{business_id}/meeting")
+def shop_meeting(business_id: str, request: Request) -> Dict[str, Any]:
+    """The shop's agents (accounts, stock, marketing, orders, staff, my work, cameras, advice) for a member; each sees
+    only their own work. Read only and free."""
+    from app.api.routes.pos_frontdesk import _bills, dues_followup
+
+    user = _user(request, "meeting")
+    container = request.app.state.container
+    store, _ = _pos(request)
+    try:
+        from app.services.pos_memberships import PosMemberships
+
+        return agents_meeting(container).shop(store, dues_followup(container, store, _bills(request)),
+                                              automations(container), business_id, user, PosMemberships(store))
+    except PosError as error:
+        raise _fail(error) from None
+
+
 # ---------------------------------------------------------------------- shop --
 @router.get("/api/pos/businesses/{business_id}/automations")
 def shop_cards(business_id: str, request: Request) -> Dict[str, Any]:

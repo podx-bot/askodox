@@ -129,7 +129,10 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       AskodoxLook.accentText, route: '/me/health-history'),
   // Owner 2026-12-03: record a video with a frame guide (auto pause when you leave, earbuds key). For everyone = Me side.
   AskodoxLaunchPage('b.creatorcam', 'Creator Camera', 'క్రియేటర్ కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
-      route: '/me/creator-camera'),
+      route: '/me/creator-camera'),  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup). At the end: new pages never
+  // push the person's first screen around.
+  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
+      route: '/meeting'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
@@ -199,6 +202,12 @@ const _sellerSpecs = <_SellerSpec>[
   // Owner 2026-11-24: owners with more than one branch link them -- shared delivery pool + all-branches today.
   _SellerSpec('s.branches', 'orders.branches', 'All my branches', 'నా అన్ని శాఖలు', Icons.account_tree_rounded,
       Color(0xFF0F5E63), who: 'owner'),
+  // Owner 2026-12-04: the shop's agents (accounts, stock, marketing, orders, staff) report and ask one yes / no each.
+  _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
+      AskodoxLook.accentText),
+  // Owner 2026-12-04: ASKODOX Desk -- the shop's phone / tablet at the entrance takes orders + UPI by itself.
+  _SellerSpec('s.deskphone', 'orders.deskphone', 'ASKODOX Desk', 'ASKODOX డెస్క్', Icons.storefront_rounded,
+      AskodoxLook.accentText, tool: 'desk|sale', perm: 'sell'),
   _SellerSpec('s.camstudy', 'orders.camstudy', 'Camera setup', 'కెమెరా సెటప్', Icons.videocam_rounded,
       AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.shopcams', 'orders.shopcams', 'Shop cameras · AI', 'షాప్ కెమెరాలు · AI', Icons.camera_outdoor_rounded,
@@ -372,6 +381,8 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.send'),
       AskodoxLaunchEntry.page('s.team'),
       AskodoxLaunchEntry.page('s.branches'),
+      AskodoxLaunchEntry.page('s.meeting'),
+      AskodoxLaunchEntry.page('s.deskphone'),
       AskodoxLaunchEntry.page('s.camstudy'),
       AskodoxLaunchEntry.page('s.shopcams'),
       AskodoxLaunchEntry.page('s.bookings'),

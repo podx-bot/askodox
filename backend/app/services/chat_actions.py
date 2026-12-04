@@ -56,6 +56,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_collect", "/my-shop/collect", "Collect by UPI", "UPI తో కట్టించుకోండి", "show my QR / ask a customer to pay by UPI"),
     ("shop_advance", "/my-shop/advance", "Shop advance", "షాప్ అడ్వాన్స్", "customer advances kept with my shop"),
     ("shop_selfshop", "/my-shop/selfshop", "Self-shopping", "సెల్ఫ్ షాపింగ్", "customers scan and shop by themselves in my shop"),
+    # Owner 2026-12-04: a phone / tablet on the entrance desk takes orders, shows the owner's UPI QR, gives a token.
+    ("shop_desk_phone", "/my-shop/deskphone", "ASKODOX Desk", "ASKODOX డెస్క్",
+     "Desk పెట్టు / entrance desk phone / kiosk / tablet at the counter where customers read the menu, talk, order, "
+     "confirm and pay by UPI or cash by themselves and get a token"),
     ("shop_payment_alerts", "/my-shop/payment-alerts", "Payment alerts", "పేమెంట్ అలర్ట్స్",
      "payment voice for the shop: who hears it, voice, quiet time"),
     ("pos_bill", "/pos", "Billing / POS", "Bill వేయండి (POS)",
@@ -137,6 +141,14 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "in ASKODOX or share"),
     # Owner 2026-12-01: count ANY thing from a phone photo (bricks, bottles, sacks, eggs, items on a counter /
     # shelf / basket); a dot on each one to fix by tapping. Lengths = Photo measure in the same Tools page.
+    # Owner 2026-12-04: the shop's name alone -> ASKODOX fills the whole shop setup; the person only says yes.
+    ("auto_shop_setup", "/me/auto-setup", "Shop setup", "షాప్ సెటప్",
+     "start / register / add / open my shop or business on ASKODOX, new shop, షాప్ పెట్టాలి, my shop name is X: say the "
+     "name (or a board photo) and ASKODOX fills kind, description, hours, place; the user only says yes"),
+    # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
+    ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
+     "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
+     "bills, baaki, stock, staff: each agent says what happened and asks one yes / no"),
     ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",
      "count these / ఇవి లెక్కపెట్టు / ఎన్ని ఉన్నాయి / how many bricks, bottles, bags, eggs, pipes, boxes, items on the "
      "counter or shelf: one photo -> how many, a dot on each, add more photos"),
@@ -173,7 +185,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
-    "follow_ups", "glasses_mode",
+    "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup",
 })
 
 

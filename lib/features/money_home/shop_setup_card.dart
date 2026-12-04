@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../pos/data/pos_repository.dart';
 
@@ -169,7 +170,22 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           ),
         ]),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 12),
+      // Owner 2026-12-04 (askodox-auto-fill-yes-no): the name alone is enough -- ASKODOX fills the rest, you say yes.
+      SizedBox(
+        height: 56,
+        child: FilledButton.icon(
+          key: const Key('askodoxShopSetupAuto'),
+          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
+          onPressed: () => context.push('/me/auto-setup'),
+          icon: const Icon(Icons.auto_awesome_rounded),
+          label: Text(te ? 'పేరు చెప్తే చాలు — మేమే సెట్ చేస్తాం' : 'Just say the name — we set it up',
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(te ? 'లేదా మీరే నింపండి:' : 'Or fill it yourself:', style: const TextStyle(color: AskodoxLook.muted)),
+      const SizedBox(height: 8),
       TextField(
         key: const Key('askodoxShopSetupName'),
         controller: _name,

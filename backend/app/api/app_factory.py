@@ -578,6 +578,9 @@ def create_app() -> FastAPI:
     from app.api.routes.shop_cameras import router as shop_cameras_router
 
     app.include_router(shop_cameras_router)
+    from app.api.routes.shop_autosetup import router as shop_autosetup_router
+
+    app.include_router(shop_autosetup_router)
     from app.api.routes.app_integrity import admin_router as app_integrity_admin_router
     from app.api.routes.app_integrity import router as app_integrity_router
 
