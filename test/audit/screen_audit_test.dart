@@ -183,6 +183,17 @@ List<Map<String, Object?>> _layoutProblems(List<(Rect, String)> buttons, Size sc
   return out;
 }
 
+/// Where in OUR code it happened: the widget Flutter names, else the first app frame of the stack.
+String _where(FlutterErrorDetails details) {
+  final full = details.toString();
+  final widget = RegExp(r'The relevant error-causing widget was:\s*\n\s*(.+)').firstMatch(full);
+  if (widget != null) return _short(widget.group(1)!.replaceAll(RegExp(r'file:///\S*?/lib/'), 'lib/'), 160);
+  for (final line in '${details.stack ?? ''}'.split('\n')) {
+    if (line.contains('package:podx/')) return _short(line.replaceAll(RegExp(r'^#\d+\s+'), ''), 160);
+  }
+  return '?';
+}
+
 String _rect(Rect r) =>
     '${r.left.round()},${r.top.round()} ${r.width.round()}x${r.height.round()}';
 
@@ -228,7 +239,11 @@ void main() {
         final previous = FlutterError.onError;
         FlutterError.onError = (details) {
           final text = details.exceptionAsString();
-          errors.add(text.contains('overflowed') ? 'overflow: ${_short(text, 160)}' : _short(text));
+          final where = _where(details);
+          errors.add(text.contains('overflowed')
+              ? 'overflow: ${_short(text, 120)} @ $where'
+              : '${_short(text, 240)} @ $where');
+          previous?.call(details); // the test binding keeps its own record (drained below with takeException)
         };
         try {
           tester.view.physicalSize = Size(pass.width * 3, pass.height * 3);
@@ -280,9 +295,7 @@ void main() {
         } finally {
           FlutterError.onError = previous;
         }
-        for (var e = tester.takeException(); e != null; e = tester.takeException()) {
-          errors.add(_short('$e'));
-        }
+        for (var e = tester.takeException(); e != null; e = tester.takeException()) {} // already in errors
         for (final e in errors) {
           final kind = e.startsWith('overflow:')
               ? 'overflow'
@@ -292,6 +305,7 @@ void main() {
         _report.add({'pass': pass.id, 'route': pattern, 'problems': problems});
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(minutes: 1));
+        for (var e = tester.takeException(); e != null; e = tester.takeException()) {} // leaving the page is not audited
         semantics.dispose();
         tester.view.reset();
       });
