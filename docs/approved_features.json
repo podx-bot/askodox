@@ -10694,12 +10694,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner: explain at engineer / scientific / social / historical / maths / science / PhD / real-time level."
+        "2026-12-03 owner: explain at engineer / scientific / social / historical / maths / science / PhD / real-time level.",
+        "2026-12-04 owner: lens + 3D chips removed from story answers; levels only on request, after any answer."
       ],
       "id": "explain_lens_chips",
       "name": "Explain-lens chips under picture stories",
       "purpose": "The same topic explained from the angle the person picks, again as a picture story.",
-      "expected_behavior": "Under a picture-story answer the chips are 4 lenses (engineer, science + maths, history, PhD, then society / simple; the lens just used left out) + 3D. explain_lens.again: a short lens ask right after a '@@' answer re-answers the PREVIOUS question with the lens rule (draw a story, same language, say what is unverified); only PhD runs on the strongest model; deep_think.previous_question skips lens asks; an ordinary short message with no story before is never a lens.",
+      "expected_behavior": "NO lens / 3D chips under answers (owner 2026-12-04: 'why put engineer-level / this-way / that-way chips at all? tell at that level only when THEY ask'). The answer already fits the person's own way of asking (VOICE_BY_NEED_RULES). When the person asks for a level in their own words (typed or spoken: 'ఇంజనీర్ లెవెల్లో చెప్పు', 'PhD level lo cheppu', 'explain simply', any main language) explain_lens.again re-answers the PREVIOUS question with that lens rule (story lens draws '@@' pictures, PhD on the strongest model) -- after ANY answer, not only a picture story; without a picture story just before, the message must also ask HOW to be told (level / explain / cheppu / batao ...) so 'maths lo help kavali' stays a new question. explain_lens.chips stays as a helper but is no longer offered.",
       "roles": [
         "buyer",
         "seller"

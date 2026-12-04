@@ -108,17 +108,25 @@ def chips(user_words: str, locale: str = "", count: int = 4) -> list[str]:
     return [_BY_KEY[k].chips[form] for k in keys]
 
 
+# The person asks HOW to be told: level / explain / tell / language words (any main language).
+_ASKS_TELLING = re.compile(
+    r"level|లెవెల్|లెవల్|लेवल|explain|chepp|cheppu|చెప్పు|చెప్పండి|వివరించు|భాషలో|bhashalo|language|terms|"
+    r"\bga\b|గా\s|samjha|batao|समझा|बताओ|तरह|style|way|like\s+a",
+    re.IGNORECASE)
+
+
 def again(own_words: str, history: list | None) -> tuple[str, bool] | None:
-    """(the previous question + the lens rule, deep?) when a lens is asked right after a picture-story answer; else
-    None, so an ordinary short message ("maths homework help") is never mistaken for a lens."""
+    """(the previous question + the lens rule, deep?) when the person ASKS for a level ("ఇంజనీర్ లెవెల్లో చెప్పు",
+    "PhD level lo cheppu", "explain simply") after any answer (owner 2026-12-04: levels only when asked, never offered
+    as chips); None when nothing was asked before, so a lone short message starts fresh."""
     lens = lens_of(own_words)
     if lens is None:
         return None
     turns = list(history or [])
     last_reply = next((str(t.get("text") or "") for t in reversed(turns) if str(t.get("role") or "").lower() != "user"),
                       "")
-    if lens.story and "@@" not in last_reply:
-        return None
+    if "@@" not in last_reply and not _ASKS_TELLING.search(str(own_words or "")):
+        return None  # "maths lo help kavali" is a new question, not "tell that again at maths level"
     from app.services import deep_think
 
     earlier = deep_think.previous_question(turns)

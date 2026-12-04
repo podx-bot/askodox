@@ -20,17 +20,15 @@ def test_a_lens_reanswers_the_previous_story_question():
     assert "PhD" in text and deep
 
 
-def test_no_lens_without_a_story_just_before():
-    plain = [{"role": "user", "text": "hi"}, {"role": "assistant", "text": "Hello!"}]
-    assert el.again("maths lo help kavali", plain) is None
+def test_a_level_is_given_only_when_asked_after_any_answer():
+    """Owner 2026-12-04: no level chips; when the person ASKS for a level, the previous question is told that way,
+    whether or not it had pictures."""
+    plain = [{"role": "user", "text": "milking machine ela pani chestundi"}, {"role": "assistant", "text": "Vacuum ..."}]
+    text, _deep = el.again("ఇంజనీర్ లెవెల్లో చెప్పు", plain)
+    assert text.startswith("milking machine") and "ENGINEER" in text
+    assert el.again("maths lo help kavali", [{"role": "user", "text": "hi"}, {"role": "assistant", "text": "Hello!"}]) is None
     assert el.again("ఈ రోజు weather ఎలా ఉంది", HISTORY) is None
-
-
-def test_chips_skip_the_lens_just_used_and_follow_the_letters():
-    assert el.chips("ఎస్కలేటర్ ఎలా పనిచేస్తుంది", "te")[0] == "ఇంజనీర్ లెవెల్లో చెప్పు"
-    assert "ఇంజనీర్ లెవెల్లో చెప్పు" not in el.chips("ఇంజనీర్ లెవెల్లో చెప్పు", "te")
-    assert el.chips("how does it work", "en")[0] == "Explain at engineer level"
-    assert el.chips("ela panichestundi", "te")[1] == "Science + lekkalatho cheppu"
+    assert el.again("ఇంజనీర్ లెవెల్లో చెప్పు", []) is None, "nothing asked before"
 
 
 def test_previous_question_skips_earlier_lens_asks():
