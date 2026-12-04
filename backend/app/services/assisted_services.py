@@ -680,7 +680,21 @@ MIGRATIONS = [
     ("svc_requests", "team", "ALTER TABLE svc_requests ADD COLUMN team INTEGER NOT NULL DEFAULT 0"),
     ("svc_shops", "own", "ALTER TABLE svc_shops ADD COLUMN own INTEGER NOT NULL DEFAULT 0"),
     ("svc_shops", "apps_json", "ALTER TABLE svc_shops ADD COLUMN apps_json TEXT NOT NULL DEFAULT '{}'"),
+    ("svc_shops", "wallets_json", "ALTER TABLE svc_shops ADD COLUMN wallets_json TEXT NOT NULL DEFAULT '{}'"),
 ]
+
+
+def wallets_of(default_app: str, wallet_paise: int, wallets_json: str) -> Dict[str, int]:
+    """Each recharge app keeps its OWN wallet (JioPOS Lite, Mitra, Biznext...). The shop's default app's balance stays in
+    ``wallet_paise`` (older apps read it); the others live in ``wallets_json``."""
+    import json
+
+    try:
+        others = {k: max(0, int(v)) for k, v in (json.loads(wallets_json or "{}") or {}).items() if k in RECHARGE_APPS}
+    except (ValueError, TypeError, AttributeError):
+        others = {}
+    others.pop(default_app, None)
+    return {default_app: max(0, int(wallet_paise or 0)), **others}
 
 
 PROOF_MAX_BYTES = 700_000
@@ -1515,6 +1529,7 @@ class AssistedServices:
                      "recharge_app": r["recharge_app"], "apps": json.loads(r["apps_json"] or "{}"),
                      "services": json.loads(r["services_json"] or "[]"),
                      "wallet_paise": int(r["wallet_paise"]), "low_alert_paise": int(r["low_alert_paise"]),
+                     "wallets": wallets_of(r["recharge_app"], r["wallet_paise"], r["wallets_json"]),
                      "business_id": r["business_id"], "has_location": r["lat"] is not None, "own": bool(r["own"]),
                      "workers": self._workers_out(conn, r["id"])} for r in rows]
 
@@ -1557,6 +1572,17 @@ class AssistedServices:
                     raise ServiceError(403, "paused_by_distributor", "Your distributor paused this shop.")
             if "wallet_paise" in data:
                 sets["wallet_paise"] = max(0, int(data["wallet_paise"]))
+            if "wallets" in data:  # {app key: paise}; the default app's balance goes to wallet_paise
+                default_app = sets.get("recharge_app", shop["recharge_app"])
+                others: Dict[str, int] = {}
+                for key, value in dict(data["wallets"] or {}).items():
+                    if key not in RECHARGE_APPS:
+                        raise ServiceError(400, "app", "Unknown recharge app.")
+                    if key == default_app:
+                        sets["wallet_paise"] = max(0, int(value or 0))
+                    else:
+                        others[key] = max(0, int(value or 0))
+                sets["wallets_json"] = json.dumps(others)
             if "low_alert_paise" in data:
                 sets["low_alert_paise"] = max(0, int(data["low_alert_paise"]))
             if sets:
@@ -1672,20 +1698,29 @@ class AssistedServices:
 
     def done(self, user: str, rid: str, txn_id: str = "", proof: str = "", *, te: bool = True) -> Dict[str, Any]:
         """"రీఛార్జ్ అయింది": only after the money (the user said paid, or the shop saw it)."""
+        import json
+
         with closing(self._connect()) as conn:
             row, shop = self._shop_req(conn, user, rid)
             if row["state"] in ("accepted", "offered"):
                 raise ServiceError(409, "not_paid", "Wait for the money first (or tap 'money received').")
             if not row["accepted_at"]:
                 raise ServiceError(409, "not_taken", "Accept it first.")
-            c = commission(row["operator"], int(row["amount_paise"]),
-                           app=app_for(shop["recharge_app"], shop["apps_json"], row["operator"]))
-            wallet = max(0, int(shop["wallet_paise"]) - int(row["amount_paise"])) if shop["wallet_paise"] else 0
+            used = app_for(shop["recharge_app"], shop["apps_json"], row["operator"])
+            c = commission(row["operator"], int(row["amount_paise"]), app=used)
+            wallets = wallets_of(shop["recharge_app"], shop["wallet_paise"], shop["wallets_json"])
+            before = wallets.get(used, 0)
+            wallet = max(0, before - int(row["amount_paise"])) if before else 0
             self._move(conn, row, "done", user, {"done_at": self._iso(), "txn_id": str(txn_id or "")[:40],
                                                  "proof": str(proof or "")[:200],
                                                  "commission_paise": c["retailer_paise"],
                                                  "dist_commission_paise": c["distributor_paise"]})
-            conn.execute("UPDATE svc_shops SET wallet_paise = ? WHERE id = ?", (wallet, shop["id"]))
+            if used == shop["recharge_app"]:
+                conn.execute("UPDATE svc_shops SET wallet_paise = ? WHERE id = ?", (wallet, shop["id"]))
+            elif before:
+                wallets[used] = wallet
+                wallets.pop(shop["recharge_app"], None)
+                conn.execute("UPDATE svc_shops SET wallets_json = ? WHERE id = ?", (json.dumps(wallets), shop["id"]))
             conn.execute("UPDATE svc_tickets SET status = 'closed', closed_at = ?, closed_by = ? WHERE request_id = ? AND"
                          " status = 'open'", (self._iso(), user, rid))
             conn.commit()
@@ -1694,8 +1729,9 @@ class AssistedServices:
                         "ఆపరేటర్ SMS వచ్చిందా? రాకపోతే 'రీఛార్జ్ రాలేదా?' నొక్కండి", "done")
         if shop["low_alert_paise"] and 0 < wallet < shop["low_alert_paise"]:
             try:
-                self.notify(user, f"రీఛార్జ్ యాప్ బ్యాలెన్స్ తక్కువ: {money(wallet)}", "టాప్-అప్ చేయండి", "/services/shop",
-                            f"svc:{shop['id']}:low:{self.now().astimezone(IST).strftime('%Y-%m-%d')}")
+                self.notify(user, f"{RECHARGE_APPS[used]['en']} బ్యాలెన్స్ తక్కువ: {money(wallet)}", "టాప్-అప్ చేయండి",
+                            "/services/shop",
+                            f"svc:{shop['id']}:low:{used}:{self.now().astimezone(IST).strftime('%Y-%m-%d')}")
             except Exception:
                 pass
         return self._shop_view(user, rid, te)
@@ -1778,9 +1814,12 @@ class AssistedServices:
                                             (shop_id,)) if r["done_at"] and
                     datetime.fromisoformat(r["done_at"]).astimezone(IST).strftime("%Y-%m-%d") == day]
             wallet, low = int(shop["wallet_paise"]), int(shop["low_alert_paise"])
+            wallets = wallets_of(shop["recharge_app"], shop["wallet_paise"], shop["wallets_json"])
         return {"day": day, "count": len(rows), "amount_paise": sum(int(r["amount_paise"]) for r in rows),
                 "commission_paise": sum(int(r["commission_paise"]) for r in rows), "estimate": True,
-                "wallet_paise": wallet, "low_alert_paise": low, "low": bool(low and wallet < low)}
+                "wallet_paise": wallet, "low_alert_paise": low, "low": bool(low and wallet < low),
+                "wallets": [{"app": k, "label": RECHARGE_APPS[k]["en"], "paise": v,
+                             "low": bool(low and v < low)} for k, v in wallets.items() if k != "other"]}
 
     def ledger_csv(self, user: str, shop_id: str = "", distributor: bool = False) -> str:
         """Per-request ledger for the shop / distributor's CA: amounts, status, txn id, ESTIMATED commission."""
