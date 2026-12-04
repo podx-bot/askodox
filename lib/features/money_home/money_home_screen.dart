@@ -511,7 +511,6 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       if (_side && !_editing) _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && oneTouch != null) oneTouch,
-        ),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
