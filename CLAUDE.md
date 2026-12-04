@@ -7,6 +7,7 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/camera-motion` (2026-12-05, owner: do it before release, perfection; after #771 chat sides + #773 soft out-of-credits wording merged 940b533): SHOP CAMERAS ONLY PAY WHEN THE SCENE MOVES -- spare phone looks every 30 s (free, `askodoxMotionLookSeconds`), tiny 24x16 grey copy compared on the phone (`askodoxMotionScore`, threshold 6% cells), `askodoxMotionSendReason` sends `motion` (>= 2 min gap) or a slow `timer` picture after twice the shop's minutes; server `read(trigger=)` body `trigger` timer | motion, motion gap 2 min + 300 a camera a day (429 `too_soon` / `daily_cap`, no paid call). Registry `shop_cameras_ai` updated. Not verified on a real DVR; nothing phone verified.
 - Branch `claude/skill-engine` (2026-12-04, owner "ఇది ఓకే చేయండి" on design canvas DwHvLtuB5V6t163ML8yo5G after Meta's Muse
   agent video): SKILL ENGINE -- `skill_engine.py` + `skill_sandbox.py` + `routes/skills.py` (`/api/me/skills*`, staff
   `/admin/cc/skills*`, console view `skills`), periodic job `skill_runs` 60 s. Chat actions `skill_make` / `kit_make` /

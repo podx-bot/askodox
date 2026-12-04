@@ -129,3 +129,18 @@ def test_routes_mount_and_read_takes_a_base64_picture(tmp_path, monkeypatch):
     client = TestClient(app)
     r = client.post("/api/pos/businesses/x/cameras/1/read", json={"data": base64.b64encode(b"j").decode()})
     assert r.status_code == 401, "sign-in needed"
+
+
+def test_motion_reading_is_capped_by_gap_and_by_day(shop, monkeypatch):
+    from app.services import shop_cameras as sc
+    cams, biz, _ = shop
+    images = FakeImages({"people": 2, "racks": {}})
+    cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images, "motion")
+    with pytest.raises(CameraError) as e:  # a second motion picture right away is refused (2 minute gap)
+        cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images, "motion")
+    assert e.value.code == "too_soon" and len(images.prompts) == 1
+    monkeypatch.setattr(sc, "MOTION_MIN_GAP_MIN", 0)
+    monkeypatch.setattr(sc, "MOTION_DAILY_MAX", 1)
+    with pytest.raises(CameraError) as e:
+        cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images, "motion")
+    assert e.value.code == "daily_cap" and len(images.prompts) == 1, "no paid call over the daily cap"
