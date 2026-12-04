@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_payment_alerts.dart';
 import '../domain/service_logic.dart';
+import 'proof_picker.dart';
 
 typedef AskodoxServiceAction = Future<Map<String, Object?>?> Function(String action, Map<String, Object?> data);
 
@@ -18,7 +19,13 @@ const askodoxServiceSmsOkKey = 'askodox.services.sms_ok.v1';
 /// this only draws it and sends the person's tap back. No pay button unless every check passed AND the shop accepted.
 class AskodoxServiceCard extends StatefulWidget {
   const AskodoxServiceCard(
-      {super.key, required this.card, required this.te, required this.onAction, this.location, this.readOperatorSms});
+      {super.key,
+      required this.card,
+      required this.te,
+      required this.onAction,
+      this.location,
+      this.readOperatorSms,
+      this.pickProof = askodoxPickProof});
 
   final Map<String, Object?> card;
   final bool te;
@@ -29,6 +36,9 @@ class AskodoxServiceCard extends StatefulWidget {
 
   /// The operator "recharge successful" SMS kept on this phone (payment alerts); tests pass their own.
   final Future<List<Map<String, Object?>>> Function()? readOperatorSms;
+
+  /// A screenshot for a "not received" dispute only (gallery); tests pass their own.
+  final AskodoxProofPicker pickProof;
 
   @override
   State<AskodoxServiceCard> createState() => _ServiceCardState();
@@ -444,6 +454,20 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         Text(te ? 'షాప్ కి గట్టిగా చెప్పాం. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి.'
             : 'The shop is alerted: the money must come back to the same UPI within 24 hours.',
             style: const TextStyle(color: AskodoxLook.warnText)),
+      if (state == 'disputed' && askodoxProofCount(_card['proofs'], 'user') < 3)
+        TextButton.icon(
+          key: const Key('askodoxServiceUserProof'),
+          onPressed: _busy
+              ? null
+              : () async {
+                  final image = await widget.pickProof();
+                  if (image != null && mounted) await _do('proof', {'image': image});
+                },
+          icon: const Icon(Icons.image_outlined),
+          label: Text(askodoxProofCount(_card['proofs'], 'user') > 0
+              ? (te ? 'స్క్రీన్‌షాట్ పంపారు ✓ · ఇంకోటి' : 'Screenshot sent ✓ · add another')
+              : (te ? 'స్క్రీన్‌షాట్ ఉంటే పంపండి (ఐచ్ఛికం)' : 'Have a screenshot? Send it (optional)')),
+        ),
       if (const {'offered', 'accepted'}.contains(state))
         TextButton(onPressed: _busy ? null : () => _do('cancel', const {}), child: Text(te ? 'క్యాన్సిల్' : 'Cancel')),
     ];

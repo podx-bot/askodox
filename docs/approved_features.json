@@ -9893,6 +9893,49 @@
       ]
     },
     {
+      "id": "recharge_proof_pictures",
+      "name": "Recharge proof pictures (shop success screen, customer screenshot only in a dispute)",
+      "purpose": "Owner 2026-12-04: who uploads proof -- the shop staff who did the recharge; the customer only when they say it did not come. Staff see both on the ticket.",
+      "expected_behavior": "After the money, the shop card shows askodoxServiceShopProof (gallery screenshot of the recharge app's success screen, max 3). The user card shows askodoxServiceUserProof ONLY in a dispute (optional, max 3). Pictures JPEG / PNG / WebP <= 700 KB, seen only by the user, the shop on it and staff (Command Center ticket buttons); kept 90 days; the user's own pictures go with account deletion. Shop operator-app per operator (apps_json) also covered here.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxServiceShopProof",
+          "askodoxServiceUserProof"
+        ],
+        "symbols": [
+          "askodoxPickProof",
+          "askodoxProofCount",
+          "askodoxDirectRechargeApps"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_assisted_services.py"
+        ],
+        "flutter": [
+          "test/features/services/service_cards_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "pr": 752,
+          "change": "proof pictures + operator's own app per operator"
+        }
+      ]
+    },
+    {
       "id": "results_inside_answer",
       "name": "Result cards inside the chat answer",
       "purpose": "Owner 2026-12-02: no separate result board above the chat; the cards sit inside the answer they belong to, in neat sections (Google-business style local cards, buy-online cards, videos).",
