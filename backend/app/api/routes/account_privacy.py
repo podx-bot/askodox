@@ -185,6 +185,13 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
             conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
                          (user_id,))
             conn.execute("DELETE FROM ask_links WHERE owner=?", (user_id,))
+        if "auto_dub_voices" in tables:  # the cloned voice goes (here and at ElevenLabs) + any waiting videos
+            from app.services.auto_dub import AutoDub
+
+            conn.commit()
+            dub = AutoDub(_db(request))
+            dub.delete_voice(user_id)
+            dub.delete_user_jobs(user_id)
         if "app_calls" in tables:  # in-app call records + call settings go with the account
             for sql in ("DELETE FROM app_call_ice WHERE call_id IN (SELECT id FROM app_calls WHERE caller=? OR callee=?)",
                         "DELETE FROM app_calls WHERE caller=? OR callee=?"):

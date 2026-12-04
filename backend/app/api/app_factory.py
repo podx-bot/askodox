@@ -472,6 +472,9 @@ def create_app() -> FastAPI:
     from app.api.routes.cash_count import router as cash_count_router
 
     app.include_router(cash_count_router)
+    from app.api.routes.auto_dub import router as auto_dub_router
+
+    app.include_router(auto_dub_router)
     from app.api.routes.photo_count import router as photo_count_router
 
     app.include_router(photo_count_router)
