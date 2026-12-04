@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,6 +64,8 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
   bool _loading = true, _saving = false, _running = false;
   String _note = '', _readNote = '';
   Timer? _timer;
+  final Map<int, List<int>> _lastGrey = {};
+  final Map<int, DateTime> _lastSent = {};
   final _host = TextEditingController();
   final _user = TextEditingController(text: 'admin');
   final _pass = TextEditingController();
@@ -155,13 +159,31 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     if (mounted) setState(() => _saving = false);
   }
 
-  Future<void> _send(int cam, List<int> bytes, String mime) async {
+  /// A tiny grey copy of a picture (looking at it is free and stays on the phone).
+  Future<List<int>?> _grey(List<int> bytes) async {
     try {
-      final out = await _repo.shopCameraRead(widget.businessId, cam, {'data': base64Encode(bytes), 'mime': mime});
+      final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes),
+          targetWidth: askodoxMotionW, targetHeight: askodoxMotionH);
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      frame.image.dispose();
+      if (data == null) return null;
+      final px = data.buffer.asUint8List();
+      return [for (var i = 0; i + 3 < px.length; i += 4) (px[i] * 30 + px[i + 1] * 59 + px[i + 2] * 11) ~/ 100];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _send(int cam, List<int> bytes, String mime, {String trigger = 'timer'}) async {
+    _lastSent[cam] = DateTime.now();
+    try {
+      final out = await _repo.shopCameraRead(
+          widget.businessId, cam, {'data': base64Encode(bytes), 'mime': mime, 'trigger': trigger});
       final people = out['people'];
       _readNote = _te ? 'కెమెరా $cam: ${people ?? '?'} మంది కనిపించారు' : 'Camera $cam: ${people ?? '?'} people seen';
     } on AskodoxPosException catch (e) {
-      _readNote = e.code == 'too_soon'
+      _readNote = e.code == 'too_soon' || e.code == 'daily_cap'
           ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : 'Camera $cam: again after $_every minutes')
           : (_te ? 'కెమెరా $cam: పంపలేకపోయాను' : 'Camera $cam: could not send');
     } catch (_) {
@@ -174,19 +196,31 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
   Future<void> _round() async {
     final fetch = ref.read(askodoxCamFetchProvider);
     var got = 0;
+    var sentAny = false;
     for (final c in _cams) {
       final url = askodoxCamSnapshotUrl(_brand, _host.text, c.no, custom: _custom.text);
       final bytes = await fetch(url, _user.text.trim(), _pass.text);
       if (bytes == null || bytes.isEmpty) continue;
       got++;
-      await _send(c.no, bytes, 'image/jpeg');
+      final grey = await _grey(bytes);
+      final sent = _lastSent[c.no];
+      final reason = askodoxMotionSendReason(
+        score: grey == null ? 1 : askodoxMotionScore(_lastGrey[c.no] ?? const [], grey),
+        minutesSinceSent: sent == null ? null : DateTime.now().difference(sent).inMinutes,
+        everyMin: _every,
+      );
+      if (grey != null) _lastGrey[c.no] = grey;
+      if (reason != null) {
+        await _send(c.no, bytes, 'image/jpeg', trigger: reason);
+        sentAny = true;
+      }
     }
     if (got == 0 && mounted) {
       setState(() => _readNote = _te
           ? 'DVR నుండి ఫోటో రాలేదు. ఈ ఫోన్ షాప్ Wi-Fi లో ఉందా, అడ్రస్ / పాస్వర్డ్ సరిగ్గా ఉన్నాయా చూడండి.'
           : 'No picture from the DVR. Is this phone on the shop Wi-Fi, and the address / password right?');
     }
-    await _refreshToday();
+    if (sentAny) await _refreshToday();
   }
 
   Future<void> _toggleReading() async {
@@ -198,7 +232,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     await _keepOnPhone();
     setState(() => _running = true);
     unawaited(_round());
-    _timer = Timer.periodic(Duration(minutes: _every), (_) => _round());
+    _timer = Timer.periodic(const Duration(seconds: askodoxMotionLookSeconds), (_) => _round());
   }
 
   Future<void> _photoNow(int cam) async {

@@ -68,6 +68,7 @@ def put_setup(business_id: str, body: SetupIn, request: Request) -> dict:
 class PictureIn(BaseModel):
     data: str = Field(max_length=2_100_000)
     mime: str = Field(default="image/jpeg", max_length=40)
+    trigger: str = Field(default="timer", max_length=10)  # timer | motion
 
 
 @router.post("/api/pos/businesses/{business_id}/cameras/{cam_no}/read")
@@ -94,7 +95,8 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images)
+        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
+                   "motion" if body.trigger == "motion" else "timer")
     except Exception:
         credits.release(user, ref)
         raise

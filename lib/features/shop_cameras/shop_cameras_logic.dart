@@ -153,3 +153,43 @@ List<String> askodoxCamTodayLines(Map<String, Object?> today, bool te) {
   }
   return out;
 }
+
+// MOTION-TRIGGERED PICTURES (owner 2026-12-05, cost): the spare phone looks at each camera every 30 s on the shop
+// Wi-Fi (free), compares a tiny grey copy with the last one, and sends a picture to ASKODOX (a paid AI read) only when
+// the scene MOVED -- or, when nothing moves, one slow "still the same" picture so racks and an empty counter are
+// still counted. Nothing about this leaves the phone except the picture that is sent anyway.
+
+/// Size of the tiny grey copy used to compare two pictures (width x height).
+const askodoxMotionW = 24, askodoxMotionH = 16;
+
+/// How often the phone looks (seconds). Looking is free; sending is not.
+const askodoxMotionLookSeconds = 30;
+
+/// Smallest gap between two pictures sent because of movement (minutes) -- the server refuses faster ones too.
+const askodoxMotionMinGapMin = 2;
+
+/// 0..1: how much of the picture changed between two grey copies (same length). Different sizes = fully changed.
+double askodoxMotionScore(List<int> before, List<int> now, {int cellDelta = 28}) {
+  if (before.isEmpty || before.length != now.length) return 1;
+  var changed = 0;
+  for (var i = 0; i < now.length; i++) {
+    if ((now[i] - before[i]).abs() >= cellDelta) changed++;
+  }
+  return changed / now.length;
+}
+
+/// A scene counts as moved when at least this share of the grey cells changed (a light flicker changes few cells).
+const askodoxMotionThreshold = 0.06;
+
+/// Whether to send a picture now. [minutesSinceSent] null = nothing sent yet (send one to start). [everyMin] = the
+/// shop's own reading time; a quiet scene is sent only after twice that (slow "still the same" picture).
+String? askodoxMotionSendReason({
+  required double score,
+  required int? minutesSinceSent,
+  required int everyMin,
+}) {
+  if (minutesSinceSent == null) return 'timer';
+  if (score >= askodoxMotionThreshold && minutesSinceSent >= askodoxMotionMinGapMin) return 'motion';
+  if (minutesSinceSent >= everyMin * 2) return 'timer';
+  return null;
+}

@@ -26,6 +26,7 @@ ROLES = ("door", "rack", "counter", "other")
 RACK_STATES = ("full", "half", "empty", "unknown")
 MIN_EVERY_MIN, MAX_EVERY_MIN, DEFAULT_EVERY_MIN = 5, 120, 15
 MAX_CAMERAS = 16
+MOTION_MIN_GAP_MIN, MOTION_DAILY_MAX = 2, 300  # a picture sent because the scene MOVED: still capped
 MAX_RACKS = 8
 MAX_PICTURE_BYTES = 1_500_000
 MIN_SHOPS_FOR_LESSON = 5
@@ -159,7 +160,7 @@ class ShopCameras:
 
     # ---- the shop phone's reading ----
     def read(self, business_id: str, user: str, cam_no: int, picture: bytes, mime: str,
-             image_service: Any) -> Dict[str, Any]:
+             image_service: Any, trigger: str = "timer") -> Dict[str, Any]:
         """One picture -> numbers. Any member of the shop (the spare phone signs in as one). Picture never stored."""
         self._allow(business_id, user, "view")
         if not picture or len(picture) > MAX_PICTURE_BYTES:
@@ -175,10 +176,18 @@ class ShopCameras:
             raise CameraError(404, "no_camera", "Set this camera up first.")
         every = int(settings["every_min"]) if settings else DEFAULT_EVERY_MIN
         now = _now()
+        motion = trigger == "motion"  # the phone saw the picture change; quiet scenes are sent slowly by the phone
         if last is not None:
             gap = (now - datetime.fromisoformat(last["at"])).total_seconds() / 60
-            if gap < max(MIN_EVERY_MIN, every) - 1:  # the cost guard: never faster than the shop's own setting
+            floor = MOTION_MIN_GAP_MIN if motion else max(MIN_EVERY_MIN, every)
+            if gap < floor - 0.5:  # the cost guard: never faster than the shop's own setting (motion: 2 min)
                 raise CameraError(429, "too_soon", f"Next reading after {every} minutes.")
+        if motion:
+            with self._connect() as conn:
+                today_n = conn.execute("SELECT COUNT(*) FROM shop_camera_reads WHERE business_id = ? AND cam_no = ?"
+                                       " AND day = ?", (business_id, int(cam_no), now.date().isoformat())).fetchone()[0]
+            if today_n >= MOTION_DAILY_MAX:
+                raise CameraError(429, "daily_cap", "Enough readings for this camera today.")
         racks = json.loads(cam["racks"] or "[]")
         prompt = PROMPT % {"racks": ", ".join(f'"{r}": "full|half|empty|unknown"' for r in racks),
                            "names": ", ".join(racks) or "none"}
