@@ -409,7 +409,7 @@ class _BookTabState extends ConsumerState<_BookTab> {
                 decoration: InputDecoration(labelText: t('Size (L x W x H)', 'సైజు (పొ x వె x ఎ)'))),
           ),
         ]),
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField<String>(isExpanded: true, 
           key: const ValueKey('mobility-handling'),
           initialValue: _handling,
           decoration: InputDecoration(labelText: t('Handling', 'జాగ్రత్తలు')),
@@ -911,7 +911,7 @@ class _PartnerTabState extends ConsumerState<_PartnerTab> {
                 selected: _services.contains(s),
                 onSelected: (on) => setState(() => on ? _services.add(s) : _services.remove(s))),
         ]),
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField<String>(isExpanded: true, 
             initialValue: _vehicle,
             items: [for (final v in _vehicles) DropdownMenuItem(value: v, child: Text(v.replaceAll('_', ' ')))],
             onChanged: (v) => setState(() => _vehicle = v ?? _vehicle),

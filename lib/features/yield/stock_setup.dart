@@ -191,14 +191,14 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                   decoration: InputDecoration(labelText: te ? 'ఐటమ్ పేరు' : 'Item name'),
                   onChanged: (t) => setState(() => _item = t.trim().isEmpty ? ' ' : t.trim())),
             const SizedBox(height: 12),
-            Row(children: [
+            // Wrap: on a small phone the two buttons go on two lines instead of running off (Screen Auditor).
+            Wrap(spacing: 8, runSpacing: 4, children: [
               OutlinedButton.icon(
                 key: const Key('askodoxSetupBillPhoto'),
                 onPressed: _reading ? null : () => _fromBill('scan'),
                 icon: const Icon(Icons.photo_camera_outlined),
                 label: Text(te ? 'బిల్లు ఫోటో నుంచి' : 'From a bill photo'),
               ),
-              const SizedBox(width: 8),
               TextButton(
                 key: const Key('askodoxSetupBillGallery'),
                 onPressed: _reading ? null : () => _fromBill('photos'),

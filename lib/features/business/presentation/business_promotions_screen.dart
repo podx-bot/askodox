@@ -139,7 +139,7 @@ class _OfferFormState extends State<_OfferForm> {
             controller: _title,
             label: t('Offer title', 'ఆఫర్ పేరు'),
             guide: AskodoxFieldGuides.offerTitle),
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField<String>(isExpanded: true, 
           initialValue: _kind,
           decoration: InputDecoration(labelText: t('Offer type', 'ఆఫర్ రకం')),
           items: [for (final k in BusinessPromotionsScreen.kinds) DropdownMenuItem(value: k, child: Text(k))],

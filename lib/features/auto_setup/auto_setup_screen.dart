@@ -356,7 +356,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
             _line('hours', te ? 'సమయం' : 'Hours', d.hours, te),
             _line('place', te ? 'చోటు' : 'Place', d.place, te),
             if (d.stateCode.isEmpty && _states.isNotEmpty)
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true, 
                 key: const Key('askodoxAutoSetupState'),
                 decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State'),
                 items: [

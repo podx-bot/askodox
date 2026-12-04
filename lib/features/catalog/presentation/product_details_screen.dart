@@ -149,7 +149,7 @@ class _Comparison extends ConsumerWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: DropdownButtonFormField<SearchSortOption>(
+                                child: DropdownButtonFormField<SearchSortOption>(isExpanded: true, 
                                   initialValue: sort,
                                   decoration: InputDecoration(labelText: _t(context, 'Sort by', 'క్రమపరచండి')),
                                   items: SearchSortOption.values
@@ -226,7 +226,7 @@ class _Comparison extends ConsumerWidget {
                     SwitchListTile(title: Text(_t(context, 'In stock only', 'స్టాక్‌లో ఉన్నవి మాత్రమే')), value: f.inStockOnly, onChanged: (v) => set(f.copyWith(inStockOnly: v))),
                     SwitchListTile(title: Text(_t(context, 'Offers only', 'ఆఫర్లు ఉన్నవి మాత్రమే')), value: f.offersOnly, onChanged: (v) => set(f.copyWith(offersOnly: v))),
                     SwitchListTile(title: Text(_t(context, 'Verified sellers only', 'వెరిఫైడ్ సెల్లర్లు మాత్రమే')), value: f.verifiedOnly, onChanged: (v) => set(f.copyWith(verifiedOnly: v))),
-                    DropdownButtonFormField<String?>(
+                    DropdownButtonFormField<String?>(isExpanded: true, 
                       decoration: InputDecoration(labelText: _t(context, 'Shop category', 'షాప్ కేటగిరీ')),
                       initialValue: f.shopCategory,
                       items: [

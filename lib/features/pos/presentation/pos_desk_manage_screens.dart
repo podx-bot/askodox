@@ -415,7 +415,7 @@ class _AskodoxDeskSettingsScreenState extends ConsumerState<AskodoxDeskSettingsS
                       controller: _label,
                       decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name', border: const OutlineInputBorder())),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
+                  DropdownButtonFormField<String>(isExpanded: true, 
                     key: const Key('askodoxDeskStaffRole'),
                     initialValue: _role,
                     decoration: InputDecoration(labelText: te ? 'పాత్ర' : 'Role', border: const OutlineInputBorder()),
