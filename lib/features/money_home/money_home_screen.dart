@@ -157,6 +157,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           ),
           TextButton(
             key: const Key('askodoxSideNowOff'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
             onPressed: () => unawaited(_setNowOff(seller, true)),
             child: Text(te ? 'నా ఆర్డర్ ఉంచు' : 'Keep my order', style: TextStyle(color: color, fontSize: 12)),
           ),
@@ -495,6 +496,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   static const _cols = 4;
   static const _tileHeight = 96.0;
   static const _dotsHeight = 26.0;
+  static const _nowHeight = 156.0;
 
   Widget _launcher({
     required bool te,
@@ -518,11 +520,17 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       if (_side && !_editing) _searchBox(te),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && oneTouch != null) oneTouch,
-      // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now; the layout below stays the person's.
-      if (_side && !_editing && _query.trim().isEmpty) _nowRow(te, shop, pages, color),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
-          final h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
+          var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
+          List<List<AskodoxLaunchEntry>> fit(double height) => askodoxLaunchScreens(
+              layout.entries,
+              math.max(1, ((height - _cardHeight - _dotsHeight) / _tileHeight).floor()) * _cols,
+              math.max(1, ((height - _dotsHeight) / _tileHeight).floor()) * _cols);
+          // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now, only when the side's pages do not
+          // fit one screen (a short side shows everything at once anyway). The layout below stays the person's own.
+          final wantNow = _side && !_editing && _query.trim().isEmpty && fit(h).length > 1;
+          if (wantNow) h = math.max(_tileHeight * 2, h - _nowHeight);
           final firstRows = math.max(1, ((h - _cardHeight - _dotsHeight) / _tileHeight).floor());
           final otherRows = math.max(1, ((h - _dotsHeight) / _tileHeight).floor());
           final firstSlots = firstRows * _cols;
@@ -533,6 +541,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           final page = _page.clamp(0, count - 1);
           return Stack(children: [
             Column(children: [
+              if (wantNow) SizedBox(height: _nowHeight, child: _nowRow(te, shop, pages, color)),
               Expanded(
                 child: PageView.builder(
                   key: const Key('askodoxMoneyHomePages'),
