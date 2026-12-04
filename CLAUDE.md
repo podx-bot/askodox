@@ -7,6 +7,15 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/app-auditor` (2026-12-05, owner: the "Auditor" of the 4-AI-employees reel = check every page for buttons /
+  overlaps / tests, NOT shop hunting -- shop outreach is on the "later" list): SCREEN AUDITOR `test/audit/screen_audit_test.dart`
+  (tag `screen-audit`, skipped by `dart_test.yaml`; run `flutter test test/audit/screen_audit_test.dart --run-skipped`) +
+  `.github/workflows/screen-audit.yml` (daily 02:10 IST / by hand / branch pushes; report = summary + release `screen-audit-<run>`,
+  download assets via REST). First run 412 / 756 clean -> 682 after fixes: `AskodoxPosError` list only with bounded height (business
+  pages broke on a load error), header buttons 48 px, every `DropdownButtonFormField` `isExpanded`, one-touch / side-now / Arrange
+  48 px, every IconButton has `tooltip` (`askodoxIconTip`, guard `test/shared/icon_buttons_named_test.dart`), setState never returns a
+  Future, creator camera takes the glasses key after the first frame. Left: faint-text list (check by eye), onboarding duplicate
+  GlobalKey, /profile + /work 40 px icon buttons, PTT switch name, /conflict dev dropdown. Nothing phone verified.
 - Branch `claude/skill-engine` (2026-12-04, owner "ఇది ఓకే చేయండి" on design canvas DwHvLtuB5V6t163ML8yo5G after Meta's Muse
   agent video): SKILL ENGINE -- `skill_engine.py` + `skill_sandbox.py` + `routes/skills.py` (`/api/me/skills*`, staff
   `/admin/cc/skills*`, console view `skills`), periodic job `skill_runs` 60 s. Chat actions `skill_make` / `kit_make` /
