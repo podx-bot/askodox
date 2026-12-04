@@ -165,7 +165,7 @@ List<Map<String, Object?>> _layoutProblems(List<(Rect, String)> buttons, Size sc
   final out = <Map<String, Object?>>[];
   for (final (r, name) in buttons) {
     if (r.left < -1 || r.right > screen.width + 1) {
-      out.add({'kind': 'offscreen', 'what': _short(name, 80), 'rect': _rect(r)});
+      out.add({'kind': 'offscreen', 'what': _short(name, 80), 'rect': _rect(r), 'at': r});
     }
   }
   for (var i = 0; i < buttons.length; i++) {
@@ -177,7 +177,7 @@ List<Map<String, Object?>> _layoutProblems(List<(Rect, String)> buttons, Size sc
       final small = math.min(a.width * a.height, b.width * b.height);
       final shared = inter.width * inter.height;
       if (small <= 0 || shared / small >= 0.95) continue; // one inside the other = a button on a card, not a clash
-      out.add({'kind': 'overlap', 'what': '${_short(an, 60)}  ✕  ${_short(bn, 60)}', 'rect': _rect(inter)});
+      out.add({'kind': 'overlap', 'what': '${_short(an, 60)}  ✕  ${_short(bn, 60)}', 'rect': _rect(inter), 'at': inter});
     }
   }
   return out;
@@ -193,6 +193,39 @@ String _where(FlutterErrorDetails details) {
   }
   return '?';
 }
+
+/// Which widget is at [r] (hit test at its centre): the nearest string key, then the widget types.
+String _who(WidgetTester tester, Rect r) {
+  try {
+    final result = HitTestResult();
+    tester.binding.hitTestInView(result, r.center, tester.view.viewId);
+    for (final entry in result.path) {
+      final target = entry.target;
+      if (target is! RenderObject) continue;
+      final creator = target.debugCreator;
+      if (creator is! DebugCreator) continue;
+      String? key;
+      final own = creator.element.widget.key;
+      if (own is ValueKey<String>) key = own.value;
+      final types = <String>[creator.element.widget.runtimeType.toString()];
+      if (key == null) {
+        creator.element.visitAncestorElements((e) {
+          final k = e.widget.key;
+          if (k is ValueKey<String>) {
+            key = k.value;
+            return false;
+          }
+          if (types.length < 4) types.add(e.widget.runtimeType.toString());
+          return true;
+        });
+      }
+      return [if (key != null) 'key $key', types.join(' < ')].join(' | ');
+    }
+  } catch (_) {}
+  return '?';
+}
+
+final _rectRe = RegExp(r'Rect\.fromLTRB\(([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+)\)');
 
 String _rect(Rect r) =>
     '${r.left.round()},${r.top.round()} ${r.width.round()}x${r.height.round()}';
@@ -272,7 +305,9 @@ void main() {
           if (landed != _location(pattern)) {
             problems.add({'kind': 'redirected', 'what': 'went to $landed'});
           }
-          problems.addAll(_layoutProblems(_tappables(tester), Size(pass.width, pass.height)));
+          for (final p in _layoutProblems(_tappables(tester), Size(pass.width, pass.height))) {
+            problems.add({...p, 'who': p['at'] is Rect ? _who(tester, p['at']! as Rect) : '?'}..remove('at'));
+          }
           final checks = <(String, AccessibilityGuideline)>[
             ('small_tap', androidTapTargetGuideline),
             ('no_label', labeledTapTargetGuideline),
@@ -283,7 +318,12 @@ void main() {
               final result = await guideline.evaluate(tester);
               if (!result.passed) {
                 for (final line in (result.reason ?? '').split('\n').where((l) => l.trim().isNotEmpty).take(12)) {
-                  problems.add({'kind': kind, 'what': _short(line, 200)});
+                  if (line.startsWith('See also') || line.startsWith('The computed colors')) continue;
+                  final m = _rectRe.firstMatch(line);
+                  final at = m == null
+                      ? ''
+                      : ' @ ${_who(tester, Rect.fromLTRB(double.parse(m.group(1)!), double.parse(m.group(2)!), double.parse(m.group(3)!), double.parse(m.group(4)!)))}';
+                  problems.add({'kind': kind, 'what': '${_short(line, 200)}$at'});
                 }
               }
             } catch (error) {

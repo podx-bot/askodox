@@ -79,7 +79,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                     'ASKODOX టీమ్‌కి పంపబడుతుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు వద్దు -- అవి ఆటోమేటిక్‌గా దాచబడతాయి.',
                   )),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<FeedbackCategory>(
+                  DropdownButtonFormField<FeedbackCategory>(isExpanded: true, 
                     initialValue: _category,
                     decoration: InputDecoration(labelText: _t('Category', 'కేటగిరీ')),
                     items: FeedbackCategory.values
@@ -104,7 +104,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                     decoration: InputDecoration(labelText: _t('Screen name', 'స్క్రీన్ పేరు')),
                     maxLength: 100,
                   ),
-                  DropdownButtonFormField<FeedbackSeverity>(
+                  DropdownButtonFormField<FeedbackSeverity>(isExpanded: true, 
                     initialValue: _severity,
                     decoration: InputDecoration(labelText: _t('Severity', 'తీవ్రత')),
                     items: FeedbackSeverity.values

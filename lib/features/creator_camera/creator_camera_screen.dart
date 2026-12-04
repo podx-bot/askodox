@@ -110,7 +110,10 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     // The earbuds / glasses key belongs to this screen while it is open (it never jumps to the chat from here).
     _glassesMode = ref.read(askodoxGlassesProvider.notifier);
     _glassesSeen = ref.read(askodoxGlassesProvider).testPresses;
-    _glassesMode.testing(true);
+    // After the first frame: changing a provider while the tree builds is an error (Screen Auditor 2026-12-05).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _glassesMode.testing(true);
+    });
     unawaited(_keepScreenOn(true));
     unawaited(_boot());
   }
@@ -120,9 +123,12 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     _tick?.cancel();
     unawaited(_stopVoice());
     unawaited(_keepScreenOn(false));
-    try {
-      _glassesMode.testing(false);
-    } catch (_) {}
+    final mode = _glassesMode;
+    Future.microtask(() {
+      try {
+        mode.testing(false);
+      } catch (_) {}
+    });
     if (_cleanRecording) unawaited(_cleanCall('cancel'));
     unawaited(_camera?.dispose());
     unawaited(_detector.close());

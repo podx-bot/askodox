@@ -64,14 +64,14 @@ class AskodoxDataNote extends StatelessWidget {
         Expanded(
           child: Text(text, style: const TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
         ),
-        InkWell(
+        TextButton(
           key: Key('askodoxDataNoteMore-$id'),
-          onTap: () => GoRouter.maybeOf(context)?.push('/privacy?item=$id'),
-          child: Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: Text(te ? 'వివరాలు' : 'Details',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
-          ),
+          onPressed: () => GoRouter.maybeOf(context)?.push('/privacy?item=$id'),
+          // Screen Auditor 2026-12-05: the link was 17 px tall; a finger needs 48.
+          style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
+          child: Text(te ? 'వివరాలు' : 'Details',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
         ),
       ]),
     );

@@ -164,14 +164,17 @@ class AskodoxPosError extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final text = error is AskodoxPosException ? (error as AskodoxPosException).message(te) : (te ? 'లోడ్ కాలేదు.' : 'Could not load.');
-    return ListView(children: [
-      ListTile(
-        key: const Key('askodoxPosError'),
-        leading: const Icon(Icons.error_outline),
-        title: Text(text),
-        trailing: onRetry == null ? null : TextButton(onPressed: onRetry, child: Text(te ? 'మళ్ళీ' : 'Retry')),
-      ),
-    ]);
+    final tile = ListTile(
+      key: const Key('askodoxPosError'),
+      leading: const Icon(Icons.error_outline),
+      title: Text(text),
+      trailing: onRetry == null ? null : TextButton(onPressed: onRetry, child: Text(te ? 'మళ్ళీ' : 'Retry')),
+    );
+    // Screen Auditor 2026-12-05: inside another list (the business pages) a ListView here had no height and the
+    // whole page broke when loading failed. A list only when the space is bounded (pull-to-refresh pages).
+    return LayoutBuilder(
+      builder: (context, box) => box.hasBoundedHeight ? ListView(children: [tile]) : tile,
+    );
   }
 }
 

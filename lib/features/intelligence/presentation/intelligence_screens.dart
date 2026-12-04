@@ -341,7 +341,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
         key: const Key('askodoxGstTool'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<String>(isExpanded: true, 
             key: const Key('askodoxGstState'),
             initialValue: _state,
             decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State', border: const OutlineInputBorder(), isDense: true),
