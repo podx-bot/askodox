@@ -10344,6 +10344,21 @@
       }
     },
     {
+      "id": "chat_sides_me_free_business_credits",
+      "name": "Chat by side: Me = free generous chat, My Business = credits",
+      "purpose": "Owner 2026-12-04: ChatGPT-style free chat on the Me side, the commercial chat on My Business spends AI Credits; ASKODOX tells how to be careful, never 'you are wrong'.",
+      "expected_behavior": "chat_is_free_on_side (in_app_assistant.py): capabilities with buyer_mode and no seller_mode -> no 'chat' credit reserve; seller_mode / no side keeps the reserve. app_mode_rules adds the Me scope line (business asks get a short answer + switch_mode seller offer). CAUTION_RULES in routing + advice prompts. Shop core free list untouched.",
+      "roles": [],
+      "domains": [],
+      "api": [],
+      "ui": {},
+      "flags": {},
+      "tests": {},
+      "dependencies": [],
+      "status": "active",
+      "history": []
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",
