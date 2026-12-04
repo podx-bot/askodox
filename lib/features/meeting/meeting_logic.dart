@@ -1,5 +1,5 @@
-/// Agents Meeting (owner 2026-12-04): pure helpers for the meeting page. The server (`agents_meeting.py`) decides
-/// what each agent says; the app only picks the language, keeps the person's "no" for today and lays the cards out.
+// Agents Meeting (owner 2026-12-04): pure helpers for the meeting page. The server (`agents_meeting.py`) decides
+// what each agent says; the app only picks the language, keeps the person's "no" for today and lays the cards out.
 
 /// One agent's line in the person's language (te / en; other languages read the English line).
 class AskodoxMeetingAgent {

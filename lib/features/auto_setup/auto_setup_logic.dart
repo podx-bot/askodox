@@ -1,5 +1,5 @@
-/// Shop auto-setup (owner 2026-12-04): pure state of the one-preview setup. The server guesses (`shop_autosetup.py`);
-/// the app shows it, lets any line be changed by voice, and sends only what the person said yes to.
+// Shop auto-setup (owner 2026-12-04): pure state of the one-preview setup. The server guesses (`shop_autosetup.py`);
+// the app shows it, lets any line be changed by voice, and sends only what the person said yes to.
 
 enum AskodoxAutoSetupStage { name, filling, preview, done }
 
