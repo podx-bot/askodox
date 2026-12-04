@@ -663,6 +663,9 @@ SCHEMA = [
     " phone TEXT NOT NULL, user_id TEXT NOT NULL DEFAULT '', on_duty INTEGER NOT NULL DEFAULT 1,"
     " active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, UNIQUE (shop_id, phone))",
     "CREATE INDEX IF NOT EXISTS idx_svc_workers_user ON svc_workers(user_id)",
+    "CREATE TABLE IF NOT EXISTS svc_proofs (id TEXT PRIMARY KEY, request_id TEXT NOT NULL, side TEXT NOT NULL,"
+    " by_user TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_svc_proofs_req ON svc_proofs(request_id)",
     "CREATE TABLE IF NOT EXISTS svc_demand (day TEXT NOT NULL, service TEXT NOT NULL, operator TEXT NOT NULL,"
     " area TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, service, operator, area))",
 ]
@@ -678,6 +681,34 @@ MIGRATIONS = [
     ("svc_shops", "own", "ALTER TABLE svc_shops ADD COLUMN own INTEGER NOT NULL DEFAULT 0"),
     ("svc_shops", "apps_json", "ALTER TABLE svc_shops ADD COLUMN apps_json TEXT NOT NULL DEFAULT '{}'"),
 ]
+
+
+PROOF_MAX_BYTES = 700_000
+PROOF_PER_SIDE = 3
+PROOF_KEEP_DAYS = 90
+
+
+def proof_image(data_b64: str) -> Tuple[bytes, str]:
+    """A proof picture (recharge-app success screen / payment screenshot): JPEG / PNG / WebP only, <= 700 KB."""
+    import base64
+    import binascii
+
+    raw = str(data_b64 or "")
+    if raw.startswith("data:") and "," in raw:
+        raw = raw.split(",", 1)[1]
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError):
+        raise ServiceError(400, "image", "That picture could not be read.")
+    if not data or len(data) > PROOF_MAX_BYTES:
+        raise ServiceError(413, "image_size", "Picture too big (max 700 KB).")
+    if data[:3] == b"\xff\xd8\xff":
+        return data, "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return data, "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return data, "image/webp"
+    raise ServiceError(400, "image", "Only a photo or screenshot (JPEG / PNG / WebP).")
 
 
 def app_for(default_app: str, apps_json: str, operator: str) -> str:
@@ -866,6 +897,10 @@ class AssistedServices:
                 app = RECHARGE_APPS[key]
                 out["recharge_app"] = {"key": key, "label": app["en"], "package": app["package"]}
                 out["commission_paise"] = int(row["commission_paise"])
+        if is_user or is_shop:
+            out["proofs"] = [{"id": p["id"], "side": p["side"], "at": p["created_at"]} for p in
+                             conn.execute("SELECT id, side, created_at FROM svc_proofs WHERE request_id = ? ORDER BY"
+                                          " created_at", (row["id"],))]
         return out
 
     # ------------------------------------------------------------------------------------------- user: the flow --
@@ -1463,6 +1498,7 @@ class AssistedServices:
         with closing(self._connect()) as conn:
             conn.execute("DELETE FROM svc_saved_numbers WHERE user_id = ?", (user,))
             conn.execute("DELETE FROM svc_signal_reports WHERE user_id = ?", (user,))
+            conn.execute("DELETE FROM svc_proofs WHERE side = 'user' AND by_user = ?", (user,))
             conn.execute("UPDATE svc_requests SET number_enc = '', user_id = 'deleted' WHERE user_id = ?", (user,))
             conn.commit()
 
@@ -1925,6 +1961,13 @@ class AssistedServices:
                 self._event(conn, r["id"], "system", "strike", "refund_overdue")
                 conn.commit()
             moved["strikes"] += 1
+        try:
+            cutoff = (self.now() - timedelta(days=PROOF_KEEP_DAYS)).isoformat()
+            with closing(self._connect()) as conn:
+                conn.execute("DELETE FROM svc_proofs WHERE created_at < ?", (cutoff,))
+                conn.commit()
+        except sqlite3.Error:
+            pass
         return moved
 
     def _expiry_due(self) -> List[sqlite3.Row]:
@@ -1957,6 +2000,59 @@ class AssistedServices:
                 pass
 
     # --------------------------------------------------------------------------------------------------- admin --
+    # ------------------------------------------------------------------------------------------------- proofs --
+    def add_proof(self, user: str, rid: str, side: str, data_b64: str, *, te: bool = True) -> Dict[str, Any]:
+        """A picture as proof. Shop staff: the recharge app's success screen (after the money). User: a screenshot
+        only when they say it did not come (a dispute) -- never asked for otherwise. Kept 90 days, staff can see it."""
+        data, mime = proof_image(data_b64)
+        with closing(self._connect()) as conn:
+            if side == "shop":
+                row, shop = self._shop_req(conn, user, rid)
+                if row["state"] not in ("paid", "done", "disputed", "refunded"):
+                    raise ServiceError(409, "not_paid", "Proof comes after the money and the recharge.")
+            else:
+                row = self._own(conn, user, rid)
+                shop = self._shop(conn, row["shop_id"]) if row["shop_id"] else None
+                if row["state"] != "disputed":
+                    raise ServiceError(409, "no_dispute", "A screenshot is needed only when the recharge did not come.")
+            count = conn.execute("SELECT COUNT(*) FROM svc_proofs WHERE request_id = ? AND side = ?",
+                                 (rid, side)).fetchone()[0]
+            if count >= PROOF_PER_SIDE:
+                raise ServiceError(409, "too_many", "Already 3 pictures.")
+            pid = f"svp_{uuid.uuid4().hex[:16]}"
+            conn.execute("INSERT INTO svc_proofs (id, request_id, side, by_user, mime, data, created_at) VALUES"
+                         " (?,?,?,?,?,?,?)", (pid, rid, side, user, mime, data, self._iso()))
+            self._event(conn, rid, user, "proof", side)
+            conn.commit()
+        try:
+            if side == "user" and shop is not None and shop["owner_user_id"]:
+                self.notify(shop["owner_user_id"], f"స్క్రీన్‌షాట్ పంపారు · {row['code']}",
+                            "కస్టమర్ రీఛార్జ్ రాలేదని చూపించారు. చెక్ చేయండి", "/services/shop", f"svc:{pid}")
+            elif side == "shop" and row["state"] == "disputed" and row["user_id"] not in ("", "deleted"):
+                self.notify(row["user_id"], f"షాప్ ప్రూఫ్ పంపింది · {row['code']}",
+                            "రీఛార్జ్ అయినట్లు షాప్ ఫోటో పెట్టింది. చూడండి", f"/services/request/{rid}", f"svc:{pid}")
+        except Exception:
+            pass
+        return self.card(user, rid, te=te) if side == "user" else self._shop_view(user, rid, te)
+
+    def proof(self, user: str, rid: str, pid: str) -> Tuple[bytes, str]:
+        """The picture, only for the person who asked, the shop (owner / the staff on it) -- or staff via admin."""
+        with closing(self._connect()) as conn:
+            row = self._req(conn, rid)
+            if row["user_id"] != user:
+                self._shop_req(conn, user, rid)
+            p = conn.execute("SELECT data, mime FROM svc_proofs WHERE id = ? AND request_id = ?", (pid, rid)).fetchone()
+        if p is None:
+            raise ServiceError(404, "proof", "Picture not found.")
+        return bytes(p["data"]), p["mime"]
+
+    def admin_proof(self, pid: str) -> Tuple[bytes, str]:
+        with closing(self._connect()) as conn:
+            p = conn.execute("SELECT data, mime FROM svc_proofs WHERE id = ?", (pid,)).fetchone()
+        if p is None:
+            raise ServiceError(404, "proof", "Picture not found.")
+        return bytes(p["data"]), p["mime"]
+
     def admin_overview(self) -> Dict[str, Any]:
         import json
 
@@ -1967,7 +2063,9 @@ class AssistedServices:
                       "services": json.loads(r["services_json"] or "[]"), "distributor_id": r["distributor_id"],
                       "seed_key": r["seed_key"], "own": bool(r["own"]), "workers": self._workers_out(conn, r["id"])}
                      for r in conn.execute("SELECT * FROM svc_shops ORDER BY name")]
-            tickets = [dict(r) for r in conn.execute("SELECT * FROM svc_tickets WHERE status = 'open' ORDER BY created_at")]
+            tickets = [{**dict(r), "proofs": [{"id": p["id"], "side": p["side"]} for p in conn.execute(
+                "SELECT id, side FROM svc_proofs WHERE request_id = ? ORDER BY created_at", (r["request_id"],))]}
+                for r in conn.execute("SELECT * FROM svc_tickets WHERE status = 'open' ORDER BY created_at")]
             states = {r[0]: r[1] for r in conn.execute("SELECT state, COUNT(*) FROM svc_requests GROUP BY state")}
             demand = [dict(r) for r in conn.execute("SELECT * FROM svc_demand ORDER BY day DESC, count DESC LIMIT 60")]
             dists = [dict(r) for r in conn.execute("SELECT id, name, created_at FROM svc_distributors")]
