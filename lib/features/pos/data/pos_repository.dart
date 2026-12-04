@@ -544,6 +544,19 @@ class AskodoxPosRepository {
   Future<AskodoxJson> billPrinted(String biz, String invoiceId) => _send('POST', '${_b(biz)}/bills/$invoiceId/printed');
   Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = ''}) =>
       _send('GET', '${_b(biz)}/bills', query: {'date_from': from, 'date_to': to, 'due': due ? 'true' : 'false', 'q': q});
+  /// Returns at any hour (owner 2026-12-05): customer side + shop side.
+  Future<AskodoxJson> myReturns() => _send('GET', '/api/me/returns');
+  Future<AskodoxJson> returnOptions(String invoiceId) => _send('GET', '/api/me/returns/options/$invoiceId');
+  Future<AskodoxJson> askReturn(AskodoxJson body) => _send('POST', '/api/me/returns', body: body);
+  Future<AskodoxJson> cancelReturn(String id) => _send('POST', '/api/me/returns/$id/cancel');
+  Future<AskodoxJson> shopReturns(String id) => _send('GET', '${_b(id)}/returns');
+  Future<AskodoxJson> shopReturnDecide(String id, String rid, bool yes, [String reason = '']) =>
+      _send('POST', '${_b(id)}/returns/$rid/decide', body: {'yes': yes, 'reason': reason});
+  Future<AskodoxJson> shopReturnPickup(String id, String rid) => _send('POST', '${_b(id)}/returns/$rid/pickup');
+  Future<AskodoxJson> shopReturnReceived(String id, String rid, String method) =>
+      _send('POST', '${_b(id)}/returns/$rid/received', body: {'method': method, 'restock': true});
+  Future<AskodoxJson> shopReturnRulesSay(String id, String text) =>
+      _send('POST', '${_b(id)}/return-rules/say', body: {'text': text});
   Future<List<AskodoxJson>> myBills() async => askodoxPosList((await _send('GET', '/api/pos/me/bills'))['bills']);
   Future<AskodoxJson> myBillPaid(String token, String app) =>
       _send('POST', '/api/pos/me/bills/$token/paid', body: {'app': app});

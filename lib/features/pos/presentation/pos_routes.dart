@@ -1,3 +1,4 @@
+import '../../returns/returns_screens.dart';
 import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
@@ -91,6 +92,10 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       builder: (context, state) =>
           state.uri.queryParameters['full'] == '1' ? const AskodoxMyBillsScreen() : const AskodoxMyBillsStepsScreen()),
   // Owner 2026-11-22: the Money screen of each side opens only its own money (?owner=me | <shop id>&lock=1).
+  // Returns at any hour (owner 2026-12-05): the customer's own returns; ?bill=<invoice id> opens that bill's form.
+  GoRoute(
+      path: '/me/returns',
+      builder: (context, state) => AskodoxMyReturnsScreen(bill: state.uri.queryParameters['bill'])),
   GoRoute(
       path: '/money',
       builder: (context, state) => AskodoxMoneyScreen(
@@ -221,6 +226,7 @@ final askodoxPosRoutes = <GoRoute>[
           page: '/desk/<id>/menu',
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
+  GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -340,6 +346,9 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
           ? AskodoxPosItemDetailsScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)
           : AskodoxItemDetailsStepsScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)),
+  GoRoute(
+      path: '/pos/:id/returns',
+      builder: (context, state) => AskodoxShopReturnsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/dues',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

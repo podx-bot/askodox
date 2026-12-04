@@ -175,6 +175,12 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "counter or shelf: one photo -> how many, a dot on each, add more photos"),
     ("my_bills", "/me/bills", "My bills", "నా Bills",
      "my bill / నా బిల్లు: bills sent to the user by shops, pay or settle a bill later"),
+    ("my_returns", "/me/returns", "My returns", "నా రిటర్న్స్",
+     "return / రిటర్న్ / తిరిగి ఇవ్వాలి / వాపస్ / exchange / damaged or wrong item / refund from a shop: ask the shop to "
+     "take back items from a bill at ANY hour, pickup from home or bring it, track it, refund"),
+    ("shop_returns", "/my-shop/returns", "Returns", "రిటర్న్స్",
+     "shop returns / customer wants to return / రిటర్న్ వచ్చింది / return rules (\"7 రోజుల్లో రిటర్న్\", \"no returns on "
+     "vegetables\"): returns customers asked, yes / no, send pickup, received + refund"),
     ("my_payments", "/me/payments", "Payments", "Payments",
      "payments hub: phone payments, own payment methods, bills"),
     ("order_with_code", "/order-desk/enter", "Order with shop code / QR", "Shop code / QR తో Order",
@@ -207,7 +213,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
-    "skill_make", "kit_make", "my_skills",
+    "skill_make", "kit_make", "my_skills", "my_returns",
 })
 
 

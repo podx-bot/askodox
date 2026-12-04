@@ -33,6 +33,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/expiry': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/customers': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/dues': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/returns': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/agents': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/bills': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/day': 'finds the shop and opens that tool page (which has its own help)',
@@ -552,6 +553,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోన్ ఏం చెప్పాలో వరుస నొక్కి ఆన్ / ఆఫ్ చేయండి: డబ్బు వచ్చింది, పంపారు, బిల్లు / EMI కట్టారు, రీఫండ్, క్యాష్‌బ్యాక్, పెండింగ్, ఫెయిల్, బిల్లు కట్టాలి, ఆటోపే, డబ్బు అడిగారు.',
     '▶ నొక్కితే అవే మాటలు వినిపిస్తాయి. "ఫేక్‌లా ఉంది" హెచ్చరిక ఎప్పుడూ ఆన్ — ఫేక్ మెసేజ్ డబ్బుగా లెక్కలోకి రాదు.',
   ]),
+  '/me/returns': _H('My returns', 'నా రిటర్న్స్', [
+    'Ask a shop to take something back at ANY hour, even at night: pick the bill, tick the items, say why.',
+    'Choose when someone may pick it up, or "I will bring it". If the shop has return rules, the answer comes at once.',
+    'You see each step here: accepted, pickup on the way, refunded (cash / UPI as the shop gave it).',
+  ], [
+    'ఏ సమయంలో అయినా, రాత్రి కూడా, షాపుకు వస్తువు తిరిగి ఇవ్వమని అడగండి: బిల్లు ఎంచుకుని, వస్తువులు టిక్ చేసి, కారణం చెప్పండి.',
+    'ఎప్పుడు వచ్చి తీసుకెళ్ళాలో ఎంచుకోండి, లేదా "నేనే తెస్తాను". షాపుకు నియమాలు ఉంటే జవాబు వెంటనే వస్తుంది.',
+    'ప్రతి అడుగు ఇక్కడ కనిపిస్తుంది: అంగీకరించారు, పికప్ వస్తోంది, డబ్బు తిరిగి ఇచ్చారు.',
+  ]),
   '/me/dues': _H('Coming up', 'కట్టాల్సినవి', [
     'The number on top is what is due this week. The big button adds EMI, current bill, rent, recharge with the date; the phone says them 2 days before and on the day.',
     'Bills that came by SMS and payments that look like an EMI are at the top of the list — tap one to add it or say "Not this".',
@@ -912,6 +922,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'పైన సంఖ్య కస్టమర్ల నుంచి మీకు రావాల్సింది. కస్టమర్ నొక్కితే బిల్లులు, చెల్లింపులు.',
     'పెద్ద బటన్ 3 స్టెప్స్‌లో కస్టమర్‌ని చేరుస్తుంది: పేరు, ఫోన్, అయింది. లిస్ట్ పైన పేరు వెతకవచ్చు.',
+  ]),
+  '/pos/:id/returns': _H('Returns', 'రిటర్న్స్', [
+    'Customers ask returns from the bills you sent them, any hour. Say your rules once ("returns within 7 days", "no returns on vegetables") and ASKODOX answers by itself.',
+    'No rule fits? Tap Yes or No. Send pickup asks your own free delivery person.',
+    'When it is back, tap Received and how you gave the money back: the credit note is made and the stock comes back.',
+  ], [
+    'మీరు పంపిన బిల్లుల నుంచి కస్టమర్లు ఏ సమయంలో అయినా రిటర్న్ అడుగుతారు. మీ నియమాలు ఒక్కసారి చెప్పండి ("7 రోజుల్లో రిటర్న్", "కూరగాయలు రిటర్న్ లేదు") — ASKODOX తనే జవాబిస్తుంది.',
+    'నియమం సరిపోకపోతే అవును / కాదు నొక్కండి. "పికప్ పంపు" మీ ఖాళీగా ఉన్న డెలివరీ వ్యక్తిని అడుగుతుంది.',
+    'వస్తువు చేరాక "అందింది" నొక్కి డబ్బు ఎలా ఇచ్చారో చెప్పండి: క్రెడిట్ నోట్ తయారై, స్టాక్ తిరిగి వస్తుంది.',
   ]),
   '/pos/:id/dues': _H('Baaki reminders', 'బాకీ గుర్తులు', [
     'The number on top is the baaki to collect. Tap "Remind next" -- WhatsApp opens with the message and pay link ready.',
