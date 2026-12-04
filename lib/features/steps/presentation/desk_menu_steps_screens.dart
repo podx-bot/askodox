@@ -228,16 +228,27 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     return _repo.saveShopProfile(widget.businessId, next);
   }
 
+  List<AskodoxJson> get _shopQa => [
+        for (final q in (_shop['qa'] is List ? _shop['qa'] as List : const []))
+          if (q is Map && '${q['question'] ?? ''}'.isNotEmpty && '${q['answer'] ?? ''}'.isNotEmpty)
+            {'question': '${q['question']}', 'answer': '${q['answer']}'},
+      ];
+
   /// The shop's phone / area from the video -> the shop's own details, after one yes (owner rule: we fill, they confirm).
   Future<void> _saveShop(bool yes) async {
     final name = '${_shop['name'] ?? ''}';
     final phone = '${_shop['phone'] ?? ''}';
     final area = '${_shop['area'] ?? ''}';
     if (yes) {
-      final ok = await _do(() => _repo.updateBusinessDetails(widget.businessId,
-          name: name.isEmpty ? null : name, phone: phone.isEmpty ? null : phone, address: area.isEmpty ? null : area));
+      var ok = true;
+      if ([name, phone, area].any((v) => v.isNotEmpty)) {
+        ok = await _do(() => _repo.updateBusinessDetails(widget.businessId,
+            name: name.isEmpty ? null : name, phone: phone.isEmpty ? null : phone, address: area.isEmpty ? null : area));
+      }
       final offers = [for (final o in (_shop['offers'] is List ? _shop['offers'] as List : const [])) '$o'];
-      if (ok && offers.isNotEmpty) await _do(() => _saveOffers(offers));
+      if (ok && offers.isNotEmpty) ok = await _do(() => _saveOffers(offers));
+      // What the seller SAID about the shop (delivery places, warranty ...) answers buyers' questions from now on.
+      if (ok && _shopQa.isNotEmpty) ok = await _do(() => _repo.deskMenuVideoQa(widget.businessId, _shopQa));
       if (!mounted) return;
       if (ok) askodoxPosSnack(context, _te ? 'షాప్ వివరాలు పెట్టాను.' : 'Shop details saved.');
     }
@@ -439,7 +450,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
 
   Future<void> _save() async {
     final te = _te;
-    final ready = [for (final m in _preview) if (askodoxPosInt(m['price_paise']) > 0) m];
+    final ready = [for (final m in _preview) if (askodoxDeskMenuSavable(m)) m];
     if (ready.isEmpty) {
       askodoxPosSnack(context, te ? 'ఏ ఐటమ్ కీ రేటు లేదు. రేట్లు రాయండి.' : 'No item has a price yet. Add the prices.');
       return;
@@ -545,14 +556,17 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       );
     }
     if (_step == 2) {
-      final ready = _preview.where((m) => askodoxPosInt(m['price_paise']) > 0).length;
+      final ready = _preview.where(askodoxDeskMenuSavable).length;
+      final asking = _preview.any((m) => m['ask_price'] == true);
       return AskodoxStepScaffold(
         key: const Key('askodoxDeskMenuSteps2'),
         title: title,
         step: 2,
         total: 2,
         question: te ? '${_preview.length} ఐటమ్స్ సరిగ్గా ఉన్నాయా?' : 'Are these ${_preview.length} items right?',
-        hint: te ? 'ఐటమ్ నొక్కి సరిచేయండి. రేటు లేనివి సేవ్ కావు.' : 'Tap an item to fix it. Items without a price are not saved.',
+        hint: asking
+            ? (te ? 'ఐటమ్ నొక్కి సరిచేయండి. వీడియోలో రేటు లేనివి "ధర అడగండి" గా పెడతాను.' : 'Tap an item to fix it. Items the video showed without a price go in as "ask the price".')
+            : (te ? 'ఐటమ్ నొక్కి సరిచేయండి. రేటు లేనివి సేవ్ కావు.' : 'Tap an item to fix it. Items without a price are not saved.'),
         onBack: () => setState(() => _step = 1),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -585,12 +599,18 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               name: '${m['name']}',
               sub: [
                 if ('${m['pack'] ?? ''}'.isNotEmpty) '${m['pack']}',
+                if (m['options'] is List && (m['options'] as List).isNotEmpty) '🎨 ${(m['options'] as List).join(', ')}',
+                if ('${m['about'] ?? ''}'.isNotEmpty) '${m['about']}',
                 if ('${m['photo_b64'] ?? ''}'.isNotEmpty) te ? 'ఫోటోతో' : 'with photo',
                 if (m['exists'] == true) te ? 'ఇప్పటికే ఉంది — రేటు మారుతుంది' : 'already there — price updates',
                 if (m['today_only'] == true) te ? 'ఈ రోజు మాత్రమే' : 'Today only',
               ].join(' · '),
-              amount: askodoxPosInt(m['price_paise']) > 0 ? _rupees(askodoxPosInt(m['price_paise'])) : (te ? 'రేటు?' : 'Price?'),
-              amountColor: askodoxPosInt(m['price_paise']) > 0 ? askodoxStepInk : askodoxStepBad,
+              amount: askodoxPosInt(m['price_paise']) > 0
+                  ? _rupees(askodoxPosInt(m['price_paise']))
+                  : m['ask_price'] == true ? (te ? 'ధర అడగండి' : 'Ask price') : (te ? 'రేటు?' : 'Price?'),
+              amountColor: askodoxPosInt(m['price_paise']) > 0
+                  ? askodoxStepInk
+                  : m['ask_price'] == true ? askodoxStepMuted : askodoxStepBad,
               onTap: () => _editPreviewRow(i),
             ),
           if (_gst) ...[
@@ -630,7 +650,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           AskodoxStepBigNumber(_saved, label: te ? 'మెనూలో సేవ్ అయింది' : 'Saved to the menu', size: 30),
           if (!_shopAsked &&
               ([_shop['name'], _shop['phone'], _shop['area']].any((v) => '${v ?? ''}'.isNotEmpty) ||
-                  (_shop['offers'] is List && (_shop['offers'] as List).isNotEmpty))) ...[
+                  (_shop['offers'] is List && (_shop['offers'] as List).isNotEmpty) ||
+                  _shopQa.isNotEmpty)) ...[
             const SizedBox(height: 22),
             Card(
               key: const Key('askodoxDeskMenuStepsShop'),
@@ -645,6 +666,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                     if ('${_shop['phone'] ?? ''}'.isNotEmpty) '📞 ${_shop['phone']}',
                     if ('${_shop['area'] ?? ''}'.isNotEmpty) '📍 ${_shop['area']}',
                     for (final o in (_shop['offers'] is List ? _shop['offers'] as List : const [])) '🏷️ $o',
+                    for (final qa in _shopQa) '💬 ${qa['question']} — ${qa['answer']}',
                   ])
                     Text(line),
                   const SizedBox(height: 10),
@@ -739,3 +761,8 @@ String askodoxSiteLinkIn(String words) {
   final m = RegExp(r'((https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/[^\s]*)?)', caseSensitive: false).firstMatch(words);
   return m == null ? '' : m.group(1)!;
 }
+
+
+/// Owner 2026-12-04: an item goes to the menu when it has a price, or when the video showed it with none ("ask the
+/// price": buyers see it and ask the shop; it is never billed at Rs 0).
+bool askodoxDeskMenuSavable(AskodoxJson m) => askodoxPosInt(m['price_paise']) > 0 || m['ask_price'] == true;

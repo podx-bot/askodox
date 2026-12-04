@@ -368,6 +368,9 @@ class AskodoxPosRepository {
   /// Frames + the sound are read on the server (up to 3 minutes), so this waits up to 4 minutes.
   Future<AskodoxJson> deskMenuVideo(String biz, AskodoxJson video) =>
       _send('POST', '${_b(biz)}/desk/menu/video', body: video, timeout: const Duration(seconds: 240));
+  /// What the seller SAID in the shop video, as buyer question + his answer, saved after his one yes.
+  Future<AskodoxJson> deskMenuVideoQa(String biz, List<AskodoxJson> qa) =>
+      _send('POST', '${_b(biz)}/desk/menu/video/qa', body: {'qa': qa});
   /// Owner 2026-12-04: the shop's OWN website link -> every item on it as a PREVIEW + {how, site, verified, verify_code,
   /// blocked}. Several pages are read, so this waits up to 3 minutes.
   Future<AskodoxJson> deskMenuSite(String biz, String url) =>

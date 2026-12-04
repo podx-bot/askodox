@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.api.routes.pos import _call, _restaurant, _store, _user
 from app.services.pos_frontdesk import PosFrontDesk
@@ -119,7 +119,7 @@ class MenuPhotoIn(BaseModel):
 
 class MenuItemIn(BaseModel):
     name: str = Field(max_length=80)
-    price_paise: int = Field(ge=1, le=10_00_00_000_00)
+    price_paise: int = Field(ge=0, le=10_00_00_000_00)  # 0 only with ask_price (checked below)
     unit: str = Field(default="plate", max_length=10)
     today_only: bool = False
     menu_group: str = Field(default="", max_length=40)
@@ -132,6 +132,18 @@ class MenuItemIn(BaseModel):
     photo: str = Field(default="", max_length=40)  # a shared pack photo ref ("p:<id>" / "m:<barcode>")
     photo_b64: str = Field(default="", max_length=200_000)  # the pack cut out of the shelf photo
     site_url: str = Field(default="", max_length=500)  # owner 2026-12-04: the item's page on the shop's own website
+    # Shop video (owner 2026-12-04): no price shown = "ask the price"; one design in many colours = one item + options;
+    # what was said about it = its line; the design code shown.
+    ask_price: bool = False
+    code: str = Field(default="", max_length=20)
+    about: str = Field(default="", max_length=200)
+    options: List[str] = Field(default_factory=list, max_length=12)
+
+    @model_validator(mode="after")
+    def _priced(self):
+        if self.price_paise < 1 and not self.ask_price:
+            raise ValueError("price_paise must be 1 or more (or ask_price)")
+        return self
 
 
 class MenuImportIn(BaseModel):
@@ -478,6 +490,20 @@ def desk_menu_site_import(business_id: str, body: MenuImportIn, request: Request
     except Exception:
         pass
     return out
+
+
+class SaidQaIn(BaseModel):
+    qa: List[Dict[str, str]] = Field(min_length=1, max_length=12)
+
+
+@router.post("/businesses/{business_id}/desk/menu/video/qa")
+def desk_menu_video_qa(business_id: str, body: SaidQaIn, request: Request) -> dict:
+    """Owner 2026-12-04: what the seller SAID in the shop video (delivery places, warranty, timings ...) as question +
+    answer, after his one yes -- buyers' questions are then answered from his own words."""
+    from app.services.shop_follows import ShopFollows
+
+    desk = _desk(request)
+    return _call(ShopFollows(desk.store.db_path).add_said, business_id, _user(request, "desk", 60), body.qa)
 
 
 @router.get("/businesses/{business_id}/desk/menu/site")

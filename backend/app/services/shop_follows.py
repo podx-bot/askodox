@@ -192,8 +192,8 @@ class ShopFollows:
             rows = self._qa_rows(conn, business_id)
         out: List[Dict[str, Any]] = []
         for key, r in sorted(rows.items(), key=lambda kv: kv[1]["last_asked_at"] or "", reverse=True):
-            if r["source"] == "customer":
-                out.append({"key": key, "question": r["question"], "answer": r["answer"], "source": "customer",
+            if r["source"] in ("customer", "video"):
+                out.append({"key": key, "question": r["question"], "answer": r["answer"], "source": r["source"],
                             "asked": int(r["asked"] or 0)})
         for q in business_kit.questions(kit["subs"]):
             r = rows.get(q["key"])
@@ -220,6 +220,36 @@ class ShopFollows:
                     conn.execute("INSERT INTO shop_qa (business_id, qkey, question, answer, source, updated_at)"
                                  " VALUES (?, ?, ?, ?, 'kit', ?)", (business_id, key, kit[key]["question"], text, now))
         return self.questions(business_id, user)
+
+    def add_said(self, business_id: str, user: str, pairs: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Owner 2026-12-04: what the seller SAID in the shop video ("delivery all over AP", "6 months warranty"),
+        turned into question + answer, saved after the owner's one yes -- customers then get these answers.
+        The owner's own words only; a question already there gets the new answer."""
+        import hashlib
+
+        saved = 0
+        with self._connect() as conn:
+            shop = self._shop(conn, business_id)
+            if shop["owner_user_id"] != user:
+                raise PosError(403, "not_owner", "Only the shop owner can answer for this shop.")
+            now = _now()
+            for pair in (pairs or [])[:12]:
+                if not isinstance(pair, dict):
+                    continue
+                question = " ".join(str(pair.get("question") or "").split())[:MAX_QUESTION]
+                answer = " ".join(str(pair.get("answer") or "").split())[:MAX_ANSWER]
+                if len(question) < 4 or len(answer) < 2:
+                    continue
+                norm = " ".join(business_kit.tokens(question)) or question.lower()
+                key = "v:" + hashlib.sha1(norm.encode("utf-8")).hexdigest()[:12]
+                if conn.execute("SELECT 1 FROM shop_qa WHERE business_id = ? AND qkey = ?", (business_id, key)).fetchone():
+                    conn.execute("UPDATE shop_qa SET answer = ?, updated_at = ? WHERE business_id = ? AND qkey = ?",
+                                 (answer, now, business_id, key))
+                else:
+                    conn.execute("INSERT INTO shop_qa (business_id, qkey, question, answer, source, updated_at)"
+                                 " VALUES (?, ?, ?, ?, 'video', ?)", (business_id, key, question, answer, now))
+                saved += 1
+        return {"saved": saved}
 
     def asked(self, business_id: str, key: str, question: str, source: str) -> bool:
         """A customer asked (a Business Kit question with no answer yet, or their own). True when the owner should be
@@ -248,8 +278,8 @@ class ShopFollows:
             rows = self._qa_rows(conn, business_id)
         out = [{"key": q["key"], "question": q["question"], "answer": rows[q["key"]]["answer"] if q["key"] in rows else "",
                 "source": "kit"} for q in business_kit.questions(kit["subs"])]
-        out += [{"key": k, "question": r["question"], "answer": r["answer"], "source": "customer"}
-                for k, r in rows.items() if r["source"] == "customer"]
+        out += [{"key": k, "question": r["question"], "answer": r["answer"], "source": r["source"]}
+                for k, r in rows.items() if r["source"] in ("customer", "video")]
         return out
 
     def get(self, business_id: str, user: str) -> Dict[str, Any]:

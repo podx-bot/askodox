@@ -86,7 +86,7 @@ def test_every_product_once_with_variant_condition_photo_and_only_real_prices(tm
     assert by["Sofa"]["price_paise"] == 1_20_000_00
     assert by["Vivo V70"]["at_second"] >= 4
     assert out["shop"] == {"name": "Sree Sambhavi Mobiles", "phone": "7290872918", "area": "Arundelpet, Vijayawada",
-                           "offers": ["Bajaj Finserv EMI", "RTC & DTDC courier"]}
+                           "offers": ["Bajaj Finserv EMI", "RTC & DTDC courier"], "qa": []}
     assert out["read"] is True
 
 
@@ -166,3 +166,124 @@ def test_shop_sees_a_preview_then_saves_with_photo_variant_and_condition(tmp_pat
 
     with pytest.raises(Exception):  # another shop's owner cannot read into this shop
         desk.parse_menu_video(shop, other, clip, "video/mp4", _Haiku([PHONES]))
+
+
+SAREES = {
+    "items": [  # one design (code DB1) in three colours at one price -> ONE item with three choices
+        {"name": "Party Wear Saree", "code": "DB1", "variant": "Red", "price": 1400, "frame": 1,
+         "box": [100, 100, 900, 900], "about": "Soft silk, zari border"},
+        {"name": "Party Wear Saree", "code": "DB1", "variant": "Green", "price": "1400", "frame": 2},
+        {"name": "Party Wear Saree", "code": "DB1", "variant": "red", "price": None, "frame": 3},
+        {"name": "Party Wear Saree", "code": "DB1", "variant": "Blue", "price": None, "frame": 3},
+        # two sizes at two prices stay two items
+        {"name": "Note 30", "brand": "Redmi", "variant": "8/128", "price": 14000, "frame": 1},
+        {"name": "Note 30", "brand": "Redmi", "variant": "12/256", "price": 17000, "frame": 2},
+        # a stove the video shows with "CALL NOW" and no price
+        {"name": "Commercial Induction Stove", "brand": "Jackson", "price": None, "frame": 4,
+         "about": "3500 W, for hotels"},
+    ],
+    "shop": {"qa": [{"question": "Do you deliver outside Vijayawada?", "answer": "Yes, courier all over AP"},
+                    {"question": "Do you deliver outside Vijayawada", "answer": "duplicate"},
+                    {"question": "?", "answer": "too short"}]},
+}
+
+
+def test_one_design_in_many_colours_is_one_item_and_no_price_is_ask_price(tmp_path):
+    frames, seconds, _ = mv.video_frames(_clip(str(tmp_path), seconds=6), "video/mp4")
+    out = mv.combine([(0, SAREES)], frames, seconds)
+    by = {i["name"]: i for i in out["items"]}
+    assert list(by) == ["Party Wear Saree DB1", "Redmi Note 30 8/128", "Redmi Note 30 12/256",
+                        "Jackson Commercial Induction Stove"]
+    saree = by["Party Wear Saree DB1"]
+    assert saree["options"] == ["Red", "Green", "Blue"] and saree["price_paise"] == 1400_00
+    assert not saree["ask_price"] and saree["photo_b64"] and saree["about"] == "Soft silk, zari border"
+    assert by["Redmi Note 30 12/256"]["price_paise"] == 17000_00 and by["Redmi Note 30 12/256"]["options"] == []
+    stove = by["Jackson Commercial Induction Stove"]
+    assert stove["ask_price"] and stove["price_paise"] == 0 and stove["about"] == "3500 W, for hotels"
+    assert out["shop"]["qa"] == [{"question": "Do you deliver outside Vijayawada?",
+                                  "answer": "Yes, courier all over AP"}]
+
+
+def test_code_already_in_the_name_is_not_repeated():
+    out = mv.combine([(0, {"items": [{"name": "Art 204 Kurti", "code": "Art 204", "price": 600, "frame": 1}]})], [])
+    assert out["items"][0]["name"] == "Art 204 Kurti"
+
+
+def test_ask_price_items_are_saved_shown_and_never_billed_at_zero(tmp_path):
+    import json
+
+    import pytest
+
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
+    from app.services.pos_store import PosError, PosStore
+    from app.services.shop_follows import ShopFollows
+
+    owner = "app-phone-9400000611"
+    store = PosStore(str(tmp_path / "pos.db"))
+    desk = PosFrontDesk(store, PosRestaurant(store), notify=lambda *a: None, pay_to=lambda *a: [])
+    shop = store.create_business(owner, {"name": "Jackson Kitchens", "state_code": "37", "template": "kirana"})["id"]
+    store.add_product(shop, owner, {"name": "Gas Stove", "unit": "pcs", "price_paise": 3000_00})
+    out = desk.import_menu(shop, owner, [
+        {"name": "Commercial Induction Stove", "price_paise": 0, "ask_price": True, "unit": "pcs",
+         "about": "3500 W, for hotels", "brand": "Jackson"},
+        {"name": "Party Wear Saree DB1", "price_paise": 1400_00, "unit": "pcs", "code": "DB1",
+         "options": ["Red", "Green", "Blue"]},
+        {"name": "Gas Stove", "price_paise": 0, "ask_price": True, "unit": "pcs"},  # had a price: keeps it
+    ])
+    assert out == {"created": 2, "updated": 1}
+    with store._connect() as conn:
+        rows = {r["name"]: r for r in conn.execute("SELECT * FROM pos_products WHERE business_id = ?", (shop,))}
+    stove = rows["Commercial Induction Stove"]
+    assert stove["ask_price"] == 1 and stove["price_paise"] == 0
+    assert json.loads(stove["attributes"])["about"] == "3500 W, for hotels"
+    attrs = json.loads(rows["Party Wear Saree DB1"]["attributes"])
+    assert attrs["options"] == "Red, Green, Blue" and attrs["code"] == "DB1"
+    assert rows["Gas Stove"]["price_paise"] == 3000_00 and rows["Gas Stove"]["ask_price"] == 0
+
+    with store._connect() as conn:
+        menu = {m["name"]: m for m in desk._menu(conn, shop)}
+    assert menu["Commercial Induction Stove"]["ask_price"] is True  # buyers see it, with "ask the price"
+    with store._connect() as conn:
+        with pytest.raises(PosError) as caught:
+            desk._items_from(conn, shop, [{"product_id": stove["id"], "qty": 1}])
+    assert caught.value.status == 409 and caught.value.code == "ask_price"
+    with pytest.raises(PosError) as caught:  # the counter bills it only with a typed price
+        store.create_invoice(shop, owner, {"client_txn_id": "ask-price-1", "lines": [
+            {"product_id": stove["id"], "qty_milli": 1000}], "payments": []})
+    assert caught.value.code == "ask_price"
+    typed = store.create_invoice(shop, owner, {"client_txn_id": "ask-price-2", "lines": [
+        {"product_id": stove["id"], "qty_milli": 1000, "unit_price_paise": 42000_00}],
+        "payments": [{"method": "cash", "amount_paise": 42000_00}]})
+    assert typed["totals"]["grand_total_paise"] == 42000_00
+
+    from app.services import pos_menu_voice
+
+    said = pos_menu_voice.assist("induction stove price", list(menu.values()), te=False)
+    assert "ask the shop" in said["reply"] and not said["add"]
+    said = pos_menu_voice.assist("one induction stove", list(menu.values()), te=False)
+    assert not said["add"] and "ask the shop" in said["reply"]
+
+    store.update_product(shop, owner, stove["id"], {"price_paise": 45000_00})  # a price later: a normal item again
+    with store._connect() as conn:
+        assert conn.execute("SELECT ask_price FROM pos_products WHERE id = ?", (stove["id"],)).fetchone()[0] == 0
+
+    qa = ShopFollows(store.db_path)
+    assert qa.add_said(shop, owner, [{"question": "Do you deliver outside Vijayawada?",
+                                      "answer": "Yes, courier all over AP"}, {"question": "x", "answer": "y"}]) == {"saved": 1}
+    known = [k for k in qa.known_answers(shop) if k["source"] == "video"]
+    assert known[0]["answer"] == "Yes, courier all over AP"
+    with pytest.raises(PosError):
+        qa.add_said(shop, "app-phone-9400000612", [{"question": "Open on Sunday?", "answer": "yes"}])
+
+
+def test_the_save_route_takes_a_zero_price_only_as_ask_price():
+    import pytest
+    from pydantic import ValidationError
+
+    from app.api.routes.pos_frontdesk import MenuItemIn
+
+    item = MenuItemIn(name="Stove", price_paise=0, ask_price=True, options=["Red"], about="3500 W", code="J1")
+    assert item.ask_price and item.options == ["Red"]
+    with pytest.raises(ValidationError):
+        MenuItemIn(name="Stove", price_paise=0)

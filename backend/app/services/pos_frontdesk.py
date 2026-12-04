@@ -339,7 +339,8 @@ class PosFrontDesk:
                     "item_no": r["item_no"] if "item_no" in r.keys() else None,
                     "menu_group": (r["menu_group"] if "menu_group" in r.keys() else "") or "",
                     "food_type": (r["food_type"] if "food_type" in r.keys() else "") or "",
-                    "has_photo": r["id"] in photos}
+                    "has_photo": r["id"] in photos,
+                    "ask_price": bool(r["ask_price"]) if "ask_price" in r.keys() else False}
             try:  # the shop's own offer on this item (shown to the customer; applied when the order is billed)
                 item["offer"] = json.loads(r["offer"]) if "offer" in r.keys() and r["offer"] else None
             except (TypeError, ValueError):
@@ -445,17 +446,24 @@ class PosFrontDesk:
             # "117) Fish Biryani" (read from a photo) -> name "Fish Biryani", item number 117 (owner 2026-11-18).
             name, printed = printed_number(name)
             price = int(raw.get("price_paise") or 0)
+            # Owner 2026-12-04: an item the video showed with no price (a stove "CALL NOW") is kept as "ask the
+            # price" -- buyers see it and ask; it is never billed at Rs 0.
+            ask = price <= 0 and bool(raw.get("ask_price"))
             unit = str(raw.get("unit") or "plate")
             with self.store._connect() as conn:
                 found = conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND lower(name) = lower(?)",
                                      (business_id, name)).fetchone()
             if found:
                 product_id = found["id"]
-                self.store.update_product(business_id, user, product_id, {"price_paise": price, "active": True})
+                change: Dict[str, Any] = {"active": True}
+                if not ask:  # an item that already has a price keeps it when the video showed none
+                    change["price_paise"] = price
+                self.store.update_product(business_id, user, product_id, change)
                 updated += 1
             else:
                 made = self.store.add_product(business_id, user, {"name": name, "unit": unit, "price_paise": price,
-                                                                  "rate_bp": int(rate_bp or 0), "price_includes_tax": True})
+                                                                  "ask_price": ask, "rate_bp": int(rate_bp or 0),
+                                                                  "price_includes_tax": True})
                 product_id = made["id"]
                 created += 1
             group = _clean(raw.get("menu_group"), 40)
@@ -481,7 +489,12 @@ class PosFrontDesk:
         from app.services.product_master import ProductMaster, clean_barcode
 
         barcode = clean_barcode(raw.get("barcode"))
-        details = {k: str(raw.get(k) or "").strip()[:40] for k in ("brand", "pack") if str(raw.get(k) or "").strip()}
+        details = {k: str(raw.get(k) or "").strip()[:limit] for k, limit in
+                   (("brand", 40), ("pack", 40), ("code", 20), ("about", 200))  # video: code + what was said of it
+                   if str(raw.get(k) or "").strip()}
+        options = [str(o).strip()[:30] for o in (raw.get("options") or []) if str(o).strip()][:12]
+        if options:  # one design in many colours / sizes = ONE item with its choices (owner 2026-12-04)
+            details["options"] = ", ".join(options)[:160]
         mrp = raw.get("mrp_paise")
         if isinstance(mrp, int) and mrp > 0:
             details["mrp"] = f"{mrp / 100:g}"
@@ -956,6 +969,9 @@ class PosFrontDesk:
                 raise PosError(400, "items", "An item is not on the menu today.")
             if not item["available"]:
                 raise PosError(409, "unavailable", f"{item['name']} is finished for today.", product_id=pid)
+            if item.get("ask_price"):  # owner 2026-12-04: no fixed price -> the buyer asks the shop first
+                raise PosError(409, "ask_price", f"{item['name']}: ధర షాప్‌ని అడగండి (ask the shop for the price).",
+                               product_id=pid)
             try:
                 qty = int(round(float(raw.get("qty") or 1) * 1000))
             except (TypeError, ValueError):

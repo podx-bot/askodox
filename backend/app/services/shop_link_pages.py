@@ -107,11 +107,15 @@ def _menu_rows(page: Dict[str, Any], values: Dict[str, Any] | None = None) -> st
             unit = str(item.get("unit") or "")
             per = f" / {esc(unit)}" if unit and unit not in ("pcs", "plate", "service") else ""
             price = f'<span class="p">{_rupees(int(item.get("price_paise") or 0))}{per}</span>' if show_prices else ""
+            if item.get("ask_price"):  # owner 2026-12-04: no fixed price -> the buyer calls / asks the shop
+                price = '<span class="p">ధర అడగండి</span>'
             te = item.get("name_te") or ""
             sub = f"<small>{esc(te)}</small>" if te and te != item.get("name") else ""
             tag = '<span class="tag">ఆఫర్</span>' if item.get("offer") else ""
             if not item.get("available", True):
                 right = '<span class="out">ఈ రోజు అయిపోయింది</span>'
+            elif item.get("ask_price"):
+                right = ""
             elif can_order:
                 step = "0.25" if unit in _WEIGHED else "1"
                 typed = str(values.get(f'q_{item.get("id")}') or "")[:6]
