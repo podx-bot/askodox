@@ -407,3 +407,28 @@ def test_route_flow_with_the_flag(monkeypatch):
         assert client.get(f"/api/services/requests/{rid}", headers=other).status_code == 404, "only the owner"
     finally:
         cc.set_flag("services.assisted", False, "test")
+
+
+def test_expiry_reminder_once_the_day_before(world):
+    svc, clock, sent = world
+    owner, _ = _shop(svc)
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    svc.accept(owner, card["id"])
+    svc.mark_paid(user, card["id"])
+    svc.done(owner, card["id"])
+    svc.reminder(user, card["id"], True)
+    clock.go(days=25)
+    svc.tick()
+    assert not [k for _, _, k in sent if k.endswith(":expiry")]
+    clock.go(days=1)  # day 27 of a 28-day plan
+    svc.tick()
+    svc.tick()
+    assert len([k for u, _, k in sent if k.endswith(":expiry") and u == user]) == 1
+
+
+def test_expiry_helper():
+    t0 = "2026-12-04T06:00:00+00:00"
+    assert not A.expiry_reminder_due(t0, 28, datetime(2026, 12, 29, 6, tzinfo=timezone.utc))
+    assert A.expiry_reminder_due(t0, 28, datetime(2026, 12, 30, 6, tzinfo=timezone.utc))
+    assert not A.expiry_reminder_due(t0, 0, datetime(2027, 1, 30, tzinfo=timezone.utc))

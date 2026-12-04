@@ -348,6 +348,10 @@ class AskodoxMenuBox extends ConsumerWidget {
         if (e.key != 'saved' && e.key != 'more' && askodoxRouteShownNow(e.route) &&
             (seller ? const {'business', 'listings', 'enquiries'} : const {'orders', 'mobility'}).contains(e.key))
           ('askodoxMenu-${e.key}', e.icon, te ? e.te : e.en, e.route),
+      // Owner 2026-12-04: a recharge / bill shop's requests (the page itself says when the person has no such shop).
+      if (seller)
+        ('askodoxMenu-rechargeShop', Icons.phone_android_rounded, te ? 'రీఛార్జ్ రిక్వెస్ట్‌లు' : 'Recharge requests',
+            '/services/shop'),
     ];
     final settings = <(String, IconData, String, String)>[
       ('askodoxMenu-settings', Icons.settings_outlined, te ? 'అన్ని సెట్టింగ్స్' : 'All settings', askodoxSettingsMenuValue),
