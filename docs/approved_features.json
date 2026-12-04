@@ -7169,6 +7169,231 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders",
+          "response_keys": [
+            "id",
+            "token",
+            "stage",
+            "estimate_paise"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/collect/for",
+          "response_keys": [
+            "id",
+            "amount_paise",
+            "upi_link",
+            "status"
+          ]
+        }
+      ],
+      "dependencies": [
+        "front_desk_orders",
+        "owner_upi_collect_qr"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "The shop's own phone or tablet on the entrance desk: welcome in Telugu / Hindi / English, the customer taps items or talks (the counter receptionist fills the cart), one Confirm places a desk order (source desk_phone) with today's TOKEN (India day, every source counted) that the kitchen sees in the note; the owner's auto-accept rules decide like a customer order. Payment = the OWNER's own UPI QR (collect/for kind desk, one open QR per order, +1 paise rule) checked every 3 s; matched or confirmed = paid, the owner's confirmation marks the order online. Cash = token + 'pay at the counter'. Idle 45 s (3 min while paying) starts over and forgets the customer. Owner lock = Android screen pinning + a 4-6 digit PIN kept on that phone as a salted hash; long-press the menu dots + PIN unlocks. Phone = mic + menu + one Confirm; tablet / iPad (600 px+) = menu beside the order panel. ASKODOX never holds the money.",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: a mobile phone on the entrance desk reads, talks, takes the order, confirms it, collects UPI payment by itself; mobile + tablet / iPad versions (design canvas XihJBk8qG1vv3md6rwWirN)"
+      ],
+      "id": "askodox_desk_entrance_phone",
+      "name": "ASKODOX Desk (entrance phone / tablet)",
+      "purpose": "Let any shop put a phone or tablet at the entrance that takes orders and UPI payments by itself, so customers are served without staff at the counter.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_desk_phone.py"
+        ],
+        "flutter": [
+          "test/features/desk_kiosk/desk_kiosk_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxDeskWelcome",
+          "askodoxDeskTalk",
+          "askodoxDeskConfirm",
+          "askodoxDeskQr",
+          "askodoxDeskPayCash",
+          "askodoxDeskToken",
+          "askodoxDeskNext",
+          "askodoxDeskLock",
+          "askodoxDeskUnlock",
+          "askodoxDeskMenu"
+        ],
+        "symbols": [
+          "AskodoxDeskKioskScreen",
+          "AskodoxDeskCart",
+          "askodoxDeskPinHash",
+          "askodoxScreenSizeFor"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/meeting",
+          "response_keys": [
+            "scope",
+            "agents",
+            "asks",
+            "speak_te",
+            "speak_en",
+            "approve_first"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/meeting",
+          "response_keys": [
+            "scope",
+            "agents",
+            "asks",
+            "speak_te",
+            "speak_en",
+            "role"
+          ]
+        }
+      ],
+      "dependencies": [
+        "morning_brief_three_things",
+        "automations"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "No setup: the agents come from what the person already does. Shop: accounts / baaki (dues, renewals, yesterday's payments), stock (low stock), marketing (regulars not seen), orders (yesterday's bills, today's orders incl. the entrance desk), staff (present today, open tasks), my work (a staff member's own tasks + attendance), cameras, advice (the day's tip with its setup). Buyer: my orders running, my bills, family list, usual order. Each agent = one or two lines in te / en and at most ONE yes / no question; yes opens the page where that step is ready to approve (nothing is sent, ordered or paid from the meeting); no hides it for today on the phone. Real counts only, a part the person may not see is absent, a stranger gets the shop's 404. Read only and free (no AI). The page speaks the whole meeting once when it opens; the mic hands a new job to the Home chat. Phone one column, tablet / iPad 2-3 columns.",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: like the 'team update meeting' video, every owner / buyer / seller / anyone hears what their agents did and gives the next step; setup by ASKODOX itself, user only says yes / no (design canvas XihJBk8qG1vv3md6rwWirN + Jd4WhnpPWB6PiWtrCrt4nG)"
+      ],
+      "id": "agents_meeting_yes_no",
+      "name": "Agents Meeting (owner / staff / buyer)",
+      "purpose": "Give every person a daily meeting of their own agents that report the work and ask one yes / no for the next step, so nobody has to know what to type.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_agents_meeting.py"
+        ],
+        "flutter": [
+          "test/features/meeting/meeting_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMeetingReplay",
+          "askodoxMeetingMic",
+          "askodoxMeetingAllGood",
+          "askodoxMeetingSide-me"
+        ],
+        "symbols": [
+          "AskodoxAgentsMeetingScreen",
+          "askodoxMeetingAgents",
+          "askodoxMeetingSpeech"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/guess",
+          "response_keys": [
+            "name",
+            "subcategory",
+            "category",
+            "template",
+            "choices",
+            "sure",
+            "description_en",
+            "description_te",
+            "hours",
+            "state_code",
+            "guessed"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/board",
+          "response_keys": [
+            "name",
+            "words"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/create",
+          "response_keys": [
+            "id",
+            "name",
+            "template",
+            "profile"
+          ]
+        }
+      ],
+      "dependencies": [
+        "business_kit_categories"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "The person gives only the shop's name (mic, a board photo read by one small vision call, or typing as a last resort). The server guesses from the Business Kit's own sub-category names + a data list of everyday name words (tiffins, medicals, xerox ...): main pick + two chips, POS kind, description in te / en with the town, opening hours for that kind, the State from the location label; every guess is marked. The app shows the filling steps with a bar, then ONE preview: kind chips, description / hours / place each with a mic to change by voice, State only when it could not be found, then Yes = the shop and its details made in one go. After yes, each filled line has one-tap undo. Nothing is created before yes; the guess is free (no AI).",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: 99% of users cannot fill forms; shop name only, ASKODOX fills everything and takes yes / no (design canvas Jd4WhnpPWB6PiWtrCrt4nG, skill askodox-auto-fill-yes-no)"
+      ],
+      "id": "shop_auto_setup_yes_no",
+      "name": "Shop auto-setup from the name (yes / no only)",
+      "purpose": "Let anyone start a shop on ASKODOX by saying its name; ASKODOX fills the rest and only asks for yes.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_shop_autosetup.py"
+        ],
+        "flutter": [
+          "test/features/auto_setup/auto_setup_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAutoSetupMic",
+          "askodoxAutoSetupBoard",
+          "askodoxAutoSetupBar",
+          "askodoxAutoSetupPreview",
+          "askodoxAutoSetupYes",
+          "askodoxAutoSetupDone",
+          "askodoxShopSetupAuto"
+        ],
+        "symbols": [
+          "AskodoxAutoSetupScreen",
+          "AskodoxAutoSetupDraft",
+          "askodoxAutoSetupSteps"
+        ]
+      }
+    },
+    {
       "id": "desk_order_routing_and_auto_confirm",
       "name": "Order alerts go to the people the owner chose; auto-confirm; delivery person",
       "purpose": "New order -> owner / cashier, kitchen -> cook, ready -> waiter / cashier, delivery -> delivery person (by choice or role); an order can be assigned to a staff person; a delivery person sees only their own orders.",

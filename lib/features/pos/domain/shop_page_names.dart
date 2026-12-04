@@ -30,6 +30,7 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/pos/<id>/printer': ('Printer', 'ప్రింటర్'),
   '/pos/<id>/advance': ('Shop advance', 'షాప్ అడ్వాన్స్'),
   '/pos/<id>/selfshop': ('Self-shopping', 'సెల్ఫ్ షాపింగ్'),
+  '/pos/<id>/desk-phone': ('ASKODOX Desk', 'ASKODOX డెస్క్'),
   '/pos/<id>/crm': ('Enquiries', 'ఎంక్వైరీలు'),
   '/biz/<id>/bookings': ('Bookings', 'బుకింగ్స్'),
   '/biz/<id>/jobs': ('Job cards', 'జాబ్ కార్డ్స్'),
@@ -61,6 +62,7 @@ const askodoxShopToolPages = <String, String>{
   'printer': '/pos/<id>/printer',
   'advance': '/pos/<id>/advance',
   'selfshop': '/pos/<id>/selfshop',
+  'deskphone': '/pos/<id>/desk-phone',
 };
 
 final _templates = [

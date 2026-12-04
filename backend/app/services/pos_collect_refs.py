@@ -9,7 +9,7 @@ from typing import Any, Callable, Dict, Optional
 
 from app.services.pos_store import PosError
 
-KINDS = ("job", "booking", "member")
+KINDS = ("job", "booking", "member", "desk")  # desk = an ASKODOX Desk order (entrance phone, owner 2026-12-04)
 
 
 def _label_amount(conn: Any, business_id: str, kind: str, ref_id: str, month: str) -> tuple:
@@ -33,14 +33,27 @@ def _label_amount(conn: Any, business_id: str, kind: str, ref_id: str, month: st
         if due is None:
             raise PosError(404, "member", "No due for that member and month.")
         return max(0, int(due["amount_paise"]) - int(due["paid_paise"])), f"{due['customer_name']} {month}".strip()[:60]
-    raise PosError(400, "kind", "kind must be job, booking or member.")
+    if kind == "desk":
+        import json
+        import re
+
+        row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (ref_id, business_id)).fetchone()
+        if row is None:
+            raise PosError(404, "order", "Order not found.")
+        if row["stage"] in ("rejected", "cancelled"):
+            raise PosError(409, "stage", "This order is closed.")
+        items = json.loads(row["items_json"])
+        total = sum(int(i["price_paise"]) * int(i["qty_milli"]) // 1000 for i in items if i.get("status") != "unavailable")
+        token = re.match(r"Token (\d+)", row["notes"] or "")
+        return total, (f"Token {token.group(1)}" if token else "ASKODOX Desk")[:60]
+    raise PosError(400, "kind", "kind must be job, booking, member or desk.")
 
 
 def ask(store: Any, collect: Any, business_id: str, user: str, kind: str, ref_id: str, month: str = "") -> Dict[str, Any]:
     """The owner's UPI QR for a job card balance / booking price / monthly due (one open QR per thing)."""
     month = (month or datetime.now(timezone.utc).strftime("%Y-%m"))[:7]
     with store._connect() as conn:
-        store._require(conn, business_id, user, "collect" if kind == "member" else "customers")
+        store._require(conn, business_id, user, {"member": "collect", "desk": "sell"}.get(kind, "customers"))
         amount, label = _label_amount(conn, business_id, kind, ref_id, month)
         key = f"{kind}:{ref_id}:{month}" if kind == "member" else f"{kind}:{ref_id}"
         got = conn.execute("SELECT * FROM pos_payment_requests WHERE business_id = ? AND ref_key = ? AND status IN"
@@ -66,6 +79,9 @@ def settle(store: Any, business_id: str, request_row: Any, notify: Optional[Call
             from app.services.assisted_services import payment_seen_in
 
             payment_seen_in(conn, rest, now)
+        elif kind == "desk":  # the desk order's customer paid online (the cashier still bills it as usual)
+            conn.execute("UPDATE pos_desk_orders SET pay_choice = 'online', updated_at = ? WHERE id = ? AND business_id = ?",
+                         (now, rest, business_id))
         elif kind == "job":
             conn.execute("UPDATE pos_jobs SET advance_paise = MIN(estimate_paise, advance_paise + ?), updated_at = ?"
                          " WHERE id = ? AND business_id = ?", (amount, now, rest, business_id))

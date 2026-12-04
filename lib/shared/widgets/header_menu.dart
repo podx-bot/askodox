@@ -324,15 +324,20 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
 
 /// The menu box itself.
 class AskodoxMenuBox extends ConsumerWidget {
-  const AskodoxMenuBox({super.key, required this.te});
+  const AskodoxMenuBox({super.key, required this.te, this.onPick});
   final bool te;
+
+  /// Owner 2026-12-04 (tablet / iPad): the SAME menu docked as a side panel that stays open beside the chat. Docked =
+  /// a choice calls [onPick] (no dialog to close), no ✕, full height. Null = the dropping dialog on phones.
+  final ValueChanged<String>? onPick;
+  bool get docked => onPick != null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final seller = ref.watch(askodoxSellerModeProvider);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final color = seller ? _sellerColor : _buyerColor;
-    void pick(String value) => Navigator.of(context).pop(value);
+    void pick(String value) => onPick != null ? onPick!(value) : Navigator.of(context).pop(value);
 
     // Owner 2026-11-30 (chat-first): the menu holds SIX things only -- the person / shop card, pinned (top 3),
     // recent chats, Settings, Help / Support and About ASKODOX. Every other place opens from the chat; the old
@@ -397,19 +402,17 @@ class AskodoxMenuBox extends ConsumerWidget {
       pick(value);
     }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Material(
-        key: const Key('askodoxMenuBox'),
+    final box = Material(
+        key: Key(docked ? 'askodoxMenuDocked' : 'askodoxMenuBox'),
         color: AskodoxLook.sheet,
-        elevation: 8,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        elevation: docked ? 0 : 8,
+        borderRadius: docked ? null : const BorderRadius.vertical(bottom: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           bottom: false,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .86),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            constraints: BoxConstraints(maxHeight: docked ? double.infinity : MediaQuery.sizeOf(context).height * .86),
+            child: Column(mainAxisSize: docked ? MainAxisSize.max : MainAxisSize.min, children: [
               // The side + ✕ stay at the top while the rest scrolls.
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 0),
@@ -428,12 +431,15 @@ class AskodoxMenuBox extends ConsumerWidget {
                       color: _sellerColor,
                       onTap: () => askodoxSetSellerMode(ref, true)),
                   const Spacer(),
-                  IconButton(
-                    key: const Key('askodoxMenuClose'),
-                    tooltip: te ? 'మూసేయండి' : 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
+                  if (!docked)
+                    IconButton(
+                      key: const Key('askodoxMenuClose'),
+                      tooltip: te ? 'మూసేయండి' : 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                  else
+                    const SizedBox(height: 48),
                 ]),
               ),
               Flexible(
@@ -545,8 +551,8 @@ class AskodoxMenuBox extends ConsumerWidget {
             ]),
           ),
         ),
-      ),
-    );
+      );
+    return docked ? box : Align(alignment: Alignment.topCenter, child: box);
   }
 
   Widget _chip(String key, IconData icon, String label, Color color, VoidCallback onTap, {VoidCallback? onLongPress}) =>

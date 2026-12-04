@@ -634,3 +634,24 @@ def test_proof_pictures_shop_after_money_user_only_in_dispute(world):
     clock.go(days=91)
     svc.tick()
     assert svc.inbox(owner)["requests"] == [] or not svc.inbox(owner)["requests"][0]["proofs"]
+
+
+def test_each_recharge_app_keeps_its_own_wallet(world):
+    svc, _, sent = world
+    owner, shop = _shop(svc)
+    assert A.wallets_of("biznext", 500, '{"jiopos_lite": 2000, "biznext": 9, "x": 1}') == \
+        {"biznext": 500, "jiopos_lite": 2000}
+    with pytest.raises(ServiceError):
+        svc.shop_settings(owner, shop["id"], {"wallets": {"nope": 1}})
+    svc.shop_settings(owner, shop["id"], {"apps": {"jio": "jiopos_lite"}, "low_alert_paise": 50000,
+                                          "wallets": {"biznext": 100000, "jiopos_lite": 60000}})
+    assert svc.my_shops(owner)[0]["wallets"] == {"biznext": 100000, "jiopos_lite": 60000}
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)  # jio 299
+    svc.accept(owner, card["id"])
+    svc.mark_paid(user, card["id"])
+    svc.done(owner, card["id"])
+    wallets = {w["app"]: w for w in svc.summary(owner, shop["id"])["wallets"]}
+    assert wallets["jiopos_lite"]["paise"] == 30100 and wallets["jiopos_lite"]["low"], "JioPOS Lite paid it"
+    assert wallets["biznext"]["paise"] == 100000, "Biznext untouched"
+    assert any(":low:jiopos_lite:" in k for _, _, k in sent)

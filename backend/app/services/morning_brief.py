@@ -31,9 +31,10 @@ def _now() -> datetime:
 
 
 class MorningBrief:
-    def __init__(self, db_path: str, *, clock: Callable[[], datetime] = _now) -> None:
+    def __init__(self, db_path: str, *, clock: Callable[[], datetime] = _now, limit: int = MAX_TASKS) -> None:
         self.db_path = db_path
         self.clock = clock
+        self.limit = limit  # the agents meeting (owner 2026-12-04) reads every task, not only the top three
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=10)
@@ -49,8 +50,8 @@ class MorningBrief:
 
     def _head(self, tasks: List[Dict[str, Any]]) -> Dict[str, Any]:
         now = self.clock().astimezone(IST)
-        return {"day": now.date().isoformat(), "weekday": now.weekday(), "tasks": tasks[:MAX_TASKS],
-                "more": max(0, len(tasks) - MAX_TASKS), "approve_first": True}
+        return {"day": now.date().isoformat(), "weekday": now.weekday(), "tasks": tasks[:self.limit],
+                "more": max(0, len(tasks) - self.limit), "approve_first": True}
 
     # ------------------------------------------------------------------ shop --
     def shop(self, store: Any, dues: Any, autos: Any, business_id: str, user: str, terms: Any = None) -> Dict[str, Any]:

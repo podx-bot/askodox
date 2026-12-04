@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../auto_setup/auto_setup_screen.dart';
 
 import '../../business/presentation/biz_work.dart' show AskodoxShopBookScreen, AskodoxMyWorkScreen;
 import '../../finance/finance_item_screen.dart';
@@ -53,6 +54,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   // Owner 2026-12-03: Creator Camera -- the phone watches the frame while a video is recorded (no motor tripod).
   GoRoute(path: '/me/creator-camera', builder: (context, state) => const AskodoxCreatorCameraScreen()),
+  // Owner 2026-12-04: the shop's name (or its board photo) alone -> the whole setup, ONE preview, yes.
+  GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),
   GoRoute(path: '/me/cash-count', builder: (context, state) => AskodoxCashCountScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   GoRoute(path: '/me/note-check', builder: (context, state) => const AskodoxNoteCheckScreen()),
   // Owner 2026-11-27 (phase 6): "My home" reads the kitchen stock and the papers kept on this phone.

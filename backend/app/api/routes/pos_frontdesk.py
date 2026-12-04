@@ -68,7 +68,7 @@ class OrderIn(BaseModel):
 
 
 class StaffOrderIn(OrderIn):
-    source: str = Field(default="counter", pattern="^(counter|reception)$")
+    source: str = Field(default="counter", pattern="^(counter|reception|desk_phone)$")
     table_id: Optional[str] = Field(default=None, max_length=60)
 
 

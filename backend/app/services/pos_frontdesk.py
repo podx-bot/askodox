@@ -59,7 +59,8 @@ FLOWS: Dict[str, tuple] = {
     "delivery": ("placed", "accepted", "preparing", "ready", "packed", "out_for_delivery", "delivered", "done"),
 }
 CLOSED = ("done", "rejected", "cancelled")
-SOURCES = ("table_qr", "shop_qr", "counter", "reception", "shop_link")  # shop_link = the public askodox.com/s/<name> page
+SOURCES = ("table_qr", "shop_qr", "counter", "reception", "shop_link",  # shop_link = the public askodox.com/s/<name> page
+           "desk_phone")  # desk_phone = ASKODOX Desk: the shop's own phone / tablet at the entrance (owner 2026-12-04)
 ESCALATE_AFTER = timedelta(seconds=60)
 MAX_OPEN_PER_CUSTOMER = 3
 
@@ -1036,17 +1037,26 @@ class PosFrontDesk:
                 raise PosError(400, "phone", "Give a phone number the delivery person can call.")
             order_id = _id("dsk")
             now = self._now().isoformat()
+            notes = reserved_note + str(payload.get("notes") or "")
+            token = 0
+            if src == "desk_phone":
+                # Owner 2026-12-04: the customer at the entrance desk gets a TOKEN (today's count of this shop's orders,
+                # India day) and the kitchen sees the same number on the order.
+                token = self.token_today(conn, business_id)
+                notes = f"Token {token}. {notes}".strip()
             conn.execute(
                 "INSERT INTO pos_desk_orders (id, business_id, source, kind, table_id, customer_user, customer_name,"
                 " customer_phone, address, landmark, lat, lng, items_json, notes, stage, client_txn_id, placed_at,"
                 " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'placed', ?, ?, ?)",
                 (order_id, business_id, src, kind, table_id, "" if staff_made else user,
                  _clean(payload.get("name"), 40), phone[-15:], address, _clean(payload.get("landmark"), 80), lat, lng,
-                 json.dumps(items), _clean(reserved_note + str(payload.get("notes") or ""), 160), txn, now, now))
+                 json.dumps(items), _clean(notes, 160), txn, now, now))
             self._event(conn, order_id, business_id, "placed", user)
             row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
             targets = self._targets(conn, business_id, "new")
             view = self._view(conn, row, user)
+            if token:
+                view["token"] = token
         total = sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
         self._push([u for u in targets if u != user], "కొత్త ఆర్డర్ · New order",
                    f"{len(items)} ఐటమ్స్ · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
@@ -1054,9 +1064,11 @@ class PosFrontDesk:
         # Owner 2026-12-01 (replaces 2026-11-17 "never accepted here"): a customer's order is accepted BY ITSELF when
         # every item is in stock and the owner's own rules are kept; a broken rule = a reject with a reason, an
         # alternative and the refund line; anything in between waits for the owner. The owner overrides in one tap.
-        if not staff_made:
+        if not staff_made or src == "desk_phone":  # the desk phone stands in for the customer: the owner's rules decide
             try:
                 decided = self._auto_decide(business_id, order_id)
+                if decided is not None and token:
+                    decided["token"] = token
                 if decided is not None:
                     return decided
             except Exception:
@@ -1064,6 +1076,15 @@ class PosFrontDesk:
 
                 logging.getLogger(__name__).exception("desk: auto decision failed for %s", order_id)
         return view
+
+    def token_today(self, conn: sqlite3.Connection, business_id: str) -> int:
+        """The next desk token: 1 + this shop's orders placed since midnight India time (every source counts, so the
+        kitchen never sees two orders with one number)."""
+        ist = timezone(timedelta(hours=5, minutes=30))
+        start = self._now().astimezone(ist).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+        n = conn.execute("SELECT COUNT(*) AS n FROM pos_desk_orders WHERE business_id = ? AND placed_at >= ?",
+                         (business_id, start.isoformat())).fetchone()["n"]
+        return int(n) + 1
 
     # ------------------------------------------------------------------ auto-accept rules (owner 2026-12-01)
     def _rules(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, Any]:

@@ -1,4 +1,5 @@
 import '../../config/theme/askodox_look.dart';
+import '../../core/ui/askodox_breakpoints.dart';
 import '../../core/ui/mode_names.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
@@ -193,6 +194,21 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     }
   }
 
+  /// Big tablet / iPad: the docked menu on the left, the app on the right. Phones and small tablets: the app alone.
+  Widget _withSidePanel(bool big, bool te, Widget app) {
+    if (!big) return app;
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        // The menu is drawn for a phone's width (its chips sit in one row), so the panel is a phone wide.
+        width: 384,
+        child: AskodoxMenuBox(te: te, onPick: (value) => unawaited(askodoxRunMenuChoice(context, ref, value, te: te))),
+      ),
+      const VerticalDivider(width: 1, thickness: 1, color: AskodoxLook.line),
+      // Phone-made pages stay readable on a 13" screen: the app column is at most 960 wide, centred.
+      Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 960), child: app))),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
@@ -215,6 +231,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.action(action);
     }
 
+    // Owner 2026-12-04 (tablets / iPads): with room for three parts the menu stays open as a side panel beside the
+    // chat (the same menu, docked), so the header's ☰ is not needed there.
+    final big = askodoxScreenSizeFor(MediaQuery.sizeOf(context).width) == AskodoxScreenSize.largeTablet;
     // Header + bottom bar keep the original light look; inner pages get the redesign theme.
     return Theme(data: AppTheme.light, child: Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
@@ -229,7 +248,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         toolbarHeight: 74,
         titleSpacing: 14,
         title: Row(children: [
-          AskodoxHeaderMenuButton(te: isTe),
+          if (big) const SizedBox(width: 48) else AskodoxHeaderMenuButton(te: isTe),
           Expanded(
             child: Center(
               child: FittedBox(
@@ -260,7 +279,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           ),
         ]),
       ),
-      body: Stack(children: [
+      body: _withSidePanel(big, isTe, Stack(children: [
         // The customer shell is a light design (white header, light
         // background). The app runs ThemeMode.dark for other routes, whose
         // white text was invisible here (Orders looked blank -- APK 1274):
@@ -304,7 +323,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               },
             ),
           ),
-      ]),
+      ])),
       bottomNavigationBar: askodoxChatFirstShell ? null : _PrimaryBottomBar(
         currentBranch: shell.currentIndex,
         isTe: isTe,
