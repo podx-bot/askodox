@@ -91,12 +91,12 @@ _APP_MENTION = re.compile(r"\bapp\b|యాప్|ऐप|ऍप|\bASKODOX\b", re.
 
 
 def is_about_app(text: str) -> bool:
-    """ASKODOX named, or one of the app's own terms ("Live Work", "baaki", "shop link"...) in a message that says "app": answered from
+    """ASKODOX named, a name only this app has (``app_facts.NAMES``), or one of the app's own terms ("Live Work", "baaki", "shop link"...) in a message that says "app": answered from
     the app's own facts, no web search (chat-quality run 2026-11-28: such questions went to general knowledge and came back wrong)."""
     from app.services import app_facts
 
     t = str(text or "")
-    return is_about_askodox(t) or (bool(_APP_MENTION.search(t)) and app_facts.matches(t))
+    return is_about_askodox(t) or app_facts.names_feature(t) or (bool(_APP_MENTION.search(t)) and app_facts.matches(t))
 
 
 def prompt_block() -> str:

@@ -431,7 +431,7 @@ def _with_sheet_file(request: Request, container: Any, service: Any, card: dict 
         return card
 
 
-_NO_STORY_ACTIONS = {"search", "search_videos", "find_local", "order", "book", "clarify_need"}
+_NO_STORY_ACTIONS = {"search", "search_videos", "find_local", "order", "book", "clarify_need", "answer_app_question"}
 _STORY_TOKEN = re.compile(r"\[\[story:([0-9a-f]{32})\]\]")
 
 

@@ -6,6 +6,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Telugu / Hindi letters in drawn pictures (posters, picture stories, PDFs) need text shaping: Pillow's Raqm layout
+# loads libraqm + FriBiDi + HarfBuzz from the system. Without them the deploy log says "Raqm is not available" and
+# vowel signs land on the wrong letter (2026-12-04).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libraqm0 libfribidi0 libharfbuzz0b \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 

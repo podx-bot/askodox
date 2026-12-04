@@ -217,3 +217,22 @@ def test_short_or_fast_model_advice_still_goes_to_the_advisor():
     mod._REQUEST.level = "medium"  # routed on the fast model: the advisor writes it
     assert not svc._routed_advice_is_full("x" * 500, "", False)
     mod._REQUEST.level = ""
+
+
+def test_question_about_an_app_feature_is_answered_from_the_app_never_a_search_or_guide():
+    # Owner 2026-12-04 (voice): the routing call took it for a how-to and a shop search, and a picture story about phone
+    # galleries came back. A name only ASKODOX has (Creator Camera / creator videos) = an app question.
+    said = "క్రియేటర్ వీడియోస్ లో సేవ్ చేశాం కదా, వీడియో తీసింది ఎక్కడ సేవ్ అవుతుంది?"
+    svc, _ = _svc(_decision("Creator Camera saves the video inside ASKODOX by itself.", action="explain_steps",
+                            domain="GENERAL", transactional=True, entities={"subject": "video"}))
+    out = svc.decide(said, locale="te")
+    assert out["action"] == "answer_app_question" and out["transactional"] is False
+    assert out["mode"] == "chat" and not out.get("search_ready")
+    # Opening the screen stays possible.
+    svc, _ = _svc(_decision("Opening Creator Camera.", action="open_app_feature", domain="GENERAL", transactional=False))
+    assert svc.decide("open creator camera", locale="en")["action"] == "open_app_feature"
+    # The world's words never become an app question.
+    from app.services import askodox_self
+
+    assert not askodox_self.is_about_app("best tripod under 1000 for reels")
+    assert not askodox_self.is_about_app("Live work from home jobs in Hyderabad")

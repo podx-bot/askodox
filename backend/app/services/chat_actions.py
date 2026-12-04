@@ -133,7 +133,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("creator_camera", "/me/creator-camera", "Creator Camera", "క్రియేటర్ కెమెరా",
      "record a video / reel / vlog / product video by myself, selfie or back camera, am I in the frame, tripod that "
      "follows me: the phone tells where to stand, pauses when you leave the frame and goes on when you are back, "
-     "earbuds button pauses, then save or share"),
+     "earbuds button pauses, pinch to zoom, then the video is saved inside ASKODOX (my videos, not the gallery), post "
+     "in ASKODOX or share"),
     # Owner 2026-12-01: count ANY thing from a phone photo (bricks, bottles, sacks, eggs, items on a counter /
     # shelf / basket); a dot on each one to fix by tapping. Lengths = Photo measure in the same Tools page.
     ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",

@@ -12,6 +12,7 @@ on:
       - 'android/app/src/main/kotlin/com/askodox/askodox/OperatorSms.kt'
       - 'android/app/src/main/kotlin/com/askodox/askodox/AskodoxPaymentAlerts.kt'
       - 'android/app/src/main/kotlin/com/askodox/askodox/PaymentVoicePack.kt'
+      - 'android/app/src/main/kotlin/com/askodox/askodox/CleanVoice.kt'
       - 'android/parser-tests/**'
       - '.github/workflows/payment-parser-gate.yml'
       - '.claude/skills/askodox-payment-alerts/**'
@@ -22,6 +23,7 @@ on:
       - 'android/app/src/main/kotlin/com/askodox/askodox/OperatorSms.kt'
       - 'android/app/src/main/kotlin/com/askodox/askodox/AskodoxPaymentAlerts.kt'
       - 'android/app/src/main/kotlin/com/askodox/askodox/PaymentVoicePack.kt'
+      - 'android/app/src/main/kotlin/com/askodox/askodox/CleanVoice.kt'
       - 'android/parser-tests/**'
   workflow_dispatch:
 
@@ -53,3 +55,8 @@ jobs:
           /tmp/kotlinc/bin/kotlinc android/app/src/main/kotlin/com/askodox/askodox/OperatorSms.kt \
             android/parser-tests/OperatorSmsTest.kt -include-runtime -d /tmp/opsms.jar
           java -cp /tmp/opsms.jar OperatorSmsTestKt
+      - name: Creator Camera noise filter cases
+        run: |
+          /tmp/kotlinc/bin/kotlinc android/app/src/main/kotlin/com/askodox/askodox/CleanVoice.kt \
+            android/parser-tests/CleanVoiceTest.kt -include-runtime -d /tmp/cleanvoice.jar
+          java -cp /tmp/cleanvoice.jar CleanVoiceTestKt
