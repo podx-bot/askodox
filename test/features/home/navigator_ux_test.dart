@@ -128,18 +128,26 @@ void main() {
     expect(find.byType(Drawer), findsNothing, reason: 'the menu is a box, never a drawer');
     // Buyer side: the person's own card, their own places, the company's pages, Sign in (signed out here).
     final phase2Only = ['business', 'listings', 'enquiries', 'orders', 'mobility'];
-    // Owner 2026-11-30: SIX things -- card, pinned (top 3), recent chats, Settings, Help / Support, About ASKODOX.
+    // Owner 2026-12-04 (☰ redesign): card, "what you need now" (4 picked places), recent chats, the four quick
+    // settings, the care button, then ఇంకా / ideas / about rows that open in place.
     expect(find.byKey(const Key('askodoxMenuPins')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMenuPinsEmpty')), findsOneWidget, reason: 'the label, never an instruction');
+    expect(find.text('Press and hold any page to pin it here.'), findsNothing);
     expect(find.byKey(const Key('askodoxMenuRecent')), findsOneWidget);
-    // Owner 2026-12-01: the five places are small chips in one row; History opens day sections.
-    for (final chip in ['notify', 'home', 'livework', 'money', 'side']) {
-      expect(find.byKey(ValueKey('askodoxMenu-$chip')), findsOneWidget, reason: chip);
-    }
     expect(find.byKey(const Key('askodoxMenuHistoryOpen')), findsOneWidget);
-    expect(find.byKey(const ValueKey('askodoxMenu-language')), findsNothing, reason: 'closed until Settings is opened');
+    for (final key in ['language', 'location', 'notifications', 'credits', 'care']) {
+      expect(find.byKey(ValueKey('askodoxMenu-$key')), findsOneWidget, reason: '$key is always in sight');
+    }
+    // Personal side: Send a notification never sits on top (business work), it waits under ఇంకా.
+    expect(find.byKey(const ValueKey('askodoxMenu-notify')), findsNothing);
+    expect(find.text('Settings'), findsNothing, reason: 'no English group names');
     for (final group in ['settings', 'help', 'about']) {
       await tester.tap(find.byKey(ValueKey('askodoxMenuGroup-$group')));
       await tester.pumpAndSettle();
+    }
+    // Every place of this side is one tap away: on top or under ఇంకా.
+    for (final chip in ['notify', 'home', 'livework', 'money', 'side']) {
+      expect(find.byKey(ValueKey('askodoxMenu-$chip')), findsOneWidget, reason: chip);
     }
     for (final key in [
       'more', 'newchat', 'saved', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',

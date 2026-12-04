@@ -153,7 +153,7 @@
  "lib/shared/widgets/askodox_mascot.dart": 1,
  "lib/shared/widgets/askodox_tile_grid.dart": 7,
  "lib/shared/widgets/chat_pins.dart": 4,
- "lib/shared/widgets/header_menu.dart": 11,
+ "lib/shared/widgets/header_menu.dart": 7,
  "lib/shared/widgets/navigator_section.dart": 25,
  "lib/shared/widgets/page_layout.dart": 2,
  "lib/shared/widgets/qr_poster.dart": 11,

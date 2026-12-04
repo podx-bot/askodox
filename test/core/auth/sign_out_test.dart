@@ -102,6 +102,11 @@ void main() {
     // Cancel changes nothing.
     await tester.tap(find.byKey(const Key('askodoxHeaderMenu')));
     await tester.pumpAndSettle();
+    // Owner 2026-12-04: Logout lives under ఇంకా (the "settings" row), not as a big button.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMenuGroup-settings')), 120,
+        scrollable: find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first);
+    await tester.tap(find.byKey(const ValueKey('askodoxMenuGroup-settings')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMenu-signout')), 120,
         scrollable: find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first);
     // A longer menu (owner 2026-11-24 "Send a notification") can leave the button half under the box edge.
@@ -118,6 +123,11 @@ void main() {
 
     // Confirm signs out.
     await tester.tap(find.byKey(const Key('askodoxHeaderMenu')));
+    await tester.pumpAndSettle();
+    // Owner 2026-12-04: Logout lives under ఇంకా (the "settings" row), not as a big button.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMenuGroup-settings')), 120,
+        scrollable: find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first);
+    await tester.tap(find.byKey(const ValueKey('askodoxMenuGroup-settings')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMenu-signout')), 120,
         scrollable: find.descendant(of: find.byKey(const Key('askodoxMenuBox')), matching: find.byType(Scrollable)).first);
