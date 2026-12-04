@@ -49,4 +49,22 @@ void main() {
     expect(AskodoxShopCam.fromJson({'cam_no': 0}), isNull);
     expect(AskodoxShopCam.fromJson({'cam_no': 1, 'role': 'x'})!.role, 'other');
   });
+
+  test('motion: send only when the scene moved, else a slow still-the-same picture', () {
+    final a = List<int>.filled(askodoxMotionW * askodoxMotionH, 100);
+    final flicker = [...a]..[0] = 160;
+    final moved = [...a];
+    for (var i = 0; i < 40; i++) {
+      moved[i] = 200;
+    }
+    expect(askodoxMotionScore(a, a), 0);
+    expect(askodoxMotionScore(a, flicker) < askodoxMotionThreshold, isTrue);
+    expect(askodoxMotionScore(a, moved) >= askodoxMotionThreshold, isTrue);
+    expect(askodoxMotionScore(a, const [1, 2]), 1);
+    expect(askodoxMotionSendReason(score: 0, minutesSinceSent: null, everyMin: 15), 'timer');
+    expect(askodoxMotionSendReason(score: 0.3, minutesSinceSent: 1, everyMin: 15), isNull);
+    expect(askodoxMotionSendReason(score: 0.3, minutesSinceSent: 2, everyMin: 15), 'motion');
+    expect(askodoxMotionSendReason(score: 0.01, minutesSinceSent: 29, everyMin: 15), isNull);
+    expect(askodoxMotionSendReason(score: 0.01, minutesSinceSent: 30, everyMin: 15), 'timer');
+  });
 }

@@ -7133,7 +7133,8 @@
       "expected_behavior": "Owner sets cameras up (brand, minutes between reads, door / racks with names / counter, learn consent). A spare phone on the shop Wi-Fi fetches ONE still picture per camera from the DVR (Digest sign-in; DVR address / password stay on that phone) every N minutes; the server keeps only numbers (people in view, rack full / half / empty, counter staffed), never the picture, never identifies anyone, and refuses reads faster than the shop setting. Today = busy hour beside the day's bills, racks that looked empty, counter left alone; yesterday's line goes in the morning brief. Shops that said yes to learning give kind-level lessons (5+ shops of one kind, no names or counts) that staff approve; approved lessons reach the chat as ASKODOX advice, never naming or counting other shops.",
       "flags": {},
       "history": [
-        "2026-12-01 owner: CCTV + AI phase 1 (connect, people count, bills comparison, morning brief, lessons store); lessons from all shops answer the owner's questions without naming shops"
+        "2026-12-01 owner: CCTV + AI phase 1 (connect, people count, bills comparison, morning brief, lessons store); lessons from all shops answer the owner's questions without naming shops",
+        "2026-12-05 owner: cost -- the spare phone looks every 30 s for free and sends a picture only when the scene moved (server: motion trigger, 2 min gap, 300 a day a camera) or one slow still-the-same picture after twice the shop's minutes"
       ],
       "id": "shop_cameras_ai",
       "name": "Shop cameras + AI (phase 1)",
@@ -7164,7 +7165,9 @@
           "AskodoxShopCamerasScreen",
           "askodoxCamSnapshotUrl",
           "askodoxDigestHeader",
-          "askodoxCamTodayLines"
+          "askodoxCamTodayLines",
+          "askodoxMotionScore",
+          "askodoxMotionSendReason"
         ]
       }
     },
