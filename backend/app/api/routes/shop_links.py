@@ -223,6 +223,17 @@ def shop_item_photo(slug: str, product_id: str, request: Request) -> Response:
                     headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
+@page_router.get("/s/{slug}/v/{product_id}")
+def shop_item_clip(slug: str, product_id: str, request: Request) -> Response:
+    """One menu item's own short reel from the shop video (owner 2026-12-04); the menu must be shown on the link."""
+    rate_limit.check(request, "shoplink-clip", limit=120)
+    clip = links(request).clip(slug, product_id[:80])
+    if clip is None:
+        return Response(status_code=404)
+    return Response(content=clip, media_type="video/mp4",
+                    headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+
+
 @page_router.get("/s/{slug}/go/{kind}")
 def shop_go(slug: str, kind: str, request: Request):
     """Counted taps that leave for an https page: the app (Play), follow / join (Play), map, a WhatsApp chat."""

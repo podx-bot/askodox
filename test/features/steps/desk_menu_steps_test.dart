@@ -150,7 +150,7 @@ void main() {
         return {
           'items': [
             {'name': 'Party Wear Saree DB1', 'price_paise': 140000, 'options': ['Red', 'Green', 'Blue'],
-             'about': 'Soft silk', 'unit': 'pcs'},
+             'about': 'Soft silk', 'unit': 'pcs', 'clip': 'tok1'},
             {'name': 'Jackson Induction Stove', 'price_paise': 0, 'needs_price': true, 'ask_price': true, 'unit': 'pcs'},
           ],
           'gst': false,
@@ -177,12 +177,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Red, Green, Blue'), findsOneWidget);
     expect(find.text('Ask price'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDeskMenuStepsClip-0')), findsOneWidget, reason: 'the item\'s own reel');
+    expect(find.byKey(const Key('askodoxDeskMenuStepsClip-1')), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
     await tester.pumpAndSettle();
     final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/import'] as Map?;
     final items = saved?['items'] as List;
     expect(items.length, 2, reason: 'the no-price item goes in as "ask the price"');
     expect((items[1] as Map)['ask_price'], true);
+    expect((items[0] as Map)['clip'], 'tok1', reason: 'the reel is saved with the item on the yes');
     expect(find.textContaining('Yes, courier all over AP'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsShopYes')));
     await tester.pumpAndSettle();

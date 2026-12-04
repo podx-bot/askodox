@@ -287,3 +287,53 @@ def test_the_save_route_takes_a_zero_price_only_as_ask_price():
     assert item.ask_price and item.options == ["Red"]
     with pytest.raises(ValidationError):
         MenuItemIn(name="Stove", price_paise=0)
+
+
+def test_each_item_gets_its_own_short_reel_saved_only_on_the_owners_yes(tmp_path):
+    """Owner 2026-12-04 ("అన్నీ"): every item from the shop video gets its own ~6 s reel; drafts until the yes,
+    then shown on the menu, in the app and on the shop link page."""
+    import pytest
+
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
+    from app.services.pos_store import PosError, PosStore
+
+    owner = "app-phone-9400000621"
+    store = PosStore(str(tmp_path / "pos.db"))
+    desk = PosFrontDesk(store, PosRestaurant(store), notify=lambda *a: None, pay_to=lambda *a: [])
+    shop = store.create_business(owner, {"name": "Reel Mobiles", "state_code": "37", "template": "kirana"})["id"]
+    clip = _clip(str(tmp_path), seconds=10)
+    clips = mv.cut_clips(clip, "video/mp4", [2.0, None, 30.0])
+    assert clips[0][4:8] == b"ftyp" and len(clips[0]) <= mv.CLIP_MAX_BYTES
+    assert clips[1] == b""  # no time for that item
+    assert clips[2] == b""  # past the end of the video
+
+    out = desk.parse_menu_video(shop, owner, clip, "video/mp4", _Haiku([PHONES]), lambda wav: "")
+    with_clip = [i for i in out["items"] if i.get("clip")]
+    assert with_clip, "each read item gets a reel draft"
+    token = with_clip[0]["clip"]
+    assert desk.clip_draft(shop, owner, token)[4:8] == b"ftyp"
+    with pytest.raises(PosError):
+        desk.clip_draft(shop, "app-phone-9400000622", token)  # not a member of this shop
+
+    item = dict(with_clip[0], price_paise=with_clip[0]["price_paise"] or 50000_00)
+    desk.import_menu(shop, owner, [item])
+    with store._connect() as conn:
+        menu = {m["name"]: m for m in desk._menu(conn, shop)}
+        assert conn.execute("SELECT COUNT(*) FROM pos_video_clip_drafts WHERE token = ?", (token,)).fetchone()[0] == 0
+    saved = menu[item["name"]]
+    assert saved["has_clip"] is True
+    assert desk.product_clip(shop, saved["id"])[4:8] == b"ftyp"
+    with pytest.raises(PosError):
+        desk.product_clip(shop, "prd_nothere")
+
+
+def test_shop_link_page_shows_the_reel_link_and_ask_price():
+    from app.services.shop_link_pages import _menu_rows
+
+    page = {"settings": {"show_prices": True}, "can_order": True, "slug": "reel-mobiles",
+            "items": [{"id": "prd_a", "name": "Vivo X500", "price_paise": 85000_00, "unit": "pcs", "clip": True},
+                      {"id": "prd_b", "name": "Induction Stove", "price_paise": 0, "unit": "pcs", "ask_price": True}]}
+    html = _menu_rows(page)
+    assert 'href="/s/reel-mobiles/v/prd_a"' in html
+    assert "ధర అడగండి" in html and 'name="q_prd_b"' not in html

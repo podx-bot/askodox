@@ -12,7 +12,8 @@ How it reads:
 
 The owner's rules: a price that is not clearly shown or said stays EMPTY (``needs_price``) -- never guessed, and a
 masked price ("₹8*000") is not a price; nothing is saved here (the owner checks the list, then the same
-``import_menu`` saves it); the video and its frames are deleted as soon as they are read; no person is described.
+``import_menu`` saves it); the video and its frames are deleted as soon as they are read -- only each item's own
+short reel (``cut_clips``, ~6 s) is kept, as a 3-hour draft until the owner says yes; no person is described.
 Works for any shop video -- phones, sarees, furniture, used bikes, sweets -- not one trade.
 """
 from __future__ import annotations
@@ -127,6 +128,48 @@ def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float, bytes]:
             with open(sound, "rb") as handle:
                 wav = handle.read()
         return frames, seconds, wav
+
+
+CLIP_SECONDS = 6          # owner 2026-12-04 ("అన్నీ"): each item gets its own short reel cut from the shop video
+CLIP_BEFORE = 1.5
+CLIP_MAX_BYTES = 1_500_000
+MAX_CLIPS = 40
+
+
+def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> List[bytes]:
+    """The shop video -> one short MP4 per item (480 px, ~6 s around where the item is seen best, its own sound kept:
+    the seller often says the price). b'' for an item without a time, a clip too big, or ffmpeg trouble. The video is
+    never kept; only the clips the owner then says yes to are saved."""
+    out: List[bytes] = [b""] * len(at_seconds)
+    wanted = [(i, float(t)) for i, t in enumerate(at_seconds) if t is not None][:MAX_CLIPS]
+    if not data or not wanted:
+        return out
+    with tempfile.TemporaryDirectory(prefix="menuclip-") as work:
+        src = os.path.join(work, "in" + cash_video._SUFFIX.get(mime, ".mp4"))
+        with open(src, "wb") as handle:
+            handle.write(data)
+        ffmpeg = cash_video._ffmpeg()
+
+        def one(job: Tuple[int, float]) -> Tuple[int, bytes]:
+            index, at = job
+            dst = os.path.join(work, f"c_{index}.mp4")
+            cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{max(0.0, at - CLIP_BEFORE):.2f}",
+                   "-i", src, "-t", str(CLIP_SECONDS), "-vf", "scale=480:-2", "-c:v", "libx264", "-preset",
+                   "veryfast", "-crf", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
+                   "-movflags", "+faststart", dst]
+            try:
+                subprocess.run(cmd, capture_output=True, timeout=60, check=False)
+                if os.path.exists(dst) and 2000 < os.path.getsize(dst) <= CLIP_MAX_BYTES:
+                    with open(dst, "rb") as handle:
+                        return index, handle.read()
+            except Exception:
+                pass
+            return index, b""
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for index, clip in pool.map(one, wanted):
+                out[index] = clip
+    return out
 
 
 def parts_of(frames: Sequence[bytes]) -> List[Tuple[int, List[bytes]]]:
@@ -304,4 +347,4 @@ def voice_transcriber(container: Any) -> Optional[Callable[[bytes], str]]:
     return run
 
 
-__all__ = ["read_video", "combine", "group_options", "parts_of", "video_frames", "voice_transcriber", "VIDEO_MIMES", "MAX_RUPEES"]
+__all__ = ["read_video", "cut_clips", "combine", "group_options", "parts_of", "video_frames", "voice_transcriber", "VIDEO_MIMES", "MAX_RUPEES"]
