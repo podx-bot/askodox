@@ -233,7 +233,10 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               onAction: (action, data) async {
                 try {
                   await repo.serviceShopAction('${r['id']}', action,
-                      txnId: '${data['txn_id'] ?? ''}', refunded: data['refunded'] == true, te: te);
+                      txnId: '${data['txn_id'] ?? ''}',
+                      refunded: data['refunded'] == true,
+                      image: '${data['image'] ?? ''}',
+                      te: te);
                 } catch (_) {
                   if (mounted) setState(() => _error = te ? 'కుదరలేదు' : 'Could not do that');
                 }

@@ -406,7 +406,7 @@ class AskodoxPosRepository {
       _send('GET', '/api/services/status', query: {'locale': te ? 'te' : 'en'});
 
   /// One step of the user's request (start | number | operator | plan | amount | send | paid | not_received | got_it
-  /// | cancel | card | reminder | rate): {reply, card}.
+  /// | cancel | card | reminder | rate | proof): {reply, card}.
   Future<AskodoxJson> serviceFlow(String action,
           {String requestId = '', Map<String, Object?> data = const {}, required bool te}) =>
       _send('POST', '/api/services/flow',
@@ -418,11 +418,15 @@ class AskodoxPosRepository {
   Future<AskodoxJson> serviceShopInbox({required bool te}) =>
       _send('GET', '/api/services/shop', query: {'locale': te ? 'te' : 'en'});
 
-  /// accept | money | done | cannot
+  /// accept | money | done | cannot | proof (image = base64 picture)
   Future<AskodoxJson> serviceShopAction(String requestId, String action,
-          {String txnId = '', bool refunded = false, required bool te}) =>
-      _send('POST', '/api/services/shop/requests/$requestId/$action',
-          body: {'txn_id': txnId, 'refunded': refunded, 'locale': te ? 'te' : 'en'});
+          {String txnId = '', bool refunded = false, String image = '', required bool te}) =>
+      _send('POST', '/api/services/shop/requests/$requestId/$action', body: {
+        'txn_id': txnId,
+        'refunded': refunded,
+        if (image.isNotEmpty) 'image': image,
+        'locale': te ? 'te' : 'en',
+      });
 
   Future<AskodoxJson> serviceShopSettings(String shopId, Map<String, Object?> data) =>
       _send('PUT', '/api/services/shop/$shopId', body: data);

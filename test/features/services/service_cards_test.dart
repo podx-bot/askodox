@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/services/domain/service_logic.dart';
 import 'package:podx/features/services/presentation/service_card.dart';
+import 'package:podx/features/services/presentation/proof_picker.dart';
 import 'package:podx/features/services/presentation/service_shop_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -250,5 +251,78 @@ void main() {
     )));
     expect(find.byKey(const Key('askodoxServiceAccept')), findsOneWidget);
     expect(find.byKey(const Key('askodoxServiceCopyNumber')), findsNothing);
+  });
+
+  testWidgets('proof: the shop sends a screenshot after the money; the user only in a dispute', (tester) async {
+    final sent = <String, Object?>{};
+    Future<void> act(String a, Map<String, Object?> d) async => sent[a] = d['image'];
+    Future<String?> pick() async => 'AAAA';
+    await tester.pumpWidget(_wrap(AskodoxServiceShopCard(
+      te: true,
+      request: const {'id': 'svr_1', 'state': 'accepted', 'number': '9876543210', 'amount': '₹299'},
+      onAction: act,
+      pickProof: pick,
+    )));
+    expect(find.byKey(const Key('askodoxServiceShopProof')), findsNothing, reason: 'no proof before the money');
+    await tester.pumpWidget(_wrap(AskodoxServiceShopCard(
+      te: true,
+      request: const {
+        'id': 'svr_1',
+        'state': 'done',
+        'number': '9876543210',
+        'amount': '₹299',
+        'proofs': [
+          {'id': 'svp_1', 'side': 'user'},
+        ],
+      },
+      onAction: act,
+      pickProof: pick,
+    )));
+    expect(find.text('కస్టమర్ స్క్రీన్‌షాట్ పంపారు (స్టాఫ్ చూస్తారు)'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxServiceShopProof')));
+    await tester.tap(find.byKey(const Key('askodoxServiceShopProof')));
+    await tester.pump();
+    expect(sent['proof'], 'AAAA');
+
+    final userActs = <String>[];
+    Map<String, Object?> card(String state) => {
+          'id': 'svr_1', 'state': state, 'step': 'status', 'service_label': 'మొబైల్ రీఛార్జ్',
+          'number': '9876543210', 'operator_label': 'జియో', 'amount': '₹299', 'amount_paise': 29900,
+        };
+    await tester.pumpWidget(_wrap(AskodoxServiceCard(
+      key: const ValueKey('done'),
+      te: true,
+      card: card('done'),
+      onAction: (a, d) async {
+        userActs.add(a);
+        return null;
+      },
+      pickProof: pick,
+      readOperatorSms: () async => const [],
+    )));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxServiceUserProof')), findsNothing, reason: 'never asked without a dispute');
+    await tester.pumpWidget(_wrap(AskodoxServiceCard(
+      key: const ValueKey('disputed'),
+      te: true,
+      card: card('disputed'),
+      onAction: (a, d) async {
+        userActs.add(a);
+        return null;
+      },
+      pickProof: pick,
+      readOperatorSms: () async => const [],
+    )));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxServiceUserProof')));
+    await tester.tap(find.byKey(const Key('askodoxServiceUserProof')));
+    await tester.pump();
+    expect(userActs, contains('proof'));
+    expect(askodoxProofCount([
+      {'side': 'user'},
+      {'side': 'shop'},
+      {'side': 'user'},
+    ], 'user'), 2);
+    await tester.pumpWidget(const SizedBox());
   });
 }

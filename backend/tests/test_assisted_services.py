@@ -407,6 +407,10 @@ def test_route_flow_with_the_flag(monkeypatch):
         assert r.json()["card"]["can_send"] is True
         other = {"Authorization": f"Bearer {issue_token(_user(), container.settings.session_token_secret)}"}
         assert client.get(f"/api/services/requests/{rid}", headers=other).status_code == 404, "only the owner"
+        r = client.post("/api/services/flow", json={"action": "proof", "request_id": rid, "image": _JPEG}, headers=h)
+        assert r.status_code == 409, r.text
+        assert client.get(f"/api/services/requests/{rid}/proof/svp_x", headers=h).status_code == 404
+        assert client.get("/admin/cc/services/proofs/svp_x").status_code in (401, 403)
     finally:
         cc.set_flag("services.assisted", False, "test")
 
@@ -586,3 +590,47 @@ def test_shop_opens_the_operators_own_app(world):
     accepted = svc.accept(shop_owner, card["id"])
     assert accepted["recharge_app"]["key"] == "jiopos_lite"
     assert accepted["recharge_app"]["package"] == "com.jio.jioposlite"
+
+
+_JPEG = "/9j/" + "A" * 40  # base64 of bytes starting ff d8 ff
+
+
+def test_proof_pictures_shop_after_money_user_only_in_dispute(world):
+    import base64
+
+    svc, clock, sent = world
+    owner, _ = _shop(svc)
+    user, other = _user(), _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    svc.accept(owner, card["id"])
+    with pytest.raises(ServiceError):  # no proof before the money
+        svc.add_proof(owner, card["id"], "shop", _JPEG)
+    svc.mark_paid(user, card["id"])
+    with pytest.raises(ServiceError):  # not an image
+        svc.add_proof(owner, card["id"], "shop", base64.b64encode(b"hello world").decode())
+    with pytest.raises(ServiceError):  # the user is never asked for a screenshot without a dispute
+        svc.add_proof(user, card["id"], "user", _JPEG)
+    view = svc.add_proof(owner, card["id"], "shop", "data:image/jpeg;base64," + _JPEG)
+    assert [p["side"] for p in view["proofs"]] == ["shop"]
+    svc.done(owner, card["id"])
+    svc.not_received(user, card["id"])
+    mine = svc.add_proof(user, card["id"], "user", _JPEG)
+    assert sorted(p["side"] for p in mine["proofs"]) == ["shop", "user"]
+    assert any(k.startswith("svc:svp_") for _, _, k in sent), "the shop hears about the screenshot"
+    pid = mine["proofs"][0]["id"]
+    data, mime = svc.proof(owner, card["id"], pid)
+    assert mime == "image/jpeg" and data[:3] == b"\xff\xd8\xff"
+    assert svc.proof(user, card["id"], pid)[1] == "image/jpeg"
+    with pytest.raises(ServiceError):
+        svc.proof(other, card["id"], pid)
+    ticket = svc.admin_overview()["tickets"][0]
+    assert len(ticket["proofs"]) == 2 and svc.admin_proof(pid)[1] == "image/jpeg"
+    for _ in range(2):
+        svc.add_proof(user, card["id"], "user", _JPEG)
+    with pytest.raises(ServiceError):
+        svc.add_proof(user, card["id"], "user", _JPEG)
+    svc.delete_user(user)
+    assert [p["side"] for p in svc.inbox(owner)["requests"][0]["proofs"]] == ["shop"]
+    clock.go(days=91)
+    svc.tick()
+    assert svc.inbox(owner)["requests"] == [] or not svc.inbox(owner)["requests"][0]["proofs"]
