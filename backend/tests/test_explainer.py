@@ -102,13 +102,14 @@ def _ctx(tmp_path, message=""):
     return container, request, SimpleNamespace(message=message, history=[])
 
 
-def test_route_adds_pictures_video_link_and_chips(tmp_path):
+def test_route_adds_pictures_and_video_link_no_level_chips(tmp_path):
     container, request, payload = _ctx(tmp_path)
     out = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY, "suggestions": []},
                                      "ఎస్కలేటర్ ఎలా పనిచేస్తుంది", "te", payload)
     assert len(out["story_pictures"]) == 3
     assert "/api/in-app/explain/" in out["reply"] and out["reply"].rstrip().endswith("/video)")
-    assert "3D బొమ్మలతో చూపించు" in out["suggestions"]
+    # owner 2026-12-04: no level / 3D chips under a story -- the brain's own chips stay as they were
+    assert out["suggestions"] == []
     text = out["reply"].lower()
     assert "openai" not in text and "haiku" not in text and "credit" not in text
 

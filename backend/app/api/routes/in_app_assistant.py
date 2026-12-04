@@ -481,11 +481,10 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
         link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, made['token'])})"
         decision = {**decision, "reply": reply + "\n\n" + link, "story_pictures": made["pictures"]}
         explainer.make_video_soon(container, db, made["token"])
-        # Owner 2026-12-03: the same topic from another angle (engineer / science + maths / history / PhD ...) and
-        # the 3D pictures -- these chips replace the generic ones under a picture story.
-        offer = [*explain_lens.chips(user_words, str(locale or "")),
-                 explainer.CHIP_3D["te" if typed_te else ("te_latin" if te else "en")]]
-        return {**decision, "suggestions": offer[:5]}
+        # Owner 2026-12-04: NO "engineer level / PhD / 3D ..." chips under a story ("why put chips like that at all?").
+        # The answer already fits the person's own level of asking; another level only when THEY ask for it
+        # (typed or spoken "ఇంజనీర్ లెవెల్లో చెప్పు" -> explain_lens.again re-answers). The brain's own chips stay.
+        return decision
     except Exception:
         logger.exception("in_app_assistant: story pictures failed")
         return decision

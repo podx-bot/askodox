@@ -1852,7 +1852,7 @@ class UniversalAIAssistantService:
             _REQUEST.deep = True
             clean = askodox_self.fix_spoken_name(deep_question)
         else:
-            # Explain lens (owner 2026-12-03): "engineer level / maths / history / PhD ..." right after a picture-story
+            # Explain lens (owner 2026-12-03, chips removed 2026-12-04): a level the person ASKS for after an answer
             # explanation re-answers THAT question through the lens; PhD alone goes to the strongest model.
             from app.services import explain_lens
 
