@@ -126,6 +126,9 @@ def _menu_rows(page: Dict[str, Any], values: Dict[str, Any] | None = None) -> st
                 right = ""
             photo = (f'<img class="ph" loading="lazy" alt="" src="/s/{esc(page["slug"])}/p/{esc(str(item.get("id")), quote=True)}">'
                      if item.get("photo") else "")
+            if item.get("clip"):  # the item's own reel from the shop video: a plain link, no script
+                sub += (f'<small><a href="/s/{esc(page["slug"])}/v/{esc(str(item.get("id")), quote=True)}">'
+                        f'▶ వీడియో</a></small>')
             out.append(f'<div class="it">{photo}<div class="n">{_food_dot(str(item.get("food_type") or ""))}'
                        f'{esc(str(item.get("name")))}{tag}{sub}</div>{price}{right}</div>')
     return "".join(out)

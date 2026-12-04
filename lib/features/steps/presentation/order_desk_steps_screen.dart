@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/backend_providers.dart';
+import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../location/presentation/map_pin_picker.dart';
 import '../../pos/data/pos_repository.dart';
@@ -81,10 +82,26 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     return base == null ? path : base.resolve(path).toString();
   }
 
+  /// The item's own short reel from the shop video (owner 2026-12-04), played in the app.
+  Widget? _clipButton(AskodoxJson m, bool te) {
+    if (m['has_clip'] != true) return null;
+    final shop = '${(_data?['business'] as Map?)?['id'] ?? ''}';
+    final base = ref.read(appConfigProvider).apiBaseUrl;
+    if (shop.isEmpty || base == null) return null;
+    final uri = base.resolve('/api/pos/shops/$shop/clip/${m['id']}');
+    return IconButton(
+      key: Key('askodoxOrderDeskStepsClip-${m['id']}'),
+      tooltip: te ? 'వీడియో చూడు' : 'Watch',
+      visualDensity: VisualDensity.compact,
+      icon: const Icon(Icons.play_circle_outline_rounded, size: 24),
+      onPressed: () => askodoxOpenVideo(context, uri, title: _itemName(m)),
+    );
+  }
+
   /// The small "Try it" button on an item with a photo, only in a shop whose kit offers it.
   Widget? _tryButton(AskodoxJson m, bool te) {
     final url = _photoUrl(m);
-    if (_tryOn.isEmpty || !url.startsWith('https://')) return null;
+    if (_tryOn.isEmpty || !url.startsWith('https://')) return _clipButton(m, te);
     return IconButton(
       key: Key('askodoxOrderDeskStepsTry-${m['id']}'),
       tooltip: te ? 'ట్రై చేసి చూడు' : 'Try it',
@@ -442,6 +459,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       return AskodoxStepPersonRow(
         key: Key('askodoxOrderDeskStepsItem-$id'),
         photoUrl: _photoUrl(m),
+        action: _clipButton(m, te),
         name: '${askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}')} '
             '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
         sub: te ? 'ధర షాప్‌ని అడగండి' : 'Ask the shop for the price',

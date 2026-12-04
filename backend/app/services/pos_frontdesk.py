@@ -24,6 +24,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
@@ -49,6 +50,11 @@ SCHEMA = [
     " business_id TEXT NOT NULL, stage TEXT NOT NULL, actor TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_events ON pos_desk_events(order_id)",
     # Who is told about which step + the shop's auto-confirm switch (owner 2026-11-16). One row per shop.
+    # Owner 2026-12-04: each video item's own short reel. Drafts live until the owner's yes (3 hours at most).
+    "CREATE TABLE IF NOT EXISTS pos_video_clip_drafts (token TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
+    " clip BLOB NOT NULL, made_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS pos_product_clips (product_id TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
+    " clip BLOB NOT NULL, at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS pos_desk_settings (business_id TEXT PRIMARY KEY, routing_json TEXT NOT NULL DEFAULT '{}',"
     " auto_confirm INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
 ]
@@ -313,6 +319,11 @@ class PosFrontDesk:
                                                  (business_id,))}
         except Exception:
             photos = set()
+        try:
+            clips = {r[0] for r in conn.execute("SELECT product_id FROM pos_product_clips WHERE business_id = ?",
+                                                (business_id,))}
+        except Exception:
+            clips = set()
         if everything:  # the owner's menu pages show how many sold today (owner 2026-11-18)
             try:
                 for r in conn.execute(
@@ -340,6 +351,7 @@ class PosFrontDesk:
                     "menu_group": (r["menu_group"] if "menu_group" in r.keys() else "") or "",
                     "food_type": (r["food_type"] if "food_type" in r.keys() else "") or "",
                     "has_photo": r["id"] in photos,
+                    "has_clip": r["id"] in clips,
                     "ask_price": bool(r["ask_price"]) if "ask_price" in r.keys() else False}
             try:  # the shop's own offer on this item (shown to the customer; applied when the order is billed)
                 item["offer"] = json.loads(r["offer"]) if "offer" in r.keys() and r["offer"] else None
@@ -415,9 +427,52 @@ class PosFrontDesk:
             existing = {pos_menu_voice.normalize(r["name"]): r["price_paise"] for r in conn.execute(
                 "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
         out = pos_menu_video.read_video(image_service, data, mime, transcribe)
+        if out.get("items"):
+            self._clip_drafts(business_id, data, mime, out["items"])
         preview = self._preview(business_id, business, existing, out)
         preview.update(shop=out.get("shop") or {}, seconds=out.get("seconds", 0), hints=out.get("hints") or [])
         return preview
+
+    def _clip_drafts(self, business_id: str, data: bytes, mime: str, items: List[Dict[str, Any]]) -> None:
+        """Each item's own short reel from the video, kept as a DRAFT (token on the item) until the owner saves it;
+        drafts older than 3 hours go. A clip that cannot be cut is simply left out."""
+        from app.services import pos_menu_video
+
+        try:
+            clips = pos_menu_video.cut_clips(data, mime, [i.get("at_second") for i in items])
+        except Exception:
+            return
+        now = self._now()
+        with self.store._tx() as conn:
+            conn.execute("DELETE FROM pos_video_clip_drafts WHERE made_at < ?", ((now - timedelta(hours=3)).isoformat(),))
+            for item, clip in zip(items, clips):
+                if clip:
+                    token = uuid.uuid4().hex
+                    conn.execute("INSERT INTO pos_video_clip_drafts (token, business_id, clip, made_at) VALUES (?, ?, ?, ?)",
+                                 (token, business_id, clip, now.isoformat()))
+                    item["clip"] = token
+
+    def clip_draft(self, business_id: str, user: str, token: str) -> bytes:
+        """The owner plays an item's reel in the preview before saving. With a user, that user must manage items; the
+        in-app player passes none (the random 3-hour draft token is the key)."""
+        with self.store._connect() as conn:
+            if user:
+                self.store._require(conn, business_id, user, "products")
+            row = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
+                               (str(token)[:40], business_id)).fetchone()
+        if row is None:
+            raise PosError(404, "clip", "This reel is not here any more. Read the video again.")
+        return bytes(row["clip"])
+
+    def product_clip(self, business_id: str, product_id: str) -> bytes:
+        """An item's saved reel (public like its photo: a <video> carries no sign-in)."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT c.clip FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
+                               " WHERE c.product_id = ? AND c.business_id = ? AND p.active = 1",
+                               (str(product_id)[:80], business_id)).fetchone()
+        if row is None:
+            raise PosError(404, "clip", "No reel for this item.")
+        return bytes(row["clip"])
 
     def _preview(self, business_id: str, business: Any, existing: Dict[str, int], out: Dict[str, Any]) -> Dict[str, Any]:
         from app.services.product_master import ProductMaster
@@ -469,6 +524,14 @@ class PosFrontDesk:
             group = _clean(raw.get("menu_group"), 40)
             food = str(raw.get("food_type") or "")
             self._import_details(business_id, product_id, raw)
+            if raw.get("clip"):
+                with self.store._tx() as conn:
+                    draft = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
+                                         (str(raw["clip"])[:40], business_id)).fetchone()
+                    if draft is not None:
+                        conn.execute("INSERT OR REPLACE INTO pos_product_clips (product_id, business_id, clip, at)"
+                                     " VALUES (?, ?, ?, ?)", (product_id, business_id, draft["clip"], today))
+                        conn.execute("DELETE FROM pos_video_clip_drafts WHERE token = ?", (str(raw["clip"])[:40],))
             with self.store._tx() as conn:
                 conn.execute("UPDATE pos_products SET only_on = ?, sold_out_on = NULL WHERE id = ? AND business_id = ?",
                              (today if raw.get("today_only") else None, product_id, business_id))

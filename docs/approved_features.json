@@ -10194,6 +10194,62 @@
       ]
     },
     {
+      "id": "video_item_reels",
+      "name": "Shop video: every item gets its own short reel",
+      "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",
+      "expected_behavior": "pos_menu_video.cut_clips cuts ~6 s (from 1.5 s before at_second, 480 px, H.264 + AAC, <= 1.5 MB, max 40) per read item; parse_menu_video keeps them as drafts (pos_video_clip_drafts, item 'clip' = random 32-hex token, 3 hours) -- the video itself is never kept. The owner plays a draft in the preview (GET /api/pos/businesses/{id}/desk/menu/clip/{token}, token = key) and the yes (import_menu with clip) moves it to pos_product_clips. Menu items carry has_clip; buyers play it in the app (GET /api/pos/shops/{id}/clip/{product_id}, public like the item photo, rate limited; order page play button) and on the shop link page ('▶ వీడియో' -> /s/{slug}/v/{product_id}, only while the menu is shown). Inactive items' reels are not served. App play buttons: keys askodoxDeskMenuStepsClip-<row> (owner preview) and askodoxOrderDeskStepsClip-<item id> (buyer order page).",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/clip/{token}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shops/{business_id}/clip/{product_id}"
+        },
+        {
+          "method": "GET",
+          "path": "/s/{slug}/v/{product_id}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeskMenuStepsShop"
+        ],
+        "symbols": [
+          "askodoxOpenVideo",
+          "deskMenuVideo"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pos_menu_video.py"
+        ],
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
+      },
+      "dependencies": [
+        "shop_video_catalogue"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: a short reel per video item ('అన్నీ' after #759)",
+          "date": "2026-12-04"
+        }
+      ]
+    },
+    {
       "id": "courier_awb_on_shop_orders",
       "name": "Shop delivery order sent by courier: courier name + AWB, customer tracks it",
       "purpose": "Owner 2026-12-04: shops that sell to far customers send parcels themselves (DTDC, India Post, RTC parcel, any courier) and give the transit / AWB number; EMI stays the shop's own deal, talked over a call.",

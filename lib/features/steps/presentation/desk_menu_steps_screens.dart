@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/backend_providers.dart';
 import '../../../services/media_picker.dart';
+import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
@@ -226,6 +228,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       'delivery': join('${fields['delivery'] ?? ''}', offers.where(ship.hasMatch), 120),
     };
     return _repo.saveShopProfile(widget.businessId, next);
+  }
+
+  /// An item's own reel cut from the video, played before saving (the draft lives 3 hours).
+  void _playDraftClip(String token, String name) {
+    final base = ref.read(appConfigProvider).apiBaseUrl;
+    if (base == null) return;
+    askodoxOpenVideo(context, base.resolve('/api/pos/businesses/${widget.businessId}/desk/menu/clip/$token'), title: name);
   }
 
   List<AskodoxJson> get _shopQa => [
@@ -596,6 +605,15 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           for (final (i, m) in _preview.indexed)
             AskodoxStepPersonRow(
               key: Key('askodoxDeskMenuStepsPv-$i'),
+              action: '${m['clip'] ?? ''}'.isEmpty
+                  ? null
+                  : IconButton(
+                      key: Key('askodoxDeskMenuStepsClip-$i'),
+                      tooltip: te ? 'ఈ ఐటమ్ వీడియో' : 'This item\'s reel',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.play_circle_outline_rounded, size: 24),
+                      onPressed: () => _playDraftClip('${m['clip']}', '${m['name']}'),
+                    ),
               name: '${m['name']}',
               sub: [
                 if ('${m['pack'] ?? ''}'.isNotEmpty) '${m['pack']}',

@@ -317,6 +317,21 @@ class ShopLinks:
                                (product_id, found["business_id"])).fetchone()
         return (bytes(row["image"]), str(row["mime"] or "image/jpeg")) if row is not None else None
 
+    def clip(self, slug: str, product_id: str) -> Optional[bytes]:
+        """One menu item's own reel (shop video, owner 2026-12-04) on a live link whose menu is shown; None otherwise."""
+        found = self.resolve(slug)
+        if not found.get("business_id"):
+            return None
+        with closing(self.store._connect()) as conn:
+            if not self._settings(self._link_row(conn, found["business_id"])["settings"])["show_menu"]:
+                return None
+            try:
+                row = conn.execute("SELECT clip FROM pos_product_clips WHERE product_id = ? AND business_id = ?",
+                                   (product_id, found["business_id"])).fetchone()
+            except sqlite3.Error:
+                return None
+        return bytes(row["clip"]) if row is not None else None
+
     def installed(self, slug: str) -> Dict[str, Any]:
         """The app was installed from this shop's link: counted (a number only), and the shop to open is returned."""
         found = self.resolve(slug)
@@ -361,8 +376,14 @@ class ShopLinks:
                     "SELECT product_id FROM pos_product_photos WHERE business_id = ?", (business_id,))}
             except sqlite3.Error:
                 with_photo = set()
+            try:
+                with_clip = {r[0] for r in conn.execute(
+                    "SELECT product_id FROM pos_product_clips WHERE business_id = ?", (business_id,))}
+            except sqlite3.Error:
+                with_clip = set()
             for item in items:
                 item["photo"] = str(item.get("id")) in with_photo
+                item["clip"] = str(item.get("id")) in with_clip
             rating: Dict[str, Any] = {"average": None, "count": 0}
             try:
                 from app.services.pos_ratings import PosRatings

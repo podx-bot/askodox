@@ -138,6 +138,7 @@ class MenuItemIn(BaseModel):
     code: str = Field(default="", max_length=20)
     about: str = Field(default="", max_length=200)
     options: List[str] = Field(default_factory=list, max_length=12)
+    clip: str = Field(default="", max_length=40)  # the item's own reel cut from the video (draft token)
 
     @model_validator(mode="after")
     def _priced(self):
@@ -1323,6 +1324,31 @@ def reply_review(business_id: str, review_id: str, body: ReplyIn, request: Reque
 @router.post("/shops/reviews/{review_id}/report")
 def report_review(review_id: str, request: Request) -> dict:
     return _call(_desk(request).ratings.report, _user(request, "review", 20), review_id)
+
+
+@router.get("/businesses/{business_id}/desk/menu/clip/{token}")
+def desk_menu_clip(business_id: str, token: str, request: Request):
+    """The owner plays an item's reel in the video preview before saving (owner 2026-12-04). The token is a random
+    32-hex draft id that lives 3 hours, so the in-app player needs no sign-in header."""
+    from fastapi.responses import Response
+
+    from app.services import rate_limit
+
+    rate_limit.check(request, "desk-clip", limit=300)
+    clip = _call(_desk(request).clip_draft, business_id, "", token)
+    return Response(clip, media_type="video/mp4", headers={"Cache-Control": "private, max-age=600"})
+
+
+@router.get("/shops/{business_id}/clip/{product_id}")
+def shop_clip(business_id: str, product_id: str, request: Request):
+    """An item's own reel from the shop video, public like its photo (a video player carries no sign-in)."""
+    from fastapi.responses import Response
+
+    from app.services import rate_limit
+
+    rate_limit.check(request, "shop-clip", limit=120)
+    clip = _call(_desk(request).product_clip, business_id, product_id)
+    return Response(clip, media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/shops/{business_id}/photo/{kind}/{photo_id}")
