@@ -11,6 +11,7 @@ import '../application/mobility_draft.dart';
 import '../data/mobility_repository.dart';
 import 'place_field.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Rides, parcels, carpool and the partner (driver / delivery) workspace --
 /// one screen on top of ONE backend (`/api/delivery`). Every status shown is
@@ -338,7 +339,7 @@ class _BookTabState extends ConsumerState<_BookTab> {
                   value: stop,
                   onChanged: (p) => setState(() => _stops[i] = p)),
             ),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.close_rounded), 
                 key: ValueKey('mobility-stop-remove-$i'),
                 onPressed: () => setState(() => _stops.removeAt(i)),
                 icon: const Icon(Icons.close_rounded)),
@@ -381,11 +382,11 @@ class _BookTabState extends ConsumerState<_BookTab> {
       if (!_send)
         Row(children: [
           Text(t('Passengers', 'ప్రయాణికులు')),
-          IconButton(
+          IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
               onPressed: _passengers > 1 ? () => setState(() => _passengers--) : null,
               icon: const Icon(Icons.remove_circle_outline)),
           Text('$_passengers'),
-          IconButton(onPressed: () => setState(() => _passengers++), icon: const Icon(Icons.add_circle_outline)),
+          IconButton(tooltip: askodoxIconTip(Icons.add_circle_outline), onPressed: () => setState(() => _passengers++), icon: const Icon(Icons.add_circle_outline)),
         ]),
       TextField(
           controller: _notes,
@@ -442,7 +443,7 @@ class _BookTabState extends ConsumerState<_BookTab> {
         subtitle: Text(t('Tap to schedule (airport, outstation, later today)', 'షెడ్యూల్ చేయడానికి నొక్కండి')),
         trailing: _when == null
             ? null
-            : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _when = null)),
+            : IconButton(tooltip: askodoxIconTip(Icons.close), icon: const Icon(Icons.close), onPressed: () => setState(() => _when = null)),
         onTap: () async {
           final now = DateTime.now();
           final day = await showDatePicker(
@@ -793,13 +794,13 @@ class _CarpoolTabState extends ConsumerState<_CarpoolTab> {
               subtitle: q['passenger_phone'] == null ? null : SelectableText('${q['passenger_phone']}'),
               trailing: q['status'] == 'REQUESTED'
                   ? Wrap(children: [
-                      IconButton(
+                      IconButton(tooltip: askodoxIconTip(Icons.check_circle_outline), 
                           icon: const Icon(Icons.check_circle_outline),
                           onPressed: () async {
                             await ref.read(mobilityRepositoryProvider).decideSeat('${q['id']}', true);
                             _loadMine();
                           }),
-                      IconButton(
+                      IconButton(tooltip: askodoxIconTip(Icons.cancel_outlined), 
                           icon: const Icon(Icons.cancel_outlined),
                           onPressed: () async {
                             await ref.read(mobilityRepositoryProvider).decideSeat('${q['id']}', false);

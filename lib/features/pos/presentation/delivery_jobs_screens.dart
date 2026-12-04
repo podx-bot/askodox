@@ -10,6 +10,7 @@ import '../../steps/presentation/step_kit.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Delivery jobs for the shop's own people (owner plan 2026-11-24, design 5wns7Bm9FEEnr4ug3E9PQv, step 1).
 /// Owner: ONE line -> job card -> who goes (free first) -> answers -> give. Person: colour, offers, the job, money.
@@ -297,7 +298,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         onSubmitted: _read,
         decoration: InputDecoration(
           hintText: te ? 'ఒక్క లైన్ లో చెప్పండి / టైప్ చేయండి' : 'Say or type it in one line',
-          suffixIcon: IconButton(
+          suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.auto_fix_high_rounded), 
               key: const Key('askodoxDeliveryRead'),
               icon: const Icon(Icons.auto_fix_high_rounded),
               onPressed: () => _read(_line.text)),

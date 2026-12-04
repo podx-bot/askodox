@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/widgets/picture_viewer.dart';
 import '../../../shared/widgets/rich_reply.dart';
 import '../domain/answer_card.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// ONE phone-screen answer (owner 2026-11-24, design WfPV8AhvZsPFqmwzYpfvap "OneScreen" + "Best - v2"):
 /// top = big answer line + voice; middle = up to 4 big icon tabs whose content changes INSIDE the card (sideways
@@ -984,7 +985,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                   widget.onFeedback?.call(true);
                 },
         ),
-        IconButton(
+        IconButton(tooltip: askodoxIconTip(Icons.thumb_down_alt_rounded), 
           key: const Key('askodoxAnswerCardNotUseful'),
           visualDensity: VisualDensity.compact,
           icon: Icon(_feedback == false ? Icons.thumb_down_alt_rounded : Icons.thumb_down_alt_outlined,

@@ -8,6 +8,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 26): a customer hires a worker `/hire`.
 /// Home = ONE list of my bookings + ONE big button "I need a worker". The job in 3 steps: 1 what work (tiles) ->
@@ -164,7 +165,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
               Text(te ? 'ఎలా చేశారు?' : 'How was the work?', style: const TextStyle(fontWeight: FontWeight.w800)),
               Wrap(spacing: 4, children: [
                 for (var s = 1; s <= 5; s++)
-                  IconButton(
+                  IconButton(tooltip: askodoxIconTip(Icons.star_rounded), 
                     key: ValueKey('askodoxHireStepsRate-$id-$s'),
                     iconSize: 36,
                     onPressed: () => Navigator.pop(ctx, 'rate$s'),

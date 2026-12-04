@@ -13,6 +13,7 @@ import '../home/presentation/question_mic.dart';
 import 'command_mic.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Answers "how do I ...?" about the app, grounded on THIS screen's help and the guide list
 /// (backend `/api/in-app/guide/ask`). "" when no answer came (the sheet says so honestly).
@@ -371,7 +372,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                   ),
                 ),
                 AskodoxQuestionMic(lang: te ? 'te' : 'en', always: true, onText: (text) => _askNow(text)),
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.send), 
                   key: const Key('askodoxGuideAskGo'),
                   onPressed: _asking ? null : () => _askNow(),
                   icon: _asking

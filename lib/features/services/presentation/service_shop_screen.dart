@@ -10,6 +10,7 @@ import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/service_logic.dart';
 import 'service_shop_card.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -361,7 +362,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text('${shop['name']}', style: const TextStyle(fontWeight: FontWeight.w800))),
-            IconButton(icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
+            IconButton(tooltip: askodoxIconTip(Icons.settings), icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
           ]),
           if (shop['effect'] != 'active')
             Text(te ? 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది — ASKODOX ని సంప్రదించండి' : 'Paused by strikes -- contact ASKODOX',

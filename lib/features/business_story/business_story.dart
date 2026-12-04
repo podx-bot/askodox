@@ -10,6 +10,7 @@ import '../../shared/widgets/estimate_note.dart';
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// "Tell us about your business" (owner 2026-11-27, design "మీ బిజినెస్ గురించి చెప్పండి"): three questions answered by
 /// voice or typing; the words are mapped onto five boxes (business, branches, supplier, bills, biggest headache) and
@@ -286,7 +287,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               onSubmitted: (w) => _heard(w, te),
               decoration: InputDecoration(
                 hintText: te ? 'మీ సమాధానం' : 'Your answer',
-                suffixIcon: IconButton(icon: const Icon(Icons.send), onPressed: _working ? null : () => _heard(_typed.text, te)),
+                suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.send), icon: const Icon(Icons.send), onPressed: _working ? null : () => _heard(_typed.text, te)),
               ),
             ),
           ] else ...[
