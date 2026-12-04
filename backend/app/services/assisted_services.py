@@ -802,6 +802,8 @@ class AssistedServices:
             "refunded_at": row["refunded_at"], "refund_due_at": row["refund_due_at"], "txn_id": row["txn_id"],
             "end_reason": row["end_reason"], "user_confirmed": bool(row["confirmed_by_user"]),
             "sms_confirmed": bool(row["sms_confirmed"]), "reminder_on": bool(row["reminder_on"]),
+            # the request is for the user's OWN line: only then can the operator SMS on their phone be about it
+            "own_line": bool(is_user and number and number == phone_of_user(viewer)),
         }
         if shop is not None:
             out["shop"] = self._shop_public(conn, shop)
@@ -964,7 +966,8 @@ class AssistedServices:
                             (user, row["number_tail"], row["service"], row["id"])).fetchone()
         return int(past["amount_paise"]) if past else 0
 
-    def card(self, user: str, rid: str, *, te: bool = True, need_gb_day: float = 0.0) -> Dict[str, Any]:
+    def card(self, user: str, rid: str, *, te: bool = True, need_gb_day: float = 0.0, current_paise: int = 0,
+             current_till: str = "") -> Dict[str, Any]:
         """The ONE chat card for this request: what is known, the next step, and (before pay) the verify checks."""
         self.tick()
         with closing(self._connect()) as conn:
@@ -992,10 +995,22 @@ class AssistedServices:
                     out["step"] = "operator"
                 elif svc.get("plans"):
                     plans = self.plans_for(row["service"], row["operator"], row["circle"])
-                    current = self._current_price(conn, user, row)
+                    # what they have now: the operator SMS on their own phone (sent only with their yes), else the
+                    # last request ASKODOX finished for this number, else unknown (the card asks, never guesses)
+                    current = int(current_paise or 0) if out.get("own_line") else 0
+                    source = "operator_sms" if current else ""
+                    if not current:
+                        current = self._current_price(conn, user, row)
+                        source = "past_request" if current else ""
                     out["plans"] = rank_plans(plans, current_price_paise=current, need_gb_day=need_gb_day, te=te)
                     out["plans_known"] = bool(plans)
-                    out["current_from"] = "past_request" if current else ""
+                    out["current_from"] = source
+                    if source == "operator_sms":
+                        till = re.sub(r"[^0-9-]", "", str(current_till or ""))[:10]
+                        out["current_line"] = ((f"ఇప్పుడు {money(current)} ప్లాన్" + (f", {till} వరకు" if till else "") +
+                                                " (మీ ఫోన్ లోని ఆపరేటర్ SMS నుంచి)") if te else
+                                               (f"You have the {money(current)} plan" + (f" till {till}" if till else "") +
+                                                " (from the operator SMS on your phone)"))
                     if not plans:
                         out["note"] = ("ఈ ఆపరేటర్ ప్లాన్ లిస్ట్ ఈ రోజు ఇంకా చెక్ చేయలేదు — మొత్తం చెప్పండి, ఆ ధరకి ప్లాన్ ఉంటేనే"
                                        " పే చేయగలరు" if te else

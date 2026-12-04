@@ -1,18 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../pos/data/pos_payment_alerts.dart';
 import '../domain/service_logic.dart';
 
 typedef AskodoxServiceAction = Future<Map<String, Object?>?> Function(String action, Map<String, Object?> data);
+
+/// The person's yes to "check the operator SMS on this phone myself" (asked once, in the card; kept on the phone).
+const askodoxServiceSmsOkKey = 'askodox.services.sms_ok.v1';
 
 /// THE recharge / bill card inside the Home chat (owner 2026-12-04, design canvas Q58UULGX8e93ZmtFLE4E5t): number ->
 /// operator "సరేనా?" -> 3 plans -> verify -> shop -> pay the SHOP's UPI -> status. Every step is the server's card;
 /// this only draws it and sends the person's tap back. No pay button unless every check passed AND the shop accepted.
 class AskodoxServiceCard extends StatefulWidget {
-  const AskodoxServiceCard({super.key, required this.card, required this.te, required this.onAction, this.location});
+  const AskodoxServiceCard(
+      {super.key, required this.card, required this.te, required this.onAction, this.location, this.readOperatorSms});
 
   final Map<String, Object?> card;
   final bool te;
@@ -20,6 +26,9 @@ class AskodoxServiceCard extends StatefulWidget {
 
   /// The person's place when known (nearest shop); null = the server picks without distance.
   final ({double lat, double lon})? location;
+
+  /// The operator "recharge successful" SMS kept on this phone (payment alerts); tests pass their own.
+  final Future<List<Map<String, Object?>>> Function()? readOperatorSms;
 
   @override
   State<AskodoxServiceCard> createState() => _ServiceCardState();
@@ -37,11 +46,81 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
 
   bool get te => widget.te;
 
+  /// null = not asked yet, true / false = the person's answer.
+  bool? _smsOk;
+  bool _currentAsked = false;
+  bool _confirmAsked = false;
+
   @override
   void initState() {
     super.initState();
     _startPoll();
+    unawaited(_loadSmsOk());
   }
+
+  Future<void> _loadSmsOk() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (!mounted || !p.containsKey(askodoxServiceSmsOkKey)) return;
+      setState(() => _smsOk = p.getBool(askodoxServiceSmsOkKey));
+      unawaited(_useSms());
+    } catch (_) {}
+  }
+
+  Future<void> _setSmsOk(bool ok) async {
+    setState(() => _smsOk = ok);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(askodoxServiceSmsOkKey, ok);
+    } catch (_) {}
+    if (ok) await _useSms();
+  }
+
+  Future<List<Map<String, Object?>>> _readSms() =>
+      (widget.readOperatorSms ?? () => AskodoxPaymentAlertsBridge().operatorSms())();
+
+  /// With the person's yes, on their OWN line only: the newest operator SMS tells the plan they have now (plan step),
+  /// and an SMS of this operator + amount after the shop accepted confirms the recharge came (status).
+  Future<void> _useSms() async {
+    if (_smsOk != true || _card['own_line'] != true) return;
+    final step = '${_card['step']}';
+    final state = '${_card['state']}';
+    if ((step == 'plan' || step == 'verify') && !_currentAsked && '${_card['current_from'] ?? ''}' != 'operator_sms') {
+      _currentAsked = true;
+      final now = askodoxCurrentPlanSms('${_card['operator']}', await _readSms());
+      if (now != null) {
+        await _do('card', {'current_paise': now['amount_paise'], 'current_till': '${now['valid_till'] ?? ''}',
+          'sms_consent': true}, quiet: true);
+      }
+    }
+    if ((state == 'paid' || state == 'done') && !_confirmAsked && _card['user_confirmed'] != true) {
+      if (askodoxRechargeSmsFor(_card, await _readSms()) != null) {
+        _confirmAsked = true;
+        await _do('got_it', const {'sms': true, 'sms_consent': true}, quiet: true);
+      }
+    }
+  }
+
+  Widget _smsAsk() => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              te
+                  ? 'మీ ఫోన్ లోని ఆపరేటర్ SMS చూసి ప్రస్తుత ప్లాన్, రీఛార్జ్ వచ్చిందో నేనే చెక్ చేయనా? (SMS ఫోన్ లోనే ఉంటుంది)'
+                  : 'Shall I check the operator SMS on this phone for your plan and the recharge? (the SMS stays on the phone)',
+              style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          Wrap(children: [
+            _chip('askodoxServiceSmsYes', te ? 'సరే' : 'Yes', () => unawaited(_setSmsOk(true))),
+            _chip('askodoxServiceSmsNo', te ? 'వద్దు' : 'No', () => unawaited(_setSmsOk(false))),
+          ]),
+        ]),
+      );
+
+  bool get _askSms =>
+      _smsOk == null &&
+      _card['own_line'] == true &&
+      const {'plan', 'verify', 'status'}.contains('${_card['step']}') &&
+      const {'created', 'paid', 'done'}.contains('${_card['state']}');
 
   @override
   void didUpdateWidget(covariant AskodoxServiceCard old) {
@@ -78,6 +157,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         _error = '';
       });
       _startPoll();
+      if (action != 'got_it') unawaited(_useSms());
     } catch (error) {
       if (mounted && !quiet) setState(() => _error = te ? 'కుదరలేదు, మళ్లీ ప్రయత్నించండి' : 'Could not do that, try again');
     } finally {
@@ -189,6 +269,12 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
   List<Widget> _planStep() {
     final plans = (_card['plans'] as List? ?? const []).whereType<Map>().toList();
     return [
+      if ('${_card['current_line'] ?? ''}'.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text('${_card['current_line']}',
+              key: const Key('askodoxServiceCurrentLine'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
       if ('${_card['note'] ?? ''}'.isNotEmpty)
         Text('${_card['note']}', style: const TextStyle(fontSize: 12.5, color: AskodoxLook.warnText)),
       for (final p in plans)
@@ -388,6 +474,14 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           _title(),
           const SizedBox(height: 10),
           ...body,
+          if (_askSms) _smsAsk(),
+          if (_card['sms_confirmed'] == true)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(te ? 'ఆపరేటర్ SMS వచ్చింది — పూర్తయింది ✓' : 'Operator SMS came -- done ✓',
+                  key: const Key('askodoxServiceSmsConfirmed'),
+                  style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+            ),
           if (_error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),

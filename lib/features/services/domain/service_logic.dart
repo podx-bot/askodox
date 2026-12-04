@@ -44,3 +44,30 @@ String askodoxServiceClock(int seconds) {
   final text = '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
   return late ? '-$text' : text;
 }
+
+/// The operator SMS on this phone that proves THIS request's recharge came: same operator, same amount, after the
+/// shop accepted it. Null = not seen (never guessed from an amount alone across operators).
+Map<String, Object?>? askodoxRechargeSmsFor(Map<String, Object?> card, List<Map<String, Object?>> sms) {
+  final op = '${card['operator'] ?? ''}';
+  final amount = (card['amount_paise'] as num?)?.toInt() ?? 0;
+  final since = DateTime.tryParse('${card['accepted_at'] ?? card['created_at'] ?? ''}');
+  if (op.isEmpty || amount <= 0 || since == null) return null;
+  for (final s in sms) {
+    final at = DateTime.fromMillisecondsSinceEpoch((s['at'] as num?)?.toInt() ?? 0, isUtc: true);
+    if (s['operator'] == op && (s['amount_paise'] as num?)?.toInt() == amount &&
+        at.isAfter(since.toUtc().subtract(const Duration(minutes: 1)))) {
+      return s;
+    }
+  }
+  return null;
+}
+
+/// The newest operator SMS for this operator = what the person has now (for "same as now" and when it ends).
+Map<String, Object?>? askodoxCurrentPlanSms(String operator, List<Map<String, Object?>> sms) {
+  Map<String, Object?>? best;
+  for (final s in sms) {
+    if (s['operator'] != operator) continue;
+    if (best == null || ((s['at'] as num?) ?? 0) > ((best['at'] as num?) ?? 0)) best = s;
+  }
+  return best;
+}

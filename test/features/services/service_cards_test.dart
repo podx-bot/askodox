@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/services/domain/service_logic.dart';
 import 'package:podx/features/services/presentation/service_card.dart';
 import 'package:podx/features/services/presentation/service_shop_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, Object?> _verifyCard({required bool ok}) => {
       'id': 'svr_1',
@@ -27,6 +28,8 @@ Map<String, Object?> _verifyCard({required bool ok}) => {
 Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('recharge words are caught; ordinary talk is not', () {
     expect(askodoxLooksLikeService('రీఛార్జ్ చేయి'), isTrue);
     expect(askodoxLooksLikeService('recharge cheyi 299'), isTrue);
@@ -143,5 +146,68 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxServiceDone')));
     await tester.pump();
     expect(actions, ['done']);
+  });
+
+  test('operator SMS proves only THIS request: same operator + amount, after accept', () {
+    final card = <String, Object?>{'operator': 'jio', 'amount_paise': 29900, 'accepted_at': '2026-12-04T06:00:00+00:00'};
+    final at = DateTime.utc(2026, 12, 4, 6, 5).millisecondsSinceEpoch;
+    final old = DateTime.utc(2026, 12, 3, 6).millisecondsSinceEpoch;
+    expect(askodoxRechargeSmsFor(card, [
+      {'operator': 'jio', 'amount_paise': 29900, 'at': at},
+    ]), isNotNull);
+    expect(askodoxRechargeSmsFor(card, [
+      {'operator': 'airtel', 'amount_paise': 29900, 'at': at},
+      {'operator': 'jio', 'amount_paise': 23900, 'at': at},
+      {'operator': 'jio', 'amount_paise': 29900, 'at': old},
+    ]), isNull);
+    expect(askodoxCurrentPlanSms('jio', [
+      {'operator': 'jio', 'amount_paise': 23900, 'at': old},
+      {'operator': 'jio', 'amount_paise': 29900, 'at': at},
+    ])?['amount_paise'], 29900);
+  });
+
+  testWidgets('with the yes, a matching operator SMS confirms the recharge by itself', (tester) async {
+    SharedPreferences.setMockInitialValues({askodoxServiceSmsOkKey: true});
+    final actions = <String>[];
+    await tester.pumpWidget(_wrap(AskodoxServiceCard(
+      te: true,
+      card: const {
+        'id': 'svr_1',
+        'state': 'done',
+        'step': 'status',
+        'own_line': true,
+        'operator': 'jio',
+        'amount': '₹299',
+        'amount_paise': 29900,
+        'accepted_at': '2026-12-04T06:00:00+00:00',
+      },
+      readOperatorSms: () async => [
+        {'operator': 'jio', 'amount_paise': 29900, 'at': DateTime.utc(2026, 12, 4, 6, 4).millisecondsSinceEpoch},
+      ],
+      onAction: (a, d) async {
+        actions.add('$a:${d['sms']}');
+        return null;
+      },
+    )));
+    await tester.pumpAndSettle();
+    expect(actions, contains('got_it:true'));
+    expect(find.byKey(const Key('askodoxServiceSmsYes')), findsNothing, reason: 'already answered');
+  });
+
+  testWidgets('no answer yet: the card asks once, nothing is read', (tester) async {
+    var reads = 0;
+    await tester.pumpWidget(_wrap(AskodoxServiceCard(
+      te: true,
+      card: const {'id': 'svr_1', 'state': 'done', 'step': 'status', 'own_line': true, 'operator': 'jio',
+        'amount': '₹299', 'amount_paise': 29900},
+      readOperatorSms: () async {
+        reads++;
+        return const [];
+      },
+      onAction: (a, d) async => null,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxServiceSmsYes')), findsOneWidget);
+    expect(reads, 0);
   });
 }
