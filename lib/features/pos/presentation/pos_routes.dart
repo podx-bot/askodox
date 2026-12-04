@@ -1,4 +1,5 @@
 import '../../shop_cameras/shop_cameras_screen.dart';
+import '../../desk_kiosk/desk_kiosk_screen.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../camera_study/camera_study_screen.dart';
@@ -202,6 +203,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/printer', builder: (context, state) => AskodoxShopToolScreen(tool: 'printer', query: state.uri.query)),
   GoRoute(path: '/my-shop/advance', builder: (context, state) => AskodoxShopToolScreen(tool: 'advance', query: state.uri.query)),
   GoRoute(path: '/my-shop/selfshop', builder: (context, state) => AskodoxShopToolScreen(tool: 'selfshop', query: state.uri.query)),
+  GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -385,6 +387,8 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/weekly', builder: (context, state) => const AskodoxWeeklyReportScreen()),
   GoRoute(path: '/trend', builder: (context, state) => const AskodoxRateTrendScreen()),
   GoRoute(path: '/pos/:id/stock-setup', builder: (context, state) => AskodoxStockSetupScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-04: ASKODOX Desk on the entrance phone / tablet (orders, owner UPI QR, token, owner PIN lock).
+  GoRoute(path: '/pos/:id/desk-phone', builder: (context, state) => AskodoxDeskKioskScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/cameras', builder: (context, state) => AskodoxShopCamerasScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),

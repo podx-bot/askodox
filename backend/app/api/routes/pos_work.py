@@ -294,7 +294,7 @@ def my_membership_check_in(business_id: str, body: TermCheckInIn, request: Reque
 
 
 class CollectForIn(BaseModel):
-    kind: str = Field(pattern="^(job|booking|member)$")
+    kind: str = Field(pattern="^(job|booking|member|desk)$")
     ref_id: str = Field(max_length=60)
     month: str = Field(default="", max_length=7)
 

@@ -41,6 +41,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/printer': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/advance': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -1588,6 +1589,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '1వ స్టెప్: ఐటమ్ ఎంచుకోండి, ఇప్పుడు ఉన్న స్టాక్ రాయండి లేదా చెప్పండి.',
     '2వ స్టెప్: కేజీ రేటు (షాప్) లేదా రెసిపీ (హోటల్) ఎంచుకుని, మీ స్వంత అమ్మకం రేటు రాయండి.',
     '3వ స్టెప్: క్లోజింగ్ టైమ్ పెట్టండి. ఇవి మీ సొంత ఎంట్రీలు, ఎప్పుడైనా మార్చుకోవచ్చు.',
+  ]),
+  '/pos/:id/desk-phone': _H('ASKODOX Desk', 'ASKODOX డెస్క్', [
+    'Keep this phone or tablet on the entrance desk. Customers tap, talk or pick items; the order reaches your counter with a token.',
+    'They pay by your own UPI QR shown here, or cash at the counter. The money never comes to ASKODOX.',
+    'Tap the lock and set a PIN once; long-press ⋮ and type the PIN to take the phone out of the desk.',
+  ], [
+    'ఈ ఫోన్ / ట్యాబ్లెట్ ని ఎంట్రన్స్ డెస్క్ మీద పెట్టండి. కస్టమర్ నొక్కి, మాట్లాడి ఐటమ్స్ ఎంచుకుంటారు; టోకెన్ తో ఆర్డర్ మీ కౌంటర్ కి వస్తుంది.',
+    'ఇక్కడ చూపించే మీ సొంత UPI QR తో కడతారు, లేదా కౌంటర్ లో క్యాష్. డబ్బు ASKODOX కి రాదు.',
+    'లాక్ నొక్కి ఒక్కసారి PIN పెట్టండి; ఫోన్ బయటికి తీయాలంటే ⋮ ని నొక్కి పట్టి PIN రాయండి.',
   ]),
   '/pos/:id/cameras': _H('Shop cameras · AI', 'షాప్ కెమెరాలు · AI', [
     'Add each camera and what it looks at: the door, racks (type the rack names) or the counter.',

@@ -7169,6 +7169,78 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders",
+          "response_keys": [
+            "id",
+            "token",
+            "stage",
+            "estimate_paise"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/collect/for",
+          "response_keys": [
+            "id",
+            "amount_paise",
+            "upi_link",
+            "status"
+          ]
+        }
+      ],
+      "dependencies": [
+        "front_desk_orders",
+        "owner_upi_collect_qr"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "The shop's own phone or tablet on the entrance desk: welcome in Telugu / Hindi / English, the customer taps items or talks (the counter receptionist fills the cart), one Confirm places a desk order (source desk_phone) with today's TOKEN (India day, every source counted) that the kitchen sees in the note; the owner's auto-accept rules decide like a customer order. Payment = the OWNER's own UPI QR (collect/for kind desk, one open QR per order, +1 paise rule) checked every 3 s; matched or confirmed = paid, the owner's confirmation marks the order online. Cash = token + 'pay at the counter'. Idle 45 s (3 min while paying) starts over and forgets the customer. Owner lock = Android screen pinning + a 4-6 digit PIN kept on that phone as a salted hash; long-press the menu dots + PIN unlocks. Phone = mic + menu + one Confirm; tablet / iPad (600 px+) = menu beside the order panel. ASKODOX never holds the money.",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: a mobile phone on the entrance desk reads, talks, takes the order, confirms it, collects UPI payment by itself; mobile + tablet / iPad versions (design canvas XihJBk8qG1vv3md6rwWirN)"
+      ],
+      "id": "askodox_desk_entrance_phone",
+      "name": "ASKODOX Desk (entrance phone / tablet)",
+      "purpose": "Let any shop put a phone or tablet at the entrance that takes orders and UPI payments by itself, so customers are served without staff at the counter.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_desk_phone.py"
+        ],
+        "flutter": [
+          "test/features/desk_kiosk/desk_kiosk_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxDeskWelcome",
+          "askodoxDeskTalk",
+          "askodoxDeskConfirm",
+          "askodoxDeskQr",
+          "askodoxDeskPayCash",
+          "askodoxDeskToken",
+          "askodoxDeskNext",
+          "askodoxDeskLock",
+          "askodoxDeskUnlock",
+          "askodoxDeskMenu"
+        ],
+        "symbols": [
+          "AskodoxDeskKioskScreen",
+          "AskodoxDeskCart",
+          "askodoxDeskPinHash",
+          "askodoxScreenSizeFor"
+        ]
+      }
+    },
+    {
       "id": "desk_order_routing_and_auto_confirm",
       "name": "Order alerts go to the people the owner chose; auto-confirm; delivery person",
       "purpose": "New order -> owner / cashier, kitchen -> cook, ready -> waiter / cashier, delivery -> delivery person (by choice or role); an order can be assigned to a staff person; a delivery person sees only their own orders.",
