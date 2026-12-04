@@ -556,6 +556,20 @@ bool askodoxLooksLikeIssue(String text) {
       _criticalSupport.values.any((patterns) => _matchesAny(t, patterns));
 }
 
+/// Prefixes of the contexts that describe ONE result option (what [askodoxOptionReply] may quote). Every other
+/// context (money facts, photo / app-care / sign-off guidance) is an instruction to the AI and is never shown.
+const askodoxOptionContextPrefixes = ['Option the user is asking about: ', 'Compare for the user. Selected: '];
+
+/// The option facts inside [context], or null when [context] is AI guidance (owner 2026-12-04: with the AI down a
+/// payments question showed the whole English instruction block as the answer).
+String? askodoxOptionFactsOf(String? context) {
+  if (context == null) return null;
+  for (final prefix in askodoxOptionContextPrefixes) {
+    if (context.startsWith(prefix)) return context.substring(prefix.length).split('\n').first.trim();
+  }
+  return null;
+}
+
 /// Deterministic reply when the user asks about one option and the AI reply
 /// is unavailable: stay in the conversation, facts first, human last.
 String askodoxOptionReply(String optionContext, {required bool telugu}) => telugu

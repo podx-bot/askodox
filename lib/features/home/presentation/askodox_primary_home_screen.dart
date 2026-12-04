@@ -286,6 +286,10 @@ class _AskodoxPrimaryHomeScreenState
   List<String> _lastMissing = const [];
   String? _pendingAiContext;
 
+  /// The phone's own payment records read for a money question this turn: when the AI cannot answer, the reply is
+  /// worked out from them on the phone (never the guidance text).
+  List<Map<String, Object?>>? _pendingMoneyEvents;
+
   /// The next message is a search ASKODOX itself offered (a video's "Find
   /// near me" / "Book a local service" ...): search with what is known.
   bool _pendingForcedSearch = false;
@@ -2583,6 +2587,7 @@ class _AskodoxPrimaryHomeScreenState
       try {
         final events = await ref.read(askodoxPaymentAlertsBridgeProvider).localEvents();
         _pendingAiContext = askodoxMoneyFactsGuidance(events);
+        _pendingMoneyEvents = events;
         _pendingDiscussOnly = true;
       } catch (_) {
         // no records readable: the normal answer still says it cannot see the bank
@@ -2741,6 +2746,8 @@ class _AskodoxPrimaryHomeScreenState
     final discussOnly = _pendingDiscussOnly ||
         wantsHuman ||
         (latestResults != null && askodoxIsResultsQuestion(text));
+    final moneyEvents = _pendingMoneyEvents;
+    _pendingMoneyEvents = null;
     _pendingAiContext = null;
     _pendingDiscussOnly = false;
 
@@ -3342,8 +3349,12 @@ class _AskodoxPrimaryHomeScreenState
       ? decision!.reply.trim()
       : wantsHuman
         ? askodoxHumanActionReply(telugu: _te)
-      : discussOnly && explicitContext != null
-        ? askodoxOptionReply(explicitContext.split(': ').skip(1).join(': '), telugu: _te)
+      // AI down on a money question: the phone's own records answer it (Lite step 3 maths), never the guidance.
+      : moneyEvents != null
+        ? askodoxOfflineAnswer(askodoxOfflineAsk(text) ?? const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false),
+            moneyEvents, DateTime.now(), _lang)
+      : discussOnly && askodoxOptionFactsOf(explicitContext) != null
+        ? askodoxOptionReply(askodoxOptionFactsOf(explicitContext)!, telugu: _te)
       : isGeneralContinuation
         ? askodoxContinuationReply(
           previousUserTurn: previous,
