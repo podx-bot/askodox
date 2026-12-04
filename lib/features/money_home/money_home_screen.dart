@@ -116,21 +116,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   /// "ఇప్పుడు ముందు": up to 4 pages ASKODOX picks (most opened, then time of day) above the person's own layout.
   Widget _nowRow(bool te, String? shop, List<AskodoxLaunchPage> pages, Color color) {
     final seller = shop != null;
-    if (_nowOffFor != seller) {
-      _nowOff = null;
-      unawaited(_readNowOff(seller));
-    }
     if (_nowOff == null) return const SizedBox.shrink();
-    if (_nowOff!) {
-      return Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(
-          key: const Key('askodoxSideNowOn'),
-          onPressed: () => unawaited(_setNowOff(seller, false)),
-          child: Text(te ? 'AI ఆర్డర్ వాడు' : 'Use AI order', style: TextStyle(color: color, fontSize: 12)),
-        ),
-      );
-    }
     final byId = {for (final p in pages) p.id: p};
     final ids = askodoxSideNowIds(
       available: [for (final p in pages) p.id],
@@ -509,6 +495,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     Widget? oneTouch,
   }) {
     if (_side && _query.trim().isNotEmpty) return _searchResults(te, shop, allPages, color);
+    // The person's "keep my order" choice for this side is read once (the now row waits for it).
+    if (_side && _nowOffFor != (shop != null)) {
+      _nowOff = null;
+      unawaited(_readNowOff(shop != null));
+    }
     final byId = {for (final p in pages) p.id: p};
     final layout = _layoutFor(shop, [for (final p in pages) p.id]);
     _current = layout;
@@ -517,9 +508,10 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     // finger (a moved grid would drop a page on the wrong neighbour).
     final editPanel = _editing ? _editBar(te, shop, layout, byId, color) : null;
     return Column(key: Key(_side ? 'askodoxSidePage' : 'askodoxMoneyHome'), children: [
-      if (_side && !_editing) _searchBox(te),
+      if (_side && !_editing) _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && oneTouch != null) oneTouch,
+        ),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
@@ -529,7 +521,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               math.max(1, ((height - _dotsHeight) / _tileHeight).floor()) * _cols);
           // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now, only when the side's pages do not
           // fit one screen (a short side shows everything at once anyway). The layout below stays the person's own.
-          final wantNow = _side && !_editing && _query.trim().isEmpty && fit(h).length > 1;
+          final wantNow = _side && !_editing && _query.trim().isEmpty && _nowOff == false && fit(h).length > 1;
           if (wantNow) h = math.max(_tileHeight * 2, h - _nowHeight);
           final firstRows = math.max(1, ((h - _cardHeight - _dotsHeight) / _tileHeight).floor());
           final otherRows = math.max(1, ((h - _dotsHeight) / _tileHeight).floor());
@@ -598,7 +590,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   }
 
   /// "Which page? Search here" (owner 2026-11-23 design): any page of this side, in Money or here.
-  Widget _searchBox(bool te) => Padding(
+  /// [onAiOrder]: shown after "keep my order" -- one tap brings ASKODOX's "now first" row back (no extra height).
+  Widget _searchBox(bool te, {VoidCallback? onAiOrder}) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: TextField(
           key: const Key('askodoxSidePageSearch'),
@@ -606,6 +599,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           decoration: InputDecoration(
             isDense: true,
             prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: onAiOrder == null
+                ? null
+                : IconButton(
+                    key: const Key('askodoxSideNowOn'),
+                    tooltip: te ? 'AI ఆర్డర్ వాడు' : 'Use AI order',
+                    onPressed: onAiOrder,
+                    icon: const Icon(Icons.auto_awesome_rounded),
+                  ),
             hintText: te ? 'ఏ పేజీ కావాలి? ఇక్కడ వెతకండి' : 'Which page? Search here',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
