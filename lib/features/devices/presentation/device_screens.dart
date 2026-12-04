@@ -40,7 +40,7 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
     _reload();
   }
 
-  void _reload() => setState(() => _future = ref.read(askodoxDeviceRepositoryProvider).list());
+  void _reload() => setState(() { _future = ref.read(askodoxDeviceRepositoryProvider).list(); });
 
   Future<void> _forget(AskodoxSavedDevice device) async {
     final te = askodoxToolsTe(context);
