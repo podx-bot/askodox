@@ -205,8 +205,10 @@ class ElevenLabsTTS:
             pass
 
     def synthesize(self, text: str, voice: str = "automatic", locale: str = "",
-                   timeout_seconds: Optional[float] = None, keep: bool = False) -> Dict[str, Any]:
-        """``keep`` = a fixed line every phone hears (a page guide, owner 2026-11-24 "record once, play to all"):
+                   timeout_seconds: Optional[float] = None, keep: bool = False,
+                   voice_id_override: str = "") -> Dict[str, Any]:
+        """``voice_id_override`` = a person's own cloned voice (Auto Dub, consented).
+        ``keep`` = a fixed line every phone hears (a page guide, owner 2026-11-24 "record once, play to all"):
         kept on disk whatever its length, so it is made ONCE and then served from the volume."""
         key = self._key if self._key is not None else api_key()
         if not key:
@@ -215,7 +217,7 @@ class ElevenLabsTTS:
         if not spoken:
             return {"success": False, "status": "EMPTY_TTS_TEXT"}
         language = language_of(spoken, locale)
-        voice_id = voice_for(language or "", voice)
+        voice_id = voice_id_override.strip() or voice_for(language or "", voice)
         if not language or not voice_id:
             return {"success": False, "status": "ELEVENLABS_UNSUPPORTED_LANGUAGE", "language_code": language or ""}
         model = self.model

@@ -16925,6 +16925,99 @@
     {
       "api": [
         {
+          "method": "GET",
+          "path": "/api/me/auto-dub/status",
+          "response_keys": [
+            "has_voice"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/auto-dub/voice",
+          "response_keys": [
+            "ok"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/me/auto-dub/voice",
+          "response_keys": [
+            "removed"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/auto-dub/draft",
+          "response_keys": [
+            "job",
+            "seconds",
+            "title",
+            "lines"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/auto-dub/{job}/make",
+          "response_keys": [
+            "ok",
+            "video_url",
+            "spoken",
+            "skipped"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/auto-dub/{job}/video",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "universal_image_service",
+        "ai_credits",
+        "elevenlabs_tts"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "creator"
+      ],
+      "expected_behavior": "A shy or short-of-time creator films without speaking; ASKODOX (Claude Haiku over still frames) writes first-person spoken lines with the second each starts, only from what is visible (a price / product not visible stays a [..] blank that is not spoken); the person checks / edits the lines, then taps Dub and the lines are spoken in the person's own consented ElevenLabs voice clone, each placed at its second (sped up to 1.25x at most, never cut), mixed over the video with the original sound kept low, one MP4 kept 24 hours, labelled AI voice, no lip-sync. Voice clone only with consent true, deleted here and at ElevenLabs on request and with the account. AI Credits feature auto_dub = paise per started video minute, charged at the Dub tap, given back when nothing came out; the cost is never shown before the tap, only in the credits history.",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: voice dubbing for shy creators; cost only in AI Credits history (design canvas cd4fe714-9bae-4ba9-b6ea-72cd608d3a71)"
+      ],
+      "id": "auto_dub_creator_voice",
+      "name": "Auto Dub for creators",
+      "purpose": "Let creators who are shy or have no time publish videos with a voiceover in a voice close to their own, made for a few rupees per minute and paid from AI Credits.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_auto_dub.py"
+        ],
+        "flutter": [
+          "test/features/creator_camera/auto_dub_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAutoDubVoiceConsent",
+          "askodoxAutoDubDraftNext",
+          "askodoxAutoDubMake",
+          "askodoxAutoDubSave"
+        ],
+        "symbols": [
+          "AskodoxAutoDubScreen",
+          "askodoxDubLineBlank"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
           "method": "POST",
           "path": "/api/me/cash-count/note-check",
           "response_keys": [

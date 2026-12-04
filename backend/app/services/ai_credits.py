@@ -35,7 +35,10 @@ from typing import Any, Dict, List, Optional
 from app.services import shop_free_core
 
 AUDIENCE = "ai_credits"
-FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video_study", "shop_message")
+FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video_study", "shop_message",
+            "auto_dub")
+# auto_dub (owner 2026-12-04): rate = paise PER VIDEO MINUTE of an Auto Dub video, taken when the person taps Dub
+# (never shown before the tap, only in the credits history). Staff set it above the real cost.
 # video_study (owner 2026-11-27): the uploader's one-time AI study of their own ASKODOX video. Free (rate 0) until
 # staff set a rate; a viewer never pays for it.
 # shop_message (owner 2026-11-27): ONE automatic message ASKODOX sends for a shop -- a bill or a baaki reminder -- when
