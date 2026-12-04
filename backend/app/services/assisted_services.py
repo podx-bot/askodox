@@ -108,7 +108,8 @@ DEFAULT_COMMISSIONS: Dict[str, Dict[str, float]] = {
 RECHARGE_APPS: Dict[str, Dict[str, str]] = {
     "biznext": {"en": "Biznext retailer", "package": "com.biznext.retailer"},
     "jiopos_lite": {"en": "JioPOS Lite", "package": "com.jio.jioposlite"},
-    "airtel_retailer": {"en": "Airtel retailer app", "package": "com.airtel.mitra"},
+    "airtel_retailer": {"en": "Airtel Mitra", "package": "com.airtel.mitra"},
+    "vi_smart_connect": {"en": "Vi Smart Connect", "package": "com.ideacellular.smartret"},
     "other": {"en": "Other app", "package": ""},
 }
 
@@ -259,8 +260,9 @@ def commission_table() -> Dict[str, Dict[str, float]]:
         op = str(data.get("operator") or "").strip().lower()
         if not op:
             continue
-        table[op] = {"retailer_pct": float(data.get("retailer_pct") or 0),
-                     "distributor_pct": float(data.get("distributor_pct") or 0)}
+        app = str(data.get("app") or "").strip().lower()  # blank = any app; "jio:jiopos_lite" = that app only
+        table[f"{op}:{app}" if app else op] = {"retailer_pct": float(data.get("retailer_pct") or 0),
+                                               "distributor_pct": float(data.get("distributor_pct") or 0)}
     return table
 
 
@@ -275,9 +277,12 @@ def seed_defaults(resources: Any) -> int:
     return len(DEFAULT_COMMISSIONS)
 
 
-def commission(operator: str, amount_paise: int, table: Optional[Dict[str, Dict[str, float]]] = None) -> Dict[str, int]:
-    """Estimated commission in paise (rounded down; an ESTIMATE -- the recharge app's own statement is the truth)."""
-    row = (table if table is not None else commission_table()).get(operator) or {}
+def commission(operator: str, amount_paise: int, table: Optional[Dict[str, Dict[str, float]]] = None,
+               app: str = "") -> Dict[str, int]:
+    """Estimated commission in paise (rounded down; an ESTIMATE -- the recharge app's own statement is the truth).
+    A row for this operator + app wins (an operator's own retailer app pays differently from Biznext)."""
+    rates = table if table is not None else commission_table()
+    row = (rates.get(f"{operator}:{app}") if app else None) or rates.get(operator) or {}
     amount = max(0, int(amount_paise or 0))
     retailer = int(math.floor(amount * float(row.get("retailer_pct") or 0) / 100))
     distributor = int(math.floor(amount * float(row.get("distributor_pct") or 0) / 100))
@@ -671,7 +676,21 @@ MIGRATIONS = [
     ("svc_requests", "workers_tried_json", "ALTER TABLE svc_requests ADD COLUMN workers_tried_json TEXT NOT NULL DEFAULT '[]'"),
     ("svc_requests", "team", "ALTER TABLE svc_requests ADD COLUMN team INTEGER NOT NULL DEFAULT 0"),
     ("svc_shops", "own", "ALTER TABLE svc_shops ADD COLUMN own INTEGER NOT NULL DEFAULT 0"),
+    ("svc_shops", "apps_json", "ALTER TABLE svc_shops ADD COLUMN apps_json TEXT NOT NULL DEFAULT '{}'"),
 ]
+
+
+def app_for(default_app: str, apps_json: str, operator: str) -> str:
+    """Which recharge app to open for this operator: the shop's per-operator pick (operator's own retailer app pays
+    more), else the shop's default app (e.g. Biznext for DTH / bills)."""
+    import json
+
+    try:
+        picks = json.loads(apps_json or "{}")
+    except ValueError:
+        picks = {}
+    key = str((picks or {}).get(operator) or "")
+    return key if key in RECHARGE_APPS else (default_app if default_app in RECHARGE_APPS else "other")
 
 
 def expiry_reminder_due(done_at: str, plan_days: int, now: datetime) -> bool:
@@ -843,8 +862,9 @@ class AssistedServices:
             if is_shop:
                 out["worker"] = ({"id": worker["id"], "name": worker["name"], "me": is_worker} if worker else None)
                 out["accepted"] = bool(row["accepted_at"])
-                app = RECHARGE_APPS.get(shop["recharge_app"]) or RECHARGE_APPS["other"]
-                out["recharge_app"] = {"key": shop["recharge_app"], "label": app["en"], "package": app["package"]}
+                key = app_for(shop["recharge_app"], shop["apps_json"], row["operator"])
+                app = RECHARGE_APPS[key]
+                out["recharge_app"] = {"key": key, "label": app["en"], "package": app["package"]}
                 out["commission_paise"] = int(row["commission_paise"])
         return out
 
@@ -1456,7 +1476,8 @@ class AssistedServices:
             rows = conn.execute("SELECT * FROM svc_shops WHERE owner_user_id = ?", (user,)).fetchall()
             return [{**self._shop_public(conn, r), "status": r["status"], "strikes": int(r["strikes"]),
                      "effect": strike_effect(int(r["strikes"])), "upi_vpa": r["upi_vpa"], "payee_name": r["payee_name"],
-                     "recharge_app": r["recharge_app"], "services": json.loads(r["services_json"] or "[]"),
+                     "recharge_app": r["recharge_app"], "apps": json.loads(r["apps_json"] or "{}"),
+                     "services": json.loads(r["services_json"] or "[]"),
                      "wallet_paise": int(r["wallet_paise"]), "low_alert_paise": int(r["low_alert_paise"]),
                      "business_id": r["business_id"], "has_location": r["lat"] is not None, "own": bool(r["own"]),
                      "workers": self._workers_out(conn, r["id"])} for r in rows]
@@ -1478,6 +1499,14 @@ class AssistedServices:
                 if data["recharge_app"] not in RECHARGE_APPS:
                     raise ServiceError(400, "app", "Unknown recharge app.")
                 sets["recharge_app"] = data["recharge_app"]
+            if "apps" in data:  # {operator: app key}; empty value = use the default app
+                picks = {}
+                for op, key in dict(data["apps"] or {}).items():
+                    if key and (op not in OPERATORS or key not in RECHARGE_APPS):
+                        raise ServiceError(400, "app", "Unknown operator or recharge app.")
+                    if key:
+                        picks[op] = key
+                sets["apps_json"] = json.dumps(picks)
             if "services" in data:
                 known = {t["key"] for t in service_types()}
                 sets["services_json"] = json.dumps([s for s in data["services"] if s in known])
@@ -1613,7 +1642,8 @@ class AssistedServices:
                 raise ServiceError(409, "not_paid", "Wait for the money first (or tap 'money received').")
             if not row["accepted_at"]:
                 raise ServiceError(409, "not_taken", "Accept it first.")
-            c = commission(row["operator"], int(row["amount_paise"]))
+            c = commission(row["operator"], int(row["amount_paise"]),
+                           app=app_for(shop["recharge_app"], shop["apps_json"], row["operator"]))
             wallet = max(0, int(shop["wallet_paise"]) - int(row["amount_paise"])) if shop["wallet_paise"] else 0
             self._move(conn, row, "done", user, {"done_at": self._iso(), "txn_id": str(txn_id or "")[:40],
                                                  "proof": str(proof or "")[:200],

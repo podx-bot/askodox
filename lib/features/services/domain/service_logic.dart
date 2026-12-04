@@ -74,3 +74,10 @@ Map<String, Object?>? askodoxCurrentPlanSms(String operator, List<Map<String, Ob
   }
   return best;
 }
+
+/// Operators whose own retailer app the shop can pick: operator -> (label, app key, app name).
+const Map<String, (String, String, String)> askodoxDirectRechargeApps = {
+  'jio': ('Jio', 'jiopos_lite', 'JioPOS Lite'),
+  'airtel': ('Airtel', 'airtel_retailer', 'Airtel Mitra'),
+  'vi': ('Vi', 'vi_smart_connect', 'Vi Smart Connect'),
+};

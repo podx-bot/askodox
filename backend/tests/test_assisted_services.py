@@ -558,3 +558,31 @@ def test_team_payment_alert_before_anyone_takes_it(team):
     svc.payment_seen(card["id"])
     assert svc.card(user, card["id"])["state"] == "paid"
     assert svc.accept(workers[0], card["id"])["money_seen"] is True
+
+
+def test_operator_own_app_and_its_commission(monkeypatch):
+    from app.services import assisted_services as a
+
+    assert a.app_for("biznext", '{"jio": "jiopos_lite"}', "jio") == "jiopos_lite"
+    assert a.app_for("biznext", '{"jio": "jiopos_lite"}', "dish_tv") == "biznext"
+    assert a.app_for("biznext", "not json", "jio") == "biznext"
+    assert a.app_for("biznext", '{"jio": "nope"}', "jio") == "biznext"
+    table = {"jio": {"retailer_pct": 0.65, "distributor_pct": 0}, "jio:jiopos_lite": {"retailer_pct": 1.0, "distributor_pct": 0}}
+    assert a.commission("jio", 29900, table, app="jiopos_lite")["retailer_paise"] == 299
+    assert a.commission("jio", 29900, table, app="biznext")["retailer_paise"] == 194
+    assert a.commission("jio", 29900, table)["retailer_paise"] == 194
+    assert a.RECHARGE_APPS["vi_smart_connect"]["package"] == "com.ideacellular.smartret"
+
+
+def test_shop_opens_the_operators_own_app(world):
+    svc, clock, sent = world
+    shop_owner, shop = _shop(svc)
+    with pytest.raises(A.ServiceError):
+        svc.shop_settings(shop_owner, shop["id"], {"apps": {"jio": "nope"}})
+    svc.shop_settings(shop_owner, shop["id"], {"apps": {"jio": "jiopos_lite", "airtel": ""}})
+    assert svc.my_shops(shop_owner)[0]["apps"] == {"jio": "jiopos_lite"}
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    accepted = svc.accept(shop_owner, card["id"])
+    assert accepted["recharge_app"]["key"] == "jiopos_lite"
+    assert accepted["recharge_app"]["package"] == "com.jio.jioposlite"

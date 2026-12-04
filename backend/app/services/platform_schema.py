@@ -1135,6 +1135,7 @@ _register(Resource(
 
 # Assisted service requests (owner 2026-12-04): recharge / bills done by nearby shops (assisted_services.py).
 # Every list here is DATA the staff edit; the code only has the built-in defaults.
+_SVC_APPS = ("", "biznext", "jiopos_lite", "airtel_retailer", "vi_smart_connect", "other")
 _SVC_OPERATORS = ("jio", "airtel", "vi", "bsnl", "dish_tv", "sun_direct", "airtel_dth", "tata_play", "videocon_dth")
 
 _register(Resource(
@@ -1202,6 +1203,7 @@ _register(Resource(
                 "share. Used only for the shop's ESTIMATED commission in its daily summary and ledger.",
     fields=(
         F("operator", "Operator", "enum", options=_SVC_OPERATORS, required=True, list_column=True),
+        F("app", "Recharge app (blank = any)", "enum", options=_SVC_APPS, list_column=True),
         F("retailer_pct", "Retailer %", "number", min=0, max=20, list_column=True),
         F("distributor_pct", "Distributor %", "number", min=0, max=20, list_column=True),
         F("seen_on", "Rates seen on", "date"),
