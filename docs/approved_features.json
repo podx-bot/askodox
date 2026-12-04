@@ -18876,9 +18876,14 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "The ☰ menu box shows six things: the person / shop card, askodoxMenuPins (top 3 pins, askodoxChatPinsMax = 3; nothing pinned shows askodoxMenuPinsEmpty), askodoxMenuRecent (3 latest conversations askodoxMenuRecent-<i> reopen in the Home chat, plus New chat and See all), and three closed rows askodoxMenuGroup-settings / -help / -about that open their places in place (same askodoxMenu-* keys as before). Pins are no longer drawn above the chat.",
+      "expected_behavior": "The ☰ menu box (owner 2026-12-04 redesign, canvas 5bESMSB6GfavZMmBge4vKB) shows: the person / shop card (shop card adds today's sales / dues / new orders askodoxMenuShopToday), askodoxMenuPins = 'what you need now' 2 x 2 tiles (own pins first, then places ranked by askodoxRankMenuPlaces: most opened, then time of day; askodoxMenuPinsEmpty is the label when nothing is pinned, never an instruction), askodoxMenuMeetingAsk (first agents-meeting ask with అవును / కాదు / ఆపు), askodoxMenuRecent (3 latest, New / by day / All), the four quick settings askodoxMenu-language / -location / -notifications / -credits, the care button askodoxMenu-care, and three closed Telugu rows askodoxMenuGroup-settings (ఇంకా: the rest of this side's places, all settings, calls, phone health, glasses, Logout) / -help (ideas, partner) / -about. Send a notification is never on top on the personal side.",
       "flags": {},
-      "history": [],
+      "history": [
+        {
+          "date": "2026-12-04",
+          "change": "Owner Start on the ☰ redesign: AI-picked places, yes/no/stop suggestion, quick settings, Telugu rows, Logout under ఇంకా."
+        }
+      ],
       "id": "menu_six_sections",
       "name": "☰ menu with six sections (chat-first)",
       "purpose": "Owner 2026-11-30: the menu was a whole page of options; keep only what is needed, everything else opens from the chat.",
@@ -18890,8 +18895,10 @@
       "tests": {
         "backend": [],
         "flutter": [
+          "test/core/auth/sign_out_test.dart",
           "test/features/home/navigator_ux_test.dart",
-          "test/shared/chat_pins_test.dart"
+          "test/shared/chat_pins_test.dart",
+          "test/shared/menu_picks_test.dart"
         ]
       },
       "ui": {
@@ -18901,11 +18908,19 @@
           "askodoxMenuRecent",
           "askodoxMenuGroup-settings",
           "askodoxMenuGroup-help",
-          "askodoxMenuGroup-about"
+          "askodoxMenuGroup-about",
+          "askodoxMenuMeetingAsk",
+          "askodoxMenuMeetingYes",
+          "askodoxMenuMeetingNo",
+          "askodoxMenuMeetingStop",
+          "askodoxMenuShopToday"
         ],
         "symbols": [
           "askodoxMenuPinsShown",
-          "askodoxRestoreChatPrefix"
+          "askodoxRestoreChatPrefix",
+          "askodoxRankMenuPlaces",
+          "askodoxMenuPickWhy",
+          "askodoxMenuPicksShown"
         ]
       }
     }
