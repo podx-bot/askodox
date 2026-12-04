@@ -443,7 +443,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
     from app.services import explain_lens, explainer
 
     try:
-        reply = _STORY_TOKEN.sub("", str(decision.get("reply") or "")).strip()
+        reply = explainer.split_glued(_STORY_TOKEN.sub("", str(decision.get("reply") or ""))).strip()
         decision = {**decision, "reply": reply}
         if decision.get("story_pictures"):
             return decision
@@ -480,6 +480,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
         te = typed_te or str(locale or "").startswith("te")
         link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, made['token'])})"
         decision = {**decision, "reply": reply + "\n\n" + link, "story_pictures": made["pictures"]}
+        explainer.make_video_soon(container, db, made["token"])
         # Owner 2026-12-03: the same topic from another angle (engineer / science + maths / history / PhD ...) and
         # the 3D pictures -- these chips replace the generic ones under a picture story.
         offer = [*explain_lens.chips(user_words, str(locale or "")),
@@ -616,7 +617,7 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
     """Owner 2026-12-03: whatever the person asks for, hand it over -- cheap first (Haiku writes, the server draws a
     PDF / Word / drawing / chart), and a photo-like picture only when they want it real (one 'image' use from their
     AI Credits, silently). The person never sees which AI or tool made it, nor what it cost."""
-    from app.services import diagram_file, document_file, real_photo
+    from app.services import diagram_file, document_file, poster_file, real_photo
 
     try:
         context = "\n".join(str(getattr(turn, "text", "") or "") for turn in list(payload.history or [])[-6:])
@@ -637,6 +638,26 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             scenes = explainer.slides_of(earlier[-1]) if earlier else []
             card, decision = _real_photo(request, container, card, decision, writer, user_words, context,
                                          "te" if telugu else "en", scenes=scenes[:3] if len(scenes) >= 2 else [])
+            return card, decision
+        if poster_file.wanted(user_words, context, str(decision.get("action") or "")):
+            # Owner phone test 2026-12-04: the brain promised "the poster is below" and nothing came. Any poster /
+            # price board / offer / greeting / status picture is drawn here; never a promise without the picture.
+            action = poster_file.make_poster(writer, db, base, user_words, reply, context, telugu=telugu)
+            print(f"ASKODOX POSTER: made={action is not None} action={decision.get('action') or ''}", flush=True)
+            if action is not None:
+                size = action.pop("format", "square")
+                card = _add_action(card, decision, action)
+                if size != "story":
+                    decision = _chip(decision, "స్టేటస్ సైజులో ఇవ్వు" if typed_te else
+                                     ("Status size lo ivvu" if te_locale else "Make it status size"))
+                if size != "a4":
+                    decision = _chip(decision, "ప్రింట్ (A4) సైజులో ఇవ్వు" if typed_te else
+                                     ("Print A4 size lo ivvu" if te_locale else "Make it A4 print size"))
+                return card, decision
+            decision = {**decision, "reply": (
+                "క్షమించండి, పోస్టర్ ఇప్పుడు తయారు కాలేదు. ఒక్క నిమిషం తర్వాత మళ్ళీ అడగండి." if typed_te else
+                ("Sorry, poster ippudu tayaru kaaledu. Konchem sepu tarvata malli adagandi." if te_locale else
+                 "Sorry, the poster could not be made just now. Please ask again in a minute."))}
             return card, decision
         if document_file.wanted(user_words):
             action = document_file.make_file(writer, db, base, user_words, reply, context, telugu=telugu)

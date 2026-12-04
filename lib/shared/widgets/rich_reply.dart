@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../features/home/domain/answer_card.dart';
 import 'lesson_story.dart';
+import 'video_viewer.dart';
 
 /// Assistant replies with light structure (APK 1312: raw "**" showed in
 /// Telugu answers). One dependency-free renderer for every reply in any
@@ -171,18 +172,20 @@ String askodoxSplitGluedPoints(String text) => text
     .replaceAllMapped(RegExp(r'(?<=\S)[ \t]+([-•*])[ \t]+(?=\*\*)'), (m) => '\n${m.group(1)} ')
     .replaceAllMapped(RegExp(r'(?<=[.!?:।)])[ \t]+(\d{1,2}[.)])[ \t]+(?=\*\*)'), (m) => '\n${m.group(1)} ');
 
+/// Two story slides the model glued onto one line ("... sentence. @@ 💨 | title | ...") become two lines.
+String askodoxSplitGluedSlides(String text) =>
+    text.replaceAllMapped(RegExp(r'(?<=\S)[ \t]+@@[ \t]+(?=\S)'), (m) => '\n@@ ');
+
 List<AskodoxReplyBlock> askodoxParseReply(String text) {
-  text = askodoxSplitGluedPoints(text);
+  text = askodoxSplitGluedSlides(askodoxSplitGluedPoints(text));
   final blocks = <AskodoxReplyBlock>[];
   final paragraph = <String>[];
   final table = <List<String>>[];
   final bars = <(String, double)>[];
+  // ONE story per reply (owner 2026-12-04: "side by side ivvamani cheppanu" -- slides with text between them came
+  // as several stacked stories). Every slide joins the story placed where the first slide was; swipe sideways.
   final story = <AskodoxStorySlide>[];
   void flush() {
-    if (story.isNotEmpty) {
-      blocks.add(AskodoxStory(List.of(story.take(8))));
-      story.clear();
-    }
     if (bars.isNotEmpty) {
       blocks.add(AskodoxBars(List.of(bars)));
       bars.clear();
@@ -212,10 +215,10 @@ List<AskodoxReplyBlock> askodoxParseReply(String text) {
     final slide = askodoxStorySlideOf(line);
     if (slide != null) {
       if (paragraph.isNotEmpty || table.isNotEmpty || bars.isNotEmpty) flush();
-      story.add(slide);
+      if (story.isEmpty) blocks.add(AskodoxStory(story));
+      if (story.length < 8) story.add(slide);
       continue;
     }
-    if (story.isNotEmpty) flush();
     final flow = _flowLine.firstMatch(line);
     if (flow != null) {
       final steps = flow.group(1)!.split(RegExp(r'\s*(?:->|→)\s*')).map((e) => e.trim()).where((e) => e.isNotEmpty);
@@ -268,7 +271,7 @@ List<AskodoxReplyBlock> askodoxParseReply(String text) {
 }
 
 /// Inline **bold** and [label](url) spans; everything else is plain text.
-List<InlineSpan> askodoxInlineSpans(String text, TextStyle base, {Color? linkColor}) {
+List<InlineSpan> askodoxInlineSpans(String text, TextStyle base, {Color? linkColor, BuildContext? context}) {
   final spans = <InlineSpan>[];
   final pattern = RegExp(r'\*\*(.+?)\*\*|__(.+?)__|\[([^\]]+)\]\((https?://[^)\s]+)\)');
   var at = 0;
@@ -284,7 +287,15 @@ List<InlineSpan> askodoxInlineSpans(String text, TextStyle base, {Color? linkCol
         style: base.copyWith(color: linkColor ?? Colors.blue.shade700, decoration: TextDecoration.underline),
         recognizer: url == null
             ? null
-            : (TapGestureRecognizer()..onTap = () => launchUrl(url, mode: LaunchMode.externalApplication)),
+            : (TapGestureRecognizer()
+              ..onTap = () {
+                // A picture-story video plays inside the app (owner 2026-12-04); other links open outside.
+                if (context != null && context.mounted && askodoxIsStoryVideo(url)) {
+                  askodoxOpenVideo(context, url, title: match.group(3)!.replaceAll(RegExp(r'^[▶\s]+'), ''));
+                  return;
+                }
+                launchUrl(url, mode: LaunchMode.externalApplication);
+              }),
       ));
     }
     at = match.end;
@@ -393,7 +404,7 @@ class AskodoxRichReply extends StatelessWidget {
     if (!askodoxHasMarkup(text)) return Text(text, style: style);
     final blocks = askodoxParseReply(text);
     Widget inline(String value, [TextStyle? s]) =>
-        Text.rich(TextSpan(style: s ?? style, children: askodoxInlineSpans(value, s ?? style)));
+        Text.rich(TextSpan(style: s ?? style, children: askodoxInlineSpans(value, s ?? style, context: context)));
     return Column(
       key: const Key('askodoxRichReply'),
       crossAxisAlignment: CrossAxisAlignment.start,

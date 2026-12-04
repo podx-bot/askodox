@@ -9789,6 +9789,61 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/in-app/files/png/{token}"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "A poster / flyer / banner / price board / rate list / offer / festival greeting / invitation / menu card / WhatsApp status ask (poster_file.wanted: the person's words in te / en / hi / Tenglish, the brain's own action like create_poster, or a short follow-up such as 'ok poster please' / 'simple clean design' right after a poster talk) -> ONE small model call writes ONLY the poster's words as JSON from what the person said (never an invented phone / price / address / date; '220 kg' for meat = rate per kg; date only when they said today) -> Pillow draws a PNG (square / story / A4, 7 themes, Telugu + Latin runs on one baseline, long price lists in two columns, nothing dropped), kept 24 h under an unguessable token, card button 'పోస్టర్ చూడు' + chips status size / A4 print size; newer apps show the picture inside the answer card (askodoxCardPictureUrl). When it cannot be made the reply says so honestly -- never 'shown below' without the poster. Log 'ASKODOX POSTER: made='.",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner phone test 00:05: 'na shop ki poster design chayandi chicken 220 mutton 900 ...' -> brain action=create_poster, reply 'poster ఈ కింద చూపబడుతుంది', nothing came (no maker existed).",
+        "2026-12-04 owner phone test 00:12: story slides came stacked (1/1 then 1/4) -> ONE story per reply, glued '@@' split; tap picture = full-screen pinch zoom; 'ఇంజనీర్ లెవెల్లో చెప్పు' opened the bubble level -> explain-level words never open a tool; story video 404 'expired' = no system ffmpeg in production -> bundled ffmpeg, made in the background, plays inside the app."
+      ],
+      "id": "chat_poster_maker",
+      "name": "Posters from chat + pictures you can zoom + story video in the app",
+      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_poster_file.py",
+          "tests/test_explainer.py"
+        ],
+        "flutter": [
+          "test/features/home/answer_card_view_test.dart",
+          "test/shared/picture_video_viewer_test.dart",
+          "test/shared/rich_reply_test.dart",
+          "test/features/smart_tools/smart_tools_domain_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAnswerCardPicture",
+          "askodoxPictureViewer",
+          "askodoxPictureViewerZoom",
+          "askodoxVideoViewer"
+        ],
+        "symbols": [
+          "askodoxCardPictureUrl",
+          "askodoxOpenPicture",
+          "askodoxOpenVideo",
+          "askodoxIsStoryVideo",
+          "askodoxSplitGluedSlides",
+          "askodoxAsksExplainLevel"
+        ]
+      }
+    },
+    {
       "id": "recharge_bills_by_shops",
       "name": "Recharge & bill requests done by nearby shops (retail + distributor)",
       "purpose": "Owner 2026-12-04: users get mobile / DTH recharge and bills done by a nearby shop that uses its own commission app; ASKODOX never holds money (the user pays the shop's own UPI). One generic engine: service types, plans, operator series and commissions are Command Center data.",

@@ -72,6 +72,14 @@ const _domainWords = <String, List<String>>{
   'construction': ['crack', 'wall', 'ceiling', 'పగులు', 'గోడ'],
 };
 
+/// "engineer / PhD / simple level lo cheppu / లెవెల్లో చెప్పు / level में बताओ / at ... level":
+/// a way of explaining, never a measuring tool.
+bool askodoxAsksExplainLevel(String text) => RegExp(
+      r'(లెవెల్లో|లెవల్లో|లెవెల్\s*లో|లెవల్\s*లో|\blevel\s*(lo|loo|mein|me|pe)\b|level\s+(explain|cheppu|chepp|batao|samjhao)|'
+      r'\bat\s+(an?\s+)?\S+\s+level\b|\b\S+[-\s]level\s+(explanation|answer)|लेवल\s*(में|पर))',
+      caseSensitive: false,
+    ).hasMatch(text);
+
 /// Returns the tool a message asks for, or null when it is not a tool ask.
 AskodoxToolIntent? askodoxToolIntent(String text) {
   final q = ' ${text.toLowerCase().trim()} ';
@@ -79,8 +87,13 @@ AskodoxToolIntent? askodoxToolIntent(String text) {
 
   final tool = askodoxToolById;
 
+  // "Explain at engineer level" / "ఇంజనీర్ లెవెల్లో చెప్పు" / "PhD level lo cheppu" asks HOW to explain, never a
+  // tool (owner phone 2026-12-04: it opened the bubble level). The chat's explain lens answers it.
+  if (askodoxAsksExplainLevel(text)) return null;
+
   // Explicit tool names win, even with numbers in the message.
-  if (_has(q, ['spirit level', 'bubble level', 'leveller', 'level tool', 'లెవెల్'])) {
+  if (_has(q, ['spirit level', 'bubble level', 'leveller', 'level tool', 'బబుల్ లెవెల్', 'స్పిరిట్ లెవెల్',
+    'లెవెల్ టూల్', 'లెవెల్ మీటర్', 'లెవల్ టూల్'])) {
     return AskodoxToolIntent(tool('level')!, explicit: true);
   }
   if (_has(q, ['inclinometer', 'slope angle', 'angle finder', 'measure angle', 'measure the angle', 'వాలు'])) {

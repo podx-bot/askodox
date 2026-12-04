@@ -74,10 +74,19 @@ Rules:
 
 # ---------- the story lines ----------
 
+_GLUED = re.compile(r"(?<=\S)[ \t]+@@[ \t]+(?=\S)")
+
+
+def split_glued(reply: str) -> str:
+    """Two slides the model glued onto one line ("... sentence. @@ 💨 | title | ...") -> two lines (owner phone
+    2026-12-04: a slide showed "@@ 💨" inside its sentence). Same rule as the app's askodoxSplitGluedSlides."""
+    return _GLUED.sub("\n@@ ", str(reply or ""))
+
+
 def slides_of(reply: str) -> list[dict[str, str]]:
     """The '@@' lines of a reply, the way the app reads them: title + caption (the emoji is the app's)."""
     out: list[dict[str, str]] = []
-    for line in str(reply or "").splitlines():
+    for line in split_glued(reply).splitlines():
         m = _STORY.match(line)
         if not m:
             continue
@@ -405,8 +414,50 @@ def _frame_with_caption(picture: bytes, caption: str) -> bytes:
     return out.getvalue()
 
 
+def _ffmpeg() -> str:
+    """The bundled ffmpeg (production has NO system ffmpeg: the story video 404'd as "expired", owner 2026-12-04)."""
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        import shutil
+
+        return shutil.which("ffmpeg") or "ffmpeg"
+
+
+_VIDEO_LOCKS: dict[str, Any] = {}
+
+
 def make_video(container: Any, database_path: str, token: str) -> bytes | None:
-    """The story as an MP4 (picture + caption + voice per scene), cached beside the story. None when it can't."""
+    """The story as an MP4 (picture + caption + voice per scene), cached beside the story. None when it can't.
+    One maker per story: a tap while the background maker runs waits for the same file."""
+    import threading
+
+    lock = _VIDEO_LOCKS.setdefault(token, threading.Lock())
+    with lock:
+        try:
+            return _make_video(container, database_path, token)
+        finally:
+            if len(_VIDEO_LOCKS) > 200:
+                _VIDEO_LOCKS.pop(next(iter(_VIDEO_LOCKS)), None)
+
+
+def make_video_soon(container: Any, database_path: str, token: str) -> None:
+    """Owner 2026-12-04: start making the story video when the answer goes out, so the tap plays at once."""
+    import threading
+
+    def run() -> None:
+        try:
+            made = make_video(container, database_path, token) is not None
+            print(f"ASKODOX EXPLAINER VIDEO: made={made} early=True", flush=True)
+        except Exception:
+            pass
+
+    threading.Thread(target=run, name="explainer-video", daemon=True).start()
+
+
+def _make_video(container: Any, database_path: str, token: str) -> bytes | None:
     story = load_story(database_path, token)
     if story is None:
         return None
@@ -428,7 +479,7 @@ def make_video(container: Any, database_path: str, token: str) -> bytes | None:
                 handle.write(_frame_with_caption(picture, slide["caption"]))
             audio, _path = synthesize(container, slide["caption"], "automatic")
             piece = os.path.join(work, f"p{index}.mp4")
-            args = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", frame]
+            args = [_ffmpeg(), "-y", "-loglevel", "error", "-loop", "1", "-i", frame]
             if audio:
                 voice = os.path.join(work, f"a{index}.mp3")
                 with open(voice, "wb") as handle:
@@ -445,7 +496,7 @@ def make_video(container: Any, database_path: str, token: str) -> bytes | None:
         with open(listing, "w") as handle:
             handle.write("".join(f"file '{p}'\n" for p in pieces))
         out = os.path.join(work, "story.mp4")
-        if subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing, "-c",
+        if subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing, "-c",
                            "copy", "-movflags", "+faststart", out], timeout=120).returncode != 0:
             return None
         with open(out, "rb") as handle:

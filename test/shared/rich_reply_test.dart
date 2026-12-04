@@ -156,4 +156,19 @@ void main() {
     expect(items[3].severity, AskodoxSeverity.caution);
     expect(askodoxPlainReply('ఒకటి - [ok] రెండు [caution] మూడు'), isNot(contains('[')));
   });
+
+  test('slides with text between them are ONE story you swipe sideways (owner 2026-12-04)', () {
+    const reply = 'పాలు పితికే మిషన్:\n'
+        '@@ 🐄 | కప్పులు | టీట్ కప్పులను అమర్చి పట్టుకుంటారు. @@ 💨 | వాక్యూమ్ | పంపు గాలిని తీస్తుంది.\n'
+        '- పొదుగును శుభ్రంగా కడగాలి.\n'
+        '@@ 🥛 | పాలు | పాలు ట్యాంకుకు వెళ్తాయి.\n'
+        '@@ 🧼 | శుభ్రం | ప్రతి సారి కడగాలి.';
+    final blocks = askodoxParseReply(reply);
+    final stories = blocks.whereType<AskodoxStory>().toList();
+    expect(stories.length, 1, reason: 'never two stacked stories');
+    expect(stories.single.slides.map((s) => s.title), ['కప్పులు', 'వాక్యూమ్', 'పాలు', 'శుభ్రం']);
+    expect(stories.single.slides.first.caption, isNot(contains('@@')));
+    expect(blocks.indexOf(stories.single), lessThan(blocks.indexWhere((b) => b is AskodoxListItem)),
+        reason: 'the story stays where the first slide was');
+  });
 }

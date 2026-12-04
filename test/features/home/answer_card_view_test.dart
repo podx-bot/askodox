@@ -108,6 +108,43 @@ Future<void> _pump(WidgetTester tester, AskodoxAnswerCard card,
 }
 
 void main() {
+  test('a poster / drawing the server made is found from the card button (owner 2026-12-04)', () {
+    const poster = AskodoxAnswerCard(
+      headline: 'పోస్టర్ ఇదిగో',
+      primary: AskodoxCardAction(
+          kind: 'open_url', label: 'పోస్టర్ చూడు', value: 'https://api.askodox.com/api/in-app/files/png/0123456789abcdef'),
+    );
+    expect(askodoxCardPictureUrl(poster), 'https://api.askodox.com/api/in-app/files/png/0123456789abcdef');
+    const link = AskodoxAnswerCard(
+        headline: 'x', primary: AskodoxCardAction(kind: 'open_url', label: 'Open', value: 'https://example.com/page'));
+    expect(askodoxCardPictureUrl(link), isNull, reason: 'an ordinary link is never drawn as a picture');
+    const plain = AskodoxAnswerCard(headline: 'x');
+    expect(askodoxCardPictureUrl(plain), isNull);
+  });
+
+  testWidgets('the poster shows inside the answer card, above the button', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AskodoxAnswerCardView(
+          card: AskodoxAnswerCard(
+            headline: 'పోస్టర్ ఇదిగో',
+            primary: AskodoxCardAction(
+                kind: 'open_url', label: 'పోస్టర్ చూడు', value: 'https://api.askodox.com/api/in-app/files/png/0123456789abcdef'),
+          ),
+          language: 'te',
+          maxHeight: 620,
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('askodoxAnswerCardPicture')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAnswerCardPrimary')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('a reply that says the same as the big button is not drawn twice', () {
     // Owner phone 2026-11-25: "Is it right for me?" was a reply button AND the big bottom button.
     const card = AskodoxAnswerCard(
