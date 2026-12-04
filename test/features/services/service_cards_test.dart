@@ -263,7 +263,7 @@ void main() {
       onAction: act,
       pickProof: pick,
     )));
-    expect(find.byKey(const Key('askodoxServiceShopProof')), findsNothing, 'no proof before the money');
+    expect(find.byKey(const Key('askodoxServiceShopProof')), findsNothing, reason: 'no proof before the money');
     await tester.pumpWidget(_wrap(AskodoxServiceShopCard(
       te: true,
       request: const {
@@ -301,7 +301,7 @@ void main() {
       readOperatorSms: () async => const [],
     )));
     await tester.pump();
-    expect(find.byKey(const Key('askodoxServiceUserProof')), findsNothing, 'never asked without a dispute');
+    expect(find.byKey(const Key('askodoxServiceUserProof')), findsNothing, reason: 'never asked without a dispute');
     await tester.pumpWidget(_wrap(AskodoxServiceCard(
       key: const ValueKey('disputed'),
       te: true,
