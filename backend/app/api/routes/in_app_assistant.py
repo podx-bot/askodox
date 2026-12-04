@@ -227,7 +227,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     except Exception:
         lib_key = None
     if _feature_enabled(container, "ai.assistant"):
-        metered = _reserve_credits(request, payload.locale)
+        metered = _reserve_credits(request, payload.locale, capabilities)
         if metered and metered.get("blocked"):
             return AssistantDecision(reply=metered["reply"], domain="UNKNOWN", transactional=False, action="",
                                      confidence=0.0, source="credits", credits=metered["credits"])
@@ -1118,7 +1118,14 @@ def _record_knowledge_gap(container: Any, decision: dict[str, Any], payload: Any
         logger.debug("knowledge gap not recorded", exc_info=True)
 
 
-def _reserve_credits(request: Request, locale: str | None) -> dict[str, Any] | None:
+def chat_is_free_on_side(capabilities: Any) -> bool:
+    """Owner 2026-12-04: the plain Me-side chat is the free, generous one; the My Business side (and an app that
+    sends no side) keeps spending the 'chat' use. Heavy tools (video, files, deep think) charge on their own."""
+    caps = capabilities or ()
+    return "buyer_mode" in caps and "seller_mode" not in caps
+
+
+def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None) -> dict[str, Any] | None:
     """AI Credits: reserve one 'chat' use for a signed-in caller BEFORE the model runs (atomic, never below zero).
     Charging off / not signed in / any credits problem -> None (the assistant behaves exactly as before)."""
     import uuid
@@ -1127,6 +1134,8 @@ def _reserve_credits(request: Request, locale: str | None) -> dict[str, Any] | N
     from app.services.ai_credits import CreditsError
 
     container = request.app.state.container
+    if chat_is_free_on_side(capabilities):
+        return None
     try:
         service = ai_credits(container)
         if not service.settings()["charging"]:
