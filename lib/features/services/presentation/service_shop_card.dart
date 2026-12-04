@@ -60,7 +60,8 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
 
   Future<void> _cannot() async {
     final paid = r['state'] != 'offered' && r['state'] != 'accepted';
-    if (!paid) {
+    final myTeamJob = r['team'] == true && r['worker'] is Map && (r['worker'] as Map)['me'] == true;
+    if (!paid || myTeamJob) {  // staff hand it back: the next person gets it, the money stays with the shop
       await _act('cannot');
       return;
     }
@@ -81,7 +82,8 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
   @override
   Widget build(BuildContext context) {
     final state = '${r['state']}';
-    final offered = state == 'offered';
+    // not taken yet: an outside shop's 'offered', or our team's request (it may be paid already) nobody accepted
+    final offered = state == 'offered' || (r['team'] == true && r['accepted'] != true);
     final number = '${r['number'] ?? ''}';
     final shown = offered ? '${r['number_masked'] ?? number}' : askodoxReadBack(number);
     final plan = r['plan'] is Map ? r['plan'] as Map : null;
@@ -125,6 +127,13 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                 child: Text(te ? 'కాపీ' : 'Copy'),
               ),
           ]),
+          if (r['worker'] is Map && (r['worker'] as Map)['me'] != true)
+            Text('${te ? 'పంపింది' : 'With'}: ${(r['worker'] as Map)['name']}',
+                key: const Key('askodoxServiceShopWorker'),
+                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          if (r['team'] == true && r['worker'] == null && r['accepted'] != true)
+            Text(te ? 'స్టాఫ్ ఎవరూ తీసుకోలేదు — మీరే చేయొచ్చు' : 'No staff took it -- you can do it',
+                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           row(te ? 'ఆపరేటర్' : 'Operator',
               Text('${r['operator_label'] ?? ''}${'${r['circle'] ?? ''}'.isNotEmpty ? ' · ${r['circle']}' : ''}',

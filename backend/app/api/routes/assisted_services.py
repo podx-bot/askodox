@@ -166,7 +166,9 @@ def _reply(card: Dict[str, Any], te: bool) -> str:
         return lines.get(step, "")
     shop = (card.get("shop") or {}).get("name", "")
     return {
-        "offered": (f"{shop} కి పంపాను. వాళ్ళు ఒప్పుకున్నాక పే చేయండి." if te else f"Sent to {shop}. Pay once they accept."),
+        "offered": ((f"{shop} కి పంపాను. ఇప్పుడే పే చేయొచ్చు — డబ్బు నేరుగా {shop} UPI కి వెళ్తుంది, ASKODOX కి కాదు." if te else
+                     f"Sent to {shop}. You can pay now -- straight to {shop}'s UPI, not ASKODOX.") if card.get("team") else
+                    (f"{shop} కి పంపాను. వాళ్ళు ఒప్పుకున్నాక పే చేయండి." if te else f"Sent to {shop}. Pay once they accept.")),
         "accepted": (f"{shop} ఒప్పుకున్నారు. {card.get('amount')} పే చేయండి — డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX కి కాదు."
                      if te else f"{shop} accepted. Pay {card.get('amount')} -- straight to the shop, not ASKODOX."),
         "paid": "పే చేశారు. షాప్ రీఛార్జ్ చేస్తోంది." if te else "Paid. The shop is doing it now.",
@@ -319,6 +321,37 @@ def shop_action(request_id: str, action: str, body: ShopActionIn, request: Reque
     raise HTTPException(status_code=404, detail={"code": "action", "message": "Unknown action."})
 
 
+class WorkerIn(BaseModel):
+    name: str = Field(max_length=60)
+    phone: str = Field(max_length=20)
+
+
+@router.get("/shop/{shop_id}/workers")
+def shop_workers(shop_id: str, request: Request) -> dict:
+    return {"workers": _call(_svc(request).workers, _user(request, "services", 120), shop_id)}
+
+
+@router.post("/shop/{shop_id}/workers")
+def add_worker(shop_id: str, body: WorkerIn, request: Request) -> dict:
+    """The shop owner adds his OWN staff (owner 2026-12-04: the work goes only to our own people)."""
+    return {"workers": _call(_svc(request).add_worker, _user(request, "services", 30), shop_id, body.name, body.phone)}
+
+
+@router.delete("/shop/{shop_id}/workers/{worker_id}")
+def remove_worker(shop_id: str, worker_id: str, request: Request) -> dict:
+    return {"workers": _call(_svc(request).remove_worker, _user(request, "services", 30), shop_id, worker_id)}
+
+
+class DutyIn(BaseModel):
+    on: bool
+    worker_id: str = Field(default="", max_length=40)
+
+
+@router.put("/worker/duty")
+def worker_duty(body: DutyIn, request: Request) -> dict:
+    return _call(_svc(request).set_duty, _user(request, "services", 60), body.on, body.worker_id)
+
+
 @router.get("/shop/{shop_id}/summary")
 def shop_summary(shop_id: str, request: Request, day: str = "") -> dict:
     return _call(_svc(request).summary, _user(request, "services", 120), shop_id, day[:10])
@@ -391,6 +424,7 @@ class AdminShopIn(BaseModel):
     upi_vpa: Optional[str] = Field(default=None, max_length=100)
     clear_strikes: bool = False
     status: Optional[str] = Field(default=None, pattern="^(active|paused)$")
+    own: Optional[bool] = None
 
 
 @admin_router.put("/shops/{shop_id}")

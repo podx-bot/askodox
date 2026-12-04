@@ -51,6 +51,8 @@ def _user():
 def world(tmp_path, monkeypatch):
     monkeypatch.setitem(A.PROVIDERS, "plan_list", Plans())
     monkeypatch.setitem(A.PROVIDERS, "operator_lookup", Lookup())
+    # these older cases test the outside-shop rules (distributor mode), which staff must switch on
+    monkeypatch.setitem(A.SETTINGS, "svc.outside_shops", (0, 1, 1))
     clock = Clock()
     sent = []
     svc = AssistedServices(str(tmp_path / "svc.db"), now=clock,
@@ -106,7 +108,7 @@ def test_state_machine_refuses_illegal_moves():
     assert A.transition("paid", "done") == "done"
     assert A.transition("done", "not_received") == "disputed"
     assert A.transition("disputed", "refund") == "refunded"
-    for state, action in (("created", "done"), ("offered", "pay"), ("done", "refund"), ("refunded", "done"),
+    for state, action in (("created", "done"), ("done", "refund"), ("refunded", "done"),
                           ("expired", "accept"), ("paid", "cancel")):
         with pytest.raises(ServiceError):
             A.transition(state, action)
@@ -450,3 +452,109 @@ def test_current_plan_from_operator_sms_only_for_own_line(world):
     other = svc.set_operator(user, other["id"], "jio", "AP")
     assert other["own_line"] is False
     assert svc.card(user, other["id"], current_paise=23900)["current_from"] == ""
+
+
+
+# ------------------------------------------------------------------------------- team mode (owner 2026-12-04) ---
+
+@pytest.fixture()
+def team(tmp_path, monkeypatch):
+    """The owner's own shop (Vignesh Utility Services) with his own staff; outside shops stay OFF (the default)."""
+    monkeypatch.setitem(A.PROVIDERS, "plan_list", Plans())
+    monkeypatch.setitem(A.PROVIDERS, "operator_lookup", Lookup())
+    clock = Clock()
+    sent = []
+    svc = AssistedServices(str(tmp_path / "team.db"), now=clock, notify=lambda u, t, b, r, k: sent.append((u, t, k)))
+    shop = next(s for s in svc.admin_overview()["shops"] if s["seed_key"] == "vignesh_utility_services")
+    owner = "app-phone-919000000100"
+    svc.admin_shop("staff", shop["id"], {"owner_phone": "9000000100", "upi_vpa": "vignesh@okhdfc"})
+    assert svc.can_use(owner, flag_on=False)  # the owner claims the shop by his number
+    svc.shop_settings(owner, shop["id"], {"lat": 16.5, "lon": 80.6})
+    workers = []
+    for i, name in enumerate(("Ravi", "Sita", "Anil")):
+        svc.add_worker(owner, shop["id"], name, f"90000002{i}0")
+        workers.append(f"app-phone-9190000002{i}0")
+        assert svc.can_use(workers[-1], flag_on=False)  # a worker claims his place by signing in
+    return svc, clock, sent, shop, owner, workers
+
+
+def test_outside_shops_get_nothing_by_default(team):
+    svc, _, _, shop, _, _ = team
+    outsider, _ = _shop(svc, "Outside retailer", 16.5, 80.6)
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    assert card["shop"]["id"] == shop["id"], "only our own shop, never an outside retailer"
+
+
+def test_team_user_pays_at_once_money_to_our_shop(team):
+    svc, _, sent, shop, owner, workers = team
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    assert card["state"] == "offered" and card["team"] is True
+    assert card["pay"]["upi"].startswith("upi://pay?pa=vignesh%40okhdfc"), "pay at once: the money goes to OUR shop"
+    offered_to = [u for u, _, k in sent if ":worker:" in k]
+    assert offered_to == [workers[0]], "one free worker first"
+    assert svc.mark_paid(user, card["id"])["state"] == "paid"
+    with pytest.raises(ServiceError):
+        svc.accept(workers[1], card["id"])  # not offered to Sita
+    taken = svc.accept(workers[0], card["id"])
+    assert taken["number"] == "9876543210" and taken["worker"]["me"] is True
+    done = svc.done(workers[0], card["id"], txn_id="BZ9")
+    assert done["state"] == "done"
+    assert svc.summary(owner, shop["id"], "2026-12-04")["count"] == 1
+
+
+def test_team_work_moves_worker_to_worker_money_never_moves(team):
+    svc, clock, sent, shop, owner, workers = team
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    svc.mark_paid(user, card["id"])
+    clock.go(seconds=125)
+    svc.tick()
+    assert [u for u, _, k in sent if ":worker:" in k] == workers[:2], "2 min -> the next free worker"
+    svc.cannot_do(workers[1], card["id"])  # Sita gives it back
+    assert [u for u, _, k in sent if ":worker:" in k][-1] == workers[2]
+    clock.go(seconds=125)
+    svc.tick()
+    assert any(u == owner and k.endswith(":owner") for u, _, k in sent), "nobody took it -> the owner is told"
+    now = svc.card(user, card["id"])
+    assert now["shop"]["id"] == shop["id"] and now["state"] == "paid", "never another shop, money stays"
+    taken = svc.accept(owner, card["id"])  # the owner does it himself
+    assert taken["accepted"] is True
+
+
+def test_busy_or_off_duty_workers_are_skipped_and_duty_picks_up_waiting(team):
+    svc, clock, sent, shop, owner, workers = team
+    svc.set_duty(workers[1], False)
+    svc.set_duty(workers[2], False)
+    first = _user()
+    c1 = svc.send(first, _ready(svc, first)["id"], 16.5, 80.6)
+    svc.accept(workers[0], c1["id"])  # Ravi is now busy
+    second = _user()
+    c2 = svc.send(second, _ready(svc, second, "9876500010")["id"], 16.5, 80.6)
+    assert any(u == owner and c2["id"] in k and k.endswith(":owner") for u, _, k in sent), "nobody free -> owner"
+    out = svc.set_duty(workers[2], True)
+    assert out["picked_up"] == 1
+    assert any(u == workers[2] and c2["id"] in k for u, _, k in sent), "Anil starts work -> the waiting one is his"
+
+
+def test_owner_manages_his_staff_only(team):
+    svc, _, _, shop, owner, workers = team
+    stranger = _user()
+    with pytest.raises(ServiceError):
+        svc.add_worker(stranger, shop["id"], "X", "9000000999")
+    listed = svc.workers(owner, shop["id"])
+    assert [w["name"] for w in listed] == ["Anil", "Ravi", "Sita"] and all(w["joined"] for w in listed)
+    after = svc.remove_worker(owner, shop["id"], listed[0]["id"])
+    assert [w["name"] for w in after] == ["Ravi", "Sita"]
+    with pytest.raises(ServiceError):
+        svc.set_duty(stranger, True)
+
+
+def test_team_payment_alert_before_anyone_takes_it(team):
+    svc, _, _, _, _, workers = team
+    user = _user()
+    card = svc.send(user, _ready(svc, user)["id"], 16.5, 80.6)
+    svc.payment_seen(card["id"])
+    assert svc.card(user, card["id"])["state"] == "paid"
+    assert svc.accept(workers[0], card["id"])["money_seen"] is True

@@ -4,6 +4,12 @@ ONE generic engine, not recharge-only code. A "service type" (mobile prepaid, DT
 broadband, postpaid ...) is DATA: its fields, its operators / billers, whether an operator lookup and a plan list apply.
 Mobile + DTH have plans; the bill types are data rows that only need a number + an amount.
 
+TEAM MODE (owner 2026-12-04, after the distributor idea): the money must always land in ONE place he controls, so
+a shop with its OWN staff ("workers") takes the request itself and the user may pay the shop's UPI at once; only the
+WORK moves between workers (the free one first, 2 min each, then the next; nobody left = the owner). A paid request
+never moves to another shop. Outside retailers (distributor mode) get requests only when staff switch
+`svc.outside_shops` on; by default only shops marked `own` serve.
+
 Money rule: ASKODOX NEVER holds money. The user pays the SHOP's own UPI (intent with the amount and a note carrying the
 request code); the shop does the recharge in its OWN commission app (Biznext retailer, JioPOS Lite, Airtel retailer
 app ...) and keeps the commission. ASKODOX only carries the request, the checks and the trust rules.
@@ -128,6 +134,7 @@ SETTINGS: Dict[str, Tuple[float, float, float]] = {
     "svc.strikes_hide": (1, 20, 3),
     "svc.shop_radius_km": (1, 200, 25),
     "svc.match_minutes": (5, 240, 30),
+    "svc.outside_shops": (0, 1, 0),
 }
 
 FIRST_SHOP = {"seed_key": "vignesh_utility_services", "name": "Vignesh Utility Services",
@@ -143,6 +150,9 @@ TRANSITIONS: Dict[Tuple[str, str], str] = {
     ("offered", "reassign"): "offered",
     ("offered", "expire"): "expired",
     ("offered", "cancel"): "cancelled",
+    ("offered", "pay"): "paid",          # team mode only (money goes to the shop, the work finds a worker)
+    ("offered", "money_seen"): "paid",
+    ("paid", "accept"): "paid",          # a worker takes a request that is already paid
     ("accepted", "pay"): "paid",
     ("accepted", "money_seen"): "paid",
     ("accepted", "give_up"): "offered",
@@ -644,6 +654,10 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS svc_tickets (id TEXT PRIMARY KEY, request_id TEXT NOT NULL, shop_id TEXT NOT NULL,"
     " kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,"
     " closed_at TEXT, closed_by TEXT NOT NULL DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS svc_workers (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, name TEXT NOT NULL,"
+    " phone TEXT NOT NULL, user_id TEXT NOT NULL DEFAULT '', on_duty INTEGER NOT NULL DEFAULT 1,"
+    " active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, UNIQUE (shop_id, phone))",
+    "CREATE INDEX IF NOT EXISTS idx_svc_workers_user ON svc_workers(user_id)",
     "CREATE TABLE IF NOT EXISTS svc_demand (day TEXT NOT NULL, service TEXT NOT NULL, operator TEXT NOT NULL,"
     " area TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, service, operator, area))",
 ]
@@ -651,7 +665,12 @@ SCHEMA = [
 
 # New columns go here (ALTER TABLE ADD COLUMN), never by recreating a table.
 MIGRATIONS = [
-    ("expiry_reminded", "ALTER TABLE svc_requests ADD COLUMN expiry_reminded INTEGER NOT NULL DEFAULT 0"),
+    ("svc_requests", "expiry_reminded", "ALTER TABLE svc_requests ADD COLUMN expiry_reminded INTEGER NOT NULL DEFAULT 0"),
+    ("svc_requests", "worker_id", "ALTER TABLE svc_requests ADD COLUMN worker_id TEXT NOT NULL DEFAULT ''"),
+    ("svc_requests", "worker_offered_at", "ALTER TABLE svc_requests ADD COLUMN worker_offered_at TEXT"),
+    ("svc_requests", "workers_tried_json", "ALTER TABLE svc_requests ADD COLUMN workers_tried_json TEXT NOT NULL DEFAULT '[]'"),
+    ("svc_requests", "team", "ALTER TABLE svc_requests ADD COLUMN team INTEGER NOT NULL DEFAULT 0"),
+    ("svc_shops", "own", "ALTER TABLE svc_shops ADD COLUMN own INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
@@ -680,10 +699,11 @@ class AssistedServices:
         with closing(self._connect()) as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
-            cols = {r[1] for r in conn.execute("PRAGMA table_info(svc_requests)")}
-            for col, ddl in MIGRATIONS:
-                if col not in cols:
+            for table, col, ddl in MIGRATIONS:
+                if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
                     conn.execute(ddl)
+            # the owner's own first shop is "own" (older databases got it before the column existed)
+            conn.execute("UPDATE svc_shops SET own = 1 WHERE seed_key = ? AND own = 0", (FIRST_SHOP["seed_key"],))
             conn.commit()
         self.seed_first_shop()
 
@@ -733,8 +753,8 @@ class AssistedServices:
                 return
             import json
 
-            conn.execute("INSERT INTO svc_shops (id, seed_key, name, recharge_app, services_json, status, created_at,"
-                         " updated_at) VALUES (?,?,?,?,?,?,?,?)",
+            conn.execute("INSERT INTO svc_shops (id, seed_key, name, recharge_app, services_json, status, own, created_at,"
+                         " updated_at) VALUES (?,?,?,?,?,?,1,?,?)",
                          (f"svs_{uuid.uuid4().hex[:12]}", FIRST_SHOP["seed_key"], FIRST_SHOP["name"],
                           FIRST_SHOP["recharge_app"], json.dumps(FIRST_SHOP["services"]), "active", now, now))
             conn.commit()
@@ -750,7 +770,8 @@ class AssistedServices:
             self._claim(conn, user)
             conn.commit()
             return bool(conn.execute("SELECT 1 FROM svc_shops WHERE owner_user_id = ? LIMIT 1", (user,)).fetchone()
-                        or conn.execute("SELECT 1 FROM svc_distributors WHERE user_id = ?", (user,)).fetchone())
+                        or conn.execute("SELECT 1 FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+                        or conn.execute("SELECT 1 FROM svc_workers WHERE user_id = ? AND active = 1", (user,)).fetchone())
 
     def _claim(self, conn: sqlite3.Connection, user: str) -> None:
         """A retailer a distributor (or staff) added by phone number becomes theirs on their first visit."""
@@ -758,7 +779,8 @@ class AssistedServices:
         if phone:
             cur = conn.execute("UPDATE svc_shops SET owner_user_id = ?, updated_at = ? WHERE owner_user_id = '' AND"
                                " owner_phone = ?", (user, self._iso(), phone))
-            if cur.rowcount:
+            cur2 = conn.execute("UPDATE svc_workers SET user_id = ? WHERE user_id = '' AND phone = ?", (user, phone))
+            if cur.rowcount or cur2.rowcount:
                 conn.commit()
 
     def _shop_owned(self, conn: sqlite3.Connection, user: str, shop_id: str) -> sqlite3.Row:
@@ -782,8 +804,10 @@ class AssistedServices:
 
         shop = conn.execute("SELECT * FROM svc_shops WHERE id = ?", (row["shop_id"],)).fetchone() if row["shop_id"] else None
         is_user = viewer == row["user_id"]
-        is_shop = shop is not None and shop["owner_user_id"] == viewer
-        full = is_user or (is_shop and row["state"] not in ("offered",) and row["accepted_at"])
+        worker = self._worker_of(conn, row["worker_id"]) if row["worker_id"] else None
+        is_worker = worker is not None and worker["user_id"] == viewer
+        is_shop = shop is not None and (shop["owner_user_id"] == viewer or is_worker)
+        full = is_user or (is_shop and bool(row["accepted_at"]))
         number = _open(row["number_enc"]) if full else ""
         plan = json.loads(row["plan_json"]) if row["plan_json"] else None
         svc = next((t for t in service_types() if t["key"] == row["service"]), {"key": row["service"], "en": row["service"]})
@@ -807,13 +831,18 @@ class AssistedServices:
         }
         if shop is not None:
             out["shop"] = self._shop_public(conn, shop)
-            if is_user and row["state"] in ("accepted", "paid", "done", "disputed") and shop["upi_vpa"]:
+            pay_states = ("offered", "accepted", "paid", "done", "disputed") if row["team"] else \
+                ("accepted", "paid", "done", "disputed")
+            if is_user and row["state"] in pay_states and shop["upi_vpa"]:
                 out["pay"] = {"upi": upi_link(shop["upi_vpa"], shop["payee_name"] or shop["name"], row["amount_paise"],
                                               row["code"]),
                               "line": ("డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX కి కాదు" if te else
                                        "The money goes straight to the shop, not to ASKODOX"),
                               "vpa_masked": re.sub(r"^(.{2}).*(@.*)$", r"\1•••\2", shop["upi_vpa"])}
+            out["team"] = bool(row["team"])
             if is_shop:
+                out["worker"] = ({"id": worker["id"], "name": worker["name"], "me": is_worker} if worker else None)
+                out["accepted"] = bool(row["accepted_at"])
                 app = RECHARGE_APPS.get(shop["recharge_app"]) or RECHARGE_APPS["other"]
                 out["recharge_app"] = {"key": shop["recharge_app"], "label": app["en"], "package": app["package"]}
                 out["commission_paise"] = int(row["commission_paise"])
@@ -1064,10 +1093,13 @@ class AssistedServices:
         import json
 
         radius = setting("svc.shop_radius_km")
+        outside_ok = setting("svc.outside_shops") >= 1
         out = []
         for shop in conn.execute("SELECT * FROM svc_shops WHERE status = 'active' AND owner_user_id != '' AND"
                                  " upi_vpa != ''"):
             if shop["id"] in skip or strike_effect(int(shop["strikes"])) != "active":
+                continue
+            if not shop["own"] and not outside_ok:  # owner 2026-12-04: money + work stay with our own shops
                 continue
             if service not in json.loads(shop["services_json"] or "[]"):
                 continue
@@ -1106,11 +1138,171 @@ class AssistedServices:
                 out["no_shop"] = self._no_shop(row["operator"], te)
                 return out
             shop = found[0][1]
+            team = self._has_workers(conn, shop["id"])
             self._move(conn, row, "send", user, {"shop_id": shop["id"], "offered_at": self._iso(),
-                                                 "tried_json": f'["{shop["id"]}"]'}, shop["id"])
+                                                 "tried_json": f'["{shop["id"]}"]', "team": int(team)}, shop["id"])
+            if team:  # the money can come at once: the shop's payment-alert matcher watches for it now
+                self._payment_request(conn, self._req(conn, rid), shop, user)
             conn.commit()
-        self._alert_shop(shop, rid)
+        if team:
+            self._offer_next_worker(rid)
+        else:
+            self._alert_shop(shop, rid)
         return self.card(user, rid, te=te)
+
+    # --------------------------------------------------------------------------------------------- team mode --
+    def _has_workers(self, conn: sqlite3.Connection, shop_id: str) -> bool:
+        return conn.execute("SELECT 1 FROM svc_workers WHERE shop_id = ? AND active = 1 LIMIT 1",
+                            (shop_id,)).fetchone() is not None
+
+    @staticmethod
+    def _worker_of(conn: sqlite3.Connection, worker_id: str) -> Optional[sqlite3.Row]:
+        return conn.execute("SELECT * FROM svc_workers WHERE id = ?", (worker_id,)).fetchone()
+
+    def _payment_request(self, conn: sqlite3.Connection, row: sqlite3.Row, shop: sqlite3.Row, actor: str) -> None:
+        if row["payment_request_id"] or self.collect is None or not shop["business_id"]:
+            return
+        try:  # the shop's own payment-alert matcher sees the money (same amount, time window)
+            pr = self.collect.create_request(shop["business_id"], shop["owner_user_id"] or actor, {
+                "amount_paise": int(row["amount_paise"]), "label": f"రీఛార్జ్ {row['code']}",
+                "ref_key": f"svc:{row['id']}"}, any_member=True)
+            conn.execute("UPDATE svc_requests SET payment_request_id = ? WHERE id = ?", (pr.get("id", ""), row["id"]))
+        except Exception:
+            pass
+
+    def _free_workers(self, conn: sqlite3.Connection, shop_id: str, skip: Iterable[str]) -> List[sqlite3.Row]:
+        """On duty, signed in, not holding a job they took and have not finished; fewest jobs today first."""
+        today = self.now().astimezone(IST).strftime("%Y-%m-%d")
+        out = []
+        for w in conn.execute("SELECT * FROM svc_workers WHERE shop_id = ? AND active = 1 AND on_duty = 1 AND"
+                              " user_id != ''", (shop_id,)):
+            if w["id"] in skip:
+                continue
+            busy = conn.execute("SELECT 1 FROM svc_requests WHERE worker_id = ? AND accepted_at IS NOT NULL AND state IN"
+                                " ('accepted','paid') LIMIT 1", (w["id"],)).fetchone()
+            if busy:
+                continue
+            jobs = conn.execute("SELECT COUNT(*) FROM svc_requests WHERE worker_id = ? AND state = 'done' AND"
+                                " substr(done_at, 1, 10) = ?", (w["id"], today)).fetchone()[0]
+            out.append((int(jobs), w["created_at"], w))
+        return [w for _, _, w in sorted(out, key=lambda x: (x[0], x[1]))]
+
+    def _offer_next_worker(self, rid: str, *, reason: str = "") -> Dict[str, Any]:
+        """Team mode: the work goes to the next free worker (2 min each). Nobody left = the OWNER is told to do it
+        himself; the request never moves to another shop (the money may already be with this shop)."""
+        import json
+
+        with closing(self._connect()) as conn:
+            row = self._req(conn, rid)
+            if row["accepted_at"] or row["state"] not in ("offered", "paid"):
+                return {"id": rid, "state": row["state"]}
+            tried = json.loads(row["workers_tried_json"] or "[]")
+            if row["worker_id"] and row["worker_id"] not in tried:
+                tried.append(row["worker_id"])
+            free = self._free_workers(conn, row["shop_id"], tried)
+            shop = self._shop(conn, row["shop_id"])
+            if not free:
+                conn.execute("UPDATE svc_requests SET worker_id = '', worker_offered_at = NULL, workers_tried_json = ?"
+                             " WHERE id = ?", (json.dumps(tried), rid))
+                self._event(conn, rid, "system", "to_owner", reason or "no_free_worker")
+                conn.commit()
+                try:
+                    self.notify(shop["owner_user_id"], f"⚠️ {row['code']} {money(row['amount_paise'])} — స్టాఫ్ ఎవరూ తీసుకోలేదు",
+                                "మీరే చేయండి లేదా ఖాళీగా ఉన్నవాళ్ళకి చెప్పండి", "/services/shop", f"svc:{rid}:owner")
+                except Exception:
+                    pass
+                return {"id": rid, "state": row["state"], "worker": None}
+            w = free[0]
+            tried.append(w["id"])
+            conn.execute("UPDATE svc_requests SET worker_id = ?, worker_offered_at = ?, workers_tried_json = ? WHERE id = ?",
+                         (w["id"], self._iso(), json.dumps(tried), rid))
+            self._event(conn, rid, "system", "to_worker", w["id"] + (f" ({reason})" if reason else ""))
+            conn.commit()
+        op = OPERATORS.get(row["operator"], {}).get("en", "")
+        try:
+            self.notify(w["user_id"], f"రీఛార్జ్ రిక్వెస్ట్ — {op} {row['amount_paise'] // 100}",
+                        "2 నిమిషాల్లో Accept చేయండి · నంబర్ Accept తర్వాతే కనిపిస్తుంది", "/services/shop",
+                        f"svc:{rid}:worker:{w['id']}")
+        except Exception:
+            pass
+        return {"id": rid, "state": row["state"], "worker": w["id"]}
+
+    def _worker_offer_expired(self, row: sqlite3.Row) -> bool:
+        return bool(row["worker_id"]) and bool(row["worker_offered_at"]) and (
+            self.now() - datetime.fromisoformat(row["worker_offered_at"])).total_seconds() > setting("svc.accept_seconds")
+
+    def workers(self, user: str, shop_id: str) -> List[Dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            self._shop_owned(conn, user, shop_id)
+            return self._workers_out(conn, shop_id)
+
+    def _workers_out(self, conn: sqlite3.Connection, shop_id: str) -> List[Dict[str, Any]]:
+        today = self.now().astimezone(IST).strftime("%Y-%m-%d")
+        out = []
+        for w in conn.execute("SELECT * FROM svc_workers WHERE shop_id = ? AND active = 1 ORDER BY name", (shop_id,)):
+            done = conn.execute("SELECT COUNT(*) FROM svc_requests WHERE worker_id = ? AND state = 'done' AND"
+                                " substr(done_at, 1, 10) = ?", (w["id"], today)).fetchone()[0]
+            busy = conn.execute("SELECT 1 FROM svc_requests WHERE worker_id = ? AND accepted_at IS NOT NULL AND state IN"
+                                " ('accepted','paid') LIMIT 1", (w["id"],)).fetchone() is not None
+            out.append({"id": w["id"], "name": w["name"], "phone_masked": mask(w["phone"]), "joined": bool(w["user_id"]),
+                        "on_duty": bool(w["on_duty"]), "busy": busy, "done_today": int(done)})
+        return out
+
+    def add_worker(self, user: str, shop_id: str, name: str, phone: Any) -> List[Dict[str, Any]]:
+        """The shop owner adds his OWN staff by phone (they see requests after signing in with that number)."""
+        key = phone_key(phone)
+        if not key or not str(name or "").strip():
+            raise ServiceError(400, "worker", "Name and a 10-digit mobile number are needed.")
+        with closing(self._connect()) as conn:
+            self._shop_owned(conn, user, shop_id)
+            joined = f"app-phone-91{key}" if self._known_user(conn, f"app-phone-91{key}") else ""
+            got = conn.execute("SELECT id FROM svc_workers WHERE shop_id = ? AND phone = ?", (shop_id, key)).fetchone()
+            if got:
+                conn.execute("UPDATE svc_workers SET active = 1, name = ? WHERE id = ?", (str(name).strip()[:60], got["id"]))
+            else:
+                conn.execute("INSERT INTO svc_workers (id, shop_id, name, phone, user_id, created_at) VALUES (?,?,?,?,?,?)",
+                             (f"svw_{uuid.uuid4().hex[:12]}", shop_id, str(name).strip()[:60], key, joined, self._iso()))
+            conn.commit()
+            return self._workers_out(conn, shop_id)
+
+    def remove_worker(self, user: str, shop_id: str, worker_id: str) -> List[Dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            self._shop_owned(conn, user, shop_id)
+            conn.execute("UPDATE svc_workers SET active = 0, on_duty = 0 WHERE id = ? AND shop_id = ?", (worker_id, shop_id))
+            conn.commit()
+            return self._workers_out(conn, shop_id)
+
+    def set_duty(self, user: str, on: bool, worker_id: str = "") -> Dict[str, Any]:
+        """A worker says "I am working now / not now" (only on-duty workers get requests)."""
+        with closing(self._connect()) as conn:
+            self._claim(conn, user)
+            rows = conn.execute("SELECT * FROM svc_workers WHERE user_id = ? AND active = 1", (user,)).fetchall()
+            if not rows:
+                raise ServiceError(403, "not_worker", "You are not on a recharge team.")
+            shops = []
+            for w in rows:
+                if not worker_id or w["id"] == worker_id:
+                    conn.execute("UPDATE svc_workers SET on_duty = ? WHERE id = ?", (int(bool(on)), w["id"]))
+                    shops.append(w["shop_id"])
+            waiting = []
+            if on and shops:  # requests waiting with the owner (nobody was free) come to the one who just started
+                marks = ",".join("?" * len(shops))
+                waiting = [r["id"] for r in conn.execute(
+                    f"SELECT id FROM svc_requests WHERE team = 1 AND worker_id = '' AND accepted_at IS NULL AND state IN"
+                    f" ('offered','paid') AND shop_id IN ({marks})", shops)]
+                for rid in waiting:
+                    conn.execute("UPDATE svc_requests SET workers_tried_json = '[]' WHERE id = ?", (rid,))
+            conn.commit()
+        for rid in waiting:
+            self._offer_next_worker(rid, reason="on_duty")
+        return {"on_duty": bool(on), "picked_up": len(waiting)}
+
+    def my_teams(self, user: str) -> List[Dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            self._claim(conn, user)
+            return [{"worker_id": r["id"], "shop_id": r["shop_id"], "shop": r["sname"], "on_duty": bool(r["on_duty"])}
+                    for r in conn.execute("SELECT w.*, s.name AS sname FROM svc_workers w JOIN svc_shops s ON s.id ="
+                                          " w.shop_id WHERE w.user_id = ? AND w.active = 1", (user,))]
 
     def _no_shop(self, operator: str, te: bool) -> Dict[str, Any]:
         return {"say": ("దగ్గర్లో ఈ పని చేసే షాప్ ఇప్పుడు ASKODOX లో లేదు. ఆపరేటర్ అధికారిక యాప్ / సైట్ లో మీరే చేయొచ్చు." if te else
@@ -1154,6 +1346,8 @@ class AssistedServices:
             row = self._own(conn, user, rid)
             if row["state"] == "paid":
                 return self.card(user, rid, te=te)
+            if row["state"] == "offered" and not row["team"]:
+                raise ServiceError(409, "not_accepted", "Pay after the shop accepts.")
             self._move(conn, row, "pay", user, {"paid_at": self._iso()})
             shop = self._shop(conn, row["shop_id"])
             conn.commit()
@@ -1264,7 +1458,8 @@ class AssistedServices:
                      "effect": strike_effect(int(r["strikes"])), "upi_vpa": r["upi_vpa"], "payee_name": r["payee_name"],
                      "recharge_app": r["recharge_app"], "services": json.loads(r["services_json"] or "[]"),
                      "wallet_paise": int(r["wallet_paise"]), "low_alert_paise": int(r["low_alert_paise"]),
-                     "business_id": r["business_id"], "has_location": r["lat"] is not None} for r in rows]
+                     "business_id": r["business_id"], "has_location": r["lat"] is not None, "own": bool(r["own"]),
+                     "workers": self._workers_out(conn, r["id"])} for r in rows]
 
     def shop_settings(self, user: str, shop_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         import json
@@ -1330,28 +1525,46 @@ class AssistedServices:
             shops = [r["id"] for r in conn.execute("SELECT id FROM svc_shops WHERE owner_user_id = ?", (user,))]
             if shop_id:
                 shops = [s for s in shops if s == shop_id]
-            if not shops:
-                return {"requests": [], "shops": []}
-            marks = ",".join("?" * len(shops))
-            rows = conn.execute(f"SELECT * FROM svc_requests WHERE shop_id IN ({marks}) AND state IN"
-                                f" ('offered','accepted','paid','disputed') ORDER BY created_at", shops).fetchall()
+            mine = [r["id"] for r in conn.execute("SELECT id FROM svc_workers WHERE user_id = ? AND active = 1", (user,))]
+            teams = self.my_teams(user)
+            if not shops and not mine:
+                return {"requests": [], "shops": [], "teams": teams}
+            rows = []
+            if shops:
+                marks = ",".join("?" * len(shops))
+                rows += conn.execute(f"SELECT * FROM svc_requests WHERE shop_id IN ({marks}) AND state IN"
+                                     f" ('offered','accepted','paid','disputed') ORDER BY created_at", shops).fetchall()
+            if mine:
+                seen = {r["id"] for r in rows}
+                marks = ",".join("?" * len(mine))
+                rows += [r for r in conn.execute(
+                    f"SELECT * FROM svc_requests WHERE worker_id IN ({marks}) AND state IN"
+                    f" ('offered','accepted','paid','disputed') ORDER BY created_at", mine) if r["id"] not in seen]
             reqs = []
             for r in rows:
                 out = self._out(conn, r, user, te=te)
-                if r["state"] == "offered":
+                if r["team"] and not r["accepted_at"] and r["worker_offered_at"]:
+                    out["accept_left_s"] = max(0, int(setting("svc.accept_seconds") - (
+                        self.now() - datetime.fromisoformat(r["worker_offered_at"])).total_seconds()))
+                elif r["state"] == "offered" and not r["team"]:
                     out["accept_left_s"] = max(0, int(setting("svc.accept_seconds") - (
                         self.now() - datetime.fromisoformat(r["offered_at"])).total_seconds()))
                 if r["state"] in ("accepted", "paid") and r["accepted_at"]:
                     out["complete_left_s"] = int(setting("svc.complete_minutes") * 60 - (
                         self.now() - datetime.fromisoformat(r["accepted_at"])).total_seconds())
                 reqs.append(out)
-        return {"requests": reqs, "shops": self.my_shops(user)}
+        return {"requests": reqs, "shops": self.my_shops(user), "teams": teams}
 
     def _shop_req(self, conn: sqlite3.Connection, user: str, rid: str) -> Tuple[sqlite3.Row, sqlite3.Row]:
         self._claim(conn, user)
         row = self._req(conn, rid)
         shop = self._shop(conn, row["shop_id"]) if row["shop_id"] else None
-        if shop is None or shop["owner_user_id"] != user:
+        if shop is None:
+            raise ServiceError(404, "request", "Request not found.")
+        if shop["owner_user_id"] == user:
+            return row, shop
+        worker = self._worker_of(conn, row["worker_id"]) if row["worker_id"] else None
+        if worker is None or worker["user_id"] != user or not worker["active"]:
             raise ServiceError(404, "request", "Request not found.")
         return row, shop
 
@@ -1359,22 +1572,22 @@ class AssistedServices:
         """The shop ACCEPTS (never automatic). Now the full number shows and the user may pay the shop's UPI."""
         with closing(self._connect()) as conn:
             row, shop = self._shop_req(conn, user, rid)
-            if row["state"] == "offered" and self._offer_expired(row):
+            if row["accepted_at"]:
+                raise ServiceError(409, "taken", "Someone already took this request.")
+            if row["team"]:
+                if shop["owner_user_id"] != user and self._worker_offer_expired(row):
+                    raise ServiceError(409, "too_late", "This request went to the next person.")
+            elif row["state"] == "offered" and self._offer_expired(row):
                 raise ServiceError(409, "too_late", "This request went to another shop.")
-            pr_id = ""
-            if self.collect is not None and shop["business_id"]:
-                try:  # the shop's own payment-alert matcher sees the money (same amount, time window)
-                    pr = self.collect.create_request(shop["business_id"], user, {
-                        "amount_paise": int(row["amount_paise"]), "label": f"రీఛార్జ్ {row['code']}",
-                        "ref_key": f"svc:{rid}"}, any_member=True)
-                    pr_id = pr.get("id", "")
-                except Exception:
-                    pr_id = ""
-            self._move(conn, row, "accept", user, {"accepted_at": self._iso(), "payment_request_id": pr_id})
+            if shop["owner_user_id"] == user and row["team"]:  # the owner takes it himself
+                conn.execute("UPDATE svc_requests SET worker_id = '' WHERE id = ?", (rid,))
+            self._payment_request(conn, row, shop, user)
+            self._move(conn, row, "accept", user, {"accepted_at": self._iso()})
             conn.commit()
             fresh = self._req(conn, rid)
-        self._tell_user(fresh, f"{shop['name']} ఒప్పుకున్నారు · {money(row['amount_paise'])} పే చేయండి",
-                        "డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX కి కాదు", "accepted")
+        if not row["team"]:
+            self._tell_user(fresh, f"{shop['name']} ఒప్పుకున్నారు · {money(row['amount_paise'])} పే చేయండి",
+                            "డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX కి కాదు", "accepted")
         return self._shop_view(user, rid, te)
 
     def _shop_view(self, user: str, rid: str, te: bool) -> Dict[str, Any]:
@@ -1386,7 +1599,7 @@ class AssistedServices:
         with closing(self._connect()) as conn:
             row, _ = self._shop_req(conn, user, rid)
             sets = {"money_seen_at": self._iso()}
-            if row["state"] == "accepted":
+            if row["state"] in ("accepted", "offered"):
                 sets["paid_at"] = self._iso()
             self._move(conn, row, "money_seen", user, sets)
             conn.commit()
@@ -1396,8 +1609,10 @@ class AssistedServices:
         """"రీఛార్జ్ అయింది": only after the money (the user said paid, or the shop saw it)."""
         with closing(self._connect()) as conn:
             row, shop = self._shop_req(conn, user, rid)
-            if row["state"] == "accepted":
+            if row["state"] in ("accepted", "offered"):
                 raise ServiceError(409, "not_paid", "Wait for the money first (or tap 'money received').")
+            if not row["accepted_at"]:
+                raise ServiceError(409, "not_taken", "Accept it first.")
             c = commission(row["operator"], int(row["amount_paise"]))
             wallet = max(0, int(shop["wallet_paise"]) - int(row["amount_paise"])) if shop["wallet_paise"] else 0
             self._move(conn, row, "done", user, {"done_at": self._iso(), "txn_id": str(txn_id or "")[:40],
@@ -1422,7 +1637,19 @@ class AssistedServices:
     def cannot_do(self, user: str, rid: str, refunded: bool = False, *, te: bool = True) -> Dict[str, Any]:
         """"చేయలేకపోయాను": not paid yet -> the next shop gets it; paid -> only with "డబ్బు వెనక్కి పంపాను"."""
         with closing(self._connect()) as conn:
-            row, _ = self._shop_req(conn, user, rid)
+            row, shop = self._shop_req(conn, user, rid)
+            if row["team"] and row["state"] in ("offered", "accepted", "paid") and shop["owner_user_id"] != user:
+                # a worker gives it back: the NEXT worker gets it, the money stays with this shop
+                if row["accepted_at"]:
+                    sets = {"accepted_at": None, "updated_at": self._iso()}
+                    if row["state"] == "accepted":
+                        sets["state"] = "offered"
+                    conn.execute(f"UPDATE svc_requests SET {', '.join(f'{k} = ?' for k in sets)} WHERE id = ?",
+                                 (*sets.values(), rid))
+                self._event(conn, rid, user, "worker_gave_up", row["worker_id"])
+                conn.commit()
+                self._offer_next_worker(rid, reason="gave_up")
+                return self._shop_view(user, rid, te) if self._can_see(user, rid) else {"id": rid, "given_back": True}
             if row["state"] in ("offered", "accepted"):
                 conn.commit()
                 return self._reassign(rid, actor=user, reason="shop_gave_up", te=te)
@@ -1437,6 +1664,14 @@ class AssistedServices:
                         "మీ UPI / బ్యాంక్ లో చూడండి. రాకపోతే మాకు చెప్పండి", "refunded")
         return self._shop_view(user, rid, te)
 
+    def _can_see(self, user: str, rid: str) -> bool:
+        try:
+            with closing(self._connect()) as conn:
+                self._shop_req(conn, user, rid)
+            return True
+        except ServiceError:
+            return False
+
     def _offer_expired(self, row: sqlite3.Row) -> bool:
         return bool(row["offered_at"]) and (self.now() - datetime.fromisoformat(row["offered_at"])).total_seconds() > \
             setting("svc.accept_seconds")
@@ -1447,8 +1682,8 @@ class AssistedServices:
 
         with closing(self._connect()) as conn:
             row = self._req(conn, rid)
-            if row["paid_at"]:
-                return {"id": rid, "state": row["state"]}  # paid money never moves to another shop
+            if row["paid_at"] or row["team"]:
+                return {"id": rid, "state": row["state"]}  # paid money / our own team never moves to another shop
             tried = json.loads(row["tried_json"] or "[]")
             found = self._candidates(conn, row["service"], row["lat"], row["lon"], tried)
             if row["state"] == "accepted":  # the shop gave up before the money: back to "offered"
@@ -1607,8 +1842,11 @@ class AssistedServices:
         moved = {"reassigned": 0, "reminded": 0, "strikes": 0, "expiry": 0}
         try:
             with closing(self._connect()) as conn:
-                offered = [r["id"] for r in conn.execute("SELECT * FROM svc_requests WHERE state = 'offered'")
+                offered = [r["id"] for r in conn.execute("SELECT * FROM svc_requests WHERE state = 'offered' AND team = 0")
                            if self._offer_expired(r) and not r["paid_at"]]
+                team_late = [r["id"] for r in conn.execute("SELECT * FROM svc_requests WHERE team = 1 AND accepted_at IS"
+                                                           " NULL AND state IN ('offered','paid') AND worker_id != ''")
+                             if self._worker_offer_expired(r)]
                 working = conn.execute("SELECT * FROM svc_requests WHERE state IN ('accepted','paid')").fetchall()
                 late = conn.execute("SELECT * FROM svc_requests WHERE state = 'disputed' AND refund_due_at IS NOT NULL"
                                     " AND refund_due_at < ?", (self._iso(),)).fetchall()
@@ -1616,6 +1854,9 @@ class AssistedServices:
             return moved
         for rid in offered:
             self._reassign(rid)
+            moved["reassigned"] += 1
+        for rid in team_late:
+            self._offer_next_worker(rid, reason="no_accept")
             moved["reassigned"] += 1
         limit = setting("svc.complete_minutes") * 60
         for r in working:
@@ -1694,7 +1935,8 @@ class AssistedServices:
                       "effect": strike_effect(int(r["strikes"])), "owner_set": bool(r["owner_user_id"]),
                       "owner_phone_masked": mask(r["owner_phone"]), "has_upi": bool(r["upi_vpa"]),
                       "services": json.loads(r["services_json"] or "[]"), "distributor_id": r["distributor_id"],
-                      "seed_key": r["seed_key"]} for r in conn.execute("SELECT * FROM svc_shops ORDER BY name")]
+                      "seed_key": r["seed_key"], "own": bool(r["own"]), "workers": self._workers_out(conn, r["id"])}
+                     for r in conn.execute("SELECT * FROM svc_shops ORDER BY name")]
             tickets = [dict(r) for r in conn.execute("SELECT * FROM svc_tickets WHERE status = 'open' ORDER BY created_at")]
             states = {r[0]: r[1] for r in conn.execute("SELECT state, COUNT(*) FROM svc_requests GROUP BY state")}
             demand = [dict(r) for r in conn.execute("SELECT * FROM svc_demand ORDER BY day DESC, count DESC LIMIT 60")]
@@ -1719,6 +1961,8 @@ class AssistedServices:
                 sets["upi_vpa"] = vpa
             if data.get("clear_strikes"):
                 sets["strikes"] = 0
+            if "own" in data:
+                sets["own"] = int(bool(data["own"]))
             if "status" in data and data["status"] in ("active", "paused"):
                 sets["status"] = data["status"]
                 sets["paused_by"] = "" if data["status"] == "active" else "admin"
@@ -1765,7 +2009,7 @@ def payment_seen_in(conn: sqlite3.Connection, rid: str, at: str) -> bool:
         row = conn.execute("SELECT state, money_seen_at FROM svc_requests WHERE id = ?", (rid,)).fetchone()
     except sqlite3.Error:
         return False
-    if row is None or row["state"] not in ("accepted", "paid") or row["money_seen_at"]:
+    if row is None or row["state"] not in ("offered", "accepted", "paid") or row["money_seen_at"]:
         return False
     conn.execute("UPDATE svc_requests SET state = 'paid', money_seen_at = ?, paid_at = COALESCE(paid_at, ?),"
                  " updated_at = ? WHERE id = ?", (at, at, at, rid))

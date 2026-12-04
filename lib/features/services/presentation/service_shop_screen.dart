@@ -169,6 +169,8 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
   Widget build(BuildContext context) {
     final requests = (_data?['requests'] as List? ?? const []).whereType<Map>().toList();
     final shops = (_data?['shops'] as List? ?? const []).whereType<Map>().toList();
+    final teams = (_data?['teams'] as List? ?? const []).whereType<Map>().toList();
+    final onDuty = teams.any((t) => t['on_duty'] == true);
     final repo = ref.read(askodoxPosRepositoryProvider);
     return Scaffold(
       appBar: AppBar(title: Text(te ? 'రీఛార్జ్ రిక్వెస్ట్‌లు' : 'Recharge requests')),
@@ -176,7 +178,24 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
           if (_error.isNotEmpty) Text(_error, style: const TextStyle(color: AskodoxLook.warnStrong)),
-          if (_data != null && shops.isEmpty)
+          // Owner 2026-12-04: our own staff do the recharges; each one says when they are working.
+          if (teams.isNotEmpty)
+            Card(
+              child: SwitchListTile(
+                key: const Key('askodoxServiceDuty'),
+                value: onDuty,
+                title: Text(te ? 'ఇప్పుడు రీఛార్జ్ పని చేస్తున్నాను' : 'I am doing recharges now'),
+                subtitle: Text('${teams.map((t) => t['shop']).join(', ')} · '
+                    '${te ? 'ఆన్ లో ఉంటేనే రిక్వెస్ట్‌లు వస్తాయి' : 'requests come only while this is on'}'),
+                onChanged: (v) async {
+                  try {
+                    await repo.serviceSetDuty(v);
+                  } catch (_) {}
+                  await _load();
+                },
+              ),
+            ),
+          if (_data != null && shops.isEmpty && teams.isEmpty)
             Text(te ? 'మీకు రీఛార్జ్ షాప్ లేదు. డిస్ట్రిబ్యూటర్ / ASKODOX మిమ్మల్ని చేర్చాక ఇక్కడ రిక్వెస్ట్‌లు వస్తాయి.'
                 : 'You have no recharge shop yet. Requests come here once a distributor / ASKODOX adds you.'),
           if (_data != null && shops.isNotEmpty && requests.isEmpty)
@@ -199,10 +218,93 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                 await _load();
               },
             ),
-          for (final s in shops) _shopSummary(Map<String, Object?>.from(s)),
+          for (final s in shops) ...[
+            _shopSummary(Map<String, Object?>.from(s)),
+            _team(Map<String, Object?>.from(s)),
+          ],
         ]),
       ),
     );
+  }
+
+  /// The owner's own staff for this shop: who is on duty / busy / done today, add by phone, remove.
+  Widget _team(Map<String, Object?> shop) {
+    final workers = (shop['workers'] as List? ?? const []).whereType<Map>().toList();
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    return Card(
+      key: ValueKey('askodoxServiceTeam-${shop['id']}'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(te ? 'మా స్టాఫ్ (రీఛార్జ్ చేసేవాళ్ళు)' : 'Our staff (who do the recharges)',
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(
+              te
+                  ? 'డబ్బు ఎప్పుడూ ఈ షాప్ UPI కే. పని మాత్రం ఖాళీగా ఉన్న స్టాఫ్ కి వెళ్తుంది; ఎవరూ తీసుకోకపోతే మీకు చెబుతుంది.'
+                  : 'The money always comes to this shop\'s UPI. The work goes to free staff; if nobody takes it, you are told.',
+              style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          for (final w in workers)
+            ListTile(
+              key: ValueKey('askodoxServiceWorker-${w['id']}'),
+              dense: true,
+              title: Text('${w['name']} · ${w['phone_masked']}'),
+              subtitle: Text(w['joined'] != true
+                  ? (te ? 'ఇంకా ASKODOX లో sign in కాలేదు' : 'Not signed in to ASKODOX yet')
+                  : [
+                      w['on_duty'] == true ? (te ? 'పనిలో ఉన్నారు' : 'On duty') : (te ? 'పనిలో లేరు' : 'Off duty'),
+                      if (w['busy'] == true) te ? 'ఇప్పుడు ఒకటి చేస్తున్నారు' : 'busy with one',
+                      '${te ? 'ఈ రోజు' : 'today'} ${w['done_today']}',
+                    ].join(' · ')),
+              trailing: IconButton(
+                tooltip: te ? 'తీసేయి' : 'Remove',
+                icon: const Icon(Icons.person_remove_outlined),
+                onPressed: () async {
+                  try {
+                    await repo.serviceRemoveWorker('${shop['id']}', '${w['id']}');
+                  } catch (_) {}
+                  await _load();
+                },
+              ),
+            ),
+          TextButton.icon(
+            key: const Key('askodoxServiceAddWorker'),
+            icon: const Icon(Icons.person_add_alt_1_outlined),
+            label: Text(te ? 'స్టాఫ్ ని చేర్చు' : 'Add staff'),
+            onPressed: () => unawaited(_addWorker('${shop['id']}')),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _addWorker(String shopId) async {
+    final name = TextEditingController();
+    final phone = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(te ? 'స్టాఫ్ ని చేర్చు' : 'Add staff'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name')),
+          TextField(
+            controller: phone,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(labelText: te ? 'మొబైల్ నంబర్' : 'Mobile number'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(te ? 'చేర్చు' : 'Add')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(askodoxPosRepositoryProvider).serviceAddWorker(shopId, name.text.trim(), phone.text.trim());
+    } catch (_) {
+      if (mounted) setState(() => _error = te ? 'చేర్చలేకపోయాను — పేరు, 10 అంకెల నంబర్ చూడండి' : 'Not added -- check name and number');
+    }
+    await _load();
   }
 
   Widget _shopSummary(Map<String, Object?> shop) {
