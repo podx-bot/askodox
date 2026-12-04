@@ -1365,6 +1365,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "svc.strikes_hide": (1, 20, 3),
     "svc.shop_radius_km": (1, 200, 25),
     "svc.match_minutes": (5, 240, 30),
+    "svc.outside_shops": (0, 1, 0),
     "video_study.max_seconds": (10, 600, 180),
     # Automations (owner 2026-11-25 / 26): every number here, never in the app.
     "automation.habit_times": (2, 12, 3),  # same shop, same weekday, this many times = a habit

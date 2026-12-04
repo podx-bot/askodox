@@ -413,7 +413,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           ),
       ] else ...[
         step(reached >= 1, te ? 'షాప్‌కి పంపాం' : 'Sent to the shop'),
-        step(reached >= 2, te ? 'షాప్ ఒప్పుకుంది' : 'Shop accepted'),
+        if (_card['team'] != true) step(reached >= 2, te ? 'షాప్ ఒప్పుకుంది' : 'Shop accepted'),
         step(reached >= 3, _card['money_seen'] == true
             ? (te ? 'షాప్‌కి ${_card['amount']} చేరింది' : '${_card['amount']} reached the shop')
             : (te ? 'మీరు పే చేశారు' : 'You paid')),

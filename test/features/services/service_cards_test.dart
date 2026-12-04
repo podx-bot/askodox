@@ -210,4 +210,45 @@ void main() {
     expect(find.byKey(const Key('askodoxServiceSmsYes')), findsOneWidget);
     expect(reads, 0);
   });
+
+  testWidgets('our own team: pay at once while staff pick it up', (tester) async {
+    await tester.pumpWidget(_wrap(AskodoxServiceCard(
+      te: true,
+      card: const {
+        'id': 'svr_2',
+        'state': 'offered',
+        'step': 'status',
+        'team': true,
+        'amount': '₹299',
+        'amount_paise': 29900,
+        'shop': {'name': 'Vignesh Utility Services', 'completed': 3},
+        'pay': {'upi': 'upi://pay?pa=vignesh@okhdfc&am=299.00', 'line': 'డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX కి కాదు'},
+      },
+      onAction: (a, d) async => null,
+    )));
+    expect(find.byKey(const Key('askodoxServicePay')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a team request already paid but not taken: staff see Accept, number hidden', (tester) async {
+    await tester.pumpWidget(_wrap(AskodoxServiceShopCard(
+      te: true,
+      request: const {
+        'id': 'svr_2',
+        'state': 'paid',
+        'team': true,
+        'accepted': false,
+        'worker': {'id': 'w1', 'name': 'Ravi', 'me': true},
+        'number': '••••••3210',
+        'number_masked': '••••••3210',
+        'operator_label': 'జియో',
+        'amount': '₹299',
+        'amount_paise': 29900,
+        'accept_left_s': 60,
+      },
+      onAction: (a, d) async {},
+    )));
+    expect(find.byKey(const Key('askodoxServiceAccept')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxServiceCopyNumber')), findsNothing);
+  });
 }

@@ -413,6 +413,15 @@ class AskodoxPosRepository {
 
   Future<AskodoxJson> serviceShopSummary(String shopId) => _send('GET', '/api/services/shop/$shopId/summary');
 
+  /// The shop's OWN staff who do the recharges (owner 2026-12-04): add by phone, remove, and each one's duty switch.
+  Future<AskodoxJson> serviceAddWorker(String shopId, String name, String phone) =>
+      _send('POST', '/api/services/shop/$shopId/workers', body: {'name': name, 'phone': phone});
+
+  Future<AskodoxJson> serviceRemoveWorker(String shopId, String workerId) =>
+      _send('DELETE', '/api/services/shop/$shopId/workers/$workerId');
+
+  Future<AskodoxJson> serviceSetDuty(bool on) => _send('PUT', '/api/services/worker/duty', body: {'on': on});
+
   // ---- Auto delivery & rides in the chat (routes/dispatch.py, owner 2026-12-01): ONE dispatcher for every category.
   /// Find a person NOW (from the fare card or any delivery ask): the live trip card back, or the honest "nobody" card.
   Future<AskodoxJson> dispatchRequest({

@@ -26,9 +26,12 @@ bool askodoxServiceChecksPass(Map<String, Object?> card) {
   return verify['ok'] == true && checks.every((c) => c is Map && c['ok'] == true);
 }
 
-/// The pay button shows only after the shop ACCEPTED and while the money is not yet sent.
+/// The pay button: after an outside shop ACCEPTED; for our own team (owner 2026-12-04) at once, because the money
+/// always goes to our shop and only the work moves between staff. Never once the money is sent.
 bool askodoxServiceCanPay(Map<String, Object?> card) =>
-    card['state'] == 'accepted' && card['pay'] is Map && '${(card['pay'] as Map)['upi'] ?? ''}'.startsWith('upi://');
+    (card['state'] == 'accepted' || (card['state'] == 'offered' && card['team'] == true)) &&
+    card['pay'] is Map &&
+    '${(card['pay'] as Map)['upi'] ?? ''}'.startsWith('upi://');
 
 /// "9876543210" -> "98765 43210" (read back in groups).
 String askodoxReadBack(String number) {
