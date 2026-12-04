@@ -115,3 +115,44 @@ def test_below_threshold_no_brain_alert(tmp_path):
     repo = PlatformRepository(str(tmp_path / "p.db"))
     repo.record_event("brain_failure", detail={"reason": "no_answer"})
     assert owner_alerts.brain_failures(repo) == 1
+
+
+def test_a_complaint_in_any_wording_is_fixed_in_the_same_turn_reported_and_forgotten(monkeypatch, tmp_path):
+    """Owner 2026-12-05: "idi kaadu / that's not what I asked" -> the brain re-answers at once (COMPLAINT_FIX_RULES,
+    flag corrected), the old answer goes to staff review, and the library never gives the wrong answer again."""
+    from app.services import universal_ai_assistant_service as brain_module
+    from app.services import answer_library, live_lookup
+
+    class Brain:
+        def decide(self, message, **kwargs):
+            return {"reply": "Sorry, I missed it. Tomato is about Rs 30 a kg today.", "domain": "GENERAL",
+                    "transactional": False, "action": "answer", "confidence": 0.8, "entities": {},
+                    "corrected": True}
+
+    client, container = _app(monkeypatch, tmp_path, Brain())
+    forgotten = []
+    monkeypatch.setattr(answer_library.AnswerLibrary, "forget", lambda self, words: forgotten.append(words) or 1)
+    words = "ade cheppav, nenu tomato rate adiganu"  # no word of the old list: only the brain's meaning catches it
+    assert not live_lookup.is_user_correction("ade cheppav") and live_lookup.is_user_correction("idi kaadu")
+    r = client.post("/api/in-app/assistant", json={"message": words, "locale": "en", "history": [
+        {"role": "user", "text": "tomato rate today?"}, {"role": "assistant", "text": "Onions are Rs 40."}]})
+    assert r.status_code == 200 and "Rs 30" in r.json()["reply"]
+    from app.api.routes.platform import platform
+
+    rows = platform(container).repo.list("answer_corrections")
+    assert [r["data"]["source"] for r in rows] == ["typed"] and "Onions" in rows[0]["data"]["answer"]
+    assert forgotten == ["tomato rate today?"]
+    # The rule is in BOTH prompts (routing and advice) and says when "no" is not a complaint.
+    source = open(brain_module.__file__, encoding="utf-8").read()
+    assert source.count("+ COMPLAINT_FIX_RULES") == 2
+    assert "NOT a complaint" in brain_module.COMPLAINT_FIX_RULES
+
+
+def test_complaint_words_cover_off_topic_in_four_languages_but_not_a_plain_no():
+    from app.services import live_lookup
+
+    for said in ("idi kaadu ra", "నేను అడిగింది అది కాదు", "ఇదేంటి ఇలా చెప్తున్నావ్", "sambandham ledu",
+                 "ye galat hai", "maine ye nahi poocha", "that's not what I asked", "this is off topic"):
+        assert live_lookup.is_user_correction(said), said
+    for said in ("కాదు", "no", "Kadapa lo tiffin", "tomato price", "not now"):
+        assert not live_lookup.is_user_correction(said), said

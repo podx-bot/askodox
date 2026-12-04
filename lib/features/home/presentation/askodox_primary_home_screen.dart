@@ -29,6 +29,7 @@ import '../../../services/multimodal_capture_service.dart';
 import '../../../services/reply_speech_service.dart';
 import '../../../services/support_escalation_service.dart';
 import '../domain/app_care.dart';
+import '../domain/complaint_ask.dart';
 import '../domain/home_tile_answers.dart';
 import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
@@ -7198,8 +7199,11 @@ class _AskodoxPrimaryHomeScreenState
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         key: const Key('askodoxWrongAnswerSent'),
         content: Text(ok
-            ? (te ? 'ధన్యవాదాలు! మా టీమ్ చూసి సరిచేస్తుంది.' : 'Thanks! Our team will check and correct it.')
+            ? (te ? 'ధన్యవాదాలు! ఇప్పుడే సరిచేస్తున్నాను.' : 'Thanks! Fixing it now.')
             : (te ? 'ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.' : 'Could not send now. Please try again.'))));
+    // Owner 2026-12-05: the wrong answer is fixed AT ONCE in the chat (the report still goes to the night agent).
+    final label = reasons.firstWhere((r) => r.$1 == reason, orElse: () => reasons.first);
+    unawaited(_send(askodoxComplaintAsk(question, te ? label.$3 : label.$2, note.text, te: te)));
   }
 
   /// Level for bar [i]; the newest sample is the right-most bar.

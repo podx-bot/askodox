@@ -484,6 +484,17 @@ CAUTION_RULES = (
     "Whether to follow the advice is the person's choice: when they decide, help them do it well. A real danger "
     "(scam, illegal act, money loss) is still said plainly once, never hidden. "
 )
+# Owner 2026-12-05: a wrong or off-topic answer is caught the moment the person says so ("kaadu, idi kaadu", "idhenti
+# ila chepthunnav", "sambandham ledu", "galat", "that's not what I asked") and fixed in the SAME turn -- no extra call.
+COMPLAINT_FIX_RULES = (
+    "When the person's latest message says or shows that your previous answer was wrong, did not answer what they "
+    "asked, or went off the topic (by MEANING, in any language or script, e.g. 'idi kaadu', 'nenu adigindi adi kaadu', "
+    "'idhenti ila chepthunnav', 'sambandham ledu', 'galat hai', 'maine ye nahi poocha', 'that's not what I asked'): "
+    "1) start with ONE short line owning it (no long apology, never blame the person); 2) answer their ORIGINAL "
+    "question again, correctly and on topic, using what they just told you, and never repeat the wrong part; 3) if "
+    "they state a fact you cannot confirm, neither argue nor simply agree: say what can be confirmed and what cannot; "
+    "4) also return corrected = true. A plain 'no' answering your own yes / no question is NOT a complaint. "
+)
 # Me side = personal matters in a generous free chat; My Business side = the whole commercial chat.
 _ME_SCOPE_RULES = (
     "Me side scope: help freely with everyday and personal questions and the person's own Me tools (bills, kitchen, "
@@ -1440,6 +1451,7 @@ class UniversalAIAssistantService:
             "that is still critical, then practical steps for the option they chose).\n"))
             + PERSON_SAFETY_RULES
             + CAUTION_RULES
+            + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
@@ -1946,6 +1958,7 @@ class UniversalAIAssistantService:
             + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES
             + PERSON_SAFETY_RULES
             + CAUTION_RULES
+            + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + RESULT_CARD_RULES
@@ -2326,6 +2339,7 @@ class UniversalAIAssistantService:
                 **({"honesty": honesty} if honesty else {}),
                 **({"suggestions": suggestions} if suggestions else {}),
                 **({"deep": True} if deep_turn else {}),
+                **({"corrected": True} if data.get("corrected") is True else {}),
             }
         except Exception:
             # Previously silent -- this made every AI-call failure (bad API
