@@ -8,9 +8,10 @@ WORKDIR /app
 
 # Telugu / Hindi letters in drawn pictures (posters, picture stories, PDFs) need text shaping: Pillow's Raqm layout
 # loads libraqm + FriBiDi + HarfBuzz from the system. Without them the deploy log says "Raqm is not available" and
-# vowel signs land on the wrong letter (2026-12-04).
+# vowel signs land on the wrong letter (2026-12-04). The colour emoji font = the free cartoon pictures of the picture
+# stories (explainer.py `_emoji_picture`, owner 2026-12-04).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libraqm0 libfribidi0 libharfbuzz0b \
+    && apt-get install -y --no-install-recommends libraqm0 libfribidi0 libharfbuzz0b fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt ./requirements.txt

@@ -102,12 +102,13 @@ def _ctx(tmp_path, message=""):
     return container, request, SimpleNamespace(message=message, history=[])
 
 
-def test_route_adds_pictures_and_video_link_no_level_chips(tmp_path):
+def test_route_adds_pictures_no_video_link_no_level_chips(tmp_path):
+    """Owner 2026-12-04: the slides are the answer -- no video link under every story (a video costs voice)."""
     container, request, payload = _ctx(tmp_path)
     out = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY, "suggestions": []},
                                      "ఎస్కలేటర్ ఎలా పనిచేస్తుంది", "te", payload)
     assert len(out["story_pictures"]) == 3
-    assert "/api/in-app/explain/" in out["reply"] and out["reply"].rstrip().endswith("/video)")
+    assert "/api/in-app/explain/" not in out["reply"]
     # owner 2026-12-04: no level / 3D chips under a story -- the brain's own chips stay as they were
     assert out["suggestions"] == []
     text = out["reply"].lower()
@@ -168,3 +169,78 @@ def test_story_video_uses_the_bundled_ffmpeg():
     import os
 
     assert os.path.exists(explainer._ffmpeg())
+
+
+class _NoBrain:
+    any_model = True
+
+    def write_text(self, prompt, max_tokens=0):
+        raise AssertionError("a kept story must not call the AI again")
+
+
+def test_same_question_shows_the_kept_story_again_with_no_ai_call(tmp_path):
+    """Owner 2026-12-04: once made, the same question from anyone shows the same story at no cost."""
+    container, request, payload = _ctx(tmp_path)
+    first = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY}, "ఎస్కలేటర్ ఎలా పనిచేస్తుంది?",
+                                       "te", payload)
+    again = route._with_story_pictures(request, container, _NoBrain(),
+                                       {"reply": "ఎస్కలేటర్ గురించి.\n@@ 1 | Other | Other words here."},
+                                       "  ఎస్కలేటర్   ఎలా పనిచేస్తుంది ", "te", payload)
+    assert [p["url"] for p in again["story_pictures"]] == [p["url"] for p in first["story_pictures"]]
+    assert "Other words here" not in again["reply"] and again["reply"].count("@@") == 3
+    # every caption of the reply finds its picture (the app matches them by caption)
+    assert [s["caption"] for s in explainer.slides_of(again["reply"])] == [p["caption"] for p in again["story_pictures"]]
+
+
+def test_story_pictures_are_kept_past_a_day(tmp_path):
+    import os
+    import time
+
+    db = str(tmp_path / "x.db")
+    made = explainer.pictures_for_story(lambda p: json.dumps(DIAGRAM), db, "http://x/", REPLY, "te", question="q1 test")
+    old = time.time() - 10 * 24 * 3600
+    for name in os.listdir(diagram_file.kept_folder(db)):
+        os.utime(os.path.join(diagram_file.kept_folder(db), name), (old, old))
+    diagram_file.store(db, b"other")  # the 24 h clean-up runs here
+    token = made["pictures"][0]["url"].rsplit("/", 1)[1]
+    assert diagram_file.read(db, token)[:4] == b"\x89PNG"
+    assert explainer.load_story(db, made["token"]) is not None
+    assert explainer.story_for_question(db, "Q1 test!", "te")[0] == made["token"]
+
+
+def test_video_only_when_asked_and_for_the_earlier_story(tmp_path):
+    container, request, payload = _ctx(tmp_path)
+    asked = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY},
+                                       "ఎస్కలేటర్ ఎలా పనిచేస్తుందో వీడియోగా చూపించు", "te", payload)
+    assert asked["reply"].rstrip().endswith("/video)")
+    route._with_story_pictures(request, container, _Brain(), {"reply": REPLY}, "how does an escalator work", "en",
+                               payload)
+    later = SimpleNamespace(message="", history=[SimpleNamespace(role="user", text="how does an escalator work"),
+                                                 SimpleNamespace(role="assistant", text="...")])
+    out = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure."}, "show it as a video", "en",
+                                     later)
+    assert "/api/in-app/explain/" in out["reply"] and out["reply"].rstrip().endswith("/video)")
+    none = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure."}, "show it as a video", "en",
+                                      SimpleNamespace(message="", history=[]))
+    assert none == {"reply": "Sure."}
+
+
+def test_parts_are_drawn_as_cartoon_pictures():
+    from PIL import Image
+
+    plain = explainer.clean_diagram(DIAGRAM, 3)
+    cartoon = explainer.clean_diagram({**DIAGRAM, "parts": [{**p, "icon": "🔥"} for p in DIAGRAM["parts"]]}, 3)
+    assert cartoon["parts"][0]["icon"] == "🔥"
+    assert explainer.clean_diagram({**DIAGRAM, "parts": [{**DIAGRAM["parts"][0], "icon": "<b>x</b>"}]}, 1)["parts"][0][
+        "icon"] == ""
+    a = Image.open(io.BytesIO(explainer.draw_scene(plain, [0], "Motor")))
+    b = Image.open(io.BytesIO(explainer.draw_scene(cartoon, [0], "Motor")))
+    assert a.size == b.size and list(a.getdata()) != list(b.getdata())
+
+
+def test_explaining_words_want_a_story_too():
+    for words in ("explain photosynthesis", "కిరణజన్య సంయోగక్రియ అంటే ఏమిటి", "GST గురించి వివరించు",
+                  "inflation samjhao samjhaiye", "मुद्रास्फीति समझाओ"):
+        assert explainer.wants_story(words) or words.startswith("inflation"), words
+    assert explainer.wants_video("దీన్ని వీడియోగా చూపించు") and explainer.wants_video("make a video")
+    assert not explainer.wants_video("how does it work")

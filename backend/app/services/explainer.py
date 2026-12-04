@@ -7,9 +7,12 @@ Two ways in, one picture story out:
   with that part lit (orange) and the rest faded.
 - A photo the person sent with "how do I use this?": the photo reader (Haiku first) names the parts with boxes and
   writes the steps; the server draws numbered marks ON THE PERSON'S OWN PHOTO, one picture per step.
-Every story is kept 24 h under an unguessable token (pictures + captions); the video is made only when the person
-taps it (voice per caption + ffmpeg), so nobody pays for a video nobody watches. The person never sees which AI or
-tool made it. Any subject, any product -- no per-category drawing."""
+Owner 2026-12-04: every story is KEPT (pictures + captions, no 24 h purge) and remembered by its question, so the
+same question -- from anyone -- shows the same pictures again with no new AI call. Each part is drawn as a cartoon
+picture (a free colour-emoji picture the model picks, from the Noto Color Emoji font) with its name under it, the
+scene's part lit orange. The slides are the answer; a VIDEO is made only when the person asks for one ("వీడియోగా
+చూపించు"), never by itself, and it is kept too. The person never sees which AI or tool made it. Any subject, any
+product -- no per-category drawing."""
 from __future__ import annotations
 
 import io
@@ -42,14 +45,17 @@ _HOW_USE = re.compile(
 CHIP_3D = {"te": "3D బొమ్మలతో చూపించు", "te_latin": "3D bommalatho chupinchu", "en": "Show it in 3D pictures"}
 VIDEO_LINE = {"te": "వీడియోగా చూడండి", "en": "Watch it as a video"}
 
-_SCENE_PROMPT = """Draw the thing explained below as ONE simple labelled diagram, and say which part each scene is
-about. Return ONLY one JSON object, no markdown fence:
-{"parts": [{"label": "Motor", "x": 70, "y": 50, "w": 20, "h": 12, "color": "teal"}],
+_SCENE_PROMPT = """Draw the thing explained below as ONE simple picture of labelled parts, and say which part each
+scene is about. Return ONLY one JSON object, no markdown fence:
+{"parts": [{"label": "Motor", "icon": "⚙️", "x": 70, "y": 50, "w": 18, "h": 16, "color": "teal"}],
  "arrows": [{"from": 0, "to": 1}],
  "scenes": [{"focus": [0]}, {"focus": [0, 1]}]}
 Rules:
 - The canvas is 100 wide and 75 high; x, y = a part's top-left; parts never overlap and leave room for arrows.
-- 3-14 parts: the real pieces or stages the scenes talk about, placed where they sit or in the order things flow.
+- 3-10 parts: the real pieces or stages the scenes talk about, placed where they sit or in the order things flow.
+- Each part is a picture card: w 14-26, h 13-20.
+- icon = ONE emoji that looks most like that part (🔥 flame, 💧 water, 💨 steam, ☀️ sun, ☁️ cloud, 🌧️ rain, 🍲 pot,
+  🔋 battery, 💡 bulb, ⚙️ machine part, 🧑 person, ✋ hand, 🌱 plant, 🏠 house, 🚚 truck, 📱 phone, 💰 money ...).
 - label = 1-3 words in the SAME language and script as the SCENES.
 - color = one of teal, blue, green, yellow, orange, pink, purple, grey.
 - "scenes" has EXACTLY one entry per scene, in order; focus = the part indexes that scene talks about ([] = whole).
@@ -111,7 +117,9 @@ _WANTS_STORY = re.compile(
     r"\bhow\s+(does|do|did|is|was|are|can|could|to|would|should|will)\b(?!\s+(you|u|ya|it\s+going|life|everything|things|your|ur)\b)|"
     r"\bhow\s+\w+\s+works?\b|\bwhy\s+(does|do|did|is|are|was|were|can|can't|don't|doesn't)\b(?!\s+(you|u)\b)|"
     r"\bwhat\s+happens\b|\b(diy|step\s*by\s*step|steps\s+to|explain\s+how|explain\s+why|working\s+principle|"
-    r"mechanism|process\s+of|life\s+cycle|how\s+it\s+is\s+made)\b|"
+    r"mechanism|process\s+of|life\s+cycle|how\s+it\s+is\s+made|explain)\b|"
+    # Owner 2026-12-04: any EXPLAINING ask gets the picture story by default ("explain", "అంటే ఏమిటి", "समझाओ").
+    r"వివరించ|వివరంగా|అంటే\s?ఏమిటి|అంటే\s?ఏంటి|समझा|मतलब\s?क्या|"
     r"\b(ela|elaa|yela)\s+(?!(unna|unnav|unnaru|unnavu|undi|unnaav|unnav)\b)[a-z]{3,}|\b(enduku|endhuku|yenduku)\b|"
     r"ఎలా\s?(?!ఉన్న|ఉంద|ఉన్నా|వున్న)[\u0c00-\u0c7f]|ఎందుకు|ఏం\s?జరుగుతుంది|"
     r"\b(kaise|kaisa|kyun|kyon|kyu)\b(?!\s+(ho|hai|hain|ho\s+aap)\b)|कैसे\s?(?!हो\b|हैं\b)\S|क्यों|क्या\s?होता",
@@ -180,7 +188,9 @@ def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | 
         w, h = _num(raw.get("w"), 18.0), _num(raw.get("h"), 10.0)
         w, h = max(4.0, min(w, 100.0 - x)), max(4.0, min(h, 75.0 - y))
         color = str(raw.get("color") or "").lower()
-        parts.append({"label": str(raw["label"]).strip()[:30], "x": x, "y": y, "w": w, "h": h,
+        icon = str(raw.get("icon") or "").strip()
+        icon = icon if 0 < len(icon) <= 8 and not re.search(r"[A-Za-z0-9<>]", icon) else ""
+        parts.append({"label": str(raw["label"]).strip()[:30], "x": x, "y": y, "w": w, "h": h, "icon": icon,
                       "color": color if color in diagram_file._COLORS else "teal"})
     if not parts:
         return None
@@ -203,6 +213,37 @@ def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | 
 
 def _fit(draw, text: str, max_w: float, max_h: float, start: int):
     return diagram_file._fit(draw, text, max_w, max_h, start)
+
+
+_EMOJI_FONTS = ("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "/usr/share/fonts/noto/NotoColorEmoji.ttf")
+_emoji_font: Any = None
+
+
+def _emoji_picture(icon: str, size: int):
+    """The cartoon picture of a part: the colour emoji drawn big (free Noto Color Emoji font, installed in the
+    Dockerfile), as an RGBA image `size` px wide; None when the font or the picture is missing (then the box is
+    drawn with the name only, as before)."""
+    global _emoji_font
+    if not icon or size < 24:
+        return None
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+
+        if _emoji_font is None:
+            path = next((p for p in _EMOJI_FONTS if os.path.exists(p)), "")
+            _emoji_font = ImageFont.truetype(path, 109) if path else False
+        if not _emoji_font:
+            return None
+        art = Image.new("RGBA", (220, 160), (0, 0, 0, 0))
+        ImageDraw.Draw(art).text((4, 4), icon, font=_emoji_font, embedded_color=True)
+        bbox = art.getbbox()
+        if bbox is None:
+            return None
+        art = art.crop(bbox)
+        scale = size / max(art.width, art.height)
+        return art.resize((max(1, int(art.width * scale)), max(1, int(art.height * scale))), Image.LANCZOS)
+    except Exception:
+        return None
 
 
 def draw_scene(diagram: dict[str, Any], focus: list[int], title: str) -> bytes:
@@ -230,14 +271,29 @@ def draw_scene(diagram: dict[str, Any], focus: list[int], title: str) -> bytes:
     for index, part in enumerate(diagram["parts"]):
         x0, y0, x1, y1 = box(part)
         fill, line = diagram_file._COLORS[part["color"]]
-        if lit and index not in lit:
-            fill, line, ink = (246, 242, 235), (214, 205, 190), (170, 160, 148)
+        faded = bool(lit) and index not in lit
+        icon = _emoji_picture(part.get("icon", ""), int(min(x1 - x0, (y1 - y0) * 0.72) - 12)) if part.get("icon") else None
+        if icon is not None:
+            fill, line = (255, 255, 255), (226, 214, 196)
+        if faded:
+            fill, line, ink = (246, 242, 235), (214, 205, 190), (150, 140, 128)
         else:
             ink = (43, 26, 11)
         if index in lit:
             draw.rounded_rectangle([x0 - 10, y0 - 10, x1 + 10, y1 + 10], radius=22, outline=(255, 138, 61), width=8)
             fill = (255, 227, 199)
         draw.rounded_rectangle([x0, y0, x1, y1], radius=14, fill=fill, outline=line, width=4)
+        if icon is not None:
+            if faded:
+                grey = icon.convert("LA").convert("RGBA")
+                grey.putalpha(icon.getchannel("A").point(lambda a: int(a * 0.35)))
+                icon = grey
+            label_h = (y1 - y0) * 0.28
+            image.paste(icon, (int((x0 + x1) / 2 - icon.width / 2), int(y0 + ((y1 - y0) - label_h) / 2 - icon.height / 2 + 4)),
+                        icon)
+            font, tw, th = _fit(draw, part["label"], (x1 - x0) - 12, label_h - 4, 30)
+            draw.text(((x0 + x1) / 2 - tw / 2, y1 - label_h + (label_h - th) / 2 - 6), part["label"], font=font, fill=ink)
+            continue
         font, tw, th = _fit(draw, part["label"], (x1 - x0) - 12, (y1 - y0) - 8, 34)
         draw.text(((x0 + x1) / 2 - tw / 2, (y0 + y1) / 2 - th / 2 - 4), part["label"], font=font, fill=ink)
     font, tw, th = _fit(draw, title, W - 120, 52, 40)
@@ -284,19 +340,32 @@ def _folder(database_path: str) -> str:
     return diagram_file.folder(database_path)
 
 
-def save_story(database_path: str, slides: list[dict[str, str]], pictures: list[str], language: str) -> str:
+def _kept(database_path: str) -> str:
+    return diagram_file.kept_folder(database_path)
+
+
+def save_story(database_path: str, slides: list[dict[str, str]], pictures: list[str], language: str,
+               question: str = "", *, keep: bool = True) -> str:
+    """keep=False = a story drawn on the person's OWN photo: it still goes after 24 h, like the photo."""
     token = secrets.token_hex(16)
-    path = os.path.join(_folder(database_path), f"story_{token}.json")
+    path = os.path.join(_kept(database_path) if keep else _folder(database_path), f"story_{token}.json")
     with open(path, "w", encoding="utf-8") as handle:
         json.dump({"slides": slides, "pictures": pictures, "language": language, "at": time.time()}, handle,
                   ensure_ascii=False)
+    if question and keep:
+        remember_question(database_path, question, language, token)
     return token
 
 
 def load_story(database_path: str, token: str) -> dict[str, Any] | None:
     if not _TOKEN.match(str(token or "")):
         return None
-    path = os.path.join(_folder(database_path), f"story_{token}.json")
+    try:
+        with open(os.path.join(_kept(database_path), f"story_{token}.json"), encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        pass
+    path = os.path.join(_folder(database_path), f"story_{token}.json")  # a story made before 2026-12-04 (24 h)
     try:
         if time.time() - os.path.getmtime(path) > KEEP_SECONDS:
             return None
@@ -304,6 +373,55 @@ def load_story(database_path: str, token: str) -> dict[str, Any] | None:
             return json.load(handle)
     except (OSError, ValueError):
         return None
+
+
+def question_key(question: str, language: str) -> str:
+    """The same question in other spacing / case / punctuation -> the same key (any script)."""
+    import hashlib
+
+    words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
+    words = " ".join(words.split())[:300]
+    lang = str(language or "en").split("-")[0].lower()[:5]
+    return hashlib.sha256(f"{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+
+
+def remember_question(database_path: str, question: str, language: str, token: str) -> None:
+    key = question_key(question, language)
+    if not key:
+        return
+    try:
+        with open(os.path.join(_kept(database_path), f"ask_{key}.txt"), "w", encoding="utf-8") as handle:
+            handle.write(token)
+    except OSError:
+        pass
+
+
+def story_for_question(database_path: str, question: str, language: str) -> tuple[str, dict[str, Any]] | None:
+    """(token, story) already made for this same question, or None. Reusing it costs nothing."""
+    key = question_key(question, language)
+    if not key:
+        return None
+    try:
+        with open(os.path.join(_kept(database_path), f"ask_{key}.txt"), encoding="utf-8") as handle:
+            token = handle.read().strip()
+    except OSError:
+        return None
+    story = load_story(database_path, token)
+    if not story or len(story.get("slides") or []) < 2 or len(story.get("pictures") or []) != len(story["slides"]):
+        return None
+    return token, story
+
+
+def story_lines(story: dict[str, Any]) -> str:
+    return "\n".join(f"@@ {i + 1} | {s['title']} | {s['caption']}" for i, s in enumerate(story["slides"]))
+
+
+# "Show it as a video" in the person's own words (owner 2026-12-04: a video ONLY when asked).
+_WANTS_VIDEO = re.compile(r"(వీడియో|వీడియోగా|video|vedio|veedio|वीडियो|विडियो|வீடியோ|ವೀಡಿಯೊ|വീഡിയോ)", re.IGNORECASE)
+
+
+def wants_video(user_text: str) -> bool:
+    return bool(_WANTS_VIDEO.search(str(user_text or "")))
 
 
 def _picture_url(base_url: str, token: str) -> str:
@@ -317,7 +435,7 @@ def video_url(base_url: str, token: str) -> str:
 # ---------- the two ways in ----------
 
 def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: str,
-                       language: str) -> dict[str, Any] | None:
+                       language: str, question: str = "") -> dict[str, Any] | None:
     """{token, pictures: [{caption, url}]} for the reply's picture story, or None (no story / nothing drawn)."""
     slides = slides_of(reply)
     if len(slides) < 2 or writer is None:
@@ -335,8 +453,8 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
             png = draw_scene(diagram, focus, slide["title"])
         except Exception:
             return None
-        urls.append(_picture_url(base_url, diagram_file.store(database_path, png)))
-    token = save_story(database_path, slides, urls, language)
+        urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+    token = save_story(database_path, slides, urls, language, question)
     return {"token": token, "pictures": [{"caption": s["caption"], "url": u} for s, u in zip(slides, urls)]}
 
 
@@ -377,7 +495,7 @@ def guide_from_photo(image_service: Any, database_path: str, base_url: str, phot
             return None
         urls.append(_picture_url(base_url, diagram_file.store(database_path, png)))
     slides = [{"title": s["title"], "caption": s["caption"]} for s in steps]
-    token = save_story(database_path, slides, urls, language)
+    token = save_story(database_path, slides, urls, language, keep=False)
     lines = "\n".join(f"@@ {i + 1} | {s['title']} | {s['caption']}" for i, s in enumerate(slides))
     return {"token": token, "lines": lines, "product": str(data.get("product") or "").strip()[:60],
             "pictures": [{"caption": s["caption"], "url": u} for s, u in zip(slides, urls)]}
@@ -461,7 +579,8 @@ def _make_video(container: Any, database_path: str, token: str) -> bytes | None:
     story = load_story(database_path, token)
     if story is None:
         return None
-    cached = os.path.join(_folder(database_path), f"story_{token}.mp4")
+    kept = os.path.exists(os.path.join(_kept(database_path), f"story_{token}.json"))
+    cached = os.path.join(_kept(database_path) if kept else _folder(database_path), f"story_{token}.mp4")
     if os.path.exists(cached):
         with open(cached, "rb") as handle:
             return handle.read()

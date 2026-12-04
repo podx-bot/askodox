@@ -435,12 +435,28 @@ _NO_STORY_ACTIONS = {"search", "search_videos", "find_local", "order", "book", "
 _STORY_TOKEN = re.compile(r"\[\[story:([0-9a-f]{32})\]\]")
 
 
+def _story_video_link(explainer: Any, base: str, token: str, te: bool) -> str:
+    return f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, token)})"
+
+
+def _earlier_story(explainer: Any, db: str, payload: Any, lang: str) -> str:
+    """The token of the latest picture story in this chat (found by the person's earlier question), or ''."""
+    for turn in reversed(list(getattr(payload, "history", None) or [])[-12:]):
+        if str(getattr(turn, "role", "")) != "user":
+            continue
+        found = explainer.story_for_question(db, str(getattr(turn, "text", "") or ""), lang)
+        if found:
+            return found[0]
+    return ""
+
+
 def _with_story_pictures(request: Request, container: Any, service: Any, decision: dict, user_words: str,
                          locale: Any, payload: Any) -> dict:
-    """Owner 2026-12-03 (escalator / teleprompter videos): a picture story gets a real picture per slide -- the
-    steps drawn on the person's own photo (made when the photo was read), else the thing drawn with each scene's part
-    lit -- plus a video link and the "deeper" / "3D" chips. The person never sees which AI or tool made it."""
-    from app.services import explain_lens, explainer
+    """Owner 2026-12-03 / 12-04: an explaining answer (how / why / how to / what happens ...) is SHOWN as a picture
+    story -- big cartoon pictures, the part being talked about lit, one sentence under each. The same question from
+    anyone shows the SAME kept story again (no new AI call). A video only when the person asks for one ("వీడియోగా
+    చూపించు"), made when tapped and kept. The person never sees which AI or tool made it."""
+    from app.services import explainer
 
     try:
         reply = explainer.split_glued(_STORY_TOKEN.sub("", str(decision.get("reply") or ""))).strip()
@@ -449,15 +465,27 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
             return decision
         db, base = container.settings.database_path, str(request.base_url)
         lang = str(decision.get("reply_language") or locale or "en")[:5]
+        typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+        te = typed_te or str(locale or "").startswith("te")
+        video_asked = explainer.wants_video(user_words)
         made = None
         found = _STORY_TOKEN.search(str(getattr(payload, "message", "") or ""))
         if found and (story := explainer.load_story(db, found.group(1))):
             if len(explainer.slides_of(reply)) < 2:  # the brain left the steps out: put the drawn ones back
-                lines = "\n".join(f"@@ {i + 1} | {s['title']} | {s['caption']}" for i, s in enumerate(story["slides"]))
-                reply = (reply + "\n\n" + lines).strip()
+                reply = (reply + "\n\n" + explainer.story_lines(story)).strip()
             slides = explainer.slides_of(reply)
             made = {"token": found.group(1), "pictures": [
                 {"caption": s["caption"], "url": u} for s, u in zip(slides, story["pictures"])]}
+        elif reused := ((explainer.wants_story(user_words) or len(explainer.slides_of(reply)) >= 2)
+                        and decision.get("action") not in _NO_STORY_ACTIONS
+                        and explainer.story_for_question(db, user_words, lang)):
+            # Same question as before (anyone's): the kept story, its own lines so every caption finds its picture.
+            token, story = reused
+            body = "\n".join(line for line in reply.splitlines() if not re.match(r"^\s*@@", line)).strip()
+            reply = (body + "\n\n" + explainer.story_lines(story)).strip()
+            made = {"token": token, "pictures": [
+                {"caption": s["caption"], "url": u} for s, u in zip(story["slides"], story["pictures"])]}
+            print(f"ASKODOX EXPLAINER: reused slides={len(story['slides'])}", flush=True)
         else:
             writer = None
             if hasattr(service, "write_text") and getattr(service, "any_model", False):
@@ -471,20 +499,24 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
                 if lines:
                     reply, added = (reply + "\n\n" + lines).strip(), True
             if len(explainer.slides_of(reply)) >= 2:
-                made = explainer.pictures_for_story(writer, db, base, reply, lang)
+                made = explainer.pictures_for_story(writer, db, base, reply, lang, question=user_words)
             print(f"ASKODOX EXPLAINER: slides={len(explainer.slides_of(reply))} added={added} "
                   f"pictures={len(made['pictures']) if made else 0}", flush=True)
         if not made or not made["pictures"]:
+            # "Show it as a video" about the story shown before: the video of THAT story (made when tapped, kept).
+            if video_asked and (token := _earlier_story(explainer, db, payload, lang)):
+                line = "ఇదిగో వీడియో. నొక్కితే ఇక్కడే ప్లే అవుతుంది." if te else "Here is the video. Tap to play it here."
+                print("ASKODOX EXPLAINER: video asked for an earlier story", flush=True)
+                return {**decision, "reply": line + "\n\n" + _story_video_link(explainer, base, token, te)}
             return {**decision, "reply": reply}
-        typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
-        te = typed_te or str(locale or "").startswith("te")
-        link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, made['token'])})"
-        decision = {**decision, "reply": reply + "\n\n" + link, "story_pictures": made["pictures"]}
-        explainer.make_video_soon(container, db, made["token"])
+        # Owner 2026-12-04: the slides ARE the answer -- no video link under every story (each video costs voice);
+        # a video only when the person asked for it.
+        if video_asked:
+            reply = reply + "\n\n" + _story_video_link(explainer, base, made["token"], te)
         # Owner 2026-12-04: NO "engineer level / PhD / 3D ..." chips under a story ("why put chips like that at all?").
         # The answer already fits the person's own level of asking; another level only when THEY ask for it
         # (typed or spoken "ఇంజనీర్ లెవెల్లో చెప్పు" -> explain_lens.again re-answers). The brain's own chips stay.
-        return decision
+        return {**decision, "reply": reply, "story_pictures": made["pictures"]}
     except Exception:
         logger.exception("in_app_assistant: story pictures failed")
         return decision
