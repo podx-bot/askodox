@@ -10400,7 +10400,7 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "On the నేను / నా బిజినెస్ side pages a row askodoxSideNow shows up to 4 pages ASKODOX picks itself (askodoxSideNowIds: most opened on this phone for this shop / me, then time-of-day defaults: morning start the day, daytime counter, evening close the day). The person's own arranged layout below is never changed. askodoxSideNowOff ('నా ఆర్డర్ ఉంచు') hides the row (prefs askodox.sidenow.off.v1.<side>); askodoxSideNowOn brings it back.",
+      "expected_behavior": "When the side's pages do not fit one screen, on the నేను / నా బిజినెస్ side pages a row askodoxSideNow shows up to 4 pages ASKODOX picks itself (askodoxSideNowIds: most opened on this phone for this shop / me, then time-of-day defaults: morning start the day, daytime counter, evening close the day). The person's own arranged layout below is never changed. askodoxSideNowOff ('నా ఆర్డర్ ఉంచు') hides the row (prefs askodox.sidenow.off.v1.<side>); askodoxSideNowOn brings it back.",
       "flags": {},
       "history": [],
       "id": "side_pages_now_first",
@@ -10414,6 +10414,7 @@
       "tests": {
         "backend": [],
         "flutter": [
+          "test/features/money_home/money_home_screen_test.dart",
           "test/features/money_home/side_now_test.dart"
         ]
       },
