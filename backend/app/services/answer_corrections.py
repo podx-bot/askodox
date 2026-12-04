@@ -143,23 +143,35 @@ def regression_cases(pf: Any) -> list[dict[str, str]]:
     return [{"id": str(r["id"]), "question": r["question"], "must_follow": r["corrected"]} for r in _approved(pf)]
 
 
-def capture_typed(pf: Any, *, message: str, history: list[Any], language: str = "", user_ref: str = "") -> bool:
-    """The user's message says the last reply was wrong -> a ``typed`` report of that reply. Never raises."""
+def _last_pair(history: list[Any]) -> tuple[str, str]:
+    """(question, answer) of the last assistant reply in the history and the user message before it."""
+    answer = question = ""
+    for turn in reversed(list(history or [])[-8:]):
+        role = getattr(turn, "role", None) or (turn.get("role") if isinstance(turn, dict) else "")
+        body = getattr(turn, "text", None) or (turn.get("text") if isinstance(turn, dict) else "")
+        if not answer and role == "assistant":
+            answer = str(body or "")
+        elif answer and role == "user":
+            question = str(body or "")
+            break
+    return question, answer
+
+
+def question_before_last_answer(history: list[Any]) -> str:
+    return _last_pair(history)[0]
+
+
+def capture_typed(pf: Any, *, message: str, history: list[Any], language: str = "", user_ref: str = "",
+                  force: bool = False) -> bool:
+    """The user's message says the last reply was wrong -> a ``typed`` report of that reply. ``force`` = the brain
+    read the message as a complaint by its meaning (any wording / language). Never raises."""
     try:
         from app.services import live_lookup
 
         text = str(message or "").split("\n\n")[0]
-        if not live_lookup.is_user_correction(text):
+        if not (force or live_lookup.is_user_correction(text)):
             return False
-        answer = question = ""
-        for turn in reversed(list(history or [])[-8:]):
-            role = getattr(turn, "role", None) or (turn.get("role") if isinstance(turn, dict) else "")
-            body = getattr(turn, "text", None) or (turn.get("text") if isinstance(turn, dict) else "")
-            if not answer and role == "assistant":
-                answer = str(body or "")
-            elif answer and role == "user":
-                question = str(body or "")
-                break
+        question, answer = _last_pair(history)
         if not answer:
             return False
         report(pf, question=question, answer=answer, reason="wrong", note=text, language=language, source="typed",
