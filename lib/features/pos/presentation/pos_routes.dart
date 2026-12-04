@@ -161,7 +161,8 @@ final askodoxFrontDeskRoutes = <GoRoute>[
       path: '/desk/:id/menu',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
           ? AskodoxDeskMenuScreen(businessId: state.pathParameters['id']!)
-          : AskodoxDeskMenuStepsScreen(businessId: state.pathParameters['id']!)),
+          : AskodoxDeskMenuStepsScreen(
+              businessId: state.pathParameters['id']!, startVideo: state.uri.queryParameters['video'] == '1')),
   GoRoute(
       path: '/desk/:id/settings',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -202,6 +203,11 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/printer', builder: (context, state) => AskodoxShopToolScreen(tool: 'printer', query: state.uri.query)),
   GoRoute(path: '/my-shop/advance', builder: (context, state) => AskodoxShopToolScreen(tool: 'advance', query: state.uri.query)),
   GoRoute(path: '/my-shop/selfshop', builder: (context, state) => AskodoxShopToolScreen(tool: 'selfshop', query: state.uri.query)),
+  // Owner 2026-12-04: a shop video sent in the chat -> the menu page reads that same video at once.
+  GoRoute(
+      path: '/catalog-video',
+      builder: (context, state) =>
+          const AskodoxShopToolScreen(tool: 'catalog-video', page: '/desk/<id>/menu', query: 'video=1')),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

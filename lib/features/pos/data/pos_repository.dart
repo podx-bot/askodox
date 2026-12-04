@@ -342,6 +342,11 @@ class AskodoxPosRepository {
   /// pack and the printed MRP (owner 2026-11-24: items come in by themselves).
   Future<AskodoxJson> deskMenuShelf(String biz, List<AskodoxJson> images) =>
       _send('POST', '${_b(biz)}/desk/menu/shelf', body: {'images': images}, timeout: const Duration(seconds: 90));
+  /// Owner 2026-12-04: ONE shop video {data: base64, mime} -> every product in it as a PREVIEW (own photo, variant,
+  /// condition in `pack`, the price shown / said, else empty) + `shop` {name, phone, area, offers} the video shows.
+  /// Frames + the sound are read on the server (up to 3 minutes), so this waits up to 4 minutes.
+  Future<AskodoxJson> deskMenuVideo(String biz, AskodoxJson video) =>
+      _send('POST', '${_b(biz)}/desk/menu/video', body: video, timeout: const Duration(seconds: 240));
   /// A scanned barcode -> {found, item: {name, brand, pack, mrp_paise, photo, source, credit}} (never a selling price).
   Future<AskodoxJson> barcodeLookup(String biz, String barcode) =>
       _send('GET', '${_b(biz)}/barcode-lookup', query: {'barcode': barcode});
@@ -506,6 +511,13 @@ class AskodoxPosRepository {
   Future<AskodoxJson> myBillPromise(String token, String date) =>
       _send('POST', '/api/pos/me/bills/$token/promise', body: {'date': date});
   Future<AskodoxJson> renameBusiness(String id, String name) => _send('PATCH', _b(id), body: {'name': name});
+  /// The shop's own name / phone / address (owner 2026-12-04: filled from what the shop video showed, after one yes).
+  Future<AskodoxJson> updateBusinessDetails(String id, {String? name, String? phone, String? address}) =>
+      _send('PATCH', _b(id), body: {
+        if (name != null) 'name': name,
+        if (phone != null) 'phone': phone,
+        if (address != null) 'address': address,
+      });
   // Shop follows: any signed-in person, shop owners included (backend: routes/shop_follows.py).
   Future<AskodoxJson> shopState(String id) => _send('GET', '/api/shops/$id');
   // ratings, reviews, shop page, welcome (owner 2026-11-17)

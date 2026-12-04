@@ -373,6 +373,56 @@ def desk_menu_shelf(business_id: str, body: MenuPhotoIn, request: Request) -> di
     return _call(_desk(request).parse_shelf_photo, business_id, _user(request, "desk-photo", 20), photos, service)
 
 
+class MenuVideoIn(BaseModel):
+    """One shop video, base64 (mp4 / mov / 3gp / webm), about 60 MB at most."""
+    data: str = ""
+    mime: str = "video/mp4"
+
+
+@router.post("/businesses/{business_id}/desk/menu/video")
+def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> dict:
+    """Owner 2026-12-04: one shop video -> every product in it (own photo, variant, condition, the price shown or said)
+    as a preview, plus the shop details the video shows. Nothing is saved until /menu/import; the video is not kept.
+    One AI Credits ``image`` use (free while charging is OFF; given back when nothing was read)."""
+    import base64
+    import uuid
+
+    from app.api.routes.ai_credits import ai_credits
+    from app.services import pos_menu_video
+    from app.services.ai_credits import CreditsError
+
+    if len(body.data) > 82_000_000:
+        raise HTTPException(status_code=413, detail="VIDEO_TOO_LARGE")
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Video could not be read.") from None
+    if not data:
+        raise HTTPException(status_code=400, detail="Send a video of your items.")
+    mime = str(body.mime or "video/mp4").lower()
+    if mime not in pos_menu_video.VIDEO_MIMES:
+        mime = "video/mp4"
+    user = _user(request, "desk-video", 6)
+    container: Any = request.app.state.container
+    credits = ai_credits(container)
+    ref = f"menuv:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "image", ref)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+        raise
+    try:
+        out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
+                    getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
+    except Exception:
+        credits.release(user, ref)
+        raise
+    if not out.get("items"):
+        credits.release(user, ref)
+    return out
+
+
 def _photos(body: "MenuPhotoIn") -> list:
     import base64
 

@@ -395,6 +395,23 @@ class PosFrontDesk:
                 "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
         return self._preview(business_id, business, existing, pos_menu_photo.read_shelf(image_service, images))
 
+    def parse_menu_video(self, business_id: str, user: str, data: bytes, mime: str, image_service: Any,
+                         transcribe: Any = None) -> Dict[str, Any]:
+        """Owner 2026-12-04: ONE shop video -> every product in it as a PREVIEW (nothing saved): name, brand, variant,
+        condition, the price shown / said for it (else empty), its own photo from the video; plus what the video says
+        about the shop (name, phone, area, offers) as hints."""
+        from app.services import pos_menu_video
+
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, "products")
+            business = self.store._business_row(conn, business_id)
+            existing = {pos_menu_voice.normalize(r["name"]): r["price_paise"] for r in conn.execute(
+                "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
+        out = pos_menu_video.read_video(image_service, data, mime, transcribe)
+        preview = self._preview(business_id, business, existing, out)
+        preview.update(shop=out.get("shop") or {}, seconds=out.get("seconds", 0), hints=out.get("hints") or [])
+        return preview
+
     def _preview(self, business_id: str, business: Any, existing: Dict[str, int], out: Dict[str, Any]) -> Dict[str, Any]:
         from app.services.product_master import ProductMaster
 

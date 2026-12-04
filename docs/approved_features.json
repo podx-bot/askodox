@@ -18265,6 +18265,59 @@
           "askodoxRestoreChatPrefix"
         ]
       }
+    },
+    {
+      "id": "shop_video_catalogue",
+      "name": "Shop video -> catalogue (every item with photo, condition and price, one confirm)",
+      "purpose": "Owner 2026-12-04: a user signs in, drops ONE shop video in the Home chat and says 'ఇవన్నీ అమ్మాలి, మొత్తం పెట్టేయ్' -- ASKODOX reads the whole video and the catalogue is ready to confirm; works for any shop (phones, sarees, furniture, used bikes).",
+      "expected_behavior": "POST /api/pos/businesses/{id}/desk/menu/video {data, mime}: pos_menu_video cuts frames (<= 1 per second, first 3 minutes) and the sound (shop voice service), Claude Haiku reads the frames in parts of 24 with what was said; every product ONCE with name, brand, variant, condition (new / open box / used N days) in pack, its own photo cut from the best frame, menu_group = brand, and the price SHOWN or SAID for it (up to 1 crore; masked '₹8*000' or missing = needs_price, never guessed) + shop hints {name, phone, area, offers}; a PREVIEW only (import_menu saves), the video is not kept, one AI Credits image use given back when nothing was read. App: the 3-step menu step 1 'షాప్ వీడియో పెట్టండి' (askodoxDeskMenuStepsVideo) -> step 2 list with pack / with photo / already there -> save (items without a price are left out) -> step 3 card askodoxDeskMenuStepsShop offers the shop name / phone / area from the video with one yes (PATCH business). Home chat keeps a sent video in memory (askodoxCatalogVideoProvider, 15 minutes) and the chat action shop_catalog_video opens /catalog-video -> the person's shop -> /desk/<id>/menu?video=1, which reads that same video at once; no shop yet -> AskodoxShopFromVideoStart (name 'నా షాప్', State guessed from the app language, one yes) makes the shop and reads the video.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/video"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeskMenuStepsVideo",
+          "askodoxDeskMenuStepsVideoReading",
+          "askodoxDeskMenuStepsShop",
+          "askodoxDeskMenuStepsShopYes",
+          "askodoxDeskMenuStepsShopNo",
+          "askodoxShopFromVideo",
+          "askodoxShopFromVideoYes"
+        ],
+        "symbols": [
+          "askodoxCatalogVideoProvider",
+          "AskodoxCatalogVideo",
+          "AskodoxShopFromVideoStart",
+          "deskMenuVideo"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pos_menu_video.py"
+        ],
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: shop video -> catalogue preview (owner 'Yes' to building it)",
+          "date": "2026-12-04"
+        }
+      ]
     }
   ]
 }

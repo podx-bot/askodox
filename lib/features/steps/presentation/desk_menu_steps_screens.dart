@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../services/media_picker.dart';
+import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -13,9 +17,15 @@ import 'step_kit.dart';
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
 /// (say or type them with prices -> check -> save). Menu photos, shelf photos, AI sections and the full edit (section,
 /// veg / non-veg) stay on the old page in the menu ⋮ (`?full=1`).
+///
+/// Owner 2026-12-04: step 1 also takes ONE shop video -- every product in it comes back with its own photo, variant,
+/// condition and the price shown / said (else "Price?"); the shop's phone / area the video shows is offered after the
+/// save with one yes. [startVideo] (`?video=1`, opened by the chat): the video the person just sent in the chat is read
+/// at once, without picking it again.
 class AskodoxDeskMenuStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxDeskMenuStepsScreen({super.key, required this.businessId});
+  const AskodoxDeskMenuStepsScreen({super.key, required this.businessId, this.startVideo = false});
   final String businessId;
+  final bool startVideo;
 
   @override
   ConsumerState<AskodoxDeskMenuStepsScreen> createState() => _DeskMenuState();
@@ -34,6 +44,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   int _rateBp = 0;
   bool _busy = false;
   String _saved = '';
+  bool _readingVideo = false;
+  AskodoxJson _shop = const {};
+  bool _shopAsked = false;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -42,6 +55,88 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+    if (widget.startVideo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_video(fromChat: true));
+      });
+    }
+  }
+
+  /// ONE shop video -> every product in it as the step-2 list (nothing saved before the owner checks it).
+  Future<void> _video({bool fromChat = false}) async {
+    final te = _te;
+    final Uint8List bytes;
+    final String mime;
+    final handed = ref.read(askodoxCatalogVideoProvider);
+    if (fromChat && handed != null && handed.fresh) {
+      bytes = handed.bytes;
+      mime = handed.mimeType;
+    } else {
+      final picked = (await ref.read(askodoxMediaPickerProvider).pick('video')).where((a) => a.isVideo).toList();
+      if (picked.isEmpty || !mounted) return;
+      bytes = picked.first.bytes;
+      mime = picked.first.mimeType;
+    }
+    ref.read(askodoxCatalogVideoProvider.notifier).state = null;
+    if (bytes.length > 60 * 1024 * 1024) {
+      askodoxPosSnack(context, te ? 'వీడియో చాలా పెద్దది. 3 నిమిషాల లోపు వీడియో పెట్టండి.' : 'That video is too large. Use one under 3 minutes.');
+      return;
+    }
+    setState(() {
+      _step = 1;
+      _busy = true;
+      _readingVideo = true;
+    });
+    AskodoxJson? out;
+    var note = '';
+    try {
+      out = await _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime});
+    } on AskodoxPosException catch (e) {
+      note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
+          ? (te ? 'AI Credits అయిపోయాయి. ఐటమ్స్ చెప్పండి లేదా రాయండి.' : 'AI Credits are used up. Say or type the items.')
+          : e.detail == 'VIDEO_TOO_LARGE'
+              ? (te ? 'వీడియో చాలా పెద్దది. 3 నిమిషాల లోపు వీడియో పెట్టండి.' : 'That video is too large. Use one under 3 minutes.')
+              : e.retryable
+                  ? (te ? 'వీడియో చదవడం పూర్తి కాలేదు — నెట్ బాగున్నచోట మళ్ళీ పెట్టండి.' : 'Could not finish reading the video — try again on a better network.')
+                  : e.message(te);
+    }
+    if (!mounted) return;
+    final items = out == null ? const <AskodoxJson>[] : askodoxPosList(out['items']);
+    final hints = [for (final h in (out?['hints'] is List ? out!['hints'] as List : const [])) '$h'];
+    if (out != null && items.isEmpty) {
+      note = hints.contains('unreadable')
+          ? (te ? 'ఈ వీడియో తెరవలేకపోయాను. ఫోన్ కెమెరాతో తీసిన వీడియో పెట్టండి.' : 'Could not open that video. Use one recorded on the phone camera.')
+          : (te ? 'వీడియోలో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక్కో ఐటమ్ దగ్గరగా చూపించి, పేరు-రేటు చెబుతూ తీయండి.' : 'No items for sale found. Show each item up close and say its name and price.');
+    }
+    setState(() {
+      _busy = false;
+      _readingVideo = false;
+      if (items.isNotEmpty) {
+        _preview = items;
+        _gst = out?['gst'] == true;
+        _shop = askodoxPosMap(out?['shop']);
+        _shopAsked = false;
+        _step = 2;
+      }
+    });
+    if (note.isNotEmpty) askodoxPosSnack(context, note);
+    if (items.isNotEmpty && hints.contains('too_long')) {
+      askodoxPosSnack(context, te ? 'మొదటి 3 నిమిషాలే చదివాను. మిగతావి ఇంకో వీడియోగా పెట్టండి.' : 'Only the first 3 minutes were read. Add the rest as another video.');
+    }
+  }
+
+  /// The shop's phone / area from the video -> the shop's own details, after one yes (owner rule: we fill, they confirm).
+  Future<void> _saveShop(bool yes) async {
+    final name = '${_shop['name'] ?? ''}';
+    final phone = '${_shop['phone'] ?? ''}';
+    final area = '${_shop['area'] ?? ''}';
+    if (yes) {
+      final ok = await _do(() => _repo.updateBusinessDetails(widget.businessId,
+          name: name.isEmpty ? null : name, phone: phone.isEmpty ? null : phone, address: area.isEmpty ? null : area));
+      if (!mounted) return;
+      if (ok) askodoxPosSnack(context, _te ? 'షాప్ వివరాలు పెట్టాను.' : 'Shop details saved.');
+    }
+    setState(() => _shopAsked = true);
   }
 
   @override
@@ -292,6 +387,20 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         onBack: () => setState(() => _step = 0),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+          OutlinedButton.icon(
+              key: const Key('askodoxDeskMenuStepsVideo'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: _busy ? null : () => unawaited(_video()),
+              icon: const Icon(Icons.video_library_outlined),
+              label: Text(te ? 'షాప్ వీడియో పెట్టండి — అన్ని ఐటమ్స్ ఫోటోలతో' : 'Add a shop video — every item with its photo')),
+          if (_readingVideo) ...[
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(key: Key('askodoxDeskMenuStepsVideoReading')),
+            const SizedBox(height: 6),
+            Text(te ? 'వీడియో చూస్తున్నాను, మాటలు వింటున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Watching the video and listening… this takes 1-2 minutes.',
+                style: const TextStyle(color: askodoxStepMuted)),
+          ],
+          const SizedBox(height: 12),
           TextField(
               key: const Key('askodoxDeskMenuStepsText'),
               controller: _text,
@@ -329,7 +438,12 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
             AskodoxStepPersonRow(
               key: Key('askodoxDeskMenuStepsPv-$i'),
               name: '${m['name']}',
-              sub: m['today_only'] == true ? (te ? 'ఈ రోజు మాత్రమే' : 'Today only') : '',
+              sub: [
+                if ('${m['pack'] ?? ''}'.isNotEmpty) '${m['pack']}',
+                if ('${m['photo_b64'] ?? ''}'.isNotEmpty) te ? 'ఫోటోతో' : 'with photo',
+                if (m['exists'] == true) te ? 'ఇప్పటికే ఉంది — రేటు మారుతుంది' : 'already there — price updates',
+                if (m['today_only'] == true) te ? 'ఈ రోజు మాత్రమే' : 'Today only',
+              ].join(' · '),
               amount: askodoxPosInt(m['price_paise']) > 0 ? _rupees(askodoxPosInt(m['price_paise'])) : (te ? 'రేటు?' : 'Price?'),
               amountColor: askodoxPosInt(m['price_paise']) > 0 ? askodoxStepInk : askodoxStepBad,
               onTap: () => _editPreviewRow(i),
@@ -369,6 +483,40 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
           AskodoxStepBigNumber(_saved, label: te ? 'మెనూలో సేవ్ అయింది' : 'Saved to the menu', size: 30),
+          if (!_shopAsked && [_shop['name'], _shop['phone'], _shop['area']].any((v) => '${v ?? ''}'.isNotEmpty)) ...[
+            const SizedBox(height: 22),
+            Card(
+              key: const Key('askodoxDeskMenuStepsShop'),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(te ? 'వీడియోలో షాప్ వివరాలు కనిపించాయి. షాప్‌లో పెట్టనా?' : 'The video shows your shop details. Save them to the shop?',
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  for (final line in [
+                    if ('${_shop['name'] ?? ''}'.isNotEmpty) '🏪 ${_shop['name']}',
+                    if ('${_shop['phone'] ?? ''}'.isNotEmpty) '📞 ${_shop['phone']}',
+                    if ('${_shop['area'] ?? ''}'.isNotEmpty) '📍 ${_shop['area']}',
+                  ])
+                    Text(line),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                        child: FilledButton(
+                            key: const Key('askodoxDeskMenuStepsShopYes'),
+                            onPressed: () => unawaited(_saveShop(true)),
+                            child: Text(te ? 'అవును' : 'Yes'))),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: OutlinedButton(
+                            key: const Key('askodoxDeskMenuStepsShopNo'),
+                            onPressed: () => unawaited(_saveShop(false)),
+                            child: Text(te ? 'వద్దు' : 'No'))),
+                  ]),
+                ]),
+              ),
+            ),
+          ],
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxDeskMenuStepsDone'),
