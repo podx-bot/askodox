@@ -235,7 +235,7 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
         authToken: _authToken,
       );
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() => setState(() { _future = _load(); });
 
   @override
   void initState() {
