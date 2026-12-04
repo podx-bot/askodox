@@ -141,6 +141,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "in ASKODOX or share"),
     # Owner 2026-12-01: count ANY thing from a phone photo (bricks, bottles, sacks, eggs, items on a counter /
     # shelf / basket); a dot on each one to fix by tapping. Lengths = Photo measure in the same Tools page.
+    # Owner 2026-12-04: the shop's name alone -> ASKODOX fills the whole shop setup; the person only says yes.
+    ("auto_shop_setup", "/me/auto-setup", "Shop setup", "షాప్ సెటప్",
+     "start / register / add / open my shop or business on ASKODOX, new shop, షాప్ పెట్టాలి, my shop name is X: say the "
+     "name (or a board photo) and ASKODOX fills kind, description, hours, place; the user only says yes"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
@@ -181,7 +185,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
-    "follow_ups", "glasses_mode", "agents_meeting",
+    "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup",
 })
 
 

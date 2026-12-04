@@ -7312,6 +7312,88 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/guess",
+          "response_keys": [
+            "name",
+            "subcategory",
+            "category",
+            "template",
+            "choices",
+            "sure",
+            "description_en",
+            "description_te",
+            "hours",
+            "state_code",
+            "guessed"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/board",
+          "response_keys": [
+            "name",
+            "words"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/create",
+          "response_keys": [
+            "id",
+            "name",
+            "template",
+            "profile"
+          ]
+        }
+      ],
+      "dependencies": [
+        "business_kit_categories"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "The person gives only the shop's name (mic, a board photo read by one small vision call, or typing as a last resort). The server guesses from the Business Kit's own sub-category names + a data list of everyday name words (tiffins, medicals, xerox ...): main pick + two chips, POS kind, description in te / en with the town, opening hours for that kind, the State from the location label; every guess is marked. The app shows the filling steps with a bar, then ONE preview: kind chips, description / hours / place each with a mic to change by voice, State only when it could not be found, then Yes = the shop and its details made in one go. After yes, each filled line has one-tap undo. Nothing is created before yes; the guess is free (no AI).",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: 99% of users cannot fill forms; shop name only, ASKODOX fills everything and takes yes / no (design canvas Jd4WhnpPWB6PiWtrCrt4nG, skill askodox-auto-fill-yes-no)"
+      ],
+      "id": "shop_auto_setup_yes_no",
+      "name": "Shop auto-setup from the name (yes / no only)",
+      "purpose": "Let anyone start a shop on ASKODOX by saying its name; ASKODOX fills the rest and only asks for yes.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_shop_autosetup.py"
+        ],
+        "flutter": [
+          "test/features/auto_setup/auto_setup_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAutoSetupMic",
+          "askodoxAutoSetupBoard",
+          "askodoxAutoSetupBar",
+          "askodoxAutoSetupPreview",
+          "askodoxAutoSetupYes",
+          "askodoxAutoSetupDone",
+          "askodoxShopSetupAuto"
+        ],
+        "symbols": [
+          "AskodoxAutoSetupScreen",
+          "AskodoxAutoSetupDraft",
+          "askodoxAutoSetupSteps"
+        ]
+      }
+    },
+    {
       "id": "desk_order_routing_and_auto_confirm",
       "name": "Order alerts go to the people the owner chose; auto-confirm; delivery person",
       "purpose": "New order -> owner / cashier, kitchen -> cook, ready -> waiter / cashier, delivery -> delivery person (by choice or role); an order can be assigned to a staff person; a delivery person sees only their own orders.",
