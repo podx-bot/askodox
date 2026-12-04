@@ -1,5 +1,6 @@
 import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
+import '../../meeting/agents_meeting_screen.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../camera_study/camera_study_screen.dart';
@@ -370,6 +371,9 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/me/family-list', builder: (context, state) => const AskodoxFamilyListScreen()),
   // Owner 2026-11-27: the morning brief -- three things for today, the person's own or one shop's.
   GoRoute(path: '/brief', builder: (context, state) => const AskodoxMorningBriefScreen()),
+  // Owner 2026-12-04: Agents Meeting -- my agents / the shop's agents report and ask one yes / no each.
+  GoRoute(path: '/meeting', builder: (context, state) => const AskodoxAgentsMeetingScreen()),
+  GoRoute(path: '/pos/:id/meeting', builder: (context, state) => AskodoxAgentsMeetingScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/brief',
       builder: (context, state) => AskodoxMorningBriefScreen(businessId: state.pathParameters['id']!)),

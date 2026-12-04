@@ -103,6 +103,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/follow-ups'),
   AskodoxLaunchPage('b.memberships', 'My memberships', 'నా సభ్యత్వాలు', Icons.badge_rounded, AskodoxLook.accentText,
       route: '/me/memberships'),
+  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup).
+  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
+      route: '/meeting'),
   AskodoxLaunchPage('b.solutions', 'Problem → solution', 'సమస్య → పరిష్కారం', Icons.lightbulb_outline, AskodoxLook.good, route: '/me/solutions'),
   AskodoxLaunchPage('b.story', 'Tell about my business', 'నా బిజినెస్ చెప్పండి', Icons.record_voice_over_outlined, AskodoxLook.accentText,
       route: '/me/tell-business'),
@@ -199,6 +202,9 @@ const _sellerSpecs = <_SellerSpec>[
   // Owner 2026-11-24: owners with more than one branch link them -- shared delivery pool + all-branches today.
   _SellerSpec('s.branches', 'orders.branches', 'All my branches', 'నా అన్ని శాఖలు', Icons.account_tree_rounded,
       Color(0xFF0F5E63), who: 'owner'),
+  // Owner 2026-12-04: the shop's agents (accounts, stock, marketing, orders, staff) report and ask one yes / no each.
+  _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
+      AskodoxLook.accentText),
   // Owner 2026-12-04: ASKODOX Desk -- the shop's phone / tablet at the entrance takes orders + UPI by itself.
   _SellerSpec('s.deskphone', 'orders.deskphone', 'ASKODOX Desk', 'ASKODOX డెస్క్', Icons.storefront_rounded,
       AskodoxLook.accentText, tool: 'desk|sale', perm: 'sell'),
@@ -375,6 +381,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.send'),
       AskodoxLaunchEntry.page('s.team'),
       AskodoxLaunchEntry.page('s.branches'),
+      AskodoxLaunchEntry.page('s.meeting'),
       AskodoxLaunchEntry.page('s.deskphone'),
       AskodoxLaunchEntry.page('s.camstudy'),
       AskodoxLaunchEntry.page('s.shopcams'),

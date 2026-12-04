@@ -262,6 +262,9 @@ class AskodoxPosRepository {
   /// Morning brief (owner 2026-11-27): at most three things for today; read only.
   Future<AskodoxJson> myBrief() => _send('GET', '/api/me/morning-brief');
   Future<AskodoxJson> shopBrief(String biz) => _send('GET', '${_b(biz)}/morning-brief');
+  /// Agents Meeting (owner 2026-12-04): each agent reports + one yes / no; read only, free.
+  Future<AskodoxJson> myMeeting() => _send('GET', '/api/me/meeting');
+  Future<AskodoxJson> shopMeeting(String biz) => _send('GET', '${_b(biz)}/meeting');
   Future<AskodoxJson> lowStockDraft(String biz, String supplierId) =>
       _send('POST', '${_b(biz)}/automations/low-stock/draft', body: {'supplier_id': supplierId});
   Future<AskodoxJson> automationDismiss(String kind, String ref, {bool forever = false}) =>

@@ -1590,6 +1590,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '2వ స్టెప్: కేజీ రేటు (షాప్) లేదా రెసిపీ (హోటల్) ఎంచుకుని, మీ స్వంత అమ్మకం రేటు రాయండి.',
     '3వ స్టెప్: క్లోజింగ్ టైమ్ పెట్టండి. ఇవి మీ సొంత ఎంట్రీలు, ఎప్పుడైనా మార్చుకోవచ్చు.',
   ]),
+  '/meeting': _H('Today\'s meeting', 'ఈ రోజు Meeting', [
+    'Your agents (orders, bills, family list, usual order) say what happened and what is waiting.',
+    'Each one asks ONE question: Yes opens the page where it is ready; No hides it for today.',
+    'Tap the mic and tell any agent a new job; ASKODOX does it in the chat and asks you to confirm.',
+  ], [
+    'మీ agents (ఆర్డర్లు, బిల్లులు, ఫ్యామిలీ లిస్ట్, మామూలు ఆర్డర్) ఏమైందో, ఏం మిగిలిందో చెబుతాయి.',
+    'ప్రతి agent ఒకే ప్రశ్న అడుగుతుంది: అవును = అది సిద్ధంగా ఉన్న పేజీ తెరుచుకుంటుంది; వద్దు = ఈ రోజుకి దాచేస్తుంది.',
+    'మైక్ నొక్కి ఏ agent కైనా కొత్త పని చెప్పండి; ASKODOX చాట్ లో చేసి మిమ్మల్ని నిర్ధారించమని అడుగుతుంది.',
+  ]),
+  '/pos/:id/meeting': _H('Today\'s meeting', 'ఈ రోజు Meeting', [
+    'The shop\'s agents (accounts, stock, marketing, orders, staff) report from your own bills, baaki, stock and staff.',
+    'Each asks ONE question: Yes opens the page where that step is ready to approve; nothing is sent from here.',
+    'Staff see only their own work. Tap the mic to give a new job; it goes to the chat.',
+  ], [
+    'షాప్ agents (బాకీ, స్టాక్, మార్కెటింగ్, ఆర్డర్లు, స్టాఫ్) మీ సొంత బిల్లులు, బాకీ, స్టాక్, స్టాఫ్ నుంచి చెబుతాయి.',
+    'ప్రతి agent ఒకే ప్రశ్న అడుగుతుంది: అవును = ఆ పని సిద్ధంగా ఉన్న పేజీ; ఇక్కడి నుంచి ఏదీ పంపబడదు.',
+    'స్టాఫ్ కి వాళ్ల పనే కనిపిస్తుంది. కొత్త పని మైక్ లో చెప్పండి; అది చాట్ కి వెళ్తుంది.',
+  ]),
   '/pos/:id/desk-phone': _H('ASKODOX Desk', 'ASKODOX డెస్క్', [
     'Keep this phone or tablet on the entrance desk. Customers tap, talk or pick items; the order reaches your counter with a token.',
     'They pay by your own UPI QR shown here, or cash at the counter. The money never comes to ASKODOX.',
