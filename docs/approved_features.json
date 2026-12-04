@@ -9911,6 +9911,43 @@
         "buyer",
         "seller"
       ],
+      "expected_behavior": "Every AskodoxPosField registers its box while on screen (AskodoxPageBox / AskodoxPageBoxes). Words said or typed in the everywhere Ask sheet on a page with boxes go to /api/pos/form-fill first; the boxes the words mention are filled, the sheet shows askodoxAskFilled ('I filled these') with askodoxAskFilledYes (keep, close) / askodoxAskFilledNo (put the old values back) / askodoxAskFilledStop (put back + close). Nothing is saved by the filling; the page's own save stays the person's. Words that fill nothing are answered as before.",
+      "flags": {},
+      "history": [],
+      "id": "ask_fills_page_boxes",
+      "name": "The one Ask button fills the page's boxes (yes / no / stop)",
+      "purpose": "Owner 2026-12-04: users never type forms; they say it and answer yes / no / stop.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/shared/page_boxes_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAskFilled",
+          "askodoxAskFilledYes",
+          "askodoxAskFilledNo",
+          "askodoxAskFilledStop"
+        ],
+        "symbols": [
+          "AskodoxPageBoxes",
+          "AskodoxPageBox"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
       "expected_behavior": "The two sides of the app are named by askodoxSideLabel: \"నేను / Me\" and \"నా బిజినెస్ / My Business\" (menu pills askodoxMenuSide-buy / askodoxMenuSide-sell, bottom-bar switch, chat chip askodoxSwitchToLabel). My Business lists the shop pages from its Business Kit: flow pages by kit.flows, food pages by page_family, and optional tools (kit.tools from business_kit.OPTIONAL_TOOLS: yield, selfshop) only when listed; a shop from an older server with no tools keeps them.",
       "flags": {},
       "history": [],
