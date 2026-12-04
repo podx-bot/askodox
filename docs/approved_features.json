@@ -11362,6 +11362,45 @@
     {
       "api": [],
       "dependencies": [
+        "explainer_engine_pictures"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-04 owner: explaining questions (how / why / how to / what happens / explain) answered as a picture story by default with cartoon pictures; same question = same kept story at no cost; video only when asked; slides first, full text behind one button."
+      ],
+      "id": "picture_story_default_kept",
+      "name": "Picture story by default, kept and reused, video only when asked",
+      "purpose": "Explaining answers are shown as big cartoon picture slides with one sentence under each, cheaply, and never made twice.",
+      "expected_behavior": "explainer.wants_story also takes explain / అంటే ఏమిటి / వివరించు / समझा words; each part is drawn as a cartoon (one emoji the model picks, Noto Color Emoji font from the Dockerfile) with its name, the scene's part lit; story pictures + story json go to answer_pictures/kept (no 24 h purge) and the person's question key -> story token, so the same question from anyone gets the kept story with no AI call (its own @@ lines replace the brain's so captions match); no video link under stories -- a video link only when the person's words ask for a video (now or for the story shown before), made when tapped and kept; photo-guide stories still go after 24 h. App: the story comes first, the rest of the reply behind 'పూర్తి వివరణ' (askodoxStoryFullText), a requested video link stays in sight; slide 4:5 with a 17 px sentence.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_explainer.py"
+        ],
+        "flutter": [
+          "test/shared/lesson_story_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxStoryFullText"
+        ],
+        "symbols": [
+          "AskodoxFoldedText"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
         "explainer_engine_pictures",
         "chat_think_deeper_offer"
       ],

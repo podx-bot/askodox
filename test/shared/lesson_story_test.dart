@@ -7,6 +7,7 @@ import 'package:podx/shared/widgets/rich_reply.dart';
 
 /// Owner 2026-12-01: an explainer like a video, but drawn pictures + voice (no video cost).
 void main() {
+  storyFirstTests();
   const reply = 'Goods travel like this:\n'
       '@@ 🏭 | Factory & packing | బియ్యం, మసాలాలు ఫ్యాక్టరీల్లో ప్యాక్ అవుతాయి.\n'
       '@@ 🚚 | Road | Trucks take containers to the port.\n'
@@ -63,5 +64,35 @@ void main() {
     expect(askodoxStoryPictureFor('c249'), 'https://x.com/249');
     expect(askodoxStoryPictureFor('c0'), isNull);
     askodoxRememberStoryPictures(null);
+  });
+}
+
+void storyFirstTests() {
+  testWidgets('a story answer shows the slides first; the rest waits behind "full explanation" (owner 2026-12-04)',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    const reply = 'Pressure cookers cook fast because of the steam inside.\n'
+        '@@ 🔥 | Heat | The flame boils the water.\n'
+        '@@ 💨 | Steam | Steam pushes the whistle up.\n'
+        '[▶ Watch it as a video](https://api.example.com/api/in-app/explain/abc/video)';
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxGuideSpeakerProvider.overrideWithValue((text, language) async {})],
+      child: const MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: AskodoxRichReply(reply, style: TextStyle(fontSize: 14)))),
+      ),
+    ));
+    String shown() => tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
+        .join('\n');
+    expect(find.byKey(const Key('askodoxLessonStory')), findsOneWidget);
+    expect(shown(), isNot(contains('cook fast')));
+    expect(shown(), contains('Watch it as a video'), reason: 'a video the person asked for stays in sight');
+    await tester.tap(find.byKey(const Key('askodoxStoryFullText')));
+    await tester.pump();
+    expect(shown(), contains('cook fast'));
+    expect(tester.takeException(), isNull);
   });
 }

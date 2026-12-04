@@ -394,18 +394,26 @@ def folder(database_path: str) -> str:
     return base
 
 
-def store(database_path: str, data: bytes) -> str:
+def kept_folder(database_path: str) -> str:
+    """Owner 2026-12-04: picture stories are KEPT (no 24 h purge) so the same question shows the same pictures
+    again at no cost. Only story pictures go here; other answer pictures still go after 24 h."""
+    base = os.path.join(folder(database_path), "kept")
+    os.makedirs(base, exist_ok=True)
+    return base
+
+
+def store(database_path: str, data: bytes, *, keep: bool = False) -> str:
     base = folder(database_path)
     now = time.time()
     for name in os.listdir(base):
         full = os.path.join(base, name)
         try:
-            if now - os.path.getmtime(full) > KEEP_SECONDS:
+            if os.path.isfile(full) and now - os.path.getmtime(full) > KEEP_SECONDS:
                 os.remove(full)
         except OSError:
             pass
     token = secrets.token_hex(16)
-    with open(os.path.join(base, token + ".png"), "wb") as handle:
+    with open(os.path.join(kept_folder(database_path) if keep else base, token + ".png"), "wb") as handle:
         handle.write(data)
     return token
 
@@ -413,6 +421,11 @@ def store(database_path: str, data: bytes) -> str:
 def read(database_path: str, token: str) -> bytes | None:
     if not _TOKEN.match(str(token or "")):
         return None
+    try:
+        with open(os.path.join(kept_folder(database_path), token + ".png"), "rb") as handle:
+            return handle.read()
+    except OSError:
+        pass
     full = os.path.join(folder(database_path), token + ".png")
     try:
         if time.time() - os.path.getmtime(full) > KEEP_SECONDS:
