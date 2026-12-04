@@ -92,6 +92,14 @@ class AdvanceIn(BaseModel):
     stage: str = Field(max_length=20)
     assignee: str = Field(default="", max_length=40)
     assignee_user: str = Field(default="", max_length=60)
+    # Owner 2026-12-04: a delivery order sent by courier -- its name + the AWB / consignment number on the receipt.
+    courier: str = Field(default="", max_length=40)
+    awb: str = Field(default="", max_length=40)
+
+
+class CourierIn(BaseModel):
+    courier: str = Field(min_length=1, max_length=40)
+    awb: str = Field(min_length=4, max_length=40)
 
 
 class BillIn(BaseModel):
@@ -123,6 +131,7 @@ class MenuItemIn(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, ge=1, le=10_00_00_000_00)
     photo: str = Field(default="", max_length=40)  # a shared pack photo ref ("p:<id>" / "m:<barcode>")
     photo_b64: str = Field(default="", max_length=200_000)  # the pack cut out of the shelf photo
+    site_url: str = Field(default="", max_length=500)  # owner 2026-12-04: the item's page on the shop's own website
 
 
 class MenuImportIn(BaseModel):
@@ -289,7 +298,15 @@ def desk_reject(business_id: str, order_id: str, body: ReasonIn, request: Reques
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/advance")
 def desk_advance(business_id: str, order_id: str, body: AdvanceIn, request: Request) -> dict:
-    return _call(_desk(request).advance, business_id, _user(request, "desk", 300), order_id, body.stage, body.assignee, body.assignee_user)
+    return _call(_desk(request).advance, business_id, _user(request, "desk", 300), order_id, body.stage, body.assignee,
+                 body.assignee_user, body.courier, body.awb)
+
+
+@router.post("/businesses/{business_id}/desk/orders/{order_id}/courier")
+def desk_courier(business_id: str, order_id: str, body: CourierIn, request: Request) -> dict:
+    """Owner 2026-12-04: the courier + AWB number of a parcel the shop sent (typed or fixed later); the customer sees it
+    with a tracking link. A packed order goes out with it."""
+    return _call(_desk(request).set_courier, business_id, _user(request, "desk", 300), order_id, body.courier, body.awb)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/bill")
@@ -371,6 +388,101 @@ def desk_menu_shelf(business_id: str, body: MenuPhotoIn, request: Request) -> di
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
     return _call(_desk(request).parse_shelf_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+
+
+class MenuVideoIn(BaseModel):
+    """One shop video, base64 (mp4 / mov / 3gp / webm), about 60 MB at most."""
+    data: str = ""
+    mime: str = "video/mp4"
+
+
+@router.post("/businesses/{business_id}/desk/menu/video")
+def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> dict:
+    """Owner 2026-12-04: one shop video -> every product in it (own photo, variant, condition, the price shown or said)
+    as a preview, plus the shop details the video shows. Nothing is saved until /menu/import; the video is not kept.
+    One AI Credits ``image`` use (free while charging is OFF; given back when nothing was read)."""
+    import base64
+    import uuid
+
+    from app.api.routes.ai_credits import ai_credits
+    from app.services import pos_menu_video
+    from app.services.ai_credits import CreditsError
+
+    if len(body.data) > 82_000_000:
+        raise HTTPException(status_code=413, detail="VIDEO_TOO_LARGE")
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Video could not be read.") from None
+    if not data:
+        raise HTTPException(status_code=400, detail="Send a video of your items.")
+    mime = str(body.mime or "video/mp4").lower()
+    if mime not in pos_menu_video.VIDEO_MIMES:
+        mime = "video/mp4"
+    user = _user(request, "desk-video", 6)
+    container: Any = request.app.state.container
+    credits = ai_credits(container)
+    ref = f"menuv:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "image", ref)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+        raise
+    try:
+        out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
+                    getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
+    except Exception:
+        credits.release(user, ref)
+        raise
+    if not out.get("items"):
+        credits.release(user, ref)
+    return out
+
+
+class SiteIn(BaseModel):
+    url: str = Field(min_length=4, max_length=500)
+
+
+def _site(request: Request):
+    from app.services.pos_site_import import PosSiteImport
+
+    container: Any = request.app.state.container
+    existing = getattr(container, "pos_site_import", None)
+    desk = _desk(request)
+    if existing is None or existing.store is not desk.store:
+        existing = PosSiteImport(desk.store, desk)
+        try:
+            container.pos_site_import = existing
+        except Exception:
+            pass
+    return existing
+
+
+@router.post("/businesses/{business_id}/desk/menu/site")
+def desk_menu_site(business_id: str, body: SiteIn, request: Request) -> dict:
+    """Owner 2026-12-04: the shop's OWN website (no API) -> every item on it as a preview (Shopify / WooCommerce lists,
+    else the sitemap's product pages), plus whether the site is proven his (his number or our code on it)."""
+    return _call(_site(request).preview, business_id, _user(request, "desk-site", 10), body.url)
+
+
+@router.post("/businesses/{business_id}/desk/menu/site/import")
+def desk_menu_site_import(business_id: str, body: MenuImportIn, request: Request) -> dict:
+    """The owner's yes for website items: only a verified own website; each item keeps its page for the daily re-read."""
+    out = _call(_site(request).save, business_id, _user(request, "desk", 120), [i.model_dump() for i in body.items],
+                body.rate_bp)
+    try:
+        from app.api.routes.pos import _online_sync
+
+        _online_sync(request, business_id, None)
+    except Exception:
+        pass
+    return out
+
+
+@router.get("/businesses/{business_id}/desk/menu/site")
+def desk_menu_site_status(business_id: str, request: Request) -> dict:
+    return _call(_site(request).status, business_id, _user(request, "desk", 300))
 
 
 def _photos(body: "MenuPhotoIn") -> list:

@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../services/media_picker.dart';
+import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -13,9 +17,18 @@ import 'step_kit.dart';
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
 /// (say or type them with prices -> check -> save). Menu photos, shelf photos, AI sections and the full edit (section,
 /// veg / non-veg) stay on the old page in the menu ⋮ (`?full=1`).
+///
+/// Owner 2026-12-04: step 1 also takes ONE shop video -- every product in it comes back with its own photo, variant,
+/// condition and the price shown / said (else "Price?"); the shop's phone / area the video shows is offered after the
+/// save with one yes. [startVideo] (`?video=1`, opened by the chat): the video the person just sent in the chat is read
+/// at once, without picking it again.
 class AskodoxDeskMenuStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxDeskMenuStepsScreen({super.key, required this.businessId});
+  const AskodoxDeskMenuStepsScreen({super.key, required this.businessId, this.startVideo = false, this.startSite});
   final String businessId;
+  final bool startVideo;
+
+  /// Owner 2026-12-04 (`?site=` from the chat): the person's words holding their website link -> read it at once.
+  final String? startSite;
 
   @override
   ConsumerState<AskodoxDeskMenuStepsScreen> createState() => _DeskMenuState();
@@ -34,6 +47,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   int _rateBp = 0;
   bool _busy = false;
   String _saved = '';
+  bool _readingVideo = false;
+  AskodoxJson _shop = const {};
+  bool _shopAsked = false;
+  // Website items (owner 2026-12-04): the link, whether it is proven the owner's, and the code to put on it.
+  String _siteUrl = '';
+  bool _siteVerified = false;
+  String _siteCode = '';
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -42,6 +62,186 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+    if (widget.startVideo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_video(fromChat: true));
+      });
+    }
+    final said = askodoxSiteLinkIn(widget.startSite ?? '');
+    if (said.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_site(said));
+      });
+    } else if (widget.startSite != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_askSite());
+      });
+    }
+  }
+
+  /// "Website link" button: ask the link (one box), then read it.
+  Future<void> _askSite() async {
+    final te = _te;
+    final box = TextEditingController(text: _siteUrl);
+    final url = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(te ? 'మీ షాప్ website link' : 'Your shop website link'),
+        content: TextField(
+          key: const Key('askodoxDeskMenuStepsSiteUrl'),
+          controller: box,
+          autofocus: true,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(hintText: 'myshop.in'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
+          FilledButton(
+              key: const Key('askodoxDeskMenuStepsSiteRead'),
+              onPressed: () => Navigator.pop(ctx, box.text.trim()),
+              child: Text(te ? 'చదువు' : 'Read')),
+        ],
+      ),
+    );
+    box.dispose();
+    if (url == null || url.isEmpty || !mounted) return;
+    await _site(url);
+  }
+
+  /// The shop's own website -> every item on it as the step-2 list.
+  Future<void> _site(String url) async {
+    final te = _te;
+    setState(() {
+      _step = 1;
+      _busy = true;
+      _readingVideo = true;
+      _siteUrl = url;
+    });
+    AskodoxJson? out;
+    var note = '';
+    try {
+      out = await _repo.deskMenuSite(widget.businessId, url);
+    } on AskodoxPosException catch (e) {
+      note = e.message(te);
+    }
+    if (!mounted) return;
+    final items = out == null ? const <AskodoxJson>[] : askodoxPosList(out['items']);
+    if (out != null && items.isEmpty) {
+      note = out['blocked'] == true
+          ? (te ? 'మీ website ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ Excel / CSV గా ఉంటే అవి పేస్ట్ చేయండి.' : 'Your website did not let ASKODOX in. Paste your items from Excel / CSV instead.')
+          : (te ? 'ఈ website లో అమ్మే ఐటమ్స్ కనపడలేదు. ఐటమ్ page link ఒకటి పెట్టి చూడండి.' : 'No items for sale found on this website. Try one item page link.');
+    }
+    setState(() {
+      _busy = false;
+      _readingVideo = false;
+      if (items.isNotEmpty) {
+        _preview = items;
+        _gst = out?['gst'] == true;
+        _siteVerified = out?['verified'] == true;
+        _siteCode = '${out?['verify_code'] ?? ''}';
+        _step = 2;
+      }
+    });
+    if (note.isNotEmpty) askodoxPosSnack(context, note);
+  }
+
+  /// ONE shop video -> every product in it as the step-2 list (nothing saved before the owner checks it).
+  Future<void> _video({bool fromChat = false}) async {
+    final te = _te;
+    final Uint8List bytes;
+    final String mime;
+    final handed = ref.read(askodoxCatalogVideoProvider);
+    if (fromChat && handed != null && handed.fresh) {
+      bytes = handed.bytes;
+      mime = handed.mimeType;
+    } else {
+      final picked = (await ref.read(askodoxMediaPickerProvider).pick('video')).where((a) => a.isVideo).toList();
+      if (picked.isEmpty || !mounted) return;
+      bytes = picked.first.bytes;
+      mime = picked.first.mimeType;
+    }
+    ref.read(askodoxCatalogVideoProvider.notifier).state = null;
+    if (bytes.length > 60 * 1024 * 1024) {
+      askodoxPosSnack(context, te ? 'వీడియో చాలా పెద్దది. 3 నిమిషాల లోపు వీడియో పెట్టండి.' : 'That video is too large. Use one under 3 minutes.');
+      return;
+    }
+    setState(() {
+      _step = 1;
+      _busy = true;
+      _readingVideo = true;
+    });
+    AskodoxJson? out;
+    var note = '';
+    try {
+      out = await _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime});
+    } on AskodoxPosException catch (e) {
+      note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
+          ? (te ? 'AI Credits అయిపోయాయి. ఐటమ్స్ చెప్పండి లేదా రాయండి.' : 'AI Credits are used up. Say or type the items.')
+          : e.detail == 'VIDEO_TOO_LARGE'
+              ? (te ? 'వీడియో చాలా పెద్దది. 3 నిమిషాల లోపు వీడియో పెట్టండి.' : 'That video is too large. Use one under 3 minutes.')
+              : e.retryable
+                  ? (te ? 'వీడియో చదవడం పూర్తి కాలేదు — నెట్ బాగున్నచోట మళ్ళీ పెట్టండి.' : 'Could not finish reading the video — try again on a better network.')
+                  : e.message(te);
+    }
+    if (!mounted) return;
+    final items = out == null ? const <AskodoxJson>[] : askodoxPosList(out['items']);
+    final hints = [for (final h in (out?['hints'] is List ? out!['hints'] as List : const [])) '$h'];
+    if (out != null && items.isEmpty) {
+      note = hints.contains('unreadable')
+          ? (te ? 'ఈ వీడియో తెరవలేకపోయాను. ఫోన్ కెమెరాతో తీసిన వీడియో పెట్టండి.' : 'Could not open that video. Use one recorded on the phone camera.')
+          : (te ? 'వీడియోలో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక్కో ఐటమ్ దగ్గరగా చూపించి, పేరు-రేటు చెబుతూ తీయండి.' : 'No items for sale found. Show each item up close and say its name and price.');
+    }
+    setState(() {
+      _busy = false;
+      _readingVideo = false;
+      if (items.isNotEmpty) {
+        _preview = items;
+        _gst = out?['gst'] == true;
+        _shop = askodoxPosMap(out?['shop']);
+        _shopAsked = false;
+        _step = 2;
+      }
+    });
+    if (note.isNotEmpty) askodoxPosSnack(context, note);
+    if (items.isNotEmpty && hints.contains('too_long')) {
+      askodoxPosSnack(context, te ? 'మొదటి 3 నిమిషాలే చదివాను. మిగతావి ఇంకో వీడియోగా పెట్టండి.' : 'Only the first 3 minutes were read. Add the rest as another video.');
+    }
+  }
+
+  /// Offers the video showed go on the shop's own page, never over what the owner wrote (owner 2026-12-04): EMI and
+  /// the like stay the shop's own deal -- buyers call the shop about it; courier words go to "delivery" (the shop then
+  /// gives each parcel's AWB on the order).
+  Future<Object?> _saveOffers(List<String> offers) async {
+    final state = await _repo.shopState(widget.businessId);
+    final fields = askodoxPosMap(askodoxPosMap(state['profile'])['fields']);
+    final ship = RegExp(r'courier|parcel|dtdc|rtc|post|delivery|shipping|కొరియర్|పార్సెల్', caseSensitive: false);
+    String join(String old, Iterable<String> add, int max) {
+      final parts = [if (old.trim().isNotEmpty) old.trim(), for (final a in add) if (!old.toLowerCase().contains(a.toLowerCase())) a];
+      final text = parts.join(' · ');
+      return text.length > max ? text.substring(0, max) : text;
+    }
+    final next = <String, Object?>{
+      ...fields,
+      'offers': join('${fields['offers'] ?? ''}', offers.where((o) => !ship.hasMatch(o)), 300),
+      'delivery': join('${fields['delivery'] ?? ''}', offers.where(ship.hasMatch), 120),
+    };
+    return _repo.saveShopProfile(widget.businessId, next);
+  }
+
+  /// The shop's phone / area from the video -> the shop's own details, after one yes (owner rule: we fill, they confirm).
+  Future<void> _saveShop(bool yes) async {
+    final name = '${_shop['name'] ?? ''}';
+    final phone = '${_shop['phone'] ?? ''}';
+    final area = '${_shop['area'] ?? ''}';
+    if (yes) {
+      final ok = await _do(() => _repo.updateBusinessDetails(widget.businessId,
+          name: name.isEmpty ? null : name, phone: phone.isEmpty ? null : phone, address: area.isEmpty ? null : area));
+      final offers = [for (final o in (_shop['offers'] is List ? _shop['offers'] as List : const [])) '$o'];
+      if (ok && offers.isNotEmpty) await _do(() => _saveOffers(offers));
+      if (!mounted) return;
+      if (ok) askodoxPosSnack(context, _te ? 'షాప్ వివరాలు పెట్టాను.' : 'Shop details saved.');
+    }
+    setState(() => _shopAsked = true);
   }
 
   @override
@@ -246,8 +446,15 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     }
     setState(() => _busy = true);
     AskodoxJson? out;
+    if (_siteUrl.isNotEmpty && !_siteVerified) {
+      setState(() => _busy = false);
+      askodoxPosSnack(context, te ? 'ముందు ఇది మీ website అని చూపించండి (పైన code).' : 'First show this website is yours (the code above).');
+      return;
+    }
     final ok = await _do(() async {
-      out = await _repo.deskMenuImport(widget.businessId, ready, rateBp: _rateBp);
+      out = _siteUrl.isNotEmpty
+          ? await _repo.deskMenuSiteImport(widget.businessId, ready, rateBp: _rateBp)
+          : await _repo.deskMenuImport(widget.businessId, ready, rateBp: _rateBp);
       return null;
     });
     if (!mounted) return;
@@ -292,6 +499,30 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         onBack: () => setState(() => _step = 0),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+          OutlinedButton.icon(
+              key: const Key('askodoxDeskMenuStepsVideo'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: _busy ? null : () => unawaited(_video()),
+              icon: const Icon(Icons.video_library_outlined),
+              label: Text(te ? 'షాప్ వీడియో పెట్టండి — అన్ని ఐటమ్స్ ఫోటోలతో' : 'Add a shop video — every item with its photo')),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+              key: const Key('askodoxDeskMenuStepsSite'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: _busy ? null : () => unawaited(_askSite()),
+              icon: const Icon(Icons.language_rounded),
+              label: Text(te ? 'మీ website link — అక్కడి ఐటమ్స్ అన్నీ' : 'Your website link — all its items')),
+          if (_readingVideo) ...[
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(key: Key('askodoxDeskMenuStepsVideoReading')),
+            const SizedBox(height: 6),
+            Text(
+                _siteUrl.isNotEmpty
+                    ? (te ? 'మీ website చదువుతున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Reading your website… this takes 1-2 minutes.')
+                    : (te ? 'వీడియో చూస్తున్నాను, మాటలు వింటున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Watching the video and listening… this takes 1-2 minutes.'),
+                style: const TextStyle(color: askodoxStepMuted)),
+          ],
+          const SizedBox(height: 12),
           TextField(
               key: const Key('askodoxDeskMenuStepsText'),
               controller: _text,
@@ -325,11 +556,39 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         onBack: () => setState(() => _step = 1),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+          if (_siteUrl.isNotEmpty && !_siteVerified)
+            Card(
+              key: const Key('askodoxDeskMenuStepsSiteProve'),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(te ? 'ఇది మీ website అని ఒక్కసారి చూపించండి' : 'Show once that this website is yours',
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  Text(te
+                      ? 'మీ ASKODOX నంబర్ website లో ఉండాలి, లేదా ఈ code ని website లో (footer / About) పెట్టండి. వేరేవాళ్ళ షాప్ ఎవరూ copy చేయకుండా.'
+                      : 'Your ASKODOX number must be on the website, or put this code on it (footer / About). So nobody copies another shop.'),
+                  const SizedBox(height: 8),
+                  SelectableText(_siteCode, key: const Key('askodoxDeskMenuStepsSiteCode'),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                      key: const Key('askodoxDeskMenuStepsSiteRecheck'),
+                      onPressed: _busy ? null : () => unawaited(_site(_siteUrl)),
+                      child: Text(te ? 'పెట్టాను — మళ్లీ చెక్ చేయి' : 'Done — check again')),
+                ]),
+              ),
+            ),
           for (final (i, m) in _preview.indexed)
             AskodoxStepPersonRow(
               key: Key('askodoxDeskMenuStepsPv-$i'),
               name: '${m['name']}',
-              sub: m['today_only'] == true ? (te ? 'ఈ రోజు మాత్రమే' : 'Today only') : '',
+              sub: [
+                if ('${m['pack'] ?? ''}'.isNotEmpty) '${m['pack']}',
+                if ('${m['photo_b64'] ?? ''}'.isNotEmpty) te ? 'ఫోటోతో' : 'with photo',
+                if (m['exists'] == true) te ? 'ఇప్పటికే ఉంది — రేటు మారుతుంది' : 'already there — price updates',
+                if (m['today_only'] == true) te ? 'ఈ రోజు మాత్రమే' : 'Today only',
+              ].join(' · '),
               amount: askodoxPosInt(m['price_paise']) > 0 ? _rupees(askodoxPosInt(m['price_paise'])) : (te ? 'రేటు?' : 'Price?'),
               amountColor: askodoxPosInt(m['price_paise']) > 0 ? askodoxStepInk : askodoxStepBad,
               onTap: () => _editPreviewRow(i),
@@ -369,6 +628,43 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
           AskodoxStepBigNumber(_saved, label: te ? 'మెనూలో సేవ్ అయింది' : 'Saved to the menu', size: 30),
+          if (!_shopAsked &&
+              ([_shop['name'], _shop['phone'], _shop['area']].any((v) => '${v ?? ''}'.isNotEmpty) ||
+                  (_shop['offers'] is List && (_shop['offers'] as List).isNotEmpty))) ...[
+            const SizedBox(height: 22),
+            Card(
+              key: const Key('askodoxDeskMenuStepsShop'),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(te ? 'వీడియోలో షాప్ వివరాలు కనిపించాయి. షాప్‌లో పెట్టనా?' : 'The video shows your shop details. Save them to the shop?',
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  for (final line in [
+                    if ('${_shop['name'] ?? ''}'.isNotEmpty) '🏪 ${_shop['name']}',
+                    if ('${_shop['phone'] ?? ''}'.isNotEmpty) '📞 ${_shop['phone']}',
+                    if ('${_shop['area'] ?? ''}'.isNotEmpty) '📍 ${_shop['area']}',
+                    for (final o in (_shop['offers'] is List ? _shop['offers'] as List : const [])) '🏷️ $o',
+                  ])
+                    Text(line),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                        child: FilledButton(
+                            key: const Key('askodoxDeskMenuStepsShopYes'),
+                            onPressed: () => unawaited(_saveShop(true)),
+                            child: Text(te ? 'అవును' : 'Yes'))),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: OutlinedButton(
+                            key: const Key('askodoxDeskMenuStepsShopNo'),
+                            onPressed: () => unawaited(_saveShop(false)),
+                            child: Text(te ? 'వద్దు' : 'No'))),
+                  ]),
+                ]),
+              ),
+            ),
+          ],
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxDeskMenuStepsDone'),
@@ -435,4 +731,11 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       ),
     );
   }
+}
+
+
+/// The first web address in the person's words ("naa website shop.example.in, items pettu" -> 'shop.example.in').
+String askodoxSiteLinkIn(String words) {
+  final m = RegExp(r'((https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/[^\s]*)?)', caseSensitive: false).firstMatch(words);
+  return m == null ? '' : m.group(1)!;
 }

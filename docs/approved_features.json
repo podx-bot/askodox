@@ -10084,6 +10084,116 @@
       }
     },
     {
+      "id": "shop_video_catalogue",
+      "name": "Shop video -> catalogue (every item with photo, condition and price, one confirm)",
+      "purpose": "Owner 2026-12-04: a user signs in, drops ONE shop video in the Home chat and says 'ఇవన్నీ అమ్మాలి, మొత్తం పెట్టేయ్' -- ASKODOX reads the whole video and the catalogue is ready to confirm; works for any shop (phones, sarees, furniture, used bikes).",
+      "expected_behavior": "POST /api/pos/businesses/{id}/desk/menu/video {data, mime}: pos_menu_video cuts frames (<= 1 per second, first 3 minutes) and the sound (shop voice service), Claude Haiku reads the frames in parts of 24 with what was said; every product ONCE with name, brand, variant, condition (new / open box / used N days) in pack, its own photo cut from the best frame, menu_group = brand, and the price SHOWN or SAID for it (up to 1 crore; masked '₹8*000' or missing = needs_price, never guessed) + shop hints {name, phone, area, offers}; a PREVIEW only (import_menu saves), the video is not kept, one AI Credits image use given back when nothing was read. App: the 3-step menu step 1 'షాప్ వీడియో పెట్టండి' (askodoxDeskMenuStepsVideo) -> step 2 list with pack / with photo / already there -> save (items without a price are left out) -> step 3 card askodoxDeskMenuStepsShop offers the shop name / phone / area from the video with one yes (PATCH business). Home chat keeps a sent video in memory (askodoxCatalogVideoProvider, 15 minutes) and the chat action shop_catalog_video opens /catalog-video -> the person's shop -> /desk/<id>/menu?video=1, which reads that same video at once; no shop yet -> AskodoxShopFromVideoStart (name 'నా షాప్', State guessed from the app language, one yes) makes the shop and reads the video.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/video"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeskMenuStepsVideo",
+          "askodoxDeskMenuStepsVideoReading",
+          "askodoxDeskMenuStepsShop",
+          "askodoxDeskMenuStepsShopYes",
+          "askodoxDeskMenuStepsShopNo",
+          "askodoxShopFromVideo",
+          "askodoxShopFromVideoYes"
+        ],
+        "symbols": [
+          "askodoxCatalogVideoProvider",
+          "AskodoxCatalogVideo",
+          "AskodoxShopFromVideoStart",
+          "deskMenuVideo"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pos_menu_video.py"
+        ],
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: shop video -> catalogue preview (owner 'Yes' to building it)",
+          "date": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "id": "courier_awb_on_shop_orders",
+      "name": "Shop delivery order sent by courier: courier name + AWB, customer tracks it",
+      "purpose": "Owner 2026-12-04: shops that sell to far customers send parcels themselves (DTDC, India Post, RTC parcel, any courier) and give the transit / AWB number; EMI stays the shop's own deal, talked over a call.",
+      "expected_behavior": "A delivery order at 'out for delivery': the shop picks a person OR 'Sent by courier' (askodoxOrdersStepsCourier on the 3-step orders page; askodoxDeskSendCourier on the old page) -> sheet askodoxCourierPick-<name> / askodoxCourierName / askodoxCourierAwb / askodoxCourierSave -> advance with courier + awb (courier_track.courier_name normalises 'speed post' -> India Post, 'rtc' -> APSRTC Parcel, any other name kept; clean_awb 4-40 letters / digits / - / spaces, else refused). POST .../desk/orders/{id}/courier sets or fixes it later (a packed order goes out with it). The customer is pushed '<courier> కొరియర్‌లో పంపారు · AWB <n>' and the order view carries courier, awb, track_url (a web search '<courier> tracking <awb>', works for every courier); the track page shows AskodoxCourierCard (copy AWB, askodoxCourierTrack). ASKODOX books nothing and claims no live status. Offers a shop video shows (EMI, courier) go to the shop page offers / delivery fields on the owner's yes, never over the owner's own words.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/courier"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/advance"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxOrdersStepsCourier",
+          "askodoxDeskSendCourier",
+          "askodoxCourierAwb",
+          "askodoxCourierSave",
+          "askodoxCourierCard",
+          "askodoxCourierTrack"
+        ],
+        "symbols": [
+          "askodoxAskCourier",
+          "AskodoxCourierCard",
+          "askodoxAwbOk",
+          "deskCourier"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_courier_awb.py"
+        ],
+        "flutter": [
+          "test/features/pos/courier_sheet_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: courier + AWB on delivery orders (owner explained EMI by call, courier by AWB)",
+          "date": "2026-12-04"
+        }
+      ]
+    },
+    {
       "id": "recharge_bills_by_shops",
       "name": "Recharge & bill requests done by nearby shops (retail + distributor)",
       "purpose": "Owner 2026-12-04: users get mobile / DTH recharge and bills done by a nearby shop that uses its own commission app; ASKODOX never holds money (the user pays the shop's own UPI). One generic engine: service types, plans, operator series and commissions are Command Center data.",
@@ -10172,6 +10282,65 @@
         {
           "pr": 753,
           "change": "proof pictures + operator's own app per operator"
+        }
+      ]
+    },
+    {
+      "id": "shop_website_catalogue",
+      "name": "Shop's own website -> its items in ASKODOX, read again every day",
+      "purpose": "Owner 2026-12-04: a shop with only a website (no API) must have its items in ASKODOX too.",
+      "expected_behavior": "POST /api/pos/businesses/{id}/desk/menu/site {url} (owner only): pos_site_import.read_site tries Shopify /products.json, WooCommerce /wp-json/wc/store/v1/products, then the site's own sitemap product pages (schema.org / Open Graph via affiliate_catalog.parse_metadata, max 40 pages), photos thumbnailed; public https only (affiliate_catalog._open_public); a site that refuses everything = blocked, never guessed; missing price = needs_price. The site is the owner's only when its home page shows the owner's sign-in number or the code askodox-xxxxxx (pos_site_links); POST .../desk/menu/site/import refuses 403 site_not_verified otherwise, and records each item's page (pos_site_items). Periodic job site_sync (hourly, each site once in 20 h): price follows the site only while the owner has not changed it in ASKODOX, out of stock there = out today, gone from the site = hidden (never deleted), a site that does not answer changes nothing. App: 3-step menu step 1 askodoxDeskMenuStepsSite (link box askodoxDeskMenuStepsSiteUrl / Read), step 2 card askodoxDeskMenuStepsSiteProve with the code askodoxDeskMenuStepsSiteCode + askodoxDeskMenuStepsSiteRecheck, save blocked until proven; chat action shop_catalog_site -> /catalog-site?say= -> the person's shop -> /desk/<id>/menu?site=<words> (askodoxSiteLinkIn finds the link).",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/site"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/site/import"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/site"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeskMenuStepsSite",
+          "askodoxDeskMenuStepsSiteUrl",
+          "askodoxDeskMenuStepsSiteRead",
+          "askodoxDeskMenuStepsSiteProve",
+          "askodoxDeskMenuStepsSiteCode",
+          "askodoxDeskMenuStepsSiteRecheck"
+        ],
+        "symbols": [
+          "askodoxSiteLinkIn",
+          "deskMenuSite",
+          "deskMenuSiteImport"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pos_site_import.py"
+        ],
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: own website -> items + daily sync (owner 'Yee')",
+          "date": "2026-12-04"
         }
       ]
     },

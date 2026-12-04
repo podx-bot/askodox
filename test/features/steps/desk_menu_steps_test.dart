@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
+import 'package:podx/features/pos/application/catalog_video_handoff.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/desk_menu_steps_screens.dart';
 
@@ -91,5 +94,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuSteps3')), findsOneWidget);
     expect(api.calls.keys.any((k) => k.contains('/desk/menu/import')), isTrue);
+  });
+
+  testWidgets('menu: the shop video sent in the chat -> every item with photo, price, condition; shop details by one yes',
+      (tester) async {
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/desk/menu/video')) {
+        return {
+          'items': [
+            {'name': 'Vivo X300 Ultra 16/512 GB', 'price_paise': 11500000, 'pack': '16/512 GB · used 60 days', 'unit': 'pcs'},
+            {'name': 'Vivo X500', 'price_paise': 0, 'needs_price': true, 'pack': 'open box', 'unit': 'pcs'},
+          ],
+          'gst': false,
+          'shop': {'name': 'Sree Sambhavi Mobiles', 'phone': '7290872918', 'area': 'Arundelpet, Vijayawada', 'offers': []},
+          'hints': [],
+        };
+      }
+      if (path.endsWith('/desk/menu/import')) return {'created': 1, 'updated': 0};
+      if (path.endsWith('/desk/menu')) return {'items': <Object?>[]};
+      return {'ok': true};
+    });
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+        askodoxCatalogVideoProvider.overrideWith((ref) =>
+            AskodoxCatalogVideo(bytes: Uint8List.fromList([0, 0, 0, 24]), mimeType: 'video/mp4', at: DateTime.now())),
+      ],
+      child: const MaterialApp(home: AskodoxDeskMenuStepsScreen(businessId: 'b1', startVideo: true)),
+    ));
+    await tester.pumpAndSettle();
+    final sent = api.calls['POST /api/pos/businesses/b1/desk/menu/video'] as Map?;
+    expect(sent?['mime'], 'video/mp4');
+    expect(find.byKey(const Key('askodoxDeskMenuSteps2')), findsOneWidget);
+    expect(find.textContaining('used 60 days'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/import'] as Map?;
+    expect((saved?['items'] as List).length, 1, reason: 'an item without a price is never saved');
+    expect(find.byKey(const Key('askodoxDeskMenuStepsShop')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsShopYes')));
+    await tester.pumpAndSettle();
+    final details = api.calls['PATCH /api/pos/businesses/b1'] as Map?;
+    expect(details?['phone'], '7290872918');
+    expect(details?['name'], 'Sree Sambhavi Mobiles');
+    expect(find.byKey(const Key('askodoxDeskMenuStepsShop')), findsNothing);
+  });
+
+  testWidgets('menu: step 1 offers a shop video', (tester) async {
+    final api = _Api((m, path, b) => path.endsWith('/desk/menu') ? {'items': <Object?>[]} : {'ok': true});
+    await _pump(tester, api, const AskodoxDeskMenuStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsAdd')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuStepsVideo')), findsOneWidget);
+  });
+
+  test('the website link is found in the person words', () {
+    expect(askodoxSiteLinkIn('naa website shop.example.in, items anni pettu'), 'shop.example.in');
+    expect(askodoxSiteLinkIn('https://kitchen.example/shop/'), 'https://kitchen.example/shop/');
+    expect(askodoxSiteLinkIn('items anni pettu'), '');
+  });
+
+  testWidgets('menu: the shop website from the chat -> prove it is yours -> save', (tester) async {
+    var proven = false;
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/desk/menu/site')) {
+        return {
+          'items': [
+            {'name': 'Kanchi Pattu Saree', 'price_paise': 420000, 'pack': 'Red, Green', 'site_url': 'https://shop.example.in/products/k'},
+          ],
+          'gst': false,
+          'how': 'shopify',
+          'verified': proven,
+          'verify_code': 'askodox-ab12cd',
+          'blocked': false,
+        };
+      }
+      if (path.endsWith('/desk/menu/site/import')) return {'created': 1, 'updated': 0};
+      if (path.endsWith('/desk/menu')) return {'items': <Object?>[]};
+      return {'ok': true};
+    });
+    await _pump(tester, api,
+        const AskodoxDeskMenuStepsScreen(businessId: 'b1', startSite: 'naa website shop.example.in, items anni pettu'));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/desk/menu/site'] as Map?)?['url'], 'shop.example.in');
+    expect(find.byKey(const Key('askodoxDeskMenuStepsSiteProve')), findsOneWidget);
+    expect(find.text('askodox-ab12cd'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.any((k) => k.contains('/site/import')), isFalse, reason: 'not saved before the site is proven');
+    proven = true;
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSiteRecheck')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuStepsSiteProve')), findsNothing);
+    await tester.pump(const Duration(seconds: 12)); // the earlier "prove it first" message goes away
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/site/import'] as Map?;
+    expect((saved?['items'] as List).single['site_url'], 'https://shop.example.in/products/k');
   });
 }

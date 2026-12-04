@@ -322,6 +322,20 @@ def _followup_nudges(container: Any) -> Any:
     return plans(container).nudges()
 
 
+def _site_sync(container: Any) -> Any:
+    """Owner 2026-12-04: once a day each shop's own website is read again (price / stock / gone)."""
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
+    from app.services.pos_site_import import PosSiteImport
+    from app.services.pos_store import PosStore
+
+    store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+    desk = getattr(container, "pos_frontdesk", None)
+    if desk is None or desk.store is not store:
+        desk = PosFrontDesk(store, PosRestaurant(store), notify=lambda *a, **k: None, pay_to=lambda *a: [])
+    return PosSiteImport(store, desk).sync_due()
+
+
 def _service_requests(container: Any) -> Any:
     """Recharge / bill requests by shops: 2 min accept -> next shop, 10 min reminders, 24 h refund -> strike."""
     from app.api.routes.assisted_services import services
@@ -340,4 +354,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
-            ("service_requests", 30.0, _service_requests)]
+            ("service_requests", 30.0, _service_requests),
+            ("site_sync", 3600.0, _site_sync)]

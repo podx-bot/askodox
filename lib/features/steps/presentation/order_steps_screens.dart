@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../calls/call_shop_button.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
+import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
@@ -117,6 +118,14 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
           Text(_te ? 'ఎవరు తీసుకెళ్తారు?' : 'Who takes it?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
+          // Owner 2026-12-04: or the parcel goes by courier -- its name + AWB stand in for the person.
+          ListTile(
+            key: const Key('askodoxOrdersStepsCourier'),
+            leading: const Icon(Icons.local_shipping_outlined),
+            title: Text(_te ? 'కొరియర్‌లో పంపాను (AWB నంబర్‌తో)' : 'Sent by courier (with the AWB number)',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            onTap: () => Navigator.pop(ctx, {'courier': '1'}),
+          ),
           if (shown.isEmpty) Text(_te ? 'సిబ్బంది లేరు. పాత పేజీలో పేరు రాయండి.' : 'No staff. Type a name on the old page.'),
           for (final p in shown)
             ListTile(
@@ -201,13 +210,22 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       Navigator.pop(ctx);
                       var who = '';
                       var whoId = '';
+                      var courier = '';
+                      var awb = '';
                       if (next == 'out_for_delivery' && '${o['assignee'] ?? ''}'.isEmpty) {
                         final p = await _pickPerson();
-                        if (p == null) return;
-                        who = '${p['label']}';
-                        whoId = '${p['id']}';
+                        if (p == null || !mounted) return;
+                        if (p['courier'] == '1') {
+                          final sent = await askodoxAskCourier(context, te: _te);
+                          if (sent == null) return;
+                          (courier, awb) = sent;
+                        } else {
+                          who = '${p['label']}';
+                          whoId = '${p['id']}';
+                        }
                       }
-                      await _run(() => _repo.deskAdvance(widget.businessId, '${o['id']}', next, assignee: who, assigneeUser: whoId));
+                      await _run(() => _repo.deskAdvance(widget.businessId, '${o['id']}', next,
+                          assignee: who, assigneeUser: whoId, courier: courier, awb: awb));
                     },
                     child: Text('→ ${_stage(next, te)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   ),
