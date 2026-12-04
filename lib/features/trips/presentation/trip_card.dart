@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -290,11 +291,11 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
             .join(' · ')),
         trailing: Wrap(children: [
           if ('${person['phone'] ?? ''}'.isNotEmpty) ...[
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.call), 
                 key: const Key('askodoxTripCall'),
                 icon: const Icon(Icons.call, color: AskodoxLook.accentText),
                 onPressed: () => launchUrl(Uri.parse('tel:${person['phone']}'))),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.message), 
                 key: const Key('askodoxTripMessage'),
                 icon: const Icon(Icons.message, color: AskodoxLook.accentText),
                 onPressed: () => launchUrl(Uri.parse('sms:${person['phone']}'))),
@@ -320,7 +321,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       out.add(Text(te ? 'ఎలా జరిగింది?' : 'How was it?', style: const TextStyle(fontWeight: FontWeight.w700)));
       out.add(Row(children: [
         for (var s = 1; s <= 5; s++)
-          IconButton(
+          IconButton(tooltip: askodoxIconTip(Icons.star_border), 
             key: ValueKey('askodoxTripStar-$s'),
             icon: const Icon(Icons.star_border, color: AskodoxLook.accent),
             onPressed: () async {

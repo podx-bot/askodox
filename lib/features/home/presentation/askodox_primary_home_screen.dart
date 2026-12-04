@@ -121,6 +121,7 @@ import '../../../core/diagnostics/test_mode.dart';
 import '../data/availability_watch_repository.dart';
 import '../domain/answer_card.dart';
 import 'answer_card_view.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 const _ink = Color(0xFF2B1A0B);
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -6800,7 +6801,7 @@ class _AskodoxPrimaryHomeScreenState
             label: _voicePhase == _VoicePhase.recording
                 ? (te ? 'ఆపండి' : 'Stop')
                 : (te ? 'మాట్లాడండి' : 'Speak'),
-            child: IconButton(
+            child: IconButton(tooltip: askodoxIconTip(Icons.stop_circle_rounded), 
             key: const Key('askodoxComposerMic'),
             onPressed: _sending ? null : () => unawaited(_startVoice()),
             icon: Icon(
@@ -6822,7 +6823,7 @@ class _AskodoxPrimaryHomeScreenState
               color: Color(0xFF0F5E63), width: 2)),
           ),
         )),
-        IconButton.filled(
+        IconButton.filled(tooltip: askodoxIconTip(Icons.arrow_upward_rounded), 
           onPressed: _sending ? null : _sendFromComposer,
           style: IconButton.styleFrom(
             backgroundColor: _blue,

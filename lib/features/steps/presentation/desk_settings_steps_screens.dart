@@ -9,6 +9,7 @@ import '../../pos/presentation/my_payment_alerts_screen.dart' show askodoxStaffR
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_desk_manage_screens.dart' show askodoxDeskSteps;
 import 'step_kit.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 15): the order desk settings `/desk/:id/settings`. Top = ONE question (who hears
 /// each step of an order), middle = ONE list (four steps, tap = pick the people), bottom = ONE big button (the staff page).
@@ -282,7 +283,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
           decoration: InputDecoration(
             border: const OutlineInputBorder(),
             labelText: te ? 'మీ సొంతది చేర్చండి (ఉదా: అప్పడం)' : 'Add your own (e.g. Papad)',
-            suffixIcon: IconButton(key: const Key('askodoxDeskStepsReqAddBtn'), icon: const Icon(Icons.add), onPressed: _addQuick),
+            suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.add), key: const Key('askodoxDeskStepsReqAddBtn'), icon: const Icon(Icons.add), onPressed: _addQuick),
           ),
         ),
       ]),

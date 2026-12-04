@@ -6,6 +6,7 @@ import '../../shared/widgets/estimate_note.dart';
 import '../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import 'kitchen_logic.dart';
 import 'kitchen_store.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Kitchen stock (design "kitchen stock"): the person's own home items with what is left, a "finished" button, a
 /// buy list of what runs low, and the month's grocery spend the person noted. Phone only; nothing is preset.
@@ -116,13 +117,13 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
             subtitle: Text(i.finished ? (te ? 'అయిపోయింది' : 'Finished') : (askodoxKitchenLow(i) ? (te ? 'తక్కువ' : 'Running low') : ''),
                 style: const TextStyle(color: AskodoxLook.accentText)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(
+              IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
                   key: ValueKey('askodoxKitchenMinus-${i.id}'),
                   icon: const Icon(Icons.remove_circle_outline),
                   onPressed: () => ctl.adjust(i.id, -askodoxKitchenStep(i.unit))),
               Text('${askodoxKitchenShown(i.milli)} ${i.unit}',
                   key: ValueKey('askodoxKitchenAmount-${i.id}'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              IconButton(
+              IconButton(tooltip: askodoxIconTip(Icons.add_circle_outline), 
                   key: ValueKey('askodoxKitchenPlus-${i.id}'),
                   icon: const Icon(Icons.add_circle_outline),
                   onPressed: () => ctl.adjust(i.id, askodoxKitchenStep(i.unit))),

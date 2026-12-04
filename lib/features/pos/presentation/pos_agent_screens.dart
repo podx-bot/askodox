@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Role-based AI agents of a shop (backend `pos_agents.py`). An agent is offered only when
 /// the person's POS role has its permission; its answer comes from the shop's records (the
@@ -221,7 +222,7 @@ class _AskodoxPosAgentScreenState extends ConsumerState<AskodoxPosAgentScreen> {
             border: const OutlineInputBorder(),
             isDense: true,
             hintText: te ? 'అడగండి: ఈరోజు ఎవరికి call చేయాలి?' : 'Ask: who should I call today?',
-            suffixIcon: IconButton(key: const Key('askodoxAgentAsk'), onPressed: _busy ? null : _ask, icon: const Icon(Icons.send)),
+            suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.send), key: const Key('askodoxAgentAsk'), onPressed: _busy ? null : _ask, icon: const Icon(Icons.send)),
           ),
         ),
         const SizedBox(height: 12),

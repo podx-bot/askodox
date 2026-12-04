@@ -15,6 +15,7 @@ import '../domain/meter_math.dart';
 import '../domain/photo_measure.dart' show AskodoxPoint;
 import 'inspection_screen.dart' show AskodoxInspectionReportView;
 import 'smart_tool_widgets.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Picks one photo and its pixel size (null when cancelled / unreadable).
 Future<(ChatAttachment, Size)?> _pickPhoto(WidgetRef ref, String source) async {
@@ -680,12 +681,12 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
               title: Text(te ? side.te : side.en),
               subtitle: Text(te ? side.tipTe : side.tipEn, style: const TextStyle(fontSize: 12)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.photo_camera_outlined), 
                   key: ValueKey('askodoxVehicleShoot-${side.id}'),
                   icon: const Icon(Icons.photo_camera_outlined),
                   onPressed: () => _shoot(side, 'camera'),
                 ),
-                IconButton(icon: const Icon(Icons.photo_library_outlined), onPressed: () => _shoot(side, 'photos')),
+                IconButton(tooltip: askodoxIconTip(Icons.photo_library_outlined), icon: const Icon(Icons.photo_library_outlined), onPressed: () => _shoot(side, 'photos')),
               ]),
             ),
           ),

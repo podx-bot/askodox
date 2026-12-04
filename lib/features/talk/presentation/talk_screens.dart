@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/widgets/askodox_hub_icons.dart';
 import '../../home/presentation/question_mic.dart';
 import '../data/talk_repository.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 const _ink = Color(0xFF2B1A0B);
 const _green = Color(0xFF2B8254);
@@ -555,7 +556,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                         _fromVoice = true;
                       },
                     ),
-                    IconButton.filled(
+                    IconButton.filled(tooltip: askodoxIconTip(Icons.send_rounded), 
                       key: const Key('askodoxTalkSend'),
                       style: IconButton.styleFrom(backgroundColor: _ink),
                       onPressed: _sending ? null : _send,

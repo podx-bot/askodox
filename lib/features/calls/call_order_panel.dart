@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_commands.dart';
 import 'call_shop_button.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Owner 2026-12-02: an ASKODOX call to a shop is ALSO the order. While ASKODOX Answer talks, the caller's screen
 /// follows the talk in steps -- what (menu) -> parcel or delivery -> UPI or cash -> send -> placed + pay -- and the
@@ -279,11 +280,11 @@ class AskodoxCallOrderPanel extends StatelessWidget {
                     Row(children: [
                       Expanded(child: Text('${te && '${m['name_te'] ?? ''}'.isNotEmpty ? m['name_te'] : m['name']}')),
                       if (o.step == AskodoxCallOrderStep.what)
-                        IconButton(
+                        IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
                             onPressed: () => o.add('${m['id']}', -1), icon: const Icon(Icons.remove_circle_outline)),
                       Text('× ${o.qty['${m['id']}']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       if (o.step == AskodoxCallOrderStep.what)
-                        IconButton(onPressed: () => o.add('${m['id']}', 1), icon: const Icon(Icons.add_circle_outline)),
+                        IconButton(tooltip: askodoxIconTip(Icons.add_circle_outline), onPressed: () => o.add('${m['id']}', 1), icon: const Icon(Icons.add_circle_outline)),
                     ]),
                 Text('${_t('మొత్తం', 'Total')} ${o.rupees(o.totalPaise)}',
                     textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w900)),

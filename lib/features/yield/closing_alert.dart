@@ -9,6 +9,7 @@ import '../money_home/money_home_store.dart';
 import '../pos/data/pos_repository.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Closing time (owner 2026-11-27, design "closing alert"): the owner sets his own closing time; after it, until
 /// midnight, a chip above the Home chat says which item's stock has not been closed today. It opens the day end on
@@ -111,7 +112,7 @@ class AskodoxClosingRow extends ConsumerWidget {
       subtitle: Text(time ?? (te ? 'పెట్టలేదు' : 'Not set')),
       trailing: time == null
           ? null
-          : IconButton(
+          : IconButton(tooltip: askodoxIconTip(Icons.close), 
               key: const Key('askodoxYieldClosingOff'),
               icon: const Icon(Icons.close),
               onPressed: () => ref.read(askodoxClosingProvider.notifier).set(businessId, null)),

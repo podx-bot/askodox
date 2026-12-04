@@ -16,6 +16,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import 'desk_kiosk_logic.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// ASKODOX Desk (owner 2026-12-04, design canvas XihJBk8qG1vv3md6rwWirN): the shop's own phone or tablet on the
 /// entrance desk. A customer walks up -> reads / talks -> the order fills itself -> one "Confirm" -> the OWNER's UPI QR
@@ -622,13 +623,13 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(children: [
               Expanded(child: Text(_name(e.key), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-              IconButton(
+              IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline_rounded), 
                   key: Key('askodoxDeskLess-${e.key}'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _tap(e.key, -1),
                   icon: const Icon(Icons.remove_circle_outline_rounded)),
               Text('${e.value}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              IconButton(
+              IconButton(tooltip: askodoxIconTip(Icons.add_circle_outline_rounded), 
                   key: Key('askodoxDeskMore-${e.key}'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _tap(e.key, 1),

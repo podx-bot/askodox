@@ -27,6 +27,7 @@ import 'pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
 import 'pos_restaurant_screens.dart' show AskodoxPosDraftsScreen;
 import 'pos_order_review.dart';
 import 'pos_tiles.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 class AskodoxCartLine {
   AskodoxCartLine({required this.product, required this.qtyMilli, required this.pricePaise, this.override = false,
@@ -381,7 +382,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Row(children: [
                 Expanded(child: AskodoxPosField(controller: typed, label: te ? 'టైప్ / స్కాన్' : 'Type / scan')),
-                IconButton(
+                IconButton(tooltip: askodoxIconTip(Icons.add), 
                   onPressed: () {
                     final v = typed.text.trim().toUpperCase();
                     if (v.isEmpty) return;
@@ -1109,7 +1110,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                     ].join(' ')),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (preview != null && i < preview.lines.length) Text(askodoxPaise(preview.lines[i].totalPaise)),
-                      IconButton(
+                      IconButton(tooltip: askodoxIconTip(Icons.close), 
                         key: ValueKey('askodoxPosRemove-$i'),
                         onPressed: () => setState(() => _cart.removeAt(i)),
                         icon: const Icon(Icons.close, size: 18),
@@ -1141,7 +1142,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                 ),
               ),
             ),
-            IconButton(key: const Key('askodoxPosCommandGo'), onPressed: _runCommand, icon: const Icon(Icons.send)),
+            IconButton(tooltip: askodoxIconTip(Icons.send), key: const Key('askodoxPosCommandGo'), onPressed: _runCommand, icon: const Icon(Icons.send)),
           ]),
         ),
         Padding(

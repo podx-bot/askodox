@@ -99,7 +99,7 @@ class AskodoxTileGrid extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: TextButton.icon(
           key: ValueKey('askodoxArrange-$section'),
-          style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: const Color(0xFF5A4530)),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF5A4530)),
           onPressed: () => askodoxArrangeSection(context, section, layoutTitle ?? '', [
             for (final t in this.tiles) AskodoxLayoutItem(id: t.id, title: t.title, icon: t.icon),
           ]),

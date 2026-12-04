@@ -8,6 +8,7 @@ import '../domain/pos_money.dart';
 import '../domain/pos_tax.dart';
 import 'pos_bill_photo_screen.dart';
 import 'pos_common.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 /// Suppliers with what the shop owes them; add supplier; record a purchase bill.
 class AskodoxPosSuppliersScreen extends ConsumerStatefulWidget {
@@ -78,7 +79,7 @@ class _AskodoxPosSuppliersScreenState extends ConsumerState<AskodoxPosSuppliersS
               tooltip: te ? 'కొనుగోలు ఆర్డర్లు' : 'Purchase orders',
               onPressed: () => context.push('/pos/${widget.businessId}/purchase-orders'),
               icon: const Icon(Icons.assignment_outlined)),
-          IconButton(key: const Key('askodoxPosAddSupplier'), onPressed: _add, icon: const Icon(Icons.person_add_alt)),
+          IconButton(tooltip: askodoxIconTip(Icons.person_add_alt), key: const Key('askodoxPosAddSupplier'), onPressed: _add, icon: const Icon(Icons.person_add_alt)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -205,9 +206,9 @@ class _AskodoxPosSupplierScreenState extends ConsumerState<AskodoxPosSupplierScr
           return ListView(key: const Key('askodoxPosSupplierStatement'), padding: const EdgeInsets.all(12), children: [
             Text('${askodoxPosMap(st['supplier'])['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             Row(children: [
-              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+              IconButton(tooltip: askodoxIconTip(Icons.chevron_left), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
               Text(_month, style: const TextStyle(fontWeight: FontWeight.w700)),
-              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+              IconButton(tooltip: askodoxIconTip(Icons.chevron_right), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
             ]),
             ListTile(dense: true, title: Text(te ? 'మొదటి బాకీ' : 'Opening'), trailing: Text(askodoxPaise(askodoxPosInt(st['opening_paise'])))),
             for (final e in askodoxPosList(st['entries']))
@@ -419,7 +420,7 @@ class _AskodoxPosPurchaseScreenState extends ConsumerState<AskodoxPosPurchaseScr
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text('${_lines[i].product['name']} (${_lines[i].product['unit']})', style: const TextStyle(fontWeight: FontWeight.w700))),
-                  IconButton(onPressed: () => setState(() => _lines.removeAt(i)), icon: const Icon(Icons.close, size: 18)),
+                  IconButton(tooltip: askodoxIconTip(Icons.close), onPressed: () => setState(() => _lines.removeAt(i)), icon: const Icon(Icons.close, size: 18)),
                 ]),
                 Row(children: [
                   Expanded(child: AskodoxPosField(controller: _lines[i].qty, number: true, label: te ? 'పరిమాణం' : 'Qty', onChanged: (_) => setState(() {}))),

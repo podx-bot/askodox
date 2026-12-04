@@ -17,6 +17,7 @@ import '../domain/work_mode_plan.dart';
 import 'work_scene.dart';
 import 'work_team_widgets.dart';
 import 'work_test_stage.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 const _ink = Color(0xFF2B1A0B);
 const _green = Color(0xFF2B8254);
@@ -1140,7 +1141,7 @@ class _ReplaySheetState extends State<_ReplaySheet> with SingleTickerProviderSta
               ),
               const SizedBox(height: 10),
               Row(children: [
-                IconButton.filled(
+                IconButton.filled(tooltip: askodoxIconTip(Icons.pause_rounded), 
                   key: const Key('askodoxWorkReplayPlay'),
                   style: IconButton.styleFrom(backgroundColor: _ink),
                   onPressed: () {

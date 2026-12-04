@@ -10,6 +10,7 @@ import '../memberships/memberships_logic.dart';
 import '../memberships/memberships_screens.dart' show askodoxMyMembershipsProvider;
 import 'workout_logic.dart';
 import 'workout_store.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Live Work workout (owner 2026-11-27, design canvas workout screens): pick an exercise, log each set with two
 /// steppers, the rest timer starts by itself, a set better than the old best says so, the end shows time / sets /
@@ -252,10 +253,10 @@ class _AskodoxWorkoutScreenState extends ConsumerState<AskodoxWorkoutScreen> {
               key: Key('askodoxWorkout$keyName'),
               style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            IconButton.outlined(
+            IconButton.outlined(tooltip: askodoxIconTip(Icons.remove_rounded), 
                 key: Key('askodoxWorkout${keyName}Less'), onPressed: less, icon: const Icon(Icons.remove_rounded)),
             const SizedBox(width: 12),
-            IconButton.outlined(
+            IconButton.outlined(tooltip: askodoxIconTip(Icons.add_rounded), 
                 key: Key('askodoxWorkout${keyName}More'), onPressed: more, icon: const Icon(Icons.add_rounded)),
           ]),
         ]),

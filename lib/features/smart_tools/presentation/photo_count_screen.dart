@@ -11,6 +11,7 @@ import '../../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../pos/data/pos_repository.dart';
 import '../domain/photo_count.dart';
+import '../../../shared/widgets/icon_tips.dart';
 
 class _CountPhoto {
   _CountPhoto(this.bytes, this.ratio, this.dots);
@@ -215,7 +216,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
             ),
           ),
           const SizedBox(width: 8),
-          IconButton.outlined(
+          IconButton.outlined(tooltip: askodoxIconTip(Icons.photo_library_outlined), 
             key: const ValueKey('askodoxPhotoCountGallery'),
             onPressed: _reading ? null : () => _add('gallery'),
             icon: const Icon(Icons.photo_library_outlined),

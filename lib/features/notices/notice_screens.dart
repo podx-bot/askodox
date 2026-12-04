@@ -13,6 +13,7 @@ import '../location/application/location_controller.dart';
 import '../money_home/money_home_store.dart';
 import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'notice_repository.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
@@ -238,7 +239,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
                 Positioned(
                   right: 4,
                   top: 4,
-                  child: IconButton.filledTonal(
+                  child: IconButton.filledTonal(tooltip: askodoxIconTip(Icons.close_rounded), 
                       onPressed: () => setState(() => _image = null), icon: const Icon(Icons.close_rounded)),
                 ),
               ]),

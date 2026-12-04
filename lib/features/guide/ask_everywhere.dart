@@ -15,6 +15,7 @@ import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import 'in_app_guide.dart';
 import 'screen_help.dart';
+import '../../shared/widgets/icon_tips.dart';
 
 /// Owner 2026-11-26: no Guide chip, no guide button, no mics inside pages -- ONE "Ask" button on every page. The five
 /// bottom-bar pages already carry the centre Ask; every other page gets this small button on its right edge. A tap
@@ -327,7 +328,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
               ),
             ),
             AskodoxQuestionMic(lang: te ? 'te' : 'en', followCentre: false, always: true, onText: (text) => _go(text)),
-            IconButton(
+            IconButton(tooltip: askodoxIconTip(Icons.send), 
               key: const Key('askodoxAskSend'),
               onPressed: _asking ? null : () => _go(),
               icon: _asking
