@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'askodox_fill_bar.dart' show AskodoxFillField;
 
@@ -12,21 +12,91 @@ class AskodoxPageBoxes {
   static void add(Object owner, AskodoxFillField field) => _boxes[owner] = field;
   static void remove(Object owner) => _boxes.remove(owner);
 
-  /// The boxes on screen, with unique keys (two boxes with one label get `label`, `label 2`, ...).
+  /// Boxes found on the page by [snapshotScreen] (every TextField, no wrapping needed), until [clearSnapshot].
+  static List<AskodoxFillField> _found = const [];
+
+  /// The boxes on screen, with unique keys (two boxes with one label get `label`, `label 2`, ...): the registered
+  /// [AskodoxPageBox]es first, then the boxes [snapshotScreen] found (one entry per controller).
   static List<AskodoxFillField> current() {
     final seen = <String, int>{};
+    final controllers = <TextEditingController>{};
     return [
-      for (final f in _boxes.values)
-        if (f.controller != null)
-          AskodoxFillField(_unique(f.key, seen), f.label, kind: f.kind, controller: f.controller),
+      for (final f in [..._boxes.values, ..._found])
+        if (f.controller != null && controllers.add(f.controller!))
+          AskodoxFillField(_unique(f.key, seen), f.label, kind: f.kind, controller: f.controller, apply: f.apply),
     ];
   }
+
+  /// Finds every typing box of the page in front (owner 2026-12-04: "every page, every box" -- not only the ones a
+  /// developer wrapped). Call it BEFORE a sheet opens over the page: only boxes of the current route count. Skipped:
+  /// hidden boxes (passwords, OTP, PIN: the person types those), read-only boxes, and boxes with no label or hint
+  /// (nothing to match the words to).
+  static void snapshotScreen() => _found = askodoxFindScreenBoxes(WidgetsBinding.instance.rootElement);
+
+  static void clearSnapshot() => _found = const [];
 
   static String _unique(String key, Map<String, int> seen) {
     final n = (seen[key] ?? 0) + 1;
     seen[key] = n;
     return n == 1 ? key : '$key $n';
   }
+}
+
+/// Every fillable typing box under [root] that belongs to the route in front (pure walk; tests pass their own root).
+List<AskodoxFillField> askodoxFindScreenBoxes(Element? root) {
+  if (root == null) return const [];
+  final out = <AskodoxFillField>[];
+  void visit(Element element) {
+    final widget = element.widget;
+    if (widget is EditableText) {
+      final field = _boxOf(element, widget);
+      if (field != null) out.add(field);
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+  return out;
+}
+
+AskodoxFillField? _boxOf(Element element, EditableText box) {
+  if (box.obscureText || box.readOnly) return null;
+  var hidden = false; // another tab of the app, or a page kept behind: never filled
+  element.visitAncestorElements((above) {
+    final w = above.widget;
+    if (w is Offstage && w.offstage) hidden = true;
+    return !hidden;
+  });
+  if (hidden) return null;
+  final route = ModalRoute.of(element);
+  if (route != null && !route.isCurrent) return null;
+  final decoration = element.findAncestorWidgetOfExactType<InputDecorator>()?.decoration;
+  final label = _labelOf(decoration);
+  if (label.isEmpty) return null;
+  final type = box.keyboardType.index;
+  final kind = type == TextInputType.phone.index
+      ? 'phone'
+      : type == TextInputType.number.index
+          ? 'number'
+          : 'text';
+  final controller = box.controller;
+  final changed = box.onChanged;
+  return AskodoxFillField(label, label, kind: kind, controller: controller, apply: (value) {
+    controller.text = value;
+    changed?.call(value); // pages that keep the value from onChanged see it too
+  });
+}
+
+String _labelOf(InputDecoration? decoration) {
+  if (decoration == null) return '';
+  String clean(String? text) => (text ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final label = decoration.label;
+  final fromWidget = label is Text ? clean(label.data) : '';
+  for (final text in [clean(decoration.labelText), fromWidget, clean(decoration.hintText), clean(decoration.helperText)]) {
+    if (text.isNotEmpty) return text.length > 60 ? text.substring(0, 60) : text;
+  }
+  return '';
 }
 
 /// Wraps a typing box so the Ask button knows it is on screen ([AskodoxPageBoxes]).

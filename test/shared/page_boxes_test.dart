@@ -19,4 +19,29 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     expect(AskodoxPageBoxes.current(), isEmpty, reason: 'a page that closed leaves nothing behind');
   });
+
+  testWidgets('every labelled box of the page is found; hidden, PIN and read-only boxes never', (tester) async {
+    final said = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Column(children: [
+        TextField(decoration: const InputDecoration(labelText: 'Customer name'), onChanged: said.add),
+        const TextField(keyboardType: TextInputType.phone, decoration: InputDecoration(hintText: 'Mobile number')),
+        const TextField(obscureText: true, decoration: InputDecoration(labelText: 'PIN')),
+        const TextField(readOnly: true, decoration: InputDecoration(labelText: 'Total')),
+        const Offstage(child: TextField(decoration: InputDecoration(labelText: 'Other tab'))),
+        const TextField(),
+      ])),
+    ));
+    final found = askodoxFindScreenBoxes(tester.binding.rootElement);
+    expect(found.map((f) => f.label), ['Customer name', 'Mobile number']);
+    expect(found[1].kind, 'phone');
+    found.first.apply!('Rama');
+    expect(found.first.controller!.text, 'Rama');
+    expect(said, ['Rama'], reason: 'a page that keeps the value from onChanged sees it too');
+
+    AskodoxPageBoxes.snapshotScreen();
+    expect(AskodoxPageBoxes.current().map((f) => f.key), ['Customer name', 'Mobile number']);
+    AskodoxPageBoxes.clearSnapshot();
+    expect(AskodoxPageBoxes.current(), isEmpty);
+  });
 }

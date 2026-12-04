@@ -7,6 +7,26 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 
 void main() {
+  test('owner 2026-12-04: a Telugu screen shows the server message_te, others the English message', () async {
+    final mock = MockClient((request) async => http.Response(
+        jsonEncode({
+          'detail': {'code': 'date', 'message': 'Choose the date.', 'message_te': 'తేదీ ఎంచుకోండి.'}
+        }),
+        400,
+        headers: {'content-type': 'application/json; charset=utf-8'}));
+    final client = RestApiClient(baseUrl: Uri.parse('https://api.example.com'), httpClient: mock);
+    try {
+      askodoxErrorLanguage = 'te';
+      final te = await client.post<Map<String, Object?>>('/x', body: const {});
+      expect((te as ApiError).failure.message, 'తేదీ ఎంచుకోండి.');
+      askodoxErrorLanguage = 'hi';
+      final hi = await client.post<Map<String, Object?>>('/x', body: const {});
+      expect((hi as ApiError).failure.message, 'Choose the date.');
+    } finally {
+      askodoxErrorLanguage = 'en';
+    }
+  });
+
   test('GET joins base URL, path, and query parameters', () async {
     final mock = MockClient((request) async {
       expect(request.method, 'GET');
