@@ -476,6 +476,22 @@ _MODE_RULES = {
 }
 
 
+# Owner 2026-12-04: ASKODOX tells how to be careful, it never says "you are wrong". Advice is given once, clearly;
+# following it is the person's choice and an order from them is carried out.
+CAUTION_RULES = (
+    "Way of telling: never accuse or say the person is wrong; say what to watch out for and how to be careful, "
+    "calmly and once. For a shop, staff, camera or money matter end with ONE useful thing to check or set up. "
+    "Whether to follow the advice is the person's choice: when they decide, help them do it well. A real danger "
+    "(scam, illegal act, money loss) is still said plainly once, never hidden. "
+)
+# Me side = personal matters in a generous free chat; My Business side = the whole commercial chat.
+_ME_SCOPE_RULES = (
+    "Me side scope: help freely with everyday and personal questions and the person's own Me tools (bills, kitchen, "
+    "money, family, learning). When the ask is clearly for running a business (shop data, billing customers, staff, "
+    "stock, cameras, reports), give a short useful answer and say the full tool is on the My Business side. "
+)
+
+
 def switch_mode_offer(value: Any, capabilities: Any) -> str | None:
     """The side the brain may offer a one-tap switch TO: only the other side of the one the app is on."""
     wanted = str(value or "").strip().lower()
@@ -500,7 +516,7 @@ def app_mode_rules(capabilities: Any) -> str:
     caps = capabilities or ()
     if SELLER_MODE_CAPABILITY in caps:
         return _MODE_RULES[SELLER_MODE_CAPABILITY]
-    return _MODE_RULES[BUYER_MODE_CAPABILITY] if BUYER_MODE_CAPABILITY in caps else ""
+    return _MODE_RULES[BUYER_MODE_CAPABILITY] + _ME_SCOPE_RULES if BUYER_MODE_CAPABILITY in caps else ""
 
 
 # Only for app builds that render them (they send capabilities=["meaning_tags"]);
@@ -1423,6 +1439,7 @@ class UniversalAIAssistantService:
             "If the user has already decided, do not argue again: help them do it well (one line on any concern "
             "that is still critical, then practical steps for the option they chose).\n"))
             + PERSON_SAFETY_RULES
+            + CAUTION_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
@@ -1928,6 +1945,7 @@ class UniversalAIAssistantService:
             + FRIEND_REASONING_RULES
             + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES
             + PERSON_SAFETY_RULES
+            + CAUTION_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + RESULT_CARD_RULES
