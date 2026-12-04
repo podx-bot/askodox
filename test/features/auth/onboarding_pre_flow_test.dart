@@ -20,7 +20,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('first open: location -> language boxes -> helper intro -> terms (read to the end) -> number', (tester) async {
+  testWidgets('first open: language boxes -> terms (read to the end) -> number (owner 2026-12-04: 6 steps)', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final router = GoRouter(initialLocation: '/onboarding', routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
@@ -40,11 +40,10 @@ void main() {
     ));
     await _settle(tester);
 
-    // 1 location
-    expect(find.byKey(const Key('askodoxOnboardLocation')), findsOneWidget);
+    // Owner 2026-12-04: no location page and no intro page of their own any more.
+    expect(find.byKey(const Key('askodoxOnboardLocation')), findsNothing);
     expect(find.byKey(const ValueKey('mobile-input')), findsNothing);
-    await tester.tap(find.byKey(const Key('askodoxLocationContinue')));
-    await _settle(tester);
+    expect(find.text('Step 1 of 6'), findsOneWidget);
 
     // 2 language: one box for each of the 23 languages
     expect(find.byKey(const Key('askodoxLanguageContinue')), findsOneWidget);
@@ -56,11 +55,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('askodoxLanguageBox-te')));
     await _settle(tester);
 
-    // 3 helper intro
-    expect(find.byKey(const Key('askodoxIntroGo')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxIntroGo')));
-    await _settle(tester);
-
+    // 2 terms come straight after the language
+    expect(find.byKey(const Key('askodoxIntroGo')), findsNothing);
     // 4 terms: the tick and the button wait until the text is read to the end
     FilledButton accept() => tester.widget<FilledButton>(find.byKey(const Key('askodoxTermsAccept')));
     expect(accept().onPressed, isNull);

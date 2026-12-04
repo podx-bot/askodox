@@ -107,7 +107,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Owner 2026-11-26: before the number, the first open goes location (0) -> language (1) -> the helper's
   /// introduction (2) -> terms (3); 4 = the sign-in steps below (`_step`). Skipped when signing in again.
-  int _pre = 0;
+  // Owner 2026-12-04 (app audit + "only yes / no / stop"): the first open starts at the language. The location page and
+  // the helper intro are no longer screens of their own: location is asked when a nearby answer needs it (and once on
+  // the first Home open), the helper greets on Home. Stages: 1 language -> 3 terms -> 4 the sign-in steps.
+  int _pre = 1;
 
   /// True when the four first-open screens were skipped (signing in again, or a language already chosen).
   bool _preSkipped = false;
@@ -866,7 +869,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _languageCode = code;
       _usingDeviceLanguage = true;
       _step = 1;
-      if (_pre < 4) _pre = 2;
+      if (_pre < 4) _pre = 3;
       _error = null;
     });
   }
@@ -878,7 +881,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _languageCode = normalized;
       _usingDeviceLanguage = false;
       _step = 1;
-      if (_pre < 4) _pre = 2;
+      if (_pre < 4) _pre = 3;
       _error = null;
     });
   }
@@ -966,12 +969,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       const Text('ASKODOX', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                     ]),
                     const SizedBox(height: 8),
-                    // Pilot finding 2026-11-26: the count was missing on the first four screens (8 in all on the first
-                    // open). Signing in again skips them, so that run keeps the old "of 5".
+                    // First open = 6 steps (language, terms, number, code, name, side); signing in again skips the first
+                    // two, so that run keeps "of 5".
                     Text(
                         _preSkipped
                             ? '${_t('step')} ${_step + 1} ${_t('of')} 5'
-                            : '${_t('step')} ${_pre < 4 ? _pre + 1 : 4 + _step} ${_t('of')} 8',
+                            : '${_t('step')} ${_pre < 4 ? (_pre <= 1 ? 1 : 2) : 2 + _step} ${_t('of')} 6',
                         key: const Key('askodoxOnboardingStepCount'),
                         style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
                     const SizedBox(height: 28),

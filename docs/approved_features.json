@@ -15979,7 +15979,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Fresh install walks location -> language -> intro -> terms (accept works only after scrolling to the end) -> mobile number. Sign-in only or a saved language skips the pre-stages.",
+      "expected_behavior": "Owner 2026-12-04 (shorter sign-up, 6 steps): the first open starts at the 23 language boxes, then the terms (scroll to the end, tick, accept), then number, code, name, side; location is asked when needed (and once on the first Home open), the helper greets on Home. Fresh install walks location -> language -> intro -> terms (accept works only after scrolling to the end) -> mobile number. Sign-in only or a saved language skips the pre-stages.",
       "history": [
         {
           "approved_by": "owner",
