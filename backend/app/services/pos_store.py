@@ -1809,7 +1809,9 @@ class PosStore:
             raise PosError(400, error.code, error.message)
         total = computed["totals"]["grand_total_paise"]
         refund = data.get("refund") if isinstance(data.get("refund"), dict) else None
-        refund_amount = int(refund.get("amount_paise") or 0) if refund else 0
+        # "full": the whole credit note goes back (a customer return asked in the app; the caller cannot know the
+        # rounded total before it is worked out here).
+        refund_amount = (total if refund.get("full") else int(refund.get("amount_paise") or 0)) if refund else 0
         if refund and refund.get("method") not in PAY_METHODS:
             raise PosError(400, "refund", "Refund method must be cash, upi, card, bank_transfer or cheque.")
         if refund_amount < 0 or refund_amount > total:

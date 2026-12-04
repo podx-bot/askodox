@@ -17318,6 +17318,129 @@
       "api": [
         {
           "method": "GET",
+          "path": "/api/me/returns",
+          "response_keys": [
+            "returns"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/returns/options/{invoice_id}",
+          "response_keys": [
+            "lines",
+            "rules",
+            "likely"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/returns",
+          "response_keys": [
+            "id",
+            "status",
+            "pickup_at",
+            "why_te",
+            "why_en"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/returns/{rid}/cancel",
+          "response_keys": [
+            "status"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/returns",
+          "response_keys": [
+            "returns",
+            "rules"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/returns/{rid}/decide",
+          "response_keys": [
+            "status"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/returns/{rid}/pickup",
+          "response_keys": [
+            "status",
+            "job_id"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/returns/{rid}/received",
+          "response_keys": [
+            "status",
+            "refund_paise",
+            "refund_method"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/return-rules/say",
+          "response_keys": [
+            "rules",
+            "found"
+          ]
+        }
+      ],
+      "dependencies": [
+        "pos_store",
+        "pos_bills",
+        "pos_delivery_jobs",
+        "push_service"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "returns"
+      ],
+      "expected_behavior": "A customer asks a return at any hour from a bill a shop sent them (items, reason, pickup time or bring it). The shop's own rules said in words (days, items never returned, returns off) accept or decline by themselves with the reason; no rule = the owner says yes / no. Pickup = one delivery job on the shop's own people (AI dispatcher). Received = the shop's own credit note (stock back) with the owner's choice of how the money went back; ASKODOX never holds money. Pushes to both sides at each step.",
+      "flags": {},
+      "history": [
+        "2026-12-05 owner: returns outside business hours (problem 4 of the e-commerce list)"
+      ],
+      "id": "returns_any_hour",
+      "name": "Returns at any hour",
+      "purpose": "Working people can return a bought item outside shop hours; the shop decides by its own rules and picks it up.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_returns.py"
+        ],
+        "flutter": [
+          "test/features/returns/returns_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMyReturns",
+          "askodoxReturnNew",
+          "askodoxReturnSend",
+          "askodoxShopReturns",
+          "askodoxShopReturnSay"
+        ],
+        "symbols": [
+          "AskodoxMyReturnsScreen",
+          "AskodoxShopReturnsScreen"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
           "path": "/api/me/auto-dub/status",
           "response_keys": [
             "has_voice"
