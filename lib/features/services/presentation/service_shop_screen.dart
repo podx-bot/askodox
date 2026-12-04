@@ -1,0 +1,240 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../config/theme/askodox_look.dart';
+import '../../location/application/location_controller.dart';
+import '../../pos/data/pos_repository.dart';
+import 'service_shop_card.dart';
+
+const _device = MethodChannel('com.askodox.app/device');
+
+/// `/services/shop` -- the shop's recharge / bill requests (owner 2026-12-04). Polls every 10 s while open; a NEW
+/// request is also SPOKEN ("రీఛార్జ్ రిక్వెస్ట్ — Jio 299"); the push brings the shop here when the app is closed.
+/// Below the requests: today's count, ESTIMATED commission, the recharge-app wallet balance the shop types + its
+/// low-balance level, and the shop's own settings (UPI, which recharge app, services, location, open / pause).
+class AskodoxServiceShopScreen extends ConsumerStatefulWidget {
+  const AskodoxServiceShopScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxServiceShopScreen> createState() => _ServiceShopState();
+}
+
+class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
+  Map<String, Object?>? _data;
+  final Map<String, Map<String, Object?>> _summaries = {};
+  final Set<String> _spoken = {};
+  Timer? _timer;
+  String _error = '';
+
+  bool get te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_load()));
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_load()));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    try {
+      final data = await repo.serviceShopInbox(te: te);
+      final shops = (data['shops'] as List? ?? const []).whereType<Map>();
+      for (final s in shops) {
+        try {
+          _summaries['${s['id']}'] = await repo.serviceShopSummary('${s['id']}');
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _error = '';
+      });
+      for (final r in (data['requests'] as List? ?? const []).whereType<Map>()) {
+        if (r['state'] == 'offered' && _spoken.add('${r['id']}')) {
+          unawaited(_speak('${te ? 'రీఛార్జ్ రిక్వెస్ట్' : 'Recharge request'} — ${r['operator_label']} '
+              '${((r['amount_paise'] as num? ?? 0) ~/ 100)}'));
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = te ? 'లోడ్ కాలేదు' : 'Could not load');
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    try {
+      await _device.invokeMethod<bool>('speakReply', {'text': text, 'languageCode': te ? 'te' : 'en'});
+    } catch (_) {}
+  }
+
+  Future<void> _openApp(Map<String, Object?> app) async {
+    final package = '${app['package'] ?? ''}';
+    var opened = false;
+    if (package.isNotEmpty) {
+      try {
+        opened = await _device.invokeMethod<bool>('openPackage', {'package': package}) ?? false;
+      } catch (_) {
+        opened = false;
+      }
+      if (!opened) {
+        await launchUrl(Uri.parse('https://play.google.com/store/apps/details?id=$package'),
+            mode: LaunchMode.externalApplication);
+      }
+    }
+  }
+
+  Future<void> _settings(Map<String, Object?> shop) async {
+    final upi = TextEditingController(text: '${shop['upi_vpa'] ?? ''}');
+    final wallet = TextEditingController(text: '${((shop['wallet_paise'] as num? ?? 0) ~/ 100)}');
+    final low = TextEditingController(text: '${((shop['low_alert_paise'] as num? ?? 0) ~/ 100)}');
+    var app = '${shop['recharge_app'] ?? 'other'}';
+    var open = shop['status'] == 'active';
+    var here = false;
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${shop['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            SwitchListTile(
+              key: const Key('askodoxServiceShopOpen'),
+              value: open,
+              onChanged: (v) => set(() => open = v),
+              title: Text(te ? 'రిక్వెస్ట్‌లు తీసుకుంటాను' : 'Taking requests'),
+            ),
+            TextField(controller: upi, decoration: InputDecoration(labelText: te ? 'మీ UPI ID' : 'Your UPI ID')),
+            DropdownButtonFormField<String>(
+              initialValue: app,
+              decoration: InputDecoration(labelText: te ? 'రీఛార్జ్ యాప్' : 'Recharge app'),
+              items: const [
+                DropdownMenuItem(value: 'biznext', child: Text('Biznext retailer')),
+                DropdownMenuItem(value: 'jiopos_lite', child: Text('JioPOS Lite')),
+                DropdownMenuItem(value: 'airtel_retailer', child: Text('Airtel retailer')),
+                DropdownMenuItem(value: 'other', child: Text('Other')),
+              ],
+              onChanged: (v) => set(() => app = v ?? app),
+            ),
+            TextField(
+              controller: wallet,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: te ? 'యాప్ wallet బ్యాలెన్స్ ₹' : 'App wallet balance ₹'),
+            ),
+            TextField(
+              controller: low,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: te ? 'దీని కంటే తగ్గితే చెప్పు ₹' : 'Alert me below ₹'),
+            ),
+            CheckboxListTile(
+              value: here,
+              onChanged: (v) => set(() => here = v ?? false),
+              title: Text(te ? 'నా ప్రస్తుత స్థలమే షాప్ స్థలం' : 'My current place is the shop'),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(te ? 'సేవ్' : 'Save')),
+          ]),
+        ),
+      ),
+    );
+    if (save != true) return;
+    final place = ref.read(locationControllerProvider);
+    try {
+      await ref.read(askodoxPosRepositoryProvider).serviceShopSettings('${shop['id']}', {
+        'upi_vpa': upi.text.trim(),
+        'recharge_app': app,
+        'open': open,
+        'wallet_paise': (int.tryParse(wallet.text.trim()) ?? 0) * 100,
+        'low_alert_paise': (int.tryParse(low.text.trim()) ?? 0) * 100,
+        if (here && place.hasPlace) 'lat': place.centre.latitude,
+        if (here && place.hasPlace) 'lon': place.centre.longitude,
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = te ? 'సేవ్ కాలేదు' : 'Not saved');
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final requests = (_data?['requests'] as List? ?? const []).whereType<Map>().toList();
+    final shops = (_data?['shops'] as List? ?? const []).whereType<Map>().toList();
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(te ? 'రీఛార్జ్ రిక్వెస్ట్‌లు' : 'Recharge requests')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          if (_error.isNotEmpty) Text(_error, style: const TextStyle(color: AskodoxLook.warnStrong)),
+          if (_data != null && shops.isEmpty)
+            Text(te ? 'మీకు రీఛార్జ్ షాప్ లేదు. డిస్ట్రిబ్యూటర్ / ASKODOX మిమ్మల్ని చేర్చాక ఇక్కడ రిక్వెస్ట్‌లు వస్తాయి.'
+                : 'You have no recharge shop yet. Requests come here once a distributor / ASKODOX adds you.'),
+          if (_data != null && shops.isNotEmpty && requests.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(te ? 'ఇప్పుడు రిక్వెస్ట్‌లు లేవు.' : 'No requests right now.'),
+            ),
+          for (final r in requests)
+            AskodoxServiceShopCard(
+              request: Map<String, Object?>.from(r),
+              te: te,
+              onOpenApp: _openApp,
+              onAction: (action, data) async {
+                try {
+                  await repo.serviceShopAction('${r['id']}', action,
+                      txnId: '${data['txn_id'] ?? ''}', refunded: data['refunded'] == true, te: te);
+                } catch (_) {
+                  if (mounted) setState(() => _error = te ? 'కుదరలేదు' : 'Could not do that');
+                }
+                await _load();
+              },
+            ),
+          for (final s in shops) _shopSummary(Map<String, Object?>.from(s)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _shopSummary(Map<String, Object?> shop) {
+    final sum = _summaries['${shop['id']}'] ?? const {};
+    String rs(Object? paise) => '₹${((paise as num? ?? 0) / 100).toStringAsFixed(0)}';
+    return Card(
+      key: ValueKey('askodoxServiceShopSummary-${shop['id']}'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('${shop['name']}', style: const TextStyle(fontWeight: FontWeight.w800))),
+            IconButton(icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
+          ]),
+          if (shop['effect'] != 'active')
+            Text(te ? 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది — ASKODOX ని సంప్రదించండి' : 'Paused by strikes -- contact ASKODOX',
+                style: const TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
+          if ('${shop['upi_vpa'] ?? ''}'.isEmpty)
+            Text(te ? 'UPI ID పెట్టేవరకు రిక్వెస్ట్‌లు రావు' : 'No requests until your UPI ID is set',
+                style: const TextStyle(color: AskodoxLook.warnText)),
+          if (shop['has_location'] != true)
+            Text(te ? 'షాప్ స్థలం పెట్టండి (⚙️) — దగ్గర్లో వాళ్ళకి మీరు కనిపిస్తారు' : 'Set the shop place (⚙️) to be found nearby',
+                style: const TextStyle(color: AskodoxLook.warnText)),
+          const SizedBox(height: 6),
+          Text('${te ? 'ఈ రోజు' : 'Today'}: ${sum['count'] ?? 0} · ${rs(sum['amount_paise'])}'),
+          Text('${te ? 'కమిషన్ (అంచనా)' : 'Commission (estimate)'}: ${rs(sum['commission_paise'])}',
+              style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+          Text('${te ? 'యాప్ wallet' : 'App wallet'}: ${rs(sum['wallet_paise'])}'
+              '${sum['low'] == true ? (te ? ' · టాప్-అప్ చేయండి' : ' · top up') : ''}',
+              style: TextStyle(color: sum['low'] == true ? AskodoxLook.warnStrong : AskodoxLook.text)),
+        ]),
+      ),
+    );
+  }
+}

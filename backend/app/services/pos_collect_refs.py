@@ -62,7 +62,11 @@ def settle(store: Any, business_id: str, request_row: Any, notify: Optional[Call
     amount = int(request_row["amount_paise"])
     now = datetime.now(timezone.utc).isoformat()
     with store._tx() as conn:
-        if kind == "job":
+        if kind == "svc":  # a recharge / bill request done by this shop (assisted_services)
+            from app.services.assisted_services import payment_seen_in
+
+            payment_seen_in(conn, rest, now)
+        elif kind == "job":
             conn.execute("UPDATE pos_jobs SET advance_paise = MIN(estimate_paise, advance_paise + ?), updated_at = ?"
                          " WHERE id = ? AND business_id = ?", (amount, now, rest, business_id))
         elif kind == "member":

@@ -9844,6 +9844,55 @@
       }
     },
     {
+      "id": "recharge_bills_by_shops",
+      "name": "Recharge & bill requests done by nearby shops (retail + distributor)",
+      "purpose": "Owner 2026-12-04: users get mobile / DTH recharge and bills done by a nearby shop that uses its own commission app; ASKODOX never holds money (the user pays the shop's own UPI). One generic engine: service types, plans, operator series and commissions are Command Center data.",
+      "expected_behavior": "Recharge words in the Home chat open askodoxServiceCard (number -> operator confirm, never a prefix alone -> 3 plans -> verify; any failed check = no send / pay button). The nearest active shop with a UPI gets it; it must Accept within 2 min (else the next shop), sees the full number only after Accept, and the user pays the shop's UPI (note carries the request code). 10-minute timer with reminders; 'not received' = dispute, refund within 24 h else a strike (2 paused, 3 hidden, admin clears). Flag services.assisted OFF = only the owner, shops and distributors.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxServiceCard",
+          "askodoxServiceSend",
+          "askodoxServicePay",
+          "askodoxServiceVerifyFailed",
+          "askodoxServiceAccept",
+          "askodoxServiceDone",
+          "askodoxServiceCannot"
+        ],
+        "symbols": [
+          "askodoxLooksLikeService",
+          "askodoxServiceChecksPass",
+          "askodoxServiceCanPay",
+          "AskodoxServiceShopCard"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_assisted_services.py"
+        ],
+        "flutter": [
+          "test/features/services/service_cards_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "pr": 745,
+          "change": "first version behind services.assisted (OFF)"
+        }
+      ]
+    },
+    {
       "id": "results_inside_answer",
       "name": "Result cards inside the chat answer",
       "purpose": "Owner 2026-12-02: no separate result board above the chat; the cards sit inside the answer they belong to, in neat sections (Google-business style local cards, buy-online cards, videos).",
