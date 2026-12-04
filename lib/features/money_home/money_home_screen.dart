@@ -22,6 +22,8 @@ import 'money_home_store.dart';
 import 'one_touch.dart';
 import 'payment_voice_sheet.dart';
 import 'shop_setup_card.dart';
+import 'side_now.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _buyerColor = Color(0xFF0F5E63);
 const _sellerColor = Color(0xFF2A8450);
@@ -89,6 +91,78 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   }
 
   bool get _side => widget.section == 'side';
+
+  /// "నా ఆర్డర్ ఉంచు" on this side (owner 2026-12-04): true = no AI row on top. null = not read yet.
+  bool? _nowOff;
+  bool? _nowOffFor;
+
+  Future<void> _readNowOff(bool seller) async {
+    _nowOffFor = seller;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final off = prefs.getBool(askodoxSideNowOffKey(seller)) ?? false;
+      if (mounted && _nowOffFor == seller) setState(() => _nowOff = off);
+    } catch (_) {}
+  }
+
+  Future<void> _setNowOff(bool seller, bool off) async {
+    setState(() => _nowOff = off);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(askodoxSideNowOffKey(seller), off);
+    } catch (_) {}
+  }
+
+  /// "ఇప్పుడు ముందు": up to 4 pages ASKODOX picks (most opened, then time of day) above the person's own layout.
+  Widget _nowRow(bool te, String? shop, List<AskodoxLaunchPage> pages, Color color) {
+    final seller = shop != null;
+    if (_nowOff == null) return const SizedBox.shrink();
+    final byId = {for (final p in pages) p.id: p};
+    final ids = askodoxSideNowIds(
+      available: [for (final p in pages) p.id],
+      uses: ref.watch(askodoxPageUseProvider).counts,
+      scope: shop ?? 'me',
+      seller: seller,
+      hour: DateTime.now().hour,
+    );
+    if (ids.isEmpty) return const SizedBox.shrink();
+    return Container(
+      key: const Key('askodoxSideNow'),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AskodoxLook.line, width: 1.5)),
+      child: Column(children: [
+        Row(children: [
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(te ? 'ఇప్పుడు ముందు' : 'Now first',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
+          ),
+          TextButton(
+            key: const Key('askodoxSideNowOff'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            onPressed: () => unawaited(_setNowOff(seller, true)),
+            child: Text(te ? 'నా ఆర్డర్ ఉంచు' : 'Keep my order', style: TextStyle(color: color, fontSize: 12)),
+          ),
+        ]),
+        Row(children: [
+          for (final id in ids)
+            Expanded(
+              child: InkWell(
+                key: ValueKey('askodoxSideNow-$id'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => _open(byId[id]!, shop),
+                child: _pageFace(te, byId[id]!, size: 46),
+              ),
+            ),
+          for (var i = ids.length; i < askodoxSideNowShown; i++) const Expanded(child: SizedBox()),
+        ]),
+      ]),
+    );
+  }
 
   /// The page search on the కొను / అమ్ము page (owner 2026-11-23): finds a page of either section of this side.
   String _query = '';
@@ -408,6 +482,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   static const _cols = 4;
   static const _tileHeight = 96.0;
   static const _dotsHeight = 26.0;
+  static const _nowHeight = 156.0;
 
   Widget _launcher({
     required bool te,
@@ -420,6 +495,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     Widget? oneTouch,
   }) {
     if (_side && _query.trim().isNotEmpty) return _searchResults(te, shop, allPages, color);
+    // The person's "keep my order" choice for this side is read once (the now row waits for it).
+    if (_side && _nowOffFor != (shop != null)) {
+      _nowOff = null;
+      unawaited(_readNowOff(shop != null));
+    }
     final byId = {for (final p in pages) p.id: p};
     final layout = _layoutFor(shop, [for (final p in pages) p.id]);
     _current = layout;
@@ -428,12 +508,20 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     // finger (a moved grid would drop a page on the wrong neighbour).
     final editPanel = _editing ? _editBar(te, shop, layout, byId, color) : null;
     return Column(key: Key(_side ? 'askodoxSidePage' : 'askodoxMoneyHome'), children: [
-      if (_side && !_editing) _searchBox(te),
+      if (_side && !_editing) _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && oneTouch != null) oneTouch,
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
-          final h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
+          var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
+          List<List<AskodoxLaunchEntry>> fit(double height) => askodoxLaunchScreens(
+              layout.entries,
+              math.max(1, ((height - _cardHeight - _dotsHeight) / _tileHeight).floor()) * _cols,
+              math.max(1, ((height - _dotsHeight) / _tileHeight).floor()) * _cols);
+          // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now, only when the side's pages do not
+          // fit one screen (a short side shows everything at once anyway). The layout below stays the person's own.
+          final wantNow = _side && !_editing && _query.trim().isEmpty && _nowOff == false && fit(h).length > 1;
+          if (wantNow) h = math.max(_tileHeight * 2, h - _nowHeight);
           final firstRows = math.max(1, ((h - _cardHeight - _dotsHeight) / _tileHeight).floor());
           final otherRows = math.max(1, ((h - _dotsHeight) / _tileHeight).floor());
           final firstSlots = firstRows * _cols;
@@ -444,6 +532,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           final page = _page.clamp(0, count - 1);
           return Stack(children: [
             Column(children: [
+              if (wantNow) SizedBox(height: _nowHeight, child: _nowRow(te, shop, pages, color)),
               Expanded(
                 child: PageView.builder(
                   key: const Key('askodoxMoneyHomePages'),
@@ -500,7 +589,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   }
 
   /// "Which page? Search here" (owner 2026-11-23 design): any page of this side, in Money or here.
-  Widget _searchBox(bool te) => Padding(
+  /// [onAiOrder]: shown after "keep my order" -- one tap brings ASKODOX's "now first" row back (no extra height).
+  Widget _searchBox(bool te, {VoidCallback? onAiOrder}) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: TextField(
           key: const Key('askodoxSidePageSearch'),
@@ -508,6 +598,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           decoration: InputDecoration(
             isDense: true,
             prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: onAiOrder == null
+                ? null
+                : IconButton(
+                    key: const Key('askodoxSideNowOn'),
+                    tooltip: te ? 'AI ఆర్డర్ వాడు' : 'Use AI order',
+                    onPressed: onAiOrder,
+                    icon: const Icon(Icons.auto_awesome_rounded),
+                  ),
             hintText: te ? 'ఏ పేజీ కావాలి? ఇక్కడ వెతకండి' : 'Which page? Search here',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),

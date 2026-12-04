@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/features/money_home/money_home_screen.dart';
+import 'package:podx/features/money_home/side_now.dart';
 import 'package:podx/features/money_home/money_home_store.dart';
 import 'package:podx/shared/widgets/chat_pins.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,7 +79,20 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxMoneyTile-f:shops')), findsNothing, reason: 'owner 2026-11-22: no app folders');
   });
 
+  testWidgets('owner 2026-12-04: the side page shows ASKODOX\'s "now first" row; "keep my order" hides it', (tester) async {
+    await _pump(tester, section: 'side');
+    expect(find.byKey(const Key('askodoxSideNow')), findsOneWidget, reason: 'the side pages do not fit one screen');
+    await tester.tap(find.byKey(const Key('askodoxSideNowOff')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSideNow')), findsNothing);
+    expect(find.byKey(const Key('askodoxSideNowOn')), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(askodoxSideNowOffKey(false)), isTrue);
+  });
+
   testWidgets('owner 2026-11-23: the కొను page holds the buyer pages; its search finds any page of the side', (tester) async {
+    // The person's own order (no "now first" row), so the first screen holds the pages as before.
+    SharedPreferences.setMockInitialValues({askodoxSideNowOffKey(false): true});
     await _pump(tester, section: 'side');
     expect(find.byKey(const Key('askodoxSidePage')), findsOneWidget);
     expect(find.byKey(const Key('askodoxBuyPageCard')), findsOneWidget);
