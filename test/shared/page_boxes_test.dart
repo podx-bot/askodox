@@ -7,11 +7,11 @@ void main() {
   testWidgets('boxes register while on screen; same labels get their own keys', (tester) async {
     final a = TextEditingController(), b = TextEditingController(), c = TextEditingController();
     await tester.pumpWidget(MaterialApp(
-      home: Column(children: [
+      home: Scaffold(body: Column(children: [
         AskodoxPageBox(controller: a, label: 'Name', child: TextField(controller: a)),
         AskodoxPageBox(controller: b, label: 'Phone', kind: 'phone', child: TextField(controller: b)),
         AskodoxPageBox(controller: c, label: 'Name', child: TextField(controller: c)),
-      ]),
+      ])),
     ));
     final boxes = AskodoxPageBoxes.current();
     expect(boxes.map((f) => f.key), ['Name', 'Phone', 'Name 2']);
