@@ -1,7 +1,9 @@
-"""Think deeper (owner 2026-11-29): answers start on the fast model; when a question is hard (the planner called it
-hard, or it is an advice / decision ask) the reply offers ONE chip "think deeper?" in the person's own language and
-letters. Tapping it sends the chip text back; that turn answers the PREVIOUS question again on the strongest model
-with its own thinking switched on (more time, more cost -- only when the person asks for it).
+"""A bigger job, only when the person says yes (owner 2026-11-29; wording 2026-12-04): answers start on the fast
+model. When the planner calls a question HARD, the reply ends with one plain line "this is a bit of a bigger job --
+shall I do it fully, in detail?" and ONE chip "yes, do it fully" in the person's own language and letters. The
+person never sees HOW we work (no model names, no "thinking deeper" -- owner: "we don't show the user our back
+side"). Tapping the chip, typing the same words, or a bare "yes" right after that line answers the PREVIOUS
+question again on the strongest model with its own thinking on (more time, more cost -- only on their yes).
 
 Universal: no topic lists. The only words matched are the think-deeper command itself.
 """
@@ -13,40 +15,81 @@ _TELUGU = re.compile(r"[ఀ-౿]")
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 
 CHIPS = {
-    "te": "ఇంకా లోతుగా ఆలోచించి చెప్పు",
-    "te_latin": "Inka lothuga alochinchi cheppu",
-    "hi": "और गहराई से सोचकर बताओ",
-    "hi_latin": "Aur gehraai se sochkar batao",
-    "en": "Think deeper",
+    "te": "అవును, పూర్తిగా చేసి ఇవ్వు",
+    "te_latin": "Avunu, purthiga chesi ivvu",
+    "hi": "हाँ, पूरा विस्तार से करके दो",
+    "hi_latin": "Haan, poora vistaar se karke do",
+    "en": "Yes, do it fully",
+}
+
+# The one line that ends a hard answer: a bigger job, asked in plain words (never how it is done).
+OFFER_LINES = {
+    "te": "ఇది కొంచెం పెద్ద పని. పూర్తిగా వివరంగా చేసి ఇవ్వమంటారా?",
+    "te_latin": "Idi konchem pedda pani. Purthiga vivaranga chesi ivvamantara?",
+    "hi": "यह थोड़ा बड़ा काम है। पूरा विस्तार से करके दूँ?",
+    "hi_latin": "Yeh thoda bada kaam hai. Poora vistaar se karke doon?",
+    "en": "This is a bit of a bigger job. Shall I do it fully, in detail?",
 }
 
 _ASK = re.compile(
     r"think\s+(more\s+)?deep(er|ly)?|deeper|deep\s*(ga|gaa)\s*alochi|lothu\s*ga|lothuga|లోతుగా|లోతైన|"
-    r"gehr(aa|a)i\s*se|गहराई|गहरा\s*सोच|more\s+carefully|think\s+harder",
+    r"gehr(aa|a)i\s*se|गहराई|गहरा\s*सोच|more\s+carefully|think\s+harder|"
+    r"పూర్తిగా\s*(వివరంగా\s*)?చేసి|purthiga\s*(vivaranga\s*)?chesi|p(?:oo|u|uu)ra?\s*vistaar|पूरा\s*विस्तार|"
+    r"do\s+it\s+fully|in\s+full\s+detail|full\s+detail",
     re.IGNORECASE)
+_YES = re.compile(r"^\s*(అవును|సరే|ఓకే|చేయి|చేయండి|ok|okay|yes|ya|yeah|sure|haan|ha|हाँ|हां|ठीक\s*है|avunu|sare|"
+                  r"cheyi|cheyandi|karo|kar\s*do)\s*[.!]*\s*$", re.IGNORECASE)
 
 
-def asked(user_text: str) -> bool:
-    """The person's own short message asks to think deeper (a tapped chip, or the same words typed / spoken)."""
+def asked(user_text: str, history: list[dict[str, str]] | None = None) -> bool:
+    """The person's own short message says yes to the bigger job: the tapped chip, the same words typed / spoken,
+    or a bare "yes" right after the offer line."""
     text = str(user_text or "").strip()
     if not text or len(text.split()) > 9:
         return False
-    return bool(_ASK.search(text))
+    if _ASK.search(text):
+        return True
+    if not _YES.match(text):
+        return False
+    last = next((str(t.get("text") or "") for t in reversed(list(history or []))
+                 if str(t.get("role") or "").lower() != "user"), "")
+    return any(line in last for line in OFFER_LINES.values())
 
 
-def chip(user_text: str, locale: str = "") -> str:
-    """The offer chip, in the letters the person typed and the conversation language."""
+def _form(user_text: str, locale: str = "") -> str:
     text = str(user_text or "")
     loc = str(locale or "").lower()[:2]
     if _TELUGU.search(text):
-        return CHIPS["te"]
+        return "te"
     if _DEVANAGARI.search(text):
-        return CHIPS["hi"]
+        return "hi"
     if loc == "te":
-        return CHIPS["te_latin"]
+        return "te_latin"
     if loc == "hi":
-        return CHIPS["hi_latin"]
-    return CHIPS["en"]
+        return "hi_latin"
+    return "en"
+
+
+def chip(user_text: str, locale: str = "") -> str:
+    """The yes chip, in the letters the person typed and the conversation language."""
+    return CHIPS[_form(user_text, locale)]
+
+
+def offer_line(user_text: str, locale: str = "") -> str:
+    """The plain closing line of a hard answer, in the same letters as the chip."""
+    return OFFER_LINES[_form(user_text, locale)]
+
+
+def with_offer(reply: str, user_text: str, locale: str = "") -> str:
+    """The reply with the offer line added once -- before the [[more]] details, so it is seen and spoken."""
+    line = offer_line(user_text, locale)
+    text = str(reply or "").rstrip()
+    if not text or line in text:
+        return text
+    if "[[more]]" in text:
+        head, tail = text.split("[[more]]", 1)
+        return head.rstrip() + "\n\n" + line + "\n[[more]]" + tail
+    return text + "\n\n" + line
 
 
 def previous_question(history: list[dict[str, str]] | None) -> str:
@@ -55,7 +98,7 @@ def previous_question(history: list[dict[str, str]] | None) -> str:
         if str(turn.get("role") or "").lower() != "user":
             continue
         text = str(turn.get("text") or "").strip()
-        if text and not asked(text) and not _is_lens(text):
+        if text and not asked(text) and not _YES.match(text) and not _is_lens(text):
             return text
     return ""
 
@@ -67,5 +110,5 @@ def _is_lens(text: str) -> bool:
 
 
 def should_offer(level: str, mode: str, deep: bool) -> bool:
-    """Offer the chip only on hard / advice answers that were not already the deep answer."""
-    return not deep and (str(level or "") == "hard" or str(mode or "") == "advice")
+    """Offer only on HARD jobs (owner 2026-12-04: "for heavy works") that were not already the full answer."""
+    return not deep and str(level or "") == "hard"

@@ -1847,7 +1847,8 @@ class UniversalAIAssistantService:
         # question again on the strongest model with its thinking on.
         from app.services import deep_think
         _REQUEST.deep = False
-        deep_question = deep_think.previous_question(history) if deep_think.asked(self.own_words(clean)) else ""
+        deep_question = (deep_think.previous_question(history)
+                         if deep_think.asked(self.own_words(clean), history) else "")
         if deep_question:
             _REQUEST.deep = True
             clean = askodox_self.fix_spoken_name(deep_question)
@@ -2268,6 +2269,8 @@ class UniversalAIAssistantService:
             if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn):
                 offer = deep_think.chip(said, locale)
                 suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
+                # Owner 2026-12-04: say it as a bigger job ("shall I do it fully?"), never how we do it.
+                reply = deep_think.with_offer(reply, said, locale)
             # Where the time goes (no user text, no keys): one line per answer.
             # print, like "ASKODOX IMAGE BRAIN": the app logger's INFO lines never reach Railway.
             print(f"ASKODOX BRAIN TIMING: path={path} action={action} level={plan.get('level', '') or '-'} "
