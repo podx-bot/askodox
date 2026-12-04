@@ -7,6 +7,14 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/fix-on-complaint` (2026-12-05, owner "this work too" = option 2): a complaint about the last answer is fixed
+  in the SAME turn -- `COMPLAINT_FIX_RULES` (routing + advice prompts, by meaning in any language; `corrected` = true in the
+  routing JSON); `_capture_typed_correction(..., decision)` reports it (word list `live_lookup._CORRECTION`, now with
+  off-topic words te / Tenglish / hi / Hinglish / en, OR the brain's flag via `capture_typed(force=)`) and
+  `answer_library.forget` the complained-about question; log `ASKODOX COMPLAINT FIX`. App: the "Wrong answer" sheet also
+  sends `askodoxComplaintAsk` into the chat at once. No extra AI call on normal answers. Registry
+  `chat_complaint_fixed_same_turn`. Skill Engine #770 merged (704a5a9), production deploy of 940b533 SUCCESS. Not verified
+  on the real model; nothing phone verified.
 - Branch `claude/camera-motion` (2026-12-05, owner: do it before release, perfection; after #771 chat sides + #773 soft out-of-credits wording merged 940b533): SHOP CAMERAS ONLY PAY WHEN THE SCENE MOVES -- spare phone looks every 30 s (free, `askodoxMotionLookSeconds`), tiny 24x16 grey copy compared on the phone (`askodoxMotionScore`, threshold 6% cells), `askodoxMotionSendReason` sends `motion` (>= 2 min gap) or a slow `timer` picture after twice the shop's minutes; server `read(trigger=)` body `trigger` timer | motion, motion gap 2 min + 300 a camera a day (429 `too_soon` / `daily_cap`, no paid call). Registry `shop_cameras_ai` updated. Not verified on a real DVR; nothing phone verified.
 - Branch `claude/skill-engine` (2026-12-04, owner "ఇది ఓకే చేయండి" on design canvas DwHvLtuB5V6t163ML8yo5G after Meta's Muse
   agent video): SKILL ENGINE -- `skill_engine.py` + `skill_sandbox.py` + `routes/skills.py` (`/api/me/skills*`, staff

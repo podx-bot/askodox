@@ -7393,6 +7393,55 @@
       "api": [
         {
           "method": "POST",
+          "path": "/api/in-app/answer-feedback",
+          "response_keys": [
+            "ok",
+            "reference"
+          ]
+        }
+      ],
+      "dependencies": [
+        "correction_night_agent"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "When the person says the last answer was wrong, did not answer what was asked or went off the topic (by meaning, any language or script: 'idi kaadu', 'nenu adigindi adi kaadu', 'idhenti ila chepthunnav', 'sambandham ledu', 'galat hai', 'that's not what I asked'), the brain answers the ORIGINAL question again in the same turn (COMPLAINT_FIX_RULES in the routing and advice prompts: one short line owning it, never blaming the person, never repeating the wrong part, no arguing or blind agreeing on facts it cannot confirm; a plain 'no' to its own yes / no question is not a complaint) and returns corrected = true. The route then reports the old answer for staff review / the night correction agent (word list OR the brain's flag) and the answer library forgets the complained-about question. The app's 'Wrong answer' button also sends askodoxComplaintAsk into the chat at once, so the fix comes immediately. No extra AI call on normal answers.",
+      "flags": {},
+      "history": [
+        "2026-12-05 owner: a wrong or off-topic answer must be caught and corrected right away in the conversation (option 2: only when the person complains, no extra cost / delay on normal answers)"
+      ],
+      "id": "chat_complaint_fixed_same_turn",
+      "name": "Wrong / off-topic answer fixed at once",
+      "purpose": "Fix a wrong or off-topic answer in the same conversation the moment the person complains, and keep it from coming back.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_answer_corrections.py"
+        ],
+        "flutter": [
+          "test/features/home/complaint_ask_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxWrongAnswerSent",
+          "askodoxWrongAnswerNote"
+        ],
+        "symbols": [
+          "askodoxComplaintAsk"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
           "path": "/api/pos/auto-setup/guess",
           "response_keys": [
             "name",

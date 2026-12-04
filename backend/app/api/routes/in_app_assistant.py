@@ -268,8 +268,9 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                                  "" if decision is not None else "brain_unavailable_fallback")
         if decision is None:
             _brain_failed(container)
-        # The user's message says the last reply was wrong -> it goes to staff review.
-        _capture_typed_correction(container, request, payload)
+        # The user's message says the last reply was wrong -> it goes to staff review (the brain's own `corrected`
+        # flag counts too, so a complaint in any wording is caught), and the wrong answer is never reused.
+        _capture_typed_correction(container, request, payload, decision)
 
     if decision is None and metered:
         _release_credits(request, metered)  # no answer -> nothing spent
@@ -1101,13 +1102,24 @@ def _user_ref(request: Request) -> str:
     return hashlib.sha256(f"acr:{user}".encode()).hexdigest()[:16]
 
 
-def _capture_typed_correction(container: Any, request: Request, payload: Any) -> None:
+def _capture_typed_correction(container: Any, request: Request, payload: Any, decision: Any = None) -> None:
+    """Owner 2026-12-05: a complaint about the last answer ("idi kaadu", "that's not what I asked") -> a staff-review
+    report for the night correction agent + the complained-about question is forgotten by the answer library. The
+    brain answers the complaint itself in the same turn (COMPLAINT_FIX_RULES)."""
     try:
         from app.services import answer_corrections
 
-        answer_corrections.capture_typed(_corrections_platform(container), message=payload.message,
-                                         history=list(payload.history or []), language=payload.locale[:10],
-                                         user_ref=_user_ref(request))
+        brain_says = bool(isinstance(decision, dict) and decision.get("corrected") is True)
+        reported = answer_corrections.capture_typed(
+            _corrections_platform(container), message=payload.message, history=list(payload.history or []),
+            language=payload.locale[:10], user_ref=_user_ref(request), force=brain_says)
+        if reported:
+            question = answer_corrections.question_before_last_answer(list(payload.history or []))
+            if question:
+                from app.services import answer_library
+
+                answer_library.library(container).forget(question)
+            print(f"ASKODOX COMPLAINT FIX: reported=1 by_brain={int(brain_says)}", flush=True)
     except Exception:
         pass
 

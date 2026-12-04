@@ -306,7 +306,13 @@ def guard_reply(reply: str, *, verified: bool, telugu: bool) -> tuple[str, list[
 _CORRECTION = re.compile(
     r"(\b(?:that'?s|this is|you are|you're|it'?s) (?:wrong|not correct|incorrect)\b|\bwrong answer\b|"
     r"\bit (?:does|is) exist\b|\bit is real\b|\bit'?s real\b|\bit (?:has|was) (?:been )?(?:released|launched)\b|"
-    r"\bnot fake\b|తప్పు|సరికాదు|అది ఉంది|ఉంది కదా|రిలీజ్ అయింది|లాంచ్ అయింది|వచ్చింది కదా|ఫేక్ కాదు|నిజమే)",
+    r"\bnot fake\b|తప్పు|సరికాదు|అది ఉంది|ఉంది కదా|రిలీజ్ అయింది|లాంచ్ అయింది|వచ్చింది కదా|ఫేక్ కాదు|నిజమే|"
+    # Owner 2026-12-05: off-topic / not-what-I-asked complaints too (te, Tenglish, hi, Hinglish, en).
+    r"అది కాదు|ఇది కాదు|నేను అడిగింది|సంబంధం లేదు|సంబంధం లేని|అసందర్భ|ఇదేంటి ఇలా|"
+    r"\b(?:idi|adi|athi) kaadu\b|\bnenu adigindi\b|\bsambandham ledu\b|\bidhenti ila\b|\bidenti ila\b|"
+    r"गलत|\bgalat\b|मैंने ये नहीं|\bmaine (?:ye|yeh) nahi\b|ये नहीं पूछा|"
+    r"\bnot what i asked\b|\boff[- ]topic\b|\birrelevant\b|\bnot related\b|\bmakes no sense\b|"
+    r"\bdoesn'?t make sense\b)",
     re.IGNORECASE)
 
 
