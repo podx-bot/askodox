@@ -8,7 +8,7 @@ this file, don't trust it blindly.
 
 ## Current verified checkpoint
 - `main` PR #761-#766 (2026-12-04, owner "Start" on the app-audit design canvas 5bESMSB6GfavZMmBge4vKB; owner rule:
-  every feature ends in అవును / కాదు / ఆపు; NOT in any Play bundle): (#761) a reply never shows AI guidance text when the
+  every feature ends in అవును / కాదు / ఆపు; Play bundle `askodox-play-1901.aab` = Live Build run 901 on d0619c5, branch `play/bundle-1204b`): (#761) a reply never shows AI guidance text when the
   AI is down (`askodoxOptionFactsOf`; money question -> phone records). (#762) ☰ = card (shop: today's sales / dues / new
   orders `askodoxMenuShopToday`) + "what you need now" 2x2 (`askodoxRankMenuPlaces`: pins, then most opened, then time of
   day; `menu_picks.dart`) + one agents-meeting ask `askodoxMenuMeetingAsk` (yes / no / stop, "no" list = meeting prefs) +
