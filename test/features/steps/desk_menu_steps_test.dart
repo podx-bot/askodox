@@ -189,6 +189,8 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSiteRecheck')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuStepsSiteProve')), findsNothing);
+    await tester.pump(const Duration(seconds: 12)); // the earlier "prove it first" message goes away
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
     await tester.pumpAndSettle();
     final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/site/import'] as Map?;
