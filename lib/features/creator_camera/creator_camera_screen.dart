@@ -13,6 +13,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
 import '../glasses/glasses_mode.dart';
 import '../native_video/native_video.dart';
+import 'auto_dub_screen.dart';
 import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'frame_guide.dart';
@@ -1082,6 +1083,18 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
         ),
       ]),
       const SizedBox(height: 8),
+      const SizedBox(height: 4),
+      OutlinedButton.icon(
+        key: const Key('askodoxCreatorCameraAutoDub'),
+        onPressed: _video == null
+            ? null
+            : () => unawaited(Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => AskodoxAutoDubScreen(videoPath: _video!.path, te: te)))),
+        style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 52), foregroundColor: AskodoxLook.camMint, side: const BorderSide(color: AskodoxLook.camMint)),
+        icon: const Icon(Icons.record_voice_over_rounded),
+        label: Text(te ? 'ఆటో డబ్: నా గొంతుతో మాటలు' : 'Auto dub: words in my voice'),
+      ),
       TextButton(
         key: const Key('askodoxCreatorCameraAgain'),
         onPressed: _again,
