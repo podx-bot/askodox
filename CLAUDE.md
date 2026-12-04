@@ -7,6 +7,15 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/app-auditor` (2026-12-05, owner: the "Auditor" of the 4-AI-employees reel = check every page for buttons /
+  overlaps / tests, NOT shop hunting -- shop outreach is on the "later" list): SCREEN AUDITOR `test/audit/screen_audit_test.dart`
+  (tag `screen-audit`, skipped by `dart_test.yaml`; run `flutter test test/audit/screen_audit_test.dart --run-skipped`) +
+  `.github/workflows/screen-audit.yml` (daily 02:10 IST / by hand / branch pushes; report = summary + release `screen-audit-<run>`,
+  download assets via REST). First run 412 / 756 clean -> 682 after fixes: `AskodoxPosError` list only with bounded height (business
+  pages broke on a load error), header buttons 48 px, every `DropdownButtonFormField` `isExpanded`, one-touch / side-now / Arrange
+  48 px, every IconButton has `tooltip` (`askodoxIconTip`, guard `test/shared/icon_buttons_named_test.dart`), setState never returns a
+  Future, creator camera takes the glasses key after the first frame. Left: faint-text list (check by eye), onboarding duplicate
+  GlobalKey, /profile + /work 40 px icon buttons, PTT switch name, /conflict dev dropdown. Nothing phone verified.
 - Branch `claude/order-returns` (2026-12-05, owner "4 చేయండి" = problem 4 of an e-commerce problems list: returns outside business hours): RETURNS AT ANY HOUR -- `pos_returns.py` (tables `pos_return_rules` / `pos_returns`) + `routes/pos_returns.py`: customer `/api/me/returns*` (only from a bill the shop sent them = `pos_bill_shares`; items, reason, pickup when (`WHEN`, never in the past) + address or bring it; one open return per bill), shop `/api/pos/businesses/{id}/returns*` (perm `return`) + `/return-rules/say` (`parse_said`: days, items never returned, returns off -- words only, nothing guessed). Pure `decide`: inside the rules = accepted, outside = declined with the reason, no rule = owner yes / no. Pickup = ONE `pos_delivery_jobs` job (ask auto, from the customer's address to the shop). Received = the shop's own credit note (`create_credit_note`, new refund `full` = the whole note, stock back) + how the money went back; ASKODOX never holds money. Pushes both ways. App `lib/features/returns/` (`/me/returns[?bill=]`, `/pos/:id/returns`, `/my-shop/returns`), page `b.returns`, chat actions `my_returns` / `shop_returns`, Telugu error words. Registry `returns_any_hour`. Nothing phone verified.
 - Branch `claude/fix-on-complaint` (2026-12-05, owner "this work too" = option 2): a complaint about the last answer is fixed
   in the SAME turn -- `COMPLAINT_FIX_RULES` (routing + advice prompts, by meaning in any language; `corrected` = true in the
