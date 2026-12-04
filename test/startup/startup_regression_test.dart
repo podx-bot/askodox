@@ -84,8 +84,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await _pump(tester);
     await _frames(tester);
-    // Owner 2026-11-26: a new user's first screen is now the location step (then language boxes, intro, terms).
-    expect(find.byKey(const Key('askodoxOnboardLocation')), findsOneWidget);
+    // Owner 2026-12-04: a new user's first screen is the language boxes (then terms, number, code, name, side).
+    expect(find.byKey(const Key('askodoxLanguageContinue')), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
