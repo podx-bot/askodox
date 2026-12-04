@@ -102,6 +102,11 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
     final apps = <String, String>{
       for (final e in ((shop['apps'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}',
     };
+    final savedWallets = (shop['wallets'] as Map?) ?? const {};
+    final appWallets = <String, TextEditingController>{
+      for (final op in askodoxDirectRechargeApps.values)
+        op.$2: TextEditingController(text: '${((savedWallets[op.$2] as num? ?? 0) ~/ 100)}'),
+    };
     var open = shop['status'] == 'active';
     var here = false;
     final save = await showModalBottomSheet<bool>(
@@ -150,8 +155,17 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
             TextField(
               controller: wallet,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: te ? 'యాప్ wallet బ్యాలెన్స్ ₹' : 'App wallet balance ₹'),
+              decoration: InputDecoration(labelText: te ? 'పై యాప్ wallet బ్యాలెన్స్ ₹' : 'Wallet of the app above ₹'),
             ),
+            for (final key in {...apps.values}.where((k) => k.isNotEmpty && k != app && appWallets.containsKey(k)))
+              TextField(
+                key: Key('askodoxServiceAppWallet-$key'),
+                controller: appWallets[key],
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                    labelText: '${askodoxDirectRechargeApps.values.firstWhere((o) => o.$2 == key).$3} '
+                        '${te ? 'wallet బ్యాలెన్స్ ₹' : 'wallet balance ₹'}'),
+              ),
             TextField(
               controller: low,
               keyboardType: TextInputType.number,
@@ -177,6 +191,11 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
         'apps': apps,
         'open': open,
         'wallet_paise': (int.tryParse(wallet.text.trim()) ?? 0) * 100,
+        'wallets': {
+          app: (int.tryParse(wallet.text.trim()) ?? 0) * 100,
+          for (final key in {...apps.values}.where((k) => k.isNotEmpty && k != app && appWallets.containsKey(k)))
+            key: (int.tryParse(appWallets[key]!.text.trim()) ?? 0) * 100,
+        },
         'low_alert_paise': (int.tryParse(low.text.trim()) ?? 0) * 100,
         if (here && place.hasPlace) 'lat': place.centre.latitude,
         if (here && place.hasPlace) 'lon': place.centre.longitude,
@@ -357,9 +376,15 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
           Text('${te ? 'ఈ రోజు' : 'Today'}: ${sum['count'] ?? 0} · ${rs(sum['amount_paise'])}'),
           Text('${te ? 'కమిషన్ (అంచనా)' : 'Commission (estimate)'}: ${rs(sum['commission_paise'])}',
               style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
-          Text('${te ? 'యాప్ wallet' : 'App wallet'}: ${rs(sum['wallet_paise'])}'
-              '${sum['low'] == true ? (te ? ' · టాప్-అప్ చేయండి' : ' · top up') : ''}',
-              style: TextStyle(color: sum['low'] == true ? AskodoxLook.warnStrong : AskodoxLook.text)),
+          if (sum['wallets'] is List && (sum['wallets'] as List).length > 1)
+            for (final w in (sum['wallets'] as List).whereType<Map>())
+              Text('${w['label']} wallet: ${rs(w['paise'])}'
+                  '${w['low'] == true ? (te ? ' · టాప్-అప్ చేయండి' : ' · top up') : ''}',
+                  style: TextStyle(color: w['low'] == true ? AskodoxLook.warnStrong : AskodoxLook.text))
+          else
+            Text('${te ? 'యాప్ wallet' : 'App wallet'}: ${rs(sum['wallet_paise'])}'
+                '${sum['low'] == true ? (te ? ' · టాప్-అప్ చేయండి' : ' · top up') : ''}',
+                style: TextStyle(color: sum['low'] == true ? AskodoxLook.warnStrong : AskodoxLook.text)),
         ]),
       ),
     );
