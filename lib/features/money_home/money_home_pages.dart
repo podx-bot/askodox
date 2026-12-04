@@ -77,7 +77,7 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.voice', 'Payment voice', 'పేమెంట్ వాయిస్', Icons.volume_up_rounded, Color(0xFF297F74),
       action: 'voice'),
   AskodoxLaunchPage('b.bills', 'My bills', 'నా బిల్లులు', Icons.receipt_long_rounded, Color(0xFFCA4816), route: '/me/bills'),
-  AskodoxLaunchPage('b.returns', 'My returns', 'నా రిటర్న్స్', Icons.assignment_return_rounded, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.returns', 'My returns', 'నా రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.accentText,
       route: '/me/returns'),
   AskodoxLaunchPage('b.dues', 'Coming up', 'కట్టాల్సినవి', Icons.event_note_rounded, Color(0xFFC15315), route: '/me/dues'),
   AskodoxLaunchPage('b.ordercode', 'Order by code / QR', 'కోడ్ / QR ఆర్డర్', Icons.qr_code_scanner_rounded, Color(0xFF0F5E63),
