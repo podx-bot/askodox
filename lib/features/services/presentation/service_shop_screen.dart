@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
+import '../domain/service_logic.dart';
 import 'service_shop_card.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
@@ -98,6 +99,9 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
     final wallet = TextEditingController(text: '${((shop['wallet_paise'] as num? ?? 0) ~/ 100)}');
     final low = TextEditingController(text: '${((shop['low_alert_paise'] as num? ?? 0) ~/ 100)}');
     var app = '${shop['recharge_app'] ?? 'other'}';
+    final apps = <String, String>{
+      for (final e in ((shop['apps'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}',
+    };
     var open = shop['status'] == 'active';
     var here = false;
     final save = await showModalBottomSheet<bool>(
@@ -121,11 +125,28 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               items: const [
                 DropdownMenuItem(value: 'biznext', child: Text('Biznext retailer')),
                 DropdownMenuItem(value: 'jiopos_lite', child: Text('JioPOS Lite')),
-                DropdownMenuItem(value: 'airtel_retailer', child: Text('Airtel retailer')),
+                DropdownMenuItem(value: 'airtel_retailer', child: Text('Airtel Mitra')),
+                DropdownMenuItem(value: 'vi_smart_connect', child: Text('Vi Smart Connect')),
                 DropdownMenuItem(value: 'other', child: Text('Other')),
               ],
               onChanged: (v) => set(() => app = v ?? app),
             ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(te ? 'ఆపరేటర్ సొంత యాప్ (ఎక్కువ కమిషన్)' : "Operator's own app (more commission)",
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            for (final op in askodoxDirectRechargeApps.entries)
+              DropdownButtonFormField<String>(
+                key: Key('askodoxServiceOpApp-${op.key}'),
+                initialValue: apps[op.key] == op.value.$2 ? op.value.$2 : '',
+                decoration: InputDecoration(labelText: op.value.$1),
+                items: [
+                  DropdownMenuItem(value: '', child: Text(te ? 'పై యాప్‌నే వాడు' : 'Use the app above')),
+                  DropdownMenuItem(value: op.value.$2, child: Text(op.value.$3)),
+                ],
+                onChanged: (v) => set(() => apps[op.key] = v ?? ''),
+              ),
             TextField(
               controller: wallet,
               keyboardType: TextInputType.number,
@@ -153,6 +174,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
       await ref.read(askodoxPosRepositoryProvider).serviceShopSettings('${shop['id']}', {
         'upi_vpa': upi.text.trim(),
         'recharge_app': app,
+        'apps': apps,
         'open': open,
         'wallet_paise': (int.tryParse(wallet.text.trim()) ?? 0) * 100,
         'low_alert_paise': (int.tryParse(low.text.trim()) ?? 0) * 100,
