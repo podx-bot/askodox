@@ -36,7 +36,9 @@ from app.services import shop_free_core
 
 AUDIENCE = "ai_credits"
 FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video_study", "shop_message",
-            "auto_dub")
+            "auto_dub", "skill_run")
+# skill_run (owner 2026-12-04, Skill Engine): ONE run of a skill ASKODOX made for the person that reads the web, uses AI
+# or runs a code tool. Making the skill is free (ASKODOX pays); only its runs are charged, free until staff set a rate.
 # auto_dub (owner 2026-12-04): rate = paise PER VIDEO MINUTE of an Auto Dub video, taken when the person taps Dub
 # (never shown before the tap, only in the credits history). Staff set it above the real cost.
 # video_study (owner 2026-11-27): the uploader's one-time AI study of their own ASKODOX video. Free (rate 0) until

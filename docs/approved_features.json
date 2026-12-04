@@ -7314,6 +7314,81 @@
     {
       "api": [
         {
+          "method": "GET",
+          "path": "/api/me/skills",
+          "response_keys": [
+            "skills",
+            "ready"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/skills/{skill_id}/yes",
+          "response_keys": [
+            "id",
+            "kind",
+            "status",
+            "title",
+            "lines",
+            "notes"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/skills",
+          "response_keys": [
+            "templates",
+            "skills"
+          ]
+        }
+      ],
+      "dependencies": [
+        "agents_meeting_yes_no"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "A person asks in the Home chat for something no ASKODOX page does (a recurring check, an alert when something happens, a small calculation tool, or an unusual kind of business). The brain picks chat action skill_make / kit_make; the server makes ONE draft (one Haiku call, paid by ASKODOX) and the chat button opens /skills/<id>: the preview lines are written from the skill's own steps (never the model's own claims), with time chips. Three buttons only: Yes = ON now (a business kit joins the Business Kit at once and goes to shop setup), No = mic ready, say the change or see the next guess (max 5), Stop = paused, nothing lost. Skill recipes are data made of ready blocks (when / read the web / find a value / only if / tell me / message draft / open a page); when the blocks are not enough a code tool (one run(inputs) Python function) is checked (AST whitelist: no import, class, file, network, dunder, format) and tested on the ASKODOX server sandbox (separate process, restricted builtins, CPU / memory / time limits) before the person sees it; never on the phone. Runs that read the web, use AI or run a code tool take AI Credits feature skill_run per run (free until staff set a rate; given back when nothing came out; no credits = nothing runs and the person is told to recharge). A skill never pays, never asks for an OTP and never sends a message by itself (drafts only). After a yes the judge agent re-checks safety, re-runs the code test and, when the skill is useful to many people, publishes a GENERIC copy for everyone (ready skills on My skills, reused by the brain for similar asks); unsafe copies are HELD; staff see every one in the Command Center view 'skills' and can stop or bring back any. Browser agent (filling outside websites) is not built. Account deletion removes the person's skills.",
+      "flags": {},
+      "history": [
+        "2026-12-04 owner after Meta's Muse agent video: ASKODOX must make any missing tool / skill itself and give it to users; decisions: ASKODOX pays the build, usage charged; judge gives useful ones to everyone without staff wait; browser agent set aside (design canvas DwHvLtuB5V6t163ML8yo5G)"
+      ],
+      "id": "skill_engine_self_made_tools",
+      "name": "Skill Engine (ASKODOX makes the missing tool itself)",
+      "purpose": "When no page does what a person asks, ASKODOX builds the skill, kit or server code tool itself so the person only says yes / no / stop, and useful ones reach everyone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_skill_engine.py"
+        ],
+        "flutter": [
+          "test/features/skills/skills_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSkillYes",
+          "askodoxSkillNo",
+          "askodoxSkillStop",
+          "askodoxMySkillsMic",
+          "askodoxSkillNoMic"
+        ],
+        "symbols": [
+          "AskodoxSkillScreen",
+          "AskodoxMySkillsScreen",
+          "AskodoxSkill",
+          "askodoxSkillStatusText"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
           "method": "POST",
           "path": "/api/pos/auto-setup/guess",
           "response_keys": [

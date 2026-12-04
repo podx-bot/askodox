@@ -1601,6 +1601,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'షాప్ రకం, వివరణ, సమయం, చోటు, రాష్ట్రం ASKODOX నింపి ఒకే preview చూపిస్తుంది.',
     'ఏ లైన్ మార్చాలన్నా పక్కన మైక్ నొక్కి చెప్పండి, తర్వాత అవును. నింపినవి ఒక్క tap తో వెనక్కి తీసుకోవచ్చు.',
   ]),
+  '/skills': _H('My skills', 'నా skills', [
+    'Every skill ASKODOX made for you is here with its on / off switch; tap one to see what it does.',
+    'Ready skills (made for everyone) start with one tap: you see the preview and say yes.',
+    'Need something new? Tap the mic and say the job; ASKODOX makes the skill itself.',
+  ], [
+    'ASKODOX మీ కోసం తయారు చేసిన ప్రతి skill ఇక్కడ on / off తో ఉంటుంది; ఏం చేస్తుందో చూడాలంటే దాన్ని నొక్కండి.',
+    'అందరికీ రెడీ ఉన్న skills ఒక్క tap తో మొదలవుతాయి: preview చూసి అవును చెప్పండి.',
+    'కొత్తది కావాలా? మైక్ నొక్కి పని చెప్పండి; ASKODOX తానే skill తయారు చేస్తుంది.',
+  ]),
+  '/skills/:id': _H('Skill', 'Skill', [
+    'This is what ASKODOX made for you, step by step, from the skill itself.',
+    'Yes = it starts now. No = say what to change, or see the next guess. Stop = paused, nothing lost.',
+    'It never pays, never asks for an OTP and never sends a message by itself; a message is only a draft for you.',
+  ], [
+    'ASKODOX మీ కోసం తయారు చేసింది ఇదే, ఒక్కో అడుగుగా.',
+    'అవును = ఇప్పుడే మొదలవుతుంది. కాదు = ఏం మార్చాలో చెప్పండి, లేదా తర్వాతి guess చూడండి. ఆపు = ఆగుతుంది, ఏదీ పోదు.',
+    'ఇది ఎప్పుడూ డబ్బు కట్టదు, OTP అడగదు, తానే message పంపదు; message మీ కోసం draft మాత్రమే.',
+  ]),
   '/meeting': _H('Today\'s meeting', 'ఈ రోజు Meeting', [
     'Your agents (orders, bills, family list, usual order) say what happened and what is waiting.',
     'Each one asks ONE question: Yes opens the page where it is ready; No hides it for today.',

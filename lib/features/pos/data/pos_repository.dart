@@ -275,6 +275,18 @@ class AskodoxPosRepository {
   /// Agents Meeting (owner 2026-12-04): each agent reports + one yes / no; read only, free.
   Future<AskodoxJson> myMeeting() => _send('GET', '/api/me/meeting');
   Future<AskodoxJson> shopMeeting(String biz) => _send('GET', '${_b(biz)}/meeting');
+  /// Skill Engine (owner 2026-12-04): skills ASKODOX made for the person; they only say yes / no / stop.
+  Future<AskodoxJson> mySkills({required bool te}) => _send('GET', '/api/me/skills', query: {'language': te ? 'te' : 'en'});
+  Future<AskodoxJson> skill(String id, {required bool te}) =>
+      _send('GET', '/api/me/skills/$id', query: {'language': te ? 'te' : 'en'});
+  Future<AskodoxJson> skillAct(String id, String act, {required bool te, String said = ''}) => _send(
+      'POST', '/api/me/skills/$id/$act',
+      body: {'language': te ? 'te' : 'en', if (act == 'no') 'said': said},
+      timeout: Duration(seconds: act == 'no' || act == 'run' ? 60 : 20));
+  Future<AskodoxJson> skillTime(String id, String at, {required bool te}) =>
+      _send('POST', '/api/me/skills/$id/time', body: {'at': at, 'language': te ? 'te' : 'en'});
+  Future<AskodoxJson> skillFromReady(String templateId, {required bool te}) =>
+      _send('POST', '/api/me/skills/ready/$templateId', body: {'language': te ? 'te' : 'en'});
   Future<AskodoxJson> lowStockDraft(String biz, String supplierId) =>
       _send('POST', '${_b(biz)}/automations/low-stock/draft', body: {'supplier_id': supplierId});
   Future<AskodoxJson> automationDismiss(String kind, String ref, {bool forever = false}) =>

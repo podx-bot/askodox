@@ -133,6 +133,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // push the person's first screen around.
   AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
       route: '/meeting'),
+  // Owner 2026-12-04 (Skill Engine): the skills ASKODOX made for me, on / off, plus ready skills for everyone.
+  AskodoxLaunchPage('b.skills', 'My skills', 'నా skills', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
+      route: '/skills'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,

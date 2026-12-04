@@ -7,6 +7,18 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/skill-engine` (2026-12-04, owner "ఇది ఓకే చేయండి" on design canvas DwHvLtuB5V6t163ML8yo5G after Meta's Muse
+  agent video): SKILL ENGINE -- `skill_engine.py` + `skill_sandbox.py` + `routes/skills.py` (`/api/me/skills*`, staff
+  `/admin/cc/skills*`, console view `skills`), periodic job `skill_runs` 60 s. Chat actions `skill_make` / `kit_make` /
+  `my_skills` (PHASE1_KEYS): hook `_with_skill` (after `_with_idea_check`) makes ONE draft (Haiku, ASKODOX pays) and
+  points the button at `/skills/<id>` = yes / no / stop preview (`lib/features/skills/`). Types: recipe = blocks only
+  (web_read, ai_extract, condition, code, notify, message_draft, open_page; triggers daily / every / once / ask), code =
+  one `run(inputs)` checked by an AST whitelist + run in a separate `-I -S` process with CPU / memory / time limits
+  (never on the phone), kit = new Business Kit sub-category added on yes (resource `business_kit`, actor
+  `agent:skill_engine`). Runs with web / AI / code take AI Credits `skill_run` (free until staff set a rate; released
+  when nothing came out). Judge agent (`judge`, thread after yes): safe + test + useful -> GENERIC ready skill for
+  everyone, unsafe = held; staff stop / restore. Never pays / OTP / sends by itself. Browser agent NOT built (owner:
+  later). Registry `skill_engine_self_made_tools`. Not verified on the real model; nothing phone verified.
 - Branch `claude/chat-sides` (2026-12-04, owner "Ok start" on the idea: Me = free generous chat, My Business = commercial chat on AI Credits; ASKODOX tells how to be careful, never "you are wrong"): `chat_is_free_on_side` (in_app_assistant.py) -- app sends `buyer_mode` only = no `chat` credit reserve; `seller_mode` / no side keeps it; heavy tools (video, files, deep think) still charge on their own, shop core stays free. `app_mode_rules` adds the Me scope line (business ask -> short answer + `switch_mode` seller chip), `CAUTION_RULES` in routing + advice prompts. Registry `chat_sides_me_free_business_credits`. Merged earlier today: Auto Dub #757 (1a8d52f), #756 (d95112f); Play bundle `askodox-play-1890.aab` = run 890 on d95112f. NOT built: camera motion-triggered frames (cost), the Me-side soft limit wording. Nothing phone verified.
 - `main` PR #761-#766 (2026-12-04, owner "Start" on the app-audit design canvas 5bESMSB6GfavZMmBge4vKB; owner rule:
   every feature ends in అవును / కాదు / ఆపు; Play bundle `askodox-play-1901.aab` = Live Build run 901 on d0619c5, branch `play/bundle-1204b`): (#761) a reply never shows AI guidance text when the

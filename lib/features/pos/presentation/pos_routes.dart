@@ -1,6 +1,7 @@
 import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
+import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../camera_study/camera_study_screen.dart';
@@ -388,6 +389,9 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/brief', builder: (context, state) => const AskodoxMorningBriefScreen()),
   // Owner 2026-12-04: Agents Meeting -- my agents / the shop's agents report and ask one yes / no each.
   GoRoute(path: '/meeting', builder: (context, state) => const AskodoxAgentsMeetingScreen()),
+  // Owner 2026-12-04: Skill Engine -- the skills ASKODOX made for me, and one skill's yes / no / stop preview.
+  GoRoute(path: '/skills', builder: (context, state) => const AskodoxMySkillsScreen()),
+  GoRoute(path: '/skills/:id', builder: (context, state) => AskodoxSkillScreen(skillId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/meeting', builder: (context, state) => AskodoxAgentsMeetingScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/brief',
