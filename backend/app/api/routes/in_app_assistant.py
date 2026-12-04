@@ -1207,10 +1207,10 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
         if error.code != "insufficient":
             return None
         te = str(locale or "").lower().startswith("te")
-        reply = ("మీ AI Credits అయిపోయాయి. Profile → AI Credits లో recharge చేసుకోండి. "
-                 "(Search, orders, POS, payments యథావిధిగా పనిచేస్తాయి.)" if te else
-                 "Your AI Credits are used up. Recharge in Profile → AI Credits. "
-                 "(Search, orders, POS and payments keep working.)")
+        reply = ("ఈ రోజు ఉచిత AI భాగం అయిపోయింది. రేపు మళ్ళీ ఉచితంగా వస్తుంది, లేదా ఇప్పుడే Profile → AI Credits లో recharge చేసుకోవచ్చు. "
+                 "'నేను' వైపు సాధారణ చాట్, Search, orders, POS, payment voice, బిల్లులు, బాకీ యథావిధిగా పనిచేస్తాయి." if te else
+                 "Today's free AI part is used up. It refills tomorrow. Recharge now in Profile → AI Credits. "
+                 "Everyday chat on the Me side, search, orders, POS, payment voice, bills and dues keep working.")
         return {"blocked": True, "reply": reply,
                 "credits": {"status": "insufficient", "needed_paise": error.detail.get("needed_paise"),
                             "balance_paise": error.detail.get("balance")}}
