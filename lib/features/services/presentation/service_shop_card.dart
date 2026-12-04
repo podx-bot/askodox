@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../domain/service_logic.dart';
+import 'proof_picker.dart';
 
 /// One request on the SHOP's side (owner 2026-12-04, design canvas Q58UULGX8e93ZmtFLE4E5t "Shop"): Accept first
 /// (never automatic; the full number only after Accept), copy number / amount, "₹299 మీ UPI కి వచ్చింది", 10-minute
@@ -14,6 +15,7 @@ class AskodoxServiceShopCard extends StatefulWidget {
     required this.te,
     required this.onAction,
     this.onOpenApp,
+    this.pickProof = askodoxPickProof,
   });
 
   final Map<String, Object?> request;
@@ -24,6 +26,9 @@ class AskodoxServiceShopCard extends StatefulWidget {
 
   /// Opens the shop's recharge app (package, else its Play Store page).
   final Future<void> Function(Map<String, Object?> app)? onOpenApp;
+
+  /// The recharge app's success screen as proof (gallery screenshot); tests pass their own.
+  final AskodoxProofPicker pickProof;
 
   @override
   State<AskodoxServiceShopCard> createState() => _ShopCardState();
@@ -50,6 +55,12 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _proof() async {
+    final image = await widget.pickProof();
+    if (image == null || !mounted) return;
+    await _act('proof', {'image': image});
   }
 
   Future<void> _copy(String text) async {
@@ -226,6 +237,18 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ),
           ],
+          if (const {'paid', 'done', 'disputed'}.contains(state) && askodoxProofCount(r['proofs'], 'shop') < 3)
+            TextButton.icon(
+              key: const Key('askodoxServiceShopProof'),
+              onPressed: _busy ? null : _proof,
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(askodoxProofCount(r['proofs'], 'shop') > 0
+                  ? (te ? 'ప్రూఫ్ ఫోటో పంపారు ✓ · ఇంకోటి' : 'Proof sent ✓ · add another')
+                  : (te ? 'ప్రూఫ్: రీఛార్జ్ అయిన స్క్రీన్‌షాట్' : 'Proof: screenshot of the success screen')),
+            ),
+          if (askodoxProofCount(r['proofs'], 'user') > 0)
+            Text(te ? 'కస్టమర్ స్క్రీన్‌షాట్ పంపారు (స్టాఫ్ చూస్తారు)' : 'The customer sent a screenshot (staff will look)',
+                style: const TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
           const SizedBox(height: 6),
           OutlinedButton(
             key: const Key('askodoxServiceCannot'),

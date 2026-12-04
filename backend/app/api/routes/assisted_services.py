@@ -3,22 +3,24 @@
 User (signed in; flag ``services.assisted`` OFF = only the owner, shops and distributors may test):
     GET  /api/services/status                      -> {enabled, types}
     POST /api/services/flow                        -> one action on the user's request, answers the chat card
+                                                      (action proof = my screenshot, ONLY in a dispute)
     GET  /api/services/requests                    -> my requests
     GET  /api/services/requests/{id}
     POST /api/services/requests/{id}/compare       -> other operators (signal = users' reports, labelled)
     GET/DELETE /api/services/saved[/{id}]           -> saved numbers ("అమ్మ నంబర్")
     POST /api/services/signal                      -> my signal report
+    GET  /api/services/requests/{id}/proof/{pid}   -> a proof picture (the user or the shop on it)
 Shop:
     GET  /api/services/shop                        -> my shops + open requests (masked until I accept)
     POST /api/services/shop                        -> join as a recharge shop (normal seller)
     PUT  /api/services/shop/{shop_id}              -> UPI, app, services, location, wallet balance, open / pause
-    POST /api/services/shop/requests/{id}/{action} -> accept | money | done | cannot
+    POST /api/services/shop/requests/{id}/{action} -> accept | money | done | cannot | proof (image = base64)
     GET  /api/services/shop/{shop_id}/summary      -> today's count + ESTIMATED commission + wallet
     GET  /api/services/shop/{shop_id}/ledger.csv
 Distributor:
     GET/POST /api/services/distributor/retailers, PUT .../retailers/{id} {paused}, GET .../requests, GET .../ledger.csv
 Staff (Command Center):
-    GET /admin/cc/services, PUT /admin/cc/services/shops/{id}, POST .../shops/{id}/strike, POST .../tickets/{id}/close,
+    GET /admin/cc/services, GET /admin/cc/services/proofs/{pid}, PUT /admin/cc/services/shops/{id}, POST .../shops/{id}/strike, POST .../tickets/{id}/close,
     POST /admin/cc/services/distributors
 """
 from __future__ import annotations
@@ -119,7 +121,7 @@ def status(request: Request, locale: str = "te") -> dict:
 
 class FlowIn(BaseModel):
     action: str = Field(pattern="^(start|number|operator|plan|amount|send|paid|not_received|got_it|cancel|card|"
-                                "reminder|rate)$")
+                                "reminder|rate|proof)$")
     request_id: str = Field(default="", max_length=40)
     text: str = Field(default="", max_length=400)
     service: str = Field(default="", max_length=30)
@@ -142,6 +144,7 @@ class FlowIn(BaseModel):
     sms_consent: bool = False
     on: bool = True
     stars: int = Field(default=0, ge=0, le=5)
+    image: str = Field(default="", max_length=1_000_000)
     locale: str = Field(default="te", max_length=12)
 
 
@@ -212,6 +215,8 @@ def flow(body: FlowIn, request: Request) -> dict:
     elif a == "reminder":
         _call(svc.reminder, user, rid, body.on)
         card = _call(svc.card, user, rid, te=te)
+    elif a == "proof":
+        card = _call(svc.add_proof, user, rid, "user", body.image, te=te)
     elif a == "rate":
         _call(svc.rate, user, rid, body.stars)
         card = _call(svc.card, user, rid, te=te)
@@ -248,6 +253,12 @@ def saved(request: Request) -> dict:
 @router.delete("/saved/{saved_id}")
 def delete_saved(saved_id: str, request: Request) -> dict:
     return _svc(request).delete_saved(_member(request), saved_id)
+
+
+@router.get("/requests/{request_id}/proof/{proof_id}")
+def proof_picture(request_id: str, proof_id: str, request: Request) -> Response:
+    data, mime = _call(_svc(request).proof, _member(request, "services", 120), request_id, proof_id)
+    return Response(data, media_type=mime, headers={"Cache-Control": "private, max-age=3600"})
 
 
 class SignalIn(BaseModel):
@@ -303,6 +314,7 @@ class ShopActionIn(BaseModel):
     txn_id: str = Field(default="", max_length=40)
     proof: str = Field(default="", max_length=200)
     refunded: bool = False
+    image: str = Field(default="", max_length=1_000_000)
     locale: str = Field(default="te", max_length=12)
 
 
@@ -318,6 +330,8 @@ def shop_action(request_id: str, action: str, body: ShopActionIn, request: Reque
         return {"request": _call(svc.done, user, request_id, body.txn_id, body.proof, te=te)}
     if action == "cannot":
         return {"request": _call(svc.cannot_do, user, request_id, body.refunded, te=te)}
+    if action == "proof":
+        return {"request": _call(svc.add_proof, user, request_id, "shop", body.image, te=te)}
     raise HTTPException(status_code=404, detail={"code": "action", "message": "Unknown action."})
 
 
@@ -417,6 +431,15 @@ def admin_overview(request: Request) -> dict:
     out = services(request.app.state.container).admin_overview()
     out["flag_on"] = _flag_on(request)
     return out
+
+
+@admin_router.get("/proofs/{proof_id}")
+def admin_proof(proof_id: str, request: Request) -> Response:
+    from app.api.routes.command_center import _require
+
+    _require(request, "support:view")
+    data, mime = _call(services(request.app.state.container).admin_proof, proof_id)
+    return Response(data, media_type=mime, headers={"Cache-Control": "private, no-store"})
 
 
 class AdminShopIn(BaseModel):
