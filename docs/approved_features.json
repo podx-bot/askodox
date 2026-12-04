@@ -10140,7 +10140,7 @@
       "id": "video_catalogue_options_ask_price",
       "name": "Shop video: one design in many colours = one item, no price = 'ask the price', what was said = shop answers",
       "purpose": "Owner 2026-12-04 after the saree (CODE DB1, many colours) and Jackson induction stove ('CALL NOW', no price) videos: every detail of a shop video lands in the right place.",
-      "expected_behavior": "pos_menu_video reads per item a design code and a short 'about' line (shown / said, never the price) and shop qa (what the seller SAYS buyers usually ask: delivery places, warranty, timings). group_options: the same brand + name + code in several variants at ONE price = ONE item with options (different prices stay separate items). An item with no price shown / said = ask_price. Save: MenuItemIn takes ask_price (price 0 only then), code, about, options -> pos_products.ask_price + attributes code / about / options; an item that already has a price keeps it. ask_price items: on the buyer's menu with 'ధర అడగండి' (desk menu, order page, shop link page), never put in a cart (desk order 409 ask_price, spoken order says ask the shop), billed at the counter only with a typed line price (400 ask_price); a later price clears it. POST /api/pos/businesses/{id}/desk/menu/video/qa {qa:[{question, answer}]} (owner only) -> shop_qa source 'video' -> buyers' questions answered from the seller's own words. App: preview shows options / about / 'Ask price'; save sends ask_price items; step 3 shop card lists the answers and saves them on the same yes.",
+      "expected_behavior": "pos_menu_video reads per item a design code and a short 'about' line (shown / said, never the price) and shop qa (what the seller SAYS buyers usually ask: delivery places, warranty, timings). group_options: the same brand + name + code in several variants at ONE price = ONE item with options (different prices stay separate items). An item with no price shown / said = ask_price. Save: MenuItemIn takes ask_price (price 0 only then), code, about, options -> pos_products.ask_price + attributes code / about / options; an item that already has a price keeps it. ask_price items: on the buyer's menu with 'ధర అడగండి' (desk menu, order page, shop link page), never put in a cart (desk order 409 ask_price, spoken order says ask the shop), billed at the counter only with a typed line price (400 ask_price; the counter bill and the 3-step bill ask this sale's price on the first tap via askodoxAskItemPrice, and anyone who may sell may type it -- price_source asked_price, not an override); a later price clears it. POST /api/pos/businesses/{id}/desk/menu/video/qa {qa:[{question, answer}]} (owner only) -> shop_qa source 'video' -> buyers' questions answered from the seller's own words. App: preview shows options / about / 'Ask price'; save sends ask_price items; step 3 shop card lists the answers and saves them on the same yes.",
       "roles": [
         "seller",
         "buyer"
@@ -10161,16 +10161,19 @@
         ],
         "symbols": [
           "askodoxDeskMenuSavable",
-          "deskMenuVideoQa"
+          "deskMenuVideoQa",
+          "askodoxAskItemPrice"
         ]
       },
       "flags": {},
       "tests": {
         "backend": [
-          "tests/test_pos_menu_video.py"
+          "tests/test_pos_menu_video.py",
+          "tests/test_pos_quick_bill.py"
         ],
         "flutter": [
-          "test/features/steps/desk_menu_steps_test.dart"
+          "test/features/steps/desk_menu_steps_test.dart",
+          "test/features/steps/step_pages_test.dart"
         ]
       },
       "dependencies": [
@@ -10181,6 +10184,11 @@
         {
           "approved_by": "owner",
           "change": "new: colour options, ask-the-price items and shop answers from the video (owner 'Ok' after the saree / stove videos)",
+          "date": "2026-12-04"
+        },
+        {
+          "approved_by": "owner",
+          "change": "counter + 3-step bill ask the price of an ask-the-price item (owner 'Merge and continue')",
           "date": "2026-12-04"
         }
       ]

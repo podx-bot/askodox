@@ -1415,7 +1415,10 @@ class PosStore:
                 if tier is not None and tier != listed:
                     listed, source = tier, "quantity_rate"
             price = int(raw["unit_price_paise"]) if raw.get("unit_price_paise") is not None else listed
-            if price != listed:
+            asks_price = "ask_price" in product.keys() and bool(product["ask_price"])
+            if asks_price and pack is None:
+                source = "asked_price"  # no fixed price (owner 2026-12-04): the price typed for this sale IS the price
+            elif price != listed:
                 if "price_override" not in PERMISSIONS[role]:
                     raise PosError(403, "price_override", f"Line {index}: only a manager / owner can change the price.")
                 source = "manual_override"
