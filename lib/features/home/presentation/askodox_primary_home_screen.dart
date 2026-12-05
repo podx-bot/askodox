@@ -2926,7 +2926,9 @@ class _AskodoxPrimaryHomeScreenState
     // videos") or talk ABOUT videos / a platform ("facebook and instagram
     // videos kuda chupinchali" while setting up Meta); the keyword alone is
     // the offline rule only.
+    // Making a video is never a video search (owner phone test 2026-12-05).
     final videoWords = askodoxAsksForVideos(text) &&
+        !askodoxAsksToCreateVideo(text) &&
         ((aiUsable && decision!.action == 'search_videos') || !askodoxTalksAboutVideoPlatform(text));
     final videoAsk = !discussOnly && explicitContext == null && (forcedSearch || videoWords);
     final showNow = askodoxWantsResultsNow(text) || videoAsk || (clarified != null && _showNowAfterClarification);
@@ -2981,7 +2983,8 @@ class _AskodoxPrimaryHomeScreenState
             brandRefinement ||
             (showNow && activeDealSession.deal != null) ||
             (aiUsable
-                ? (decision!.transactional || AskodoxSemanticDealInput.isConcreteNeed(decision))
+                ? (decision!.action != 'explain_capability' &&
+                    (decision.transactional || AskodoxSemanticDealInput.isConcreteNeed(decision)))
                 : AskodoxHomeRequestRouting.isTransactional(text) || askodoxStatesANeed(text)));
     // A Seller / Provider describing what they offer ("grocery", "fashion
     // items") is never rewritten into a purchase; only an explicit "I want
