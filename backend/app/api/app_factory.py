@@ -424,6 +424,9 @@ def create_app() -> FastAPI:
     from app.api.routes.pos_returns import router as pos_returns_router
 
     app.include_router(pos_returns_router)
+    from app.api.routes.pos_returns import page_router as pos_return_pages_router
+
+    app.include_router(pos_return_pages_router)
     from app.api.routes.workforce import router as workforce_router
 
     app.include_router(workforce_router)

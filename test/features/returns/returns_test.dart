@@ -8,4 +8,11 @@ void main() {
     expect(askodoxReturnStatus('pickup', false), 'Pickup on the way');
     expect(askodoxReturnStatus('odd', false), 'odd');
   });
+
+  test('photo look words: a doubt only asks the owner to check, never a no', () {
+    expect(askodoxReturnPhotoWord('matches', false), contains('shows'));
+    expect(askodoxReturnPhotoWord('not_seen', true), contains('మీరు చూడండి'));
+    expect(askodoxReturnPhotoWord('', true), '');
+    expect(askodoxReturnPhotoMax, 3);
+  });
 }
