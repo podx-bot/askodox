@@ -430,6 +430,9 @@ def create_app() -> FastAPI:
     from app.api.routes.pos_pack_check import router as pos_pack_check_router
 
     app.include_router(pos_pack_check_router)
+    from app.api.routes.pos_bargain import router as pos_bargain_router
+
+    app.include_router(pos_bargain_router)
     from app.api.routes.workforce import router as workforce_router
 
     app.include_router(workforce_router)

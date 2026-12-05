@@ -28,7 +28,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import courier_track, pos_pack_check, pos_menu_voice
+from app.services import courier_track, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -1020,7 +1020,8 @@ class PosFrontDesk:
         return pos_menu_voice.assist(text, menu, te=te, cart=cart or [], last_items=last, popular=popular)
 
     # ------------------------------------------------------------------ placing
-    def _items_from(self, conn: sqlite3.Connection, business_id: str, raw_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def _items_from(self, conn: sqlite3.Connection, business_id: str, raw_items: List[Dict[str, Any]],
+                    user: str = "") -> List[Dict[str, Any]]:
         if not raw_items or len(raw_items) > 60:
             raise PosError(400, "items", "Choose 1-60 items.")
         menu = {m["id"]: m for m in self._menu(conn, business_id)}
@@ -1041,6 +1042,14 @@ class PosFrontDesk:
                 raise PosError(400, "qty", "Quantity must be a number.")
             if not 1 <= qty <= 50_000:
                 raise PosError(400, "qty", "Quantity must be between 1 and 50.")
+            deal = _clean(raw.get("deal_id"), 40)
+            if deal:  # owner 2026-12-05: a price agreed with the shop (pos_bargain.py) for this buyer + item
+                price = pos_bargain.deal_price(conn, business_id, user, pid, deal, qty, self._now().isoformat())
+                merged[f"{pid}#{deal}"] = {"product_id": pid, "name": item["name"], "qty_milli": qty, "note": "",
+                                           "price_paise": price, "deal_id": deal}
+                if raw.get("note"):
+                    merged[f"{pid}#{deal}"]["note"] = _clean(raw.get("note"), 120)
+                continue
             line = merged.setdefault(pid, {"product_id": pid, "name": item["name"], "qty_milli": 0, "note": "",
                                            "price_paise": item["price_paise"]})
             line["qty_milli"] += qty
@@ -1106,7 +1115,7 @@ class PosFrontDesk:
                                         " AND stage NOT IN ('done', 'rejected', 'cancelled')", (business_id, user)).fetchone()["n"]
                 if open_now >= MAX_OPEN_PER_CUSTOMER:
                     raise PosError(429, "too_many", "You already have 3 orders running here. Wait for one to finish.")
-            items = self._items_from(conn, business_id, payload.get("items") or [])
+            items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user)
             address = _clean(payload.get("address"), 240)
             lat, lng = self._pin(payload.get("lat"), payload.get("lng"))
             if kind == "delivery" and len(address) < 6 and lat is None:
@@ -1116,6 +1125,9 @@ class PosFrontDesk:
                 raise PosError(400, "phone", "Give a phone number the delivery person can call.")
             order_id = _id("dsk")
             now = self._now().isoformat()
+            for line in items:
+                if line.get("deal_id"):
+                    pos_bargain.spend_deal(conn, line["deal_id"], order_id, now)
             notes = reserved_note + str(payload.get("notes") or "")
             token = 0
             if src == "desk_phone":
@@ -1756,9 +1768,19 @@ class PosFrontDesk:
                 self.bills.settle(business_id, user, row["invoice_id"], str(p.get("app") or p.get("method") or "cash"),
                                   min(int(p.get("amount_paise") or 0) or left, left), f"{txn}:s{index}"[:64])
             return self.order(business_id, user, order_id)
+        line_discounts: Dict[str, int] = {}
+        try:  # agreed prices (pos_bargain.py) come off the bill as line discounts
+            items = json.loads(row["items_json"] or "[]")
+            if any(i.get("deal_id") for i in items):
+                with self.store._connect() as conn:
+                    prices = {r["id"]: int(r["price_paise"] or 0) for r in conn.execute(
+                        "SELECT id, price_paise FROM pos_products WHERE business_id = ?", (business_id,))}
+                line_discounts = pos_bargain.deal_discounts(items, prices)
+        except Exception:
+            line_discounts = {}
         result = self.restaurant.bill(business_id, user, row["pos_order_id"],
                                       {"client_txn_id": txn, "payments": payments or [], "include_unsent": True,
-                                       "customer_id": customer_id})
+                                       "customer_id": customer_id, "line_discounts": line_discounts})
         with self.store._tx() as conn:
             conn.execute("UPDATE pos_desk_orders SET invoice_id = ?, updated_at = ? WHERE id = ?",
                          (result["id"], self._now().isoformat(), order_id))

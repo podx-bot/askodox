@@ -1,3 +1,5 @@
+import '../../bargain/bargain.dart';
+import '../../bargain/group_buy.dart';
 import '../../returns/returns_screens.dart';
 import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
@@ -92,6 +94,10 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       builder: (context, state) =>
           state.uri.queryParameters['full'] == '1' ? const AskodoxMyBillsScreen() : const AskodoxMyBillsStepsScreen()),
   // Owner 2026-11-22: the Money screen of each side opens only its own money (?owner=me | <shop id>&lock=1).
+  // Buy together (owner 2026-12-05): join a neighbours' group by code; ?code= fills the box.
+  GoRoute(
+      path: '/group-buy',
+      builder: (context, state) => AskodoxGroupBuyScreen(code: state.uri.queryParameters['code'] ?? '')),
   // Returns at any hour (owner 2026-12-05): the customer's own returns; ?bill=<invoice id> opens that bill's form.
   GoRoute(
       path: '/me/returns',
@@ -227,6 +233,7 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
+  GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -349,6 +356,10 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/returns',
       builder: (context, state) => AskodoxShopReturnsScreen(businessId: state.pathParameters['id']!)),
+  // Price talk (owner 2026-12-05): buyers' price asks + the owner's rule said in words.
+  GoRoute(
+      path: '/pos/:id/bargains',
+      builder: (context, state) => AskodoxShopBargainsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/dues',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

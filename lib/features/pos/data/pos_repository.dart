@@ -338,6 +338,26 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/orders/$id/confirm', body: {'decisions': decisions});
   Future<AskodoxJson> deskReject(String biz, String id, String reason) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/reject', body: {'reason': reason});
+  // ---- Price talk with the shop (pos_bargain.py, owner 2026-12-05).
+  Future<AskodoxJson> bargainOffer(String biz, String productId, double qty, int pricePaise) => _send(
+      'POST', '/api/pos/order-desk/$biz/bargain', body: {'product_id': productId, 'qty': qty, 'price_paise': pricePaise});
+  Future<AskodoxJson> myBargains([String shop = '']) =>
+      _send('GET', '/api/pos/order-desk/bargains/mine', query: {if (shop.isNotEmpty) 'shop': shop});
+  Future<AskodoxJson> bargainAnswer(String id, bool yes) =>
+      _send('POST', '/api/pos/order-desk/bargains/$id/answer', body: {'yes': yes});
+  Future<AskodoxJson> shopBargains(String biz) => _send('GET', '${_b(biz)}/bargains');
+  Future<AskodoxJson> shopBargainDecide(String biz, String id, String answer, [int pricePaise = 0]) =>
+      _send('POST', '${_b(biz)}/bargains/$id/decide', body: {'answer': answer, 'price_paise': pricePaise});
+  Future<AskodoxJson> shopBargainRulesSay(String biz, String text) =>
+      _send('POST', '${_b(biz)}/bargain-rules/say', body: {'text': text});
+  // ---- Buy together (pos_group_buy.py, owner 2026-12-05).
+  Future<AskodoxJson> groupBuyInfo(String biz, String productId) =>
+      _send('GET', '/api/pos/order-desk/$biz/group-buy/info', query: {'product': productId});
+  Future<AskodoxJson> groupBuyStart(String biz, String productId, double qty) =>
+      _send('POST', '/api/pos/order-desk/$biz/group-buy', body: {'product_id': productId, 'qty': qty});
+  Future<AskodoxJson> groupBuysMine() => _send('GET', '/api/pos/group-buys/mine');
+  Future<AskodoxJson> groupBuyJoin(String code, double qty) =>
+      _send('POST', '/api/pos/group-buys/$code/join', body: {'qty': qty});
   // ---- Packing photo + the customer's yes / no before the order leaves (pos_pack_check.py, owner 2026-12-05).
   Future<AskodoxJson> deskPackPhoto(String biz, String id, List<String> photos) => _send(
       'POST', '${_b(biz)}/desk/orders/$id/pack-photo', body: {'photos': photos}, timeout: const Duration(seconds: 60));

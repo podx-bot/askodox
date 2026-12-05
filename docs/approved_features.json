@@ -17397,6 +17397,180 @@
     {
       "api": [
         {
+          "method": "GET",
+          "path": "/api/pos/order-desk/{business_id}/group-buy/info",
+          "response_keys": [
+            "bulk"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/{business_id}/group-buy",
+          "response_keys": [
+            "code",
+            "status",
+            "target",
+            "total",
+            "share_te"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/group-buys/mine",
+          "response_keys": [
+            "groups"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/group-buys/{code}/join",
+          "response_keys": [
+            "code",
+            "status",
+            "my_deal_id"
+          ]
+        }
+      ],
+      "dependencies": [
+        "pos_bargain",
+        "pos_frontdesk",
+        "push_service"
+      ],
+      "domains": [
+        "buyer",
+        "orders"
+      ],
+      "expected_behavior": "A buyer starts a group on a shop item that has the shop's own bulk rule; others join with a 6-letter code and their quantity (max 30 people, open 48 h). When the total reaches the bulk quantity every member gets the bulk price as their own one-time agreed price (pos_bargains, 24 h) and a push to order; each pays the shop only for their own share. No bulk rule = refused with a hint to ask the shop.",
+      "flags": {},
+      "history": [
+        "2026-12-05 owner \"start everything\": problem 7 of the e-commerce list (wholesale price for big families)"
+      ],
+      "id": "group_buy_bulk_price",
+      "name": "Buy together",
+      "purpose": "Families / neighbours together reach a shop's bulk price.",
+      "roles": [
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_group_buy.py"
+        ],
+        "flutter": [
+          "test/features/bargain/group_buy_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxGroupBuy",
+          "askodoxGroupBuyJoin",
+          "askodoxGroupBuyStart"
+        ],
+        "symbols": [
+          "AskodoxGroupBuyScreen",
+          "askodoxStartGroupBuy"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/{business_id}/bargain",
+          "response_keys": [
+            "id",
+            "status",
+            "deal_paise"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/order-desk/bargains/mine",
+          "response_keys": [
+            "bargains"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/bargains/{bid}/answer",
+          "response_keys": [
+            "status"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/bargains",
+          "response_keys": [
+            "bargains",
+            "rules"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/bargains/{bid}/decide",
+          "response_keys": [
+            "status",
+            "deal_paise"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/bargain-rules/say",
+          "response_keys": [
+            "rules",
+            "found"
+          ]
+        }
+      ],
+      "dependencies": [
+        "pos_store",
+        "pos_frontdesk",
+        "pos_restaurant",
+        "push_service"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "orders"
+      ],
+      "expected_behavior": "A buyer offers a price on a shop item. The owner's own rule said in words (up to N% off, N% above a quantity, no bargaining) answers by itself: accepted, countered at the best price the rule allows (rounded up to the rupee), or declined; no rule = the owner says yes / no / his price. An agreed price lasts 24 h, is used once on that buyer's next order (deal_id on the order line, up to the agreed quantity) and comes off the bill as a line discount, never stacked with offers. No AI decides.",
+      "flags": {},
+      "history": [
+        "2026-12-05 owner \"start everything\": problem 10 of the e-commerce list (no bargaining / bulk price)"
+      ],
+      "id": "shop_price_talk",
+      "name": "Price talk with the shop",
+      "purpose": "Buyers can ask a better / bulk price; the shop's own rule answers at any hour.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_bargain.py"
+        ],
+        "flutter": [
+          "test/features/bargain/bargain_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxBargainPrice",
+          "askodoxBargainSend",
+          "askodoxShopBargains",
+          "askodoxShopBargainSay"
+        ],
+        "symbols": [
+          "AskodoxShopBargainsScreen",
+          "askodoxAskPrice",
+          "askodoxDealPrice"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
           "method": "POST",
           "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/pack-photo",
           "response_keys": [

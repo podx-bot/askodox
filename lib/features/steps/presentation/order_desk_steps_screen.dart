@@ -12,6 +12,8 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../bargain/bargain.dart';
+import '../../bargain/group_buy.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
@@ -36,6 +38,8 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   Object? _error;
   final _qty = <String, double>{};
   final _itemNote = <String, String>{};
+  /// Prices agreed with this shop (pos_bargain.py): product id -> the deal, used on this order.
+  final _deal = <String, AskodoxJson>{};
   final _search = TextEditingController();
   final _note = TextEditingController();
   final _name = TextEditingController();
@@ -141,8 +145,38 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           if (_qty.isNotEmpty) _step = modes.contains(widget.kind) && widget.kind != 'delivery' ? 3 : 2;
         }
       });
+      unawaited(_loadDeals());
     } catch (e) {
       if (mounted) setState(() => _error = e);
+    }
+  }
+
+  String get _shopId => '${(_data?['business'] as Map?)?['id'] ?? ''}';
+
+  /// Prices this shop already agreed to (an owner's later yes arrives here too).
+  Future<void> _loadDeals() async {
+    if (_shopId.isEmpty) return;
+    try {
+      final out = await _repo.myBargains(_shopId);
+      if (!mounted) return;
+      setState(() {
+        for (final b in askodoxPosList(out['bargains'])) {
+          if ('${b['status']}' == 'accepted') _deal['${b['product_id']}'] = b;
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _askPrice(String id, AskodoxJson item) async {
+    if (_shopId.isEmpty) return;
+    final deal = await askodoxAskPrice(context, ref,
+        businessId: _shopId, item: item, qty: (_qty[id] ?? 1) <= 0 ? 1 : (_qty[id] ?? 1), te: _te);
+    if (deal != null && mounted) {
+      setState(() {
+        _deal[id] = deal;
+        _txn = askodoxNewTxnId();
+      });
+      askodoxPosSnack(context, _te ? '🤝 ఒప్పుకున్నారు: ఈ ఆర్డర్‌లో ఆ ధర వస్తుంది.' : '🤝 Agreed: that price comes in this order.');
     }
   }
 
@@ -166,7 +200,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     var sum = 0;
     _qty.forEach((id, q) {
       final item = _item(id);
-      if (item != null) sum += (askodoxPosInt(item['price_paise']) * q).round();
+      if (item != null) sum += ((askodoxDealPrice(_deal[id], q) ?? askodoxPosInt(item['price_paise'])) * q).round();
     });
     return sum;
   }
@@ -252,7 +286,12 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         'code': widget.code,
         'items': [
           for (final e in _qty.entries)
-            {'product_id': e.key, 'qty': e.value, if ((_itemNote[e.key] ?? '').isNotEmpty) 'note': _itemNote[e.key]},
+            {
+              'product_id': e.key,
+              'qty': e.value,
+              if ((_itemNote[e.key] ?? '').isNotEmpty) 'note': _itemNote[e.key],
+              if (askodoxDealPrice(_deal[e.key], e.value) != null) 'deal_id': _deal[e.key]!['id'],
+            },
         ],
         'kind': _kind,
         'name': _name.text.trim(),
@@ -330,7 +369,30 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                   ),
                 ),
               ]),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              if (askodoxDealPrice(_deal[id], _qty[id] ?? 0) != null)
+                Text('🤝 ${te ? 'ఒప్పుకున్న ధర' : 'Agreed price'} ${askodoxPaise(askodoxDealPrice(_deal[id], _qty[id] ?? 0)!)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800))
+              else
+                TextButton.icon(
+                  key: Key('askodoxOrderDeskStepsBargain-$id'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _askPrice(id, item);
+                  },
+                  icon: const Icon(Icons.handshake_rounded),
+                  label: Text(te ? 'ధర తగ్గించగలరా? అడుగు' : 'Ask for a better price'),
+                ),
+              TextButton.icon(
+                key: Key('askodoxOrderDeskStepsGroup-$id'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  if (_shopId.isNotEmpty) askodoxStartGroupBuy(context, ref, businessId: _shopId, item: item, te: te);
+                },
+                icon: const Icon(Icons.groups_rounded),
+                label: Text(te ? 'పక్కవాళ్లతో కలిసి కొను (బల్క్ ధర)' : 'Buy together with neighbours (bulk price)'),
+              ),
+              const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final q in quick) ActionChip(label: Text(q), onPressed: () => _note.text = q),
               ]),

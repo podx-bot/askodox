@@ -34,6 +34,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/customers': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/dues': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/returns': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/bargains': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/agents': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/bills': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/day': 'finds the shop and opens that tool page (which has its own help)',
@@ -553,6 +554,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోన్ ఏం చెప్పాలో వరుస నొక్కి ఆన్ / ఆఫ్ చేయండి: డబ్బు వచ్చింది, పంపారు, బిల్లు / EMI కట్టారు, రీఫండ్, క్యాష్‌బ్యాక్, పెండింగ్, ఫెయిల్, బిల్లు కట్టాలి, ఆటోపే, డబ్బు అడిగారు.',
     '▶ నొక్కితే అవే మాటలు వినిపిస్తాయి. "ఫేక్‌లా ఉంది" హెచ్చరిక ఎప్పుడూ ఆన్ — ఫేక్ మెసేజ్ డబ్బుగా లెక్కలోకి రాదు.',
   ]),
+  '/group-buy': _H('Buy together', 'కలిసి కొనుగోలు', [
+    'Neighbours or relatives join with the 6-letter code and say how much each wants.',
+    'When the group reaches the shop\'s bulk quantity, each person gets the bulk price on their own order and pays the shop only for their own share.',
+  ], [
+    'పక్కింటివాళ్లు, బంధువులు 6 అక్షరాల కోడ్‌తో చేరి ఒక్కొక్కరికి ఎంత కావాలో చెబుతారు.',
+    'గ్రూప్ మొత్తం షాపు బల్క్ పరిమాణానికి చేరగానే, ఒక్కొక్కరికి వారి సొంత ఆర్డర్‌లో బల్క్ ధర వస్తుంది; ఎవరి వాటా వాళ్లే షాపుకి కడతారు.',
+  ]),
   '/me/returns': _H('My returns', 'నా రిటర్న్స్', [
     'Ask a shop to take something back at ANY hour, even at night: pick the bill, tick the items, say why.',
     'Choose when someone may pick it up, or "I will bring it". If the shop has return rules, the answer comes at once.',
@@ -922,6 +930,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'పైన సంఖ్య కస్టమర్ల నుంచి మీకు రావాల్సింది. కస్టమర్ నొక్కితే బిల్లులు, చెల్లింపులు.',
     'పెద్ద బటన్ 3 స్టెప్స్‌లో కస్టమర్‌ని చేరుస్తుంది: పేరు, ఫోన్, అయింది. లిస్ట్ పైన పేరు వెతకవచ్చు.',
+  ]),
+  '/pos/:id/bargains': _H('Price asks', 'బేరాలు', [
+    'Buyers ask a better price on an item. Say your rule once ("up to 5% off", "8% above 10 kg", "no bargaining") and ASKODOX answers by itself: yes, or the best price your rule allows.',
+    'No rule fits? Tap Yes, No, or My price. An agreed price is used once on that buyer\'s next order here (24 hours) and comes off the bill.',
+  ], [
+    'కస్టమర్లు ఐటమ్‌పై తక్కువ ధర అడుగుతారు. మీ నియమం ఒక్కసారి చెప్పండి ("5% వరకు తగ్గించు", "10 kg పైన 8%", "బేరం లేదు") — ASKODOX తనే అవును అంటుంది, లేదా మీ నియమం ఇచ్చే మంచి ధర చెబుతుంది.',
+    'నియమం సరిపోకపోతే అవును / కాదు / నా ధర నొక్కండి. ఒప్పుకున్న ధర ఆ కస్టమర్ తర్వాతి ఆర్డర్‌లో ఒక్కసారి (24 గంటలు) వస్తుంది, బిల్లులో తగ్గుతుంది.',
   ]),
   '/pos/:id/returns': _H('Returns', 'రిటర్న్స్', [
     'Customers ask returns from the bills you sent them, any hour. Say your rules once ("returns within 7 days", "no returns on vegetables") and ASKODOX answers by itself.',
