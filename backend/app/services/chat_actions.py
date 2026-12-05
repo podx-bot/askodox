@@ -181,6 +181,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_returns", "/my-shop/returns", "Returns", "రిటర్న్స్",
      "shop returns / customer wants to return / రిటర్న్ వచ్చింది / return rules (\"7 రోజుల్లో రిటర్న్\", \"no returns on "
      "vegetables\"): returns customers asked, yes / no, send pickup, received + refund"),
+    ("shop_bargains", "/my-shop/bargains", "Price asks", "బేరాలు",
+     "shop price asks / bargaining / బేరం / discount rule (\"5% వరకు తగ్గించు\", \"10 kg పైన 8%\", \"బేరం లేదు\"): buyers' "
+     "price offers, yes / no / my price, the shop's own discount rule"),
     ("my_payments", "/me/payments", "Payments", "Payments",
      "payments hub: phone payments, own payment methods, bills"),
     ("order_with_code", "/order-desk/enter", "Order with shop code / QR", "Shop code / QR తో Order",

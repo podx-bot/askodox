@@ -1,3 +1,4 @@
+import '../../bargain/bargain.dart';
 import '../../returns/returns_screens.dart';
 import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
@@ -227,6 +228,7 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
+  GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -349,6 +351,10 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/returns',
       builder: (context, state) => AskodoxShopReturnsScreen(businessId: state.pathParameters['id']!)),
+  // Price talk (owner 2026-12-05): buyers' price asks + the owner's rule said in words.
+  GoRoute(
+      path: '/pos/:id/bargains',
+      builder: (context, state) => AskodoxShopBargainsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/dues',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

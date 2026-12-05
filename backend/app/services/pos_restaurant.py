@@ -324,6 +324,9 @@ class PosRestaurant:
                     merged[r["product_id"]] = merged.get(r["product_id"], 0) + r["qty_milli"]
                 # Owner 2026-11-20: the shop's offers (item offer / combo) apply to table, parcel and delivery orders too.
                 saved = self.store.order_discounts(conn, business_id, merged)
+                for pid, off in (data.get("line_discounts") or {}).items():  # agreed prices: never stacked
+                    if pid in merged and int(off) > 0:
+                        saved[pid] = max(saved.get(pid, 0), int(off))
                 invoice_data = {"lines": [{"product_id": p, "qty_milli": q, **({"discount_paise": saved[p]} if saved.get(p) else {})}
                                           for p, q in merged.items()],
                                 "customer_id": data.get("customer_id"), "payments": data.get("payments") or [],
