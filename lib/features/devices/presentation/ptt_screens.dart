@@ -331,9 +331,20 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(children: [
-            Expanded(child: SelectableText('${te ? 'కోడ్' : 'Code'}: ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w800))),
-            Text(te ? 'ఆటో-ప్లే' : 'Auto-play'),
-            Switch(key: const Key('askodoxPttAutoplay'), value: _autoPlay, onChanged: (v) => setState(() => _autoPlay = v)),
+            Expanded(child: Text('${te ? 'కోడ్' : 'Code'}: ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w800))),
+            IconButton(
+              key: const Key('askodoxPttCopyCode'),
+              tooltip: te ? 'కోడ్ కాపీ' : 'Copy code',
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () => Clipboard.setData(ClipboardData(text: widget.code)),
+            ),
+            // One node = the switch has its name (Screen Auditor 2026-12-05).
+            MergeSemantics(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(te ? 'ఆటో-ప్లే' : 'Auto-play'),
+                Switch(key: const Key('askodoxPttAutoplay'), value: _autoPlay, onChanged: (v) => setState(() => _autoPlay = v)),
+              ]),
+            ),
           ]),
         ),
         if (_error != null)

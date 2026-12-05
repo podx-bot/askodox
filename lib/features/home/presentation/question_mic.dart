@@ -148,6 +148,8 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
       ? const SizedBox.shrink()
       : IconButton(
         key: const Key('askodoxQuestionMic'),
+        // Always a full finger-size button (Screen Auditor 2026-12-05: 40 px in the Profile search bar).
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         tooltip: _phase == _MicPhase.recording ? (_te ? 'ఆపండి' : 'Stop') : (_te ? 'మాట్లాడండి' : 'Speak'),
         onPressed: _phase == _MicPhase.transcribing ? null : _toggle,
         icon: switch (_phase) {

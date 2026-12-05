@@ -86,7 +86,6 @@ class AskodoxWorkModeScreen extends ConsumerWidget {
           IconButton(
             key: const Key('askodoxWorkWorkout'),
             tooltip: te ? 'వర్కౌట్' : 'Workout',
-            visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.fitness_center_rounded),
             onPressed: () => context.push('/work/workout'),
           ),
