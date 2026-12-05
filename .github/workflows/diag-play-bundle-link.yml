@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1920]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 47477441658 -R "$GITHUB_REPOSITORY" -n askodox-android-920 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1920.aab
+          sha256sum askodox-play-1920.aab
+          gh release create play-bundle-1920 askodox-play-1920.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1920" --notes "Play Console upload only (not installable on a phone). main c40e07b: returns by bill link + photos (#782), packing photo yes/no (#783), price talk + buy together (#784), product check (#785), app auditor fixes (#781)."
