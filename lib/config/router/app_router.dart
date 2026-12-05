@@ -81,6 +81,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // pages stay reached from there); the web page still shows for people without the app.
       if (path.startsWith('/v/') || path.startsWith('/s/') || path.startsWith('/p/')) return '/';
       if (path == '/seller' || path.startsWith('/seller/')) return '/listings/mine';
+      // Someone who finished onboarding is sent Home by the router itself: building the onboarding page and leaving it
+      // at once put two copies of the Home shell on screen (Screen Auditor 2026-12-05: duplicate GlobalKey).
+      if (path == '/onboarding' && AskodoxStartupHint.onboardingComplete && state.uri.queryParameters['signin'] != '1') {
+        return '/';
+      }
       // Phase 1 (Play policy): pages left out of this build are never reachable from a notification,
       // promo or deep link either.
       // A payment-alert push names the POS page; in Phase 1 the same screen lives under /me.

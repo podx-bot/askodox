@@ -72,6 +72,7 @@ class _AskodoxVideoViewerState extends State<AskodoxVideoViewer> {
       appBar: AppBar(
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
+        titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(widget.title.isEmpty ? (te ? 'వీడియో' : 'Video') : widget.title),
         actions: [
           IconButton(

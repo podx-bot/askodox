@@ -1,3 +1,4 @@
+import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -164,6 +165,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A),
         foregroundColor: Colors.white,
+        titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(te ? 'ముఖం లైవ్ చెక్' : 'Live face check'),
       ),
       body: SafeArea(
