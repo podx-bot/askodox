@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import html
 import secrets
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from app.services.shop_links import _WEIGHED, _rupees
 
@@ -274,6 +274,31 @@ _STAGE_TE = {"placed": "షాప్ చూడాలి", "accepted": "ఒప్
              "served": "ఇచ్చేశారు", "done": "పూర్తి", "rejected": "షాప్ తీసుకోలేదు", "cancelled": "రద్దు చేశారు"}
 
 
+_PACK_WORD = {"looks_ok": "📷 ఫోటోలో సరుకు బాగానే కనిపిస్తోంది", "issue": "📷 ఫోటోలో ఏదో సమస్య కనిపిస్తోంది — చూడండి",
+              "unclear": "📷 షాపు పంపిన ఫోటో"}
+
+
+def _pack_block(slug: str, token: str, pack: Optional[Dict[str, Any]]) -> str:
+    """The packing photo the shop sent before the order leaves, with అవును / కాదు (no script: two small forms)."""
+    if not pack or not pack.get("photos"):
+        return ""
+    tok = esc(token, quote=True)
+    pics = "".join(f'<img src="/s/{slug}/o/{tok}/pack/{esc(str(pid), quote=True)}" alt="" '
+                   'style="width:31%;border-radius:12px;margin:1%">' for pid in pack["photos"])
+    seen = esc(str(pack.get("seen_te") or ""))
+    word = esc(_PACK_WORD.get(str(pack.get("verdict") or ""), _PACK_WORD["unclear"]))
+    if pack.get("answer") == "yes":
+        ask = '<p class="note">మీరు అవును అన్నారు ✓</p>'
+    elif pack.get("answer") == "no":
+        ask = '<p class="note">మీరు కాదు అన్నారు — షాపు మార్చి కొత్త ఫోటో పంపుతుంది.</p>'
+    else:
+        ask = (f'<form method="post" action="/s/{slug}/o/{tok}/pack" style="display:flex;gap:8px">'
+               '<button class="btn app" name="yes" value="1" style="flex:1">అవును, బాగుంది</button>'
+               '<button class="btn ghost" name="yes" value="0" style="flex:1">కాదు</button></form>')
+    return (f'<div class="card"><b>{word}</b><div>{pics}</div>' + (f'<p>{seen}</p>' if seen else "")
+            + ask + '</div>')
+
+
 def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
     """The customer's order page (opened by the random token): where it is now, the items, the bill + the shop's
     own UPI once billed, cancel while the shop has not accepted, call / WhatsApp the shop, and the app ask."""
@@ -315,11 +340,13 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
         contact.append(f'<a class="btn ghost" href="/s/{slug}/go/chat">WhatsApp</a>')
     reason = f'<p class="note">{esc(str(view.get("reason") or ""))}</p>' if stage == "rejected" and view.get("reason") else ""
     text = (view.get("stage_text") or {}).get("te", "")
+    pack_html = _pack_block(slug, token, view.get("pack"))
     return "".join([
         head,
         f'<div class="top"><h1>{esc(page["name"])}</h1><div class="k">మీ ఆర్డర్ · {"డెలివరీ" if view.get("kind") == "delivery" else "పార్సిల్"}</div></div>',
         f'<div class="card"><div class="stage">{esc(_STAGE_TE.get(stage, stage))}</div><p>{esc(text)}</p>{reason}'
         f'{"".join(steps)}</div>',
+        pack_html,
         f'<div class="card">{rows}{money}</div>',
         cancel,
         f'<div style="display:flex;gap:8px;padding:10px 12px">{"".join(contact)}</div>' if contact else "",

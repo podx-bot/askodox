@@ -13,6 +13,7 @@ import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequestsPanel;
 import '../../pos/presentation/shop_rating_screens.dart';
+import '../../pack_check/pack_check.dart';
 import 'step_kit.dart';
 import '../../calls/call_shop_button.dart';
 
@@ -249,6 +250,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               decoration: BoxDecoration(color: const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
               child: Text('🙏 ${o['thanks']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             ),
+          AskodoxPackCheckCard(key: Key('askodoxOrderTrackPack-${widget.orderId}'), orderId: widget.orderId),
           if ('${o['awb'] ?? ''}'.isNotEmpty)
             AskodoxCourierCard(courier: '${o['courier']}', awb: '${o['awb']}', trackUrl: '${o['track_url'] ?? ''}', te: te),
           for (final st in askodoxOrderSteps(o))

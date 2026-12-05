@@ -513,7 +513,26 @@ class ShopLinks:
         row = self._link_order(page, token) if self.desk is not None else None
         if row is None:
             return None
-        return self.desk().view_mine(row["customer_user"], row["order_id"])
+        view = self.desk().view_mine(row["customer_user"], row["order_id"])
+        try:  # the packing photo + yes / no (owner 2026-12-05): people without the app answer on this page
+            view["pack"] = self._pack().latest_for_customer(row["customer_user"], row["order_id"])["pack"]
+        except Exception:
+            view["pack"] = None
+        return view
+
+    def _pack(self):
+        from app.services.pos_pack_check import PosPackCheck
+
+        return PosPackCheck(self.store, notify=getattr(self, "pack_notify", None))
+
+    def pack_answer(self, page: Dict[str, Any], token: str, yes: bool, note: str = "") -> None:
+        row = self._link_order(page, token) if self.desk is not None else None
+        if row is not None:
+            self._pack().answer(row["customer_user"], row["order_id"], yes, note)
+
+    def pack_photo(self, page: Dict[str, Any], token: str, pid: str):
+        row = self._link_order(page, token) if self.desk is not None else None
+        return self._pack().photo_bytes(row["order_id"], pid) if row is not None else None
 
     def cancel_order(self, page: Dict[str, Any], token: str) -> Optional[Dict[str, Any]]:
         row = self._link_order(page, token) if self.desk is not None else None

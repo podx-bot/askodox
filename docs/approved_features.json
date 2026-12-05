@@ -17397,6 +17397,75 @@
     {
       "api": [
         {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/pack-photo",
+          "response_keys": [
+            "pack"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/order-desk/mine/{order_id}/pack",
+          "response_keys": [
+            "pack"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/mine/{order_id}/pack/answer",
+          "response_keys": [
+            "pack"
+          ]
+        }
+      ],
+      "dependencies": [
+        "pos_frontdesk",
+        "shop_links",
+        "push_service",
+        "universal_image_service"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "orders"
+      ],
+      "expected_behavior": "The shop person packing a takeaway / delivery order takes one photo; ONE AI look says what it sees (looks_ok / issue / unclear) and never decides. The customer gets the photo (app push to the order page, or the shop-link order page) and answers yes / no. A no holds out_for_delivery / handed (409 pack_no) until a new photo; no answer never blocks. Photos kept 30 days.",
+      "flags": {},
+      "history": [
+        "2026-12-05 owner \"start everything\": problem 1 of the e-commerce list (damaged fruits / vegetables found only at the door)"
+      ],
+      "id": "packing_photo_yes_no",
+      "name": "Packing photo + customer yes / no",
+      "purpose": "The customer sees what was packed before it leaves and can say no in time.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_pack_check.py"
+        ],
+        "flutter": [
+          "test/features/pack_check/pack_check_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPackCheckCard",
+          "askodoxPackYes",
+          "askodoxPackNo"
+        ],
+        "symbols": [
+          "AskodoxPackCheckCard",
+          "askodoxSendPackPhoto",
+          "askodoxPackPhotoFits"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
           "method": "GET",
           "path": "/api/me/returns",
           "response_keys": [

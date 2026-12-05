@@ -338,6 +338,13 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/orders/$id/confirm', body: {'decisions': decisions});
   Future<AskodoxJson> deskReject(String biz, String id, String reason) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/reject', body: {'reason': reason});
+  // ---- Packing photo + the customer's yes / no before the order leaves (pos_pack_check.py, owner 2026-12-05).
+  Future<AskodoxJson> deskPackPhoto(String biz, String id, List<String> photos) => _send(
+      'POST', '${_b(biz)}/desk/orders/$id/pack-photo', body: {'photos': photos}, timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> myPack(String id) => _send('GET', '/api/pos/order-desk/mine/$id/pack');
+  Future<AskodoxJson> myPackPhoto(String id, String pid) => _send('GET', '/api/pos/order-desk/mine/$id/pack/photo/$pid');
+  Future<AskodoxJson> myPackAnswer(String id, bool yes, [String note = '']) =>
+      _send('POST', '/api/pos/order-desk/mine/$id/pack/answer', body: {'yes': yes, 'note': note});
   /// [courier] + [awb] (owner 2026-12-04): a delivery order sent by courier instead of a delivery person.
   Future<AskodoxJson> deskAdvance(String biz, String id, String stage,
           {String assignee = '', String assigneeUser = '', String courier = '', String awb = ''}) =>
