@@ -585,6 +585,9 @@ def create_app() -> FastAPI:
     from app.api.routes.test_mode import router as test_mode_router
 
     app.include_router(test_mode_router)
+    from app.api.routes.test_runs import router as test_runs_router
+
+    app.include_router(test_runs_router)
     from app.api.routes.availability import router as availability_router
 
     app.include_router(availability_router)

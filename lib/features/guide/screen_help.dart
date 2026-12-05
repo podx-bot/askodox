@@ -1290,6 +1290,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'టైప్ చేసి లేదా మైక్ తో చెప్పండి. "అర్థం కాలేదు" లేదా "ఎందుకు అడుగుతున్నారు?" నొక్కితే వేరే మాటల్లో మళ్ళీ చెప్తాను. చెప్పడం ఇష్టం లేనిది వదిలేయండి.',
     'మీరు అనుమతిస్తేనే వివరాలు ఉంటాయి, ఎవరికీ ఇవ్వము, అమ్మము. ⋮ > "నేను చెప్పినవి తొలగించు" తో అన్నీ పోతాయి.',
   ]),
+  '/test-guide': _H('Voice test guide', 'వాయిస్ టెస్ట్ గైడ్', [
+    'Pick the batch, write your name, check the phone model and pick the internet, then Start. A card floats over every screen.',
+    'The card reads each step aloud and rings the button to press. Done = next step; Not like this = say what went wrong; Pass / Fail at the end of each test.',
+    'Staff add tester numbers at the bottom (only the last 4 digits are shown). Results and the phone\'s own Test Mode record go to the team.',
+  ], [
+    'Batch ఎంచుకుని, మీ పేరు రాసి, ఫోన్ మోడల్ చూసి, ఇంటర్నెట్ ఎంచుకుని "మొదలు పెట్టు" నొక్కండి. ప్రతి పేజీ మీద ఒక కార్డ్ కనపడుతుంది.',
+    'కార్డ్ ప్రతి స్టెప్ చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. "అయింది" = తర్వాతి స్టెప్; "ఇలా కాదు" = ఏం తప్పు జరిగిందో చెప్పండి; ప్రతి టెస్ట్ చివర పాస్ / ఫెయిల్.',
+    'స్టాఫ్ కింద టెస్టర్ నంబర్లు చేర్చవచ్చు (చివరి 4 అంకెలే కనపడతాయి). ఫలితాలు, ఈ ఫోన్ Test Mode రికార్డ్ టీమ్‌కి వెళ్తాయి.',
+  ]),
   '/phone-health': _H('Phone health', 'ఫోన్ ఆరోగ్యం', [
     'ASKODOX checks only its own settings on this phone: notifications, battery limit, autostart, payment voice permission, voice.',
     'A red or orange line: tap "Open that page" and do what the bold line says for your phone. Come back and it turns green by itself.',

@@ -6,6 +6,7 @@ import '../../core/flags/askodox_release_phase.dart';
 
 import '../../core/auth/route_guard.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../features/test_guide/test_guide_screen.dart';
 import '../../features/home/presentation/chat_first_home_host.dart';
 import '../../features/catalog/presentation/product_details_screen.dart';
 import '../../features/catalog/presentation/product_not_found_screen.dart';
@@ -273,6 +274,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: '/phone-health',
           builder: (context, state) => AskodoxPhoneHealthScreen(why: state.uri.queryParameters['why'] ?? 'user_asked')),
       GoRoute(path: '/glasses', builder: (context, state) => const AskodoxGlassesScreen()),
+      // Voice test guide (owner 2026-12-05): start a test run / add testers; the run goes on over every screen.
+      GoRoute(path: '/test-guide', builder: (context, state) => const AskodoxTestGuideScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),
       GoRoute(

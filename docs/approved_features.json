@@ -10813,6 +10813,74 @@
       ]
     },
     {
+      "id": "voice_test_guide",
+      "name": "Voice test guide: the test sheet read aloud on the real screens",
+      "purpose": "Owner 2026-12-05: testers (staff and appointed people of every education level) do the printed test sheet inside the app; errors, times and screens are noted by themselves so fixes come faster.",
+      "expected_behavior": "GET /api/test-scripts (public, rate limited) gives the batches as data (backend/app/services/test_runs.py BATCHES; Batch 1 = the 10 tests of build 1920). /test-guide starts a run (name, phone model + Android from deviceHealth, internet) and turns Test Mode on; AskodoxTestGuideBar (own Overlay in the app builder) floats over every screen: speaks each step (te / en, askodoxGuideSpeakerProvider), rings the step's widget key (askodoxTestGuideRing), moves to the top when that key is low on the screen, Done / Not like this (spoken note via AskodoxQuestionMic or typed) / Back, then Pass / Fail / Skip (a Fail first asks for a note). The run is kept on the phone (askodox.testguide.run.v1, not account-scoped: the sign-in test signs out) and results go to POST /api/test-runs whenever signed in. Staff add tester numbers (POST /api/me/testers, last 4 digits shown); testers may turn Test Mode on. Readers: GET /admin/cc/test-runs[/{run_id}] (qa:view).",
+      "roles": [
+        "staff",
+        "tester"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/test-scripts"
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/tester"
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/testers"
+        },
+        {
+          "method": "POST",
+          "path": "/api/test-runs"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/test-runs"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/test-runs/{run_id}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTestGuideEntry",
+          "askodoxTestGuideBegin",
+          "askodoxTestGuideDone",
+          "askodoxTestGuideNot",
+          "askodoxTestGuidePass",
+          "askodoxTestGuideFail",
+          "askodoxTestGuideMic",
+          "askodoxTestGuideAddTester"
+        ],
+        "symbols": [
+          "AskodoxTestGuideBar",
+          "AskodoxTestMoves",
+          "askodoxTestGuideProvider"
+        ]
+      },
+      "flags": {},
+      "dependencies": [],
+      "history": [],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_test_runs.py"
+        ],
+        "flutter": [
+          "test/features/test_guide/test_guide_logic_test.dart"
+        ]
+      }
+    },
+    {
       "id": "owner_key_phone_code",
       "name": "Command Center owner key + code on the owner's phone",
       "purpose": "Owner 2026-12-01 (AI-hacker video: two-factor login is where the attack stopped) + 'do all'.",

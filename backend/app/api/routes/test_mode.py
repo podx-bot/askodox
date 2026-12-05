@@ -44,20 +44,28 @@ class TestEventsBody(BaseModel):
     app_version: str = Field(default="", max_length=40)
 
 
+def _tester(request: Request, user: str) -> tuple[dict | None, bool]:
+    """Staff numbers and the tester numbers a staff member added (voice test guide, routes/test_runs.py)."""
+    from app.api.routes.test_runs import who_tests
+
+    return who_tests(request, user)
+
+
 @router.get("/api/me/test-mode")
 def my_test_mode(request: Request) -> dict:
     user = _app_user(request)
-    staff = command_center(request.app.state.container).staff_by_app_user(user)
-    return {**store(request).status(user), "allowed": bool(staff)}
+    staff, tester = _tester(request, user)
+    return {**store(request).status(user), "allowed": bool(staff) or tester}
 
 
 @router.put("/api/me/test-mode")
 def set_my_test_mode(body: TestModeBody, request: Request) -> dict:
     user = _app_user(request)
-    staff = command_center(request.app.state.container).staff_by_app_user(user)
-    if body.enabled and not staff:
-        raise HTTPException(status_code=403, detail="Test Mode is only for ASKODOX staff numbers")
-    result = store(request).set_enabled(user, body.enabled, staff_name=(staff or {}).get("name", ""))
+    staff, tester = _tester(request, user)
+    if body.enabled and not (staff or tester):
+        raise HTTPException(status_code=403, detail="Test Mode is only for ASKODOX staff and tester numbers")
+    result = store(request).set_enabled(user, body.enabled,
+                                        staff_name=(staff or {}).get("name", "") or ("tester" if tester else ""))
     try:
         command_center(request.app.state.container).audit(
             f"staff-{staff['id']}" if staff else "app", "test_mode_on" if body.enabled else "test_mode_off",
@@ -65,7 +73,7 @@ def set_my_test_mode(body: TestModeBody, request: Request) -> dict:
             role=(staff or {}).get("role", ""))
     except Exception:
         pass
-    return {**result, "allowed": bool(staff)}
+    return {**result, "allowed": bool(staff) or tester}
 
 
 @router.post("/api/diagnostics/test-events")
