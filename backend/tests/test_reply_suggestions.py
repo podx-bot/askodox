@@ -91,10 +91,18 @@ def test_clarify_need_keeps_its_own_options_not_chips():
 
 
 def test_fixed_reply_paths_drop_chips_written_for_another_reply():
-    brain, _ = _brain(reply="Sure.")
+    brain, _ = _brain(reply="Sure.", action="search_videos")
     out = brain.decide("phone review videos chupinchu", capabilities=[rs.CAPABILITY])
     assert out["action"] == "search_videos"
     assert "suggestions" not in out
+
+
+def test_an_offer_carries_only_its_own_yes_no_chips():
+    # Words look like "show videos" but the AI chose to ask a detail: no search, ONE yes / no (owner 2026-12-05).
+    brain, _ = _brain(reply="Sure.")
+    out = brain.decide("phone review videos chupinchu", locale="te-IN", capabilities=[rs.CAPABILITY])
+    assert out["action"] == "offer_videos" and out["transactional"] is False
+    assert out["suggestions"] == svc.UniversalAIAssistantService.offer_chips("videos", "te-IN")
 
 
 # ------------------------------------------------------------------ route --

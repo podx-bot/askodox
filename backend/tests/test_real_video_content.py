@@ -263,11 +263,21 @@ class _FakeModel:
         return self
 
 
+def test_video_words_with_the_ais_answer_only_offer_and_never_claim_results():
+    # Owner 2026-12-05: the AI decides about cards. It chose to answer, so no search -- and its reply (claimed
+    # results, an invented spec) is replaced by ONE honest yes / no question.
+    from app.services.universal_ai_assistant_service import UniversalAIAssistantService
+
+    decision = {"reply": "Here is information on the Redmi Note 13 Pro review video. It features a 200MP camera.",
+                "domain": "PRODUCT", "transactional": False, "action": "get_product_info", "confidence": 0.95,
+                "entities": {"subject": "review video", "brand": "Redmi", "model": "Note 13 Pro"}}
+    service = UniversalAIAssistantService(None, api_key="test", model="m", client=_FakeModel(decision))
+    out = service.decide("Samsung 43 inch TV review videos", history=[], locale="en", location="Vijayawada")
+    assert out["transactional"] is False and out["action"] == "offer_videos"
+    assert "200MP" not in out["reply"] and "Here are" not in out["reply"]
+
+
 @pytest.mark.parametrize("locale,decision,expected", [
-    ("en", {"reply": "Here is information on the Redmi Note 13 Pro review video. It features a 200MP camera.",
-            "domain": "PRODUCT", "transactional": False, "action": "get_product_info", "confidence": 0.95,
-            "entities": {"subject": "review video", "brand": "Redmi", "model": "Note 13 Pro"}},
-     "looking for real videos"),
     ("te", {"reply": "శామ్‌సంగ్ 43 అంగుళాల టీవీ రివ్యూ వీడియోల గురించి ఏ విషయాలు తెలుసుకోవాలనుకుంటున్నారు?",
             "domain": "PRODUCT", "transactional": False, "action": "search_reviews", "confidence": 0.95,
             "entities": {"subject": "TV review video", "brand": "Samsung"}},
@@ -302,22 +312,40 @@ def test_a_normal_question_keeps_the_models_reply():
     # Production's real answers (proof run 36598467805): shop names from memory.
     ("en", "Is it worth buying, and where can I get it here?",
      "You can buy it in Vijayawada at local electronics stores like Poorvika, Lot Mobile, Bajaj Electronics.",
-     "real sellers"),
+     "real search"),
     ("en", "where to buy tata nexon",
-     "You can visit authorized Tata Motors showrooms in Vijayawada like Trendset Tata.", "real sellers"),
-    ("te", "ఇది ఎక్కడ దొరుకుతుంది?", "విజయవాడలో Poorvika లో దొరుకుతుంది.", "వెతుకుతున్నాను"),
+     "You can visit authorized Tata Motors showrooms in Vijayawada like Trendset Tata.", "real search"),
+    ("te", "ఇది ఎక్కడ దొరుకుతుంది?", "విజయవాడలో Poorvika లో దొరుకుతుంది.", "చూపించాలా"),
 ])
 def test_where_to_get_is_a_search_and_never_names_shops_from_memory(locale, message, reply, expected):
+    # Owner 2026-12-05: the AI chose an answer, so a word never starts a search -- ONE honest yes / no instead, and
+    # still never shop names from the model's memory.
     from app.services.universal_ai_assistant_service import UniversalAIAssistantService
 
     decision = {"reply": reply, "domain": "GENERAL", "transactional": False, "action": "answer",
                 "confidence": 0.9, "entities": {}}
     service = UniversalAIAssistantService(None, api_key="test", model="m", client=_FakeModel(decision))
     out = service.decide(message, history=[], locale=locale, location="Vijayawada")
-    assert out["transactional"] is True and out["action"] == "find_local" and out["domain"] == "PRODUCT"
+    assert out["transactional"] is False and out["action"] == "offer_local"
     assert expected in out["reply"]
     for shop in ("Poorvika", "Trendset", "Lot Mobile"):
         assert shop not in out["reply"]
+
+
+@pytest.mark.parametrize("message,decision_extra", [
+    ("where to buy tata nexon", {"transactional": True, "action": "find_local"}),
+    ("Show nearby shops", {"transactional": False, "action": "answer"}),          # the yes chip
+    ("దగ్గర్లో షాపులు చూపించు", {"transactional": False, "action": "answer"}),
+])
+def test_the_ais_search_or_the_yes_chip_searches_without_memory_shop_names(message, decision_extra):
+    from app.services.universal_ai_assistant_service import UniversalAIAssistantService
+
+    decision = {"reply": "Visit Trendset Tata in Vijayawada.", "domain": "GENERAL", "confidence": 0.9,
+                "entities": {}, **decision_extra}
+    service = UniversalAIAssistantService(None, api_key="test", model="m", client=_FakeModel(decision))
+    out = service.decide(message, history=[], locale="en", location="Vijayawada")
+    assert out["transactional"] is True and out["action"] == "find_local"
+    assert "Trendset" not in out["reply"]
 
 
 def test_videos_made_for_businesses_are_not_shown_to_customers():

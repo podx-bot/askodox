@@ -34,7 +34,8 @@ def test_making_a_video_is_never_a_video_search():
 def test_searches_and_video_calls_are_not_making():
     for text in NOT_CREATE:
         assert not S._asks_to_create_video(text), text
-    assert S._video_demanded("Samsung S23 review videos", "") is True
+    assert S._video_offer("Samsung S23 review videos") is True
+    assert S._video_demanded("Samsung S23 review videos", "search_videos") is True
 
 
 def test_reply_asks_for_the_photos_in_each_language():
