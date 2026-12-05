@@ -664,7 +664,6 @@ class _TodayState extends ConsumerState<_Today> with WidgetsBindingObserver {
               ),
               IconButton(
                 key: const Key('askodoxWorkSoundToggle'),
-                visualDensity: VisualDensity.compact,
                 tooltip: soundOn ? (te ? 'శబ్దం ఆపు' : 'Sound off') : (te ? 'శబ్దం పెట్టు' : 'Sound on'),
                 onPressed: () => ref.read(askodoxWorkSoundOnProvider.notifier).toggle(),
                 icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,

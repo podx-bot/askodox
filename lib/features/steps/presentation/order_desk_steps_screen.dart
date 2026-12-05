@@ -92,7 +92,6 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     return IconButton(
       key: Key('askodoxOrderDeskStepsClip-${m['id']}'),
       tooltip: te ? 'వీడియో చూడు' : 'Watch',
-      visualDensity: VisualDensity.compact,
       icon: const Icon(Icons.play_circle_outline_rounded, size: 24),
       onPressed: () => askodoxOpenVideo(context, uri, title: _itemName(m)),
     );
@@ -105,7 +104,6 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     return IconButton(
       key: Key('askodoxOrderDeskStepsTry-${m['id']}'),
       tooltip: te ? 'ట్రై చేసి చూడు' : 'Try it',
-      visualDensity: VisualDensity.compact,
       icon: const Icon(Icons.checkroom_rounded, size: 22),
       onPressed: () => context.push(Uri(path: '/try-on', queryParameters: {
         'image': url,

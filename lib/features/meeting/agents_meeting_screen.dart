@@ -212,7 +212,6 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
             ),
             IconButton(
               tooltip: te ? 'వినిపించు' : 'Hear it',
-              visualDensity: VisualDensity.compact,
               onPressed: () => unawaited(_say('${a.report} ${a.ask}')),
               icon: const Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.muted),
             ),
