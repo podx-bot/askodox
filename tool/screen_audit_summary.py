@@ -14,6 +14,8 @@ NAMES = {
     "low_contrast": "Faint text (check by eye: thin letters can fool it)", "redirected": "Opened another page", "check_failed": "Check could not run",
     "platform": "Phone-only feature (ignored)",
 }
+# Not faults: a page the build hides / a sign-in page sends you on, and phone-only parts.
+INFO = {"platform", "redirected"}
 
 
 def main(path):
@@ -25,17 +27,18 @@ def main(path):
         for p in row.get("problems", []):
             kinds[p["kind"]] += 1
             pages[p["kind"]].add(row["route"])
-    clean = sum(1 for r in results if not [p for p in r["problems"] if p["kind"] != "platform"])
+    clean = sum(1 for r in results if not [p for p in r["problems"] if p["kind"] not in INFO])
+    sure = sum(1 for r in results if not [p for p in r["problems"] if p["kind"] not in INFO | {"low_contrast"}])
     print(f"# Screen Auditor\n\n{data.get('routes')} pages x {len(data.get('passes', []))} passes = "
-          f"{len(results)} checks, **{clean} clean**.\n")
+          f"{len(results)} checks, **{clean} clean** ({sure} clean apart from faint text to check by eye).\n")
     print("| Problem | Count | Pages |\n|---|---:|---:|")
     for k in ORDER:
         if kinds[k]:
             print(f"| {NAMES.get(k, k)} | {kinds[k]} | {len(pages[k])} |")
-    worst = sorted(results, key=lambda r: -len([p for p in r["problems"] if p["kind"] != "platform"]))[:25]
+    worst = sorted(results, key=lambda r: -len([p for p in r["problems"] if p["kind"] not in INFO]))[:25]
     print("\n## Worst pages\n")
     for row in worst:
-        real = [p for p in row["problems"] if p["kind"] != "platform"]
+        real = [p for p in row["problems"] if p["kind"] not in INFO]
         if not real:
             break
         top = collections.Counter(p["kind"] for p in real)

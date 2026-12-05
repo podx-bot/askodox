@@ -112,6 +112,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
       appBar: AppBar(
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
+        titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(te ? 'Live లెక్క' : 'Live count'),
       ),
       body: SafeArea(

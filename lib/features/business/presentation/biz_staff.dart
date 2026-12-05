@@ -424,12 +424,13 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF2B1A0B),
         foregroundColor: AskodoxLook.sheet,
+        titleTextStyle: TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(te ? 'హాజరు — షాప్ ఫోన్' : 'Attendance — shop phone'),
       ),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
           Text(te ? '1. మీ పేరు నొక్కండి  2. వచ్చాను / వెళ్తున్నా  3. ఫోటో' : '1. Tap your name  2. In / out  3. Photo',
-              style: const TextStyle(color: Color(0xFF785D41), fontSize: 15, fontWeight: FontWeight.w700)),
+              style: const TextStyle(color: AskodoxLook.camText, fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 14),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final p in people)
