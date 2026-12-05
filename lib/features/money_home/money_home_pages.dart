@@ -79,8 +79,6 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.bills', 'My bills', 'నా బిల్లులు', Icons.receipt_long_rounded, Color(0xFFCA4816), route: '/me/bills'),
   AskodoxLaunchPage('b.returns', 'My returns', 'నా రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.accentText,
       route: '/me/returns'),
-  AskodoxLaunchPage('b.groupbuy', 'Buy together', 'కలిసి కొనుగోలు', Icons.groups_rounded, AskodoxLook.accentText,
-      route: '/group-buy'),
   AskodoxLaunchPage('b.dues', 'Coming up', 'కట్టాల్సినవి', Icons.event_note_rounded, Color(0xFFC15315), route: '/me/dues'),
   AskodoxLaunchPage('b.ordercode', 'Order by code / QR', 'కోడ్ / QR ఆర్డర్', Icons.qr_code_scanner_rounded, Color(0xFF0F5E63),
       route: '/order-desk/enter', keyName: 'askodoxShoppingOrderCode'),
@@ -140,6 +138,8 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // Owner 2026-12-04 (Skill Engine): the skills ASKODOX made for me, on / off, plus ready skills for everyone.
   AskodoxLaunchPage('b.skills', 'My skills', 'నా skills', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
       route: '/skills'),
+  AskodoxLaunchPage('b.groupbuy', 'Buy together', 'కలిసి కొనుగోలు', Icons.groups_rounded, AskodoxLook.accentText,
+      route: '/group-buy'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
