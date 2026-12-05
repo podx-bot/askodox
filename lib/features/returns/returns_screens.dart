@@ -300,18 +300,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
           if (!_loading && _rows.isEmpty)
             Text(te ? 'ఇంకా రిటర్న్స్ లేవు.' : 'No returns yet.', style: const TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
-            _ReturnTile(
-                r: r,
-                te: te,
-                photo: (pid) async {
-                  try {
-                    final out = await _repo.shopReturnPhoto(widget.businessId, '${r['id']}', pid);
-                    return '${out['image_base64'] ?? ''}';
-                  } catch (_) {
-                    return null;
-                  }
-                },
-                actions: [
+            _ReturnTile(r: r, te: te, actions: [
               if ('${r['status']}' == 'asked' || '${r['status']}' == 'accepted')
                 OutlinedButton(
                     key: Key('askodoxReturnCancel-${r['id']}'),
