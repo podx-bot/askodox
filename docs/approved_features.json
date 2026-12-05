@@ -17463,6 +17463,19 @@
           ]
         },
         {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/returns/{rid}/photo/{pid}",
+          "response_keys": [
+            "image_base64",
+            "mime"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/b/{token}/return",
+          "response_keys": []
+        },
+        {
           "method": "POST",
           "path": "/api/pos/businesses/{business_id}/return-rules/say",
           "response_keys": [
@@ -17482,10 +17495,11 @@
         "seller",
         "returns"
       ],
-      "expected_behavior": "A customer asks a return at any hour from a bill a shop sent them (items, reason, pickup time or bring it). The shop's own rules said in words (days, items never returned, returns off) accept or decline by themselves with the reason; no rule = the owner says yes / no. Pickup = one delivery job on the shop's own people (AI dispatcher). Received = the shop's own credit note (stock back) with the owner's choice of how the money went back; ASKODOX never holds money. Pushes to both sides at each step.",
+      "expected_behavior": "A customer asks a return at any hour from a bill a shop sent them (items, reason, pickup time or bring it). The shop's own rules said in words (days, items never returned, returns off) accept or decline by themselves with the reason; no rule = the owner says yes / no. Pickup = one delivery job on the shop's own people (AI dispatcher). Received = the shop's own credit note (stock back) with the owner's choice of how the money went back; ASKODOX never holds money. Pushes to both sides at each step. Up to 3 photos: ONE AI look writes what it sees; a photo that does not show a claimed damage / wrong item only sends an auto-accept to the owner's yes / no (AI never declines). A customer with only the WhatsApp bill link asks from the bill page (/b/<token>/return, no script) and sees the status there.",
       "flags": {},
       "history": [
-        "2026-12-05 owner: returns outside business hours (problem 4 of the e-commerce list)"
+        "2026-12-05 owner: returns outside business hours (problem 4 of the e-commerce list)",
+        "2026-12-05 owner \"do the missing ones first\": WhatsApp-bill customers return from the bill link; AI photo check"
       ],
       "id": "returns_any_hour",
       "name": "Returns at any hour",
@@ -17509,11 +17523,14 @@
           "askodoxReturnNew",
           "askodoxReturnSend",
           "askodoxShopReturns",
-          "askodoxShopReturnSay"
+          "askodoxShopReturnSay",
+          "askodoxReturnPhotoCamera",
+          "askodoxReturnPhotoGallery"
         ],
         "symbols": [
           "AskodoxMyReturnsScreen",
-          "AskodoxShopReturnsScreen"
+          "AskodoxShopReturnsScreen",
+          "askodoxReturnPhotoWord"
         ]
       }
     },

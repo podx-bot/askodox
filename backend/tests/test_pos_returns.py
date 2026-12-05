@@ -144,3 +144,136 @@ def test_routes_need_sign_in():
     assert client.get("/api/me/returns").status_code == 401
     assert client.post("/api/me/returns", json={"invoice_id": "x", "reason": "damaged"}).status_code == 401
     assert client.get("/api/pos/businesses/b1/returns").status_code == 401
+    assert client.get("/api/pos/businesses/b1/returns/r1/photo/p1").status_code == 401
+    page = client.get("/b/nottherealtoken1/return")  # bill-link page: public, but the token must be real
+    assert page.status_code == 404 and "<script" not in page.text
+    assert "default-src 'none'" in page.headers["content-security-policy"]
+
+
+def _jpeg(color=(200, 40, 40)) -> bytes:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (1800, 900), color).save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_photo_ai_never_declines_but_a_doubt_goes_to_the_owner(env):
+    import base64
+
+    store, returns, biz, inv, pushes, jobs, now = env
+    returns.say_rules(biz, OWNER, "7 రోజుల్లో రిటర్న్")
+    seen = []
+
+    def reader(photos, reason, items):
+        seen.append((len(photos), reason, items))
+        return {"verdict": "not_seen", "seen_en": "A clean, unbroken bottle.", "seen_te": "బాటిల్ బాగానే ఉంది.",
+                "extra": "https://x.test 9876543210"}
+
+    returns.photo_reader = reader
+    photo = base64.b64encode(_jpeg()).decode()
+    doubt = returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                                   "bring_self": True, "photos": [photo, "data:image/jpeg;base64," + photo]})
+    # the rules would accept; the photo did not show the damage -> the OWNER says yes / no (never an AI "no")
+    assert doubt["status"] == "asked" and doubt["photo_verdict"] == "not_seen"
+    assert doubt["photo_note"] == "బాటిల్ బాగానే ఉంది." and len(doubt["photos"]) == 2
+    assert seen == [(2, "damaged", ["Steel Bottle"])]
+    assert [u for u, t, r, k in pushes if k == f"ret:{doubt['id']}:asked"] == [OWNER]
+    data, mime = returns.photo(biz, OWNER, doubt["id"], doubt["photos"][0])
+    assert mime == "image/jpeg" and data[:3] == b"\xff\xd8\xff" and len(data) < 300_000  # shrunk
+    with pytest.raises(PosError):
+        returns.photo(biz, OTHER, doubt["id"], doubt["photos"][0])  # only the shop
+    returns.cancel(CUSTOMER, doubt["id"])
+    returns.photo_reader = lambda *a: {"verdict": "matches", "seen_te": "బాటిల్ పగిలింది."}
+    ok = returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                                "bring_self": True, "photos": [photo]})
+    assert ok["status"] == "accepted" and ok["photo_verdict"] == "matches"
+    with pytest.raises(PosError):
+        returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                               "bring_self": True, "photos": ["bm90IGEgcGhvdG8="]})  # not a picture
+
+
+def test_photo_check_cleaning_and_read_photos_without_a_model():
+    from app.services.pos_returns import clean_photo_check, read_photos
+
+    assert clean_photo_check({"verdict": "MATCHES", "seen_en": "cracked lid"})["verdict"] == "matches"
+    assert clean_photo_check({"verdict": "maybe"})["verdict"] == "unclear"
+    assert clean_photo_check({"verdict": "not_seen", "seen_en": "looks fake to me"})["seen_en"] == ""
+    assert clean_photo_check({"seen_te": "call 9876543210"})["seen_te"] == ""
+    assert read_photos(None, [(b"x", "image/jpeg")], "damaged", ["Bottle"])["verdict"] == "unclear"
+
+
+def test_whatsapp_bill_customer_without_the_app_asks_from_the_bill_link(env, tmp_path):
+    store, returns, biz, inv2, pushes, jobs, now = env
+    inv = PosQuickBill(store).make(biz, OWNER, {"lines": [{"item_no": 1, "count": 1}], "advance_paise": 0,
+                                                "phone": "9400000555", "client_txn_id": "qb-ret-0002"})
+    PosBills(store, notify=lambda *a: None, pay_to=lambda *a: [], clock=lambda: now[0]).send(
+        biz, OWNER, inv["id"], "9400000555", base_url="https://x.test")
+    with sqlite3.connect(store.db_path) as conn:
+        token = conn.execute("SELECT token FROM pos_bill_shares WHERE invoice_id = ?", (inv["id"],)).fetchone()[0]
+    assert returns.web_status(token) is None
+    assert returns.web_options(token)["lines"][0]["name"] == "Steel Bottle"
+    with pytest.raises(PosError):
+        returns.web_options("nottherealtoken1")
+    pushes.clear()
+    status = returns.web_ask(token, {"lines": [{"line_no": 1}], "reason": "wrong_item", "when": "morning",
+                                     "address": "Door 4-12, Gandhi Road", "photos": [_jpeg()]})
+    assert status["status"] == "asked" and status["from_bill_link"] and len(status["photos"]) == 1
+    assert [k for u, t, r, k in pushes] == [f"ret:{status['id']}:asked"]  # the owner only (customer has no app)
+    with pytest.raises(PosError):  # one open return per bill
+        returns.web_ask(token, {"lines": [{"line_no": 1}], "reason": "wrong_item", "bring_self": True})
+    returns.decide_owner(biz, OWNER, status["id"], True)
+    assert returns.web_status(token)["status"] == "accepted"
+    # the other customer's bill token never shows this return
+    with sqlite3.connect(store.db_path) as conn:
+        other = conn.execute("SELECT token FROM pos_bill_shares WHERE invoice_id = ?", (inv2["id"],)).fetchone()[0]
+    assert returns.web_status(other) is None
+
+
+def test_bill_link_pages_work_without_script(tmp_path, monkeypatch):
+    from app.services import pos_return_pages as pages
+
+    options = {"shop": "Lakshmi <Stores>", "number": "LS/1", "rules": {"enabled": True, "days": 7},
+               "lines": [{"line_no": 1, "name": "Steel Bottle", "qty_milli": 1000, "unit": "pcs"},
+                         {"line_no": 2, "name": "Tomato", "qty_milli": 1000, "unit": "pcs", "never": True}]}
+    html = pages.form("tok12345678", options, error="ఎందుకో ఎంచుకోండి.")
+    assert "<script" not in html and 'enctype="multipart/form-data"' in html and "Lakshmi &lt;Stores&gt;" in html
+    assert 'value="2" disabled' in html and "7 రోజుల్లోనే" in html
+    assert "/b/tok12345678/return" in pages.bill_block("tok12345678", None)
+    block = pages.bill_block("tok12345678", {"status": "refunded", "why_te": "", "refund_paise": 25000,
+                                             "refund_method": "upi", "pickup_at": ""})
+    assert "₹250" in block and "UPI" in block
+
+
+def test_bill_link_return_through_the_real_pages():
+    from fastapi.testclient import TestClient
+
+    from server import app
+
+    client = TestClient(app)
+    container = app.state.container
+    store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+    container.pos_store = store
+    biz = store.create_business(OWNER, {"name": "Page Stores", "template": "general", "invoice_prefix": "PG",
+                                        "state_code": "37", "registration_type": "unregistered"})["id"]
+    store.add_product(biz, OWNER, {"name": "Steel Bottle", "unit": "pcs", "price_paise": 25000})
+    bills = PosBills(store, notify=lambda *a: None, pay_to=lambda *a: [])
+    inv = PosQuickBill(store).make(biz, OWNER, {"lines": [{"item_no": 1, "count": 1}], "advance_paise": 0,
+                                                "phone": "9400000566", "client_txn_id": "qb-ret-page-01"})
+    bills.send(biz, OWNER, inv["id"], "9400000566",
+                                                                     base_url="https://x.test")
+    with sqlite3.connect(store.db_path) as conn:
+        token = conn.execute("SELECT token FROM pos_bill_shares WHERE invoice_id = ?", (inv["id"],)).fetchone()[0]
+    bill = client.get(f"/b/{token}")
+    assert bill.status_code == 200 and f"/b/{token}/return" in bill.text
+    form = client.get(f"/b/{token}/return")
+    assert form.status_code == 200 and "Steel Bottle" in form.text
+    bad = client.post(f"/b/{token}/return", data={"line": "1"}, follow_redirects=False)
+    assert bad.status_code == 400 and "ఎందుకో" in bad.text
+    sent = client.post(f"/b/{token}/return", data={"line": "1", "reason": "damaged", "bring_self": "1"},
+                       files={"photo": ("p.jpg", _jpeg(), "image/jpeg")}, follow_redirects=False)
+    assert sent.status_code == 303 and sent.headers["location"].startswith(f"/b/{token}")
+    after = client.get(f"/b/{token}")
+    assert "షాపు యజమాని చూస్తున్నారు" in after.text  # no rules said -> the owner decides

@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
@@ -34,6 +37,26 @@ const _whens = <String, (String, String)>{
   'tomorrow_evening': ('Tomorrow 6 pm', 'రేపు సాయంత్రం'),
 };
 
+/// Picks ONE return photo (camera or gallery), shrunk; base64, or null when cancelled. Tests replace it.
+typedef AskodoxReturnPhotoPicker = Future<String?> Function(bool camera);
+
+AskodoxReturnPhotoPicker askodoxReturnPhotoPicker = (camera) async {
+  final file = await ImagePicker().pickImage(
+      source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
+  if (file == null) return null;
+  return base64Encode(await file.readAsBytes());
+};
+
+const askodoxReturnPhotoMax = 3;
+
+/// What the photo look said, in a few words (the AI never declines: a doubt only waits for the owner).
+String askodoxReturnPhotoWord(String verdict, bool te) => switch (verdict) {
+      'matches' => te ? '📷 ఫోటోలో సమస్య కనిపిస్తోంది' : '📷 Photo shows the problem',
+      'not_seen' => te ? '📷 ఫోటోలో సమస్య కనిపించలేదు — మీరు చూడండి' : '📷 Photo does not show it -- please check',
+      'unclear' => te ? '📷 ఫోటో స్పష్టంగా లేదు' : '📷 Photo not clear',
+      _ => '',
+    };
+
 /// Status word for both sides.
 String askodoxReturnStatus(String status, bool te) => switch (status) {
       'asked' => te ? 'షాపు నిర్ణయం కోసం' : 'Waiting for the shop',
@@ -47,10 +70,12 @@ String askodoxReturnStatus(String status, bool te) => switch (status) {
     };
 
 class _ReturnTile extends StatelessWidget {
-  const _ReturnTile({required this.r, required this.te, this.actions = const []});
+  const _ReturnTile({required this.r, required this.te, this.actions = const [], this.photo});
   final AskodoxJson r;
   final bool te;
   final List<Widget> actions;
+  /// Shop side only: loads one of the customer's photos (base64).
+  final Future<String?> Function(String pid)? photo;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +107,25 @@ class _ReturnTile extends StatelessWidget {
             Text('${te ? 'పికప్' : 'Pickup'} ${pickup.substring(0, 10)} ${pickup.substring(11, 16)} · ${r['address'] ?? ''}',
                 style: const TextStyle(color: AskodoxLook.muted)),
           if (why.isNotEmpty) Text(why, style: const TextStyle(color: AskodoxLook.warnText)),
+          if (askodoxReturnPhotoWord('${r['photo_verdict'] ?? ''}', te).isNotEmpty)
+            Text(askodoxReturnPhotoWord('${r['photo_verdict']}', te),
+                key: Key('askodoxReturnPhotoWord-${r['id']}'),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: '${r['photo_verdict']}' == 'not_seen' ? AskodoxLook.warnText : AskodoxLook.accentText)),
+          if ('${r['photo_note'] ?? ''}'.isNotEmpty)
+            Text('${r['photo_note']}', style: const TextStyle(color: AskodoxLook.muted)),
+          if (r['from_bill_link'] == true)
+            Text(te ? 'వాట్సాప్ బిల్లు లింక్ నుంచి అడిగారు' : 'Asked from the WhatsApp bill link',
+                style: const TextStyle(color: AskodoxLook.muted)),
+          if (photo != null && r['photos'] is List && (r['photos'] as List).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(spacing: 6, children: [
+                for (final pid in (r['photos'] as List).map((e) => '$e'))
+                  _ReturnPhotoThumb(key: Key('askodoxShopReturnPhoto-$pid'), load: () => photo!(pid)),
+              ]),
+            ),
           if (status == 'refunded')
             Text('${_rupees(r['refund_paise'])} · ${'${r['refund_method'] ?? ''}'.toUpperCase()}',
                 style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
@@ -90,6 +134,39 @@ class _ReturnTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ReturnPhotoThumb extends StatefulWidget {
+  const _ReturnPhotoThumb({super.key, required this.load});
+  final Future<String?> Function() load;
+
+  @override
+  State<_ReturnPhotoThumb> createState() => _ReturnPhotoThumbState();
+}
+
+class _ReturnPhotoThumbState extends State<_ReturnPhotoThumb> {
+  late final Future<String?> _data = widget.load();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+        future: _data,
+        builder: (context, snap) {
+          final b64 = snap.data;
+          if (b64 == null || b64.isEmpty) {
+            return const SizedBox(
+                width: 72, height: 72, child: Center(child: Icon(Icons.photo_outlined, color: AskodoxLook.muted)));
+          }
+          final bytes = base64Decode(b64);
+          return GestureDetector(
+            onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => Dialog(child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)))),
+            child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(bytes, width: 72, height: 72, fit: BoxFit.cover)),
+          );
+        },
+      );
 }
 
 // ============================================================================ customer
@@ -253,6 +330,13 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
   final _address = TextEditingController();
   bool _busy = false;
   String _note = '';
+  final _photos = <String>[];
+
+  Future<void> _addPhoto(bool camera) async {
+    if (_photos.length >= askodoxReturnPhotoMax) return;
+    final b64 = await askodoxReturnPhotoPicker(camera);
+    if (b64 != null && b64.isNotEmpty && mounted) setState(() => _photos.add(b64));
+  }
 
   @override
   void dispose() {
@@ -275,6 +359,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
         'when': _when,
         'address': _address.text.trim(),
         'bring_self': _bring,
+        if (_photos.isNotEmpty) 'photos': _photos,
       });
       if (mounted) Navigator.of(context).pop(true);
     } on AskodoxPosException catch (e) {
@@ -323,6 +408,38 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
                     label: Text(te ? e.value.$2 : e.value.$1),
                     selected: _reason == e.key,
                     onSelected: (_) => setState(() => _reason = e.key)),
+            ]),
+            const SizedBox(height: 8),
+            Text(te ? '📷 ఫోటో (ఉంటే షాపు త్వరగా నిర్ణయిస్తుంది)' : '📷 Photo (helps the shop decide fast)',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              for (var i = 0; i < _photos.length; i++)
+                Stack(children: [
+                  ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(base64Decode(_photos[i]), width: 64, height: 64, fit: BoxFit.cover)),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: InkWell(
+                      key: Key('askodoxReturnPhotoRemove-$i'),
+                      onTap: () => setState(() => _photos.removeAt(i)),
+                      child: const Icon(Icons.cancel, size: 20, color: AskodoxLook.warnStrong),
+                    ),
+                  ),
+                ]),
+              if (_photos.length < askodoxReturnPhotoMax) ...[
+                OutlinedButton.icon(
+                    key: const Key('askodoxReturnPhotoCamera'),
+                    onPressed: () => _addPhoto(true),
+                    icon: const Icon(Icons.photo_camera_rounded),
+                    label: Text(te ? 'కెమెరా' : 'Camera')),
+                OutlinedButton.icon(
+                    key: const Key('askodoxReturnPhotoGallery'),
+                    onPressed: () => _addPhoto(false),
+                    icon: const Icon(Icons.photo_library_rounded),
+                    label: Text(te ? 'గ్యాలరీ' : 'Gallery')),
+              ],
             ]),
             const SizedBox(height: 8),
             SwitchListTile(
@@ -500,7 +617,18 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
           if (!_loading && _rows.isEmpty)
             Text(te ? 'రిటర్న్స్ ఏవీ లేవు.' : 'No returns.', style: const TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
-            _ReturnTile(r: r, te: te, actions: [
+            _ReturnTile(
+                r: r,
+                te: te,
+                photo: (pid) async {
+                  try {
+                    final out = await _repo.shopReturnPhoto(widget.businessId, '${r['id']}', pid);
+                    return '${out['image_base64'] ?? ''}';
+                  } catch (_) {
+                    return null;
+                  }
+                },
+                actions: [
               if ('${r['status']}' == 'asked') ...[
                 FilledButton(
                     key: Key('askodoxShopReturnYes-${r['id']}'),

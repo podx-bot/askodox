@@ -1046,6 +1046,10 @@ def bill_page(token: str, request: Request):
     gst_line = (f'GSTIN: {esc(bill["shop_gstin"])}' if bill.get("shop_gstin") else "GST లేదు")
     phone = f'Cell: {esc(bill.get("shop_phone") or "")} · ' if bill.get("shop_phone") else ""
     who = esc(bill.get("customer_name") or "")
+    from app.api.routes.pos_returns import bill_page_block
+
+    if bill["status"] != "cancelled":
+        action += bill_page_block(request, token)
     page = ('<!doctype html><html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
             'initial-scale=1"><title>' + esc(bill["shop"]) + ' · ' + esc(str(bill["number"])) + '</title><style>'
             'body{font-family:system-ui,sans-serif;background:#f3f4f6;margin:0;padding:12px;color:#1f1f1f}'

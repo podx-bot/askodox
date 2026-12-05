@@ -547,7 +547,11 @@ class AskodoxPosRepository {
   /// Returns at any hour (owner 2026-12-05): customer side + shop side.
   Future<AskodoxJson> myReturns() => _send('GET', '/api/me/returns');
   Future<AskodoxJson> returnOptions(String invoiceId) => _send('GET', '/api/me/returns/options/$invoiceId');
-  Future<AskodoxJson> askReturn(AskodoxJson body) => _send('POST', '/api/me/returns', body: body);
+  Future<AskodoxJson> askReturn(AskodoxJson body) =>
+      _send('POST', '/api/me/returns', body: body, timeout: const Duration(seconds: 60));
+  /// One return photo the customer sent ({image_base64, mime}); shop people with the return permission only.
+  Future<AskodoxJson> shopReturnPhoto(String id, String rid, String pid) =>
+      _send('GET', '${_b(id)}/returns/$rid/photo/$pid');
   Future<AskodoxJson> cancelReturn(String id) => _send('POST', '/api/me/returns/$id/cancel');
   Future<AskodoxJson> shopReturns(String id) => _send('GET', '${_b(id)}/returns');
   Future<AskodoxJson> shopReturnDecide(String id, String rid, bool yes, [String reason = '']) =>

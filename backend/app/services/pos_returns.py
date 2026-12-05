@@ -12,10 +12,18 @@ which items, why, and when someone may pick it up (or "I'll bring it"). ASKODOX 
 * Money: ASKODOX never holds it. When the item reaches the shop the owner taps "received" + how the money went back
   (cash / UPI / ...): that writes the shop's own CREDIT NOTE (`PosStore.create_credit_note`, stock comes back) and
   tells the customer. Refund is the owner's yes -- the only manual step (owner rule: payments need acceptance).
-* Nothing personal is kept beyond the request itself; the optional photo is read for a one-line note and dropped.
+* PHOTOS (follow-up, owner "do the missing ones"): up to 3 pictures with the ask, shrunk and kept for the shop
+  (`pos_return_photos`, deleted 90 days later). ONE Haiku look (``read_photos``) writes what it sees and whether it
+  shows the problem the customer named. AI NEVER declines: when the photo does NOT show a claimed damage / wrong item,
+  a return the rules would have accepted waits for the owner's yes / no instead ("photo_doubt").
+* BILL LINK (follow-up): a customer who got the bill on WhatsApp (no ASKODOX app) asks from the bill page itself
+  (`/b/<token>/return`, plain form, no script); the unguessable bill token is the proof, the status shows on the
+  bill page. ``web_options`` / ``web_ask`` / ``web_status``.
 """
 from __future__ import annotations
 
+import base64
+import io
 import json
 import re
 import uuid
@@ -41,7 +49,20 @@ SCHEMA = (
     " refund_method TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS pos_returns_shop ON pos_returns (business_id, created_at)",
     "CREATE INDEX IF NOT EXISTS pos_returns_customer ON pos_returns (customer_user, created_at)",
+    "CREATE TABLE IF NOT EXISTS pos_return_photos (id TEXT PRIMARY KEY, return_id TEXT NOT NULL,"
+    " business_id TEXT NOT NULL, data BLOB NOT NULL, mime TEXT NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS pos_return_photos_ret ON pos_return_photos (return_id)",
 )
+MIGRATIONS = (("pos_returns", "photo_verdict", "TEXT NOT NULL DEFAULT ''"),
+              ("pos_returns", "share_token", "TEXT NOT NULL DEFAULT ''"))
+PHOTO_MAX = 3
+PHOTO_RAW_MAX = 6 * 1024 * 1024
+PHOTO_KEEP_DAYS = 90
+# Reasons a picture can show; a picture that does NOT show them sends the return to the owner.
+PHOTO_REASONS = ("damaged", "wrong_item", "quality")
+VERDICTS = ("matches", "not_seen", "unclear")
+WEB_PREFIX = "billlink-"
+
 WHEN = {"now": (0, ""), "evening": (18, "today"), "night": (21, "today"), "morning": (8, "tomorrow"),
         "tomorrow_evening": (18, "tomorrow")}
 _NO = r"వద్దు|లేదు|తీసుకోము|తీసుకోను|no|not|don'?t|nahi|नहीं|off|ఆపు|ఆపేయి|band|बंद"
@@ -99,6 +120,85 @@ def decide(rules: Optional[Dict[str, Any]], issued_at: datetime, names: List[str
     return {"status": "accepted", "reason": "rules"}
 
 
+def _photo_mime(data: bytes) -> str:
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return ""
+
+
+def _photo_bytes(value: Any) -> bytes:
+    """A photo from the app (base64 text, maybe a data: URL) or from the bill-link form (bytes)."""
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value)
+    text = str(value or "")
+    if text.startswith("data:") and "," in text:
+        text = text.split(",", 1)[1]
+    try:
+        return base64.b64decode(text, validate=False)
+    except Exception:
+        return b""
+
+
+def shrink_photo(data: bytes) -> tuple:
+    """A customer picture -> (jpeg bytes <= ~300 KB, 'image/jpeg'); refused when it is not a picture."""
+    if not data or len(data) > PHOTO_RAW_MAX or not _photo_mime(data):
+        raise PosError(400, "photo", "Send a photo (JPEG / PNG / WebP, up to 6 MB).")
+    try:
+        from PIL import Image, ImageOps
+
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+        img.thumbnail((1280, 1280))
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=72, optimize=True)
+        return out.getvalue(), "image/jpeg"
+    except Exception:
+        raise PosError(400, "photo", "Send a photo (JPEG / PNG / WebP, up to 6 MB).")
+
+
+def clean_photo_check(raw: Any) -> Dict[str, str]:
+    """The model's answer -> {verdict, seen_te, seen_en}; never a link, phone number or 'fake / fraud' word."""
+    raw = raw if isinstance(raw, dict) else {}
+    verdict = str(raw.get("verdict") or "").strip().lower()
+    verdict = verdict if verdict in VERDICTS else "unclear"
+
+    def line(value: Any) -> str:
+        text = re.sub(r"\s+", " ", str(value or "")).strip()[:140]
+        if re.search(r"https?://|www\.|\d{6,}|fake|fraud|ఫేక్|మోసం", text, re.I):
+            return ""
+        return text
+    return {"verdict": verdict, "seen_te": line(raw.get("seen_te")), "seen_en": line(raw.get("seen_en"))}
+
+
+REASON_WORDS = {"damaged": "it is damaged / broken", "wrong_item": "a different item came", "size": "the size is wrong",
+                "quality": "the quality is poor", "not_needed": "they no longer need it", "other": "another reason"}
+PHOTO_PROMPT = (
+    "A customer is returning these items to a shop: {items}. Their reason: {reason}. Look ONLY at the photos. "
+    "Does a photo SHOW that problem (damage, wrong item, poor quality)? If the reason is not something a photo can "
+    "show, say unclear. Never accuse anyone, never say fake or fraud. Answer as JSON: "
+    '{{"verdict":"matches|not_seen|unclear","seen_en":"<one short line: what the photo shows>",'
+    '"seen_te":"<the same line in simple Telugu>"}}')
+
+
+def read_photos(image_service: Any, photos: List[tuple], reason: str, items: List[str]) -> Dict[str, str]:
+    """ONE Haiku look at the return photos (no answer / no key -> 'unclear'; never raises)."""
+    if not photos or image_service is None:
+        return clean_photo_check({})
+    prompt = PHOTO_PROMPT.format(items=", ".join(items)[:200], reason=REASON_WORDS.get(reason, reason))
+    try:
+        if getattr(image_service, "anthropic_api_key", "") and hasattr(image_service, "_analyze_claude_many"):
+            return clean_photo_check(image_service._analyze_claude_many(prompt, list(photos)))
+        if hasattr(image_service, "analyze_with_prompt"):
+            payload, _ = image_service.analyze_with_prompt(list(photos), prompt, fast=True)
+            return clean_photo_check(payload)
+    except Exception:
+        pass
+    return clean_photo_check({})
+
+
 def reason_text(reason: str, te: bool) -> str:
     if reason.startswith("days:"):
         n = reason.split(":", 1)[1]
@@ -108,7 +208,9 @@ def reason_text(reason: str, te: bool) -> str:
         return f"'{item}' ఈ షాపు రిటర్న్ తీసుకోదు." if te else f"This shop does not take back '{item}'."
     return {"no_returns": ("ఈ షాపు రిటర్న్స్ తీసుకోదు." if te else "This shop does not take returns."),
             "rules": ("షాపు నియమాల ప్రకారం అంగీకరించింది." if te else "Accepted under the shop's own rules."),
-            "owner": ("షాపు యజమాని చూస్తారు." if te else "The shop owner will decide.")}.get(
+            "owner": ("షాపు యజమాని చూస్తారు." if te else "The shop owner will decide."),
+            "photo_doubt": ("ఫోటోలో చెప్పిన సమస్య కనిపించలేదు — షాపు యజమాని చూస్తారు." if te
+                            else "The photo does not show the problem named -- the shop owner will decide.")}.get(
         reason, reason)
 
 
@@ -126,14 +228,20 @@ def pickup_time(when: str, now: datetime) -> str:
 
 class PosReturns:
     def __init__(self, store: PosStore, *, notify: Optional[Callable[..., Any]] = None, deliveries: Any = None,
-                 clock: Optional[Callable[[], datetime]] = None) -> None:
+                 clock: Optional[Callable[[], datetime]] = None,
+                 photo_reader: Optional[Callable[[List[tuple], str, List[str]], Dict[str, str]]] = None) -> None:
         self.store = store
         self.notify = notify
         self.deliveries = deliveries
+        self.photo_reader = photo_reader
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         with self.store._tx() as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            have = {r["name"] for r in conn.execute("PRAGMA table_info(pos_returns)")}
+            for table, column, ddl in MIGRATIONS:
+                if column not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
     # ------------------------------------------------------------------ rules
     def rules(self, conn, business_id: str) -> Optional[Dict[str, Any]]:
@@ -183,8 +291,13 @@ class PosReturns:
         """One bill's items that can still be asked back, and what the shop's rules would say right now."""
         with self.store._connect() as conn:
             share = self._share(conn, user, invoice_id)
-            if share is None:
-                raise PosError(404, "bill", "This bill was not sent to you.")
+        if share is None:
+            raise PosError(404, "bill", "This bill was not sent to you.")
+        return self._options(share)
+
+    def _options(self, share) -> Dict[str, Any]:
+        invoice_id = share["invoice_id"]
+        with self.store._connect() as conn:
             inv = conn.execute("SELECT * FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
             if inv is None or inv["status"] != "issued" or inv["doc_kind"] != "invoice":
                 raise PosError(409, "bill", "This bill cannot be returned.")
@@ -193,6 +306,7 @@ class PosReturns:
             names = [l["name"] for l in lines.values()]
             verdict = decide(rules, datetime.fromisoformat(inv["issued_at"]), names, self.clock())
             return {"business_id": share["business_id"], "invoice_id": invoice_id, "number": inv["number"],
+                    "shop": self.store._business_row(conn, share["business_id"])["name"],
                     "lines": [{"line_no": n, "name": l["name"], "qty_milli": l["qty_milli"], "unit": l["unit"],
                                "amount_paise": l["total_paise"],
                                "never": any(w in l["name"].lower() for w in _never_words(rules or {}))}
@@ -201,6 +315,78 @@ class PosReturns:
 
     def ask(self, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         invoice_id = _clean(data.get("invoice_id"), 64)
+        with self.store._connect() as conn:
+            share = self._share(conn, user, invoice_id)
+        if share is None:
+            raise PosError(404, "bill", "This bill was not sent to you.")
+        rid = self._ask(share, user, data)
+        return self.mine_one(user, rid)
+
+    # ---- from the bill link (customer without the app): the unguessable bill token is the proof
+    def _share_by_token(self, conn, token: str):
+        if not re.fullmatch(r"[A-Za-z0-9]{8,20}", token or ""):
+            return None
+        try:
+            return conn.execute("SELECT * FROM pos_bill_shares WHERE token = ?", (token,)).fetchone()
+        except Exception:  # no bill was ever sent from this server yet
+            return None
+
+    @staticmethod
+    def _web_user(share) -> str:
+        return share["customer_user"] or f"{WEB_PREFIX}{share['token']}"
+
+    def web_options(self, token: str) -> Dict[str, Any]:
+        with self.store._connect() as conn:
+            share = self._share_by_token(conn, token)
+            if share is None:
+                raise PosError(404, "bill", "This bill link is not valid.")
+        return self._options(share)
+
+    def web_ask(self, token: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        with self.store._connect() as conn:
+            share = self._share_by_token(conn, token)
+        if share is None:
+            raise PosError(404, "bill", "This bill link is not valid.")
+        self._ask(share, self._web_user(share), {**data, "invoice_id": share["invoice_id"]}, token=token)
+        return self.web_status(token) or {}
+
+    def web_status(self, token: str) -> Optional[Dict[str, Any]]:
+        """The newest return asked for this bill link (shown on the bill page), or None."""
+        with self.store._connect() as conn:
+            share = self._share_by_token(conn, token)
+            if share is None:
+                return None
+            row = conn.execute("SELECT * FROM pos_returns WHERE invoice_id = ? AND (share_token = ? OR customer_user = ?)"
+                               " ORDER BY created_at DESC LIMIT 1",
+                               (share["invoice_id"], token, self._web_user(share))).fetchone()
+            return self._view(conn, row) if row else None
+
+    def _pick(self, conn, share, user: str, data: Dict[str, Any]):
+        inv = conn.execute("SELECT * FROM pos_invoices WHERE id = ?", (share["invoice_id"],)).fetchone()
+        if inv is None or inv["status"] != "issued" or inv["doc_kind"] != "invoice":
+            raise PosError(409, "bill", "This bill cannot be returned.")
+        open_row = conn.execute("SELECT id FROM pos_returns WHERE invoice_id = ? AND customer_user = ? AND status IN"
+                                " ('asked','accepted','pickup','received')", (inv["id"], user)).fetchone()
+        if open_row:
+            raise PosError(409, "open", "A return for this bill is already on its way.")
+        bill_lines = self._bill_lines(conn, inv["id"])
+        picked: List[Dict[str, Any]] = []
+        for raw in data.get("lines") or []:
+            try:
+                src = bill_lines.get(int(raw.get("line_no") or 0))
+            except (TypeError, ValueError):
+                src = None
+            if src is None:
+                raise PosError(400, "line", "Unknown item on the bill.")
+            qty = int(raw.get("qty_milli") or src["qty_milli"])
+            if qty <= 0 or qty > src["qty_milli"]:
+                raise PosError(400, "qty", f"At most {src['qty_milli'] / 1000:g} {src['unit']} of {src['name']}.")
+            picked.append({"line_no": src["line_no"], "name": src["name"], "qty_milli": qty, "unit": src["unit"]})
+        if not picked:
+            raise PosError(400, "lines", "Choose the items to return.")
+        return inv, picked
+
+    def _ask(self, share, user: str, data: Dict[str, Any], token: str = "") -> str:
         reason = str(data.get("reason") or "")
         if reason not in REASONS:
             raise PosError(400, "reason", "Choose why.")
@@ -211,52 +397,56 @@ class PosReturns:
         when = str(data.get("when") or "now")
         if when not in WHEN:
             when = "now"
+        raw_photos = list(data.get("photos") or [])
+        if len(raw_photos) > PHOTO_MAX:
+            raise PosError(400, "photos", f"At most {PHOTO_MAX} photos.")
+        photos = [shrink_photo(_photo_bytes(p)) for p in raw_photos]
+        with self.store._connect() as conn:
+            _, picked = self._pick(conn, share, user, data)
+        check = {"verdict": "", "seen_te": "", "seen_en": ""}
+        if photos and self.photo_reader is not None:
+            try:
+                check = clean_photo_check(self.photo_reader(photos, reason, [p["name"] for p in picked]))
+            except Exception:
+                check = clean_photo_check({})
         now = self.clock()
+        iso = now.isoformat()
         with self.store._tx() as conn:
-            share = self._share(conn, user, invoice_id)
-            if share is None:
-                raise PosError(404, "bill", "This bill was not sent to you.")
-            inv = conn.execute("SELECT * FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
-            if inv is None or inv["status"] != "issued" or inv["doc_kind"] != "invoice":
-                raise PosError(409, "bill", "This bill cannot be returned.")
-            open_row = conn.execute("SELECT id FROM pos_returns WHERE invoice_id = ? AND customer_user = ? AND status IN"
-                                    " ('asked','accepted','pickup','received')", (invoice_id, user)).fetchone()
-            if open_row:
-                raise PosError(409, "open", "A return for this bill is already on its way.")
-            bill_lines = self._bill_lines(conn, invoice_id)
-            picked: List[Dict[str, Any]] = []
-            for raw in data.get("lines") or []:
-                src = bill_lines.get(int(raw.get("line_no") or 0))
-                if src is None:
-                    raise PosError(400, "line", "Unknown item on the bill.")
-                qty = int(raw.get("qty_milli") or src["qty_milli"])
-                if qty <= 0 or qty > src["qty_milli"]:
-                    raise PosError(400, "qty", f"At most {src['qty_milli'] / 1000:g} {src['unit']} of {src['name']}.")
-                picked.append({"line_no": src["line_no"], "name": src["name"], "qty_milli": qty, "unit": src["unit"]})
-            if not picked:
-                raise PosError(400, "lines", "Choose the items to return.")
+            inv, picked = self._pick(conn, share, user, data)
             rules = self.rules(conn, share["business_id"])
             verdict = decide(rules, datetime.fromisoformat(inv["issued_at"]), [p["name"] for p in picked], now)
+            status, why = verdict["status"], verdict["reason"]
+            # AI never declines: a photo that does not show the claimed problem only moves the yes to the owner.
+            if status == "accepted" and check["verdict"] == "not_seen" and reason in PHOTO_REASONS:
+                status, why = "asked", "photo_doubt"
             rid = f"ret_{uuid.uuid4().hex[:16]}"
-            iso = now.isoformat()
+            photo_note = check["seen_te"] or check["seen_en"] or _clean(data.get("photo_note"), 200)
             conn.execute(
                 "INSERT INTO pos_returns (id, business_id, invoice_id, invoice_number, customer_user, lines, reason,"
                 " note, photo_note, pickup_when, pickup_at, address, bring_self, status, decided_by, decide_reason,"
-                " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (rid, share["business_id"], invoice_id, inv["number"], user, json.dumps(picked, ensure_ascii=False),
-                 reason, _clean(data.get("note"), 200), _clean(data.get("photo_note"), 200), when,
+                " created_at, updated_at, photo_verdict, share_token) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (rid, share["business_id"], inv["id"], inv["number"], user, json.dumps(picked, ensure_ascii=False),
+                 reason, _clean(data.get("note"), 200), photo_note[:200], when,
                  "" if bring_self else pickup_time(when, now), "" if bring_self else address, 1 if bring_self else 0,
-                 verdict["status"], "rules" if verdict["status"] != "asked" else "", verdict["reason"], iso, iso))
-            biz = self.store._business_row(conn, share["business_id"])
-            owner = biz["owner_user_id"]
+                 status, "rules" if status == "accepted" or status == "declined" else "", why, iso, iso,
+                 check["verdict"], token))
+            for data_bytes, mime in photos:
+                conn.execute("INSERT INTO pos_return_photos (id, return_id, business_id, data, mime, created_at)"
+                             " VALUES (?,?,?,?,?,?)", (f"rph_{uuid.uuid4().hex[:16]}", rid, share["business_id"],
+                                                      data_bytes, mime, iso))
+            conn.execute("DELETE FROM pos_return_photos WHERE created_at < ?",
+                         ((now - timedelta(days=PHOTO_KEEP_DAYS)).isoformat(),))
+            owner = self.store._business_row(conn, share["business_id"])["owner_user_id"]
         items = ", ".join(p["name"] for p in picked)[:80]
-        if verdict["status"] == "asked":
-            self._push(owner, f"↩️ రిటర్న్ అడిగారు · Return asked: {items}", "అవును / కాదు? · Yes / no?",
+        if status == "asked":
+            body = ("📷 ఫోటోలో సమస్య కనిపించలేదు — మీరు చూడండి · Photo doubt, please check" if why == "photo_doubt"
+                    else "అవును / కాదు? · Yes / no?")
+            self._push(owner, f"↩️ రిటర్న్ అడిగారు · Return asked: {items}", body,
                        f"/pos/{share['business_id']}/returns", f"ret:{rid}:asked")
-        elif verdict["status"] == "accepted":
+        elif status == "accepted":
             self._push(owner, f"↩️ రిటర్న్ అంగీకరించాను · Return accepted: {items}",
                        "మీ నియమాల ప్రకారం · Under your rules", f"/pos/{share['business_id']}/returns", f"ret:{rid}:auto")
-        return self.mine_one(user, rid)
+        return rid
 
     def mine(self, user: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
@@ -374,9 +564,24 @@ class PosReturns:
                 "why_te": reason_text(row["decide_reason"], True) if row["status"] == "declined" else "",
                 "why_en": reason_text(row["decide_reason"], False) if row["status"] == "declined" else "",
                 "job_id": row["job_id"], "refund_paise": row["refund_paise"], "refund_method": row["refund_method"],
+                "photo_verdict": row["photo_verdict"], "from_bill_link": row["customer_user"].startswith(WEB_PREFIX),
+                "photos": [p["id"] for p in conn.execute(
+                    "SELECT id FROM pos_return_photos WHERE return_id = ? ORDER BY created_at", (row["id"],))],
                 "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
+    def photo(self, business_id: str, user: str, rid: str, pid: str) -> tuple:
+        """One return photo for the shop (people with the return permission)."""
+        with self.store._connect() as conn:
+            self._shop_row(conn, business_id, user, rid)
+            row = conn.execute("SELECT data, mime FROM pos_return_photos WHERE id = ? AND return_id = ?",
+                               (pid, rid)).fetchone()
+            if row is None:
+                raise PosError(404, "photo", "Photo not found.")
+            return bytes(row["data"]), row["mime"]
+
     def _push(self, user: str, title: str, body: str, route: str, key: str) -> None:
+        if user.startswith(WEB_PREFIX):  # a bill-link customer has no app: the status shows on the bill page
+            return
         if self.notify and user:
             try:
                 self.notify(user, title, body, route, key)
