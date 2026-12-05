@@ -181,6 +181,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_returns", "/my-shop/returns", "Returns", "రిటర్న్స్",
      "shop returns / customer wants to return / రిటర్న్ వచ్చింది / return rules (\"7 రోజుల్లో రిటర్న్\", \"no returns on "
      "vegetables\"): returns customers asked, yes / no, send pickup, received + refund"),
+    ("product_check", "/me/product-check", "Product check", "వస్తువు చెక్",
+     "is this product original / duplicate / అసలా నకిలీనా / fake cosmetic / expired / check label, batch, expiry, seal: "
+     "photos of the pack -> what looks off + how to verify with the brand (never says genuine or fake)"),
     ("group_buy", "/group-buy", "Buy together", "కలిసి కొనుగోలు",
      "buy together / group buy / కలిసి కొందాం / wholesale price for families or neighbours / join a group code: "
      "groups that reach a shop's bulk quantity get the bulk price each"),
@@ -219,7 +222,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
-    "skill_make", "kit_make", "my_skills", "my_returns", "group_buy",
+    "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check",
 })
 
 

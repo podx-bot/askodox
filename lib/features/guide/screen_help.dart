@@ -1193,6 +1193,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఇంకా డబ్బు ఉందా? మరో వీడియో / ఫోటో కలపండి. ఏ లెక్క అయినా - / + తో లేదా "చేత్తో కలపండి" తో సరిచేయండి. వీడియోలో చదవని నోట్లను ఒక్క టచ్‌తో కలపొచ్చు.',
     '"వాట్సాప్" స్లిప్ పంపుతుంది; "సేవ్" ఈ ఫోన్‌లో ఉంచుతుంది. ఫోటో / వీడియో ఎక్కడా సేవ్ అవ్వదు; ఫోన్ నకిలీ నోటును నిర్ధారించలేదు.',
   ]),
+  '/me/product-check': _H('Product check', 'వస్తువు చెక్', [
+    'Take the back label (small print), and the front and barcode if you can. ASKODOX reads the maker, batch, dates and MRP, looks at the seal and print, and works out the expiry from the printed date.',
+    'It never says genuine or fake: only looks right / doubt / not clear, with how to verify with the brand.',
+  ], [
+    'వెనుక లేబుల్ (చిన్న అక్షరాలు) ఫోటో తీయండి; వీలైతే ముందు వైపు, బార్‌కోడ్ కూడా. తయారీదారు, బ్యాచ్, తేదీలు, MRP చదివి, సీల్, ప్రింట్ చూసి, ప్రింట్ అయిన తేదీ నుంచి గడువు లెక్కిస్తుంది.',
+    'అసలు / నకిలీ అని ఎప్పుడూ చెప్పదు: సరిగ్గా ఉంది / అనుమానం / స్పష్టంగా లేదు మాత్రమే, బ్రాండ్‌తో ఎలా చెక్ చేయాలో చెబుతుంది.',
+  ]),
   '/me/note-check': _H('Note check', 'నోటు చెక్', [
     'Take 3 photos of ONE note: flat, tilted, and held against a light. A 4th under a UV torch is optional.',
     'Tap "Check". You see which RBI marks were seen: thread, colour change, watermark, see-through numeral.',

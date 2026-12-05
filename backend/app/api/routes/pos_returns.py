@@ -35,8 +35,8 @@ def _returns(request: Request) -> PosReturns:
         jobs = None
     image_service = getattr(container, "universal_image_service", None)
 
-    def photo_reader(photos, reason, items):
-        return read_photos(image_service, photos, reason, items)
+    def photo_reader(photos, reason, items, reference=None):
+        return read_photos(image_service, photos, reason, items, reference)
 
     return PosReturns(_store(request), notify=notify, deliveries=jobs, photo_reader=photo_reader)
 

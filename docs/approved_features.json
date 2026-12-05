@@ -17397,6 +17397,59 @@
     {
       "api": [
         {
+          "method": "POST",
+          "path": "/api/me/product-check",
+          "response_keys": [
+            "verdict",
+            "checks",
+            "expiry",
+            "verify_te"
+          ]
+        }
+      ],
+      "dependencies": [
+        "universal_image_service",
+        "ai_credits"
+      ],
+      "domains": [
+        "buyer"
+      ],
+      "expected_behavior": "2-3 photos of a packed product (back label required, front and barcode optional) -> label fields, checks (label complete, print, seal, licence, barcode) pass / fail / unclear, expiry worked out in code from the printed date, verdict looks_ok / doubt / unclear and how to verify with the brand. Never says genuine / fake; nothing stored; one AI Credits image use, released when nothing was read. Returns also take reason looks_different: the AI compares the customer's photo with the shop's own listing photo.",
+      "flags": {},
+      "history": [
+        "2026-12-05 owner \"start everything\": problems 2 (original or duplicate) and 6 (looked different in the photo)"
+      ],
+      "id": "product_check_label",
+      "name": "Product check",
+      "purpose": "Buyers can check a packed product's label, seal and expiry honestly.",
+      "roles": [
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_product_check.py",
+          "tests/test_pos_returns.py"
+        ],
+        "flutter": [
+          "test/features/product_check/product_check_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxProductCheck",
+          "askodoxProductCheckGo",
+          "askodoxProductCheckVerdict"
+        ],
+        "symbols": [
+          "AskodoxProductCheckScreen",
+          "askodoxProductCheckVerdict"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
           "method": "GET",
           "path": "/api/pos/order-desk/{business_id}/group-buy/info",
           "response_keys": [

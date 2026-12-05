@@ -35,7 +35,7 @@ from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
 
 IST = timezone(timedelta(hours=5, minutes=30))
 STATUSES = ("asked", "accepted", "declined", "pickup", "received", "refunded", "cancelled")
-REASONS = ("damaged", "wrong_item", "size", "quality", "not_needed", "other")
+REASONS = ("damaged", "wrong_item", "looks_different", "size", "quality", "not_needed", "other")
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_return_rules (business_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1,"
     " days INTEGER, never TEXT NOT NULL DEFAULT '', said TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL DEFAULT '',"
@@ -59,7 +59,7 @@ PHOTO_MAX = 3
 PHOTO_RAW_MAX = 6 * 1024 * 1024
 PHOTO_KEEP_DAYS = 90
 # Reasons a picture can show; a picture that does NOT show them sends the return to the owner.
-PHOTO_REASONS = ("damaged", "wrong_item", "quality")
+PHOTO_REASONS = ("damaged", "wrong_item", "looks_different", "quality")
 VERDICTS = ("matches", "not_seen", "unclear")
 WEB_PREFIX = "billlink-"
 
@@ -173,7 +173,8 @@ def clean_photo_check(raw: Any) -> Dict[str, str]:
     return {"verdict": verdict, "seen_te": line(raw.get("seen_te")), "seen_en": line(raw.get("seen_en"))}
 
 
-REASON_WORDS = {"damaged": "it is damaged / broken", "wrong_item": "a different item came", "size": "the size is wrong",
+REASON_WORDS = {"damaged": "it is damaged / broken", "wrong_item": "a different item came",
+                "looks_different": "the colour / design is different from the shop's photo", "size": "the size is wrong",
                 "quality": "the quality is poor", "not_needed": "they no longer need it", "other": "another reason"}
 PHOTO_PROMPT = (
     "A customer is returning these items to a shop: {items}. Their reason: {reason}. Look ONLY at the photos. "
@@ -183,11 +184,20 @@ PHOTO_PROMPT = (
     '"seen_te":"<the same line in simple Telugu>"}}')
 
 
-def read_photos(image_service: Any, photos: List[tuple], reason: str, items: List[str]) -> Dict[str, str]:
-    """ONE Haiku look at the return photos (no answer / no key -> 'unclear'; never raises)."""
+REFERENCE_NOTE = ("The FIRST picture is the shop's own listing photo of the item; the others were taken by the customer. "
+                  "Compare colour, design, pattern and visible size markings with that first picture. ")
+
+
+def read_photos(image_service: Any, photos: List[tuple], reason: str, items: List[str],
+                reference: Optional[tuple] = None) -> Dict[str, str]:
+    """ONE Haiku look at the return photos (no answer / no key -> 'unclear'; never raises). ``reference`` = the
+    shop's own photo of the item (problem 6: "looked different in the photo") -- compared, never trusted blindly."""
     if not photos or image_service is None:
         return clean_photo_check({})
     prompt = PHOTO_PROMPT.format(items=", ".join(items)[:200], reason=REASON_WORDS.get(reason, reason))
+    if reference:
+        prompt = REFERENCE_NOTE + prompt
+        photos = [reference, *photos]
     try:
         if getattr(image_service, "anthropic_api_key", "") and hasattr(image_service, "_analyze_claude_many"):
             return clean_photo_check(image_service._analyze_claude_many(prompt, list(photos)))
@@ -386,6 +396,19 @@ class PosReturns:
             raise PosError(400, "lines", "Choose the items to return.")
         return inv, picked
 
+    def _listing_photo(self, conn, invoice_id: str, picked: List[Dict[str, Any]]) -> Optional[tuple]:
+        """The shop's own photo of the first returned item that has one (the 'it looked different' reference)."""
+        try:
+            for line in picked:
+                row = conn.execute("SELECT p.image, p.mime FROM pos_invoice_lines l JOIN pos_product_photos p"
+                                   " ON p.product_id = l.product_id WHERE l.invoice_id = ? AND l.line_no = ?",
+                                   (invoice_id, line["line_no"])).fetchone()
+                if row:
+                    return bytes(row["image"]), row["mime"]
+        except Exception:
+            return None
+        return None
+
     def _ask(self, share, user: str, data: Dict[str, Any], token: str = "") -> str:
         reason = str(data.get("reason") or "")
         if reason not in REASONS:
@@ -402,11 +425,15 @@ class PosReturns:
             raise PosError(400, "photos", f"At most {PHOTO_MAX} photos.")
         photos = [shrink_photo(_photo_bytes(p)) for p in raw_photos]
         with self.store._connect() as conn:
-            _, picked = self._pick(conn, share, user, data)
+            inv, picked = self._pick(conn, share, user, data)
+            reference = self._listing_photo(conn, inv["id"], picked) if photos else None
         check = {"verdict": "", "seen_te": "", "seen_en": ""}
         if photos and self.photo_reader is not None:
+            names = [p["name"] for p in picked]
             try:
-                check = clean_photo_check(self.photo_reader(photos, reason, [p["name"] for p in picked]))
+                raw = (self.photo_reader(photos, reason, names, reference) if reference
+                       else self.photo_reader(photos, reason, names))
+                check = clean_photo_check(raw)
             except Exception:
                 check = clean_photo_check({})
         now = self.clock()
