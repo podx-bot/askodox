@@ -80,3 +80,50 @@ def get_rules(business_id: str, request: Request) -> dict:
 @router.post("/api/pos/businesses/{business_id}/bargain-rules/say")
 def say_rules(business_id: str, body: SayIn, request: Request) -> dict:
     return _call(_bargain(request).say_rules, business_id, _user(request), body.text)
+
+
+# ---------------------------------------------------------------------------- buy together (problem 7)
+def _groups(request: Request):
+    from app.services.pos_group_buy import PosGroupBuy
+
+    return PosGroupBuy(_store(request), notify=_bargain(request).notify)
+
+
+class GroupStartIn(BaseModel):
+    product_id: str = Field(min_length=1, max_length=64)
+    qty: float = Field(gt=0, le=1000)
+
+
+class GroupJoinIn(BaseModel):
+    qty: float = Field(gt=0, le=1000)
+
+
+@router.get("/api/pos/order-desk/{business_id}/group-buy/info")
+def group_info(business_id: str, request: Request, product: str = "") -> dict:
+    _user(request, "group-buy-read", 240)
+    return _call(_groups(request).info, business_id, product[:64])
+
+
+@router.post("/api/pos/order-desk/{business_id}/group-buy")
+def group_start(business_id: str, body: GroupStartIn, request: Request) -> dict:
+    return _call(_groups(request).start, _user(request, "group-buy", 10), business_id, body.product_id, body.qty)
+
+
+@router.get("/api/pos/group-buys/mine")
+def group_mine(request: Request) -> dict:
+    return _call(_groups(request).mine, _user(request, "group-buy-read", 240))
+
+
+@router.get("/api/pos/group-buys/{code}")
+def group_view(code: str, request: Request) -> dict:
+    return _call(_groups(request).view, _user(request, "group-buy-read", 240), code)
+
+
+@router.post("/api/pos/group-buys/{code}/join")
+def group_join(code: str, body: GroupJoinIn, request: Request) -> dict:
+    return _call(_groups(request).join, _user(request, "group-buy", 30), code, body.qty)
+
+
+@router.post("/api/pos/group-buys/{code}/leave")
+def group_leave(code: str, request: Request) -> dict:
+    return _call(_groups(request).leave, _user(request, "group-buy", 30), code)

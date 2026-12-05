@@ -244,7 +244,7 @@ class PosBargain:
         title = {"accepted": "🤝 షాపు ఒప్పుకుంది · Shop agreed", "declined": "🤝 షాపు ఈ ధరకు ఇవ్వలేదు · Shop said no",
                  "countered": f"🤝 షాపు ధర ₹{deal / 100:,.0f} · Shop's price"}[status]
         self._push(buyer, f"{title}: {row['name']}", _clean(note, 100) or "ఆర్డర్ చేసేటప్పుడు ఈ ధర · Use it when you order",
-                   f"/order-desk?shop={business_id}", f"brg:{bid}:{status}")
+                   f"/order-desk?code=ASKODOX-ORDER:{business_id}", f"brg:{bid}:{status}")
         with self.store._connect() as conn:
             return self._view(conn, conn.execute("SELECT * FROM pos_bargains WHERE id = ?", (bid,)).fetchone(), shop=True)
 

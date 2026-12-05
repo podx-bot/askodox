@@ -350,6 +350,14 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/bargains/$id/decide', body: {'answer': answer, 'price_paise': pricePaise});
   Future<AskodoxJson> shopBargainRulesSay(String biz, String text) =>
       _send('POST', '${_b(biz)}/bargain-rules/say', body: {'text': text});
+  // ---- Buy together (pos_group_buy.py, owner 2026-12-05).
+  Future<AskodoxJson> groupBuyInfo(String biz, String productId) =>
+      _send('GET', '/api/pos/order-desk/$biz/group-buy/info', query: {'product': productId});
+  Future<AskodoxJson> groupBuyStart(String biz, String productId, double qty) =>
+      _send('POST', '/api/pos/order-desk/$biz/group-buy', body: {'product_id': productId, 'qty': qty});
+  Future<AskodoxJson> groupBuysMine() => _send('GET', '/api/pos/group-buys/mine');
+  Future<AskodoxJson> groupBuyJoin(String code, double qty) =>
+      _send('POST', '/api/pos/group-buys/$code/join', body: {'qty': qty});
   // ---- Packing photo + the customer's yes / no before the order leaves (pos_pack_check.py, owner 2026-12-05).
   Future<AskodoxJson> deskPackPhoto(String biz, String id, List<String> photos) => _send(
       'POST', '${_b(biz)}/desk/orders/$id/pack-photo', body: {'photos': photos}, timeout: const Duration(seconds: 60));

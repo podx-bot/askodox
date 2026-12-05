@@ -554,6 +554,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోన్ ఏం చెప్పాలో వరుస నొక్కి ఆన్ / ఆఫ్ చేయండి: డబ్బు వచ్చింది, పంపారు, బిల్లు / EMI కట్టారు, రీఫండ్, క్యాష్‌బ్యాక్, పెండింగ్, ఫెయిల్, బిల్లు కట్టాలి, ఆటోపే, డబ్బు అడిగారు.',
     '▶ నొక్కితే అవే మాటలు వినిపిస్తాయి. "ఫేక్‌లా ఉంది" హెచ్చరిక ఎప్పుడూ ఆన్ — ఫేక్ మెసేజ్ డబ్బుగా లెక్కలోకి రాదు.',
   ]),
+  '/group-buy': _H('Buy together', 'కలిసి కొనుగోలు', [
+    'Neighbours or relatives join with the 6-letter code and say how much each wants.',
+    'When the group reaches the shop\'s bulk quantity, each person gets the bulk price on their own order and pays the shop only for their own share.',
+  ], [
+    'పక్కింటివాళ్లు, బంధువులు 6 అక్షరాల కోడ్‌తో చేరి ఒక్కొక్కరికి ఎంత కావాలో చెబుతారు.',
+    'గ్రూప్ మొత్తం షాపు బల్క్ పరిమాణానికి చేరగానే, ఒక్కొక్కరికి వారి సొంత ఆర్డర్‌లో బల్క్ ధర వస్తుంది; ఎవరి వాటా వాళ్లే షాపుకి కడతారు.',
+  ]),
   '/me/returns': _H('My returns', 'నా రిటర్న్స్', [
     'Ask a shop to take something back at ANY hour, even at night: pick the bill, tick the items, say why.',
     'Choose when someone may pick it up, or "I will bring it". If the shop has return rules, the answer comes at once.',

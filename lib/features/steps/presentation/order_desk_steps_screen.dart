@@ -13,6 +13,7 @@ import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../bargain/bargain.dart';
+import '../../bargain/group_buy.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
@@ -384,6 +385,15 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                   icon: const Icon(Icons.handshake_rounded),
                   label: Text(te ? 'ధర తగ్గించగలరా? అడుగు' : 'Ask for a better price'),
                 ),
+              TextButton.icon(
+                key: Key('askodoxOrderDeskStepsGroup-$id'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  if (_shopId.isNotEmpty) askodoxStartGroupBuy(context, ref, businessId: _shopId, item: item, te: te);
+                },
+                icon: const Icon(Icons.groups_rounded),
+                label: Text(te ? 'పక్కవాళ్లతో కలిసి కొను (బల్క్ ధర)' : 'Buy together with neighbours (bulk price)'),
+              ),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final q in quick) ActionChip(label: Text(q), onPressed: () => _note.text = q),
