@@ -240,7 +240,6 @@ class _PinButton extends ConsumerWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return IconButton(
       key: ValueKey('askodoxPin-${tile.id}'),
-      visualDensity: VisualDensity.compact,
       iconSize: 18,
       tooltip: pinned ? (te ? 'చాట్ పైనుంచి తీసేయి' : 'Remove from above the chat') : (te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat'),
       icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? const Color(0xFF0F5E63) : const Color(0xFF7A5E42)),

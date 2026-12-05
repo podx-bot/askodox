@@ -96,7 +96,6 @@ class AskodoxNavSection extends ConsumerWidget {
               IconButton(
                 key: ValueKey('askodoxArrange-$section'),
                 tooltip: Localizations.localeOf(context).languageCode == 'te' ? 'క్రమం / పేర్లు మార్చు' : 'Arrange / rename',
-                visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF5A4530)),
                 onPressed: () => askodoxArrangeSection(context, section, title, [
                   for (final t in arrangeable) AskodoxLayoutItem(id: rowId(t)!, title: t.title, icon: t.icon),

@@ -975,7 +975,6 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
         IconButton(
           key: const Key('askodoxAnswerCardUseful'),
           tooltip: _t('useful'),
-          visualDensity: VisualDensity.compact,
           icon: Icon(_feedback == true ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
               size: 18, color: _feedback == true ? _blue : const Color(0xFF594430)),
           onPressed: _feedback != null
@@ -987,7 +986,6 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
         ),
         IconButton(tooltip: askodoxIconTip(Icons.thumb_down_alt_rounded), 
           key: const Key('askodoxAnswerCardNotUseful'),
-          visualDensity: VisualDensity.compact,
           icon: Icon(_feedback == false ? Icons.thumb_down_alt_rounded : Icons.thumb_down_alt_outlined,
               size: 18, color: const Color(0xFF594430)),
           onPressed: _feedback != null
