@@ -1654,12 +1654,28 @@ class UniversalAIAssistantService:
         r"|ఎలా|ఎందుకు|ఏమిటి|ఏంటి|చేయాలా|చేయొచ్చా|చేయవచ్చా|ఇవ్వొచ్చా|ఇవ్వచ్చా|అంటే|సంపాదించ|क्या|कैसे|क्यों|कितना|सकता हूँ|सकते हैं",
         re.IGNORECASE)
 
+    # Asking ASKODOX to MAKE a video / reel (owner phone test 2026-12-05: "ఈ వీడియో క్రియేట్ చేయగలుగుతారా?" with two
+    # photos became a video search + a shopping deal). Making is never a search; the chat route makes the video from the
+    # person's photos (photo_video.py).
+    @classmethod
+    def _asks_to_create_video(cls, text: str) -> bool:
+        from app.services import photo_video
+
+        return photo_video.asks_to_make(text)
+
+    @staticmethod
+    def _video_create_reply(locale: str) -> str:
+        from app.services import photo_video
+
+        loc = str(locale or "").lower()
+        return photo_video.LINES["te" if loc.startswith("te") else "hi" if loc.startswith("hi") else "en"]["need_photos"]
+
     @classmethod
     def _video_demanded(cls, text: str, model_action: str = "") -> bool:
         """The person wants videos / reviews SHOWN. The routing model is the first judge: it was told that a video ask is
         action search_videos. A question about videos (how do I video call, is it okay to give a phone to watch videos,
         how can I earn from YouTube) is answered, not searched, unless the words plainly ask to be shown videos."""
-        if not cls._asks_for_videos(text):
+        if not cls._asks_for_videos(text) or cls._asks_to_create_video(text):
             return False
         if str(model_action or "") == "search_videos" or cls._VIDEO_DEMAND_VERB.search(text or ""):
             return True
@@ -1940,6 +1956,9 @@ class UniversalAIAssistantService:
             "for a person, agent or shop to do it for them is it a SERVICE search. "
             "Decision brain: if the message asks for advice or a decision (should I, risks, pros/cons, which is safer, how much do I need, is it worth it), it is NOT a search: transactional false, action advise. "
             "If the app lists options already shown to the user, the message is a follow-up about THOSE options (compare, which is best, reviews, deals, details, why): answer it from the listed facts only -- compare side by side, write Not verified for any fact not listed -- transactional false, action answer_about_options, never a new search. "
+            "If the user asks ASKODOX to MAKE / CREATE a video or reel (from their photos, of themselves, with a character), "
+            "it is NOT a search and NOT a purchase: transactional false, action make_video, empty entities, one short line "
+            "(the app makes the video from the attached photos; with no photos, ask them to attach the photos). "
             "Otherwise, if the user asks for videos, reviews, unboxing, comparisons or demos of something, that is a search: "
             "set transactional true, action search_videos, entities.subject = the thing itself (without the words "
             "video/review), and never say 'here are' results or describe specs -- the app shows the real results. "
@@ -2209,6 +2228,20 @@ class UniversalAIAssistantService:
                     reply = advice
                     data["advice"] = advice_meta
                     suggestions_raw = None  # chips were written for a different reply
+            elif self._asks_to_create_video(said) and (transactional or model_action in {
+                    "search_videos", "search", "find_local", "order", "book"}):
+                # A video-MAKING ask routed as a search (owner phone test 2026-12-05): no shops, no deal, no video
+                # search -- one honest line about what ASKODOX can do instead.
+                mode = "chat"
+                transactional = False
+                action = "make_video"
+                domain = "GENERAL"
+                entities = {}
+                reply = self._video_create_reply(locale)
+                suggestions_raw = None
+                data["search_ready"] = False
+                data["next_question"] = None
+                data["search_subject"] = None
             elif self._video_demanded(said, model_action) and self._video_search_wanted(
                     said, entities, transactional, searched_for):
                 # Deterministic: a video / review ask is a real search. The

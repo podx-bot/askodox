@@ -284,4 +284,18 @@ void main() {
       expect(AskodoxSemanticDealInput.isConcreteNeed(decision('PRODUCT', const {})), isFalse);
     });
   });
+
+  test('making a video is never a video search (owner phone test 2026-12-05)', () {
+    for (final text in [
+      'ఫస్ట్ ఫోటో నేను. ఈ వీడియో క్రియేట్ చేయగలుగుతారా?',
+      'ఈ ఫోటోలతో ఒక రీల్ తయారు చేయండి',
+      'make a video from these photos',
+      'is photo se video banao',
+    ]) {
+      expect(askodoxAsksToCreateVideo(text), isTrue, reason: text);
+    }
+    for (final text in ['Samsung S23 review videos', 'How do I make a video call?', 'వాట్సాప్ వీడియో కాల్ ఎలా చేయాలి?']) {
+      expect(askodoxAsksToCreateVideo(text), isFalse, reason: text);
+    }
+  });
 }

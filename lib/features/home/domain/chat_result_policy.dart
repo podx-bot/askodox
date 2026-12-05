@@ -938,6 +938,21 @@ final _videoAsk = RegExp(
 
 bool askodoxAsksForVideos(String text) => _videoAsk.hasMatch(text);
 
+/// Asking ASKODOX to MAKE a video / reel ("ఈ వీడియో క్రియేట్ చేయగలుగుతారా?" with
+/// two photos -- owner phone test 2026-12-05) is never a video search and
+/// never a shopping deal. Same words as the backend's _VIDEO_CREATE; a
+/// "video call" is not making a video.
+final _videoCreate = RegExp(
+    r'\b(create|make|generate|animate|produce|render)\b[^.?!\n]{0,40}\b(videos?|reels?|shorts|clips?|animation)\b'
+    r'|\b(videos?|reels?|clips?)\b[^.?!\n]{0,30}\b(create|make|generate|animate|banao|banado|banaiye|cheyyi|cheyi|tayaru)\w*'
+    r'|(వీడియో|విడియో|రీల్)[^.?!\n]{0,40}(క్రియేట్|తయారు|జనరేట్|ఎడిట్|చేసి ?ఇవ్వ|చేసివ్వ|చేయగల|చెయ్యగల|చేయండి|చెయ్యండి|చేసిపెట్ట|మేక్)'
+    r'|(క్రియేట్|తయారు|జనరేట్)[^.?!\n]{0,40}(వీడియో|విడియో|రీల్)'
+    r'|(वीडियो|रील)[^.?!\n]{0,30}(बना|तैयार|क्रिएट|जनरेट)|(बना|तैयार|क्रिएट|जनरेट)[^.?!\n]{0,30}(वीडियो|रील)',
+    caseSensitive: false);
+final _videoCall = RegExp(r'\bvideo\s*calls?\b|వీడియో\s*కాల్|विडियो\s*कॉल|वीडियो\s*कॉल', caseSensitive: false);
+
+bool askodoxAsksToCreateVideo(String text) => _videoCreate.hasMatch(text) && !_videoCall.hasMatch(text);
+
 /// Talk ABOUT a video platform / its setup ("facebook and instagram videos
 /// kuda chupinchali ga", "Meta API setup lo videos permission kavala?") is
 /// conversation, not a request to search videos of something. Same words as
