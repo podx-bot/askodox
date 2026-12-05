@@ -8,7 +8,8 @@ from typing import Any, Dict, Optional
 from app.services.pos_returns import PosError, reason_text
 
 esc = html.escape
-REASONS_TE = (("damaged", "పాడైంది / విరిగింది"), ("wrong_item", "వేరే ఐటమ్ వచ్చింది"), ("size", "సైజు సరిపోలేదు"),
+REASONS_TE = (("damaged", "పాడైంది / విరిగింది"), ("wrong_item", "వేరే ఐటమ్ వచ్చింది"),
+              ("looks_different", "ఫోటోలో ఉన్నట్లు లేదు (రంగు / డిజైన్)"), ("size", "సైజు సరిపోలేదు"),
               ("quality", "నాణ్యత బాగాలేదు"), ("not_needed", "అవసరం లేదు"), ("other", "ఇంకేదో"))
 WHEN_TE = (("now", "వీలైనంత త్వరగా"), ("evening", "ఈ రోజు సాయంత్రం"), ("night", "ఈ రోజు రాత్రి"),
            ("morning", "రేపు ఉదయం"), ("tomorrow_evening", "రేపు సాయంత్రం"))

@@ -277,3 +277,45 @@ def test_bill_link_return_through_the_real_pages():
     assert sent.status_code == 303 and sent.headers["location"].startswith(f"/b/{token}")
     after = client.get(f"/b/{token}")
     assert "షాపు యజమాని చూస్తున్నారు" in after.text  # no rules said -> the owner decides
+
+
+def test_not_like_the_photo_is_compared_with_the_shops_own_listing_photo(env):
+    """Problem 6 (owner 2026-12-05): "it looked different in the photo" -- the AI gets the shop's own photo first."""
+    import base64
+
+    store, returns, biz, inv, pushes, jobs, now = env
+    listing = _jpeg((20, 60, 200))
+    with sqlite3.connect(store.db_path) as conn:
+        pid = conn.execute("SELECT product_id FROM pos_invoice_lines WHERE invoice_id = ? AND line_no = 1",
+                           (inv["id"],)).fetchone()[0]
+        conn.execute("INSERT INTO pos_product_photos (business_id, product_id, image, mime, updated_at) VALUES"
+                     " (?,?,?,?,?)", (biz, pid, listing, "image/jpeg", "2026-12-01"))
+    got = []
+
+    def reader(photos, reason, items, reference=None):
+        got.append((reason, reference))
+        return {"verdict": "matches", "seen_te": "రంగు ఫోటోలో కంటే వేరుగా ఉంది."}
+
+    returns.photo_reader = reader
+    out = returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "looks_different",
+                                 "bring_self": True, "photos": [base64.b64encode(_jpeg()).decode()]})
+    assert got and got[0][0] == "looks_different" and got[0][1] == (listing, "image/jpeg")
+    assert out["photo_verdict"] == "matches"
+
+
+def test_read_photos_puts_the_listing_photo_first():
+    from app.services.pos_returns import read_photos
+
+    class _Svc:
+        anthropic_api_key = "k"
+
+        def __init__(self):
+            self.seen = None
+
+        def _analyze_claude_many(self, prompt, parts):
+            self.seen = (prompt, parts)
+            return {"verdict": "matches"}
+
+    svc = _Svc()
+    read_photos(svc, [(b"customer", "image/jpeg")], "looks_different", ["Saree"], (b"shop", "image/jpeg"))
+    assert svc.seen[1][0] == (b"shop", "image/jpeg") and "listing photo" in svc.seen[0]

@@ -23,6 +23,7 @@ String _rupees(Object? paise) {
 const _reasons = <String, (String, String)>{
   'damaged': ('Damaged', 'పాడైంది'),
   'wrong_item': ('Wrong item', 'వేరే వస్తువు వచ్చింది'),
+  'looks_different': ('Not like the photo', 'ఫోటోలో ఉన్నట్లు లేదు'),
   'size': ('Size / fit', 'సైజు సరిపోలేదు'),
   'quality': ('Quality', 'నాణ్యత బాగోలేదు'),
   'not_needed': ('Not needed', 'అవసరం లేదు'),

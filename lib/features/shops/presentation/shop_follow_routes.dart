@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../product_check/product_check.dart';
 import '../../auto_setup/auto_setup_screen.dart';
 
 import '../../business/presentation/biz_work.dart' show AskodoxShopBookScreen, AskodoxMyWorkScreen;
@@ -58,6 +59,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),
   GoRoute(path: '/me/cash-count', builder: (context, state) => AskodoxCashCountScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   GoRoute(path: '/me/note-check', builder: (context, state) => const AskodoxNoteCheckScreen()),
+  // Owner 2026-12-05 (problem 2): label / seal / expiry check of a packed product -- never "genuine / fake".
+  GoRoute(path: '/me/product-check', builder: (context, state) => const AskodoxProductCheckScreen()),
   // Owner 2026-11-27 (phase 6): "My home" reads the kitchen stock and the papers kept on this phone.
   // Owner 2026-11-27 (phase 6): three spoken questions about the business; the answers stay on this phone.
   // Owner 2026-12-01: law points for a run-in with police / an officer, both sides, from the law library.

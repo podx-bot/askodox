@@ -797,6 +797,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cashCountOne(AskodoxJson frame) =>
       _send('POST', '/api/me/cash-count/one', body: frame, timeout: const Duration(seconds: 15));
   /// Note check (owner 2026-12-01): one note in flat / tilt / light (+ uv) photos -> RBI marks seen. Nothing stored.
+  /// Product check (owner 2026-12-05): front / back label / barcode photos -> label, seal, expiry, how to verify.
+  Future<AskodoxJson> productCheck(List<AskodoxJson> photos) =>
+      _send('POST', '/api/me/product-check', body: {'photos': photos}, timeout: const Duration(seconds: 75));
   Future<AskodoxJson> noteCheck(List<AskodoxJson> photos) =>
       _send('POST', '/api/me/cash-count/note-check', body: {'photos': photos}, timeout: const Duration(seconds: 75));
   Future<List<AskodoxJson>> myMemberships() async =>

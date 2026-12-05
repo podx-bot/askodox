@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.ai_credits import ai_credits
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import cash_count, cash_video, note_check, rate_limit
+from app.services import cash_count, cash_video, note_check, product_check, rate_limit
 from app.services.ai_credits import CreditsError
 
 router = APIRouter(tags=["cash-count"])
@@ -150,6 +150,52 @@ async def note_check_read(body: NoteCheckIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
     out = await run_in_threadpool(note_check.check, getattr(container, "universal_image_service", None), photos)
+    if not out["read"]:
+        credits.release(user, ref)
+    return out
+
+
+class ProductCheckIn(BaseModel):
+    # [{"kind": "front"|"back"|"barcode", "data": base64, "mime": ...}]
+    photos: List[Dict[str, Any]] = Field(default_factory=list, max_length=3)
+
+
+@router.post("/api/me/product-check")
+async def product_check_read(body: ProductCheckIn, request: Request) -> dict:
+    """Owner 2026-12-05 (problem 2): a packed product in 2-3 photos -> what the label carries, warning signs, expiry
+    worked out from the printed date, how to verify with the brand. Never says genuine / fake. Nothing stored."""
+    user = _authenticated_app_user(request)
+    rate_limit.check(request, "product-check", limit=20)
+    photos, seen = [], set()
+    for entry in body.photos[:3]:
+        kind = str(entry.get("kind") or "").lower()
+        if kind not in product_check.KINDS or kind in seen:
+            raise HTTPException(status_code=400, detail="Each photo needs a kind: front, back or barcode (once each).")
+        raw = str(entry.get("data") or "")
+        if len(raw) > 6_000_000:
+            raise HTTPException(status_code=413, detail="Photo too large. Use a smaller picture.")
+        try:
+            data = base64.b64decode(raw, validate=False)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Photo could not be read.") from None
+        mime = str(entry.get("mime") or "image/jpeg").lower()
+        if mime not in ("image/jpeg", "image/png", "image/webp"):
+            raise HTTPException(status_code=400, detail="Send a JPEG or PNG photo.")
+        if data:
+            seen.add(kind)
+            photos.append((kind, data, mime))
+    if "back" not in seen:
+        raise HTTPException(status_code=400, detail="Send the back label photo (the small print), and the front if you can.")
+    container: Any = request.app.state.container
+    credits = ai_credits(container)
+    ref = f"prodcheck:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "image", ref)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+        raise
+    out = await run_in_threadpool(product_check.check, getattr(container, "universal_image_service", None), photos)
     if not out["read"]:
         credits.release(user, ref)
     return out
