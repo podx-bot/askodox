@@ -16,6 +16,7 @@ import 'core/offline/offline_models.dart';
 import 'core/providers/offline_providers.dart';
 import 'l10n_generated/app_localizations.dart';
 import 'shared/widgets/connectivity_banner.dart';
+import 'features/test_guide/test_guide_bar.dart';
 import 'features/guide/in_app_guide.dart';
 import 'core/diagnostics/test_mode.dart';
 import 'features/guide/ask_everywhere.dart';
@@ -78,7 +79,8 @@ class PodxApp extends ConsumerWidget {
         child: _StartupGate(
           // The in-app Screen Guide points at real buttons on every screen.
           // Test Mode (staff only) records what happened during a phone test.
-          child: AskodoxTestModeHost(child: ConnectivityBanner(
+          // The voice test guide card (owner 2026-12-05) floats above every screen while a test run is on.
+          child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
               child: AskodoxGuideOverlay(
                   router: ref.watch(appRouterProvider),
                   // The guide button on every screen: one press = what to do here. Hidden for now (owner 2026-11-14).
@@ -88,7 +90,7 @@ class PodxApp extends ConsumerWidget {
                       child: askodoxGuideButtonOn
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
-                          : (child ?? const SizedBox.shrink()))))),
+                          : (child ?? const SizedBox.shrink())))))),
         ),
       );
       },

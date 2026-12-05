@@ -531,6 +531,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 value: ref.watch(askodoxTestModeProvider).enabled,
                 onChanged: (on) => ref.read(askodoxTestModeProvider.notifier).setEnabled(on),
               ),
+            // Voice test guide (owner 2026-12-05): the test sheet read aloud on the real screens. Staff + testers only.
+            if (ref.watch(askodoxTestModeProvider).allowed)
+              row('askodoxTestGuideEntry', 'settings', Icons.record_voice_over_outlined, 'Voice test guide',
+                  'వాయిస్ టెస్ట్ గైడ్', 'Tests read aloud step by step; notes saved by voice.',
+                  'టెస్టులు స్టెప్ బై స్టెప్ చదివి చెబుతుంది; తప్పులు మాటతోనే నోట్ అవుతాయి.', () => context.push('/test-guide'),
+                  route: '/test-guide', key: const Key('askodoxTestGuideEntry'), words: ['test', 'టెస్ట్', 'tester']),
             row('profile-notifications', 'settings', Icons.notifications_none_rounded, 'Notifications', 'నోటిఫికేషన్స్',
                 'Choose what you are told about.', 'ఏ విషయాలు తెలియజేయాలో ఎంచుకోండి.', () => context.push('/settings/notifications'), route: '/settings/notifications',
                 guide: 'screen_notifications', words: ['notification', 'alerts', 'నోటిఫికేషన్']),
