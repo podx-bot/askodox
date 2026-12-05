@@ -901,7 +901,6 @@ class AskodoxHeaderGuideButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
         key: const Key('askodoxHeaderScreenGuide'),
         tooltip: te ? 'స్క్రీన్ గైడ్' : 'Screen Guide',
-        visualDensity: VisualDensity.compact,
         icon: const Icon(Icons.assistant_navigation, color: AskodoxLook.text),
         onPressed: () => askodoxShowScreenGuide(context, te: te),
       );
@@ -1175,7 +1174,6 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
             IconButton(
               key: ValueKey('askodoxMenuStar-$i'),
               tooltip: te ? 'నచ్చినది' : 'Star',
-              visualDensity: VisualDensity.compact,
               onPressed: () => ref.read(askodoxChatStarsProvider.notifier).toggle(shown[i].id),
               icon: Icon(stars.contains(shown[i].id) ? Icons.star_rounded : Icons.star_border_rounded,
                   color: AskodoxLook.accentText),

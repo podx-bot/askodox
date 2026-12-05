@@ -424,7 +424,6 @@ class AskodoxChatPinStrip extends ConsumerWidget {
         IconButton(
           key: const Key('askodoxChatPinsFold'),
           tooltip: te ? 'దాచు' : 'Hide',
-          visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.keyboard_arrow_down_rounded),
           onPressed: () => control.setFolded(true),
         ),

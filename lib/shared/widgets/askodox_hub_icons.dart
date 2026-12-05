@@ -25,7 +25,6 @@ class AskodoxHubIcons extends StatelessWidget {
       return IconButton(
         key: key,
         tooltip: te ? tipTe : tipEn,
-        visualDensity: VisualDensity.compact,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
         isSelected: here,

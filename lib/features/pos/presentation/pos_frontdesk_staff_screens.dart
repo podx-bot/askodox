@@ -707,7 +707,6 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
         IconButton(
           key: Key('askodoxDeskEdit-${m['id']}'),
           tooltip: te ? 'మార్చు' : 'Edit',
-          visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.edit_outlined, size: 19),
           onPressed: () => _editItem(m, te),
         ),

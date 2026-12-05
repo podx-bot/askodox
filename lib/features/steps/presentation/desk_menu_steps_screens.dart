@@ -610,7 +610,6 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                   : IconButton(
                       key: Key('askodoxDeskMenuStepsClip-$i'),
                       tooltip: te ? 'ఈ ఐటమ్ వీడియో' : 'This item\'s reel',
-                      visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.play_circle_outline_rounded, size: 24),
                       onPressed: () => _playDraftClip('${m['clip']}', '${m['name']}'),
                     ),

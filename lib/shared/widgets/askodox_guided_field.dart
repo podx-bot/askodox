@@ -369,7 +369,6 @@ class _AskodoxGuidedFieldState extends ConsumerState<AskodoxGuidedField> {
             IconButton(
               key: ValueKey('askodoxFieldHelp-${_keyName(widget.fieldKey)}'),
               tooltip: te ? 'ఎలా రాయాలి?' : 'How to fill this?',
-              visualDensity: VisualDensity.compact,
               onPressed: () => _explain(problem),
               // Phase 1: a plain help icon, no robot (owner 2026-11-15, pani C).
               icon: askodoxGuidesOn

@@ -505,7 +505,6 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                             IconButton(
                               key: ValueKey('askodoxTalkListen-${m.id}'),
                               tooltip: te ? 'వినండి (AI Credits)' : 'Listen (AI Credits)',
-                              visualDensity: VisualDensity.compact,
                               icon: Icon(_speaking == m.id ? Icons.graphic_eq_rounded : Icons.volume_up_rounded, size: 18),
                               onPressed: _speaking == null ? () => _listen(m) : null,
                             ),
@@ -513,7 +512,6 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                               IconButton(
                                 key: ValueKey('askodoxTalkMore-${m.id}'),
                                 tooltip: te ? 'Report / Block' : 'Report / Block',
-                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.more_vert_rounded, size: 18),
                                 onPressed: () => _more(m),
                               ),

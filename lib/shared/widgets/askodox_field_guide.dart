@@ -29,7 +29,6 @@ class AskodoxFieldGuideButton extends StatelessWidget {
     final telugu = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     return IconButton(
       tooltip: telugu ? 'ఇక్కడ ఏం రాయాలి?' : 'What goes here?',
-      visualDensity: VisualDensity.compact,
       icon: const Icon(Icons.help_outline, size: 20, color: Color(0xFF0F5E63)),
       onPressed: () => askodoxShowFieldGuide(
         context,

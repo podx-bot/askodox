@@ -675,6 +675,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       appBar: AppBar(
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
+        titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(te ? 'క్రియేటర్ కెమెరా' : 'Creator Camera'),
         actions: [
           if (_stage == _Stage.recording) _recChip(te),
