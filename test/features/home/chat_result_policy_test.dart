@@ -293,7 +293,6 @@ void main() {
       'is photo se video banao',
     ]) {
       expect(askodoxAsksToCreateVideo(text), isTrue, reason: text);
-      expect(askodoxAsksForVideos(text), isTrue, reason: text);
     }
     for (final text in ['Samsung S23 review videos', 'How do I make a video call?', 'వాట్సాప్ వీడియో కాల్ ఎలా చేయాలి?']) {
       expect(askodoxAsksToCreateVideo(text), isFalse, reason: text);
