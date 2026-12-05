@@ -56,6 +56,10 @@ def links(request: Request) -> ShopLinks:
             container.shop_links = existing
         except Exception:
             pass
+    if getattr(existing, "pack_notify", None) is None:
+        from app.api.routes.pos_pack_check import pack_check
+
+        existing.pack_notify = pack_check(request).notify  # "no" to a packing photo reaches the shop
     return existing
 
 
@@ -209,6 +213,33 @@ def shop_order_cancel(slug: str, token: str, request: Request):
     except PosError:
         pass  # already accepted: the status page says so
     return RedirectResponse(f"/s/{page['slug']}/o/{token}", status_code=303, headers={"Cache-Control": "no-store"})
+
+
+@page_router.post("/s/{slug}/o/{token}/pack")
+async def shop_order_pack_answer(slug: str, token: str, request: Request):
+    """అవును / కాదు to the packing photo, from the order page (customer without the app)."""
+    rate_limit.check(request, "shoplink-send", limit=6)
+    page, other = _page_or_redirect(request, slug)
+    if other is not None:
+        return other
+    form = await request.form()
+    try:
+        links(request).pack_answer(page, token, str(form.get("yes") or "") == "1")
+    except PosError:
+        pass  # already answered: the page says so
+    return RedirectResponse(f"/s/{page['slug']}/o/{token}", status_code=303, headers={"Cache-Control": "no-store"})
+
+
+@page_router.get("/s/{slug}/o/{token}/pack/{pid}")
+def shop_order_pack_photo(slug: str, token: str, pid: str, request: Request) -> Response:
+    rate_limit.check(request, "shoplink-photo", limit=600)
+    page, other = _page_or_redirect(request, slug)
+    if other is not None:
+        return other
+    found = links(request).pack_photo(page, token, pid)
+    if found is None:
+        return Response(status_code=404)
+    return Response(found[0], media_type=found[1], headers={"Cache-Control": "private, max-age=600"})
 
 
 @page_router.get("/s/{slug}/p/{product_id}")

@@ -7,6 +7,7 @@ with the actual repo or `git log`/`git show origin/main`, the repo wins — fix
 this file, don't trust it blindly.
 
 ## Current verified checkpoint
+- Branch `claude/pack-photo` (2026-12-05, owner "start everything" = problem 1 of the e-commerce list: damaged fruits / vegetables found at the door): PACKING PHOTO + CUSTOMER YES / NO -- `pos_pack_check.py` (tables `pos_pack_checks` / `pos_pack_photos`, 30 days) + `routes/pos_pack_check.py`: shop POST `.../desk/orders/{id}/pack-photo` (any member, stages `PACK_STAGES`), ONE Haiku look `read_pack` (looks_ok / issue / unclear + one line, never decides), push to the customer -> `/order-desk/track/:oid`; customer GET `/api/pos/order-desk/mine/{id}/pack[/photo/{pid}]`, POST `.../pack/answer`; a NO holds `out_for_delivery` / `handed` (`pos_pack_check.blocked` in `PosFrontDesk.advance`, 409 `pack_no`) until a new photo, no answer never blocks; shop-link order page shows the photo + two plain forms (`/s/{slug}/o/{token}/pack`). App `lib/features/pack_check/` (`AskodoxPackCheckCard` on the order track page, `askodoxOrdersStepsPack-<id>` camera button in Live orders). Registry `packing_photo_yes_no`. Nothing phone verified.
 - Branch `claude/app-auditor` (2026-12-05, owner: the "Auditor" of the 4-AI-employees reel = check every page for buttons /
   overlaps / tests, NOT shop hunting -- shop outreach is on the "later" list): SCREEN AUDITOR `test/audit/screen_audit_test.dart`
   (tag `screen-audit`, skipped by `dart_test.yaml`; run `flutter test test/audit/screen_audit_test.dart --run-skipped`) +

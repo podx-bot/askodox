@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pack_check/pack_check.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 
@@ -228,6 +229,19 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                           assignee: who, assigneeUser: whoId, courier: courier, awb: awb));
                     },
                     child: Text('→ ${_stage(next, te)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  ),
+                if (askodoxPackPhotoFits(o))
+                  OutlinedButton.icon(
+                    key: Key('askodoxOrdersStepsPack-${o['id']}'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      String? said;
+                      await _run(() async => said = await askodoxSendPackPhoto(ref, widget.businessId, '${o['id']}', te: te));
+                      if (said != null && mounted) askodoxPosSnack(context, said!);
+                    },
+                    icon: const Icon(Icons.photo_camera_rounded),
+                    label: Text(te ? 'ప్యాకింగ్ ఫోటో' : 'Packing photo'),
                   ),
                 if (!billed) ...[
                   OutlinedButton(

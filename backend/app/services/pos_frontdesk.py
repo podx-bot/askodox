@@ -28,7 +28,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import courier_track, pos_menu_voice
+from app.services import courier_track, pos_pack_check, pos_menu_voice
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -1657,6 +1657,8 @@ class PosFrontDesk:
             expected = flow[flow.index(row["stage"]) + 1]
             if stage != expected and not (row["stage"] == "accepted" and stage == "ready"):
                 raise PosError(409, "stage", f"Next step is {expected}.")
+            if stage in pos_pack_check.LEAVING and pos_pack_check.blocked(conn, order_id):
+                raise PosError(409, "pack_no", "The customer said no to the packing photo. Fix it and send a new photo first.")
             if stage == "done" and not row["invoice_id"]:
                 raise PosError(409, "bill", "Make the bill before closing the order.")
             if stage == "out_for_delivery" and not (_clean(assignee, 40) or row["assignee"]):
