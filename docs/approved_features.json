@@ -10477,6 +10477,52 @@
       "history": []
     },
     {
+      "id": "chat_photo_video",
+      "name": "Chat: a short video from the person's own photos",
+      "purpose": "Owner 2026-12-05 phone test: two photos + 'ఈ వీడియో క్రియేట్ చేయగలుగుతారా?' became a video search and a shopping deal (shops + a voice recorder). Owner: 'put this feature in'.",
+      "expected_behavior": "A video-MAKING ask (photo_video.asks_to_make: te / hi / en, 'video call' excluded) is never a video search or a deal (_video_demanded False; routed as search -> action make_video, GENERAL, no entities; app askodoxAsksToCreateVideo blocks the offline video rule, make_video never transactional). A photo sent with such words is kept 24 h (attachments._video_photo -> [[photo:token]] in the facts, image_request NONE so the photo studio is not used). The chat route _with_photo_video finds the tokens (this turn, else the last user turns), needs sign-in, ONE writer call writes 3-8 scenes (photo, male / female voice, line in the person's language, move in / out / left / right / shake; no slurs / sexual / threats / numbers / links), one silent AI Credits 'image' use (given back when nothing came out), the MP4 is made in the background (still photo + camera move + line on the frame + 'ASKODOX · AI వీడియో' mark + stock voice; no face animation, no voice copying) and the reply carries '▶ వీడియో చూడండి' -> GET /api/in-app/photo-video/{token}/video (24 h). No photos -> asks for them. Never kept in the answer library.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/in-app/photo-video/{token}/video"
+        },
+        {
+          "method": "POST",
+          "path": "/api/attachments/analyze"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxAsksToCreateVideo"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_photo_video.py",
+          "tests/test_video_create_not_search.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: photo video in chat (phone test 2026-12-05)",
+          "date": "2026-12-05"
+        }
+      ]
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",

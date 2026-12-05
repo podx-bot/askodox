@@ -1654,33 +1654,21 @@ class UniversalAIAssistantService:
         r"|ఎలా|ఎందుకు|ఏమిటి|ఏంటి|చేయాలా|చేయొచ్చా|చేయవచ్చా|ఇవ్వొచ్చా|ఇవ్వచ్చా|అంటే|సంపాదించ|क्या|कैसे|क्यों|कितना|सकता हूँ|सकते हैं",
         re.IGNORECASE)
 
-    # Asking ASKODOX to MAKE a video / reel (from photos, of themselves) -- owner phone test 2026-12-05: "ఈ వీడియో
-    # క్రియేట్ చేయగలుగుతారా?" with two photos became a video search + a shopping deal (shops + a voice recorder). Making is
-    # never a search. "video call" is not making a video.
-    _VIDEO_CREATE = re.compile(
-        r"\b(create|make|generate|animate|produce|render)\b[^.?!\n]{0,40}\b(videos?|reels?|shorts|clips?|animation)\b"
-        r"|\b(videos?|reels?|clips?)\b[^.?!\n]{0,30}\b(create|make|generate|animate|banao|banado|banaiye|cheyyi|cheyi|tayaru)\w*"
-        r"|(వీడియో|విడియో|రీల్)[^.?!\n]{0,40}(క్రియేట్|తయారు|జనరేట్|ఎడిట్|చేసి ?ఇవ్వ|చేసివ్వ|చేయగల|చెయ్యగల|చేయండి|చెయ్యండి|చేసిపెట్ట|మేక్)"
-        r"|(క్రియేట్|తయారు|జనరేట్)[^.?!\n]{0,40}(వీడియో|విడియో|రీల్)"
-        r"|(वीडियो|रील)[^.?!\n]{0,30}(बना|तैयार|क्रिएट|जनरेट)|(बना|तैयार|क्रिएट|जनरेट)[^.?!\n]{0,30}(वीडियो|रील)",
-        re.IGNORECASE)
-    _VIDEO_CALL = re.compile(r"\bvideo\s*calls?\b|వీడియో\s*కాల్|विडियो\s*कॉल|वीडियो\s*कॉल", re.IGNORECASE)
-
+    # Asking ASKODOX to MAKE a video / reel (owner phone test 2026-12-05: "ఈ వీడియో క్రియేట్ చేయగలుగుతారా?" with two
+    # photos became a video search + a shopping deal). Making is never a search; the chat route makes the video from the
+    # person's photos (photo_video.py).
     @classmethod
     def _asks_to_create_video(cls, text: str) -> bool:
-        return bool(cls._VIDEO_CREATE.search(text or "")) and not cls._VIDEO_CALL.search(text or "")
+        from app.services import photo_video
+
+        return photo_video.asks_to_make(text)
 
     @staticmethod
     def _video_create_reply(locale: str) -> str:
-        # Truth (business_creations.py): ASKODOX does not generate videos yet; photo edit and reel scripts do exist.
-        if str(locale or "").lower().startswith("te"):
-            return ("ఫోటోల నుంచి వీడియో తయారు చేయడం ASKODOX లో ఇంకా రాలేదు. ఫోటో edit చేయగలను, లేదా ఆ ఐడియాకి "
-                    "reel script (scenes + మాటలు) రాసి ఇవ్వగలను. సినిమా నటులు / ప్రముఖుల ముఖంతో వీడియోలు మాత్రం చేయం.")
-        if str(locale or "").lower().startswith("hi"):
-            return ("फोटो से वीडियो बनाना ASKODOX में अभी नहीं आया है। मैं फोटो edit कर सकता हूँ, या इस आइडिया की "
-                    "reel script (scenes + डायलॉग) लिख सकता हूँ। फिल्मी कलाकारों / मशहूर लोगों के चेहरे से वीडियो नहीं बनाते।")
-        return ("Making a video from photos is not in ASKODOX yet. I can edit the photo, or write a reel script "
-                "(scenes + lines) for the idea. Videos with the faces of film stars / famous people are not made.")
+        from app.services import photo_video
+
+        loc = str(locale or "").lower()
+        return photo_video.LINES["te" if loc.startswith("te") else "hi" if loc.startswith("hi") else "en"]["need_photos"]
 
     @classmethod
     def _video_demanded(cls, text: str, model_action: str = "") -> bool:
@@ -1969,9 +1957,8 @@ class UniversalAIAssistantService:
             "Decision brain: if the message asks for advice or a decision (should I, risks, pros/cons, which is safer, how much do I need, is it worth it), it is NOT a search: transactional false, action advise. "
             "If the app lists options already shown to the user, the message is a follow-up about THOSE options (compare, which is best, reviews, deals, details, why): answer it from the listed facts only -- compare side by side, write Not verified for any fact not listed -- transactional false, action answer_about_options, never a new search. "
             "If the user asks ASKODOX to MAKE / CREATE a video or reel (from their photos, of themselves, with a character), "
-            "it is NOT a search and NOT a purchase: transactional false, action explain_capability, empty entities; say "
-            "honestly that making videos is not in ASKODOX yet and offer photo edit or a reel script instead; never make or "
-            "promise videos with the face of a real film star / famous person. "
+            "it is NOT a search and NOT a purchase: transactional false, action make_video, empty entities, one short line "
+            "(the app makes the video from the attached photos; with no photos, ask them to attach the photos). "
             "Otherwise, if the user asks for videos, reviews, unboxing, comparisons or demos of something, that is a search: "
             "set transactional true, action search_videos, entities.subject = the thing itself (without the words "
             "video/review), and never say 'here are' results or describe specs -- the app shows the real results. "
@@ -2247,7 +2234,7 @@ class UniversalAIAssistantService:
                 # search -- one honest line about what ASKODOX can do instead.
                 mode = "chat"
                 transactional = False
-                action = "explain_capability"
+                action = "make_video"
                 domain = "GENERAL"
                 entities = {}
                 reply = self._video_create_reply(locale)

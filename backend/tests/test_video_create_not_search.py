@@ -37,7 +37,9 @@ def test_searches_and_video_calls_are_not_making():
     assert S._video_demanded("Samsung S23 review videos", "") is True
 
 
-def test_honest_reply_in_each_language():
-    assert "ఇంకా రాలేదు" in S._video_create_reply("te-IN")
-    assert "अभी नहीं" in S._video_create_reply("hi-IN")
-    assert "not in ASKODOX yet" in S._video_create_reply("en")
+def test_reply_asks_for_the_photos_in_each_language():
+    from app.services import photo_video
+
+    assert S._video_create_reply("te-IN") == photo_video.LINES["te"]["need_photos"]
+    assert S._video_create_reply("hi-IN") == photo_video.LINES["hi"]["need_photos"]
+    assert S._video_create_reply("en") == photo_video.LINES["en"]["need_photos"]

@@ -2983,7 +2983,7 @@ class _AskodoxPrimaryHomeScreenState
             brandRefinement ||
             (showNow && activeDealSession.deal != null) ||
             (aiUsable
-                ? (decision!.action != 'explain_capability' &&
+                ? (decision!.action != 'make_video' &&
                     (decision.transactional || AskodoxSemanticDealInput.isConcreteNeed(decision)))
                 : AskodoxHomeRequestRouting.isTransactional(text) || askodoxStatesANeed(text)));
     // A Seller / Provider describing what they offer ("grocery", "fashion

@@ -95,7 +95,7 @@ def eligible(words: str, history: list, capabilities: Iterable[str], needs_live:
 def keepable(decision: Dict[str, Any]) -> bool:
     if not str(decision.get("reply") or "").strip():
         return False
-    if decision.get("transactional") or decision.get("search_ready"):
+    if decision.get("transactional") or decision.get("search_ready") or decision.get("action") == "make_video":
         return False
     if any(decision.get(k) for k in ("app_action", "shop_menu", "grounding", "honesty", "switch_mode", "advice")):
         return False

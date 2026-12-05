@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 import logging
 import re
+import time
 import os
 
 from app.repositories.hybrid_support_repository import SupportEscalationRepository
@@ -218,7 +219,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     lib_key = None
     try:
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
-        if answer_library.eligible(user_words, payload.history, capabilities, needs_live):
+        from app.services import photo_video
+
+        if answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+                and not photo_video.asks_to_make(user_words):
             lib_key = answer_library.key(user_words, locale, capabilities)
             kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
                 user_words, locale, capabilities)
@@ -327,6 +331,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
     decision = _with_skill(request, container, service, decision, user_words, locale, payload)
     decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
+    decision = _with_photo_video(request, container, service, decision, user_words, locale, payload)
     card = None
     if answer_card.chips_mode(capabilities):
         # Owner 2026-12-02: text + chips, no extra card call -- except a shared photo / SMS / file to check (the risk
@@ -559,6 +564,97 @@ def _real_story(container: Any, decision: dict, writer: Any, user: str, use_id: 
     te = lines is real_photo.LINES["te"]
     link = f"[▶ {explainer.VIDEO_LINE['te' if te else 'en']}]({explainer.video_url(base, token)})"
     return None, {**decision, "reply": story + "\n\n" + link, "story_pictures": pictures}
+
+
+def _with_photo_video(request: Request, container: Any, service: Any, decision: dict, user_words: str,
+                      locale: Any, payload: Any) -> dict:
+    """Owner 2026-12-05: photos + "make a video of this" -> a short video from the person's OWN photos
+    (photo_video.py). The photos come from this turn's attachment facts, else the person's last turns. Never a
+    search or a deal (transactional false, no entities). One silent AI Credits 'image' use, given back when nothing
+    came out. The person never sees which AI or tool made it."""
+    from app.services import photo_video
+
+    if not photo_video.asks_to_make(user_words):
+        return decision
+    lang = photo_video.lang_of(user_words, str(locale or ""))
+    lines = photo_video.LINES[lang]
+    quiet = {**decision, "transactional": False, "action": "make_video", "mode": "chat", "entities": {},
+             "search_ready": False, "next_question": None, "search_subject": None}
+    quiet.pop("story_pictures", None)
+
+    def say(key: str, extra: str = "") -> dict:
+        print(f"ASKODOX PHOTO VIDEO: {key}", flush=True)
+        return {**quiet, "reply": (lines[key] + extra).strip(), "suggestions": []}
+
+    try:
+        db = container.settings.database_path
+        earlier = [str(getattr(t, "text", "") or "") for t in reversed(list(payload.history or [])[-6:])
+                   if str(getattr(t, "role", "") or "") == "user"]
+        tokens = photo_video.photo_tokens(payload.message) or next(
+            (found for text in earlier if (found := photo_video.photo_tokens(text))), [])
+        tokens = [t for t in tokens if photo_video.load_photo(db, t) is not None]
+        if not tokens:
+            return say("need_photos")
+        from app.api.routes.ai_credits import ai_credits
+        from app.services import rate_limit
+        from app.services.ai_credits import CreditsError
+        from app.services.session_tokens import verify_token
+
+        header = request.headers.get("authorization") or ""
+        bearer = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        user = verify_token(bearer, container.settings.session_token_secret) if bearer else None
+        if not user:
+            return say("sign_in")
+        rate_limit.check(request, "photo_video", limit=6)
+        notes = ""
+        if hasattr(service, "attachment_facts_of"):
+            try:
+                notes = str(service.attachment_facts_of(payload.message) or "")
+            except Exception:  # noqa: BLE001
+                notes = ""
+        writer = getattr(service, "write_text", None)
+        scenes = photo_video.write_scenes(writer, user_words, notes or "\n".join(earlier[:1]), lang, len(tokens))
+        if not scenes:
+            return say("failed")
+        credits = ai_credits(container)
+        ref = f"photovideo:{tokens[0]}:{int(time.time())}"
+        try:
+            credits.reserve(user, "image", ref)
+        except CreditsError as error:
+            return say("credits" if error.code == "insufficient" else "failed")
+        job = photo_video.save_job(db, {"photos": tokens, "scenes": scenes, "lang": lang})
+
+        def done(made: bool) -> None:
+            if not made:
+                try:
+                    credits.release(user, ref)
+                except Exception:  # noqa: BLE001
+                    pass
+
+        photo_video.make_soon(container, db, job, on_done=done)
+        link = f"\n\n[{lines['watch']}]({photo_video.video_url(str(request.base_url), job)})"
+        print(f"ASKODOX PHOTO VIDEO: job photos={len(tokens)} scenes={len(scenes)}", flush=True)
+        return say("making", link)
+    except Exception as error:  # noqa: BLE001
+        if getattr(error, "status_code", None) == 429:
+            return say("failed")
+        logger.exception("in_app_assistant: photo video failed")
+        return say("failed")
+
+
+@router.get("/photo-video/{token}/video")
+def photo_video_file(token: str, request: Request):
+    """The photo video as an MP4 (made in the background when the answer went out; a tap waits for it), 24 h."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from app.services import photo_video
+
+    container = request.app.state.container
+    data = photo_video.make_video(container, container.settings.database_path, token)
+    if data is None:
+        raise HTTPException(status_code=404, detail="expired")
+    return Response(content=data, media_type="video/mp4",
+                    headers={"Content-Disposition": 'inline; filename="askodox-video.mp4"'})
 
 
 @router.get("/explain/{token}/video")

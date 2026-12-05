@@ -171,6 +171,13 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     if not analysis or not facts:
         raise HTTPException(status_code=422, detail=f"the {kind} could not be understood")
     guide = _use_guide(container, request, kind, data, mime, caption, payload.language)
+    photo_token = _video_photo(container, kind, data, caption)
+    if photo_token:
+        # A photo sent to be made into a video (photo_video.py): kept 24 h under a token the chat turn finds; never
+        # the photo-edit studio (image_request NONE).
+        facts += f"\n[[photo:{photo_token}]]"
+        if isinstance(analysis, dict):
+            analysis = {**analysis, "image_request": "NONE"}
     if guide:
         facts += ("\n\nUSE GUIDE (the app drew these steps on the person's own photo -- answer with EXACTLY these "
                   "picture-story lines, in this order, then one short line; translate only if the person's language "
@@ -197,6 +204,17 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     if kind == "video":
         response["video_study"] = _upload_study(container, record["sha256"], analysis, data, payload.language)
     return response
+
+
+def _video_photo(container: Any, kind: str, data: bytes, caption: str | None) -> str | None:
+    """Owner 2026-12-05: a photo + words that ask for a video is kept (24 h) for the photo video; else None."""
+    from app.services import photo_video
+
+    if kind != "image" or not caption or not photo_video.asks_to_make(caption):
+        return None
+    token = photo_video.save_photo(container.settings.database_path, data)
+    print(f"ASKODOX PHOTO VIDEO: photo kept={token is not None}", flush=True)
+    return token
 
 
 def _use_guide(container: Any, request: Request, kind: str, data: bytes, mime: str, caption: str | None,
