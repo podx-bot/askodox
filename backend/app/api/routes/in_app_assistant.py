@@ -333,7 +333,14 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
     decision = _with_photo_video(request, container, service, decision, user_words, locale, payload)
     card = None
-    if answer_card.chips_mode(capabilities):
+    video_url = decision.pop("video_url", None)
+    if video_url:
+        # Owner phone test 2026-12-05: the photo video WAS made, but the reply went into an answer card that dropped the
+        # link -- the video gets its own card with ONE open button (same way as the real-photo button), no card call.
+        decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
+        card = _add_action(None, decision, {"kind": "open_url", "label": _video_button_label(decision),
+                                            "value": video_url})
+    elif answer_card.chips_mode(capabilities):
         # Owner 2026-12-02: text + chips, no extra card call -- except a shared photo / SMS / file to check (the risk
         # card) and slides / sheet files (their download button lives on a card).
         facts = ""
@@ -632,14 +639,24 @@ def _with_photo_video(request: Request, container: Any, service: Any, decision: 
                     pass
 
         photo_video.make_soon(container, db, job, on_done=done)
-        link = f"\n\n[{lines['watch']}]({photo_video.video_url(str(request.base_url), job)})"
+        url = photo_video.video_url(str(request.base_url), job)
         print(f"ASKODOX PHOTO VIDEO: job photos={len(tokens)} scenes={len(scenes)}", flush=True)
-        return say("making", link)
+        return {**say("making", f"\n\n[{lines['watch']}]({url})"), "video_url": url}
     except Exception as error:  # noqa: BLE001
         if getattr(error, "status_code", None) == 429:
             return say("failed")
         logger.exception("in_app_assistant: photo video failed")
         return say("failed")
+
+
+def _video_button_label(decision: dict) -> str:
+    from app.services import photo_video
+
+    reply = str(decision.get("reply") or "")
+    for lang in ("te", "hi"):
+        if photo_video.LINES[lang]["making"][:12] in reply:
+            return photo_video.LINES[lang]["watch"]
+    return photo_video.LINES["en"]["watch"]
 
 
 @router.get("/photo-video/{token}/video")

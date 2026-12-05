@@ -106,6 +106,8 @@ def test_photos_and_words_make_a_video_not_a_search(setup):
     assert "story_pictures" not in decision and decision["search_ready"] is False
     assert "/api/in-app/photo-video/" in decision["reply"] and "https://api.example.com" in decision["reply"]
     assert pv.LINES["te"]["making"] in decision["reply"]
+    assert decision["video_url"].startswith("https://api.example.com/api/in-app/photo-video/")
+    assert route._video_button_label(decision) == pv.LINES["te"]["watch"]
     assert setup.calls == [("reserve", "app-user-1", "image")]
     job = pv.load_job(setup.db, setup.made[0][0])
     assert job["photos"] == tokens and len(job["scenes"]) == 2 and job["lang"] == "te"
@@ -161,3 +163,12 @@ def test_attachment_route_keeps_a_photo_only_for_a_video_ask(setup):
     assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), "what is this?") is None
     assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), None) is None
     assert attachments._video_photo(setup.container, "video", b"x", ASK) is None
+
+
+def test_the_video_gets_its_own_open_button_card():
+    """Owner phone test 2026-12-05: the video was made but the answer card dropped the link."""
+    decision = {"reply": pv.LINES["en"]["making"]}
+    card = route._add_action(None, decision, {"kind": "open_url", "label": route._video_button_label(decision),
+                                              "value": "https://x/api/in-app/photo-video/abc/video"})
+    assert card["primary"]["kind"] == "open_url" and card["primary"]["label"] == pv.LINES["en"]["watch"]
+    assert "/photo-video/" in card["primary"]["value"]
