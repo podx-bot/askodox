@@ -4128,19 +4128,12 @@ void main() {
         reason: 'never an AI claim of results');
   });
 
-  testWidgets('a video ask shows videos even when the AI asks a clarifying question (real production decision)',
+  testWidgets('the AI decides about cards: a clarifying question on "AC service video" is asked, no word search',
       (tester) async {
-    const video = UniversalMatch(
-      id: 'video-yt_KOYoiZG5_3E', title: 'Urban Company AC Service Vs Nobroker AC Service 2025 | Which is Best??',
-      source: 'video', segment: 'video', sourceName: 'Crazyy Unboxing', videoId: 'yt_KOYoiZG5_3E',
-      destinationUrl: 'https://www.youtube.com/watch?v=KOYoiZG5_3E',
-      embedUrl: 'https://www.youtube-nocookie.com/embed/KOYoiZG5_3E?playsinline=1&rel=0',
-      disclosure: "Creator's opinion -- not verified by ASKODOX",
-    );
+    // Owner 2026-12-05 ("ఈ పదం వస్తే cards అని నేను ఎప్పుడైనా చెప్పానా?"): the word "video" never opens a video
+    // search by itself. The AI chose to ask what they meant, so the question is shown and nothing is searched.
     final h = _Harness(
-      matches: _FakeMatchRepository([
-        const UniversalMatchResult(dealId: 'v1', matches: [video], sourceStatus: {'videos': 'ok'}),
-      ]),
+      matches: _FakeMatchRepository([const UniversalMatchResult(dealId: 'v1', matches: [])]),
       // What production's model answered for "AC service video" (proof run 36599793393).
       assistant: _Assistant((_) => {
             'reply': 'Are you looking for an AC service tutorial video, or do you want to book an AC servicing technician?',
@@ -4152,9 +4145,8 @@ void main() {
     await h.pump(tester);
     await h.send(tester, 'AC service video');
     await tester.pumpAndSettle();
-    expect(find.text('Book AC service technician'), findsNothing, reason: 'no clarifying question for a video ask');
-    expect(h.matches.deals, isNotEmpty, reason: 'the video ask ran the real discovery');
-    expect(find.textContaining('Urban Company AC Service'), findsWidgets, reason: 'real video shown');
+    expect(find.text('Book AC service technician'), findsWidgets, reason: "the AI's own question is asked");
+    expect(h.matches.deals, isEmpty, reason: 'a word alone never searches');
   });
 
   // APK 1285 real phone: the deal's raw_text is the app's rewrite ("i want to

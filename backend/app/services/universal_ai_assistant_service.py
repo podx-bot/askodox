@@ -1390,7 +1390,7 @@ class UniversalAIAssistantService:
         """A know-how answer, not a seller search: the model said so (explain_steps), the user's own words ask
         how to do something, or a screen / document was sent -- unless the user plainly asks to buy / find now."""
         text = user_text or ""
-        if cls._asks_where_to_get(text) or cls._video_demanded(text, model_action):
+        if cls._asks_where_to_get(text) or cls._video_demanded(text, model_action) or cls._video_offer(text):
             return False
         if model_action in {"explain_steps", "guide", "how_to"}:
             # The model read the whole conversation; a shop mentioned as context
@@ -1409,7 +1409,8 @@ class UniversalAIAssistantService:
     def wants_advice(cls, user_text: str) -> bool:
         text = user_text or ""
         return (bool(cls._ADVICE_ASK.search(text)) and not cls._COMMERCE_NOW.search(text)
-                and not cls._asks_where_to_get(text) and not cls._video_demanded(text))
+                and not cls._asks_where_to_get(text) and not cls._video_demanded(text)
+                and not cls._video_offer(text))
 
     def _routed_advice_is_full(self, reply: str, facts: str, late_evidence: bool) -> bool:
         """True when the routing reply already IS the advice answer: written by the reasoning model (hard turns,
@@ -1670,14 +1671,61 @@ class UniversalAIAssistantService:
         loc = str(locale or "").lower()
         return photo_video.LINES["te" if loc.startswith("te") else "hi" if loc.startswith("hi") else "en"]["need_photos"]
 
+    # Result cards are decided by the AI, never by a word (owner 2026-12-05: "ఈ పదం వస్తే cards అని నేను ఎప్పుడైనా
+    # చెప్పానా?" -- a "వీడియో" word turned a make-a-video ask into a video search + shop cards). When the person's words
+    # look like a search but the AI did not choose one, ASKODOX asks ONE yes / no with these chips; tapping the yes chip
+    # is the person's own yes, so that exact text always searches.
+    OFFER_CHIPS = {
+        "videos": {"te": ("వీడియోలు చూపించు", "వద్దు"), "hi": ("वीडियो दिखाओ", "नहीं"), "en": ("Show videos", "No thanks")},
+        "shops": {"te": ("దగ్గర్లో షాపులు చూపించు", "వద్దు"), "hi": ("पास की दुकानें दिखाओ", "नहीं"),
+                  "en": ("Show nearby shops", "No thanks")},
+    }
+    _OFFER_QUESTION = {
+        "videos": {"te": "నిజమైన వీడియోలు, రివ్యూలు వెతికి చూపించాలా?",
+                   "hi": "क्या असली वीडियो और रिव्यू ढूंढकर दिखाऊं?",
+                   "en": "Shall I find real videos and reviews for this?"},
+        "shops": {"te": "షాపుల పేర్లు నిజంగా వెతికిన తర్వాతే చెప్తాను. దగ్గర్లో ఉన్న షాపులు, ఆప్షన్లు చూపించాలా?",
+                  "hi": "दुकानों के नाम असली खोज के बाद ही बताऊंगा। क्या पास की दुकानें और विकल्प दिखाऊं?",
+                  "en": "I name shops only from a real search. Shall I show shops and options near you?"},
+    }
+
+    @staticmethod
+    def _offer_lang(locale: str) -> str:
+        loc = str(locale or "").lower()
+        return "te" if loc.startswith("te") else "hi" if loc.startswith("hi") else "en"
+
+    @classmethod
+    def offer_chips(cls, kind: str, locale: str) -> list[str]:
+        return list(cls.OFFER_CHIPS[kind][cls._offer_lang(locale)])
+
+    @classmethod
+    def offer_question(cls, kind: str, locale: str) -> str:
+        return cls._OFFER_QUESTION[kind][cls._offer_lang(locale)]
+
+    @classmethod
+    def tapped_offer(cls, text: str, kind: str) -> bool:
+        """The person tapped the yes chip of an offer (any language)."""
+        said = " ".join(str(text or "").split()).casefold()
+        return bool(said) and any(said == pair[0].casefold() for pair in cls.OFFER_CHIPS[kind].values())
+
     @classmethod
     def _video_demanded(cls, text: str, model_action: str = "") -> bool:
-        """The person wants videos / reviews SHOWN. The routing model is the first judge: it was told that a video ask is
-        action search_videos. A question about videos (how do I video call, is it okay to give a phone to watch videos,
-        how can I earn from YouTube) is answered, not searched, unless the words plainly ask to be shown videos."""
+        """The person wants videos SHOWN -- decided by the AI only: the routing model chose search_videos (or a search
+        action on words that ask for videos), or the person tapped the "show videos" chip. Words alone never search."""
+        if cls._asks_to_create_video(text):
+            return False
+        action = str(model_action or "")
+        if action == "search_videos" or cls.tapped_offer(text, "videos"):
+            return True
+        return action.startswith(("search", "find")) and cls._asks_for_videos(text)
+
+    @classmethod
+    def _video_offer(cls, text: str) -> bool:
+        """The words look like a request to SEE videos, but the AI did not choose a video search: offer it (yes / no).
+        A question about videos (how do I video call, how can I earn from YouTube) is answered, never offered."""
         if not cls._asks_for_videos(text) or cls._asks_to_create_video(text):
             return False
-        if str(model_action or "") == "search_videos" or cls._VIDEO_DEMAND_VERB.search(text or ""):
+        if cls._VIDEO_DEMAND_VERB.search(text or ""):
             return True
         return not cls._QUESTION_FRAME.search(text or "")
 
@@ -2253,10 +2301,27 @@ class UniversalAIAssistantService:
                     domain = "PRODUCT"
                 reply = self._video_search_reply(locale)
                 suggestions_raw = None
-            elif self._asks_where_to_get(said):
-                # Deterministic: "where can I get it here" is a real search.
-                # Shop / dealer names come only from real results, never
-                # from the model's memory.
+            elif not transactional and self._video_offer(said) and self._video_search_wanted(
+                    said, entities, transactional, searched_for):
+                # The words look like "show videos" but the AI chose an answer: no search by a word. Its reply cannot
+                # hold real videos, so ONE honest yes / no question instead (owner 2026-12-05).
+                action = "offer_videos"
+                reply = self.offer_question("videos", locale)
+                suggestions_raw = self.offer_chips("videos", locale) if chips_wanted else None
+                data["search_ready"] = False
+                data["next_question"] = None
+            elif self._asks_where_to_get(said) and not (transactional or action in {
+                    "search", "find_local", "order", "book"}):
+                # "Where can I get it?" while the AI chose an answer: never a search by a word, and never shop names
+                # from the model's memory -- ONE honest yes / no question instead (owner 2026-12-05).
+                action = "offer_local"
+                reply = self.offer_question("shops", locale)
+                suggestions_raw = self.offer_chips("shops", locale) if chips_wanted else None
+                data["search_ready"] = False
+                data["next_question"] = None
+            elif self._asks_where_to_get(said) or self.tapped_offer(said, "shops"):
+                # The AI chose a search (or the person tapped "show nearby shops"). Shop / dealer names come only
+                # from real results, never from the model's memory.
                 transactional = True
                 if action not in {"search", "find_local", "order", "book"}:
                     action = "find_local"
@@ -2329,7 +2394,8 @@ class UniversalAIAssistantService:
                 from app.services import assistant_health
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
-            if grounding is not None and not grounding["verified"] and self._needs_lookup(clean):
+            if (grounding is not None and not grounding["verified"] and self._needs_lookup(clean)
+                    and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"
             app_action = (chat_actions.resolve(data.get("app_action"), telugu,

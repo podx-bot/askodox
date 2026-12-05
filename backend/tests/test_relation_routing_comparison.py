@@ -168,13 +168,23 @@ def test_platform_and_video_setup_talk_stays_conversation(text):
 @pytest.mark.parametrize("text", ["Samsung S23 review videos", "show me Godrej almirah unboxing videos",
                                   "instagram reels of the Samsung S23 camera"])
 def test_a_real_video_search_still_searches(text):
-    out = _svc().decide(text, locale="en")
+    # The AI decides (owner 2026-12-05): when it chose a video search, it searches.
+    out = _svc(action="search_videos").decide(text, locale="en")
     assert out["action"] == "search_videos" and out["transactional"] is True and out["search_ready"] is True
 
 
+@pytest.mark.parametrize("text", ["Samsung S23 review videos", "show me Godrej almirah unboxing videos"])
+def test_video_words_without_the_ais_search_only_offer(text):
+    out = _svc().decide(text, locale="en")
+    assert out["action"] == "offer_videos" and out["transactional"] is False and out["search_ready"] is not True
+    assert out["reply"] == UniversalAIAssistantService.offer_question("videos", "en")
+
+
 def test_show_videos_about_the_need_on_screen_still_searches():
-    out = _svc().decide("show me videos", locale="en", searched_for={"subject": "office chair"})
+    out = _svc(action="search_videos").decide("show me videos", locale="en", searched_for={"subject": "office chair"})
     assert out["action"] == "search_videos"
+    offered = _svc().decide("show me videos", locale="en", searched_for={"subject": "office chair"})
+    assert offered["action"] == "offer_videos"
 
 
 # ------------------------------------------------- comparison entity safety --

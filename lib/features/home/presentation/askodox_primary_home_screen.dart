@@ -2927,9 +2927,14 @@ class _AskodoxPrimaryHomeScreenState
     // videos kuda chupinchali" while setting up Meta); the keyword alone is
     // the offline rule only.
     // Making a video is never a video search (owner phone test 2026-12-05).
-    final videoWords = askodoxAsksForVideos(text) &&
-        !askodoxAsksToCreateVideo(text) &&
-        ((aiUsable && decision!.action == 'search_videos') || !askodoxTalksAboutVideoPlatform(text));
+    // Owner 2026-12-05 ("ఈ పదం వస్తే cards అని నేను ఎప్పుడైనా చెప్పానా?"): when the AI answered, a video search happens
+    // only when the AI chose it -- a word never opens cards. The word rule stays for the AI-down case only.
+    final videoWords = !askodoxAsksToCreateVideo(text) &&
+        (aiUsable
+            ? (decision!.action == 'search_videos' ||
+                ((decision.action.startsWith('search') || decision.action.startsWith('find')) &&
+                    askodoxAsksForVideos(text)))
+            : askodoxAsksForVideos(text) && !askodoxTalksAboutVideoPlatform(text));
     final videoAsk = !discussOnly && explicitContext == null && (forcedSearch || videoWords);
     final showNow = askodoxWantsResultsNow(text) || videoAsk || (clarified != null && _showNowAfterClarification);
     final showOnly = showNow && askodoxNeedSubject(text).isEmpty;

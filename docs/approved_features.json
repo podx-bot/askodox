@@ -10523,6 +10523,46 @@
       ]
     },
     {
+      "id": "ai_decides_result_cards",
+      "name": "Result cards are the AI's decision, never a word's",
+      "purpose": "Owner 2026-12-05 after the photo-video phone test: 'ఈ పదం వస్తే cards అని నేను ఎప్పుడైనా చెప్పానా?' -- word lists (video / review / where-to-buy) forced searches and shop cards over the AI's own answer. Owner 'Ok start' on: remove the word locks, the AI decides, a doubt = one yes / no.",
+      "expected_behavior": "Server (universal_ai_assistant_service.decide): a video search only when the routing AI chose search_videos (or a search / find action on words asking for videos) or the person tapped the 'show videos' chip (_video_demanded); a where-to-buy search only when the AI chose a search action or the person tapped 'show nearby shops' (tapped_offer). Words that only LOOK like such a search while the AI chose an answer get action offer_videos / offer_local: the reply is ONE honest question (offer_question; never shop names from the model's memory, never claimed results, no 'unverified' note) and the suggestion chips are exactly [yes, no] (offer_chips, te / hi / en) for apps with the suggestions capability. Questions ABOUT videos stay answers (_video_offer False). App: when the AI answered, videoWords follows the AI's action only; the old word rule stays only for the AI-down case. Guard test fails when a new word rule forces transactional.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/in-app/assistant"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_video_demand_rule.py",
+          "tests/test_ai_decides_cards_guard.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: AI decides result cards, words only offer yes / no",
+          "date": "2026-12-05"
+        }
+      ]
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",
