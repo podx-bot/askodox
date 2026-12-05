@@ -272,9 +272,13 @@ void main() {
         FlutterError.onError = (details) {
           final text = details.exceptionAsString();
           final where = _where(details);
+          // A duplicate key names itself only further down the message: keep those lines.
+          final keys = text.contains('GlobalKey')
+              ? RegExp(r'\[[^\]\n]*(?:GlobalKey|#)[^\]\n]*\]').allMatches(text).map((m) => m.group(0)).toSet().join(' ')
+              : '';
           errors.add(text.contains('overflowed')
               ? 'overflow: ${_short(text, 120)} @ $where'
-              : '${_short(text, 240)} @ $where');
+              : '${_short(text, 160)}${keys.isEmpty ? '' : ' keys: ${_short(keys, 240)}'} @ $where');
           previous?.call(details); // the test binding keeps its own record (drained below with takeException)
         };
         try {
