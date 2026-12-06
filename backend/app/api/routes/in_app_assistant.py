@@ -123,8 +123,46 @@ _NEAR_WORDS = {"nearby", "near me", "near", "here", "around", "around me", "loca
                "current location", "near my place", "close by", "closeby"}
 
 
+# Owner 2026-12-06 security check: every chat answer costs ASKODOX real AI money, and an unsigned caller pays nothing,
+# so a script could burn the AI budget. Limits per signed-in person, per address for unsigned callers, and one cap
+# for ALL unsigned callers together. Normal use stays far below them.
+CHAT_LIMITS = {"user_minute": 40, "user_day": 1500, "anon_minute": 30, "anon_day": 400, "anon_all_hour": 3000}
+
+
+def _chat_guard(request: Request) -> None:
+    import os
+
+    from app.services import rate_limit
+
+    def lim(name: str) -> int:
+        try:
+            return max(1, int(os.getenv(f"ASKODOX_CHAT_LIMIT_{name.upper()}", "") or CHAT_LIMITS[name]))
+        except ValueError:
+            return CHAT_LIMITS[name]
+
+    user = ""
+    if (request.headers.get("authorization") or "").strip():
+        try:
+            from app.api.routes.in_app_deal import _authenticated_app_user
+
+            user = _authenticated_app_user(request)
+        except Exception:
+            user = ""
+    if user:
+        rate_limit.check_key(user, "chat_user", limit=lim("user_minute"))
+        rate_limit.check_key(user, "chat_user_day", limit=lim("user_day"), window_seconds=86_400)
+        return
+    rate_limit.check(request, "chat_anon", limit=lim("anon_minute"))
+    rate_limit.check(request, "chat_anon_day", limit=lim("anon_day"), window_seconds=86_400)
+    try:
+        rate_limit.check_key("*", "chat_anon_all", limit=lim("anon_all_hour"), window_seconds=3600)
+    except HTTPException:
+        raise HTTPException(status_code=429, detail="Please sign in to keep chatting") from None
+
+
 @router.post("/assistant", response_model=AssistantDecision)
 def assistant_decision(payload: AssistantRequest, request: Request) -> AssistantDecision:
+    _chat_guard(request)
     return _assistant_answer(payload, request)
 
 
@@ -135,6 +173,7 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
     ``{"type":"delta","text":...}`` pieces, ``{"type":"reset"}`` when a started answer is
     replaced by a fallback, and ONE final ``{"type":"final","decision":{...}}`` -- exactly
     the ``/assistant`` JSON, which the app treats as the real answer."""
+    _chat_guard(request)
     import json
     import queue
     import threading

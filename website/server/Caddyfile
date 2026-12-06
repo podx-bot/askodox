@@ -42,6 +42,9 @@
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
 	}
 
@@ -63,6 +66,9 @@
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
 	}
 
@@ -72,6 +78,9 @@
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
 	}
 
@@ -83,6 +92,9 @@
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
 	}
 
@@ -93,6 +105,9 @@
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
 	}
 
@@ -105,6 +120,9 @@
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
 	}
 
