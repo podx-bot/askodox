@@ -42,6 +42,8 @@ API_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
 # speak Telugu. Override with ELEVENLABS_TTS_MODEL. When the account refuses the fast model (400 / 404 / 422) the
 # same text is made once with FALLBACK_MODEL and the fast model rests for MODEL_REST_SECONDS -- never no voice.
 DEFAULT_MODEL = "eleven_v4_turbo"
+# Lines recorded once and played to everyone (page guides): full Eleven v4 quality (owner 2026-12-06).
+KEEP_MODEL = os.environ.get("ELEVENLABS_KEEP_MODEL", "").strip() or "eleven_v4"
 FALLBACK_MODEL = "eleven_v3"
 MODEL_REST_SECONDS = 1800.0
 OUTPUT_FORMAT = "mp3_44100_64"
@@ -206,7 +208,7 @@ class ElevenLabsTTS:
 
     def synthesize(self, text: str, voice: str = "automatic", locale: str = "",
                    timeout_seconds: Optional[float] = None, keep: bool = False,
-                   voice_id_override: str = "") -> Dict[str, Any]:
+                   voice_id_override: str = "", model_override: str = "") -> Dict[str, Any]:
         """``voice_id_override`` = a person's own cloned voice (Auto Dub, consented).
         ``keep`` = a fixed line every phone hears (a page guide, owner 2026-11-24 "record once, play to all"):
         kept on disk whatever its length, so it is made ONCE and then served from the volume."""
@@ -220,15 +222,18 @@ class ElevenLabsTTS:
         voice_id = voice_id_override.strip() or voice_for(language or "", voice)
         if not language or not voice_id:
             return {"success": False, "status": "ELEVENLABS_UNSUPPORTED_LANGUAGE", "language_code": language or ""}
-        model = self.model
+        # Owner 2026-12-06 "no compromise on quality": a line made ONCE and played to everyone (page guides) may ask for
+        # the full-quality model; live replies keep the fast one.
+        model = (model_override or "").strip() or self.model
         if model != FALLBACK_MODEL and time.monotonic() < self._model_rest_until:
             model = FALLBACK_MODEL
         result = self._synthesize_with(model, key, spoken, language, voice_id, timeout_seconds, keep)
         if (model != FALLBACK_MODEL and not result.get("success")
                 and result.get("status_code") in (400, 404, 422)):
             # The account / voice does not take the fast model: say it with the model that always worked.
-            with self._lock:
-                self._model_rest_until = time.monotonic() + MODEL_REST_SECONDS
+            if model == self.model:  # a refused guide-quality model never slows the live replies
+                with self._lock:
+                    self._model_rest_until = time.monotonic() + MODEL_REST_SECONDS
             print(f"ASKODOX VOICE MODEL refused model={model} status={result.get('status_code')} "
                   f"fallback={FALLBACK_MODEL}", flush=True)
             result = self._synthesize_with(FALLBACK_MODEL, key, spoken, language, voice_id, timeout_seconds, keep)

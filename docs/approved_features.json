@@ -11933,6 +11933,39 @@
       ],
       "flags": {},
       "history": [
+        "2026-12-06 owner: the answer is spoken with the feeling of each sentence (happy, sad, laugh, comfort, firm), never whispering a due like a secret; quality first; live chat stays on v4 Turbo; lines recorded once on full v4."
+      ],
+      "id": "chat_voice_expression_tags",
+      "name": "Voice feeling per sentence (Eleven audio tags)",
+      "purpose": "The spoken answer sounds human: a sentence may carry one audio tag chosen by its meaning; money / dues / facts are said plain; tags never show on the screen.",
+      "expected_behavior": "voice_tags.prompt_block in routing + advice prompts for the speaking app (capability answer_card or voice_tags; env ASKODOX_VOICE_TAGS=no turns it off) (allowed list, at most two a reply, never [softly] / [whispers]). voice_tags.take strips every single-bracket tag from the reply (and StreamFilter from streamed pieces) and remembers the tagged sentence; /voice/speak puts the tag back (for_speech) only on v3 / v4 models and never for guide lines or payment parts. Page guide lines (purpose guide, recorded once) use ELEVENLABS_KEEP_MODEL (default eleven_v4).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_voice_tags.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "chat_voice_by_need"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
         "2026-12-03 owner after two mystery-reveal reels (visual microphone from a chips packet, the lift-only-in-rain riddle): ASKODOX must answer mysteries, puzzles and stuck situations in that untangling way."
       ],
       "id": "chat_mystery_reveal",

@@ -19,7 +19,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
-from app.services import answer_corrections, live_lookup, real_cost
+from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
@@ -1463,6 +1463,7 @@ class UniversalAIAssistantService:
             + DRAFT_FIRST_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
+            + voice_tags.prompt_block(capabilities)
             + answer_card.prompt_block(capabilities)
             + askodox_self.prompt_block()
             + law_library.prompt_block(user_text)
@@ -2034,6 +2035,7 @@ class UniversalAIAssistantService:
             + DRAFT_FIRST_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
+            + voice_tags.prompt_block(capabilities)
             + (chat_actions.prompt_block(chat_actions.keys_for(capabilities) or False,
                                          chat_actions.AUTO_OPEN_CAPABILITY in (capabilities or ()))
                if chat_actions.CAPABILITY in (capabilities or ()) else "")
