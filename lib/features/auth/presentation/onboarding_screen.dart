@@ -1,3 +1,4 @@
+import '../../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
 import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
@@ -857,6 +858,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (restored && !widget.signIn && AskodoxAppRestart.restart(context)) return;
     if (widget.signIn && context.canPop()) {
       context.pop(true);
+    } else if (askodoxSignupInterviewOn && !_returning && token != null && token.isNotEmpty) {
+      // A NEW person goes straight into the short talk that fills Me + My Business (owner 2026-12-06).
+      context.go('/me/interview');
     } else {
       context.go('/');
     }

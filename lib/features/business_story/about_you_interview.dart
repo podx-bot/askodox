@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
+import '../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
 import 'business_story.dart';
 
 /// Canvas "Interview" (owner 2026-11-29): a first-run "about you" card. ONE chip above the chat ("Tell me about you")
@@ -65,7 +67,7 @@ class AskodoxAboutYouChipStrip extends ConsumerWidget {
           key: const Key('askodoxAboutYouChip'),
           avatar: const Icon(Icons.waving_hand_rounded, size: 18, color: AskodoxLook.accentText),
           label: Text(te ? 'మీ గురించి చెప్పండి' : 'Tell me about you'),
-          onPressed: () => askodoxOpenAboutYou(context),
+          onPressed: () => askodoxSignupInterviewOn ? context.push('/me/interview') : askodoxOpenAboutYou(context),
         ),
       ),
     );
