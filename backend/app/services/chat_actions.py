@@ -166,6 +166,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("auto_shop_setup", "/me/auto-setup", "Shop setup", "షాప్ సెటప్",
      "start / register / add / open my shop or business on ASKODOX, new shop, షాప్ పెట్టాలి, my shop name is X: say the "
      "name (or a board photo) and ASKODOX fills kind, description, hours, place; the user only says yes"),
+    # Owner 2026-12-06: the sign-up interview can be (re)started any time, also by people who signed up before it.
+    ("about_me_interview", "/me/interview", "Tell ASKODOX about you", "నా గురించి చెబుతాను",
+     "tell ASKODOX about me / introduce myself / set up my app for me / interview / నా గురించి చెబుతాను / నా వివరాలు "
+     "చెప్పాలి / మళ్లీ సెటప్ చేయి: a short talk (what I do, my shops, staff, my day, vehicle, family) fills Me + My "
+     "Business, shows it, saves only after one yes, then names the features that fit"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
@@ -222,7 +227,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
-    "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check",
+    "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview",
 })
 
 
