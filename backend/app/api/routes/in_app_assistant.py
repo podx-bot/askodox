@@ -195,7 +195,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # app keeps working through its deterministic flow (same as model-down).
     decision = None
     metered = None
-    from app.services import answer_card, romanized_language
+    from app.services import answer_card, romanized_language, voice_tags
 
     capabilities = [str(c)[:30] for c in payload.capabilities]
     user_words = _user_words(service, payload.message)
@@ -258,7 +258,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             if reading:
                 extra["reading"] = reading
         if on_text is not None and _accepts(service.decide, "on_text"):
-            extra["on_text"] = on_text
+            extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
         decision = service.decide(
             payload.message,
             history=history,
@@ -296,6 +296,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             source="fallback",
         )
 
+    # Owner 2026-12-06: the spoken answer carries the feeling of each sentence (Eleven v4 audio tags). The brain may
+    # start a sentence with ONE tag; voice_tags.take keeps it off the screen and gives it back to /voice/speak.
+    if isinstance(decision.get("reply"), str) and "[" in decision["reply"]:
+        decision = {**decision, "reply": voice_tags.take(decision["reply"])}
     entities = decision.get("entities") or {}
     subject = str(entities.get("subject") or "").strip() or None
     buying_guide: dict[str, Any] | None = None
@@ -1548,11 +1552,18 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
             # apps still send Profile / payment-alert choices (male, female2 ...): ignored, the header below echoes them
             # so those apps keep accepting the audio.
             try:
-                extra = {"keep": True} if payload.purpose == "guide" else {}
-                spoken = eleven.synthesize(payload.text, voice="automatic", locale=payload.locale,
+                from app.services.elevenlabs_tts import KEEP_MODEL
+                extra = {"keep": True, "model_override": KEEP_MODEL} if payload.purpose == "guide" else {}
+                from app.services import voice_tags
+                # A chat sentence the brain gave a feeling (voice_tags.take) gets it back here; guide lines and
+                # payment parts were never recorded, so they stay plain.
+                said = payload.text
+                if payload.purpose != "guide" and voice_tags.speaks_tags(getattr(eleven, "model", "")):
+                    said = voice_tags.for_speech(payload.text)
+                spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
                                            timeout_seconds=LOCKED_ELEVENLABS_TIMEOUT_S if locked else None, **extra)
             except TypeError:  # a test double without the timeout argument
-                spoken = eleven.synthesize(payload.text, voice="automatic", locale=payload.locale)
+                spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale)
             _observe_elevenlabs(spoken)
             # Where a spoken turn's time goes (owner 2026-11-16: talk felt slow). print(): app loggers at INFO never
             # reached Railway, so the fallback reason was invisible (owner 2026-11-21). chars + ms + status, no text.
