@@ -1642,6 +1642,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '2వ స్టెప్: కేజీ రేటు (షాప్) లేదా రెసిపీ (హోటల్) ఎంచుకుని, మీ స్వంత అమ్మకం రేటు రాయండి.',
     '3వ స్టెప్: క్లోజింగ్ టైమ్ పెట్టండి. ఇవి మీ సొంత ఎంట్రీలు, ఎప్పుడైనా మార్చుకోవచ్చు.',
   ]),
+  '/me/interview': _H('About you', 'మీ గురించి', [
+    'Answer a few questions by voice, typing or a tap: what you do, your shop, staff, your day, vehicle and family.',
+    'The strip on top shows what is being filled for Me and My Business. "Enough, show" shows what was built.',
+    'Tap ✕ on anything you do not want, then Yes saves it all. No = change something; Stop = later.',
+  ], [
+    'మాటతో, టైప్ చేసి లేదా ఒక టచ్‌తో చెప్పండి: మీరు ఏం చేస్తారు, షాప్, పనివాళ్ళు, మీ రోజు, బైక్, కుటుంబం.',
+    'పైన పట్టీలో నేను, నా బిజినెస్ కోసం ఏమి నిండుతోందో కనిపిస్తుంది. "చాలు, చూపించు" అంటే తయారైనది చూపిస్తుంది.',
+    'వద్దనిదాని మీద ✕ నొక్కండి, తర్వాత "అవును" అంటే అన్నీ సేవ్. "కాదు" = మార్చండి; "ఆపు" = తర్వాత.',
+  ]),
   '/me/auto-setup': _H('Shop setup', 'షాప్ సెటప్', [
     'Say your shop\'s name, or take a photo of the name board. Nothing to type.',
     'ASKODOX fills the kind of shop, description, hours, place and State, and shows one preview.',

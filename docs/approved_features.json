@@ -10523,6 +10523,98 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/interview",
+          "response_keys": [
+            "status",
+            "turns",
+            "draft",
+            "filled",
+            "preview"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/interview/start",
+          "response_keys": [
+            "status",
+            "turns"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/interview/answer",
+          "response_keys": [
+            "status",
+            "turns",
+            "draft",
+            "filled"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/interview/confirm",
+          "response_keys": [
+            "status",
+            "result"
+          ]
+        }
+      ],
+      "dependencies": [
+        "shop_auto_setup_yes_no",
+        "business_kit_categories"
+      ],
+      "domains": [
+        "onboarding",
+        "seller",
+        "buyer"
+      ],
+      "expected_behavior": "Right after a NEW person signs up (name done) the app opens a short chat interview (/me/interview): a greeting by name, then ONE adaptive question at a time (voice, typing or tap answers) chosen by a small model from what is still unclear -- what they do, each business's town / State, staff, delivery, credit, payment, their day, vehicle and family. Health, caste, religion, politics, salary / debts and ID numbers are never asked or kept. A strip on top shows what is being filled for Me and My Business. The review lists everything built (Me lines, each shop with its pages, closing reminder) with an X on every line and a State chip row for a shop the talk did not place; nothing is saved before ONE yes. Yes makes the shops (never twice), their closing times and the about-me facts, then lists the features that fit the answers (payment voice, shop cameras, dues, cash count, delivery, staff, yield, vault, family list, rights ...) each with a why-for-you line and Show / Turn on / Later. No = back to the talk; Stop = later. Free for the person; no model = plain questions.",
+      "flags": {},
+      "history": [
+        "2026-12-06 owner: after sign-up, interview in the chat, auto-fill Me + My Business, show, yes, then explain our features (cameras etc.)"
+      ],
+      "id": "signup_interview_auto_fill",
+      "name": "Sign-up interview that fills Me + My Business (one yes)",
+      "purpose": "A new person tells ASKODOX about themselves once; ASKODOX builds both sides of the app and shows the features that fit.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_signup_interview.py"
+        ],
+        "flutter": [
+          "test/features/signup_interview/interview_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxInterviewFill",
+          "askodoxInterviewInput",
+          "askodoxInterviewMic",
+          "askodoxInterviewSend",
+          "askodoxInterviewShow",
+          "askodoxInterviewLater",
+          "askodoxInterviewYes",
+          "askodoxInterviewChange",
+          "askodoxInterviewStop",
+          "askodoxInterviewDone",
+          "askodoxInterviewHome"
+        ],
+        "symbols": [
+          "AskodoxSignupInterviewScreen",
+          "AskodoxInterview",
+          "askodoxSignupInterviewOn",
+          "askodoxInterviewActLabel"
+        ]
+      }
+    },
+    {
       "id": "ai_decides_result_cards",
       "name": "Result cards are the AI's decision, never a word's",
       "purpose": "Owner 2026-12-05 after the photo-video phone test: 'ఈ పదం వస్తే cards అని నేను ఎప్పుడైనా చెప్పానా?' -- word lists (video / review / where-to-buy) forced searches and shop cards over the AI's own answer. Owner 'Ok start' on: remove the word locks, the AI decides, a doubt = one yes / no.",

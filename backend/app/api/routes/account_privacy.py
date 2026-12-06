@@ -200,6 +200,8 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
                         "DELETE FROM app_calls WHERE caller=? OR callee=?"):
                 conn.execute(sql, (user_id, user_id))
             conn.execute("DELETE FROM app_call_settings WHERE user_id=?", (user_id,))
+        if "signup_interviews" in tables:  # the sign-up interview talk goes with the account
+            conn.execute("DELETE FROM signup_interviews WHERE user_id=?", (user_id,))
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings",

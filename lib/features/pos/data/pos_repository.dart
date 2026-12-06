@@ -293,6 +293,20 @@ class AskodoxPosRepository {
       _send('POST', '/api/automations/dismiss', body: {'kind': kind, 'ref': ref, 'forever': forever});
   /// Phone health: sent only after the person pressed "పంపు" for this report (`consent` true in the body).
   Future<AskodoxJson> phoneHealthReport(AskodoxJson body) => _send('POST', '/api/me/phone-health/report', body: body);
+  // Sign-up interview (owner 2026-12-06): talk -> draft of Me + My Business -> review -> ONE yes -> fitting features.
+  Future<AskodoxJson> interviewState() => _send('GET', '/api/me/interview');
+  Future<AskodoxJson> interviewStart(String name, String language, {bool restart = false}) =>
+      _send('POST', '/api/me/interview/start', body: {'name': name, 'language': language, 'restart': restart});
+  Future<AskodoxJson> interviewAnswer(String text, {String place = ''}) =>
+      _send('POST', '/api/me/interview/answer', body: {'text': text, 'place': place});
+  Future<AskodoxJson> interviewShow() => _send('POST', '/api/me/interview/show');
+  Future<AskodoxJson> interviewChange(String text, {String place = ''}) =>
+      _send('POST', '/api/me/interview/change', body: {'text': text, 'place': place});
+  Future<AskodoxJson> interviewRemove(String ref) => _send('POST', '/api/me/interview/remove', body: {'ref': ref});
+  Future<AskodoxJson> interviewSetState(String ref, String stateCode) =>
+      _send('POST', '/api/me/interview/state', body: {'ref': ref, 'state_code': stateCode});
+  Future<AskodoxJson> interviewConfirm() => _send('POST', '/api/me/interview/confirm');
+  Future<AskodoxJson> interviewSkip() => _send('POST', '/api/me/interview/skip');
   // Guide session (owner 2026-11-26): adaptive questions; nothing is kept without `consent`, a short time is never refused.
   Future<AskodoxJson> guideSession(String language) => _send('GET', '/api/me/guide-session', query: {'language': language});
   Future<AskodoxJson> guideStart(int minutes) => _send('POST', '/api/me/guide-session/start', body: {'minutes': minutes});
