@@ -73,4 +73,26 @@ void main() {
   test('the State list uses real GST codes', () {
     expect(askodoxInterviewStates.map((s) => s.$1), containsAll(['37', '36']));
   });
+
+  test('every new ASKODOX question is said once, the done line once (owner: "నాకు చదవడం రాదు")', () {
+    final asking = AskodoxInterview.fromJson({
+      'status': 'open',
+      'turns': [
+        {'who': 'askodox', 'text': 'మీరు ఏం చేస్తుంటారు?'},
+      ],
+    });
+    expect(askodoxInterviewLineToSay(asking, '', doneLine: 'done'), 'మీరు ఏం చేస్తుంటారు?');
+    expect(askodoxInterviewLineToSay(asking, 'మీరు ఏం చేస్తుంటారు?', doneLine: 'done'), isNull);
+    final answered = AskodoxInterview.fromJson({
+      'status': 'open',
+      'turns': [
+        {'who': 'askodox', 'text': 'q'},
+        {'who': 'user', 'text': 'చికెన్ షాప్'},
+      ],
+    });
+    expect(askodoxInterviewLineToSay(answered, 'q', doneLine: 'done'), isNull);
+    final done = AskodoxInterview.fromJson({'status': 'done'});
+    expect(askodoxInterviewLineToSay(done, 'q', doneLine: 'done'), 'done');
+    expect(askodoxInterviewLineToSay(done, 'done', doneLine: 'done'), isNull);
+  });
 }

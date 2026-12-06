@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../location/application/location_controller.dart';
 import '../pos/data/pos_repository.dart';
@@ -30,6 +31,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final Set<String> _later = {};
+  String _lastSaid = '';
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   String get _lang {
@@ -76,6 +78,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       if (!mounted) return;
       setState(() => _it = AskodoxInterview.fromJson(json));
       _toBottom();
+      _sayLatest();
     } catch (_) {
       if (mounted) {
         setState(() => _error = _te ? 'ఇప్పుడు కుదరలేదు. మళ్లీ ప్రయత్నించండి.' : 'Could not do that now. Try again.');
@@ -83,6 +86,23 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String _doneLine(bool te) => te
+      ? 'అయిపోయింది! ప్రొఫైల్ సెటప్ పూర్తి. మీరు ఈ రోజే బిజినెస్ నడపొచ్చు.'
+      : 'Done! Your profile is set up. You can run your business today.';
+
+  /// Every new question is spoken (many people cannot read); the same app voice as the page guide.
+  void _sayLatest() {
+    if (!askodoxInterviewSpeaks) return;
+    final line = askodoxInterviewLineToSay(_it, _lastSaid, doneLine: _doneLine(_te));
+    if (line == null) return;
+    _speak(line);
+  }
+
+  void _speak(String line) {
+    _lastSaid = line;
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang).catchError((_) {}));
   }
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -204,8 +224,20 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
             borderRadius: BorderRadius.circular(18),
             border: t.fromAskodox ? Border.all(color: AskodoxLook.line) : null,
           ),
-          child: Text(t.text,
-              style: TextStyle(fontSize: 15, height: 1.45, color: t.fromAskodox ? AskodoxLook.text : AskodoxLook.paperWhite)),
+          child: t.fromAskodox
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Text(t.text, style: const TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.text)),
+                  ),
+                  IconButton(
+                    key: const Key('askodoxInterviewHear'),
+                    tooltip: _te ? 'వినండి' : 'Listen',
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+                    onPressed: () => _speak(t.text),
+                  ),
+                ])
+              : Text(t.text, style: const TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.paperWhite)),
         ),
       );
 
@@ -399,7 +431,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     return [
       _card([
         Text(
-          te ? 'అయిపోయింది! ప్రొఫైల్ సెటప్ పూర్తి. మీరు ఈ రోజే బిజినెస్ నడపొచ్చు.' : 'Done! Your profile is set up. You can run your business today.',
+          _doneLine(te),
           key: const Key('askodoxInterviewDone'),
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.4),
         ),
