@@ -120,7 +120,22 @@ def _session_token_secret() -> str:
     admin_seed_key = os.getenv("ADMIN_SEED_KEY", "").strip()
     if admin_seed_key:
         return hashlib.sha256(f"askodox-session-token:{admin_seed_key}".encode()).hexdigest()
+    if os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("APP_ENV", "").strip().lower() == "production":
+        # This repo is public: a fixed fallback would let anyone sign tokens for any account. On a real server with
+        # no secret set, use a random one for this process instead (people sign in again after a restart, but
+        # nobody can forge a session).
+        global _RANDOM_SESSION_SECRET
+        if not _RANDOM_SESSION_SECRET:
+            import secrets
+
+            _RANDOM_SESSION_SECRET = secrets.token_hex(32)
+            print("ASKODOX SECURITY: SESSION_TOKEN_SECRET / ADMIN_SEED_KEY not set -- using a random per-process "
+                  "session secret (sessions end on restart). Set SESSION_TOKEN_SECRET.", flush=True)
+        return _RANDOM_SESSION_SECRET
     return "askodox-dev-only-insecure-session-secret-set-SESSION_TOKEN_SECRET"
+
+
+_RANDOM_SESSION_SECRET = ""
 
 
 def load_settings() -> Settings:
