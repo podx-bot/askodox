@@ -37,7 +37,7 @@ TURN2 = {"understood": {"businesses": [
     "facts": [{"kind": "other", "label": "Vehicle", "value": "బైక్"},
               {"kind": "family", "label": "Family", "value": "భార్య, ఇద్దరు పిల్లలు"},
               {"kind": "other", "label": "Health", "value": "sugar patient"}],
-    "vehicle": True, "family": True}, "reply": "ధన్యవాదాలు", "done": True}
+    "vehicle": True, "family": True, "asked_more": True}, "reply": "ధన్యవాదాలు", "done": True}
 
 
 def test_start_greets_by_name_with_no_model_call(tmp_path):
@@ -294,3 +294,96 @@ def test_the_talk_is_a_flow_problems_get_their_solution_page_and_customer_questi
     shop_id = done["result"]["shops"][0]["id"]
     answers = ShopFollows(db).known_answers(shop_id)
     assert any("20 ఎక్కువ" in str(a) for a in answers), "customers now get the owner's own answer"
+
+
+def _platform(monkeypatch, tmp_path):
+    import dataclasses
+
+    from app.api.routes.platform import platform
+    from app.services import interview_lessons
+    from server import container
+
+    interview_lessons.clear_cache()
+    monkeypatch.setattr(container, "settings", dataclasses.replace(container.settings,
+                                                                   database_path=str(tmp_path / "lessons.db")))
+    monkeypatch.setattr(container, "platform", None, raising=False)
+    return platform(container).resources
+
+
+def test_anything_else_is_asked_once_before_the_end(tmp_path):
+    """Owner 2026-12-07: 'ఇంకా ఏమైనా ఉంటే చెప్పండి' -- asked once when everything is known, then the end."""
+    done_no_more = {"understood": {"businesses": [{"name": "Sai Tiffins", "subcategory": "tiffin", "town": "Vuyyuru",
+                                                   "state_code": "37", "address": "Bus stand", "open": "06:00",
+                                                   "close": "11:00", "staff": 1, "delivery": False, "dues": False,
+                                                   "pay": "cash", "media": "no", "has_asked": True}]},
+                    "reply": "ధన్యవాదాలు", "done": True}
+    write_text, _ = _model([done_no_more, {"understood": {}, "reply": "సరే", "done": True}])
+    svc = SignupInterview(str(tmp_path / "a.db"), write_text=write_text)
+    svc.start(OWNER, language="te")
+    one = svc.answer(OWNER, "టిఫిన్ సెంటర్")
+    assert one["status"] == "open" and one["turns"][-1]["text"].startswith("ఇంకా ఏమైనా ఉందా")
+    assert one["turns"][-1]["chips"] == ["లేదు, చాలు"]
+    two = svc.answer(OWNER, "లేదు, చాలు")
+    assert two["status"] == "review"
+
+
+def test_what_one_person_raised_is_asked_to_the_next_person_of_that_kind(monkeypatch, tmp_path):
+    """Owner 2026-12-07: '...those questions and answers we keep -- they help another user'."""
+    pf = _platform(monkeypatch, tmp_path)
+    taught = {"understood": {"businesses": [{"name": "Lakshmi Chicken Centre", "subcategory": "chicken"}]},
+              "learn": [{"for": "chicken", "question": "Can the daily rate board be shared with customers each morning?",
+                         "answer": "Yes -- the rate board on the yield page is sent as one WhatsApp picture.",
+                         "action": "shop_dues"},
+                        {"for": "chicken", "question": "Call me on 9876543210 for my order?", "answer": "sure"},
+                        {"for": "mobile_shop", "question": "Not this person's kind of business?", "answer": "x y z"}],
+              "reply": "సరే. షాప్ ఎప్పుడు తెరుస్తారు?", "done": False}
+    db = str(tmp_path / "lessons.db")
+    first = SignupInterview(db, write_text=_model([taught, taught])[0], lessons=lambda: pf)
+    first.start(OWNER, language="te")
+    first.answer(OWNER, "చికెన్ షాప్, రోజూ రేట్ బోర్డు కస్టమర్లకు పంపాలి")
+    first.answer(OWNER, "మళ్ళీ అదే")
+    rows = pf.list("interview_lessons")
+    assert len(rows) == 1, "a number / another kind of business is never kept"
+    assert rows[0]["status"] == "SHARED" and rows[0]["data"]["users"] == 1, "the same person counts once"
+    assert "9876543210" not in str(rows[0]["data"])
+    write_text, seen = _model([BUSY])
+    second = SignupInterview(db, write_text=write_text, lessons=lambda: pf)
+    second.start("app-phone-9400000979", language="te")
+    second.answer("app-phone-9400000979", "నాకు చికెన్ షాప్ ఉంది")
+    others = seen[0].split("What OTHER people")[1].split("ASKODOX pages")[0]
+    assert "rate board" in others, "the next chicken shop owner's interview knows it"
+    pf.action("interview_lessons", rows[0]["id"], "block", actor="staff")
+    from app.services import interview_lessons
+    interview_lessons.clear_cache()
+    write_text, seen = _model([BUSY])
+    third = SignupInterview(db, write_text=write_text, lessons=lambda: pf)
+    third.start("app-phone-9400000980", language="te")
+    third.answer("app-phone-9400000980", "చికెన్ షాప్")
+    assert "rate board" not in seen[0], "a blocked lesson is never used"
+
+
+def test_the_personal_profile_is_filled_too_without_overwriting(tmp_path):
+    """Owner 2026-12-07: the personal profile too -- a seller is a buyer as well."""
+    from app.repositories.user_profile_repository import UserProfileRepository
+
+    db = str(tmp_path / "a.db")
+    UserProfileRepository(db).update(OWNER, {"address": "My own typed address"})
+    flow = {"understood": {"businesses": [{"name": "Lakshmi Chicken Centre", "subcategory": "chicken", "town": "Vuyyuru",
+                                           "state_code": "37", "open": "06:00", "close": "21:00"}],
+                           "facts": [{"kind": "place", "label": "Town", "value": "Vijayawada"}],
+                           "problems": [{"said": "ఇంట్లో సరుకులు రెండుసార్లు కొంటున్నాం", "solution": "కుటుంబ లిస్ట్‌లో రాస్తే అందరికీ",
+                                         "action": "family_list", "side": "me"}]},
+            "reply": "సరే", "done": False}
+    svc = SignupInterview(db, write_text=_model([flow])[0])
+    svc.start(OWNER, language="te")
+    svc.answer(OWNER, "చికెన్ షాప్")
+    svc.finish_talk(OWNER)
+    store = PosStore(db)
+    done = svc.confirm(OWNER, store, ShopFollows(db), PosClosingTime(store))
+    prof = UserProfileRepository(db).get(OWNER)
+    assert {"buyer", "seller"} <= set(prof["roles"])
+    assert prof["address"] == "My own typed address", "what the person typed is never overwritten"
+    assert prof["business_name"] == "Lakshmi Chicken Centre"
+    assert prof["role_details"]["seller"]["working_hours"] == "06:00 - 21:00"
+    mine = [f for f in done["result"]["features"] if f["side"] == "me"]
+    assert mine and mine[0]["id"] == "solve_family_list", "a home problem is answered on the Me side"

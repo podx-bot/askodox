@@ -190,6 +190,19 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",
      "count these / ఇవి లెక్కపెట్టు / ఎన్ని ఉన్నాయి / how many bricks, bottles, bags, eggs, pipes, boxes, items on the "
      "counter or shelf: one photo -> how many, a dot on each, add more photos"),
+    # Owner 2026-12-07: a seller is a buyer too -- the home side's pages, so the chat (and the sign-up interview's
+    # "way out" for a home problem) can open them.
+    ("family_list", "/me/family-list", "Family list", "కుటుంబ లిస్ట్",
+     "one shopping list on every phone at home: someone writes milk / rice, whoever buys ticks it, nothing bought "
+     "twice; family members added by their number"),
+    ("kitchen_stock", "/me/kitchen", "Kitchen stock", "వంటగది స్టాక్",
+     "what is left at home (rice, dal, oil...), each with its own low level; the buy list of what is low or over; "
+     "the month's grocery spend"),
+    ("bills_vault", "/me/vault", "Bills & warranty", "బిల్లులు & వారంటీ",
+     "photo of a bill / warranty card of a bike, car, fridge, phone: purchase date and warranty end read and kept on "
+     "the phone, reminder before the warranty ends, show it at the service centre"),
+    ("my_home", "/me/home", "My home", "నా ఇల్లు",
+     "home in one place: kitchen stock, bills & warranty, month groceries, family list, what is due this week"),
     ("my_bills", "/me/bills", "My bills", "నా Bills",
      "my bill / నా బిల్లు: bills sent to the user by shops, pay or settle a bill later"),
     ("my_returns", "/me/returns", "My returns", "నా రిటర్న్స్",
@@ -237,7 +250,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
+    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
     "money_study", "agent_study",

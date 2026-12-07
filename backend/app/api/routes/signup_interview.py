@@ -36,7 +36,12 @@ def service(container: Any) -> SignupInterview:
                 return ""
             return ai.write_text(prompt, max_tokens=900) or ""
 
-        found = SignupInterview(container.settings.database_path, write_text=write_text)
+        def lessons() -> Any:  # what one interview teaches the next (Command Center -> Customers)
+            from app.api.routes.platform import platform
+
+            return platform(container).resources
+
+        found = SignupInterview(container.settings.database_path, write_text=write_text, lessons=lessons)
         container.signup_interview = found
     return found
 
