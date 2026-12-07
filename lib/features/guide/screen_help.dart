@@ -529,22 +529,23 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '"నా QR చూపించు", "నా ఖాతాలు" మీ UPI / బ్యాంక్ తెరుస్తాయి; "అలర్ట్స్" వాయిస్ ఆన్ చేస్తుంది.',
   ]),
   '/money-home': _H('Money', 'మనీ', [
-    'Buyer side = your own money (this month in / out); Seller side = the shop\'s money (today, dues, new orders). They never mix.',
+    'Me side = your own money (this month in / out); My Business side = the shop\'s money (today, dues, new orders). They never mix.',
     'Every page is an icon with its name. Press and hold to arrange: it sits wherever you drop it (the others shift), to the edge = the next screen. A folder: press, hold, let go → "Put in a folder".',
     '"−" hides a page (never deleted); "Hidden" brings it back; "Reset" puts the screen back as it came. Payment voice: tap a line to switch what the phone says, ▶ to hear it.',
   ], [
-    'కొను వైపు = మీ సొంత డబ్బు (ఈ నెల వచ్చింది / పోయింది); అమ్ము వైపు = షాప్ డబ్బు (ఈ రోజు, బాకీ, కొత్త ఆర్డర్లు). రెండూ కలవవు.',
+    'నేను వైపు = మీ సొంత డబ్బు (ఈ నెల వచ్చింది / పోయింది); నా బిజినెస్ వైపు = షాప్ డబ్బు (ఈ రోజు, బాకీ, కొత్త ఆర్డర్లు). రెండూ కలవవు.',
     'ప్రతి పేజీ ఒక ఐకాన్, కింద పేరు. పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే కూర్చుంటుంది (మిగతావి జరుగుతాయి), అంచుకి లాగితే తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదలండి → "ఫోల్డర్‌లో పెట్టు".',
     '"−" పేజీని దాచుతుంది (తొలగించదు); "దాచినవి" లో తిరిగి పెట్టండి; "మొదటిలా" మొదట ఉన్నట్టు పెడుతుంది. పేమెంట్ వాయిస్: వరుస నొక్కి ఆన్ / ఆఫ్, ▶ తో వినండి.',
   ]),
-  // Owner 2026-11-23: the కొను / అమ్ము page (bottom bar): everything of the side that is not money.
-  '/mode': _H('Buy / Sell page', 'కొను / అమ్ము పేజీ', [
-    'Tap కొను (Buy) or అమ్ము (Sell) on the bottom bar: that side\'s page opens. Money stays under "Money".',
-    'Buy page: orders, shops you follow, shop updates. Shop page: orders, items, staff, customers, settings.',
+  // The side page (owner 2026-12-03: the sides are "నేను / Me" and "నా బిజినెస్ / My Business", never కొను / అమ్ము):
+  // everything of the side that is not money. Owner 2026-12-07 phone: the eye still said the old "కొను / అమ్ము".
+  '/mode': _H('Me / My Business', 'నేను / నా బిజినెస్', [
+    'Every page of your side except money: on Me your orders, bookings, tickets and shops you follow; on My Business your shop\'s orders, items, staff, customers and settings.',
+    'Switch between Me and My Business from the ☰ menu. Money stays under "Money".',
     'Search at the top finds any page of this side. Press and hold a page to arrange it, like a phone.',
   ], [
-    'కింద కొను లేదా అమ్ము నొక్కితే ఆ వైపు పేజీ తెరుచుకుంటుంది. డబ్బు "మనీ" లోనే ఉంటుంది.',
-    'కొను పేజీ: ఆర్డర్లు, ఫాలో షాప్‌లు, షాప్ అప్‌డేట్స్. షాప్ పేజీ: ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్.',
+    'మీ వైపు ఉన్న అన్ని పేజీలు, డబ్బు తప్ప: నేను లో మీ ఆర్డర్లు, బుకింగ్స్, టికెట్లు, ఫాలో చేసే షాపులు; నా బిజినెస్ లో మీ షాప్ ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్.',
+    'నేను, నా బిజినెస్ మధ్య మారడానికి ☰ మెనూ నొక్కండి. డబ్బు "మనీ" లోనే ఉంటుంది.',
     'పైన వెతికితే ఈ వైపు ఏ పేజీ అయినా దొరుకుతుంది. పేజీని పట్టుకుని ఫోన్ లాగా సర్దుకోవచ్చు.',
   ]),
   '/payment-voice': _H('Payment voice', 'పేమెంట్ వాయిస్', [

@@ -58,6 +58,19 @@ void main() {
     const help = AskodoxScreenHelp('Make a bill', 'బిల్ వేయడం', ['Tap the items.'], ['ఐటమ్స్ నొక్కండి.']);
     expect(askodoxEyePageLine(help, true), 'ఇది బిల్ వేయడం పేజీ. ఐటమ్స్ నొక్కండి.');
     expect(askodoxEyePageLine(help, false), 'This is the Make a bill page. Tap the items.');
+  });
+
+  test('every page line reads right: no doubled "page", no old Buy / Sell side names (owner 2026-12-07 phone)', () {
+    final oldSides = RegExp(r'కొను\s*/\s*అమ్ము|కొను లేదా అమ్ము|కొను (వైపు|పేజీ)|అమ్ము (వైపు|పేజీ)|Buy / Sell|Buyer side|Seller side');
+    for (final entry in askodoxScreenHelp.entries) {
+      for (final te in [true, false]) {
+        final line = askodoxEyePageLine(entry.value, te);
+        expect(line.contains('పేజీ పేజీ') || line.toLowerCase().contains('page page'), isFalse, reason: '${entry.key}: $line');
+        final all = [entry.value.title(te), ...entry.value.steps(te)].join(' ');
+        expect(oldSides.hasMatch(all), isFalse, reason: '${entry.key} still uses the old side names: $all');
+      }
+    }
+    expect(askodoxEyePageLine(const AskodoxScreenHelp('Shop page', 'షాప్ పేజీ', ['x'], ['ఎ']), true), 'ఇది షాప్ పేజీ. ఎ');
     expect(askodoxEyeErrorLine('Price is missing.', false), contains('Price is missing.'));
     expect(askodoxEyeErrorLine('', true), startsWith('అది జరగలేదు'));
     final box = askodoxEyeBoxLine(label: 'Price', help: 'Selling price for one.', example: '40', te: false);
