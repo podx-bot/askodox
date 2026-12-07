@@ -6,6 +6,18 @@ import '../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosList, askod
 /// ON in the real app (main.dart): a person who just signed up is taken to the interview once. Widget tests keep it OFF.
 bool askodoxSignupInterviewOn = false;
 
+/// ON in the real app (main.dart): every new ASKODOX question is SPOKEN (owner phone 2026-12-06: "వాయిస్లో చెప్తేనే నాకు
+/// అర్థమయ్యేది, నాకు చదవడం రాదు" -- the interview showed text only). Widget tests keep it OFF (no voice channel there).
+bool askodoxInterviewSpeaks = false;
+
+/// The line to say now: the newest ASKODOX question when it is not the one said last; the done line once at the end.
+String? askodoxInterviewLineToSay(AskodoxInterview it, String lastSaid, {required String doneLine}) {
+  if (it.done) return doneLine == lastSaid ? null : doneLine;
+  if (it.turns.isEmpty || !it.turns.last.fromAskodox) return null;
+  final line = it.turns.last.text.trim();
+  return line.isEmpty || line == lastSaid ? null : line;
+}
+
 class AskodoxInterviewTurn {
   const AskodoxInterviewTurn(this.fromAskodox, this.text, this.chips);
   final bool fromAskodox;
