@@ -12,6 +12,11 @@ library;
 //   low_contrast       text too faint on its background (textContrastGuideline, phone Telugu pass only)
 //   overlap            two buttons partly on top of each other (one hides the other)
 //   offscreen          a button partly outside the screen
+// EYE checks (owner 2026-12-07: "every page must be read by the eye; the cloud must know where things are wrong"):
+//   no_eye_bar         the bottom bar (+, eye, mic, send) is missing on a page where it belongs
+//   no_help            the page has no screen help: the eye cannot say what the page is for
+//   box_no_name        a typing box with no label / hint: the eye cannot say what to write, the Ask bar cannot fill it
+//   bar_covers         one of the page's own buttons sits under the bottom bar (cannot be tapped)
 // The server is a fake that answers empty data, so pages show their first / empty state.
 // Runs ONLY in .github/workflows/screen-audit.yml (tag skipped in dart_test.yaml); the report goes to
 // build/screen_audit/report.json and the workflow summary.
@@ -35,6 +40,9 @@ import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/core/startup/startup_hint.dart';
 import 'package:podx/core/ui/ui_switches.dart';
+import 'package:podx/features/guide/eye_bar.dart' show askodoxEyeBarShownOn;
+import 'package:podx/features/guide/in_app_guide.dart' show askodoxGuideIsPrivate;
+import 'package:podx/features/guide/screen_help.dart' show askodoxScreenHelpFor;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Answers every call with empty data of the type the caller asked for; uploads get a fake link.
@@ -224,6 +232,36 @@ String _who(WidgetTester tester, Rect r) {
   return '?';
 }
 
+/// Typing boxes of the page in front that have no label / hint (the eye and the Ask bar cannot name them).
+List<Rect> _unnamedBoxes(WidgetTester tester) {
+  final out = <Rect>[];
+  for (final element in find.byType(EditableText).evaluate()) {
+    final box = element.widget as EditableText;
+    if (box.obscureText || box.readOnly) continue;
+    final route = ModalRoute.of(element);
+    if (route == null || !route.isCurrent) continue; // the bottom bar's own box, a page behind
+    var inBar = false;
+    var hidden = false;
+    element.visitAncestorElements((above) {
+      final w = above.widget;
+      if (w.key == const Key('askodoxEyeBar') || w.key == const Key('askodoxAskSheet')) inBar = true;
+      if (w is Offstage && w.offstage) hidden = true;
+      return !inBar && !hidden;
+    });
+    if (inBar || hidden) continue;
+    final d = element.findAncestorWidgetOfExactType<InputDecorator>()?.decoration;
+    final label = d?.label;
+    final named = [d?.labelText, label is Text ? label.data : null, d?.hintText, d?.helperText]
+        .any((t) => (t ?? '').trim().isNotEmpty);
+    if (named) continue;
+    final render = element.renderObject;
+    if (render is RenderBox && render.hasSize && render.attached) {
+      out.add(render.localToGlobal(Offset.zero) & render.size);
+    }
+  }
+  return out;
+}
+
 final _rectRe = RegExp(r'Rect\.fromLTRB\(([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+)\)');
 
 String _rect(Rect r) =>
@@ -307,6 +345,33 @@ void main() {
           final landed = router.routerDelegate.currentConfiguration.uri.path;
           if (landed != _location(pattern)) {
             problems.add({'kind': 'redirected', 'what': 'went to $landed'});
+          }
+          // EYE checks: the bar where it belongs, the page's help, named boxes, nothing hidden under the bar.
+          final privatePage = askodoxGuideIsPrivate(landed);
+          if (!privatePage && landed == _location(pattern)) {
+            if (askodoxScreenHelpFor(pattern) == null) {
+              problems.add({'kind': 'no_help', 'what': 'no screen help: the eye cannot say what this page is for'});
+            }
+            final bar = find.byKey(const Key('askodoxEyeBar'));
+            final wantBar = askodoxEyeBarShownOn(pattern, landed);
+            if (wantBar && bar.evaluate().isEmpty) {
+              problems.add({'kind': 'no_eye_bar', 'what': 'bottom bar (+ / eye / mic / send) missing'});
+            }
+            if (bar.evaluate().isNotEmpty) {
+              final barRect = tester.getRect(bar.first);
+              for (final (r, name) in _tappables(tester)) {
+                if (barRect.contains(r.center) || r.bottom <= barRect.top + 2) continue; // the bar's own / above it
+                final inter = r.intersect(barRect);
+                if (inter.height > 4 && inter.width > 4) {
+                  problems.add({'kind': 'bar_covers', 'what': '${_short(name, 60)} under the bar', 'rect': _rect(r),
+                      'who': _who(tester, r)});
+                }
+              }
+            }
+            for (final r in _unnamedBoxes(tester)) {
+              problems.add({'kind': 'box_no_name', 'what': 'typing box without a label / hint', 'rect': _rect(r),
+                  'who': _who(tester, r)});
+            }
           }
           for (final p in _layoutProblems(_tappables(tester), Size(pass.width, pass.height))) {
             problems.add({...p, 'who': p['at'] is Rect ? _who(tester, p['at']! as Rect) : '?'}..remove('at'));
