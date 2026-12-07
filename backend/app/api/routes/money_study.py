@@ -7,23 +7,44 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException, Request
 
-from app.services import money_library, rate_limit
+from app.services import money_library, money_study_live, rate_limit
 
 router = APIRouter(prefix="/api/money-study", tags=["money-study"])
 
 
 @router.get("/topics")
-def money_topics(language: str = "en", side: str = "") -> Dict[str, Any]:
+def money_topics(request: Request, language: str = "en", side: str = "") -> Dict[str, Any]:
     side = side if side in ("me", "agent") else ""
-    return {"groups": money_library.groups(language, side), "note": money_library.NOTE[money_library._lang(language)]}
+    lang = str(language or "en").lower()[:10]
+    if lang.split("-")[0] in ("te", "en"):
+        groups = money_library.groups(lang, side)
+    else:
+        rate_limit.check(request, "money_study_lang", limit=30, window_seconds=60)
+        groups = money_study_live.service(request.app.state.container).groups(lang, side)
+    return {"groups": groups, "note": money_library.NOTE[money_library._lang(lang)]}
 
 
 @router.get("/topic/{topic_id}")
-def money_topic(topic_id: str, language: str = "en") -> Dict[str, Any]:
-    got = money_library.card(topic_id, language)
+def money_topic(topic_id: str, request: Request, language: str = "en") -> Dict[str, Any]:
+    """Telugu / English from the library; any other language translated once and kept for everyone."""
+    lang = str(language or "en").lower()[:10]
+    if lang.split("-")[0] in ("te", "en"):
+        got = money_library.card(topic_id, lang)
+    else:
+        rate_limit.check(request, "money_study_lang", limit=30, window_seconds=60)
+        got = money_study_live.service(request.app.state.container).card(topic_id, lang)
     if not got:
         raise HTTPException(status_code=404, detail="topic not found")
     return got
+
+
+@router.post("/insurer")
+def money_insurer(request: Request, body: Dict[str, Any]) -> Dict[str, Any]:
+    """A company's own published numbers (claim ratios, solvency, complaints) with year + source -- looked up live,
+    every figure checked against its snippet, kept 30 days for everyone. Numbers only, never a verdict."""
+    rate_limit.check(request, "money_study_insurer", limit=10, window_seconds=60)
+    return money_study_live.service(request.app.state.container).insurer(
+        str(body.get("name") or "")[:120], str(body.get("language") or "en"))
 
 
 @router.post("/find")
