@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/providers/backend_providers.dart' show apiClientProvider;
 import '../../core/startup/startup_hint.dart';
 import '../../core/ui/ui_switches.dart';
 import '../companion/companion_hub.dart' show AskodoxHubAction;
@@ -154,7 +155,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       showDragHandle: true,
       isScrollControlled: true,
       builder: (ctx) => AskodoxAskSheet(
-          help: askodoxScreenHelpFor(pattern), path: path, te: lang == 'te', lang: lang, initial: initial),
+          help: askodoxScreenHelpFor(pattern),
+          path: path,
+          pattern: pattern,
+          te: lang == 'te',
+          lang: lang,
+          initial: initial),
     );
     AskodoxPageBoxes.clearSnapshot();
     if (!mounted) return;
@@ -243,9 +249,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (nudge == null || nudge.kind != 'error' || !_watching()) return;
     final en = askodoxEyeErrorLine(nudge.messageEn, false);
     final te = askodoxEyeErrorLine(nudge.messageTe, true);
+    final page = _where().$1;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AskodoxGuideNudges.instance.clear();
       unawaited(_sayIn(en, te));
+      unawaited(askodoxEyeReport(ref.read(apiClientProvider), page: page, kind: 'refused', message: nudge.messageEn,
+          lang: _lang()));
     });
     WidgetsBinding.instance.ensureVisualUpdate(); // a post-frame callback alone waits for some other frame
   }
@@ -499,9 +508,12 @@ class _EyeOverlayContent extends StatelessWidget {
 /// Say or type what you need on THIS page; the answer shows here and is spoken. Nothing else on the sheet.
 class AskodoxAskSheet extends ConsumerStatefulWidget {
   const AskodoxAskSheet(
-      {super.key, required this.help, required this.path, required this.te, this.lang, this.initial = ''});
+      {super.key, required this.help, required this.path, required this.te, this.lang, this.initial = '', this.pattern = ''});
   final AskodoxScreenHelp? help;
   final String path;
+
+  /// The route pattern of the page below (`/pos/:id/dues`): eye reports name the page by it, never by real ids.
+  final String pattern;
   final bool te;
 
   /// The screen's language (te, hi, ta ...): the answer is written and spoken in it. Null = Telugu / English by [te].
@@ -569,6 +581,10 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   }
 
   void _undoFill({bool close = false}) {
+    // Owner 2026-12-07: the person said the filled boxes were wrong -- the cloud learns WHICH boxes (labels only,
+    // never the values) on which page.
+    unawaited(askodoxEyeReport(ref.read(apiClientProvider),
+        page: widget.pattern, kind: 'wrong_fill', message: _filled.map((f) => f.$1).join(', '), lang: _lang));
     for (final (f, old) in _before) {
       _put(f, old);
     }
