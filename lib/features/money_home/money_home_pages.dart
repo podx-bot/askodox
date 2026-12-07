@@ -110,6 +110,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/tell-business'),
   AskodoxLaunchPage('b.rights', 'Rights help', 'హక్కుల సహాయం', Icons.gavel_rounded, AskodoxLook.accentText,
       route: '/rights'),
+  // Owner 2026-12-07: money study library (insurance, loans, cards, score, frauds, savings).
+  AskodoxLaunchPage('b.moneystudy', 'Money study', 'డబ్బు చదువు', Icons.menu_book_rounded, AskodoxLook.accentText,
+      route: '/learn/money'),
   AskodoxLaunchPage('b.myhome', 'My home', 'నా ఇల్లు', Icons.home_outlined, AskodoxLook.good, route: '/me/home'),
   AskodoxLaunchPage('b.vault', 'Bills & warranty', 'బిల్స్ & వారంటీ', Icons.verified_user_outlined, AskodoxLook.good,
       route: '/me/vault'),
@@ -214,6 +217,9 @@ const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
       AskodoxLook.accentText),
   // Owner 2026-12-07: ASKODOX Mentor for THIS shop -- the shop's week + agents read, advice + ONE ready setup.
+  // Owner 2026-12-07: agents' study (policy / loan / real estate / mutual fund): only for those kinds of business.
+  _SellerSpec('s.agentstudy', 'orders.agentstudy', 'Agents study', 'ఏజెంట్ల చదువు', Icons.menu_book_rounded,
+      AskodoxLook.accentText, need: 'agentstudy'),
   _SellerSpec('s.mentor', 'orders.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText),
   // Owner 2026-12-04: ASKODOX Desk -- the shop's phone / tablet at the entrance takes orders + UPI by itself.
   _SellerSpec('s.deskphone', 'orders.deskphone', 'ASKODOX Desk', 'ASKODOX డెస్క్', Icons.storefront_rounded,
@@ -393,6 +399,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.branches'),
       AskodoxLaunchEntry.page('s.meeting'),
       AskodoxLaunchEntry.page('s.mentor'),
+      AskodoxLaunchEntry.page('s.agentstudy'),
       AskodoxLaunchEntry.page('s.deskphone'),
       AskodoxLaunchEntry.page('s.camstudy'),
       AskodoxLaunchEntry.page('s.shopcams'),

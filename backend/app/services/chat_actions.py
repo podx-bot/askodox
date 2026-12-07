@@ -125,6 +125,15 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("rights_help", "/rights", "Rights help", "హక్కుల సహాయం",
      "police / traffic police / arrest / FIR / complaint not taken / government officer inspection: open the law points "
      "page (your rights, what the officer may do, what you must do, never do)"),
+    # Owner 2026-12-07: money study library (pictures + rules). The chat answers the question itself first; the button
+    # only opens the topic to read.
+    ("money_study", "/learn/money", "Money study", "డబ్బు చదువు",
+     "learn insurance (term / health / motor / claim ratios / claims), loans (EMI, APR, gold / home / personal / "
+     "business loans, loan apps, EMI trouble), credit cards, CIBIL score, money frauds, savings: topics with "
+     "pictures, rules and a loan offers comparison"),
+    ("agent_study", "/learn/agents", "Agents study", "ఏజెంట్ల చదువు",
+     "for insurance / policy agents (POSP), loan agents (DSA) and real estate agents / brokers, mutual fund "
+     "distributors: what they need, what to ask customers, documents, loan processing steps, comparison, care"),
     ("follow_ups", "/me/follow-ups", "My follow-ups", "నా ఫాలో-అప్",
      "the user's follow-up steps from shops / doctors: medicines to take today, exercise, service due, how they are "
      "doing; tick done or say why not"),
@@ -231,6 +240,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "privacy", "watchlist", "updates", "profile", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
+    "money_study", "agent_study",
 })
 
 

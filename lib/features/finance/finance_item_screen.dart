@@ -19,6 +19,14 @@ String askodoxFinanceKindLabel(String kind, bool te) => switch (kind) {
       _ => te ? 'ఫైనాన్స్' : 'Finance',
     };
 
+/// The money study topic for a finance item's kind (owner 2026-12-07).
+String askodoxFinanceStudyTopic(String kind) => switch (kind) {
+      'insurance' => 'ins_basics',
+      'loan' => 'loan_basics',
+      'credit_card' => 'card_choose',
+      _ => 'loan_compare',
+    };
+
 /// Where an answer came from, in the customer's words (never empty for a found answer).
 String askodoxFinanceSourceLabel(Map<String, Object?> answer, bool te) {
   if (answer['source'] == 'executive') return te ? '📞 మా ఎగ్జిక్యూటివ్ చెప్పిన జవాబు' : '📞 Answer from our executive';
@@ -303,7 +311,27 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
                 key: const ValueKey('askodoxFinanceNotAdvice'),
                 style: const TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
           ],
+          // Owner 2026-12-07: never stop at "not in the document" -- the general answer, labelled.
+          if (!found && '${answer['general'] ?? ''}'.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('${answer['general']}',
+                key: const ValueKey('askodoxFinanceGeneral'),
+                style: const TextStyle(fontSize: 16, height: 1.4, color: askodoxStepInk)),
+            const SizedBox(height: 6),
+            Text('${answer['general_note'] ?? ''}',
+                style: const TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
+          ],
         ]),
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: ActionChip(
+          key: const ValueKey('askodoxFinanceLearn'),
+          avatar: const Icon(Icons.menu_book_rounded, size: 18),
+          label: Text(_t('Learn this kind of product', 'ఈ రకం గురించి చదవండి')),
+          onPressed: () => context.push('/learn/money?topic=${askodoxFinanceStudyTopic('${_item?['kind'] ?? ''}')}'),
+        ),
       ),
       const SizedBox(height: 12),
       if (!found) ...[

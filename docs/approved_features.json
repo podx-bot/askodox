@@ -9899,6 +9899,78 @@
       ]
     },
     {
+      "id": "money_study_library",
+      "name": "Money study: insurance, loans, cards, score, frauds, savings + agents' study",
+      "purpose": "Owner 2026-12-07 (after an insurance claim-ratio explainer reel): easy study for every policy, loan and credit card, and for real estate / policy / loan agents (what they need, what to ask, documents, loan processing, comparison, care). The library HELPS the chat, never locks it (owner: 'whatever is asked, answer it correctly, as far as you know').",
+      "expected_behavior": "money_library_data.TOPICS (data only, te + en, rule sources IRDAI / RBI / Acts, no company named good or bad) in groups insurance / loans / cards / score / safety / savings / agents. Pictures are numbers worked out in code (claim ratio grid, amount ratio, EMI by rate, flat vs real reducing rate, minimum-due trap, gold loan value). Public GET /api/money-study/topics, GET /api/money-study/topic/{id}, POST /api/money-study/find, POST /api/money-study/compare-loans (EMI, interest, fee, total cost, real rate, cheapest). The chat brain gets the matching topic's facts (money_library.prompt_block) in routing + advice prompts as facts to use, NOT a limit (never 'not in the library'; a company's own figures looked up live with year + source). Finance items: a question the company's document does not answer still gets a labelled GENERAL answer (finance_items._with_general) + the call-back offer. App /learn/money and /learn/agents: ask box (+ the eye bar's words) -> the AI chat, group chips, topic chips, sections with sources, pictures, Listen, related, help numbers, loan compare pre-filled; Me page b.moneystudy, My Business page s.agentstudy only for agent kinds (Business Kit optional tool agentstudy), chat actions money_study / agent_study.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/money-study/topics",
+          "response_keys": [
+            "groups",
+            "note"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/money-study/find",
+          "response_keys": [
+            "matched",
+            "groups"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/money-study/compare-loans",
+          "response_keys": [
+            "rows",
+            "line",
+            "note"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxMoneyStudyAsk",
+          "askodoxMoneyStudySend",
+          "askodoxLoanCompare",
+          "askodoxLoanCompareGo",
+          "askodoxFinanceLearn"
+        ],
+        "symbols": [
+          "AskodoxMoneyStudyScreen",
+          "AskodoxStudyPicture",
+          "AskodoxLoanCompare"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_money_library.py",
+          "tests/test_finance_items.py"
+        ],
+        "flutter": [
+          "test/features/money_study/money_study_screen_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: money study library + agents' study; finance items never stop at 'not in the document' (owner 'Yes' 2026-12-07)",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
       "id": "rights_help_law_library",
       "name": "Rights help: law points for a run-in with police / an officer",
       "purpose": "Owner 2026-12-01 (long-held idea): most people do not know the law or what an officer may do; press the mic, say what is happening, get the law points for BOTH sides, side by side, from a library on the server (free).",

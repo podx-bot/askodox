@@ -247,3 +247,24 @@ def test_routes_staff_prepare_customer_asks_and_asks_for_a_call(api):
     assert r.json()["answer_saved"] is True
     assert client.get(f"/api/finance/items/{item}").json()["questions"][0]["source"] == "executive"
     assert client.get("/api/finance/items/999999").status_code == 404
+
+
+def test_not_in_the_document_still_gets_a_general_answer(tmp_path):
+    """Owner 2026-12-07: never stop at "not in the document" -- a general answer, labelled, call back still offered."""
+    svc, model = _service(tmp_path)
+    _ready(svc)
+
+    def plain(prompt):
+        model.prompts.append(prompt)
+        if "GENERAL answer" in prompt:
+            return "Most health plans cover maternity only after a waiting period of 2 to 4 years; ask the company."
+        return json.dumps({"found": False})
+
+    svc.write_text = plain
+    out = svc.ask("7", "Is maternity covered?", "en")
+    assert out["found"] is False and out["offer_callback"] is True and out["answer"] == fi.NOT_IN_DOCUMENT["en"]
+    assert out["general"].startswith("Most health plans") and out["general_note"] == fi.GENERAL_NOTE["en"]
+    assert "Never state this company's own premium" in model.prompts[-1]
+    # A model that answers in JSON (or nothing) = the plain miss, never a made-up line.
+    svc.write_text = lambda prompt: json.dumps({"found": False})
+    assert "general" not in svc.ask("7", "Is maternity covered?", "en")
