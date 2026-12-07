@@ -70,7 +70,8 @@ AskodoxFillField? _boxOf(Element element, EditableText box) {
   });
   if (hidden) return null;
   final route = ModalRoute.of(element);
-  if (route != null && !route.isCurrent) return null;
+  // A box outside every page (the bottom bar's own ask box, a test card) is never a page box (owner 2026-12-07).
+  if (route == null || !route.isCurrent) return null;
   final decoration = element.findAncestorWidgetOfExactType<InputDecorator>()?.decoration;
   final label = _labelOf(decoration);
   if (label.isEmpty) return null;

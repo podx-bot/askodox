@@ -15,6 +15,10 @@ bool askodoxGuideSwitchOn = true;
 /// ONE "Ask" button on every page outside the bottom bar: say or type what you need, the answer comes on that page.
 bool askodoxAskEverywhereOn = false;
 
+/// Owner 2026-12-06 / 12-07: the Ask button becomes the chat's bottom bar (+, box with the eye, mic, send) at the
+/// bottom of EVERY page (`lib/features/guide/eye_bar.dart`). Off = the older side Ask button.
+bool askodoxEyeBarOn = false;
+
 /// The NEW LOOK for the whole app (owner 2026-11-27): dark page, orange accent, Noto Sans Telugu, fixed-width figures
 /// (`lib/config/theme/askodox_look.dart`). ON since 1B: the colours written on the pages were changed to this look's
 /// colours, so turning it off would show light letters on a light page. It is not a setting any more.
@@ -25,4 +29,5 @@ void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
+  askodoxEyeBarOn = true;
 }

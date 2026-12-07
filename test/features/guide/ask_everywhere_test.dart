@@ -27,11 +27,13 @@ void main() {
     _spoken.clear();
     _asked.clear();
     askodoxApplyOwnerUi();
+    askodoxEyeBarOn = false; // these tests cover the older side Ask button (eye_bar_test.dart covers the bar)
   });
   tearDown(() {
     askodoxPageMicsOn = true;
     askodoxGuideSwitchOn = true;
     askodoxAskEverywhereOn = false;
+    askodoxEyeBarOn = false;
   });
 
   test('the Ask button shows on every page outside the bottom bar, never on private pages', () {

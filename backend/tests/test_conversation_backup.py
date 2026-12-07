@@ -141,3 +141,54 @@ def test_paid_and_affiliate_results_always_carry_a_label():
     assert organic["affiliate"] is False and organic["disclosure"] == ""
     sponsored = result_row({**base, "sponsored": True, "eligibility": {**base["eligibility"], "routing": "organic"}})
     assert sponsored["sponsored"] is True  # the app shows its Sponsored badge from this flag
+
+
+def test_guide_speaks_every_language_and_keeps_the_page_line(monkeypatch):
+    """Owner 2026-12-07 (eye on every page): the page guide answers in the person's own language, and the one-line
+    "what is this page" is made once per page + language and kept."""
+    from app.api.routes import in_app_assistant as route
+
+    client, container, _ = _client(monkeypatch)
+    route._GUIDE_PAGE_LINES.clear()
+
+    class Writer:
+        prompts = []
+
+        def write_text(self, prompt, max_tokens=1024):
+            self.prompts.append(prompt)
+            return "இந்த பக்கம் பில் போட. முதலில் பொருளைத் தொடுங்கள்."
+
+    w = Writer()
+    monkeypatch.setattr(container, "universal_ai_assistant_service", w, raising=False)
+    body = {"question": "page", "screen": "Make a bill", "steps": ["Tap items, then Bill."], "locale": "ta", "mode": "page"}
+    first = client.post("/api/in-app/guide/ask", json=body).json()
+    assert first["source"] == "ai" and "Tamil" in w.prompts[0] and "ONE short spoken sentence" in w.prompts[0]
+    again = client.post("/api/in-app/guide/ask", json=body).json()
+    assert again == {"answer": first["answer"], "source": "kept"} and len(w.prompts) == 1
+    client.post("/api/in-app/guide/ask", json={**body, "locale": "hi"})
+    assert "Hindi" in w.prompts[1], "another language = its own line"
+    client.post("/api/in-app/guide/ask", json={"question": "how?", "screen": "Make a bill", "locale": "en"})
+    assert "simple English" in w.prompts[2]
+
+
+def test_eye_lines_reach_every_language(monkeypatch):
+    """Owner 2026-12-07: "why only Telugu and English?" -- an eye line (refused action, empty box) is put into the
+    person's language once and kept."""
+    from app.api.routes import in_app_assistant as route
+
+    client, container, _ = _client(monkeypatch)
+    route._GUIDE_PAGE_LINES.clear()
+
+    class Writer:
+        prompts = []
+
+        def write_text(self, prompt, max_tokens=1024):
+            self.prompts.append(prompt)
+            return "वह नहीं हुआ। कीमत नहीं है।"
+
+    w = Writer()
+    monkeypatch.setattr(container, "universal_ai_assistant_service", w, raising=False)
+    body = {"question": "That did not go through. Price is missing.", "locale": "hi", "mode": "say"}
+    out = client.post("/api/in-app/guide/ask", json=body).json()
+    assert out["source"] == "ai" and "Hindi" in w.prompts[0] and "Price is missing." in w.prompts[0]
+    assert client.post("/api/in-app/guide/ask", json=body).json()["source"] == "kept" and len(w.prompts) == 1
