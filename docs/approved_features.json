@@ -7318,6 +7318,87 @@
       "api": [
         {
           "method": "GET",
+          "path": "/api/me/mentor",
+          "response_keys": [
+            "sides",
+            "topics",
+            "shops",
+            "follow_up",
+            "history"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/mentor/ask",
+          "response_keys": [
+            "id",
+            "topic",
+            "lines",
+            "steps",
+            "ask_back",
+            "setup",
+            "others",
+            "speak"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/mentor/{note_id}/choice",
+          "response_keys": [
+            "id",
+            "choice"
+          ]
+        }
+      ],
+      "dependencies": [
+        "agents_meeting_yes_no"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "ASKODOX Mentor for every person: sides My business (only with a shop: this week's review, more sales, prices, dues, staff), Start a business (idea, licences, first customers), Work / jobs (find work, resume, interview, hire a worker) and My money. Topics are DATA in mentor.TOPICS. The server reads the person's real facts first (the shop's sales this 7 days vs the 7 before for members allowed to read reports, the agents meeting lines, what they told ASKODOX about themselves, the page they came from), ONE short model call writes at most 4 lines + 5 steps in the person's language and picks ONE ready setup from the topic's own list (a route the model invents is never used; links and phone numbers are removed); no model = the topic's fixed lines. Every answer ends with yes / no / stop: yes opens the setup page (or hands the words to the Home chat), no shows the other ways, stop closes it; nothing is sent or paid. Answers + choices are kept (last 60), a week after a yes the page asks how it went; Monday morning one 'this week's review is ready' push per active shop owner. Words said on the bottom eye bar go to the mentor while its page is in front (yes / no / stop words answer the advice). A shop's advice takes one AI Credits chat use (given back when no model answered); the other sides are free. Never names or counts other shops, never promises profit. Deleted with the account.",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner after the Founder OS plugin: a mentor for himself and for every ASKODOX user (new business, shop owners, job seekers / givers), built today, matching the eye bar (see, read, maintain)"
+      ],
+      "id": "askodox_mentor_yes_no",
+      "name": "ASKODOX Mentor (business / start / jobs / money)",
+      "purpose": "Give every person a mentor that reads their own facts, advises in a few lines and gets ONE setup ready, so they only say yes / no / stop.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_mentor.py"
+        ],
+        "flutter": [
+          "test/features/mentor/mentor_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMentorYes",
+          "askodoxMentorNo",
+          "askodoxMentorStop",
+          "askodoxMentorHear",
+          "askodoxMentorAnswer"
+        ],
+        "symbols": [
+          "AskodoxMentorScreen",
+          "AskodoxEyeBarWords",
+          "askodoxMentorSpeech",
+          "askodoxMentorChoiceOf"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
           "path": "/api/me/skills",
           "response_keys": [
             "skills",

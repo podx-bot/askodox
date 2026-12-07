@@ -4,6 +4,7 @@ import '../../returns/returns_screens.dart';
 import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
+import '../../mentor/mentor_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
 
@@ -409,6 +410,20 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/brief', builder: (context, state) => const AskodoxMorningBriefScreen()),
   // Owner 2026-12-04: Agents Meeting -- my agents / the shop's agents report and ask one yes / no each.
   GoRoute(path: '/meeting', builder: (context, state) => const AskodoxAgentsMeetingScreen()),
+  // Owner 2026-12-07: ASKODOX Mentor -- advice from the person's real facts + ONE ready setup (yes / no / stop).
+  GoRoute(
+      path: '/mentor',
+      builder: (context, state) => AskodoxMentorScreen(
+          say: state.uri.queryParameters['say'] ?? '',
+          topic: state.uri.queryParameters['topic'] ?? '',
+          from: state.uri.queryParameters['from'] ?? '')),
+  GoRoute(
+      path: '/pos/:id/mentor',
+      builder: (context, state) => AskodoxMentorScreen(
+          businessId: state.pathParameters['id']!,
+          say: state.uri.queryParameters['say'] ?? '',
+          topic: state.uri.queryParameters['topic'] ?? '',
+          from: state.uri.queryParameters['from'] ?? '')),
   // Owner 2026-12-04: Skill Engine -- the skills ASKODOX made for me, and one skill's yes / no / stop preview.
   GoRoute(path: '/skills', builder: (context, state) => const AskodoxMySkillsScreen()),
   GoRoute(path: '/skills/:id', builder: (context, state) => AskodoxSkillScreen(skillId: state.pathParameters['id']!)),

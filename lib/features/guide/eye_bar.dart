@@ -50,6 +50,23 @@ bool askodoxEyeBarShownOn(String pattern, String path, {bool pageTyping = false,
     !pageTyping &&
     !guiding;
 
+/// A page that answers the bar's words ITSELF while it is in front (owner 2026-12-07: the Mentor page -- what is said
+/// on its bar goes to the mentor, not to the page-help sheet). Keyed by the route pattern, so a page pushed on top of
+/// it gets the normal help again. Register in initState, [release] in dispose.
+class AskodoxEyeBarWords {
+  AskodoxEyeBarWords._();
+  static final Map<String, ValueChanged<String>> _byPattern = {};
+
+  static void take(String pattern, ValueChanged<String> onWords) => _byPattern[pattern] = onWords;
+
+  static void release(String pattern, ValueChanged<String> onWords) {
+    if (identical(_byPattern[pattern], onWords)) _byPattern.remove(pattern);
+  }
+
+  /// The page's own handler for the page now in front, or null (= the help sheet answers).
+  static ValueChanged<String>? forPattern(String pattern) => _byPattern[pattern];
+}
+
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
 class AskodoxEyeSwitch extends StateNotifier<bool> {
   AskodoxEyeSwitch() : super(true) {

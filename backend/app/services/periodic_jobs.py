@@ -343,6 +343,13 @@ def _service_requests(container: Any) -> Any:
     return services(container).tick()
 
 
+def _mentor_weekly(container: Any) -> Any:
+    """ASKODOX Mentor (owner 2026-12-07): Monday morning, one 'this week's review is ready' push per active owner."""
+    from app.api.routes.mentor import weekly_tick
+
+    return weekly_tick(container)
+
+
 def _skill_runs(container: Any) -> Any:
     """Skill Engine (owner 2026-12-04): every skill a person switched on runs at its own time."""
     from app.api.routes.skills import tick
@@ -362,4 +369,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests),
-            ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs)]
+            ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
+            ("mentor_weekly", 1800.0, _mentor_weekly)]

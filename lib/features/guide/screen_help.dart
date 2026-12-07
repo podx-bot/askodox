@@ -1696,6 +1696,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి agent ఒకే ప్రశ్న అడుగుతుంది: అవును = ఆ పని సిద్ధంగా ఉన్న పేజీ; ఇక్కడి నుంచి ఏదీ పంపబడదు.',
     'స్టాఫ్ కి వాళ్ల పనే కనిపిస్తుంది. కొత్త పని మైక్ లో చెప్పండి; అది చాట్ కి వెళ్తుంది.',
   ]),
+  '/mentor': _H('ASKODOX Mentor', 'ASKODOX మెంటార్', [
+    'Pick a side (my business, start a business, work / jobs, my money) and tap a topic, or ask in the bar below.',
+    'The mentor reads your own numbers and gives a few lines of advice with ONE ready setup.',
+    'Say yes to open the setup, no to see other ways, stop to close it. Nothing is sent or paid from here.',
+  ], [
+    'ఒక వైపు ఎంచుకోండి (నా బిజినెస్, కొత్త బిజినెస్, పని / ఉద్యోగం, నా డబ్బు), ఒక topic నొక్కండి, లేదా కింద బార్‌లో అడగండి.',
+    'మెంటార్ మీ సొంత లెక్కలు చూసి కొన్ని లైన్లలో సలహా, దానికి ఒక రెడీ సెటప్ ఇస్తుంది.',
+    'అవును = సెటప్ తెరుచుకుంటుంది, కాదు = వేరే దారులు, ఆపు = మూసేస్తుంది. ఇక్కడి నుంచి ఏదీ పంపబడదు, డబ్బు కట్టబడదు.',
+  ]),
+  '/pos/:id/mentor': _H('ASKODOX Mentor', 'ASKODOX మెంటార్', [
+    'Advice for THIS shop from its own week: sales, baaki, stock, orders and staff.',
+    'Tap a topic (this week\'s review, more sales, prices, dues, staff) or ask in the bar below.',
+    'Each answer ends with ONE ready setup: yes opens it, no shows other ways, stop closes it.',
+  ], [
+    'ఈ షాప్ సొంత వారం లెక్కలు (అమ్మకాలు, బాకీ, స్టాక్, ఆర్డర్లు, స్టాఫ్) చూసి సలహా.',
+    'ఒక topic నొక్కండి (ఈ వారం review, అమ్మకాలు, ధరలు, బాకీలు, స్టాఫ్) లేదా కింద బార్‌లో అడగండి.',
+    'ప్రతి జవాబు చివర ఒక రెడీ సెటప్: అవును = తెరుచుకుంటుంది, కాదు = వేరే దారులు, ఆపు = మూసేస్తుంది.',
+  ]),
   '/pos/:id/desk-phone': _H('ASKODOX Desk', 'ASKODOX డెస్క్', [
     'Keep this phone or tablet on the entrance desk. Customers tap, talk or pick items; the order reaches your counter with a token.',
     'They pay by your own UPI QR shown here, or cash at the counter. The money never comes to ASKODOX.',
