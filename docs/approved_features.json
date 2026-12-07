@@ -12020,6 +12020,58 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/test-reset",
+          "response_keys": [
+            "accounts",
+            "shops",
+            "rows",
+            "rows_total",
+            "kept"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/test-reset",
+          "response_keys": [
+            "accounts",
+            "shops",
+            "rows",
+            "rows_total",
+            "backup"
+          ]
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "admin"
+      ],
+      "expected_behavior": "Owner only (owner key / owner session; staff tokens 403). The Command Center page 'Test reset' shows how many accounts, shops and rows would go. Typing RESET runs it: first a verified off-server backup (no backup = nothing changes, 409), then every app account goes through the same steps as Delete account, every other row with that person's id is removed except staff / Command Center / money / support / recharge-shop tables, their shops go with every shop row (never svc_ recharge shops), and the number -> account link is removed, so the next sign-in starts from number -> OTP -> sign-up interview. Old phones are signed out (account_deletions).",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner: before the first real test, erase every number that logged in so they start fresh from number + OTP; keep the staff side, Command Center and Play Store things as they are."
+      ],
+      "id": "owner_test_reset",
+      "name": "Owner test reset (fresh logins)",
+      "purpose": "Start the first real phone test from step 1 for every number, without touching the staff side.",
+      "roles": [
+        "admin"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_test_reset.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "api": [],
       "dependencies": [
         "chat_voice_by_need"

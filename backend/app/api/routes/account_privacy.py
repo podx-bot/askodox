@@ -127,9 +127,14 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
     user_id = _authenticated_app_user(request)
     if confirm.strip().upper() != "DELETE":
         raise HTTPException(status_code=422, detail="Type DELETE to confirm account deletion")
+    return erase_account(_db(request), user_id)
+
+
+def erase_account(db_path: str, user_id: str) -> dict:
+    """Everything "Delete account" removes for one person (also used by the owner's test reset, test_reset.py)."""
     now = int(time.time())
     done: dict[str, int] = {}
-    with closing(sqlite3.connect(_db(request))) as conn:
+    with closing(sqlite3.connect(db_path)) as conn:
         _ensure(conn)
         tables = {t for t, _ in _user_tables(conn)}
         if "seller_products" in tables:
@@ -163,24 +168,24 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
             from app.services.family_lists import FamilyLists
 
             conn.commit()
-            FamilyLists(_db(request)).delete_user(user_id)
+            FamilyLists(db_path).delete_user(user_id)
         if "svc_requests" in tables:  # recharge / bill requests: saved numbers go, requests lose the number
             from app.services.assisted_services import AssistedServices
 
             conn.commit()
-            AssistedServices(_db(request)).delete_user(user_id)
+            AssistedServices(db_path).delete_user(user_id)
         if "fu_plans" in tables:  # follow-up plans: the person's plans stop and lose the number
             from app.services.followup_plans import FollowUpPlans
             from app.services.pos_store import PosStore
 
             conn.commit()
-            FollowUpPlans(PosStore(_db(request))).delete_user(user_id)
+            FollowUpPlans(PosStore(db_path)).delete_user(user_id)
         if "hk_tokens" in tables:  # hospital tokens / prescriptions lose the person's number; allergies go
             from app.services.hospital_kit import HospitalKit
             from app.services.pos_store import PosStore
 
             conn.commit()
-            HospitalKit(PosStore(_db(request))).delete_user(user_id)
+            HospitalKit(PosStore(db_path)).delete_user(user_id)
         if "ask_links" in tables:  # AI ask links the person sent + every reply in them go with the account
             conn.execute("DELETE FROM ask_link_turns WHERE token IN (SELECT token FROM ask_links WHERE owner=?)",
                          (user_id,))
@@ -192,7 +197,7 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
             from app.services.auto_dub import AutoDub
 
             conn.commit()
-            dub = AutoDub(_db(request))
+            dub = AutoDub(db_path)
             dub.delete_voice(user_id)
             dub.delete_user_jobs(user_id)
         if "app_calls" in tables:  # in-app call records + call settings go with the account
