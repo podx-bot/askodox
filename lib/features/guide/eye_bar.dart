@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
@@ -49,6 +51,30 @@ bool askodoxEyeBarShownOn(String pattern, String path, {bool pageTyping = false,
     !askodoxGuideIsPrivate(path) &&
     !pageTyping &&
     !guiding;
+
+String? _eyeBuild;
+
+/// Owner 2026-12-07 ("the eye reads every page; the cloud must know where things go wrong"): ONE short report of a
+/// problem the eye caught -- the page PATTERN (`/pos/:id/dues`, never real ids), the kind and the app's own message.
+/// Never a screenshot, never what the person typed into the page, never their number / name. Real app only.
+Future<void> askodoxEyeReport(ApiClient api,
+    {required String page, required String kind, String message = '', String lang = ''}) async {
+  if (!askodoxEyeWatchOn || page.isEmpty) return;
+  try {
+    _eyeBuild ??= (await PackageInfo.fromPlatform()).buildNumber;
+  } catch (_) {
+    _eyeBuild = '';
+  }
+  try {
+    await api.post<Map<String, Object?>>('/api/eye/report', body: {
+      'page': page,
+      'kind': kind,
+      'message': message.length > 300 ? message.substring(0, 300) : message,
+      'build': _eyeBuild ?? '',
+      'lang': lang,
+    });
+  } catch (_) {}
+}
 
 /// A page that answers the bar's words ITSELF while it is in front (owner 2026-12-07: the Mentor page -- what is said
 /// on its bar goes to the mentor, not to the page-help sheet). Keyed by the route pattern, so a page pushed on top of

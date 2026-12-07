@@ -12101,6 +12101,61 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/eye/report",
+          "response_keys": [
+            "ok",
+            "count"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/eye-reports",
+          "response_keys": [
+            "days",
+            "count",
+            "reports"
+          ]
+        }
+      ],
+      "dependencies": [
+        "chat_bar_eye_every_page"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "admin"
+      ],
+      "expected_behavior": "When the eye catches a problem on a phone it sends ONE report: the page PATTERN (real ids become :id), the kind (refused action, wrong Ask-bar fill = box labels only, a guide question it could not answer -- reported by the server itself from the model's [unsure] tag) and the app's own message, digits and contacts masked. Never a screenshot, never typed values, never a number / name; no person stored. Same reports are counted together (90 days); every report prints `ASKODOX EYE REPORT page= kind= count= msg=` in the deploy log so the team can read where the app goes wrong; staff read the list at /admin/cc/eye-reports. The Screen Auditor also checks every page for the eye: bar present, page help, named boxes, nothing under the bar.",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner: 'all 300-400 pages: the eye reads every page; the cloud must know where things go wrong -- I should not have to film each one'"
+      ],
+      "id": "eye_reports_to_cloud",
+      "name": "Eye reports: where the app goes wrong, from every phone",
+      "purpose": "Find and fix problems on every page without the owner filming each one.",
+      "roles": [
+        "buyer",
+        "seller",
+        "admin"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_eye_reports.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxEyeReport"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [
         "chat_bar_eye_every_page",

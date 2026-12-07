@@ -6,13 +6,15 @@ import collections
 import json
 import sys
 
-ORDER = ["error", "overflow", "overlap", "offscreen", "small_tap", "no_label", "low_contrast", "redirected",
+ORDER = ["error", "no_eye_bar", "bar_covers", "box_no_name", "no_help", "overflow", "overlap", "offscreen", "small_tap", "no_label", "low_contrast", "redirected",
          "check_failed", "platform"]
 NAMES = {
     "error": "Page error / crash", "overflow": "Text / row overflow", "overlap": "Buttons on top of each other",
     "offscreen": "Button outside the screen", "small_tap": "Button smaller than 48x48", "no_label": "Button with no name",
     "low_contrast": "Faint text (check by eye: thin letters can fool it)", "redirected": "Opened another page", "check_failed": "Check could not run",
     "platform": "Phone-only feature (ignored)",
+    "no_eye_bar": "Eye bar missing", "bar_covers": "Page button under the eye bar", "box_no_name": "Box with no name (eye cannot help)",
+    "no_help": "Page with no help (eye cannot explain it)",
 }
 # Not faults: a page the build hides / a sign-in page sends you on, and phone-only parts.
 INFO = {"platform", "redirected"}

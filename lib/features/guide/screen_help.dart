@@ -1864,3 +1864,37 @@ AskodoxScreenHelp? askodoxScreenHelpFor(String pattern) => askodoxScreenHelp[pat
 /// True when a screen deliberately has no guide button.
 bool askodoxScreenHelpIsExempt(String pattern) =>
     askodoxScreenHelpExempt.containsKey(pattern) || pattern.startsWith('/admin');
+
+// Owner 2026-12-07 (Screen Auditor eye checks: 37 pages where the eye had nothing to say): pages that only forward to
+// a shop's tool, message screens and team tools still get a line from the eye. The guide BUTTON keeps
+// [askodoxScreenHelpFor]; the eye bar and its Ask sheet use [askodoxEyeHelpFor].
+const _shopToolHelp = _H('Your shop', 'మీ షాప్', [
+  'This opens the page for your shop. One shop: it opens by itself. Several: tap the shop you mean.',
+  'No shop yet: make it here in one step -- name and town, then yes.',
+], [
+  'ఇది మీ షాప్ page ని తెరుస్తుంది. ఒక్క షాప్ ఉంటే అదే తెరుచుకుంటుంది. ఎక్కువ ఉంటే, కావాల్సిన షాప్ నొక్కండి.',
+  'ఇంకా షాప్ లేకపోతే ఇక్కడే ఒక్క step లో చేసుకోండి: పేరు, ఊరు చెప్పి అవును అనండి.',
+]);
+
+const _messageHelp = _H('A message', 'ఒక సందేశం', [
+  'This page only shows a message. Read it, then tap back or Home to go on.',
+], [
+  'ఈ page ఒక సందేశం మాత్రమే చూపిస్తుంది. చదివి, వెనక్కి లేదా Home నొక్కి ముందుకు వెళ్ళండి.',
+]);
+
+const _teamToolHelp = _H('Team tool', 'టీమ్ tool', [
+  'A tool page for the ASKODOX team to check the app. Customers do not need it: tap back to return.',
+], [
+  'ఇది ASKODOX టీమ్ app ని చూసుకునే tool page. Customers కి అవసరం లేదు: వెనక్కి నొక్కండి.',
+]);
+
+/// The help the EYE uses: the page's own help, else a short line for shop-forwarding pages, message screens and team
+/// tools (never null for a screen route, so the eye can always say something).
+AskodoxScreenHelp? askodoxEyeHelpFor(String pattern) {
+  final own = askodoxScreenHelpFor(pattern);
+  if (own != null) return own;
+  if (pattern.startsWith('/my-shop/') || pattern.startsWith('/catalog-')) return _shopToolHelp;
+  if (const {'/account-status', '/forbidden', '/product-not-found'}.contains(pattern)) return _messageHelp;
+  if (askodoxScreenHelpIsExempt(pattern)) return _teamToolHelp;
+  return null;
+}

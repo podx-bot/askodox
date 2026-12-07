@@ -154,6 +154,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "ఎన్‌క్రిప్ట్ చేసిన బ్యాకప్ కాపీలు: 30 రోజులు, తర్వాత తీసేస్తాం."},
     {"id": "photo_video", "en": "Photos you ask to make into a video, and that video: 24 hours, then deleted.",
      "te": "వీడియో చేయమని పంపిన ఫోటోలు, ఆ వీడియో: 24 గంటలు, తర్వాత తొలగిస్తాం."},
+    {"id": "eye_reports", "en": "Eye reports: only the page and what went wrong (never a picture of the screen, what you typed, your number or name); 90 days.",
+     "te": "కన్ను reports: ఏ page లో ఏం తప్పు జరిగిందో మాత్రమే (screen photo, మీరు టైప్ చేసింది, మీ నంబర్ / పేరు ఎప్పుడూ కాదు); 90 రోజులు."},
     {"id": "mentor", "en": "Mentor advice and your yes / no: the last 60 answers, removed with your account or when you ask.",
      "te": "Mentor సలహాలు, మీ అవును / కాదు: చివరి 60 జవాబులు; మీరు అడిగినప్పుడు లేదా అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},

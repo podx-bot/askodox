@@ -1576,7 +1576,8 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + " Use ONLY the screen help and guide list below; if they do not cover it, say you are not "
-        "sure and suggest asking in ASKODOX chat. Never invent buttons or features. No markdown, no lists symbols.\n"
+        "sure and suggest asking in ASKODOX chat, and START that reply with the tag [unsure]. Never invent buttons or "
+        "features. No markdown, no lists symbols.\n"
         + _guide_language(payload.locale)
         + f"Current screen: {payload.screen[:120]}\n"
         + "What this screen does: " + " ".join(s[:300] for s in payload.steps[:12]) + "\n"
@@ -1589,6 +1590,22 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         logger.exception("guide_ask failed")
         text = ""
     text = text.strip()
+    if text.lower().startswith("[unsure]") or not text:
+        # Owner 2026-12-07: the cloud must learn where the eye could not help -- one eye report (page + question,
+        # masked, no person), read from the deploy log `ASKODOX EYE REPORT`.
+        text = text[len("[unsure]"):].strip() if text.lower().startswith("[unsure]") else text
+        if not page and not simpler:
+            try:
+                from app.services import eye_reports
+
+                saved = eye_reports.service(container).record(
+                    "/screen:" + (payload.screen.strip()[:80] or "?"), "unsure_answer" if text else "no_answer",
+                    payload.question, lang=(payload.locale or "")[:10])
+                if saved:
+                    logging.getLogger("uvicorn.error").info("ASKODOX EYE REPORT page=%s kind=%s count=%s msg=%s", saved["page"], saved["kind"],
+                                saved["count"], saved["message"])
+            except Exception:
+                logger.exception("eye report failed")
     if page and text and page_key[0]:
         if len(_GUIDE_PAGE_LINES) > 3000:
             _GUIDE_PAGE_LINES.clear()
