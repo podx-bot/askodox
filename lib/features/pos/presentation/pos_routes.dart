@@ -5,6 +5,7 @@ import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
 import '../../mentor/mentor_screen.dart';
+import '../../reel_machine/reel_machine_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
 
@@ -235,6 +236,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
+  GoRoute(path: '/my-shop/reels', builder: (context, state) => AskodoxShopToolScreen(tool: 'reels', query: state.uri.query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -424,6 +426,9 @@ final askodoxPosRoutes = <GoRoute>[
           say: state.uri.queryParameters['say'] ?? '',
           topic: state.uri.queryParameters['topic'] ?? '',
           from: state.uri.queryParameters['from'] ?? '')),
+  // Owner 2026-12-07: Reel Machine -- a reel made by itself each morning (shop owner / a person), yes / no / stop.
+  GoRoute(path: '/me/reels', builder: (context, state) => const AskodoxReelMachineScreen()),
+  GoRoute(path: '/pos/:id/reels', builder: (context, state) => AskodoxReelMachineScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-12-04: Skill Engine -- the skills ASKODOX made for me, and one skill's yes / no / stop preview.
   GoRoute(path: '/skills', builder: (context, state) => const AskodoxMySkillsScreen()),
   GoRoute(path: '/skills/:id', builder: (context, state) => AskodoxSkillScreen(skillId: state.pathParameters['id']!)),

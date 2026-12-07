@@ -1733,6 +1733,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఒక topic నొక్కండి (ఈ వారం review, అమ్మకాలు, ధరలు, బాకీలు, స్టాఫ్) లేదా కింద బార్‌లో అడగండి.',
     'ప్రతి జవాబు చివర ఒక రెడీ సెటప్: అవును = తెరుచుకుంటుంది, కాదు = వేరే దారులు, ఆపు = మూసేస్తుంది.',
   ]),
+  '/pos/:id/reels': _H('Daily reels', 'రోజూ రీల్స్', [
+    'Every morning ASKODOX makes a short reel for this shop by itself: your items with their own photos and prices, your offer, festival days.',
+    'Watch it and say yes (saved to the gallery, then you post it to WhatsApp Status / Instagram / YouTube yourself), no (say what to change) or stop.',
+    'The first reels of the month are free; the cost line on the page shows the rest before you start. ASKODOX never posts anywhere.',
+  ], [
+    'ప్రతి ఉదయం ASKODOX ఈ షాప్ కోసం ఒక చిన్న రీల్ తానే చేస్తుంది: మీ వస్తువులు వాటి సొంత ఫోటో, ధరతో, మీ ఆఫర్, పండగ రోజులు.',
+    'చూసి అవును (గ్యాలరీలో సేవ్, తర్వాత మీరే WhatsApp Status / Instagram / YouTube లో పెడతారు), కాదు (ఏం మార్చాలో చెప్పండి) లేదా ఆపు చెప్పండి.',
+    'నెలలో మొదటి రీల్స్ ఉచితం; మిగతా ఖర్చు మొదలుపెట్టే ముందే పేజీలో కనిపిస్తుంది. ASKODOX ఎక్కడా పోస్ట్ చేయదు.',
+  ]),
+  '/me/reels': _H('My reels', 'నా రీల్స్', [
+    'A short reel about your work, made by itself on your days: what you do, how to call you for work.',
+    'It uses only the lines you said yes to on the first card. Watch it, then yes / no / stop.',
+    'You post it yourself; ASKODOX never posts anywhere.',
+  ], [
+    'మీ పని గురించి ఒక చిన్న రీల్, మీరు చెప్పిన రోజుల్లో తానే తయారవుతుంది: మీరు చేసే పని, పనికి ఎలా పిలవాలి.',
+    'మొదటి కార్డులో మీరు అవును అన్న లైన్లు మాత్రమే వాడుతుంది. చూసి అవును / కాదు / ఆపు.',
+    'పోస్ట్ మీరే చేస్తారు; ASKODOX ఎక్కడా పోస్ట్ చేయదు.',
+  ]),
   '/pos/:id/desk-phone': _H('ASKODOX Desk', 'ASKODOX డెస్క్', [
     'Keep this phone or tablet on the entrance desk. Customers tap, talk or pick items; the order reaches your counter with a token.',
     'They pay by your own UPI QR shown here, or cash at the counter. The money never comes to ASKODOX.',

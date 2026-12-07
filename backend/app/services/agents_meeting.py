@@ -117,6 +117,12 @@ class AgentsMeeting:
                 count=win_t["count"], ask=("Send them a come-back message?", "వాళ్లకి మళ్ళీ రండి message పంపనా?"),
                 route=win_t["route"]))
 
+        reel_t = tasks.get("reel")
+        if reel_t:  # Reel Machine (owner 2026-12-07): its own agent, so a "no" to another agent never hides it
+            agents.append(_agent(
+                "reel", ("Reel agent", "రీల్ agent"),
+                ("Today's reel is ready.", "ఈరోజు రీల్ రెడీ."),
+                count=reel_t["count"], ask=("See today's reel?", "ఈరోజు రీల్ చూడనా?"), route=reel_t["route"]))
         yest = tasks.get("yesterday")
         desk = self._desk_today(store, business_id, user)
         if yest or desk:
@@ -243,6 +249,12 @@ class AgentsMeeting:
                  f"{bills_t['count']} బిల్లులు కట్టాలి, మొత్తం {_rupees(bills_t['amount_paise'])}."),
                 count=bills_t["count"], ask=("Open them to pay or set a date?", "కట్టడానికి / తేదీ పెట్టడానికి తెరవనా?"),
                 route=bills_t["route"]))
+        reel_t = tasks.get("reel")
+        if reel_t:  # Reel Machine (owner 2026-12-07): its own agent, so a "no" to another agent never hides it
+            agents.append(_agent(
+                "reel", ("Reel agent", "రీల్ agent"),
+                ("Today's reel is ready.", "ఈరోజు రీల్ రెడీ."),
+                count=reel_t["count"], ask=("See today's reel?", "ఈరోజు రీల్ చూడనా?"), route=reel_t["route"]))
         fam = tasks.get("family")
         if fam:
             agents.append(_agent(

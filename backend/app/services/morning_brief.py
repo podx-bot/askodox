@@ -22,8 +22,8 @@ from app.services.pos_store import PosError
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_TASKS = 3
 # The order is the priority: money owed to the shop first, then the shelf, then customers, then a look back.
-SHOP_ORDER = ("dues", "renewals", "low_stock", "winback", "yesterday")
-ME_ORDER = ("my_bills", "family", "habit")
+SHOP_ORDER = ("dues", "renewals", "reel", "low_stock", "winback", "yesterday")
+ME_ORDER = ("my_bills", "reel", "family", "habit")
 
 
 def _now() -> datetime:
@@ -43,6 +43,15 @@ class MorningBrief:
 
     def _day(self, back: int = 0):
         return self.clock().astimezone(IST).date() - timedelta(days=back)
+
+    def _reel(self, scope: str, route: str) -> Optional[Dict[str, Any]]:
+        """Reel Machine (owner 2026-12-07): today's reel waiting for a yes / no / stop."""
+        with closing(self._connect()) as conn:
+            if not self._has(conn, "reels"):
+                return None
+            count = int(conn.execute("SELECT COUNT(*) FROM reels WHERE scope = ? AND day = ? AND state = 'ready'"
+                                     " AND kind != 'preview'", (scope, self._day().isoformat())).fetchone()[0])
+        return {"action": "approve", "count": count, "route": route} if count else None
 
     @staticmethod
     def _has(conn: sqlite3.Connection, table: str) -> bool:
@@ -114,6 +123,10 @@ class MorningBrief:
 
         part("dues", dues_task)
         part("renewals", renewals_task)
+        with store._connect() as conn:
+            owner = store._business_row(conn, business_id)["owner_user_id"] == user
+        if owner:  # the reel's yes spends the owner's credits: only the owner sees it
+            part("reel", lambda: self._reel(f"biz:{business_id}", f"/pos/{business_id}/reels"))
         part("low_stock", stock_task)
         part("winback", winback_task)
         part("yesterday", yesterday_task)
@@ -216,6 +229,9 @@ class MorningBrief:
         if unpaid:
             found["my_bills"] = {"key": "my_bills", "action": "view", "count": unpaid, "amount_paise": amount,
                                  "route": "/me/bills"}
+        reel = self._reel(f"me:{user}", "/me/reels")
+        if reel:
+            found["reel"] = {"key": "reel", **reel}
         if open_items:
             found["family"] = {"key": "family", "action": "view", "count": open_items, "route": "/me/family-list"}
         try:

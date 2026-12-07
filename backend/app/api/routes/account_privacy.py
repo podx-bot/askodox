@@ -208,6 +208,13 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "mentor_notes" in tables:  # ASKODOX Mentor answers + choices go with the account
             conn.execute("DELETE FROM mentor_notes WHERE user_id=?", (user_id,))
             conn.execute("DELETE FROM mentor_weekly_pushes WHERE user_id=?", (user_id,))
+        if "reel_schedules" in tables or "reels" in tables:  # Reel Machine: the person's reels + their own shops' reels
+            from app.services.reel_machine import ReelMachine
+
+            owned = ([r[0] for r in conn.execute("SELECT id FROM pos_businesses WHERE owner_user_id=?", (user_id,))]
+                     if "pos_businesses" in tables else [])
+            conn.commit()
+            ReelMachine(db_path).delete_user(user_id, owned)
         if "signup_interviews" in tables:  # the sign-up interview talk goes with the account
             conn.execute("DELETE FROM signup_interviews WHERE user_id=?", (user_id,))
         if "conversation_backups" in tables:  # chat history backup goes with the account

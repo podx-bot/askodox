@@ -1395,6 +1395,9 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "notices.max_recipients": (10, 5000, 1000),
     "notices.per_day_sender": (1, 20, 3),
     "notices.per_day_receiver": (1, 10, 3),
+    # Reel Machine (owner 2026-12-07): approved reels free per scope per month; reels made per day for everyone.
+    "reel.free_per_month": (0, 60, 4),
+    "reel.daily_cap": (0, 100000, 2000),
     "video_ai.daily_max": (0, 500, 40),  # AI product videos per day (all staff); 0 = off
     "studio.voice_line_cost": (0.0, 100.0, 3.0),  # ₹ per NEW Studio voice line (cached lines cost 0)
     "video_upload.max_mb": (1, 200, 60),

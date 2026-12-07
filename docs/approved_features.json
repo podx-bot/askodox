@@ -7399,6 +7399,90 @@
       "api": [
         {
           "method": "GET",
+          "path": "/api/pos/businesses/{biz}/reels",
+          "response_keys": [
+            "scope",
+            "first_time",
+            "needs_photo",
+            "setup",
+            "schedule",
+            "today",
+            "extra",
+            "free_left",
+            "history"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{biz}/reels/{reel_id}/choice",
+          "response_keys": [
+            "id",
+            "state"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/reels",
+          "response_keys": [
+            "scope",
+            "setup",
+            "schedule",
+            "today",
+            "extra",
+            "history"
+          ]
+        }
+      ],
+      "dependencies": [
+        "askodox_mentor_yes_no"
+      ],
+      "domains": [
+        "seller",
+        "pos",
+        "buyer"
+      ],
+      "expected_behavior": "Setup is filled by ASKODOX (daily at 7, screen language, voice on, topics from the shop's own items / offer / way of working; a person without a shop = only lines they confirm) with the month's cost line shown BEFORE the first yes; first open makes ONE free sample reel at once. Reels are made overnight from 00:30 IST in a separate low-priority process (reel_animator: animated 9:16 720x1280, typed text, pop-in cards, record prices with unit and +GST, the owner's own offer words, voice wave, big captions, shop link only when ON) and ONE push goes at the chosen hour. The model writes only the hook and spoken lines; any sentence with a number, link, phone or claim word is dropped. Regulated kinds (health, finance, real estate, jewellery, farm chemicals, unknown kinds) never show product prices; liquor / tobacco items never shown; only sellable items. Yes = charged only now (the month's free reels first, reel.free_per_month), saved to the gallery + WhatsApp / Instagram / YouTube buttons, the person posts it; ASKODOX never posts. No = one short change (chips / words) -> a new version, max 3 a day. Stop = ask: skip this one, or pause daily / no more extra reels. Festival / new item / new offer / slow week = at most ONE extra reel a day. Unanswered cards are skipped at day end; three unanswered days pause the schedule with one push. Files private (owner-only routes, no-store), kept 30 days (skipped 3); deleted with the account. Morning brief task 'reel' and the meeting's own 'reel' agent.",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner: build the Reel Machine for every user and every Business Kit -- schedule, ready each morning, yes / no / stop, no auto-posting; designed with 3 fresh reviewers (docs/designs/reel-machine)"
+      ],
+      "id": "reel_machine_yes_no",
+      "name": "Reel Machine (a reel made by itself each morning, yes / no / stop)",
+      "purpose": "Every shop / service of every Business Kit kind, and a person without a shop, gets short reels made by themselves on a schedule; the person only says yes / no / stop and posts the reel themselves.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_reel_machine.py"
+        ],
+        "flutter": [
+          "test/features/reel_machine/reel_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxReelYes",
+          "askodoxReelNo",
+          "askodoxReelStop",
+          "askodoxReelSetupYes",
+          "askodoxReelCost",
+          "askodoxReelHear"
+        ],
+        "symbols": [
+          "AskodoxReelMachineScreen",
+          "askodoxReelButtons",
+          "askodoxReelChoiceOf",
+          "AskodoxEyeBarWords"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
           "path": "/api/me/skills",
           "response_keys": [
             "skills",

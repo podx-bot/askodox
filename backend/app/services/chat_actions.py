@@ -183,6 +183,13 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "mentor / సలహా ఇవ్వు / guide me / how to grow my shop, more sales, pricing, collect baaki, manage staff, this week's "
      "review, start a new business, licences, first customers, find a job, resume, interview, hire a worker, save money: "
      "advice from the person's own numbers + one ready setup, yes / no / stop"),
+    # Owner 2026-12-07: Reel Machine -- a short reel made by itself on a schedule; the person says yes / no / stop and
+    # shares it themselves (ASKODOX never posts anywhere).
+    ("shop_reels", "/my-shop/reels", "Daily reels", "రోజూ రీల్స్",
+     "reel / రీల్ / రోజూ రీల్ కావాలి / make reels / Instagram reel / WhatsApp status video / YouTube shorts / promo "
+     "video for my shop, festival reel, offer video, new stock video: made by itself each morning, yes / no / stop"),
+    ("my_reels", "/me/reels", "My reels", "నా రీల్స్",
+     "my reels / నా రీల్స్ / a reel about my work / job seeker / worker / creator video each morning, yes / no / stop"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
@@ -240,7 +247,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "privacy", "watchlist", "updates", "profile", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study",
+    "money_study", "agent_study", "my_reels",
 })
 
 
