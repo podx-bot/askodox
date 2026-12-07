@@ -143,8 +143,11 @@ String askodoxEyePageLine(AskodoxScreenHelp help, bool te) {
   final steps = help.steps(te);
   final first = steps.isEmpty ? '' : steps.first.trim();
   final title = help.title(te).trim();
-  if (first.isEmpty) return te ? 'ఇది $title పేజీ.' : 'This is the $title page.';
-  return te ? 'ఇది $title పేజీ. $first' : 'This is the $title page. $first';
+  // A title that already says "page" / "పేజీ" is not doubled (owner 2026-12-07 phone: "కొను / అమ్ము పేజీ పేజీ").
+  final named = te
+      ? (title.endsWith('పేజీ') ? 'ఇది $title.' : 'ఇది $title పేజీ.')
+      : (title.toLowerCase().endsWith('page') ? 'This is the $title.' : 'This is the $title page.');
+  return first.isEmpty ? named : '$named $first';
 }
 
 /// Something the person did was refused: say it plainly, and what to do next.

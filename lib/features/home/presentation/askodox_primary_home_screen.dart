@@ -2937,7 +2937,9 @@ class _AskodoxPrimaryHomeScreenState
                     askodoxAsksForVideos(text)))
             : askodoxAsksForVideos(text) && !askodoxTalksAboutVideoPlatform(text));
     final videoAsk = !discussOnly && explicitContext == null && (forcedSearch || videoWords);
-    final showNow = askodoxWantsResultsNow(text) || videoAsk || (clarified != null && _showNowAfterClarification);
+    // Captured here: `_showNowAfterClarification` is reset further down before the search gate reads it.
+    final clarifiedShowNow = clarified != null && _showNowAfterClarification;
+    final showNow = askodoxWantsResultsNow(text) || videoAsk || clarifiedShowNow;
     final showOnly = showNow && askodoxNeedSubject(text).isEmpty;
     // "the best one" / "ఒక్కటి చాలు": one actionable answer, not a list.
     final wantsOne = askodoxWantsSingleResult(text);
@@ -3249,7 +3251,12 @@ class _AskodoxPrimaryHomeScreenState
       final gate = askodoxSearchGate(
         hasSubject: deal?.subject?.trim().isNotEmpty ?? false,
         brainReady: brainGates ? decision.searchReady : null,
-        userAskedNow: showNow || videoAsk,
+        // Owner 2026-12-07 phone: the chip "దగ్గరలో మంచి షాప్ చూపించు" showed a random nearby shop while the AI asked
+        // "which kind of shop?" -- the word "చూపించు" forced the search. When the AI answered, it alone decides (it
+        // already reads "show me"); the word rule is for the AI-down case only (rule ai-decides-cards).
+        userAskedNow: (brainGates ? false : askodoxWantsResultsNow(text)) ||
+            videoAsk ||
+            clarifiedShowNow,
         schemaReady: deal?.readyToMatch ?? false,
         repeating: repeating,
         brainReason: brainGates ? decision.readyReason : '',
