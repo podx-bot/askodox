@@ -61,6 +61,9 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
   String _t(String te, String en) => _te ? te : en;
   String get _lang => _te ? 'te' : 'en';
 
+  /// The screen's own language for the cards (any language: the server translates once and keeps it).
+  String get _cardLang => Localizations.localeOf(context).languageCode;
+
   /// The eye bar's words on this page go to the chat too (one bar + mic for every page; no mic of our own).
   String get _pattern => widget.side == 'agent' ? '/learn/agents' : '/learn/money';
 
@@ -97,7 +100,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
   Future<void> _loadGroups() async {
     try {
       final result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/money-study/topics',
-          options: ApiRequestOptions(query: {'language': _lang, 'side': widget.side}));
+          options: ApiRequestOptions(query: {'language': _cardLang, 'side': widget.side}));
       if (!mounted || result is! ApiSuccess<Map<String, Object?>>) return;
       final groups = _maps(result.data['groups']);
       setState(() {
@@ -114,7 +117,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
     setState(() => _busy = true);
     try {
       final result = await ref.read(apiClientProvider).get<Map<String, Object?>>('/api/money-study/topic/$topic',
-          options: ApiRequestOptions(query: {'language': _lang}));
+          options: ApiRequestOptions(query: {'language': _cardLang}));
       if (!mounted) return;
       if (result is ApiSuccess<Map<String, Object?>>) {
         setState(() {
@@ -286,6 +289,16 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
             ),
           ),
         if (card['loan_compare'] == true) ...[const SizedBox(height: 8), const AskodoxLoanCompare()],
+        if (askodoxInsurerTopics.contains('${card['topic']}')) ...[
+          const SizedBox(height: 8),
+          const AskodoxInsurerNumbers(),
+        ],
+        if (card['translated'] == false)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_t('ఈ భాషలో ఇంకా సిద్ధం కాలేదు, ఇప్పటికి English లో.', 'Shown in English for now.'),
+                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          ),
         if (_maps(card['related']).isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(_t('ఇవి కూడా చదవండి', 'Read next'), style: Theme.of(context).textTheme.titleSmall),
@@ -654,6 +667,182 @@ class _AskodoxLoanCompareState extends ConsumerState<AskodoxLoanCompare> {
               const SizedBox(height: 8),
               Text('${_result?['line']}', style: const TextStyle(fontSize: 14)),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+// ------------------------------------------------------------------------------------------------ company numbers
+
+/// Topics where a person checks an insurance company's own numbers.
+const askodoxInsurerTopics = {'ins_company_check', 'term_insurance', 'health_insurance', 'agent_insurance'};
+
+/// Names to tap (any company can be typed too). A name here is no opinion: the numbers come with their year + source.
+const askodoxInsurerSuggestions = [
+  'LIC', 'HDFC Life', 'ICICI Prudential Life', 'SBI Life', 'Axis Max Life', 'Tata AIA Life', 'Bajaj Allianz Life',
+  'Star Health', 'Niva Bupa', 'Care Health', 'ICICI Lombard', 'New India Assurance',
+];
+
+/// A company's own published numbers (claim ratios, solvency, complaints), looked up live on the server; every figure
+/// shows its year and the page it came from. Up to three companies side by side.
+class AskodoxInsurerNumbers extends ConsumerStatefulWidget {
+  const AskodoxInsurerNumbers({super.key});
+
+  @override
+  ConsumerState<AskodoxInsurerNumbers> createState() => _AskodoxInsurerNumbersState();
+}
+
+class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
+  final _name = TextEditingController();
+  final List<Map<String, Object?>> _found = [];
+  String _busy = '';
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+  String _t(String te, String en) => _te ? te : en;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _look(String name) async {
+    final said = name.trim();
+    if (said.isEmpty || _busy.isNotEmpty) return;
+    setState(() => _busy = said);
+    try {
+      final result = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/money-study/insurer',
+          body: {'name': said, 'language': _te ? 'te' : 'en'});
+      if (!mounted) return;
+      if (result is ApiSuccess<Map<String, Object?>>) {
+        setState(() {
+          _found.removeWhere((f) => '${f['asked']}'.toLowerCase() == said.toLowerCase());
+          _found.insert(0, {...result.data, 'asked': said});
+          if (_found.length > 3) _found.removeLast();
+        });
+      }
+    } catch (_) {
+      // Nothing to show; the chip can be tapped again.
+    } finally {
+      if (mounted) setState(() => _busy = '');
+    }
+  }
+
+  String _value(Map figure) {
+    final v = figure['value'];
+    final text = v is num ? (v == v.roundToDouble() ? v.toInt().toString() : v.toString()) : '$v';
+    return figure['key'] == 'solvency' ? '$text×' : (figure['key'] == 'complaints_per_10k' ? text : '$text%');
+  }
+
+  Widget _company(Map<String, Object?> data) {
+    final figures = (data['figures'] as List?)?.whereType<Map>().toList() ?? const [];
+    final pictures = (data['pictures'] as List?)?.whereType<Map>().toList() ?? const [];
+    return Container(
+      key: ValueKey('askodoxInsurer-${data['asked']}'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AskodoxLook.line),
+        color: AskodoxLook.sheet,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${data['insurer'] ?? data['asked']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          if (figures.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('${data['message'] ?? ''}', style: const TextStyle(color: AskodoxLook.muted)),
+            ),
+          for (final p in pictures) AskodoxStudyPicture(pic: p.cast<String, Object?>(), te: _te),
+          for (final f in figures)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('${f['label']}', style: const TextStyle(fontSize: 14))),
+                      Text(_value(f), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  InkWell(
+                    onTap: '${f['source_url'] ?? ''}'.startsWith('https://')
+                        ? () => unawaited(launchUrl(Uri.parse('${f['source_url']}'), mode: LaunchMode.externalApplication))
+                        : null,
+                    child: Text(
+                      '${'${f['year'] ?? ''}'.isEmpty ? _t('సంవత్సరం లేదు', 'year not given') : f['year']} · ${f['source_title'] ?? ''}',
+                      style: const TextStyle(fontSize: 12, color: AskodoxLook.accentText),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Text('${data['note'] ?? ''}', style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      key: const ValueKey('askodoxInsurerNumbers'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_t('కంపెనీ నంబర్లు చూడండి', "See a company's numbers"), style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(_t('ఒకటి నొక్కండి లేదా పేరు రాయండి. 3 కంపెనీలు పక్కపక్కన చూడొచ్చు.',
+                    'Tap one or type a name. Up to 3 companies side by side.'),
+                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final n in askodoxInsurerSuggestions)
+                  ActionChip(
+                    key: ValueKey('askodoxInsurerPick-$n'),
+                    label: Text(n),
+                    onPressed: _busy.isEmpty ? () => _look(n) : null,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('askodoxInsurerName'),
+                    controller: _name,
+                    decoration: InputDecoration(hintText: _t('కంపెనీ పేరు', 'Company name'), isDense: true),
+                    onSubmitted: _look,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('askodoxInsurerLook'),
+                  tooltip: _t('చూడండి', 'Look up'),
+                  icon: const Icon(Icons.search_rounded),
+                  onPressed: () => _look(_name.text),
+                ),
+              ],
+            ),
+            if (_busy.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_t('$_busy నంబర్లు వెతుకుతున్నాం...', 'Looking up $_busy...'),
+                    style: const TextStyle(color: AskodoxLook.muted)),
+              ),
+            for (final f in _found) _company(f),
           ],
         ),
       ),
