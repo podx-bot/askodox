@@ -1,0 +1,142 @@
+/// Reel Machine (owner 2026-12-07): pure helpers for the page -- no Flutter, so tests read them directly.
+library;
+
+/// yes / no / stop from spoken or typed words (Telugu, English, Hindi). Empty = not an answer.
+String askodoxReelChoiceOf(String words) {
+  final first = words.trim().toLowerCase().split(RegExp(r'[\s,.!?]+')).first;
+  if (first.isEmpty) return '';
+  const stop = {'ఆపు', 'ఆపేయ్', 'ఆపండి', 'stop', 'रोको', 'बंद'};
+  const no = {'కాదు', 'వద్దు', 'no', 'nahi', 'नहीं', 'मत'};
+  const yes = {'అవును', 'సరే', 'ok', 'okay', 'yes', 'హా', 'ha', 'हाँ', 'हां', 'ठीक'};
+  if (stop.contains(first)) return 'stop';
+  if (no.contains(first)) return 'no';
+  if (yes.contains(first)) return 'yes';
+  return '';
+}
+
+/// A reel plan card from the server (plan from words, or a saved plan).
+class AskodoxReelCard {
+  const AskodoxReelCard({
+    required this.kind,
+    required this.side,
+    required this.businessId,
+    required this.schedule,
+    required this.lang,
+    required this.words,
+    required this.what,
+    required this.when,
+    required this.how,
+    required this.wish,
+  });
+
+  final String kind;
+  final String side;
+  final String businessId;
+  final Map<String, Object?> schedule;
+  final String lang;
+  final String words;
+  final String what;
+  final String when;
+  final String how;
+  final String wish;
+
+  static AskodoxReelCard? from(Object? raw) {
+    if (raw is! Map) return null;
+    final card = raw['card'] is Map ? raw['card'] as Map : const {};
+    final kind = '${raw['kind'] ?? ''}';
+    if (kind.isEmpty) return null;
+    return AskodoxReelCard(
+      kind: kind,
+      side: '${raw['side'] ?? 'shop'}',
+      businessId: '${raw['business_id'] ?? ''}',
+      schedule: raw['schedule'] is Map ? Map<String, Object?>.from(raw['schedule'] as Map) : const {},
+      lang: '${raw['lang'] ?? 'te'}',
+      words: '${raw['words'] ?? ''}',
+      what: '${card['what'] ?? ''}',
+      when: '${card['when'] ?? ''}',
+      how: '${card['how'] ?? ''}',
+      wish: '${card['wish'] ?? ''}',
+    );
+  }
+
+  Map<String, Object?> toSave({required String businessId}) => {
+        'side': side,
+        'business_id': side == 'shop' ? businessId : '',
+        'kind': kind,
+        'schedule': schedule,
+        'lang': lang,
+        'words': words,
+        'make_now': true,
+      };
+
+  /// What the page says aloud about the card (tell, then the person says yes / no / stop).
+  String speech({required bool te}) =>
+      te ? '$what. $when. $how అవును అంటే మొదలుపెడతాను.' : '$what. $when. $how Say yes to start.';
+}
+
+/// One reel (draft) from the server.
+class AskodoxReelDraft {
+  const AskodoxReelDraft({
+    required this.id,
+    required this.planId,
+    required this.status,
+    required this.reason,
+    required this.caption,
+    required this.videoPath,
+  });
+
+  final String id;
+  final String planId;
+  final String status;
+  final String reason;
+  final String caption;
+  final String videoPath;
+
+  bool get ready => status == 'ready' && videoPath.isNotEmpty;
+  bool get making => status == 'making';
+
+  static AskodoxReelDraft? from(Object? raw) {
+    if (raw is! Map || '${raw['id'] ?? ''}'.isEmpty) return null;
+    return AskodoxReelDraft(
+      id: '${raw['id']}',
+      planId: '${raw['plan_id'] ?? ''}',
+      status: '${raw['status'] ?? ''}',
+      reason: '${raw['reason'] ?? ''}',
+      caption: '${raw['caption'] ?? ''}',
+      videoPath: '${raw['video_path'] ?? ''}',
+    );
+  }
+}
+
+List<AskodoxReelDraft> askodoxReelDrafts(Object? raw) =>
+    raw is List ? raw.map(AskodoxReelDraft.from).whereType<AskodoxReelDraft>().toList() : const [];
+
+/// The way out for a reel that could not be made: (line, route to open or '').
+(String, String) askodoxReelWayOut(AskodoxReelDraft d, {required bool te, String shopId = ''}) {
+  final menu = shopId.isEmpty ? '/my-shop/menu' : '/desk/$shopId/menu';
+  switch (d.reason) {
+    case 'no_photos':
+      return (te ? 'items కి ఫోటోలు లేవు. ఫోటోలు పెడితే రీల్ వస్తుంది.' : 'Your items have no photos. Add photos for the reel.', menu);
+    case 'no_offers':
+      return (te ? 'ఏ item కీ ఆఫర్ లేదు. ఒక item కి ఆఫర్ పెట్టండి.' : 'No item has an offer. Put an offer on an item.', menu);
+    case 'no_sales':
+      return (te ? 'గత 7 రోజుల్లో బిల్లులు లేవు.' : 'No bills in the last 7 days.', '');
+    case 'no_my_photos':
+      return (te ? 'ఈ రీల్ కోసం ఫోటోలు పెట్టండి.' : 'Add photos for this reel.', '');
+    case 'no_credits':
+      return (te ? 'AI Credits అయిపోయాయి. కొంచెం recharge చేయండి.' : 'AI Credits ran out. A small recharge brings reels back.', '/ai-credits');
+    case 'paused_quiet':
+      return (te ? 'చివరి రీల్స్ కి జవాబు రాలేదు, ఆపాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.' : 'No answer to the last reels, so I paused them. Switch on again if you want.', '');
+    default:
+      return (te ? 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.' : 'This reel could not be made. I try again next time.', '');
+  }
+}
+
+/// The page's first line (tell + one example), spoken once.
+String askodoxReelIntro({required bool te, required bool hasShop}) => te
+    ? (hasShop
+        ? 'మీ షాప్ items, ధరలతో రీల్స్ నేనే చేస్తాను. ఎప్పుడు కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి సోమవారం సాయంత్రం 6 కి కొత్త items రీల్. రెడీ అయ్యాక మీరు చూసి అవును అంటేనే బయటికి వెళ్తుంది.'
+        : 'మీ ఫోటోలతో రీల్స్ నేనే చేస్తాను. ఎప్పుడు కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి ఆదివారం ఉదయం 9 కి. రెడీ అయ్యాక మీరు చూసి అవును అంటేనే బయటికి వెళ్తుంది.')
+    : (hasShop
+        ? 'I make reels from your shop\'s items and prices. Say when, for example: every Monday at 6 pm, a new items reel. When it is ready you watch it; it goes out only after your yes.'
+        : 'I make reels from your photos. Say when, for example: every Sunday at 9 am. When it is ready you watch it; it goes out only after your yes.');

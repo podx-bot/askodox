@@ -183,6 +183,12 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "mentor / సలహా ఇవ్వు / guide me / how to grow my shop, more sales, pricing, collect baaki, manage staff, this week's "
      "review, start a new business, licences, first customers, find a job, resume, interview, hire a worker, save money: "
      "advice from the person's own numbers + one ready setup, yes / no / stop"),
+    # Owner 2026-12-07: Reel Machine -- reels made on a schedule from the shop's own items (or the person's photos),
+    # ready by themselves at the time, out only after the person's yes.
+    ("reel_machine", "/reels/auto", "Auto reels", "ఆటో రీల్స్",
+     "auto reel / రీల్ చేయి ప్రతి వారం / schedule reels / reel machine / make reels of my items every day or Monday / "
+     "offer reel / new items reel / WhatsApp status video of my shop / ప్రతి రోజు రీల్ / వీడియోలు ఆటోమేటిక్‌గా: reels from the "
+     "shop's own items and prices, ready at the set time, the person only says yes / no / stop"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
@@ -253,7 +259,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study",
+    "money_study", "agent_study", "reel_machine",
 })
 
 

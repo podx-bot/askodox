@@ -624,6 +624,8 @@ def _with_photo_video(request: Request, container: Any, service: Any, decision: 
     came out. The person never sees which AI or tool made it."""
     from app.services import photo_video
 
+    if ((decision.get("app_action") or {}).get("key") or "") == "reel_machine":
+        return decision  # a scheduled / shop-items reel = the Reel Machine page, not a one-off photo video
     if not photo_video.asks_to_make(user_words):
         return decision
     lang = photo_video.lang_of(user_words, str(locale or ""))

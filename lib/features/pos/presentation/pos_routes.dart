@@ -5,6 +5,7 @@ import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
 import '../../mentor/mentor_screen.dart';
+import '../../reel_machine/reel_machine_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
 
@@ -410,6 +411,13 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/brief', builder: (context, state) => const AskodoxMorningBriefScreen()),
   // Owner 2026-12-04: Agents Meeting -- my agents / the shop's agents report and ask one yes / no each.
   GoRoute(path: '/meeting', builder: (context, state) => const AskodoxAgentsMeetingScreen()),
+  // Owner 2026-12-07: Reel Machine -- reels made on a schedule, out only after the person's yes.
+  GoRoute(
+      path: '/reels/auto',
+      builder: (context, state) => AskodoxReelMachineScreen(
+          say: state.uri.queryParameters['say'] ?? '',
+          draftId: state.uri.queryParameters['draft'] ?? '',
+          businessId: state.uri.queryParameters['shop'] ?? '')),
   // Owner 2026-12-07: ASKODOX Mentor -- advice from the person's real facts + ONE ready setup (yes / no / stop).
   GoRoute(
       path: '/mentor',

@@ -410,7 +410,8 @@ def _make(container: Any, database_path: str, token: str) -> bytes | None:
     scenes = [s for s in job.get("scenes") or [] if isinstance(s, dict)]
     if not scenes or not any(photos):
         return None
-    mark = MARK.get(str(job.get("lang") or "en"), MARK["en"])
+    # A caller may give its own honest top label (Reel Machine: "<shop> · shop photos · AI voice").
+    mark = str(job.get("mark") or "").strip()[:60] or MARK.get(str(job.get("lang") or "en"), MARK["en"])
     work = tempfile.mkdtemp(prefix="photovideo_")
     try:
         pieces = []

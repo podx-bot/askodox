@@ -520,6 +520,10 @@ def create_app() -> FastAPI:
     from app.api.routes.mentor import router as mentor_router
 
     app.include_router(mentor_router)
+    # Reel Machine (owner 2026-12-07): schedule -> the reel gets ready by itself -> yes -> it goes out.
+    from app.api.routes.reel_machine import router as reel_machine_router
+
+    app.include_router(reel_machine_router)
     from app.api.routes.eye_reports import router as eye_reports_router
 
     app.include_router(eye_reports_router)

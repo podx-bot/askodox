@@ -138,6 +138,7 @@ String askodoxAppActionRoute(String route, String said) {
   final carriesWords = route == '/my-shop/attendance' ||
       route == '/catalog-site' ||
       route == '/mentor' ||
+      route == '/reels/auto' ||
       route == '/my-shop/split' ||
       RegExp(r'^/biz/[^/]+/staff/(today|split)$').hasMatch(route);
   if (carriesWords && said.trim().isNotEmpty) {
