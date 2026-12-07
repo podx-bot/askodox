@@ -139,6 +139,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/skills'),
   // Owner 2026-12-07: ASKODOX Mentor -- business / start / job / money advice with ONE ready setup each.
   AskodoxLaunchPage('b.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText, route: '/mentor'),
+  // Owner 2026-12-07: Reel Machine -- reels from my photos on a schedule, out only after my yes.
+  AskodoxLaunchPage('b.reels', 'Auto reels', 'ఆటో రీల్స్', Icons.movie_filter_rounded, AskodoxLook.accentText,
+      route: '/reels/auto'),
   AskodoxLaunchPage('b.groupbuy', 'Buy together', 'కలిసి కొనుగోలు', Icons.groups_rounded, AskodoxLook.accentText,
       route: '/group-buy'),
   // Owner 2026-12-07: money study library (insurance, loans, cards, score, frauds, savings).
@@ -221,6 +224,9 @@ const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.agentstudy', 'orders.agentstudy', 'Agents study', 'ఏజెంట్ల చదువు', Icons.menu_book_rounded,
       AskodoxLook.accentText, need: 'agentstudy'),
   _SellerSpec('s.mentor', 'orders.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText),
+  // Owner 2026-12-07: Reel Machine for THIS shop -- reels of its own items + prices, ready at the set time, out after yes.
+  _SellerSpec('s.reels', 'orders.reels', 'Auto reels', 'ఆటో రీల్స్', Icons.movie_filter_rounded, AskodoxLook.accentText,
+      who: 'owner'),
   // Owner 2026-12-04: ASKODOX Desk -- the shop's phone / tablet at the entrance takes orders + UPI by itself.
   _SellerSpec('s.deskphone', 'orders.deskphone', 'ASKODOX Desk', 'ASKODOX డెస్క్', Icons.storefront_rounded,
       AskodoxLook.accentText, tool: 'desk|sale', perm: 'sell'),
@@ -399,6 +405,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.branches'),
       AskodoxLaunchEntry.page('s.meeting'),
       AskodoxLaunchEntry.page('s.mentor'),
+      AskodoxLaunchEntry.page('s.reels'),
       AskodoxLaunchEntry.page('s.agentstudy'),
       AskodoxLaunchEntry.page('s.deskphone'),
       AskodoxLaunchEntry.page('s.camstudy'),

@@ -1,0 +1,497 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/api/api_models.dart';
+import '../../core/providers/backend_providers.dart';
+import '../../core/ui/ui_switches.dart';
+import '../../services/media_picker.dart';
+import '../../shared/widgets/video_viewer.dart';
+import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import 'reel_machine_logic.dart';
+
+const _device = MethodChannel('com.askodox.app/device');
+
+/// Reel Machine / ఆటో రీల్స్ (owner 2026-12-07): the person says WHEN (and what) in words; ASKODOX makes the reel from
+/// the shop's own items and prices (or the person's photos) before that time, and it goes out only after the person's
+/// అవును. Words on the bottom bar (eye bar) come here while the page is in front: yes / no / stop answer the card or
+/// the reel on screen, anything else is a new plan. Design + Goldfish reviews: docs/designs/reel-machine/.
+class AskodoxReelMachineScreen extends ConsumerStatefulWidget {
+  const AskodoxReelMachineScreen({super.key, this.say = '', this.draftId = '', this.businessId = ''});
+  final String say;
+  final String draftId;
+  final String businessId;
+
+  @override
+  ConsumerState<AskodoxReelMachineScreen> createState() => _ReelState();
+}
+
+class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
+  static const _pattern = '/reels/auto';
+  Map<String, Object?>? _data;
+  Object? _error;
+  String _side = 'shop';
+  String _shop = '';
+  AskodoxReelCard? _card;
+  bool _busy = false;
+  String _note = '';
+  Timer? _poll;
+  bool _spokeIntro = false;
+  final _box = TextEditingController();
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+  String get _lang => Localizations.localeOf(context).languageCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _shop = widget.businessId;
+    AskodoxEyeBarWords.take(_pattern, _onWords);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_load(first: true)));
+  }
+
+  @override
+  void dispose() {
+    AskodoxEyeBarWords.release(_pattern, _onWords);
+    _poll?.cancel();
+    _box.dispose();
+    super.dispose();
+  }
+
+  List<Map> get _shops => (_data?['shops'] as List?)?.whereType<Map>().toList() ?? const [];
+  List<Map> get _plans => (_data?['plans'] as List?)?.whereType<Map>().toList() ?? const [];
+  List<AskodoxReelDraft> get _drafts => askodoxReelDrafts(_data?['drafts']);
+
+  Future<void> _load({bool first = false}) async {
+    try {
+      final out = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('/api/me/reels/auto');
+      if (!mounted) return;
+      if (out is! ApiSuccess<Map<String, Object?>>) {
+        setState(() => _error = 'load');
+        return;
+      }
+      setState(() {
+        _data = out.data;
+        _error = null;
+        if (_shop.isEmpty && _shops.isNotEmpty) _shop = '${_shops.first['id']}';
+        if (_shops.isEmpty) _side = 'me';
+      });
+      _pollWhileMaking();
+      if (!first) return;
+      if (!_spokeIntro) {
+        _spokeIntro = true;
+        unawaited(_speak(askodoxReelIntro(te: _te, hasShop: _shops.isNotEmpty)));
+      }
+      if (widget.say.trim().isNotEmpty) {
+        unawaited(_fromWords(widget.say));
+      } else if (_plans.isEmpty && _side == 'shop' && _shop.isNotEmpty) {
+        unawaited(_fromWords('')); // a first plan filled from the shop by itself (tell, show, do)
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  void _pollWhileMaking() {
+    _poll?.cancel();
+    if (_drafts.any((d) => d.making)) {
+      _poll = Timer(const Duration(seconds: 8), () => unawaited(_load()));
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    if (text.trim().isEmpty) return;
+    try {
+      await ref.read(askodoxGuideSpeakerProvider)(text, _te ? 'te' : 'en');
+    } catch (_) {}
+  }
+
+  void _onWords(String text) {
+    final choice = askodoxReelChoiceOf(text);
+    final ready = _drafts.where((d) => d.ready).toList();
+    if (choice.isNotEmpty && _card != null) {
+      unawaited(_answerCard(choice));
+    } else if (choice.isNotEmpty && ready.isNotEmpty) {
+      unawaited(_answerDraft(ready.first, choice));
+    } else {
+      unawaited(_fromWords(text));
+    }
+  }
+
+  Future<void> _fromWords(String text) async {
+    setState(() {
+      _busy = true;
+      _note = '';
+    });
+    try {
+      final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plan/words',
+          body: {'text': text.trim(), 'shop': _side == 'shop' ? _shop : '', 'side': _side, 'lang': _lang});
+      if (!mounted) return;
+      if (out is ApiSuccess<Map<String, Object?>>) {
+        final card = AskodoxReelCard.from(out.data);
+        setState(() => _card = card);
+        if (card != null) unawaited(_speak(card.speech(te: _te)));
+      } else if (out is ApiError<Map<String, Object?>>) {
+        setState(() => _note = out.failure.localizedMessage(_lang));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _note = _te ? 'ఇంటర్నెట్ చూసి మళ్ళీ చెప్పండి.' : 'Check the internet and say it again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _answerCard(String choice) async {
+    final card = _card;
+    if (card == null) return;
+    if (choice != 'yes') {
+      setState(() => _card = null);
+      unawaited(_speak(choice == 'no'
+          ? (_te ? 'సరే. ఎలా కావాలో మళ్ళీ చెప్పండి.' : 'OK. Say again how you want it.')
+          : (_te ? 'సరే, ఆపాను.' : 'OK, stopped.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final out = await ref
+          .read(askodoxSignedApiProvider)
+          .post<Map<String, Object?>>('/api/me/reels/auto/plans', body: card.toSave(businessId: _shop));
+      if (!mounted) return;
+      if (out is ApiSuccess<Map<String, Object?>>) {
+        final makingNow = out.data['making_now'] == true;
+        setState(() {
+          _card = null;
+          _note = makingNow
+              ? (_te ? 'మొదటి రీల్ ఇప్పుడే తయారవుతోంది. 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు.' : 'The first reel is being made now. See it here in 2-3 minutes.')
+              : (_te ? 'సెట్ అయింది. టైమ్‌కి రీల్ రెడీ అవుతుంది.' : 'Set. The reel will be ready at its time.');
+        });
+        unawaited(_speak(_note));
+        await _load();
+      } else if (out is ApiError<Map<String, Object?>>) {
+        setState(() => _note = out.failure.localizedMessage(_lang));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _answerDraft(AskodoxReelDraft d, String choice) async {
+    setState(() => _busy = true);
+    try {
+      final out = await ref
+          .read(askodoxSignedApiProvider)
+          .post<Map<String, Object?>>('/api/me/reels/auto/drafts/${d.id}/answer', body: {'answer': choice});
+      if (!mounted) return;
+      if (out is ApiSuccess<Map<String, Object?>>) {
+        if (choice == 'yes') {
+          final share = '${out.data['share_text'] ?? d.caption}';
+          final published = out.data['published'] == true;
+          setState(() => _note = (_te
+                  ? 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. Caption copy అయింది, paste చేయండి.'
+                  : 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.') +
+              (published ? (_te ? ' ASKODOX Videos కి కూడా పంపాను (చెక్ అయ్యాక కనిపిస్తుంది).' : ' Also sent to ASKODOX Videos (shows after review).') : ''));
+          unawaited(_speak(_note));
+          await Clipboard.setData(ClipboardData(text: share));
+          await _shareVideo('${out.data['video_path'] ?? d.videoPath}');
+        } else {
+          setState(() => _note = choice == 'no'
+              ? (_te ? 'సరే, ఈ రీల్ వద్దు. తర్వాతి టైమ్‌కి కొత్తది వస్తుంది.' : 'OK, not this one. A new one comes next time.')
+              : (_te ? 'సరే, ఈ రీల్స్ ఆపాను.' : 'OK, these reels are stopped.'));
+          unawaited(_speak(_note));
+        }
+        await _load();
+      } else if (out is ApiError<Map<String, Object?>>) {
+        setState(() => _note = out.failure.localizedMessage(_lang));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Uri _videoUri(String path) {
+    final base = ref.read(appConfigProvider).apiBaseUrl;
+    return base == null ? Uri.parse(path) : base.resolve(path);
+  }
+
+  /// The person's OWN share sheet (WhatsApp status, Instagram, YouTube...): ASKODOX never posts for them.
+  Future<void> _shareVideo(String path) async {
+    if (path.isEmpty) return;
+    try {
+      final tmp = await getTemporaryDirectory();
+      final file = File('${tmp.path}/askodox-reel-${DateTime.now().millisecondsSinceEpoch}.mp4');
+      final client = HttpClient();
+      final request = await client.getUrl(_videoUri(path));
+      final response = await request.close();
+      await response.pipe(file.openWrite());
+      client.close();
+      await _device.invokeMethod<bool>('shareFile', {
+        'path': file.path,
+        'mime': 'video/mp4',
+        'title': _te ? 'రీల్ షేర్' : 'Share reel',
+      });
+    } catch (_) {
+      if (mounted) setState(() => _note = _te ? 'వీడియో షేర్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not share the video. Try again.');
+    }
+  }
+
+  Future<void> _status(Map plan, String status) async {
+    await ref
+        .read(askodoxSignedApiProvider)
+        .post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/status', body: {'status': status});
+    await _load();
+  }
+
+  Future<void> _makeNow(Map plan) async {
+    final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/now');
+    if (!mounted) return;
+    setState(() => _note = out is ApiSuccess
+        ? (_te ? 'రీల్ తయారవుతోంది, 2-3 నిమిషాలు.' : 'Making the reel, 2-3 minutes.')
+        : (out is ApiError<Map<String, Object?>> ? out.failure.localizedMessage(_lang) : ''));
+    await _load();
+  }
+
+  Future<void> _addPhotos(Map plan) async {
+    final picked = await ref.read(askodoxMediaPickerProvider).pick('photos');
+    for (final photo in picked.where((p) => p.isImage).take(6)) {
+      await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/photos',
+          body: {'data': base64Encode(photo.bytes)});
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    return Scaffold(
+      backgroundColor: AskodoxLook.bg,
+      appBar: AppBar(
+        title: Text(te ? 'ఆటో రీల్స్' : 'Auto reels'),
+        actions: [
+          IconButton(
+            key: const Key('askodoxReelHear'),
+            tooltip: te ? 'మళ్ళీ వినిపించు' : 'Hear it again',
+            onPressed: () => unawaited(_speak(_card?.speech(te: te) ?? askodoxReelIntro(te: te, hasShop: _shops.isNotEmpty))),
+            icon: const Icon(Icons.volume_up_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(child: _body(te)),
+          if (!askodoxEyeBarOn) _typeBox(te),
+        ]),
+      ),
+    );
+  }
+
+  Widget _body(bool te) {
+    if (_error != null) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(te ? 'రీల్స్ పేజీ తెరవలేకపోయాం.' : 'Could not open reels.'),
+          const SizedBox(height: 10),
+          FilledButton(onPressed: () => unawaited(_load()), child: Text(te ? 'మళ్ళీ' : 'Try again')),
+        ]),
+      );
+    }
+    if (_data == null) return const Center(child: CircularProgressIndicator());
+    final ready = _drafts.where((d) => d.ready).toList()
+      ..sort((a, b) => (b.id == widget.draftId ? 1 : 0) - (a.id == widget.draftId ? 1 : 0));
+    final making = _drafts.where((d) => d.making).toList();
+    final problems = _drafts.where((d) => const {'empty', 'no_credits', 'failed'}.contains(d.status)).take(1).toList();
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
+      Text(askodoxReelIntro(te: te, hasShop: _shops.isNotEmpty),
+          style: const TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted)),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final s in _shops)
+          ChoiceChip(
+            key: Key('askodoxReelShop-${s['id']}'),
+            label: Text('${s['name'] ?? ''}'),
+            selected: _side == 'shop' && _shop == '${s['id']}',
+            onSelected: (_) => setState(() {
+              _side = 'shop';
+              _shop = '${s['id']}';
+            }),
+          ),
+        ChoiceChip(
+          key: const Key('askodoxReelSide-me'),
+          label: Text(te ? 'నా ఫోటోలతో' : 'My photos'),
+          selected: _side == 'me',
+          onSelected: (_) => setState(() => _side = 'me'),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      if (_busy) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+      if (_note.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(_note, key: const Key('askodoxReelNote'), style: const TextStyle(fontSize: 15, color: AskodoxLook.text)),
+        ),
+      if (_card != null) _planCard(_card!, te),
+      for (final d in ready) _readyCard(d, te),
+      if (making.isNotEmpty)
+        _box2(
+          key: const Key('askodoxReelMaking'),
+          child: Row(children: [
+            const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(te ? 'రీల్ తయారవుతోంది…' : 'Making the reel…', style: const TextStyle(fontSize: 15))),
+          ]),
+        ),
+      for (final d in problems) _problemCard(d, te),
+      if (_plans.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(te ? 'నా రీల్ plans' : 'My reel plans', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        for (final p in _plans) _planRow(p, te),
+      ],
+    ]);
+  }
+
+  Widget _box2({required Widget child, Key? key, bool strong = false}) => Container(
+        key: key,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: AskodoxLook.cardA,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: strong ? AskodoxLook.accentText : AskodoxLook.line, width: strong ? 2 : 1)),
+        child: child,
+      );
+
+  Widget _yesNoStop({required String prefix, required void Function(String) on}) => Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton(key: Key('$prefix-yes'), onPressed: _busy ? null : () => on('yes'), child: Text(_te ? 'అవును' : 'Yes')),
+        OutlinedButton(key: Key('$prefix-no'), onPressed: _busy ? null : () => on('no'), child: Text(_te ? 'కాదు' : 'No')),
+        TextButton(key: Key('$prefix-stop'), onPressed: _busy ? null : () => on('stop'), child: Text(_te ? 'ఆపు' : 'Stop')),
+      ]);
+
+  Widget _planCard(AskodoxReelCard c, bool te) => _box2(
+        key: const Key('askodoxReelCard'),
+        strong: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(c.what, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text('🕘 ${c.when}', style: const TextStyle(fontSize: 15)),
+          if (c.wish.isNotEmpty) Text('💬 ${c.wish}', style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          const SizedBox(height: 6),
+          Text(c.how, style: const TextStyle(fontSize: 13, height: 1.4, color: AskodoxLook.muted)),
+          const SizedBox(height: 10),
+          _yesNoStop(prefix: 'askodoxReelCard', on: (choice) => unawaited(_answerCard(choice))),
+        ]),
+      );
+
+  Widget _readyCard(AskodoxReelDraft d, bool te) => _box2(
+        key: Key('askodoxReelReady-${d.id}'),
+        strong: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(te ? 'మీ రీల్ రెడీ — చూసి చెప్పండి' : 'Your reel is ready — watch and say',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: Key('askodoxReelPlay-${d.id}'),
+            onPressed: () => unawaited(askodoxOpenVideo(context, _videoUri(d.videoPath), title: te ? 'రీల్' : 'Reel')),
+            icon: const Icon(Icons.play_circle_fill_rounded),
+            label: Text(te ? 'రీల్ చూడండి' : 'Watch the reel'),
+          ),
+          const SizedBox(height: 8),
+          Text(d.caption, style: const TextStyle(fontSize: 14, height: 1.4)),
+          const SizedBox(height: 6),
+          Text(te ? 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్ కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.' : 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.',
+              style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+          const SizedBox(height: 10),
+          _yesNoStop(prefix: 'askodoxReelDraft-${d.id}', on: (choice) => unawaited(_answerDraft(d, choice))),
+        ]),
+      );
+
+  Widget _problemCard(AskodoxReelDraft d, bool te) {
+    final (line, route) = askodoxReelWayOut(d, te: te, shopId: _shop);
+    return _box2(
+      key: Key('askodoxReelProblem-${d.id}'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(line, style: const TextStyle(fontSize: 15, height: 1.4)),
+        if (route.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          FilledButton(
+            key: Key('askodoxReelFix-${d.id}'),
+            onPressed: () => unawaited(context.push(route)),
+            child: Text(te ? 'ఇక్కడ సరిచేయండి' : 'Fix it here'),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _planRow(Map p, bool te) {
+    final card = p['card'] is Map ? p['card'] as Map : const {};
+    final on = '${p['status']}' == 'on';
+    final me = '${p['side']}' == 'me';
+    return _box2(
+      key: Key('askodoxReelPlan-${p['id']}'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${card['what'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        Text('${card['when'] ?? ''}${on ? '' : (te ? ' · ఆపి ఉంది' : ' · paused')}',
+            style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+        if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : 'Photos: ${p['photos'] ?? 0}', style: const TextStyle(fontSize: 13)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          ActionChip(
+            key: Key('askodoxReelNow-${p['id']}'),
+            label: Text(te ? 'ఇప్పుడే చేసి చూపించు' : 'Make one now'),
+            onPressed: () => unawaited(_makeNow(p)),
+          ),
+          if (me)
+            ActionChip(
+              key: Key('askodoxReelPhotos-${p['id']}'),
+              label: Text(te ? 'ఫోటోలు పెట్టు' : 'Add photos'),
+              onPressed: () => unawaited(_addPhotos(p)),
+            ),
+          ActionChip(
+            key: Key('askodoxReelToggle-${p['id']}'),
+            label: Text(on ? (te ? 'కాసేపు ఆపు' : 'Pause') : (te ? 'మళ్ళీ ఆన్' : 'Switch on')),
+            onPressed: () => unawaited(_status(p, on ? 'paused' : 'on')),
+          ),
+          ActionChip(
+            key: Key('askodoxReelStop-${p['id']}'),
+            label: Text(te ? 'ఆపేయ్' : 'Stop'),
+            onPressed: () => unawaited(_status(p, 'stopped')),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _typeBox(bool te) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              key: const Key('askodoxReelWords'),
+              controller: _box,
+              decoration: InputDecoration(hintText: te ? 'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి' : 'Say when and what reel you want'),
+              onSubmitted: (t) {
+                _box.clear();
+                _onWords(t);
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: te ? 'పంపు' : 'Send',
+            onPressed: () {
+              final t = _box.text;
+              _box.clear();
+              _onWords(t);
+            },
+            icon: const Icon(Icons.send_rounded),
+          ),
+        ]),
+      );
+}

@@ -1715,6 +1715,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి agent ఒకే ప్రశ్న అడుగుతుంది: అవును = ఆ పని సిద్ధంగా ఉన్న పేజీ; ఇక్కడి నుంచి ఏదీ పంపబడదు.',
     'స్టాఫ్ కి వాళ్ల పనే కనిపిస్తుంది. కొత్త పని మైక్ లో చెప్పండి; అది చాట్ కి వెళ్తుంది.',
   ]),
+  '/reels/auto': _H('Auto reels', 'ఆటో రీల్స్', [
+    'Say when and what reel you want, for example: every Monday at 6 pm, a new items reel.',
+    'ASKODOX makes the reel from your shop\'s own items and prices (or your photos) before that time.',
+    'You watch it and say yes: your own share sheet opens (WhatsApp status etc.); no = drop it, stop = stop the reels.',
+  ], [
+    'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి సోమవారం సాయంత్రం 6 కి కొత్త items రీల్.',
+    'ఆ టైమ్ కి ముందే మీ షాప్ items, ధరలతో (లేదా మీ ఫోటోలతో) రీల్ తయారవుతుంది.',
+    'చూసి అవును అంటే మీ WhatsApp status లాంటి షేర్ తెరుచుకుంటుంది; కాదు = ఈ రీల్ వద్దు, ఆపు = రీల్స్ ఆపేయ్.',
+  ]),
   '/mentor': _H('ASKODOX Mentor', 'ASKODOX మెంటార్', [
     'Pick a side (my business, start a business, work / jobs, my money) and tap a topic, or ask in the bar below.',
     'The mentor reads your own numbers and gives a few lines of advice with ONE ready setup.',

@@ -1,0 +1,47 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/reel_machine/reel_machine_logic.dart';
+
+void main() {
+  test('yes / no / stop come from the first word in Telugu, English and Hindi', () {
+    expect(askodoxReelChoiceOf('అవును పంపు'), 'yes');
+    expect(askodoxReelChoiceOf('OK'), 'yes');
+    expect(askodoxReelChoiceOf('కాదు'), 'no');
+    expect(askodoxReelChoiceOf('ఆపు'), 'stop');
+    expect(askodoxReelChoiceOf('नहीं'), 'no');
+    expect(askodoxReelChoiceOf('ప్రతి సోమవారం రీల్ చేయి'), '');
+    expect(askodoxReelChoiceOf(''), '');
+  });
+
+  test('the plan card reads the server answer and saves what the person agreed to', () {
+    final card = AskodoxReelCard.from({
+      'kind': 'offers',
+      'side': 'shop',
+      'schedule': {'every': 'weekly', 'time': '18:00', 'day': 0},
+      'lang': 'te',
+      'words': 'ప్రతి సోమవారం 6 కి ఆఫర్ రీల్',
+      'card': {'what': 'ఆఫర్లు ఉన్నవి తో చిన్న రీల్', 'when': 'ప్రతి సోమవారం 18:00 కి', 'how': 'రెడీ.', 'wish': ''},
+    })!;
+    final save = card.toSave(businessId: 'b1');
+    expect(save['kind'], 'offers');
+    expect(save['business_id'], 'b1');
+    expect(save['make_now'], true);
+    expect(card.speech(te: true), contains('అవును'));
+    expect(AskodoxReelCard.from({'card': {}}), isNull);
+  });
+
+  test('a reel that could not be made always says the way out', () {
+    for (final reason in ['no_photos', 'no_offers', 'no_sales', 'no_my_photos', 'no_credits', 'paused_quiet', 'odd']) {
+      final d = AskodoxReelDraft.from({'id': 'r1', 'status': 'empty', 'reason': reason})!;
+      final (line, _) = askodoxReelWayOut(d, te: true, shopId: 'b1');
+      expect(line, isNotEmpty);
+    }
+    final (_, route) = askodoxReelWayOut(AskodoxReelDraft.from({'id': 'r', 'reason': 'no_photos'})!, te: false, shopId: 'b1');
+    expect(route, '/desk/b1/menu');
+  });
+
+  test('only a ready reel with a video can be answered', () {
+    expect(AskodoxReelDraft.from({'id': 'r', 'status': 'ready', 'video_path': '/api/x'})!.ready, isTrue);
+    expect(AskodoxReelDraft.from({'id': 'r', 'status': 'ready', 'video_path': ''})!.ready, isFalse);
+    expect(askodoxReelIntro(te: true, hasShop: true), contains('అవును'));
+  });
+}

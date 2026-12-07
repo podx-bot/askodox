@@ -7400,6 +7400,101 @@
       "api": [
         {
           "method": "GET",
+          "path": "/api/me/reels/auto",
+          "response_keys": [
+            "kinds",
+            "plans",
+            "drafts",
+            "shops",
+            "max_plans"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/reels/auto/plan/words",
+          "response_keys": [
+            "kind",
+            "side",
+            "schedule",
+            "lang",
+            "wish",
+            "card"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/reels/auto/plans",
+          "response_keys": [
+            "id",
+            "kind",
+            "schedule",
+            "status",
+            "next_at",
+            "card"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/reels/auto/drafts/{draft_id}/answer",
+          "response_keys": [
+            "id",
+            "status",
+            "share_text",
+            "published",
+            "video_path"
+          ]
+        }
+      ],
+      "dependencies": [
+        "chat_photo_video",
+        "askodox_mentor_yes_no"
+      ],
+      "domains": [
+        "seller",
+        "buyer"
+      ],
+      "expected_behavior": "Reel Machine / ఆటో రీల్స్: the person says WHEN and what (\"every Monday 6 pm, new items reel\"); ONE model call (word guess when none) fills a plan card (kind from reel_machine.KINDS = data: new items / offers / best sellers / all items for a shop, my photos for Me; daily / weekly / once India time; language; the person's own wish words) and the person says yes / no / stop. A shop plan needs the shop OWNER; up to 5 plans. On yes the first shop reel is made at once. The periodic job reel_machine (60 s) claims a due plan atomically (next time moves on at claim, never made or charged twice, more than 2 h late = skipped, two unanswered reels in a row = the plan pauses and asks once) and makes the reel 20 min before its time in a background thread (one ffmpeg at a time) with the photo_video pipeline: item photos shown whole on a blurred 9:16 background, top strip '<shop> · shop photos · AI voice', first scene = first item + price + why to look, one line per item, where the shop is, end = how to order (reply to the status, or ask for the shop on ASKODOX). Names, prices (+ GST when the price excludes tax, 'ask the price' at most once), offers come only from the shop's records in code; the model words only one opening line, cleaned of numbers, links and pressure; prices are dated in the caption; out-of-stock-today / buy-only / online-only items are left out; every kind rotates items not shown before. One AI Credits image use per reel, given back when nothing came out (stuck reels after 20 min fail and give it back). One push at the time: ready -> yes opens the person's OWN share sheet (WhatsApp status...) with the caption copied + shop link, and a shop reel goes to ASKODOX Videos for staff review (same switch / blocked-account check, no second watermark); no = drop this one, stop = stop the plan. Nothing to show = one push with the way out (add photos / offer / recharge). Reels wait 23 h; Me photos live with the plan; everything deleted with the account.",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner after a 'Claude AI Edit Machine' autopilot reel: ASKODOX makes reels for its users on a schedule, ready by itself, out only after yes; first feature built with the Elephant-Goldfish design review (docs/designs/reel-machine)"
+      ],
+      "id": "reel_machine_auto_reels",
+      "name": "Reel Machine (auto reels on a schedule, yes / no / stop)",
+      "purpose": "Let a shop owner (or anyone with their photos) get honest short reels made by themselves on a schedule, seen first and sent out only after their own yes.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_reel_machine.py"
+        ],
+        "flutter": [
+          "test/features/reel_machine/reel_machine_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxReelHear",
+          "askodoxReelCard",
+          "askodoxReelNote",
+          "askodoxReelMaking",
+          "askodoxReelWords"
+        ],
+        "symbols": [
+          "AskodoxReelMachineScreen",
+          "AskodoxReelCard",
+          "askodoxReelChoiceOf",
+          "askodoxReelIntro",
+          "askodoxReelWayOut"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
           "path": "/api/me/skills",
           "response_keys": [
             "skills",
