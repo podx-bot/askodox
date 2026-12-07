@@ -573,6 +573,22 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           for (final f in shown) _featureRow(f, te),
         ]),
       const SizedBox(height: 12),
+      // Owner 2026-12-07: a finished interview can be done again (new shop, wrong answers, testing a new build) --
+      // what was saved stays; a shop with the same name is never made twice.
+      OutlinedButton.icon(
+        key: const Key('askodoxInterviewRedo'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: _busy
+            ? null
+            : () {
+                _lastSaid = '';
+                final name = (ref.read(askodoxUserProfileProvider).valueOrNull?.name ?? '').trim();
+                unawaited(_run(() => _repo.interviewStart(name, _lang, restart: true)));
+              },
+        icon: const Icon(Icons.replay_rounded),
+        label: Text(te ? 'మళ్ళీ మాట్లాడదాం (కొత్త షాప్ / మార్పులు)' : 'Talk again (a new shop / changes)'),
+      ),
+      const SizedBox(height: 8),
       FilledButton(
         key: const Key('askodoxInterviewHome'),
         style: FilledButton.styleFrom(
