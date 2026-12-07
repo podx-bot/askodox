@@ -54,6 +54,10 @@ OPTIONAL_TOOLS: Dict[str, Dict[str, Any]] = {
     # Customers scan and bill items themselves: shops that sell packed items at a counter.
     "selfshop": {"kinds": ["kirana", "supermarket", "stationery", "pharmacy", "clothing", "electronics", "hardware"],
                  "subs": [], "flows": []},
+    # Owner 2026-12-07: agents' study (what they need, what to ask, documents, loan processing, comparison).
+    "agentstudy": {"kinds": [], "subs": ["insurance_agent", "loan_agent", "real_estate_agent_broker", "plots_ventures",
+                                         "flats_apartments", "ca_tax_gst_consultant", "money_transfer_bank_point"],
+                   "flows": []},
 }
 
 

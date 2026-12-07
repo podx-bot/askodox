@@ -24,6 +24,7 @@ import '../../creator_camera/creator_camera_screen.dart';
 import '../../cash_count/note_check_screen.dart';
 import '../../seats/seats_screens.dart';
 import '../../rights/rights_help_screen.dart';
+import '../../money_study/money_study_screen.dart';
 import '../../ask_links/ask_links_screen.dart';
 import '../../face_talk/face_talk_screen.dart';
 import '../../calls/calls_screens.dart';
@@ -67,6 +68,11 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-11-27 (phase 6): "My home" reads the kitchen stock and the papers kept on this phone.
   // Owner 2026-11-27 (phase 6): three spoken questions about the business; the answers stay on this phone.
   // Owner 2026-12-01: law points for a run-in with police / an officer, both sides, from the law library.
+  // Owner 2026-12-07: money study library -- insurance, loans, cards, score, frauds, savings; and for agents.
+  GoRoute(path: '/learn/money', builder: (context, state) => AskodoxMoneyStudyScreen(
+      topic: state.uri.queryParameters['topic'] ?? '', say: state.uri.queryParameters['say'] ?? '')),
+  GoRoute(path: '/learn/agents', builder: (context, state) => AskodoxMoneyStudyScreen(side: 'agent',
+      topic: state.uri.queryParameters['topic'] ?? '', say: state.uri.queryParameters['say'] ?? '')),
   GoRoute(path: '/rights', builder: (context, state) => AskodoxRightsHelpScreen(
       say: state.uri.queryParameters['say'] ?? '', situation: state.uri.queryParameters['situation'] ?? '')),
   // Owner 2026-12-01: face-to-face talk (phone between two people, each in their own language) and AI ask links

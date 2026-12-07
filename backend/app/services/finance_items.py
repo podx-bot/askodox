@@ -6,7 +6,9 @@ The rules this module keeps (do not loosen):
 
 * ASKODOX gives no financial advice. An answer is a sentence the document itself supports: every answer carries the
   page it came from and a short QUOTE that must really stand on that page (``_quote_on_page``); an answer without one
-  is dropped and the customer is told plainly "this is not in the company's document".
+  is dropped and the customer is told plainly "this is not in the company's document" -- AND (owner 2026-12-07:
+  never stop there) gets a GENERAL answer about this kind of product, labelled as not from the company's paper
+  (``_with_general``; never this company's own figures).
 * The item's key points and ready question / answers are shown to customers only after a staff member CHECKED them.
 * A call back needs the customer's consent in that very request. The number is the customer's own OTP-proven
   sign-in number; it is shown to staff only through ``reveal`` (audited by the route), never in a list.
@@ -42,6 +44,10 @@ MAX_OPEN_CALLBACKS_PER_USER = 3
 NOT_IN_DOCUMENT = {
     "en": "This is not in the company's document, so I will not guess.",
     "te": "ఇది కంపెనీ document లో లేదు, కాబట్టి నేను ఊహించి చెప్పను.",
+}
+GENERAL_NOTE = {
+    "en": "General information, not from this company's document: confirm it with the company.",
+    "te": "ఇది సాధారణ సమాచారం, ఈ కంపెనీ document నుంచి కాదు: కంపెనీతో ఒకసారి నిర్ధారించుకోండి.",
 }
 NOT_ADVICE = {
     "en": "This is what the company's document says, not advice. Read the full terms before you take it.",
@@ -359,9 +365,10 @@ class FinanceItems:
             conn.commit()
         miss = {"found": False, "answer": NOT_IN_DOCUMENT[lang], "page": 0, "document": "", "source": "",
                 "offer_callback": True, "not_advice": NOT_ADVICE[lang]}
+        kind = meta["kind"] if meta else "other"
         if not meta["checked_at"] or not docs or self.write_text is None:
             self._missed(item_id, asked)
-            return miss
+            return self._with_general(miss, item, kind, asked, lang)
         text, index = self._document_text(docs)
         notes = "\n".join(f"[E{n}] Q: {r['question']} A: {r['answer']}" for n, r in enumerate(said, start=1))
         prompt = (
@@ -380,7 +387,7 @@ class FinanceItems:
             payload = None
         if not isinstance(payload, dict) or payload.get("found") is not True:
             self._missed(item_id, asked)
-            return miss
+            return self._with_general(miss, item, kind, asked, lang)
         answer = _clean(payload.get("answer"), 700)
         try:
             executive = int(payload.get("executive") or 0)
@@ -394,12 +401,39 @@ class FinanceItems:
             page = int(payload.get("page"))
         except (TypeError, ValueError, IndexError):
             self._missed(item_id, asked)
-            return miss
+            return self._with_general(miss, item, kind, asked, lang)
         if not answer or not _quote_on_page(_clean(payload.get("quote"), 300), index.get((doc["id"], page), "")):
             self._missed(item_id, asked)
-            return miss
+            return self._with_general(miss, item, kind, asked, lang)
         return {"found": True, "answer": answer, "page": page, "document": doc["name"], "source": "document",
                 "offer_callback": False, "not_advice": NOT_ADVICE[lang]}
+
+    def _with_general(self, miss: Dict[str, Any], item: Dict[str, Any], kind: str, asked: str, lang: str) -> Dict[str, Any]:
+        """Owner 2026-12-07: never stop at "not in the document". Add a GENERAL answer from what is commonly known
+        about this kind of product (labelled: not from this company's paper, confirm with them); the call-back offer
+        stays. No model / a bad reply = the plain miss."""
+        if self.write_text is None:
+            return miss
+        try:
+            from app.services import money_library
+
+            facts = money_library.prompt_block(f"{kind} {asked}")
+        except Exception:
+            facts = ""
+        prompt = (
+            "A customer asks about a finance product (kind: " + kind + "). The company's own document does not answer "
+            "it. Give a GENERAL answer from what is commonly true in India for this kind of product, in simple "
+            + ("Telugu (English product words may stay)" if lang == "te" else "English")
+            + ", two to four sentences. Never state this company's own premium / rate / fee / limit as a fact; say "
+            "what usually applies and what to confirm with the company. Plain text only, no JSON.\n"
+            f"PRODUCT: {_clean(item.get('title'), 160)}\nQUESTION: {asked}\n{facts}")
+        try:
+            text = _clean(self.write_text(prompt), 900)
+        except Exception:
+            return miss
+        if not text or text.lstrip().startswith(("{", "[")) or '{"' in text:
+            return miss
+        return {**miss, "general": text, "general_note": GENERAL_NOTE[lang]}
 
     def _missed(self, item_id: str, question: str) -> None:
         """What customers ask that the paper does not answer (no person kept): staff see it and add the document."""

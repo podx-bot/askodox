@@ -1140,6 +1140,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వాళ్ళు ఏ browser లో అయినా తెరిచి ఒక్క టచ్, రాయడం లేదా మాట్లాడొచ్చు; AI మీ వివరాలతోనే జవాబిస్తుంది.',
     'మిగతావి notification తో ఇక్కడికి వస్తాయి: లింక్ తెరిచి జవాబు రాయండి; వాళ్ళ పేజీలో కనిపిస్తుంది.',
   ]),
+  '/learn/money': _H('Money study', 'డబ్బు చదువు', [
+    'Ask any money question in the box or by mic: the AI answers it fully in the chat.',
+    'Or tap a group (insurance, loans, cards...) and a topic to read it with pictures and the rules.',
+    'Loan topics have Compare: put the offers and see the total cost and the real rate of each.',
+  ], [
+    'డబ్బు గురించి ఏ ప్రశ్న అయినా బాక్స్‌లో రాయండి లేదా మైక్‌లో చెప్పండి: AI chat లో పూర్తిగా చెబుతుంది.',
+    'లేదా ఒక గ్రూప్ (ఇన్సూరెన్స్, లోన్లు, కార్డులు...) నొక్కి, ఒక టాపిక్ బొమ్మలు, నియమాలతో చదవండి.',
+    'లోన్ టాపిక్స్‌లో "పోల్చండి" ఉంది: ఆఫర్లు పెడితే ప్రతిదాని మొత్తం ఖర్చు, నిజమైన రేటు కనిపిస్తాయి.',
+  ]),
+  '/learn/agents': _H('Agents study', 'ఏజెంట్ల చదువు', [
+    'For policy, loan, real estate and mutual fund agents: what you need, what to ask, documents, steps, care.',
+    'Ask any work doubt in the box or by mic: the AI answers it fully in the chat.',
+    'The loan agent topic shows every loan processing step and a comparison of offers for the customer.',
+  ], [
+    'పాలసీ, లోన్, రియల్ ఎస్టేట్, మ్యూచువల్ ఫండ్ ఏజెంట్ల కోసం: కావాల్సినవి, అడగాల్సినవి, పత్రాలు, దశలు, జాగ్రత్తలు.',
+    'పనిలో ఏ సందేహం అయినా బాక్స్‌లో లేదా మైక్‌లో అడగండి: AI chat లో పూర్తిగా చెబుతుంది.',
+    'లోన్ ఏజెంట్ టాపిక్‌లో లోన్ ప్రాసెసింగ్ ప్రతి దశ, కస్టమర్ కోసం ఆఫర్ల పోలిక ఉన్నాయి.',
+  ]),
   '/rights': _H('Rights help', 'హక్కుల సహాయం', [
     'Say or type what is happening with the police or an officer, or tap a case.',
     'Swipe the four tabs: your rights, what the officer may do, what you must do, what never to do.',

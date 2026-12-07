@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, law_library, romanized_reading
+from app.services import askodox_self, chat_actions, law_library, money_library, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -1467,6 +1467,7 @@ class UniversalAIAssistantService:
             + answer_card.prompt_block(capabilities)
             + askodox_self.prompt_block()
             + law_library.prompt_block(user_text)
+            + money_library.prompt_block(user_text)
             + "After the answer, end with ONE last line exactly like ADVICE_META: {\"key\": ..., \"summary\": ..., "
             "\"severity\": ..., \"repeat_reason\": ...} (or ADVICE_META: null). It is removed before display.\n"
             + _reply_language_rule(locale, user_text)
@@ -2043,6 +2044,7 @@ class UniversalAIAssistantService:
             + answer_card.prompt_block(capabilities)
             + askodox_self.prompt_block()
             + law_library.prompt_block(clean)
+            + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
             "requirement as already satisfied for this request. Do NOT ask the user for their "
             "location again, and do not include a location question in reply. Only ask about "

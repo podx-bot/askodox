@@ -345,6 +345,9 @@ def create_app() -> FastAPI:
     from app.api.routes.rights_help import router as rights_help_router
 
     app.include_router(rights_help_router)
+    from app.api.routes.money_study import router as money_study_router
+
+    app.include_router(money_study_router)
     # Sessions of a deleted account stop working everywhere at once.
     # ... and so do sessions of an account blocked in the Command Center.
     from app.api.routes.platform import revocation_check
