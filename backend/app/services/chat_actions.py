@@ -171,6 +171,12 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "tell ASKODOX about me / introduce myself / set up my app for me / interview / నా గురించి చెబుతాను / నా వివరాలు "
      "చెప్పాలి / మళ్లీ సెటప్ చేయి: a short talk (what I do, my shops, staff, my day, vehicle, family) fills Me + My "
      "Business, shows it, saves only after one yes, then names the features that fit"),
+    # Owner 2026-12-07: ASKODOX Mentor -- business / job / money mentor that reads the person's real facts and ends
+    # every answer with ONE ready setup (yes / no / stop).
+    ("mentor", "/mentor", "Mentor", "మెంటార్",
+     "mentor / సలహా ఇవ్వు / guide me / how to grow my shop, more sales, pricing, collect baaki, manage staff, this week's "
+     "review, start a new business, licences, first customers, find a job, resume, interview, hire a worker, save money: "
+     "advice from the person's own numbers + one ready setup, yes / no / stop"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
@@ -227,7 +233,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
-    "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview",
+    "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
 })
 
 

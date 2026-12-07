@@ -323,7 +323,14 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       line: _eyeLine,
       te: _lang() == 'te',
       focusNode: _barFocus,
-      onSend: (text) => _ask(pattern, path, initial: text),
+      onSend: (text) {
+        final page = AskodoxEyeBarWords.forPattern(pattern);
+        if (page != null) {
+          page(text);
+          return;
+        }
+        unawaited(_ask(pattern, path, initial: text));
+      },
       onPlus: _plus,
       onEye: _eyeSwitched,
       onHear: () {

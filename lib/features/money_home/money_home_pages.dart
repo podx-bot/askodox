@@ -138,6 +138,8 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // Owner 2026-12-04 (Skill Engine): the skills ASKODOX made for me, on / off, plus ready skills for everyone.
   AskodoxLaunchPage('b.skills', 'My skills', 'నా skills', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
       route: '/skills'),
+  // Owner 2026-12-07: ASKODOX Mentor -- business / start / job / money advice with ONE ready setup each.
+  AskodoxLaunchPage('b.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText, route: '/mentor'),
   AskodoxLaunchPage('b.groupbuy', 'Buy together', 'కలిసి కొనుగోలు', Icons.groups_rounded, AskodoxLook.accentText,
       route: '/group-buy'),
 ];
@@ -212,6 +214,8 @@ const _sellerSpecs = <_SellerSpec>[
   // Owner 2026-12-04: the shop's agents (accounts, stock, marketing, orders, staff) report and ask one yes / no each.
   _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
       AskodoxLook.accentText),
+  // Owner 2026-12-07: ASKODOX Mentor for THIS shop -- the shop's week + agents read, advice + ONE ready setup.
+  _SellerSpec('s.mentor', 'orders.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText),
   // Owner 2026-12-04: ASKODOX Desk -- the shop's phone / tablet at the entrance takes orders + UPI by itself.
   _SellerSpec('s.deskphone', 'orders.deskphone', 'ASKODOX Desk', 'ASKODOX డెస్క్', Icons.storefront_rounded,
       AskodoxLook.accentText, tool: 'desk|sale', perm: 'sell'),
@@ -389,6 +393,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.team'),
       AskodoxLaunchEntry.page('s.branches'),
       AskodoxLaunchEntry.page('s.meeting'),
+      AskodoxLaunchEntry.page('s.mentor'),
       AskodoxLaunchEntry.page('s.deskphone'),
       AskodoxLaunchEntry.page('s.camstudy'),
       AskodoxLaunchEntry.page('s.shopcams'),
