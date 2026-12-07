@@ -10662,12 +10662,13 @@
         "seller",
         "buyer"
       ],
-      "expected_behavior": "Right after a NEW person signs up (name done) the app opens a short chat interview (/me/interview): a greeting by name, then ONE adaptive question at a time (voice, typing or tap answers) chosen by a small model from what is still unclear -- what they do, each business's town / State, staff, delivery, credit, payment, their day, vehicle and family. Health, caste, religion, politics, salary / debts and ID numbers are never asked or kept. A strip on top shows what is being filled for Me and My Business. The review lists everything built (Me lines, each shop with its pages, closing reminder) with an X on every line and a State chip row for a shop the talk did not place; nothing is saved before ONE yes. Yes makes the shops (never twice), their closing times and the about-me facts, then lists the features that fit the answers (payment voice, shop cameras, dues, delivery, staff, yield, vault, family list, rights ...) each with a why-for-you line and Show / Turn on / Later. No = back to the talk; Stop = later. Free for the person; no model = plain questions. Owner 2026-12-07: the talk does not end before a business page is known -- board name (not just the kind), town, location (📍 the phone's own location as the pin, or street / landmark words), hours, staff, delivery, credit, payment, the bank (name only), photos / video, CCTV / spare phone / printer -- each asked once more at most, any item may be skipped, the person can stop any time (code-checked list ASK_ITEMS, up to 30 answers). Business details never land under Me. A break resumes where it stopped. The same answer sent twice is taken once. On the yes the address, pin, delivery and other details go on the shop's page. Each feature after the yes says how to use it with an example (shown, spoken on 🔊, and 👆 opens the page pointing at its button); what the person said (CCTV, spare phone, bank, photos) comes first with its own reason.",
+      "expected_behavior": "Right after a NEW person signs up (name done) the app opens a short chat interview (/me/interview): a greeting by name, then ONE adaptive question at a time (voice, typing or tap answers) chosen by a small model from what is still unclear -- what they do, each business's town / State, staff, delivery, credit, payment, their day, vehicle and family. Health, caste, religion, politics, salary / debts and ID numbers are never asked or kept. A strip on top shows what is being filled for Me and My Business. The review lists everything built (Me lines, each shop with its pages, closing reminder) with an X on every line and a State chip row for a shop the talk did not place; nothing is saved before ONE yes. Yes makes the shops (never twice), their closing times and the about-me facts, then lists the features that fit the answers (payment voice, shop cameras, dues, delivery, staff, yield, vault, family list, rights ...) each with a why-for-you line and Show / Turn on / Later. No = back to the talk; Stop = later. Free for the person; no model = plain questions. Owner 2026-12-07: the talk does not end before a business page is known -- board name (not just the kind), town, location (📍 the phone's own location as the pin, or street / landmark words), hours, staff, delivery, credit, payment, the bank (name only), photos / video, CCTV / spare phone / printer -- each asked once more at most, any item may be skipped, the person can stop any time (code-checked list ASK_ITEMS, up to 30 answers). Business details never land under Me. A break resumes where it stopped. The same answer sent twice is taken once. On the yes the address, pin, delivery and other details go on the shop's page. Each feature after the yes says how to use it with an example (shown, spoken on 🔊, and 👆 opens the page pointing at its button); what the person said (CCTV, spare phone, bank, photos) comes first with its own reason. Owner 2026-12-07 (later): a seller is a buyer too -- the talk also covers where they buy stock, how they pay suppliers and what they buy for home; before the end it asks once 'anything else?' (MORE_QUESTION) and handles the answer like the rest; home problems get their page on the Me side (family list, kitchen stock, bills & warranty, my home are chat pages now); the yes also fills the PERSONAL profile (roles buyer + seller, home town, business name / kind / address / hours, role details) -- only empty fields, never overwriting what the person typed.",
       "flags": {},
       "history": [
         "2026-12-06 owner: after sign-up, interview in the chat, auto-fill Me + My Business, show, yes, then explain our features (cameras etc.)",
         "2026-12-06 owner phone test: the interview showed text only (\"వాయిస్లో చెప్తేనే నాకు అర్థమయ్యేది, నాకు చదవడం రాదు\") -> every new question + the done line is spoken in the app voice (askodoxInterviewSpeaks, on in main()), Listen button on each ASKODOX line.",
-        "2026-12-07 owner phone: complete business page, right side, no re-asking, resume, how-to per feature"
+        "2026-12-07 owner phone: complete business page, right side, no re-asking, resume, how-to per feature",
+        "2026-12-07 owner: buying side, anything else, personal profile filled, shared interview lessons"
       ],
       "id": "signup_interview_auto_fill",
       "name": "Sign-up interview that fills Me + My Business (one yes)",
@@ -10712,6 +10713,54 @@
           "askodoxInterviewFeaturesIntro"
         ]
       }
+    },
+    {
+      "id": "interview_lessons_shared",
+      "name": "What one interview teaches the next",
+      "purpose": "Owner 2026-12-07: a need / question someone raises in the sign-up interview becomes a general question + answer that the next person of the same kind of business is asked and answered.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "onboarding",
+        "seller",
+        "buyer"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/interview/answer",
+          "response_keys": [
+            "status",
+            "turns",
+            "draft",
+            "filled"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "expected_behavior": "The interview model returns 'learn' items (for = the business's Business Kit key or 'me'): a GENERAL question + a short answer / way out + an optional ASKODOX page key (only a real chat-action key). interview_lessons.learn keeps them as schema resource interview_lessons (Command Center -> Customers): one row per kind + question meaning, the same person counted once, people only as short hashes, masked text; a raw number / blocked word is never kept, another kind of business never. Rows are SHARED at once; staff Block -> never used again. The next interview of that kind (kind from the draft or the business named in the current answer) gets the shared rows in its prompt, most raised first, and asks / answers from them.",
+      "status": "approved",
+      "dependencies": [
+        "signup_interview_auto_fill"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_signup_interview.py"
+        ],
+        "flutter": []
+      },
+      "history": [
+        {
+          "date": "2026-12-07",
+          "change": "owner: '...we keep those questions and answers -- they help another user'"
+        }
+      ]
     },
     {
       "id": "ai_decides_result_cards",

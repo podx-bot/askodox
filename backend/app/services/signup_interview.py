@@ -120,6 +120,12 @@ _BUSINESS_WORDS = re.compile(
     r"business|shop|store|staff|helper|worker|employee|delivery|credit|udhar|baaki|customer|sales|payment|upi|cash|"
     r"cctv|printer|వ్యాపార|బిజినెస్|షాప్|దుకాణ|స్టాఫ్|సహాయకు|పనివాళ్|పనిమనుష|డెలివరీ|బాకీ|ఉధార్|అప్పు ఇవ్వ|కస్టమర్|"
     r"అమ్మక|పేమెంట్|క్యాష్|दुकान|व्यापार|कारोबार|स्टाफ|कर्मचारी|डिलीवरी|उधार|ग्राहक|पेमेंट|नकद", re.I)
+MORE_QUESTION = {
+    "te": "ఇంకా ఏమైనా ఉందా? మీ పనిలో గానీ, ఇంట్లో గానీ, కొనడంలో గానీ — కావాల్సింది, కష్టంగా ఉన్నది ఏదైనా చెప్పండి.",
+    "en": "Anything else? At work, at home or when you buy things -- tell me anything you need or find hard.",
+    "hi": "और कुछ? काम में, घर में या खरीदारी में -- जो चाहिए या मुश्किल लगता है, बताइए।",
+}
+MORE_CHIPS = {"te": ["లేదు, చాలు"], "en": ["No, that's all"], "hi": ["नहीं, बस"]}
 WELCOME_BACK = {
     "te": "మళ్ళీ కలిశాం! ఆపిన దగ్గర నుంచే కొనసాగిద్దాం.",
     "en": "Welcome back! Let us go on from where we stopped.",
@@ -378,7 +384,8 @@ def _clean_problem(raw: Any) -> Optional[Dict[str, str]]:
     solution = _safe_line(raw.get("solution"), 300)
     if not said or not solution or memory_facts._blocked(said):
         return None
-    return {"said": said, "solution": solution, "action": key}
+    side = "me" if str(raw.get("side") or "").lower() == "me" else "business"
+    return {"said": said, "solution": solution, "action": key, "side": side}
 
 
 def _about_business(fact: Dict[str, str]) -> bool:
@@ -642,6 +649,9 @@ Unfinished topic from before: %(pending)s
 Questions customers of their kind of business usually ask (the owner's own answers help ASKODOX answer customers):
 %(customer_asks)s
 
+What OTHER people of their kind raised in their interviews (use the ones that fit: ask them, or answer from them):
+%(lessons)s
+
 ASKODOX pages that solve things (key: what it does) -- pick from these when they mention a problem or a wish:
 %(actions)s
 
@@ -675,7 +685,15 @@ Do this:
      say so in one short line.
    - Once the MINIMUM is covered, ask 1-2 of the customer questions above that fit their shop ("customers ask X --
      what should I tell them?"); put the owner's answer in that business's "qa".
+   - A seller is a BUYER too: then their buying side -- where they buy their stock (wholesale market, suppliers,
+     online), how they pay suppliers, what they buy for home and how (who buys, which shop / app) -- and record any
+     wish / problem there with its page, like any other.
    - Then their own life (town they live in, vehicle, family) -- once each.
+   - At the end, once, ask whether there is anything else (work, home, buying); whatever they say is handled like
+     the rest (answer it, way out, page). Set "asked_more": true when you have asked it.
+   - Anything they raised that OTHER people of the same kind would also need (a need, a question, a problem): add it
+     to "learn" as a GENERAL question + a short answer / way out (+ the page key if one solves it), never about this
+     person (no names, places, numbers); "for" = that business's kit key, or "me" for the personal side.
    For the location: if they are at the shop now, tell them to tap the 📍 button below; else ask the street / landmark.
    Not a business person (job / student / looking for work)? Follow their life and work instead, no shop questions.
 5. NEVER ask about or keep: health, caste, religion, politics, salary, income, debts, loans, any ID / card / account /
@@ -690,8 +708,10 @@ Return ONLY JSON:
 "skip": [], "qa": [{"question": "", "answer": ""}]}],
 "routine": {"wake": "", "open": "", "close": "", "quiet_from": "", "quiet_to": ""},
 "facts": [{"kind": "", "label": "", "value": ""}], "vehicle": false, "family": false, "kids": false, "job": false,
-"student": false, "seeking_work": false, "pending_topic": "",
-"problems": [{"said": "<their words, short>", "solution": "<the way out, one line>", "action": "<page key>"}]},
+"student": false, "seeking_work": false, "pending_topic": "", "asked_more": false,
+"problems": [{"said": "<their words, short>", "solution": "<the way out, one line>", "action": "<page key>",
+"side": "business|me"}]},
+"learn": [{"for": "<kit key or me>", "question": "", "answer": "", "action": "<page key or empty>"}],
 "reply": "<one short line about what you understood + ONE question>", "chips": ["<up to 4 short tap answers>"],
 "done": false, "stop": false}
 """
@@ -701,6 +721,10 @@ _LANG_NAMES = {"te": "Telugu", "en": "simple English", "hi": "Hindi"}
 def _kits_text() -> str:
     rows = [f"{s['key']}: {s['en']}" for c in business_kit.categories() for s in c["subs"]]
     return "; ".join(rows)[:9000]
+
+
+def _kinds(draft: Dict[str, Any]) -> List[str]:
+    return [b["subcategory"] for b in draft.get("businesses") or [] if b.get("subcategory")]
 
 
 def _customer_asks(draft: Dict[str, Any]) -> str:
@@ -741,9 +765,17 @@ def _safe_line(text: Any, limit: int = 400) -> str:
 class SignupInterview:
     """One interview per person. ``write_text(prompt) -> str`` is the small model (None = the fallback questions)."""
 
-    def __init__(self, db_path: str, *, write_text: Optional[Callable[[str], str]] = None) -> None:
+    def __init__(self, db_path: str, *, write_text: Optional[Callable[[str], str]] = None,
+                 lessons: Optional[Callable[[], Any]] = None) -> None:
         self.db_path = db_path
         self.write_text = write_text
+        self.lessons = lessons  # -> the platform resources (interview lessons shared between people), or None
+
+    def _pf(self) -> Any:
+        try:
+            return self.lessons() if self.lessons is not None else None
+        except Exception:
+            return None
 
     # ----- storage -----
     def _row(self, conn: sqlite3.Connection, user: str) -> Optional[sqlite3.Row]:
@@ -841,9 +873,12 @@ class SignupInterview:
                 if asking and biz.get("ref") == asking.get("ref") and asking.get("item") in missing(biz):
                     biz.setdefault("asked", {})
                     biz["asked"][asking["item"]] = int(biz["asked"].get(asking["item"], 0)) + 1
+            if (result.get("understood") or {}).get("asked_more") is True:
+                draft["asked_more"] = True
             todo = still_to_ask(draft)
+            stop = result.get("stop") is True or answers >= MAX_TURNS
             if result.get("_model"):
-                done = result.get("stop") is True or answers >= MAX_TURNS or (bool(result.get("done")) and not todo)
+                done = stop or (bool(result.get("done")) and not todo and bool(draft.get("asked_more")))
             else:
                 done = bool(result.get("done")) or answers >= MAX_TURNS
             reply = _safe_line(result.get("reply"))
@@ -852,6 +887,12 @@ class SignupInterview:
                 # The model wanted to end (or said nothing) while the business page still lacks something: ask it.
                 reply = item_question(todo[0]["item"], todo[0]["shop"], lang)
                 chips = ITEM_CHIPS.get(todo[0]["item"], {}).get(lang, [])
+            elif not done and not todo and result.get("_model") and result.get("done"):
+                # Everything is known: "anything else?" once before the end (owner 2026-12-07).
+                reply, chips = MORE_QUESTION[lang], MORE_CHIPS[lang]
+                draft["asked_more"] = True
+            if result.get("_model"):
+                self._learn(user, result.get("learn"), draft, lang)
             if done:
                 reply, chips = DONE_LINE[lang], []
             draft["asking"] = todo[0] if todo and not done else {}
@@ -876,6 +917,7 @@ class SignupInterview:
                 "talk": talk[-9000:], "answer": said, "kits": _kits_text(), "todo": todo_text,
                 "pending": draft.get("pending") or "none", "left": max(0, MAX_TURNS - answers),
                 "customer_asks": _customer_asks(draft), "actions": _actions_text(),
+                "lessons": self._lessons_text(draft, said),
             }
             try:
                 data = _parse(self.write_text(prompt) or "")
@@ -923,6 +965,27 @@ class SignupInterview:
                        draft_json=json.dumps(draft, ensure_ascii=False))
             print(f"ASKODOX INTERVIEW: pin left={len(todo)}", flush=True)
             return self._view(self._row(conn, user))
+
+    def _lessons_text(self, draft: Dict[str, Any], said: str = "") -> str:
+        from app.services import interview_lessons
+
+        pf = self._pf()
+        if pf is None:
+            return "- (none yet)"
+        kinds = _kinds(draft)
+        ranked = shop_autosetup._score_subs(said) if said else []
+        if ranked and ranked[0][0] >= 2.0 and ranked[0][1] not in kinds:  # the business they are naming right now
+            kinds.append(ranked[0][1])
+        return interview_lessons.prompt_lines(interview_lessons.for_kinds(pf, kinds))
+
+    def _learn(self, user: str, raw: Any, draft: Dict[str, Any], lang: str) -> None:
+        from app.services import chat_actions, interview_lessons
+
+        pf = self._pf()
+        if pf is None or not raw:
+            return
+        interview_lessons.learn(pf, user, raw, kinds=_kinds(draft), language=lang,
+                                page_ok=lambda key: chat_actions.resolve({"key": key}, phase1_only=True) is not None)
 
     def back_to_talk(self, user: str, said: str = "", *, place: str = "") -> Dict[str, Any]:
         """'ఇలా కాదు' on the review: back to the talk; with words, they are taken as the next answer."""
@@ -1061,12 +1124,66 @@ class SignupInterview:
         if routine.get("wake"):
             facts.append({"kind": "other", "label": "Wakes up", "value": routine["wake"]})
         saved_facts = memory_facts.save(self.db_path, user, facts[:MAX_FACTS], said="signup interview")
-        result = {"shops": made, "skipped": skipped, "facts": saved_facts,
+        profile_filled = _fill_profile(self.db_path, user, draft, made)
+        result = {"shops": made, "skipped": skipped, "facts": saved_facts, "profile": profile_filled,
                   "features": features(draft, lang, shop_id=(made[0]["id"] if made else ""))}
         with closing(_connect(self.db_path)) as conn:
             self._save(conn, user, status="done", result_json=json.dumps(result, ensure_ascii=False))
             print(f"ASKODOX INTERVIEW: confirm shops={len(made)} skipped={len(skipped)} facts={saved_facts}", flush=True)
             return self._view(self._row(conn, user))
+
+
+def _fill_profile(db_path: str, user: str, draft: Dict[str, Any], made: List[Dict[str, Any]]) -> List[str]:
+    """Owner 2026-12-07: the PERSONAL profile is filled too -- roles (a seller is a buyer too), home town, the shop's
+    name / kind / address / hours. Only EMPTY fields: what the person typed in their profile is never overwritten.
+    Returns the fields filled."""
+    from app.repositories.user_profile_repository import UserProfileRepository
+
+    try:
+        repo = UserProfileRepository(db_path)
+        have = repo.get(user)
+    except Exception as error:
+        print(f"ASKODOX INTERVIEW: profile read failed error={type(error).__name__}", flush=True)
+        return []
+    flags = draft.get("flags") or {}
+    businesses = draft.get("businesses") or []
+    roles = list(have.get("roles") or [])
+    for role in ["buyer"] + (["seller"] if businesses or made else []) + (
+            ["job_seeker"] if flags.get("seeking_work") else []):
+        if role not in roles:
+            roles.append(role)
+    fields: Dict[str, Any] = {}
+    if roles != list(have.get("roles") or []):
+        fields["roles"] = roles
+    home = next((f["value"] for f in draft.get("facts") or [] if f.get("kind") == "place"), "")
+    if home and not have.get("address"):
+        fields["address"] = home[:200]
+    first = businesses[0] if businesses else {}
+    if first:
+        for key, value in (("business_name", first.get("name", "") if _real_name(first) else ""),
+                           ("business_category", first.get("kind_en", "")),
+                           ("business_subcategory", first.get("subcategory", "")),
+                           ("business_address", ", ".join(x for x in (first.get("address", ""), first.get("town", ""))
+                                                          if x))):
+            if value and not have.get(key):
+                fields[key] = value[:200]
+        details = dict(have.get("role_details") or {})
+        seller = dict(details.get("seller") or {})
+        hours = f"{first['open']} - {first['close']}" if first.get("open") and first.get("close") else ""
+        for key, value in (("business_type", first.get("kind_en", "")), ("working_hours", hours)):
+            if value and not seller.get(key):
+                seller[key] = value
+        if seller != (details.get("seller") or {}):
+            details["seller"] = seller
+            fields["role_details"] = details
+    if not fields:
+        return []
+    try:
+        repo.update(user, fields)
+    except Exception as error:
+        print(f"ASKODOX INTERVIEW: profile fill failed error={type(error).__name__}", flush=True)
+        return []
+    return sorted(fields)
 
 
 def _delivery_text(biz: Dict[str, Any], lang: str) -> str:
@@ -1193,7 +1310,10 @@ def features(draft: Dict[str, Any], lang: str, *, shop_id: str = "", need_route:
     tail = lambda route: route.split("?")[0].rstrip("/").split("/")[-1]  # noqa: E731 -- /my-shop/dues ~ /pos/x/dues
     tails = {tail(f["route"]) for f in solutions}
     shop_side = [f for f in shop_side if tail(f["route"]) not in tails or not f["route"]]
-    return solutions + shop_side[:FEATURES_MAX] + me_side[:ME_FEATURES_MAX]
+    me_side = [f for f in me_side if tail(f["route"]) not in tails or not f["route"]]
+    mine = [f for f in solutions if f["side"] == "me"]
+    return ([f for f in solutions if f["side"] != "me"] + shop_side[:FEATURES_MAX] + mine
+            + me_side[:ME_FEATURES_MAX])
 
 
 def _solutions(draft: Dict[str, Any], lang: str) -> List[Dict[str, Any]]:
@@ -1210,8 +1330,8 @@ def _solutions(draft: Dict[str, Any], lang: str) -> List[Dict[str, Any]]:
         out.append({"id": f"solve_{page['key']}", "name": page["label"],
                     "why": (f"మీరు చెప్పారు: \"{p['said']}\"" if te else f"You said: \"{p['said']}\""),
                     "how": p.get("solution", ""), "said": True, "route": page["route"], "act": "show",
-                    "side": "business"})
-    return out[:4]
+                    "side": "me" if p.get("side") == "me" else "business"})
+    return out[:6]
 
 
 def _pages_for(biz: Dict[str, Any], lang: str) -> List[str]:

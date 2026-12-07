@@ -941,6 +941,31 @@ _register(Resource(
     ),
 ))
 
+_register(Resource(
+    name="interview_lessons", label="Interview lessons (shared with the next people)", group="Customers",
+    prefix="ilq", permission="feedback", name_field="summary", initial_status="SHARED",
+    statuses=("SHARED", "BLOCKED"),
+    description="Owner 2026-12-07: what people raised in the sign-up interview beyond the usual questions (a need, a "
+                "question, 'anything else') -- written by the AI as a GENERAL question + answer for that kind of "
+                "business, so the next person of the same kind is asked / answered it. Never who said it; masked. "
+                "SHARED = used in the next interviews; Block anything wrong or odd.",
+    fields=(
+        F("summary", "Question (short)", required=True, list_column=True),
+        F("kind", "For (Business Kit key, or me = personal side)", list_column=True, filter=True),
+        F("question", "Question", "longtext"),
+        F("answer", "Answer / way out", "longtext"),
+        F("action", "ASKODOX page key that solves it", list_column=True),
+        F("users", "People who raised it", "int", list_column=True),
+        F("key", "Match key (do not edit)"),
+        F("user_refs", "People (hashed, do not edit)", "longtext"),
+        F("language", "Language", filter=True),
+    ),
+    actions=(
+        _A("block", "Block -- never use it", "BLOCKED", ("SHARED",), confirm=True, perm="edit"),
+        _A("share", "Share again", "SHARED", ("BLOCKED",), perm="edit"),
+    ),
+))
+
 FEEDBACK_KINDS = ("bug", "wrong_result", "idea", "praise", "other")
 
 _register(Resource(
