@@ -1263,6 +1263,22 @@ void main() {
       expect(h.matches.deals, hasLength(1), reason: 'APK 1304: the static schema had nothing missing -> search');
     });
 
+    testWidgets('owner 2026-12-07: "show me" words never search while the AI still asks which kind',
+        (tester) async {
+      final h = _Harness(
+        matches: _FakeMatchRepository([const UniversalMatchResult(dealId: 'sh', matches: [almirah])]),
+        assistant: _Assistant((_) => brain('సరే. ఏ రకమైన షాప్ కావాలి -- కిరాణా, మెడికల్, బట్టలు?', ready: false,
+            question: 'ఏ రకమైన షాప్ కావాలి?', unknown: ['shop kind'], entities: {'subject': 'shop'})),
+      );
+      await h.pump(tester);
+      await h.send(tester, 'దగ్గరలో మంచి షాప్ చూపించు');
+      expect(h.matches.deals, isEmpty, reason: 'the word "చూపించు" alone never overrides the AI question');
+      expect(workspace(), findsNothing);
+      expect(find.textContaining('ఏ రకమైన షాప్'), findsWidgets);
+      await h.send(tester, 'show me nearby shops');
+      expect(h.matches.deals, isEmpty, reason: 'English "show me" too');
+    });
+
     testWidgets('owner 2026-10-29: other results came back -> a failing source is not mentioned at all',
         (tester) async {
       final h = _Harness(
