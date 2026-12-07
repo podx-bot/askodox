@@ -64,9 +64,10 @@ def test_haiku_first_others_only_when_haiku_gave_nothing():
     assert cash_count.count(None, PHOTO)["read"] is False
 
 
-def test_chat_can_open_cash_count_in_every_build():
-    assert ca.resolve({"key": "cash_count"}, telugu=True, phase1_only=True) == {
-        "key": "cash_count", "route": "/me/cash-count", "label": "క్యాష్ లెక్క"}
+def test_chat_no_longer_opens_camera_cash_counting():
+    """Owner 2026-12-07: camera counting was slower than counting by hand -- removed from the app."""
+    assert ca.resolve({"key": "cash_count"}, telugu=True, phase1_only=True) is None
+    assert ca.resolve({"key": "cash_count"}, telugu=True) is None
 
 
 def test_route_needs_sign_in_and_gives_the_use_back_when_nothing_was_counted(monkeypatch):

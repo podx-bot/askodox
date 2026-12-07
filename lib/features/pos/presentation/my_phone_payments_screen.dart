@@ -703,9 +703,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           const SizedBox(height: 6),
           Text(
             te
-                ? 'చిన్న పేమెంట్లకి bank SMS రాదు (HDFC: ₹100 లోపు పంపినవి, ₹500 లోపు వచ్చినవి). ఈమెయిల్ మాత్రం ప్రతి పేమెంట్‌కి వస్తుంది. '
+                ? 'చాలా బ్యాంకులు చిన్న పేమెంట్లకి SMS పంపవు (HDFC: ₹100 లోపు పంపినవి, ₹500 లోపు వచ్చినవి; ICICI: ₹500 లోపు). ఈమెయిల్ మాత్రం ప్రతి పేమెంట్‌కి వస్తుంది. '
                     'Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే. ఒకే పేమెంట్ SMS / app / mail ఏది వచ్చినా ఒక్కసారే చెబుతుంది.'
-                : 'Banks send no SMS for small payments (HDFC: under Rs 100 sent, Rs 500 received), but an e-mail for every one. '
+                : 'Many banks send no SMS for small payments (HDFC: under Rs 100 sent, Rs 500 received; ICICI: under Rs 500), but an e-mail for every one. '
                     'Only mail from a bank that names your account is read. One payment is said once, whichever message comes.',
             style: const TextStyle(fontSize: 12.5),
           ),

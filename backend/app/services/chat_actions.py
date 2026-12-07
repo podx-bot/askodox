@@ -149,11 +149,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("my_money", "/money", "My money", "నా Money",
      "money in and out: payments received / paid, bank debit and credit alerts seen on this phone, bills paid "
      "(current / electricity bill, recharge, EMI, premium), bills that came and upcoming dues"),
-    # Owner 2026-12-01: count notes / coins from a photo -- a simple facility for everyone (home, shop, delivery cash).
-    ("cash_count", "/me/cash-count", "Cash count", "క్యాష్ లెక్క",
-     "count cash / క్యాష్ లెక్క పెట్టు / count these notes / denomination / నోట్లు లెక్క వీడియో / live note counter: a "
-     "video of notes counted by hand (approximate total), a live one-note-at-a-time counter, or a photo of fanned "
-     "notes and coins -> how many of each rupee value and the total, a slip to share"),
+    # Camera cash counting was REMOVED (owner 2026-12-07: slower than counting by hand; keep only if faster than a
+    # counting machine). The chat never sends anyone to it.
     # Owner 2026-12-03: record a video / reel with a frame guide -- no motor tripod needed.
     ("creator_camera", "/me/creator-camera", "Creator Camera", "క్రియేటర్ కెమెరా",
      "record a video / reel / vlog / product video by myself, selfie or back camera, am I in the frame, tripod that "
@@ -231,7 +228,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "cash_count", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
+    "privacy", "watchlist", "updates", "profile", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
 })
