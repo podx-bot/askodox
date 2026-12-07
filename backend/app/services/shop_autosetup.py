@@ -190,6 +190,8 @@ def create(store: Any, follows: Any, user: str, data: Dict[str, Any]) -> Dict[st
         "address": str(data.get("address") or data.get("place") or "")[:200],
         "lat": str(data.get("lat") or "")[:12],
         "lng": str(data.get("lng") or "")[:12],
+        "delivery": str(data.get("delivery") or "")[:120],
+        "extra": str(data.get("extra") or "")[:600],
     }
     try:
         follows.save_profile(shop["id"], user, profile)

@@ -67,7 +67,7 @@ void main() {
     expect(it.skippedShops, ['Sai Recharge']);
     expect(it.features.first.route, '/pos/biz_1/cameras');
     expect(askodoxInterviewActLabel('later', false), 'Later');
-    expect(askodoxInterviewActLabel('show', true), 'చూపించు');
+    expect(askodoxInterviewActLabel('show', true), 'తెరువు');
   });
 
   test('the State list uses real GST codes', () {
@@ -94,5 +94,37 @@ void main() {
     final done = AskodoxInterview.fromJson({'status': 'done'});
     expect(askodoxInterviewLineToSay(done, 'q', doneLine: 'done'), 'done');
     expect(askodoxInterviewLineToSay(done, 'done', doneLine: 'done'), isNull);
+  });
+
+  test('each feature can be TOLD, SHOWN and DONE (owner 2026-12-07: "చెప్పాలి, చూపించాలి, చేయాలి")', () {
+    final it = AskodoxInterview.fromJson({
+      'status': 'done',
+      'result': {
+        'features': [
+          {'id': 'shop_cameras', 'name': 'షాప్ CCTV', 'why': 'మీకు CCTV ఉంది అన్నారు', 'how': 'పాత ఫోన్ తెరవండి. తర్వాత DVR ఇవ్వండి.',
+           'said': true, 'route': '/pos/b1/cameras', 'act': 'show'},
+          {'id': 'rights', 'name': 'Rights', 'why': 'w', 'route': '/rights', 'act': 'show'},
+        ],
+      },
+    });
+    final cam = it.features.first;
+    expect(cam.said, isTrue);
+    expect(cam.how, contains('DVR'));
+    expect(askodoxInterviewHowToSay(cam), 'షాప్ CCTV. మీకు CCTV ఉంది అన్నారు. పాత ఫోన్ తెరవండి. తర్వాత DVR ఇవ్వండి.');
+    expect(askodoxInterviewShowLine(cam, true), 'పాత ఫోన్ తెరవండి.', reason: 'the pointer says the first step only');
+    expect(askodoxInterviewShowLine(it.features.last, false), 'Tap here.');
+    expect(askodoxInterviewShowKeys['shop_cameras'], 'askodoxShopCamSetup');
+    expect(askodoxInterviewFeaturesIntro(true), contains('చూపించు'));
+  });
+
+  test('the 📍 button shows only while the shop location is asked', () {
+    final asking = AskodoxInterview.fromJson({
+      'status': 'open',
+      'asking': {'ref': 'b1', 'item': 'location'},
+    });
+    expect(asking.wantsPin, isTrue);
+    expect(asking.askingRef, 'b1');
+    expect(AskodoxInterview.fromJson({'status': 'open', 'asking': {'ref': 'b1', 'item': 'hours'}}).wantsPin, isFalse);
+    expect(AskodoxInterview.fromJson({'status': 'review', 'asking': {'ref': 'b1', 'item': 'location'}}).wantsPin, isFalse);
   });
 }

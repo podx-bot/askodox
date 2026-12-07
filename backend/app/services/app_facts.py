@@ -83,7 +83,7 @@ NAMES: tuple[str, ...] = (
     'creator camera', 'క్రియేటర్ కెమెరా', 'क्रिएटर कैमरा', 'creator video', 'క్రియేటర్ వీడియో', 'क्रिएटर वीडियो',
     'creator club', 'క్రియేటర్ క్లబ్', 'glasses mode', 'గ్లాసెస్ మోడ్', 'ग्लासेस मोड', 'baaki reminder', 'బాకీ గుర్తు',
     'payment voice', 'పేమెంట్ వాయిస్', 'पेमेंट वॉइस', 'askodox videos', 'ai credits', 'ai క్రెడిట్స్', 'shop link', 'షాప్ లింక్',
-    'హక్కుల సహాయం', 'rights help', 'note check', 'నోట్ చెక్', 'ask link', 'ఆస్క్ లింక్',
+    'హక్కుల సహాయం', 'rights help', 'ask link', 'ఆస్క్ లింక్',
 )
 
 

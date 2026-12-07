@@ -7,6 +7,7 @@
   POST   /api/me/interview/change ..... 'ఇలా కాదు' {text} -> back to the talk (words = the next answer)
   POST   /api/me/interview/remove ..... ✕ {ref} on one review line
   POST   /api/me/interview/state ...... {ref, state_code} the State of a shop the talk did not place
+  POST   /api/me/interview/pin ........ {lat, lng, label, ref} 📍 the phone's location = the shop's map pin
   POST   /api/me/interview/confirm .... the one yes: shops + closing times + 'about me' facts, then the fitting features
   POST   /api/me/interview/skip ....... 'later'
   DELETE /api/me/interview ............ forget the interview (the saved shops / facts stay; they have their own delete)
@@ -62,6 +63,7 @@ class StartBody(BaseModel):
 class AnswerBody(BaseModel):
     text: str = Field(default="", max_length=1200)
     place: str = Field(default="", max_length=160)
+    seen: int = -1  # how many turns the app showed when the person answered (a double send is answered once)
 
 
 class RefBody(BaseModel):
@@ -88,7 +90,7 @@ def start(body: StartBody, request: Request) -> Dict[str, Any]:
 async def answer(body: AnswerBody, request: Request) -> Dict[str, Any]:
     user = _user(request, "answer", 40)
     return await run_in_threadpool(_call, service(request.app.state.container).answer, user, body.text,
-                                   place=body.place)
+                                   place=body.place, seen=body.seen)
 
 
 @router.post("/show")
@@ -112,6 +114,19 @@ def remove(body: RefBody, request: Request) -> Dict[str, Any]:
 def set_state(body: StateBody, request: Request) -> Dict[str, Any]:
     return _call(service(request.app.state.container).set_state, _user(request, "remove", 60), body.ref,
                  body.state_code)
+
+
+class PinBody(BaseModel):
+    lat: float
+    lng: float
+    label: str = Field(default="", max_length=160)
+    ref: str = Field(default="", max_length=80)
+
+
+@router.post("/pin")
+def pin(body: PinBody, request: Request) -> Dict[str, Any]:
+    return _call(service(request.app.state.container).pin, _user(request, "remove", 60), body.lat, body.lng,
+                 body.label, body.ref)
 
 
 @router.post("/confirm")

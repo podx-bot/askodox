@@ -297,8 +297,10 @@ class AskodoxPosRepository {
   Future<AskodoxJson> interviewState() => _send('GET', '/api/me/interview');
   Future<AskodoxJson> interviewStart(String name, String language, {bool restart = false}) =>
       _send('POST', '/api/me/interview/start', body: {'name': name, 'language': language, 'restart': restart});
-  Future<AskodoxJson> interviewAnswer(String text, {String place = ''}) =>
-      _send('POST', '/api/me/interview/answer', body: {'text': text, 'place': place});
+  Future<AskodoxJson> interviewAnswer(String text, {String place = '', int seen = -1}) =>
+      _send('POST', '/api/me/interview/answer', body: {'text': text, 'place': place, 'seen': seen});
+  Future<AskodoxJson> interviewPin(double lat, double lng, {String label = '', String ref = ''}) =>
+      _send('POST', '/api/me/interview/pin', body: {'lat': lat, 'lng': lng, 'label': label, 'ref': ref});
   Future<AskodoxJson> interviewShow() => _send('POST', '/api/me/interview/show');
   Future<AskodoxJson> interviewChange(String text, {String place = ''}) =>
       _send('POST', '/api/me/interview/change', body: {'text': text, 'place': place});

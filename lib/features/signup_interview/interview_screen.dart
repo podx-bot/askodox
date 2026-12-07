@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../location/application/location_controller.dart';
+import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'interview_logic.dart';
@@ -31,6 +32,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final Set<String> _later = {};
+  final Set<String> _howOpen = {};
   String _lastSaid = '';
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -92,10 +94,13 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       ? 'అయిపోయింది! ప్రొఫైల్ సెటప్ పూర్తి. మీరు ఈ రోజే బిజినెస్ నడపొచ్చు.'
       : 'Done! Your profile is set up. You can run your business today.';
 
+  /// Said once when the setup is done: the done line, then how to learn each feature below.
+  String _doneSaid(bool te) => '${_doneLine(te)} ${askodoxInterviewFeaturesIntro(te)}';
+
   /// Every new question is spoken (many people cannot read); the same app voice as the page guide.
   void _sayLatest() {
     if (!askodoxInterviewSpeaks) return;
-    final line = askodoxInterviewLineToSay(_it, _lastSaid, doneLine: _doneLine(_te));
+    final line = askodoxInterviewLineToSay(_it, _lastSaid, doneLine: _doneSaid(_te));
     if (line == null) return;
     _speak(line);
   }
@@ -119,8 +124,47 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     if (_it.reviewing) {
       await _run(() => _repo.interviewChange(said, place: _place));
     } else {
-      await _run(() => _repo.interviewAnswer(said, place: _place));
+      final seen = _it.turns.length;
+      await _run(() => _repo.interviewAnswer(said, place: _place, seen: seen));
     }
+  }
+
+  /// 📍 "I am at the shop now": the phone's own location becomes the shop's map pin (owner 2026-12-07: "గూగుల్ మ్యాప్
+  /// లొకేషన్ అయితే కావాలిగా"). Asked only while the talk asks the shop's location; never a guess.
+  Future<void> _pin() async {
+    final te = _te;
+    final gate = ref.read(deviceLocationGatewayProvider);
+    try {
+      if (await gate.ensurePermission() != LocationPermissionStatus.granted) {
+        setState(() => _error = te
+            ? 'లొకేషన్ అనుమతి లేదు. షాప్ ఉన్న వీధి / దగ్గరి గుర్తు మాటతో చెప్పండి.'
+            : 'Location is not allowed. Say the street or a landmark instead.');
+        return;
+      }
+      final point = await gate.getCurrentPosition();
+      if (point == null || point.mocked || !mounted) return;
+      await _run(() => _repo.interviewPin(point.latitude, point.longitude, label: _place, ref: _it.askingRef));
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = te ? 'లొకేషన్ దొరకలేదు. మళ్లీ నొక్కండి లేదా వీధి పేరు చెప్పండి.' : 'Could not get the location. Try again or say the street.');
+      }
+    }
+  }
+
+  /// 👆 Show: open the feature's page and point at the button it starts with (the in-app guide); the line is spoken.
+  void _showMe(AskodoxInterviewFeature f) {
+    if (f.route.isEmpty) return;
+    final te = _te;
+    unawaited(context.push(f.route));
+    final key = askodoxInterviewShowKeys[f.id];
+    if (key == null) {
+      _speak(askodoxInterviewHowToSay(f));
+      return;
+    }
+    final line = askodoxInterviewShowLine(f, te);
+    ref.read(askodoxGuideProvider.notifier).start(AskodoxGuideFlow('interview_${f.id}', f.name, f.name, const [], [
+      AskodoxGuideStep(key, line, line, info: true),
+    ], listed: false));
   }
 
   Future<void> _notNow() async {
@@ -258,6 +302,24 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                   onPressed: _busy ? null : () => unawaited(_say(c)),
                 ),
             ]),
+          ),
+        if (_it.wantsPin)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('askodoxInterviewPin'),
+                style: FilledButton.styleFrom(
+                    backgroundColor: AskodoxLook.accentText,
+                    foregroundColor: AskodoxLook.paperWhite,
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                onPressed: _busy ? null : () => unawaited(_pin()),
+                icon: const Icon(Icons.place_rounded),
+                label: Text(te ? 'నేను ఇప్పుడు షాప్ దగ్గరే ఉన్నాను — ఈ లొకేషన్ తీసుకో' : 'I am at the shop now — take this location'),
+              ),
+            ),
           ),
         if (_it.talking && _it.turns.length > 3)
           Align(
@@ -426,6 +488,65 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           ),
       ];
 
+  /// One feature: what it is for you, then the three ways to learn it (owner 2026-12-07: "ఒకళ్ళు చెబితేనో, చూపిస్తేనో
+  /// మాత్రమే అర్థమవుతుంది" -- చెప్పు / చూపించు / చేయి).
+  Widget _featureRow(AskodoxInterviewFeature f, bool te) {
+    final open = _howOpen.contains(f.id);
+    return Container(
+      key: Key('askodoxInterviewFeatureRow-${f.id}'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: f.said ? AskodoxLook.tealTint : AskodoxLook.bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AskodoxLook.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(f.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 2),
+        Text(f.why, style: const TextStyle(fontSize: 13, height: 1.35, color: AskodoxLook.text)),
+        if (open && f.how.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(f.how, key: Key('askodoxInterviewHowText-${f.id}'),
+              style: const TextStyle(fontSize: 13, height: 1.4, color: AskodoxLook.muted)),
+        ],
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          OutlinedButton.icon(
+            key: Key('askodoxInterviewHow-${f.id}'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44)),
+            onPressed: () {
+              setState(() => _howOpen.add(f.id));
+              _speak(askodoxInterviewHowToSay(f));
+            },
+            icon: const Icon(Icons.volume_up_rounded, size: 18),
+            label: Text(te ? 'చెప్పు' : 'Tell'),
+          ),
+          if (f.route.isNotEmpty)
+            OutlinedButton.icon(
+              key: Key('askodoxInterviewShowMe-${f.id}'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44)),
+              onPressed: () => _showMe(f),
+              icon: const Icon(Icons.touch_app_rounded, size: 18),
+              label: Text(te ? 'చూపించు' : 'Show'),
+            ),
+          FilledButton.tonal(
+            key: Key('askodoxInterviewFeature-${f.id}'),
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 44)),
+            onPressed: () {
+              if (f.act == 'later' || f.route.isEmpty) {
+                setState(() => _later.add(f.id));
+              } else {
+                unawaited(context.push(f.route));
+              }
+            },
+            child: Text(askodoxInterviewActLabel(f.act, te)),
+          ),
+        ]),
+      ]),
+    );
+  }
+
   List<Widget> _done(bool te) {
     final shown = [for (final f in _it.features) if (!_later.contains(f.id)) f];
     return [
@@ -448,31 +569,8 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       if (shown.isNotEmpty)
         _card([
           _title(te ? 'మీకు ఇంకా ఉపయోగపడేవి' : 'More that helps you'),
-          for (final f in shown)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(f.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    Text(f.why, style: const TextStyle(fontSize: 13, height: 1.35, color: AskodoxLook.muted)),
-                  ]),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonal(
-                  key: Key('askodoxInterviewFeature-${f.id}'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(48, 44)),
-                  onPressed: () {
-                    if (f.act == 'later' || f.route.isEmpty) {
-                      setState(() => _later.add(f.id));
-                    } else {
-                      unawaited(context.push(f.route));
-                    }
-                  },
-                  child: Text(askodoxInterviewActLabel(f.act, te)),
-                ),
-              ]),
-            ),
+          Text(askodoxInterviewFeaturesIntro(te), style: const TextStyle(fontSize: 13, height: 1.35, color: AskodoxLook.muted)),
+          for (final f in shown) _featureRow(f, te),
         ]),
       const SizedBox(height: 12),
       FilledButton(

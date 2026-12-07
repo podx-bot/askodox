@@ -36,11 +36,18 @@ class AskodoxInterviewShop {
 }
 
 class AskodoxInterviewFeature {
-  const AskodoxInterviewFeature(this.id, this.name, this.why, this.route, this.act, this.side);
+  const AskodoxInterviewFeature(this.id, this.name, this.why, this.route, this.act, this.side,
+      {this.how = '', this.said = false});
   final String id;
   final String name;
   final String why;
   final String route;
+
+  /// How to use it, with an example (owner 2026-12-07: "ఎలా వాడాలో చెప్పాలి కదా") -- shown and spoken on 🔊.
+  final String how;
+
+  /// The person said something that makes it theirs (CCTV, a spare phone, their bank, photos): it comes first.
+  final bool said;
 
   /// on | show | later -- the button: "ఆన్ చేయి" / "చూపించు" / "తర్వాత".
   final String act;
@@ -65,6 +72,8 @@ class AskodoxInterview {
     this.madeShops = const [],
     this.skippedShops = const [],
     this.features = const [],
+    this.askingItem = '',
+    this.askingRef = '',
   });
 
   /// none | open | review | done | skipped
@@ -78,6 +87,13 @@ class AskodoxInterview {
   final List<String> madeShops;
   final List<String> skippedShops;
   final List<AskodoxInterviewFeature> features;
+
+  /// What the server is asking about now (e.g. `location`), and for which business (`b1`).
+  final String askingItem;
+  final String askingRef;
+
+  /// The 📍 button shows while the shop's location is being asked: the phone's own location becomes the shop's pin.
+  bool get wantsPin => talking && askingItem == 'location';
 
   bool get talking => status == 'open';
   bool get reviewing => status == 'review';
@@ -94,13 +110,15 @@ class AskodoxInterview {
   static List<AskodoxInterviewFeature> _features(Object? v) => [
         for (final f in askodoxPosList(v))
           AskodoxInterviewFeature('${f['id'] ?? ''}', '${f['name'] ?? ''}', '${f['why'] ?? ''}', '${f['route'] ?? ''}',
-              '${f['act'] ?? 'show'}', '${f['side'] ?? 'business'}'),
+              '${f['act'] ?? 'show'}', '${f['side'] ?? 'business'}',
+              how: '${f['how'] ?? ''}', said: f['said'] == true),
       ];
 
   factory AskodoxInterview.fromJson(AskodoxJson json) {
     final filled = askodoxPosMap(json['filled']);
     final preview = askodoxPosMap(json['preview']);
     final result = askodoxPosMap(json['result']);
+    final asking = askodoxPosMap(json['asking']);
     return AskodoxInterview(
       status: '${json['status'] ?? 'none'}',
       turns: [
@@ -121,6 +139,8 @@ class AskodoxInterview {
       madeShops: [for (final s in askodoxPosList(result['shops'])) '${s['name'] ?? ''}'],
       skippedShops: [for (final s in askodoxPosList(result['skipped'])) '${s['name'] ?? ''}'],
       features: _features(result['features']),
+      askingItem: '${asking['item'] ?? ''}',
+      askingRef: '${asking['ref'] ?? ''}',
     );
   }
 }
@@ -139,5 +159,38 @@ const askodoxInterviewStates = <(String, String, String)>[
 String askodoxInterviewActLabel(String act, bool te) => switch (act) {
       'on' => te ? 'ఆన్ చేయి' : 'Turn on',
       'later' => te ? 'తర్వాత' : 'Later',
-      _ => te ? 'చూపించు' : 'Show me',
+      _ => te ? 'తెరువు' : 'Open',
     };
+
+/// 👆 "Show me" (owner 2026-12-07: "చెప్పాలి, చూపించాలి, చేయాలి"): the button each feature's page starts with. The
+/// done screen opens the page and points at it with the in-app guide; a feature without one here just opens its page
+/// (its eye line tells what the page is).
+const askodoxInterviewShowKeys = <String, String>{
+  'items_media': 'askodoxDeskMenuStepsVideo',
+  'shop_cameras': 'askodoxShopCamSetup',
+  'desk_phone': 'askodoxDeskTalk',
+  'deliveries': 'askodoxDeliveryNew',
+  'glasses': 'askodoxGlassesSwitch',
+  'face_talk': 'askodoxFaceTalkChooser',
+  'vault': 'askodoxVaultCamera',
+  'family_list': 'askodoxFamilyAddPerson',
+  'rights': 'askodoxRightsMic',
+  'meeting': 'askodoxMeetingMic',
+};
+
+/// The words said when 🔊 is tapped: what it is for you, then how to use it.
+String askodoxInterviewHowToSay(AskodoxInterviewFeature f) =>
+    [f.name, f.why, f.how].where((e) => e.trim().isNotEmpty).join('. ');
+
+/// The first sentence of the how-to: the pointing bubble's line on the page.
+String askodoxInterviewShowLine(AskodoxInterviewFeature f, bool te) {
+  final how = f.how.trim();
+  if (how.isEmpty) return te ? 'ఇక్కడ నొక్కండి.' : 'Tap here.';
+  final cut = how.indexOf(RegExp(r'[.।!?](\s|$)'));
+  return cut < 0 ? how : how.substring(0, cut + 1);
+}
+
+/// The line said once on the done screen, before the features: how to learn each one.
+String askodoxInterviewFeaturesIntro(bool te) => te
+    ? 'కింద ఉన్న ఒక్కోదాని పక్కన "చెప్పు" నొక్కితే ఎలా వాడాలో చెబుతాను, "చూపించు" నొక్కితే ఎక్కడ నొక్కాలో చూపిస్తాను.'
+    : 'Tap "Tell" beside any of these and I say how to use it; tap "Show" and I point where to tap.';

@@ -50,4 +50,11 @@ void main() {
       expect(available, contains(id), reason: id);
     }
   });
+
+  test('camera cash counting is taken out of every build (owner 2026-12-07), links go Home', () {
+    for (final r in ['/me/cash-count', '/me/cash-count?photo=camera', '/me/note-check']) {
+      expect(askodoxRouteShownNow(r), isFalse, reason: r);
+    }
+    expect(askodoxRouteShownNow('/me/vault'), isTrue);
+  });
 }

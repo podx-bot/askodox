@@ -10641,6 +10641,16 @@
             "status",
             "result"
           ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/interview/pin",
+          "response_keys": [
+            "status",
+            "turns",
+            "draft",
+            "still_to_ask"
+          ]
         }
       ],
       "dependencies": [
@@ -10652,11 +10662,12 @@
         "seller",
         "buyer"
       ],
-      "expected_behavior": "Right after a NEW person signs up (name done) the app opens a short chat interview (/me/interview): a greeting by name, then ONE adaptive question at a time (voice, typing or tap answers) chosen by a small model from what is still unclear -- what they do, each business's town / State, staff, delivery, credit, payment, their day, vehicle and family. Health, caste, religion, politics, salary / debts and ID numbers are never asked or kept. A strip on top shows what is being filled for Me and My Business. The review lists everything built (Me lines, each shop with its pages, closing reminder) with an X on every line and a State chip row for a shop the talk did not place; nothing is saved before ONE yes. Yes makes the shops (never twice), their closing times and the about-me facts, then lists the features that fit the answers (payment voice, shop cameras, dues, cash count, delivery, staff, yield, vault, family list, rights ...) each with a why-for-you line and Show / Turn on / Later. No = back to the talk; Stop = later. Free for the person; no model = plain questions.",
+      "expected_behavior": "Right after a NEW person signs up (name done) the app opens a short chat interview (/me/interview): a greeting by name, then ONE adaptive question at a time (voice, typing or tap answers) chosen by a small model from what is still unclear -- what they do, each business's town / State, staff, delivery, credit, payment, their day, vehicle and family. Health, caste, religion, politics, salary / debts and ID numbers are never asked or kept. A strip on top shows what is being filled for Me and My Business. The review lists everything built (Me lines, each shop with its pages, closing reminder) with an X on every line and a State chip row for a shop the talk did not place; nothing is saved before ONE yes. Yes makes the shops (never twice), their closing times and the about-me facts, then lists the features that fit the answers (payment voice, shop cameras, dues, delivery, staff, yield, vault, family list, rights ...) each with a why-for-you line and Show / Turn on / Later. No = back to the talk; Stop = later. Free for the person; no model = plain questions. Owner 2026-12-07: the talk does not end before a business page is known -- board name (not just the kind), town, location (📍 the phone's own location as the pin, or street / landmark words), hours, staff, delivery, credit, payment, the bank (name only), photos / video, CCTV / spare phone / printer -- each asked once more at most, any item may be skipped, the person can stop any time (code-checked list ASK_ITEMS, up to 30 answers). Business details never land under Me. A break resumes where it stopped. The same answer sent twice is taken once. On the yes the address, pin, delivery and other details go on the shop's page. Each feature after the yes says how to use it with an example (shown, spoken on 🔊, and 👆 opens the page pointing at its button); what the person said (CCTV, spare phone, bank, photos) comes first with its own reason.",
       "flags": {},
       "history": [
         "2026-12-06 owner: after sign-up, interview in the chat, auto-fill Me + My Business, show, yes, then explain our features (cameras etc.)",
-        "2026-12-06 owner phone test: the interview showed text only (\"వాయిస్లో చెప్తేనే నాకు అర్థమయ్యేది, నాకు చదవడం రాదు\") -> every new question + the done line is spoken in the app voice (askodoxInterviewSpeaks, on in main()), Listen button on each ASKODOX line."
+        "2026-12-06 owner phone test: the interview showed text only (\"వాయిస్లో చెప్తేనే నాకు అర్థమయ్యేది, నాకు చదవడం రాదు\") -> every new question + the done line is spoken in the app voice (askodoxInterviewSpeaks, on in main()), Listen button on each ASKODOX line.",
+        "2026-12-07 owner phone: complete business page, right side, no re-asking, resume, how-to per feature"
       ],
       "id": "signup_interview_auto_fill",
       "name": "Sign-up interview that fills Me + My Business (one yes)",
@@ -10687,14 +10698,18 @@
           "askodoxInterviewStop",
           "askodoxInterviewDone",
           "askodoxInterviewHome",
-          "askodoxInterviewHear"
+          "askodoxInterviewHear",
+          "askodoxInterviewPin"
         ],
         "symbols": [
           "AskodoxSignupInterviewScreen",
           "AskodoxInterview",
           "askodoxSignupInterviewOn",
           "askodoxInterviewActLabel",
-          "askodoxInterviewLineToSay"
+          "askodoxInterviewLineToSay",
+          "askodoxInterviewHowToSay",
+          "askodoxInterviewShowKeys",
+          "askodoxInterviewFeaturesIntro"
         ]
       }
     },
@@ -17860,7 +17875,8 @@
       "expected_behavior": "A photo of notes / coins spread out is counted by Claude Haiku first (other readers only when Haiku gave nothing): how many of each rupee value and the total, with honest hints (stacked / unclear / looks odd -- never 'fake'); another photo is added to the count; counts fixed by hand with - / +; the slip is shared on WhatsApp or saved on this phone (account-scoped); the photo is never kept; one AI Credits image use per photo, given back when nothing was counted; the chat opens it (chat action cash_count).",
       "flags": {},
       "history": [
-        "2026-12-01 owner: cash count from a photo, simple facility for everyone"
+        "2026-12-01 owner: cash count from a photo, simple facility for everyone",
+        "2026-12-07 owner: camera counting slower than hand counting -- removed from the app"
       ],
       "id": "cash_count_photo",
       "name": "Cash count",
@@ -17869,7 +17885,7 @@
         "buyer",
         "seller"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "tests": {
         "backend": [
           "tests/test_cash_count.py"
@@ -17891,6 +17907,11 @@
           "askodoxCashMerge",
           "askodoxCashSlipText"
         ]
+      },
+      "deprecation": {
+        "approved_by": "owner (2026-12-07, chat)",
+        "date": "2026-12-07",
+        "migration": "The app no longer opens /me/cash-count or /me/note-check (askodoxRemovedRoutes -> Home), the Me page tile and the chat action cash_count are gone, the sign-up interview no longer suggests them. The server routes and the screens' code stay (unreached) so the feature can come back only if it beats a counting machine; saved slips on phones are untouched."
       }
     },
     {
@@ -17934,7 +17955,8 @@
       "expected_behavior": "A video of notes counted by hand (up to 2 minutes, 3 read) is cut into frames on the server and read by Claude Haiku in overlapping parts: an APPROXIMATE total with a range and the unread notes (one tap adds them as their likely value); one AI Credits image use, given back when nothing was counted. Live: one camera frame every ~1.2 s, a note is counted when it appears in the box (never twice while held), its value spoken, remove-last. Photo opens a how-to guide first (fan the notes). Chat videos are read by Haiku over still frames when the video model gives nothing. Nothing is stored.",
       "flags": {},
       "history": [
-        "2026-12-03 owner: count from a video / live like a counting machine (design canvas LkJs9A17wMYQTqLPkGeBGo)"
+        "2026-12-03 owner: count from a video / live like a counting machine (design canvas LkJs9A17wMYQTqLPkGeBGo)",
+        "2026-12-07 owner: camera counting slower than hand counting -- removed from the app"
       ],
       "id": "cash_count_video_live",
       "name": "Cash count by video and live camera",
@@ -17943,7 +17965,7 @@
         "buyer",
         "seller"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "tests": {
         "backend": [
           "tests/test_cash_video.py"
@@ -17965,6 +17987,11 @@
           "AskodoxCashLiveTally",
           "AskodoxCashVideoResult"
         ]
+      },
+      "deprecation": {
+        "approved_by": "owner (2026-12-07, chat)",
+        "date": "2026-12-07",
+        "migration": "The app no longer opens /me/cash-count or /me/note-check (askodoxRemovedRoutes -> Home), the Me page tile and the chat action cash_count are gone, the sign-up interview no longer suggests them. The server routes and the screens' code stay (unreached) so the feature can come back only if it beats a counting machine; saved slips on phones are untouched."
       }
     },
     {
@@ -18521,7 +18548,8 @@
       "expected_behavior": "One note in flat / tilted / against-light photos (+ optional UV torch photo) is read by Claude Haiku first for the RBI's visible marks (windowed thread, colour shift where the note carries it, watermark, continuous thread, see-through numeral, UV glow); verdict looks_ok (3+ checks, all seen) / doubt (a mark missing) / unclear; never says genuine or fake; photos never kept; one AI Credits image use, given back when nothing was read; opened from the cash count screen.",
       "flags": {},
       "history": [
-        "2026-12-01 owner: note check after the cash count (blue light / RBI marks)"
+        "2026-12-01 owner: note check after the cash count (blue light / RBI marks)",
+        "2026-12-07 owner: camera counting slower than hand counting -- removed from the app"
       ],
       "id": "cash_note_check",
       "name": "Note check",
@@ -18530,7 +18558,7 @@
         "buyer",
         "seller"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "tests": {
         "backend": [
           "tests/test_note_check.py"
@@ -18550,6 +18578,11 @@
           "AskodoxNoteCheckScreen",
           "askodoxNoteVerdictText"
         ]
+      },
+      "deprecation": {
+        "approved_by": "owner (2026-12-07, chat)",
+        "date": "2026-12-07",
+        "migration": "The app no longer opens /me/cash-count or /me/note-check (askodoxRemovedRoutes -> Home), the Me page tile and the chat action cash_count are gone, the sign-up interview no longer suggests them. The server routes and the screens' code stay (unreached) so the feature can come back only if it beats a counting machine; saved slips on phones are untouched."
       }
     },
     {

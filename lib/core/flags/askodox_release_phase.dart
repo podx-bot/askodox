@@ -84,13 +84,19 @@ const askodoxPhase2Routes = <String>{
   '/companion-performance',
 };
 
+/// Taken OUT of the app (not a later phase): never opened in any build, links / pins go Home. Owner 2026-12-07: the
+/// camera cash count (video, live, photo) was slower and less right than counting by hand -- "keep it only if it beats
+/// a counting machine"; the note check lived inside it.
+const askodoxRemovedRoutes = <String>{'/me/cash-count', '/me/note-check'};
+
 /// Whether a Profile row with this key is shown in this build.
 bool askodoxShownNow(String key) => askodoxPhase2 || !askodoxPhase2ProfileKeys.contains(key);
 
 /// Whether an in-app route is open in this build ("/business/promotions" falls
 /// under "/business"; a query string is ignored).
 bool askodoxRouteShownNow(String route) {
-  if (askodoxPhase2) return true;
   final path = route.split('?').first;
+  if (askodoxRemovedRoutes.contains(path)) return false;
+  if (askodoxPhase2) return true;
   return !askodoxPhase2Routes.any((r) => path == r || path.startsWith('$r/'));
 }
