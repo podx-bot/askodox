@@ -17,10 +17,17 @@ def test_tags_never_reach_the_screen_and_come_back_for_the_voice():
     assert "పేమెంట్ చెక్ అవుతుంది." in spoken and "] ముందు" not in spoken
 
 
-def test_whisper_and_unknown_tags_are_dropped_and_never_spoken():
-    shown = voice_tags.take("[softly] రమేష్ గారు ఐదు వందలు బాకీ ఉన్నారు. [dramatic pause] సరే.")
+def test_unknown_tags_are_dropped_and_never_spoken():
+    shown = voice_tags.take("[sheepish] రమేష్ గారు ఐదు వందలు బాకీ ఉన్నారు. [dramatic pause] సరే.")
     assert shown == "రమేష్ గారు ఐదు వందలు బాకీ ఉన్నారు. సరే."
     assert voice_tags.for_speech(shown) == shown
+
+
+def test_whisper_is_kept_when_the_brain_chose_it_for_a_quiet_moment():
+    # Owner 2026-12-07: whispering is fine by situation (a surprise, a secret, a sleeping baby), never for no reason.
+    shown = voice_tags.take("[whispers] పాప నిద్రపోతోంది కదా, మెల్లగా లైట్ ఆపేయండి.")
+    assert "[" not in shown
+    assert voice_tags.for_speech(shown).startswith("[whispers] ")
 
 
 def test_answer_card_marks_and_links_are_untouched():
@@ -80,9 +87,11 @@ def test_only_v3_v4_models_get_tags():
     assert not voice_tags.speaks_tags("eleven_multilingual_v2")
 
 
-def test_prompt_rules_forbid_whisper_tags():
-    assert "[softly]" in voice_tags.PROMPT_RULES and "Never use" in voice_tags.PROMPT_RULES
-    assert "softly" not in voice_tags.ALLOWED
+def test_prompt_rules_allow_whisper_only_by_situation():
+    rules = voice_tags.PROMPT_RULES
+    assert "[whispers]" in rules and "Never whisper ordinary information" in rules
+    assert "softly" in voice_tags.ALLOWED and "whispers" in voice_tags.ALLOWED
+    assert "sheepish" in voice_tags.NEVER
 
 
 def _speak_client(asked, model="eleven_v4_turbo"):

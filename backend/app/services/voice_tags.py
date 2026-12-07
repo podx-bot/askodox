@@ -8,9 +8,11 @@ chosen by what the sentence means. The tag is for the VOICE only:
 - ``for_speech(text)`` puts the remembered tag back in front of that sentence when the app asks the voice for it
   (``/api/in-app/voice/speak``), so the current app needs no change.
 
-Owner rules (2026-12-06 test): most sentences carry NO tag -- money, dues, bills and facts are said plain and clear;
-``[softly]`` / ``[whispers]`` made a due sound like a secret, so they are never allowed; payment voice never gets a tag
-(its sentences are never recorded here). Switch: ``ASKODOX_VOICE_TAGS=no`` turns tags off everywhere.
+Owner rules (2026-12-06 test, corrected 2026-12-07): most sentences carry NO tag -- money, dues, bills and facts are
+said plain and clear. Whispering is NOT banned: "సమయం సందర్భాన్ని బట్టి చెప్పాలి" -- ``[softly]`` / ``[whispers]`` only
+where the moment really is quiet (a surprise being planned, a real secret the person shares, a sleeping baby, a
+tender private moment); a due whispered for no reason sounded like a secret. Payment voice never gets a tag (its
+sentences are never recorded here). Switch: ``ASKODOX_VOICE_TAGS=no`` turns tags off everywhere.
 """
 
 from __future__ import annotations
@@ -31,17 +33,20 @@ SPEAKING_APPS = (CAPABILITY, "answer_card")
 ALLOWED = (
     "cheerfully", "happily", "excited", "impressed", "laughs", "laughing", "chuckles", "curious", "warmly",
     "sympathetic", "reassuring", "calm", "sighs", "firmly", "serious", "concerned",
+    "softly", "whispers", "whispering",
 )
-NEVER = ("softly", "whispers", "whispering", "quietly", "sheepish", "mock serious")
+NEVER = ("sheepish", "mock serious")
 
 PROMPT_RULES = (
     "Voice expression (the answer is also spoken): you MAY start a sentence with ONE audio tag in square brackets "
     "chosen by what THAT sentence means -- good news / a win: [cheerfully] or [excited]; a joke or a playful line: "
     "[laughs]; loss, illness, a worry, bad news: [sympathetic] or [reassuring]; a surprising fact or the ending of an "
     "explanation: [impressed] or [curious] for a question that opens it; a fraud / danger warning: [firmly] or "
-    "[concerned]. Most sentences carry NO tag: money, dues, bills, prices, numbers, steps and facts are said plain. "
-    "At most two tags in a whole answer, never two in one sentence, never on headings or list lines. Never use "
-    "[softly], [whispers], [sheepish] or any tag not listed here. Tags are English words even when the answer is in "
+    "[concerned]; a truly quiet moment only -- a surprise being planned, a secret the person shares, a sleeping child, a "
+    "tender private moment: [softly] or [whispers]. Never whisper ordinary information (money, dues, bills, steps): a "
+    "plain fact said in a whisper sounds like a secret. Most sentences carry NO tag: money, dues, bills, prices, "
+    "numbers, steps and facts are said plain. At most two tags in a whole answer, never two in one sentence, never on "
+    "headings or list lines. Never use [sheepish] or any tag not listed here. Tags are English words even when the answer is in "
     "another language. Write natural spoken punctuation: commas where a person pauses, '...' for a real pause, '?' "
     "only for a real question, '!' only for real excitement. "
 )
