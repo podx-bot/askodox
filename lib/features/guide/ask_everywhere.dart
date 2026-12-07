@@ -155,7 +155,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       showDragHandle: true,
       isScrollControlled: true,
       builder: (ctx) => AskodoxAskSheet(
-          help: askodoxScreenHelpFor(pattern),
+          help: askodoxEyeHelpFor(pattern),
           path: path,
           pattern: pattern,
           te: lang == 'te',
@@ -292,7 +292,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _pageTimer = Timer(askodoxEyePageSettle, () async {
       if (pattern == '/' && AskodoxStartupHint.checkInterview && await _interviewFirst()) return;
       if (!_watching(page: true) || _where().$1 != pattern) return;
-      final help = askodoxScreenHelpFor(pattern);
+      final help = askodoxEyeHelpFor(pattern);
       if (help == null) return;
       final seen = await askodoxEyeSeenPages();
       if (seen.contains(pattern) || !mounted || _where().$1 != pattern) return;

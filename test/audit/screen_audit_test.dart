@@ -42,7 +42,7 @@ import 'package:podx/core/startup/startup_hint.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/guide/eye_bar.dart' show askodoxEyeBarShownOn;
 import 'package:podx/features/guide/in_app_guide.dart' show askodoxGuideIsPrivate;
-import 'package:podx/features/guide/screen_help.dart' show askodoxScreenHelpFor;
+import 'package:podx/features/guide/screen_help.dart' show askodoxEyeHelpFor;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Answers every call with empty data of the type the caller asked for; uploads get a fake link.
@@ -349,7 +349,7 @@ void main() {
           // EYE checks: the bar where it belongs, the page's help, named boxes, nothing hidden under the bar.
           final privatePage = askodoxGuideIsPrivate(landed);
           if (!privatePage && landed == _location(pattern)) {
-            if (askodoxScreenHelpFor(pattern) == null) {
+            if (askodoxEyeHelpFor(pattern) == null) {
               problems.add({'kind': 'no_help', 'what': 'no screen help: the eye cannot say what this page is for'});
             }
             final bar = find.byKey(const Key('askodoxEyeBar'));
@@ -361,6 +361,8 @@ void main() {
               final barRect = tester.getRect(bar.first);
               for (final (r, name) in _tappables(tester)) {
                 if (barRect.contains(r.center) || r.bottom <= barRect.top + 2) continue; // the bar's own / above it
+                // A node as big as the screen is a page / overlay layer (the bar's own box reports one), not a button.
+                if (r.width * r.height >= 0.8 * pass.width * pass.height) continue;
                 final inter = r.intersect(barRect);
                 if (inter.height > 4 && inter.width > 4) {
                   problems.add({'kind': 'bar_covers', 'what': '${_short(name, 60)} under the bar', 'rect': _rect(r),
