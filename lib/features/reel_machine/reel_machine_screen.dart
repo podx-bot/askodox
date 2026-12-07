@@ -641,7 +641,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
               child: Stack(fit: StackFit.expand, children: [
                 VideoPlayer(player),
                 if (!player.value.isPlaying)
-                  const Center(child: Icon(Icons.play_circle_fill_rounded, size: 76, color: Colors.white)),
+                  const Center(child: Icon(Icons.play_circle_fill_rounded, size: 76, color: AskodoxLook.camText)),
               ]),
             ),
           ),

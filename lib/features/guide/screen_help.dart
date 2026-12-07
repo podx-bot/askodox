@@ -35,6 +35,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/dues': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/returns': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/bargains': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/reels': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/agents': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/bills': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/day': 'finds the shop and opens that tool page (which has its own help)',
