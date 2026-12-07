@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1931]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 47753535535 -R "$GITHUB_REPOSITORY" -n askodox-android-931 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1931.aab
+          sha256sum askodox-play-1931.aab
+          gh release create play-bundle-1931 askodox-play-1931.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1931" --notes "Play Console upload only (not installable on a phone). Main 0053d5b: chat bar with the eye on every page (#798), owner test reset (#799), voice whisper by situation (#797)."
