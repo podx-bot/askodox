@@ -230,6 +230,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       AskodoxGuideNudges.instance.clear();
       _say(line);
     });
+    WidgetsBinding.instance.ensureVisualUpdate(); // a post-frame callback alone waits for some other frame
   }
 
   /// The person stopped on an empty box of the page: after a while, say what to write in it (once per box).
