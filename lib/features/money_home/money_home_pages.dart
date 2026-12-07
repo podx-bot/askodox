@@ -110,9 +110,6 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/tell-business'),
   AskodoxLaunchPage('b.rights', 'Rights help', 'హక్కుల సహాయం', Icons.gavel_rounded, AskodoxLook.accentText,
       route: '/rights'),
-  // Owner 2026-12-07: money study library (insurance, loans, cards, score, frauds, savings).
-  AskodoxLaunchPage('b.moneystudy', 'Money study', 'డబ్బు చదువు', Icons.menu_book_rounded, AskodoxLook.accentText,
-      route: '/learn/money'),
   AskodoxLaunchPage('b.myhome', 'My home', 'నా ఇల్లు', Icons.home_outlined, AskodoxLook.good, route: '/me/home'),
   AskodoxLaunchPage('b.vault', 'Bills & warranty', 'బిల్స్ & వారంటీ', Icons.verified_user_outlined, AskodoxLook.good,
       route: '/me/vault'),
@@ -144,6 +141,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText, route: '/mentor'),
   AskodoxLaunchPage('b.groupbuy', 'Buy together', 'కలిసి కొనుగోలు', Icons.groups_rounded, AskodoxLook.accentText,
       route: '/group-buy'),
+  // Owner 2026-12-07: money study library (insurance, loans, cards, score, frauds, savings).
+  AskodoxLaunchPage('b.moneystudy', 'Money study', 'డబ్బు చదువు', Icons.menu_book_rounded, AskodoxLook.accentText,
+      route: '/learn/money'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
