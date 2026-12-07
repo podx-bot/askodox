@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/api/api_client.dart' show askodoxSessionRenewer;
 import 'core/auth/app_restart.dart';
+import 'core/auth/phone_auth.dart' show askodoxPhoneAuthProvider;
+import 'core/auth/session_renew.dart';
 import 'core/auth/sign_out.dart';
 import 'core/diagnostics/build_error_view.dart';
 import 'core/persistence/startup_prefs.dart';
@@ -73,11 +76,20 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
   static bool _updateChecked = false;
   bool _sessionChecked = false;
   static bool _linkedShopOpened = false;
+  late final AskodoxSessionRenewal _renewal = AskodoxSessionRenewal(
+    client: ref.read(apiClientProvider),
+    phoneAuth: ref.read(askodoxPhoneAuthProvider),
+    currentToken: () => ref.read(authSessionProvider).tokenPlaceholder,
+    onToken: _saveRenewedToken,
+    onSessionOver: _sessionOver,
+  );
 
   @override
   void initState() {
     super.initState();
     askodoxInstallBuildErrorView(ref.read(appConfigProvider).apiBaseUrl);
+    // Owner 2026-12-07: a request answered 401 renews the session silently and is sent once more.
+    askodoxSessionRenewer = _renewal.renew;
     // Owner 2026-11-23 (ASKODOX Lite step 2): watch the net; slow / none -> Lite mode by itself.
     final netBase = ref.read(appConfigProvider).apiBaseUrl;
     if (netBase != null && netBase.hasScheme) AskodoxNetQuality.instance.start(askodoxHealthProbe(netBase));
@@ -182,7 +194,33 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
     if (_sessionChecked || token == null || token.isEmpty || token == 'DEMO_ONLY') return;
     _sessionChecked = true;
     final check = await askodoxCheckSession(ref.read(apiClientProvider), token);
+    if (check == AskodoxSessionCheck.valid) {
+      // An active phone never reaches the 30-day end: a session older than a week gets a new token.
+      unawaited(_renewal.renewIfOld(token).then((_) {}, onError: (Object _) {}));
+      return;
+    }
     if (check != AskodoxSessionCheck.invalid || !mounted) return;
+    // Over on the server: the phone's own Firebase sign-in may renew it silently before anything is asked.
+    if (await _renewal.renew(token) != null) return;
+  }
+
+  Future<void> _saveRenewedToken(String token) async {
+    try {
+      final prefs = await askodoxStartupPrefs();
+      await prefs.setString('askodox.auth.token', token);
+    } on AskodoxStorageUnavailable {
+      // still used for this run; saved on the next renewal
+    }
+    await ref.read(authSessionProvider.notifier).replaceToken(token);
+  }
+
+  /// The server says this session cannot come back (account deleted / test reset / blocked, or no Firebase
+  /// sign-in on this phone): signed out cleanly and back to number -> OTP -- never a loop of 401s.
+  Future<void> _sessionOver() async {
+    if (!mounted) return;
+    try {
+      await ref.read(askodoxPhoneAuthProvider).signOut();
+    } catch (_) {}
     final account = ref.read(authSessionProvider).user?.id;
     final SharedPreferences prefs;
     try {
@@ -243,6 +281,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
   @override
   void dispose() {
     _sessionTimer?.cancel();
+    if (askodoxSessionRenewer == _renewal.renew) askodoxSessionRenewer = null;
     super.dispose();
   }
 

@@ -99,6 +99,12 @@ class FakePhoneAuth implements AskodoxPhoneAuth {
     return 'firebase-id-token';
   }
 
+  /// The Firebase ID token of a person already signed in with Firebase on this phone (null = none).
+  String? idToken;
+
+  @override
+  Future<String?> currentIdToken() async => idToken;
+
   @override
   Future<void> signOut() async => signOuts++;
 }

@@ -7,6 +7,12 @@
   working everywhere (``session_logouts``), this phone's push token is
   unlinked. Nothing else is touched: profile, listings, orders, roles and
   business data stay on the server for the next sign-in.
+* ``POST /api/me/session/renew`` -- a NEW session token, silently (owner 2026-12-07: 401s on the payment-alerts
+  heartbeat / order desk when a token ran out). Either the current token is still valid (sliding renewal, the
+  app does it when the token is older than a week), or -- after a 401 -- the app sends the Firebase ID token of
+  the phone's own Firebase sign-in (Google SMS proved this number). The Firebase way never creates or brings back
+  an account: a number with no account link, or an account deleted / test-reset / blocked AFTER that Firebase
+  sign-in, gets 401 ``sign_in_again`` (number -> OTP on the phone).
 * ``POST /api/me/push-test`` -- one test notification to the caller's OWN
   registered devices only (never anybody else, never a campaign), at most
   three per ten minutes, obeying their notification switches.
@@ -22,7 +28,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services.session_tokens import DEFAULT_TTL_SECONDS, token_issued_at
+from app.services.session_tokens import DEFAULT_TTL_SECONDS, issue_token, token_issued_at
 
 router = APIRouter(prefix="/api/me", tags=["session"])
 
@@ -60,6 +66,58 @@ def session_status(request: Request) -> dict:
 
     return {"valid": True, "app_user_id": user_id, "issued_at": issued_at,
             "expires_at": issued_at + DEFAULT_TTL_SECONDS, "profile": _profile_summary(container, user_id)}
+
+
+SIGN_IN_AGAIN = {
+    "code": "sign_in_again",
+    "message": "Please sign in again with your number.",
+    "message_te": "మీ నంబర్‌తో మళ్ళీ సైన్ ఇన్ అవ్వండి.",
+}
+
+
+class RenewRequest(BaseModel):
+    id_token: str | None = Field(default=None, max_length=8192)
+
+
+def _new_session(container, user_id: str, how: str) -> dict:
+    token = issue_token(user_id, container.settings.session_token_secret)
+    now = int(time.time())
+    return {"token": token, "app_user_id": user_id, "issued_at": now, "expires_at": now + DEFAULT_TTL_SECONDS,
+            "how": how}
+
+
+@router.post("/session/renew")
+def renew_session(payload: RenewRequest, request: Request) -> dict:
+    from app.services import rate_limit
+
+    rate_limit.check(request, "session_renew", limit=20, window_seconds=600)
+    container = request.app.state.container
+    proven = token_issued_at(_bearer(request), container.settings.session_token_secret)
+    if proven is not None:
+        return _new_session(container, proven[0], "session")
+    if not (payload.id_token or "").strip():
+        raise HTTPException(status_code=401, detail=dict(SIGN_IN_AGAIN))
+    from app.services import account_identity, firebase_id_token
+
+    project = firebase_id_token.project_id()
+    if not project:
+        raise HTTPException(status_code=503, detail="Sign-in could not be checked right now.")
+    try:
+        claims = firebase_id_token.verify(payload.id_token, project)
+    except firebase_id_token.InvalidIdToken:
+        raise HTTPException(status_code=401, detail=dict(SIGN_IN_AGAIN)) from None
+    except Exception:
+        raise HTTPException(status_code=503, detail="Sign-in could not be checked right now.") from None
+    database = container.settings.database_path
+    user_id = account_identity.existing(database, claims["phone_number"])
+    if not user_id:
+        raise HTTPException(status_code=401, detail=dict(SIGN_IN_AGAIN))
+    from app.api.routes.account_privacy import deleted_before
+    from app.api.routes.platform import is_blocked_user
+
+    if deleted_before(database, user_id, int(claims.get("auth_time") or 0)) or is_blocked_user(container, user_id):
+        raise HTTPException(status_code=401, detail=dict(SIGN_IN_AGAIN))
+    return _new_session(container, user_id, "firebase")
 
 
 class LogoutRequest(BaseModel):

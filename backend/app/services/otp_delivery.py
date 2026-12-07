@@ -1,20 +1,16 @@
-"""OTP delivery with provider fallback (Integration Platform, auth category).
+"""Server OTP delivery (Integration Platform, auth category).
 
-The sign-in code is sent through the FIRST configured channel that accepts it,
-in the order of the deployment variable ASKODOX_OTP_CHANNELS (default
-"whatsapp_template,whatsapp,sms"):
+Owner decision 2026-12-07: ASKODOX does NOT use WhatsApp. Sign-in codes are Firebase SMS (Google sends the SMS
+from the phone app; the server only verifies the Firebase ID token). This server sender is only a spare: the
+registry SMS gateway (MSG91 DLT flow / Twilio) when one is set up. ASKODOX_OTP_CHANNELS may only name "sms";
+any WhatsApp name in it (old deployments: "whatsapp_template,whatsapp,sms") is ignored, so a code is never sent
+to WhatsApp and no Meta error (131047 / 133010 ...) can come back from a sign-in.
 
-  whatsapp_template  WhatsApp Cloud API with an approved template (registry
-                     provider whatsapp_cloud + config template_name) -- the
-                     only WhatsApp form Meta delivers to someone who has not
-                     messaged the business in the last 24 h.
-  whatsapp           the legacy WhatsApp service (free-form text; works only
-                     inside the 24 h customer-service window).
-  sms                the registry SMS gateway (MSG91 DLT flow / Twilio).
+When no channel can send, callers answer with ``USE_FIREBASE`` (code "use_firebase" + Telugu line) so the app
+switches to Firebase SMS at once instead of showing a raw 503.
 
-A channel that is not configured is skipped (never "failed"); a configured one
-that refuses falls through to the next. The code itself is never logged or
-returned -- callers get the channel used and per-channel outcomes.
+A channel that is not configured is skipped (never "failed"). The code itself is never logged or returned --
+callers get the channel used and per-channel outcomes.
 """
 from __future__ import annotations
 
@@ -23,8 +19,17 @@ import os
 from typing import Any, Callable, Dict, List, Tuple
 
 _log = logging.getLogger("uvicorn.error")
-DEFAULT_ORDER = ("whatsapp_template", "whatsapp", "sms")
+DEFAULT_ORDER = ("sms",)
 CHANNELS = DEFAULT_ORDER
+# Names an old deployment may still list; never used for codes (owner 2026-12-07: WhatsApp is not used).
+RETIRED_CHANNELS = ("whatsapp_template", "whatsapp")
+
+# The one answer for "the server cannot send a code": the app switches to Firebase SMS at once (never a dead end).
+USE_FIREBASE = {
+    "code": "use_firebase",
+    "message": "Sign-in codes come by Google SMS. Tap Send OTP again and the code will come by SMS.",
+    "message_te": "సైన్-ఇన్ కోడ్ Google SMS ద్వారా వస్తుంది. మళ్ళీ OTP పంపండి నొక్కండి, కోడ్ SMS లో వస్తుంది.",
+}
 
 
 def order(env: Dict[str, str] | None = None) -> List[str]:
@@ -45,17 +50,8 @@ def channels(container: Any) -> List[Dict[str, Any]]:
     out = []
     reg = _registry(container)
     for name in order():
-        if name == "whatsapp_template":
-            ready = bool(reg and _registry_ready(reg, "whatsapp_cloud")
-                         and reg.config_value("whatsapp_cloud", "template_name"))
-            need = "WhatsApp Cloud API credentials + an approved authentication template (template_name)"
-        elif name == "whatsapp":
-            svc = getattr(container, "whatsapp_service", None)
-            ready = bool(svc is not None and getattr(svc, "is_configured", lambda: False)())
-            need = "WHATSAPP_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID (free text reaches only users who messaged in 24 h)"
-        else:
-            ready = bool(reg and _registry_ready(reg, "sms"))
-            need = "SMS gateway credentials (MSG91 with an approved DLT template, or Twilio)"
+        ready = bool(reg and _registry_ready(reg, "sms"))
+        need = "SMS gateway credentials (MSG91 with an approved DLT template, or Twilio)"
         out.append({"channel": name, "ready": ready, "needs": "" if ready else need})
     return out
 
@@ -81,33 +77,22 @@ def deliver(container: Any, mobile: str, text: str, *,
         if not item["ready"]:
             attempts.append({"channel": name, "outcome": "not_configured"})
             continue
-        mid = None
         try:
-            if name == "whatsapp_template":
-                ok, mid, err = comms.send_whatsapp(reg, http, mobile, "", text)
-            elif name == "whatsapp":
-                result = container.whatsapp_service.send_text_message(mobile, text)
-                ok, err = bool(result.get("success")), str(result.get("status") or "provider error")
-                mid = result.get("provider_message_id")
-            else:
-                ok, _mid, err = comms.send_sms(reg, http, mobile, "", text)
-        except Exception as error:  # one provider failing never blocks the next
+            ok, _mid, err = comms.send_sms(reg, http, mobile, "", text)
+        except Exception as error:  # a provider failing never raises into the sign-in route
             ok, err = False, type(error).__name__
-        if ok and name.startswith("whatsapp") and mid:
-            # Meta answers 200 when it ACCEPTS a message and reports a failed
-            # delivery a moment later on the webhook (e.g. 131047: outside the
-            # 24-hour window). Wait briefly for that status before saying "sent".
-            confirmed = delivery_confirmation(container, str(mid))
-            if confirmed["state"] == "failed":
-                ok, err = False, "undelivered: " + confirmed["reason"]
         attempts.append({"channel": name, "outcome": "sent" if ok else "failed",
                          **({} if ok else {"reason": str(err)[:240]})})
         if ok:
             _log.info("otp.delivery channel=%s mobile=...%s", name, str(mobile)[-4:])
             return {"success": True, "channel": name, "attempts": attempts}
         _log.warning("otp.delivery channel=%s failed mobile=...%s reason=%s", name, str(mobile)[-4:], str(err)[:120])
-    _log.warning("otp.delivery failed mobile=...%s attempts=%s", str(mobile)[-4:],
-                 ",".join(f"{a['channel']}:{a['outcome']}" for a in attempts))
+    if all(a["outcome"] == "not_configured" for a in attempts):
+        # Normal today: sign-in is Firebase SMS, the server has no sender of its own.
+        _log.info("otp.delivery none_configured mobile=...%s -> use_firebase", str(mobile)[-4:])
+    else:
+        _log.warning("otp.delivery failed mobile=...%s attempts=%s -> use_firebase", str(mobile)[-4:],
+                     ",".join(f"{a['channel']}:{a['outcome']}" for a in attempts))
     return {"success": False, "channel": None, "attempts": attempts}
 
 

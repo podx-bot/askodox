@@ -148,8 +148,8 @@ def test_otp_falls_back_and_never_returns_the_code(env, monkeypatch):
     client, container, http = env
     send = lambda m: client.post("/onboarding/otp/send", json={"mobile": m})  # noqa: E731
     r = send("+91 98765 11111")
-    assert r.status_code == 503 and "not configured" in r.json()["detail"]
-    # Legacy WhatsApp configured but refuses (24 h window) -> SMS takes over.
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "use_firebase"
+    # Legacy WhatsApp configured: never used for codes (owner 2026-12-07); the SMS gateway sends.
     container.whatsapp_service = FakeWhatsApp(configured=True, ok=False)
     client.put("/admin/cc/platform/integrations/sms", headers=OWNER, json={
         "enabled": True, "mode": "test", "config": {"sender_id": "ASKODX", "vendor": "msg91",
@@ -160,7 +160,7 @@ def test_otp_falls_back_and_never_returns_the_code(env, monkeypatch):
     onboarding_auth._otps.clear()
     ok = send("+91 98765 22222")
     assert ok.status_code == 200 and ok.json()["channel"] == "sms", ok.text
-    assert container.whatsapp_service.sent, "WhatsApp was tried first"
+    assert not container.whatsapp_service.sent, "WhatsApp is never tried for a code"
     sms = [c for c in http.calls if "msg91.com" in c[1]][-1]
     code = sms[2]["json"]["recipients"][0]["var"]
     assert any(ch.isdigit() for ch in code)

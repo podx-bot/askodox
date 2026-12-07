@@ -50,6 +50,17 @@ def _connect(db_path: str) -> sqlite3.Connection:
     return conn
 
 
+def existing(db_path: str, mobile_digits: str) -> str | None:
+    """The account id already linked to this number, or None -- NEVER creates one (silent session renewal must
+    not bring back an account that was deleted / test-reset: that person signs in with number -> OTP again)."""
+    key = phone_key(mobile_digits)
+    if not key:
+        return None
+    with _connect(db_path) as conn:
+        row = conn.execute("SELECT user_id FROM auth_accounts WHERE phone_key=?", (key,)).fetchone()
+    return str(row["user_id"]) if row else None
+
+
 def resolve(db_path: str, mobile_digits: str) -> Dict[str, Any]:
     """The account id for a verified mobile number (creating the mapping once)."""
     key = phone_key(mobile_digits)

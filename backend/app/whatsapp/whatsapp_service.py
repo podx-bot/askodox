@@ -5,8 +5,14 @@ from typing import Any
 import httpx
 
 
+# Meta errors that mean "this sender cannot send at all" (owner 2026-12-07 log: 133010 "Account not registered" on
+# every reply). After one, sends stop for PAUSE_SECONDS without calling Meta, so a dead number never fills the logs.
+SENDER_DEAD_CODES = {133010, 133000, 133004, 190}
+
+
 class WhatsAppService:
     RETRYABLE_HTTP_STATUS = {408, 429, 500, 502, 503, 504}
+    PAUSE_SECONDS = 6 * 60 * 60
     MAX_AUDIO_BYTES = 16 * 1024 * 1024
     STATUS_DUPLICATE_WINDOW_SECONDS = 10 * 60
     STATUS_MESSAGE_MARKERS = (
@@ -35,6 +41,8 @@ class WhatsAppService:
         self.retry_delay_seconds = max(0, float(retry_delay_seconds))
         self._recent_status_messages = {}
         self._recent_status_lock = threading.RLock()
+        self._paused_until = 0.0
+        self._paused_code = 0
         self._http_client = httpx.Client(
             timeout=httpx.Timeout(connect=3, read=60, write=60, pool=3),
             limits=httpx.Limits(
@@ -56,14 +64,32 @@ class WhatsAppService:
     def _messages_url(self):
         return f"https://graph.facebook.com/{self.api_version}/{self.phone_number_id}/messages"
 
+    @staticmethod
+    def _meta_code(result):
+        try:
+            return int(((result.get("provider_response") or {}).get("error") or {}).get("code") or 0)
+        except (TypeError, ValueError, AttributeError):
+            return 0
+
+    def paused(self, now=None):
+        return (now if now is not None else time.time()) < getattr(self, "_paused_until", 0.0)
+
     def _send_with_retry(self, payload):
         if not self.is_configured():
             return {"success": False, "status": "NOT_CONFIGURED", "attempts": 0}
+        if self.paused():
+            return {"success": False, "status": "SENDER_PAUSED", "meta_code": getattr(self, "_paused_code", 0), "attempts": 0,
+                    "retryable": False}
         headers = {**self._auth_headers(), "Content-Type": "application/json"}
         last = {}
         for attempt in range(1, self.max_attempts + 1):
             last = self._send_once(self._messages_url(), headers, payload)
             last["attempts"] = attempt
+            code = self._meta_code(last)
+            if not last.get("success") and code in SENDER_DEAD_CODES:
+                self._paused_until = time.time() + self.PAUSE_SECONDS
+                self._paused_code = code
+                return last
             if last.get("success") or not last.get("retryable") or attempt >= self.max_attempts:
                 return last
             if self.retry_delay_seconds:

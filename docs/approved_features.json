@@ -1893,7 +1893,7 @@
       "id": "integration_platform_catalog",
       "name": "Universal Integration Catalog + Setup Wizard + Owner checklist; OTP fallback; no demo bypass in production",
       "purpose": "One honest place for every external integration: what it needs, its real state, and what only the Owner must do.",
-      "expected_behavior": "GET /admin/cc/integrations/catalog lists integrations in 10 areas with statuses computed from live state (CODE READY / CONFIGURATION REQUIRED / ACCOUNT REQUIRED / PROVIDER APPROVAL REQUIRED / SANDBOX TESTED / LIVE VERIFIED / DISABLED / ERROR / NOT BUILT); mock mode never counts as tested; no secret value returned; GET /admin/cc/integrations/owner-checklist orders Owner actions and lists NOT BUILT as development work; console view wizard. Sign-in OTP goes through ASKODOX_OTP_CHANNELS (whatsapp_template, whatsapp, sms) with fallback, code never logged or returned; the demo number / test OTP mobiles work in production only with ASKODOX_DEMO_LOGIN=yes; /health/integrations shows a Sign-in OTP row.",
+      "expected_behavior": "GET /admin/cc/integrations/catalog lists integrations in 10 areas with statuses computed from live state (CODE READY / CONFIGURATION REQUIRED / ACCOUNT REQUIRED / PROVIDER APPROVAL REQUIRED / SANDBOX TESTED / LIVE VERIFIED / DISABLED / ERROR / NOT BUILT); mock mode never counts as tested; no secret value returned; GET /admin/cc/integrations/owner-checklist orders Owner actions and lists NOT BUILT as development work; console view wizard. Sign-in OTP is Firebase SMS; the server's own sender is only the SMS gateway (ASKODOX_OTP_CHANNELS may only name sms, WhatsApp never -- owner 2026-12-07), code never logged or returned; the demo number / test OTP mobiles work in production only with ASKODOX_DEMO_LOGIN=yes; /health/integrations shows a Sign-in OTP row.",
       "roles": [
         "admin"
       ],
@@ -1931,7 +1931,8 @@
         {
           "pr": null,
           "change": "phase 1 (branch claude/integration-platform-1)"
-        }
+        },
+        "2026-12-07 owner: WhatsApp is not used; sign-in codes are Firebase SMS, the server sender is SMS only."
       ]
     },
     {
@@ -12402,6 +12403,58 @@
       "ui": {
         "keys": [],
         "symbols": []
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/session/renew",
+          "response_keys": [
+            "token",
+            "app_user_id",
+            "expires_at",
+            "how"
+          ]
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "auth"
+      ],
+      "expected_behavior": "Sign-in codes are Firebase SMS only. The server never sends a code by WhatsApp (an old ASKODOX_OTP_CHANNELS listing it is ignored); with no server SMS, POST /onboarding/otp/send answers 503 with detail code use_firebase (English + Telugu) and the app starts Google SMS at once. The Command Center owner code goes to the owner's ASKODOX app (push) or server SMS, never WhatsApp; no app device = reason owner_otp_open_app shown in Telugu. WhatsApp messages to the number are kept without an automatic reply (ASKODOX_WHATSAPP_AUTO_REPLY=yes brings replies back) and a sender Meta calls dead (133010 ...) stops calling Meta for 6 hours. The code is always confirmed on the SAME Firebase session as the last send: a lost session (invalid-verification-id / missing id / expired) sends ONE new code at once with a plain line, the second time the person taps Resend; the code step and its session come back after the app was closed (10 minutes, deleted on success / Change number); the web build signs in with signInWithPhoneNumber and keeps that ConfirmationResult. Sign-in traces of CI emulator builds (app e2e-*) go to signin.e2e_trace, web builds are tagged web-*. A signed request answered 401 renews the session silently once (the phone's own Firebase sign-in -> POST /api/me/session/renew) and is sent again; a session older than a week is renewed on start; an account deleted / test-reset / blocked after that Firebase sign-in gets sign_in_again and the phone goes back to number -> OTP (never a loop of 401s).",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner after the production logs: WhatsApp is not used; sign-in OTP is Firebase SMS; any failing OTP path switches to Firebase with a clear Telugu line; verify always uses the session of the last send; 401 on payment-alerts heartbeat / order desk = refresh the token silently and retry once."
+      ],
+      "id": "sign_in_firebase_only_session_renew",
+      "name": "Sign-in = Firebase SMS only + silent session renewal",
+      "purpose": "No dead ends at sign-in and no 401 loops after a session runs out.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_otp_firebase_only.py"
+        ],
+        "flutter": [
+          "test/features/auth/otp_session_test.dart",
+          "test/core/auth/session_renew_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSignInInfoSnack"
+        ],
+        "symbols": [
+          "AskodoxSessionRenewal",
+          "AskodoxPendingCode",
+          "askodoxSessionRenewer",
+          "askodoxLostSessionCodes",
+          "askodoxTraceAppTag"
+        ]
       }
     },
     {

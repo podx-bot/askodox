@@ -9,6 +9,16 @@ import 'api_models.dart';
 /// `message_te` is shown instead of its English `message` (owner 2026-12-04, error_words.py).
 String askodoxErrorLanguage = 'en';
 
+/// Owner 2026-12-07 (production: payment-alerts heartbeat / order desk answered 401 when a session ran out): a
+/// signed request the server refused with 401 asks this ONCE for a renewed session (lib/core/auth/session_renew.dart,
+/// set in main.dart) and is sent again with the new token. Null renewer / null token = the 401 goes back as before.
+/// Never used for the session / sign-in routes themselves (no loop).
+typedef AskodoxSessionRenewer = Future<String?> Function(String rejectedToken);
+AskodoxSessionRenewer? askodoxSessionRenewer;
+
+bool askodoxRenewsOn401(String path) =>
+    !path.startsWith('/onboarding') && !path.startsWith('/api/me/session') && !path.startsWith('/api/me/logout');
+
 class ApiRequestOptions {
   const ApiRequestOptions({
     this.headers = const {},
@@ -31,6 +41,19 @@ class ApiRequestOptions {
   final int retryCount;
   final String? requestId;
   final String? idempotencyKey;
+
+  /// The same request with another session token (the 401 renew-and-retry-once path).
+  ApiRequestOptions withToken(String token) => ApiRequestOptions(
+        headers: headers,
+        query: query,
+        authToken: token,
+        timeout: timeout,
+        pageToken: pageToken,
+        pageSize: pageSize,
+        retryCount: retryCount,
+        requestId: requestId,
+        idempotencyKey: idempotencyKey,
+      );
 }
 
 abstract interface class ApiClient {
@@ -90,6 +113,30 @@ class RestApiClient implements ApiClient {
   bool _retryableStatus(int statusCode) => statusCode == 408 || statusCode == 429 || statusCode >= 500;
 
   Future<ApiResult<T>> _request<T>(
+    String method,
+    String path, {
+    Object? body,
+    ApiRequestOptions options = const ApiRequestOptions(),
+  }) async {
+    final result = await _requestOnce<T>(method, path, body: body, options: options);
+    final token = options.authToken?.trim() ?? '';
+    final renewer = askodoxSessionRenewer;
+    if (result is! ApiError<T> || result.failure.statusCode != 401 || token.isEmpty || renewer == null ||
+        !askodoxRenewsOn401(path)) {
+      return result;
+    }
+    String? fresh;
+    try {
+      fresh = await renewer(token);
+    } catch (_) {
+      fresh = null;
+    }
+    if (fresh == null || fresh.isEmpty || fresh == token) return result;
+    // The server refused the session before doing anything, so sending the same request again is safe (once).
+    return _requestOnce<T>(method, path, body: body, options: options.withToken(fresh));
+  }
+
+  Future<ApiResult<T>> _requestOnce<T>(
     String method,
     String path, {
     Object? body,
