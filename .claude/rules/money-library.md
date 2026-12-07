@@ -10,5 +10,8 @@
   (`finance_items._with_general`) -- never only "not in the document".
 - Topics are DATA (`money_library_data.TOPICS`, te + en, rule source when there is one). No company named good or
   bad; a company's own claim ratio / rate / fee changes every year: looked up live with the year and the source.
+- A company's own numbers come ONLY from `money_study_live.insurer` (each figure's quote must stand in its search snippet,
+  its number in its quote, with year + source). Never type a company's ratio into data or a prompt, never a verdict.
+- Other languages: translate the English card once (`money_study_live.card`), refuse a translation that changes a number.
 - Pictures = numbers worked out in code (`money_library.picture`), never typed into the data.
 - Guard: `backend/tests/test_money_library.py::test_prompt_block_adds_facts_but_never_locks_the_answer`.

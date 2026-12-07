@@ -8,6 +8,29 @@ import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/features/money_home/money_home_pages.dart';
 import 'package:podx/features/money_study/money_study_screen.dart';
 
+class _InsurerFake extends MockApiClient {
+  Map<String, Object?>? lastBody;
+
+  @override
+  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) async {
+    lastBody = (body as Map).cast<String, Object?>();
+    return ApiSuccess(<String, Object?>{
+      'found': true,
+      'insurer': 'Acme Life',
+      'figures': [
+        {'key': 'csr', 'value': 99.2, 'year': 'FY2024-25', 'label': 'Claim settlement ratio (count)',
+         'source_title': 'Acme disclosures', 'source_url': 'https://acme.example/d'},
+        {'key': 'solvency', 'value': 1.92, 'year': '', 'label': 'Solvency ratio (times)',
+         'source_title': 'Acme disclosures', 'source_url': 'https://acme.example/d'},
+      ],
+      'pictures': [
+        {'kind': 'ratio', 'caption': 'Acme Life: about 99 of 100 claims paid', 'num': 99, 'den': 100, 'pct': 99.0},
+      ],
+      'note': 'Numbers from pages found by a web search.',
+    } as T);
+  }
+}
+
 class _Fake extends MockApiClient {
   final paths = <String>[];
   Map<String, Object?>? lastBody;
@@ -105,5 +128,25 @@ void main() {
         };
     expect(pages({'flows': ['6'], 'page_family': 'service', 'tools': ['agentstudy']}), contains('s.agentstudy'));
     expect(pages({'flows': ['1'], 'page_family': 'retail', 'tools': ['yield']}).contains('s.agentstudy'), isFalse);
+  });
+
+  testWidgets("a company's numbers come with their year and source", (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = _InsurerFake();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [apiClientProvider.overrideWithValue(api)],
+      child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AskodoxInsurerNumbers()))),
+    ));
+    await tester.tap(find.byKey(const ValueKey('askodoxInsurerPick-LIC')));
+    await tester.pumpAndSettle();
+    expect(api.lastBody?['name'], 'LIC');
+    expect(find.text('Acme Life'), findsOneWidget);
+    expect(find.text('99.2%'), findsOneWidget);
+    expect(find.text('1.92×'), findsOneWidget);
+    expect(find.textContaining('FY2024-25'), findsOneWidget);
+    expect(find.textContaining('year not given'), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxStudyPicture-ratio')), findsOneWidget);
   });
 }
