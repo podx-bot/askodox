@@ -10,6 +10,10 @@ class AskodoxStartupHint {
   /// Set when sign-up finishes in THIS process: Home then opens the welcome guide once.
   static bool justOnboarded = false;
 
+  /// Set when sign-up finishes: Home asks the server once whether this account's sign-up interview is done and opens
+  /// it when not (owner 2026-12-07: a returning number went straight to Home with no interview).
+  static bool checkInterview = false;
+
   /// Where a freshly built router should start.
   static String get initialLocation => onboardingComplete ? '/' : '/onboarding';
 }

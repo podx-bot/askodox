@@ -1569,7 +1569,10 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
                 "everyday shop example. Do not repeat the guide word for word.")
     else:
         task = ("Answer the question about USING THE ASKODOX APP in 2-4 very short, simple sentences, step by step, like "
-                "speaking to them.")
+                "speaking to them. A question about THIS screen itself -- what it is, what it is for, what its name "
+                "means, what use it is -- is ALWAYS answered from 'What this screen does' in your own simple words with "
+                "one everyday example of when it helps; never say you are not sure about this screen (owner 2026-12-07: "
+                "'My tickets -- what is it for?' got 'I cannot say').")
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + " Use ONLY the screen help and guide list below; if they do not cover it, say you are not "

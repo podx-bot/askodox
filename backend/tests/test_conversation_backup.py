@@ -81,6 +81,7 @@ def test_guide_answers_from_the_screen_help(monkeypatch):
                                                      "locale": "te"}).json()
     assert out["source"] == "ai" and "0.25" in out["answer"]
     assert "Item details" in w.prompts[0] and "Telugu" in w.prompts[0] and "Never invent" in w.prompts[0]
+    assert "never say you are not sure about this screen" in w.prompts[0], "a page question is answered from its help"
 
     class Silent:
         def write_text(self, prompt, max_tokens=1024):

@@ -12101,6 +12101,48 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [
+        "chat_bar_eye_every_page",
+        "signup_interview_auto_fill"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "From the first screen every place speaks: each sign-up step (language, terms, number, code, name, side) says ONE plain line by itself the first time it shows, in the chosen language (te / en written in the app, other languages translated once on the server), never reading what was typed; the step's main button pulses with a pointing hand for 12 s (SHOW where to tap); a refused step (wrong number / code, no network) is said aloud at once (CORRECT); a speaker button hears the line again; no line while the sign-in walkthrough talks; silent when the eye is closed. Home now gets the eye's first-visit line too (the bar stays hidden there). After sign-up, Home asks the server once whether this account's sign-up interview is done and opens it when not, so a returning number also gets the interview.",
+      "flags": {},
+      "history": [
+        "2026-12-07 owner phone video of a fresh sign-up: no voice on any step and no interview for a returning number -- 'from step 1, from the app's entry, every place must speak'",
+        "2026-12-07 owner: 'people who cannot read too -- the app must say, show and correct, that easy'"
+      ],
+      "id": "signup_steps_speak",
+      "name": "Sign-up steps speak + interview for every new sign-in",
+      "purpose": "A person who cannot read follows sign-up and the first pages by voice alone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/auth/signup_voice_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSignupHear"
+        ],
+        "symbols": [
+          "askodoxSignupStageOf",
+          "askodoxSignupLine",
+          "askodoxSignupStepLines",
+          "AskodoxShowMe"
+        ]
+      }
+    },
+    {
       "api": [
         {
           "method": "GET",

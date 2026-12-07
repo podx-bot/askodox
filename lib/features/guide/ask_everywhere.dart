@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/startup/startup_hint.dart';
 import '../../core/ui/ui_switches.dart';
 import '../companion/companion_hub.dart' show AskodoxHubAction;
 import '../home/application/conversation_archive.dart';
@@ -223,10 +224,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
   }
 
-  bool _watching() {
+  /// [page] = the first-visit line of a page: it is said on Home too (owner 2026-12-07 "every place must speak"),
+  /// where the bar itself is hidden because Home is the chat.
+  bool _watching({bool page = false}) {
     if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return false;
     final (pattern, path) = _where();
-    if (pattern.isEmpty || askodoxGuideIsPrivate(path) || askodoxEyeBarHiddenOn.contains(pattern)) return false;
+    if (pattern.isEmpty || askodoxGuideIsPrivate(path)) return false;
+    if (!page && askodoxEyeBarHiddenOn.contains(pattern)) return false;
     if (ref.read(askodoxGuideProvider) != null) return false; // a walkthrough is talking
     // A test run speaks its own steps (the provider only exists where the test card is mounted).
     if (ref.exists(askodoxTestGuideProvider) && ref.read(askodoxTestGuideProvider) != null) return false;
@@ -277,7 +281,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (_eyeLine != null) _eyeLine = null;
     if (!askodoxEyeWatchOn) return;
     _pageTimer = Timer(askodoxEyePageSettle, () async {
-      if (!_watching() || _where().$1 != pattern) return;
+      if (pattern == '/' && AskodoxStartupHint.checkInterview && await _interviewFirst()) return;
+      if (!_watching(page: true) || _where().$1 != pattern) return;
       final help = askodoxScreenHelpFor(pattern);
       if (help == null) return;
       final seen = await askodoxEyeSeenPages();
@@ -295,6 +300,20 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     });
   }
 
+  /// After sign-up (new or returning number): when this account's sign-up interview is not done, open it once.
+  Future<bool> _interviewFirst() async {
+    AskodoxStartupHint.checkInterview = false;
+    try {
+      final state = await ref.read(askodoxPosRepositoryProvider).interviewState().timeout(const Duration(seconds: 6));
+      final status = '${state['status'] ?? ''}';
+      if (status == 'done' || !mounted || _where().$1 != '/') return false;
+      widget.router?.go('/me/interview');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Widget _barLayout(BuildContext context, String pattern, String path, bool guiding) {
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom;
@@ -302,7 +321,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final show = askodoxEyeBarShownOn(pattern, path, pageTyping: keyboard > 0 && !typingHere, guiding: guiding);
     if (pattern != _lastPattern) {
       _lastPattern = pattern;
-      if (show) _pageOpened(pattern);
+      if (show || askodoxEyeBarHiddenOn.contains(pattern)) _pageOpened(pattern);
     }
     final lift = show && typingHere ? keyboard : 0.0;
     final reserved = show ? askodoxEyeBarHeight + mq.padding.bottom + lift : 0.0;
