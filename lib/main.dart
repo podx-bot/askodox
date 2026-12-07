@@ -27,6 +27,7 @@ import 'core/ui/ui_switches.dart';
 import 'config/router/app_router.dart' show appRouterProvider;
 import 'features/business_story/about_you_interview.dart';
 import 'features/signup_interview/interview_logic.dart' show askodoxInterviewSpeaks, askodoxSignupInterviewOn;
+import 'features/guide/eye_bar.dart' show askodoxEyeWatchOn;
 import 'features/home/domain/result_board.dart';
 import 'features/morning_brief/morning_brief_screen.dart';
 import 'features/shops/domain/shop_link_install.dart';
@@ -45,6 +46,7 @@ void main() {
   askodoxClosingChip = true; // owner 2026-11-27: after his closing time a chip asks to close the stock
   askodoxVaultChip = true; // owner 2026-11-27: a warranty ending within 30 days shows above the chat
   askodoxSignupInterviewOn = true; // owner 2026-12-06: after sign-up, the interview fills Me + My Business
+  askodoxEyeWatchOn = true; // owner 2026-12-07: the eye on every page's bar speaks by itself (errors, empty boxes, new pages)
   askodoxInterviewSpeaks = true; // owner 2026-12-06: every interview question is spoken ("నాకు చదవడం రాదు")
   askodoxAboutYouChip = true; // owner canvas 2026-11-29 (Interview): first run, "tell me about you" above the chat
   askodoxResultsInAnswer = true; // owner 2026-12-02: result cards inside the answer, no board above the chat

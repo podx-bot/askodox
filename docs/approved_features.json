@@ -11959,6 +11959,66 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/in-app/guide/ask",
+          "response_keys": [
+            "answer",
+            "source"
+          ]
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller",
+        "onboarding"
+      ],
+      "expected_behavior": "Every page except Home (which is the chat) and the private sign-in / payment pages has the chat's bottom bar at the bottom: + (photo, gallery, video, file -> into the same chat), a text box with an EYE inside it, the mic and send. The page's own buttons sit ABOVE the bar, never under it; the bar steps aside while the person types in a box of the page. Typing or saying something on the bar answers ON that page (the page's boxes are filled first, then yes / no / stop; otherwise the answer from the page's own help), written and spoken in the screen's language. The eye is open by default and watches only the ASKODOX screen: a refused action is said at once with the reason, an empty box the person stopped on for 8 s gets what-to-write (once per box), and the first visit of each page gets one line on what the page is for (Telugu / English from the page help, other languages made once per page on the server). Each spoken line is also written above the bar with hear-again and close. One tap on the eye = closed: nothing is said by itself any more. Payment, sign-in and password boxes are never watched.",
+      "flags": {},
+      "history": [
+        "2026-12-06 owner: the Home chat's bottom bar on every page (~370-400), never disappearing, eye inside the box; eye open = watches only the ASKODOX screen and speaks when something goes wrong; tap = closed.",
+        "2026-12-07 owner: people new to such technology must understand any page and option in their own language by themselves, without depending on anyone -- that impresses them."
+      ],
+      "id": "chat_bar_eye_every_page",
+      "name": "Chat bar with the eye on every page",
+      "purpose": "No one needs another person to explain a page: ask right there in their own language, and the eye speaks up when something goes wrong.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_conversation_backup.py"
+        ],
+        "flutter": [
+          "test/features/guide/eye_bar_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyeBar",
+          "askodoxEyeBarBox",
+          "askodoxEyeBarEye",
+          "askodoxEyeBarSend",
+          "askodoxEyeBarPlus",
+          "askodoxEyeLine"
+        ],
+        "symbols": [
+          "askodoxEyeBarShownOn",
+          "askodoxEyeOnProvider",
+          "askodoxEyePageLine",
+          "askodoxEyeErrorLine",
+          "askodoxEyeBoxLine",
+          "askodoxEyeBarOn",
+          "askodoxEyeWatchOn",
+          "askodoxGuidePageLineProvider"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [
         "chat_voice_by_need"

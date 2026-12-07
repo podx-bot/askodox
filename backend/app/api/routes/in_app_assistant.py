@@ -1474,7 +1474,26 @@ class GuideAskIn(BaseModel):
     steps: list[str] = Field(default_factory=list, max_length=12)
     guides: list[str] = Field(default_factory=list, max_length=60)
     locale: str = Field(default="", max_length=10)
-    mode: str = Field(default="", pattern="^(|simpler)$")
+    # "page" (owner 2026-12-07, the eye on the bottom bar): ONE short line that says what this page is for and the
+    # first thing to tap, in the person's language. Fixed per page + language, so it is kept (`_GUIDE_PAGE_LINES`).
+    mode: str = Field(default="", pattern="^(|simpler|page)$")
+
+
+# One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
+_GUIDE_PAGE_LINES: dict[tuple[str, str], str] = {}
+
+
+def _guide_language(locale: str) -> str:
+    """The reply language rule for the page guide: the person's own language, in its own script."""
+    from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
+
+    code = (locale or "").lower().split("-")[0].split("_")[0]
+    name = _LANGUAGE_NAMES.get(code)
+    if code == "te":
+        return "Reply in simple Telugu (Telugu script).\n"
+    if not name or code == "en":
+        return "Reply in simple English.\n"
+    return f"Reply in simple {name}, written in its own script.\n"
 
 
 class GuideFeedbackIn(BaseModel):
@@ -1513,20 +1532,29 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     rate_limit.check(request, "guide_ask", limit=20)
     container: Any = request.app.state.container
     service = container.universal_ai_assistant_service
-    te = payload.locale.lower().startswith("te")
     # Owner 2026-11-24 ("I did not understand" -- no sales executive should have to explain): say it again in the
     # simplest words with one everyday example, from the same screen help only.
     simpler = payload.mode == "simpler"
-    task = ("The person heard this screen's guide and said they DID NOT UNDERSTAND. Explain again what this screen is "
-            "for and the ONE first thing to tap, in 2-3 very short sentences, much simpler words than before, with one "
-            "everyday shop example. Do not repeat the guide word for word." if simpler else
-            "Answer the question about USING THE ASKODOX APP in 2-4 very short, simple sentences, step by step, like "
-            "speaking to them.")
+    page = payload.mode == "page"
+    page_key = (payload.screen.strip()[:120], (payload.locale or "en").lower()[:10])
+    if page and page_key in _GUIDE_PAGE_LINES:
+        return {"answer": _GUIDE_PAGE_LINES[page_key], "source": "kept"}
+    if page:
+        task = ("The person just opened this screen for the first time. In ONE short spoken sentence (two at most) say "
+                "what this screen is for and the ONE first thing to tap. Warm and plain, like a helper standing next to "
+                "them.")
+    elif simpler:
+        task = ("The person heard this screen's guide and said they DID NOT UNDERSTAND. Explain again what this screen is "
+                "for and the ONE first thing to tap, in 2-3 very short sentences, much simpler words than before, with one "
+                "everyday shop example. Do not repeat the guide word for word.")
+    else:
+        task = ("Answer the question about USING THE ASKODOX APP in 2-4 very short, simple sentences, step by step, like "
+                "speaking to them.")
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + " Use ONLY the screen help and guide list below; if they do not cover it, say you are not "
         "sure and suggest asking in ASKODOX chat. Never invent buttons or features. No markdown, no lists symbols.\n"
-        + ("Reply in simple Telugu (Telugu script).\n" if te else "Reply in simple English.\n")
+        + _guide_language(payload.locale)
         + f"Current screen: {payload.screen[:120]}\n"
         + "What this screen does: " + " ".join(s[:300] for s in payload.steps[:12]) + "\n"
         + "Guides the app has: " + "; ".join(g[:80] for g in payload.guides[:60]) + "\n"
@@ -1537,7 +1565,12 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     except Exception:
         logger.exception("guide_ask failed")
         text = ""
-    return {"answer": text.strip(), "source": "ai" if text.strip() else "none"}
+    text = text.strip()
+    if page and text and page_key[0]:
+        if len(_GUIDE_PAGE_LINES) > 3000:
+            _GUIDE_PAGE_LINES.clear()
+        _GUIDE_PAGE_LINES[page_key] = text
+    return {"answer": text, "source": "ai" if text else "none"}
 
 
 def _intelligence(message: str, locale: str) -> dict[str, Any] | None:

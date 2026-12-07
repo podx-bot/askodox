@@ -7,7 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/ui/ui_switches.dart';
+import '../companion/companion_hub.dart' show AskodoxHubAction;
 import '../home/application/conversation_archive.dart';
+import '../test_guide/test_guide_logic.dart' show askodoxTestGuideProvider;
+import 'eye_bar.dart';
+import 'guide_watch.dart';
 import '../home/presentation/question_mic.dart';
 import 'guide_sheet.dart';
 import '../pos/data/pos_repository.dart' show askodoxPosMap, askodoxPosRepositoryProvider;
@@ -51,7 +55,18 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   bool _slim = false;
   Timer? _back;
 
+  // ---- The bar on every page (askodoxEyeBarOn, owner 2026-12-07) ----
+  final _barFocus = FocusNode(debugLabel: 'askodoxEyeBar');
+  late final List<OverlayEntry> _barEntries = [OverlayEntry(builder: (_) => const _EyeOverlayContent())];
+  String _lastPattern = '';
+  Timer? _pageTimer;
+  Timer? _boxTimer;
+  Timer? _lineTimer;
+  String? _eyeLine;
+  final _boxHelped = <FocusNode>{};
+
   bool _onScroll(ScrollNotification n) {
+    if (askodoxEyeBarOn) return false;
     if (n.metrics.axis != Axis.vertical) return false;
     if (n is ScrollUpdateNotification && (n.scrollDelta ?? 0).abs() > 0.5 && !_slim) {
       _back?.cancel();
@@ -69,6 +84,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   void initState() {
     super.initState();
     widget.router?.routerDelegate.addListener(_changed);
+    if (askodoxEyeBarOn) {
+      _barFocus.addListener(_redraw);
+      FocusManager.instance.addListener(_focusMoved);
+      AskodoxGuideNudges.instance.addListener(_nudged);
+    }
   }
 
   @override
@@ -84,7 +104,20 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   void dispose() {
     widget.router?.routerDelegate.removeListener(_changed);
     _back?.cancel();
+    _pageTimer?.cancel();
+    _boxTimer?.cancel();
+    _lineTimer?.cancel();
+    if (askodoxEyeBarOn) {
+      FocusManager.instance.removeListener(_focusMoved);
+      AskodoxGuideNudges.instance.removeListener(_nudged);
+    }
+    _barFocus.removeListener(_redraw);
+    _barFocus.dispose();
     super.dispose();
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
   }
 
   // The router notifies while the app is still building a frame: redraw after it.
@@ -104,17 +137,23 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     return (config.fullPath, config.uri.path);
   }
 
-  Future<void> _ask(String pattern, String path) async {
+  String _lang() {
+    final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
+    return Localizations.maybeLocaleOf(navContext ?? context)?.languageCode ?? 'en';
+  }
+
+  Future<void> _ask(String pattern, String path, {String initial = ''}) async {
     final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
     if (navContext == null || _open) return;
-    final te = Localizations.maybeLocaleOf(navContext)?.languageCode == 'te';
+    final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
     setState(() => _open = true);
     AskodoxPageBoxes.snapshotScreen(); // every box of the page in front, before the sheet covers it
     final flow = await showModalBottomSheet<AskodoxGuideFlow>(
       context: navContext,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (ctx) => AskodoxAskSheet(help: askodoxScreenHelpFor(pattern), path: path, te: te),
+      builder: (ctx) => AskodoxAskSheet(
+          help: askodoxScreenHelpFor(pattern), path: path, te: lang == 'te', lang: lang, initial: initial),
     );
     AskodoxPageBoxes.clearSnapshot();
     if (!mounted) return;
@@ -122,11 +161,184 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (flow != null) ref.read(askodoxGuideProvider.notifier).start(flow);
   }
 
+  /// + on the bar: a photo / video / file goes into the SAME chat (the chat reads pictures and files).
+  Future<void> _plus() async {
+    final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
+    if (navContext == null) return;
+    final te = _lang() == 'te';
+    final action = await showModalBottomSheet<AskodoxHubAction>(
+      context: navContext,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (a, icon, en, tel) in const [
+            (AskodoxHubAction.camera, Icons.photo_camera_outlined, 'Take a photo', 'ఫోటో తీయండి'),
+            (AskodoxHubAction.photos, Icons.photo_library_outlined, 'Photo from gallery', 'గ్యాలరీ నుంచి ఫోటో'),
+            (AskodoxHubAction.video, Icons.videocam_outlined, 'Video', 'వీడియో'),
+            (AskodoxHubAction.files, Icons.attach_file_rounded, 'File', 'ఫైల్'),
+          ])
+            ListTile(
+              key: Key('askodoxEyeBarPlus-${a.name}'),
+              leading: Icon(icon),
+              title: Text(te ? tel : en),
+              onTap: () => Navigator.pop(ctx, a),
+            ),
+        ]),
+      ),
+    );
+    if (action == null || !mounted) return;
+    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.action(action);
+    widget.router?.go('/');
+  }
+
+  void _eyeSwitched(bool on) {
+    unawaited(ref.read(askodoxEyeOnProvider.notifier).set(on));
+    _say(askodoxEyeSwitchLine(on, _lang() == 'te'), always: true);
+  }
+
+  /// Show the line above the bar and say it (only in the real app, only with the eye open unless [always]).
+  void _say(String line, {bool always = false}) {
+    if (line.trim().isEmpty || !mounted) return;
+    if (!always && !ref.read(askodoxEyeOnProvider)) return;
+    _lineTimer?.cancel();
+    setState(() => _eyeLine = line);
+    _lineTimer = Timer(askodoxEyeLineStays, () {
+      if (mounted) setState(() => _eyeLine = null);
+    });
+    if (askodoxEyeWatchOn) {
+      unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
+    }
+  }
+
+  bool _watching() {
+    if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return false;
+    final (pattern, path) = _where();
+    if (pattern.isEmpty || askodoxGuideIsPrivate(path) || askodoxEyeBarHiddenOn.contains(pattern)) return false;
+    if (ref.read(askodoxGuideProvider) != null) return false; // a walkthrough is talking
+    // A test run speaks its own steps (the provider only exists where the test card is mounted).
+    if (ref.exists(askodoxTestGuideProvider) && ref.read(askodoxTestGuideProvider) != null) return false;
+    return true;
+  }
+
+  /// Something the person did was refused (a POS / server "no"): say why, at once.
+  void _nudged() {
+    final nudge = AskodoxGuideNudges.instance.current;
+    if (nudge == null || nudge.kind != 'error' || !_watching()) return;
+    final te = _lang() == 'te';
+    final line = askodoxEyeErrorLine(te ? nudge.messageTe : nudge.messageEn, te);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AskodoxGuideNudges.instance.clear();
+      _say(line);
+    });
+  }
+
+  /// The person stopped on an empty box of the page: after a while, say what to write in it (once per box).
+  void _focusMoved() {
+    _boxTimer?.cancel();
+    final node = FocusManager.instance.primaryFocus;
+    final ctx = node?.context;
+    if (node == null || ctx == null || node == _barFocus || _boxHelped.contains(node)) return;
+    final editable = ctx.findAncestorWidgetOfExactType<EditableText>();
+    if (editable == null || editable.obscureText || editable.readOnly) return;
+    _boxTimer = Timer(askodoxEyeIdleBox, () {
+      if (!_watching() || FocusManager.instance.primaryFocus != node) return;
+      final here = node.context;
+      if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
+      final te = _lang() == 'te';
+      final info = here.findAncestorWidgetOfExactType<AskodoxFieldGuideInfo>();
+      final label = here.findAncestorWidgetOfExactType<TextField>()?.decoration?.labelText ?? '';
+      _boxHelped.add(node);
+      _say(askodoxEyeBoxLine(
+          label: info == null ? label : (te ? info.titleTe : info.titleEn),
+          help: info == null ? '' : (te ? info.te : info.en),
+          example: info == null ? '' : ((te ? info.exampleTe : info.exampleEn) ?? ''),
+          te: te));
+    });
+  }
+
+  /// A page opened: the first time ever on this phone, the eye says what the page is for.
+  void _pageOpened(String pattern) {
+    _pageTimer?.cancel();
+    _boxHelped.clear();
+    if (_eyeLine != null) _eyeLine = null;
+    if (!askodoxEyeWatchOn) return;
+    _pageTimer = Timer(askodoxEyePageSettle, () async {
+      if (!_watching() || _where().$1 != pattern) return;
+      final help = askodoxScreenHelpFor(pattern);
+      if (help == null) return;
+      final seen = await askodoxEyeSeenPages();
+      if (seen.contains(pattern) || !mounted || _where().$1 != pattern) return;
+      final lang = _lang();
+      String line;
+      if (lang == 'te' || lang == 'en') {
+        line = askodoxEyePageLine(help, lang == 'te');
+      } else {
+        line = await ref.read(askodoxGuidePageLineProvider)(help.titleEn, help.stepsEn, lang);
+      }
+      if (line.isEmpty || !mounted || _where().$1 != pattern) return;
+      await askodoxEyeMarkSeen(pattern);
+      _say(line);
+    });
+  }
+
+  Widget _barLayout(BuildContext context, String pattern, String path, bool guiding) {
+    final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom;
+    final typingHere = _barFocus.hasFocus;
+    final show = askodoxEyeBarShownOn(pattern, path, pageTyping: keyboard > 0 && !typingHere, guiding: guiding);
+    if (pattern != _lastPattern) {
+      _lastPattern = pattern;
+      if (show) _pageOpened(pattern);
+    }
+    final lift = show && typingHere ? keyboard : 0.0;
+    final reserved = show ? askodoxEyeBarHeight + mq.padding.bottom + lift : 0.0;
+    final page = MediaQuery(
+      data: show
+          ? mq.copyWith(
+              padding: mq.padding.copyWith(bottom: 0),
+              viewPadding: mq.viewPadding.copyWith(bottom: 0),
+              viewInsets: typingHere ? mq.viewInsets.copyWith(bottom: 0) : mq.viewInsets)
+          : mq,
+      child: widget.child,
+    );
+    return _EyeScope(
+      show: show,
+      lift: lift,
+      bottomSafe: mq.padding.bottom,
+      lineBottom: (show ? reserved : keyboard) + 8,
+      line: _eyeLine,
+      te: _lang() == 'te',
+      focusNode: _barFocus,
+      onSend: (text) => _ask(pattern, path, initial: text),
+      onPlus: _plus,
+      onEye: _eyeSwitched,
+      onHear: () {
+        final line = _eyeLine;
+        if (line != null) _say(line, always: true);
+      },
+      onClose: () {
+        _lineTimer?.cancel();
+        setState(() => _eyeLine = null);
+      },
+      child: Stack(fit: StackFit.expand, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: page),
+          SizedBox(height: reserved),
+        ]),
+        Positioned.fill(child: Overlay(clipBehavior: Clip.none, initialEntries: _barEntries)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!askodoxAskEverywhereOn) return widget.child;
     final (pattern, path) = _where();
     final guiding = ref.watch(askodoxGuideProvider) != null;
+    if (askodoxEyeBarOn) {
+      ref.watch(askodoxEyeOnProvider);
+      return _barLayout(context, pattern, path, guiding);
+    }
     final keyboard = MediaQuery.maybeOf(context)?.viewInsets.bottom ?? 0;
     final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     final show = !_open && askodoxAskShownOn(pattern, path, keyboard: keyboard, guiding: guiding);
@@ -167,12 +379,96 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 }
 
+/// What the bar overlay needs from the layer (the overlay entry is built once and reads this).
+class _EyeScope extends InheritedWidget {
+  const _EyeScope({
+    required this.show,
+    required this.lift,
+    required this.bottomSafe,
+    required this.lineBottom,
+    required this.line,
+    required this.te,
+    required this.focusNode,
+    required this.onSend,
+    required this.onPlus,
+    required this.onEye,
+    required this.onHear,
+    required this.onClose,
+    required super.child,
+  });
+
+  final bool show;
+  final double lift;
+  final double bottomSafe;
+  final double lineBottom;
+  final String? line;
+  final bool te;
+  final FocusNode focusNode;
+  final ValueChanged<String> onSend;
+  final VoidCallback onPlus;
+  final ValueChanged<bool> onEye;
+  final VoidCallback onHear;
+  final VoidCallback onClose;
+
+  static _EyeScope? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_EyeScope>();
+
+  @override
+  bool updateShouldNotify(_EyeScope old) =>
+      show != old.show ||
+      lift != old.lift ||
+      bottomSafe != old.bottomSafe ||
+      lineBottom != old.lineBottom ||
+      line != old.line ||
+      te != old.te ||
+      onSend != old.onSend;
+}
+
+/// Lives in the bar's own Overlay (a text box needs one for its copy / paste menu): the bar at the bottom and the
+/// eye's last line above it. Taps anywhere else go through to the page.
+class _EyeOverlayContent extends StatelessWidget {
+  const _EyeOverlayContent();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _EyeScope.of(context);
+    if (scope == null) return const SizedBox.shrink();
+    final line = scope.line;
+    return Stack(children: [
+      if (line != null)
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: scope.lineBottom,
+          child: AskodoxEyeLine(text: line, te: scope.te, onHear: scope.onHear, onClose: scope.onClose),
+        ),
+      if (scope.show)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: scope.lift,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: scope.bottomSafe),
+            child: AskodoxEyeBar(
+                focusNode: scope.focusNode, onSend: scope.onSend, onPlus: scope.onPlus, onEye: scope.onEye),
+          ),
+        ),
+    ]);
+  }
+}
+
 /// Say or type what you need on THIS page; the answer shows here and is spoken. Nothing else on the sheet.
 class AskodoxAskSheet extends ConsumerStatefulWidget {
-  const AskodoxAskSheet({super.key, required this.help, required this.path, required this.te});
+  const AskodoxAskSheet(
+      {super.key, required this.help, required this.path, required this.te, this.lang, this.initial = ''});
   final AskodoxScreenHelp? help;
   final String path;
   final bool te;
+
+  /// The screen's language (te, hi, ta ...): the answer is written and spoken in it. Null = Telugu / English by [te].
+  final String? lang;
+
+  /// Words typed or said on the page's bottom bar: asked at once when the sheet opens.
+  final String initial;
 
   @override
   ConsumerState<AskodoxAskSheet> createState() => _AskodoxAskSheetState();
@@ -199,7 +495,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).formFill([
         for (final f in boxes) {'key': f.key, 'label': f.label, 'kind': f.kind, 'options': f.options}
-      ], words, locale: _te ? 'te' : 'en');
+      ], words, locale: _lang);
       final values = askodoxPosMap(out['values']);
       final before = <(AskodoxFillField, String)>[];
       final filled = <(String, String)>[];
@@ -244,6 +540,19 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   }
 
   bool get _te => widget.te;
+  String get _lang => widget.lang ?? (_te ? 'te' : 'en');
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.initial.trim();
+    if (first.isNotEmpty) {
+      _box.text = first;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_go());
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -282,7 +591,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
         help?.title(_te) ?? widget.path,
         help?.steps(_te) ?? const <String>[],
         [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) _te ? f.titleTe : f.titleEn],
-        _te ? 'te' : 'en');
+        _lang);
     if (!mounted) return;
     setState(() {
       _asking = false;
@@ -290,7 +599,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       _none = answer.isEmpty;
     });
     if (answer.isNotEmpty) {
-      unawaited(ref.read(askodoxGuideSpeakerProvider)(answer, _te ? 'te' : 'en').catchError((_) {}));
+      unawaited(ref.read(askodoxGuideSpeakerProvider)(answer, _lang).catchError((_) {}));
     }
   }
 
@@ -327,7 +636,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                     hintText: te ? 'ఇక్కడ రాయండి, లేదా మైక్ నొక్కి చెప్పండి' : 'Type here, or tap the mic and speak'),
               ),
             ),
-            AskodoxQuestionMic(lang: te ? 'te' : 'en', followCentre: false, always: true, onText: (text) => _go(text)),
+            AskodoxQuestionMic(lang: _lang, followCentre: false, always: true, onText: (text) => _go(text)),
             IconButton(tooltip: askodoxIconTip(Icons.send), 
               key: const Key('askodoxAskSend'),
               onPressed: _asking ? null : () => _go(),

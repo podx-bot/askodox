@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:podx/core/ui/ui_switches.dart';
+import 'package:podx/features/companion/companion_hub.dart';
+import 'package:podx/features/guide/ask_everywhere.dart';
+import 'package:podx/features/guide/eye_bar.dart';
+import 'package:podx/features/guide/guide_sheet.dart';
+import 'package:podx/features/guide/guide_watch.dart';
+import 'package:podx/features/guide/in_app_guide.dart';
+import 'package:podx/features/guide/screen_help.dart';
+import 'package:podx/features/home/application/conversation_archive.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _spoken = <String>[];
+final _asked = <String>[];
+final _quiet = [
+  askodoxGuideSpeakerProvider.overrideWithValue((text, language) async => _spoken.add(text)),
+  askodoxGuideAnswererProvider.overrideWithValue((q, screen, steps, guides, locale) async {
+    _asked.add('$screen|$q|$locale');
+    return 'Tap Add, type the name and the price.';
+  }),
+  askodoxGuidePageLineProvider.overrideWithValue((screen, steps, locale) async => 'line in $locale'),
+];
+
+/// Owner 2026-12-06 / 12-07: the chat's bottom bar (+, box with the eye, mic, send) on EVERY page; the eye watches only
+/// the ASKODOX screen and speaks when something goes wrong; tap the eye = closed.
+void main() {
+  setUp(() {
+    _spoken.clear();
+    _asked.clear();
+    SharedPreferences.setMockInitialValues({});
+    askodoxApplyOwnerUi();
+  });
+  tearDown(() {
+    askodoxPageMicsOn = true;
+    askodoxGuideSwitchOn = true;
+    askodoxAskEverywhereOn = false;
+    askodoxEyeBarOn = false;
+    askodoxEyeWatchOn = false;
+  });
+
+  test('the bar is on every page except Home and the private pages, and steps aside for the keyboard', () {
+    expect(askodoxEyeBarShownOn('/pos/:id/items', '/pos/b1/items'), isTrue);
+    expect(askodoxEyeBarShownOn('/money-home', '/money-home'), isTrue, reason: 'side pages get it too now');
+    expect(askodoxEyeBarShownOn('/profile', '/profile'), isTrue);
+    expect(askodoxEyeBarShownOn('/', '/'), isFalse, reason: 'Home is the chat itself');
+    expect(askodoxEyeBarShownOn('/onboarding', '/onboarding'), isFalse);
+    expect(askodoxEyeBarShownOn('/payment/x', '/payment/x'), isFalse);
+    expect(askodoxEyeBarShownOn('/pos/:id/items', '/pos/b1/items', pageTyping: true), isFalse);
+    expect(askodoxEyeBarShownOn('/pos/:id/items', '/pos/b1/items', guiding: true), isFalse);
+    askodoxEyeBarOn = false;
+    expect(askodoxEyeBarShownOn('/pos/:id/items', '/pos/b1/items'), isFalse);
+  });
+
+  test('the eye speaks plain lines in Telugu and English', () {
+    const help = AskodoxScreenHelp('Make a bill', 'బిల్ వేయడం', ['Tap the items.'], ['ఐటమ్స్ నొక్కండి.']);
+    expect(askodoxEyePageLine(help, true), 'ఇది బిల్ వేయడం పేజీ. ఐటమ్స్ నొక్కండి.');
+    expect(askodoxEyePageLine(help, false), 'This is the Make a bill page. Tap the items.');
+    expect(askodoxEyeErrorLine('Price is missing.', false), contains('Price is missing.'));
+    expect(askodoxEyeErrorLine('', true), startsWith('అది జరగలేదు'));
+    final box = askodoxEyeBoxLine(label: 'Price', help: 'Selling price for one.', example: '40', te: false);
+    expect(box, allOf(contains('"Price"'), contains('Selling price for one.'), contains('Example: 40'), contains('mic')));
+    expect(askodoxEyeSwitchLine(false, true), contains('మూశాను'));
+  });
+
+  Future<(ProviderContainer, GoRouter)> pumpApp(WidgetTester tester, {String at = '/pos/b1/items'}) async {
+    final router = GoRouter(initialLocation: at, routes: [
+      GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+      GoRoute(
+          path: '/pos/:id/items',
+          builder: (_, __) => Scaffold(
+                body: const Text('ITEMS'),
+                bottomNavigationBar: FilledButton(onPressed: () {}, child: const Text('PAGE BUTTON')),
+              )),
+    ]);
+    late ProviderContainer container;
+    await tester.pumpWidget(ProviderScope(
+      overrides: _quiet,
+      child: Consumer(builder: (context, ref, _) {
+        container = ProviderScope.containerOf(context);
+        return MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => AskodoxAskLayer(router: router, child: child!),
+        );
+      }),
+    ));
+    await tester.pumpAndSettle();
+    return (container, router);
+  }
+
+  testWidgets('asking on the bar answers on the same page; the page keeps its own button above the bar',
+      (tester) async {
+    final (container, _) = await pumpApp(tester);
+    expect(find.byKey(const Key('askodoxEyeBar')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAskHere')), findsNothing, reason: 'the bar replaces the side button');
+    final pageButton = tester.getRect(find.text('PAGE BUTTON'));
+    final bar = tester.getRect(find.byKey(const Key('askodoxEyeBar')));
+    expect(pageButton.bottom, lessThanOrEqualTo(bar.top), reason: 'the page button is never under the bar');
+
+    await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'how do I add an item');
+    await tester.tap(find.byKey(const Key('askodoxEyeBarSend')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAskSheet')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAskAnswer')), findsOneWidget);
+    expect(_asked.single, contains('|how do I add an item|en'));
+    expect(_spoken, ['Tap Add, type the name and the price.']);
+    expect(find.text('ITEMS'), findsOneWidget);
+    expect(container.read(askodoxChatRequestProvider), isNull);
+  });
+
+  testWidgets('the eye closes and opens with one tap and says so', (tester) async {
+    final (container, _) = await pumpApp(tester);
+    expect(container.read(askodoxEyeOnProvider), isTrue, reason: 'open by default');
+    expect(find.byIcon(Icons.visibility_rounded), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxEyeBarEye')));
+    await tester.pump();
+    expect(container.read(askodoxEyeOnProvider), isFalse);
+    expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
+    expect(find.byKey(const Key('askodoxEyeLine')), findsOneWidget);
+    expect(find.textContaining('Eye closed'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxEyeLineClose')));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+    expect((await SharedPreferences.getInstance()).getBool(askodoxEyeOnPrefsKey), isFalse);
+  });
+
+  testWidgets('+ takes a photo into the chat; Home has no second bar', (tester) async {
+    final (container, _) = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('askodoxEyeBarPlus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxEyeBarPlus-photos')));
+    await tester.pumpAndSettle();
+    expect(container.read(askodoxChatRequestProvider)?.hubAction, AskodoxHubAction.photos);
+    expect(find.text('HOME'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxEyeBar')), findsNothing);
+  });
+
+  testWidgets('with the eye open the page is explained once, and a refused action is said at once', (tester) async {
+    askodoxEyeWatchOn = true;
+    await pumpApp(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    final help = askodoxScreenHelpFor('/pos/:id/items')!;
+    expect(_spoken, [askodoxEyePageLine(help, false)]);
+    expect((await SharedPreferences.getInstance()).getStringList(askodoxEyeSeenPrefsKey), ['/pos/:id/items']);
+
+    AskodoxGuideNudges.instance.reportError('Price is missing.');
+    await tester.pump();
+    await tester.pump();
+    expect(_spoken.last, askodoxEyeErrorLine('Price is missing.', false));
+    expect(find.byKey(const Key('askodoxEyeLine')), findsOneWidget);
+    await tester.pump(askodoxEyeLineStays);
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+  });
+
+  testWidgets('a closed eye says nothing by itself', (tester) async {
+    askodoxEyeWatchOn = true;
+    SharedPreferences.setMockInitialValues({askodoxEyeOnPrefsKey: false});
+    await pumpApp(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    AskodoxGuideNudges.instance.reportError('Price is missing.');
+    await tester.pump();
+    await tester.pump();
+    expect(_spoken, isEmpty);
+    AskodoxGuideNudges.instance.clear();
+  });
+}
