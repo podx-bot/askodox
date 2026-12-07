@@ -87,6 +87,15 @@ def _rules(fields: List[Dict[str, Any]], text: str) -> Dict[str, Any]:
     return values
 
 
+def _whole_sentence(value: str, said: str) -> bool:
+    """Owner 2026-12-07 phone video: "ఈ పేజీ దేనికి సంబంధించింది? నా బుకింగ్స్ అంటే ఏంటి?" was put into the page's
+    search box. A box value that is the person's whole longer sentence is their question / talk, not a value."""
+    def norm(t: str) -> str:
+        return re.sub(r"[\s?.!,।]+", " ", str(t)).strip().lower()
+
+    return len(norm(said).split()) >= 5 and norm(value) == norm(said)
+
+
 def fill(fields: List[Dict[str, Any]], text: str, *, locale: str = "te",
          phrase: Optional[Callable[[str], str]] = None) -> Dict[str, Any]:
     """-> {"values": {key: value}, "used_ai": bool}."""
@@ -102,7 +111,9 @@ def fill(fields: List[Dict[str, Any]], text: str, *, locale: str = "te",
         prompt = ("A person spoke to fill a form (language may be Telugu, English or mixed). Map ONLY what they actually "
                   "said onto these boxes. Never invent a value. Numbers as digits only. Phone as 10 digits. Names and "
                   "items as written by the person (Latin letters are fine). Answer with ONE JSON object {key: value} "
-                  "and nothing else; leave out boxes they did not mention.\n"
+                  "and nothing else; leave out boxes they did not mention. If they are ASKING something (what this page "
+                  "is, what a word means, how to do a thing, any question) instead of giving values, answer {} -- a "
+                  "question is never a value and is never copied into a search or text box.\n"
                   f"Boxes:\n{listing}\nThey said: {said}")
         try:
             raw = phrase(prompt) or ""
@@ -113,6 +124,7 @@ def fill(fields: List[Dict[str, Any]], text: str, *, locale: str = "te",
         except Exception:
             values = {}
     checked = _validate(clean, values)
+    checked = {k: v for k, v in checked.items() if not _whole_sentence(v, said)}
     if not checked and not used_ai:
         checked = _validate(clean, _rules(clean, said))
     return {"values": checked, "used_ai": used_ai}

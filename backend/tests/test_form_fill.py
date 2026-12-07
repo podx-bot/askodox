@@ -29,3 +29,22 @@ def test_model_failure_falls_back_to_rules():
     def boom(prompt):
         raise RuntimeError("down")
     assert fill(FIELDS, "9000", phrase=boom)["values"] == {"advance": "9000"}
+
+
+def test_a_question_is_never_put_into_a_box():
+    """Owner 2026-12-07 phone video: the page question went into the page's search box."""
+    from app.services import form_fill
+
+    said = "ఈ పేజీ దేనికి సంబంధించింది? నా బుకింగ్స్ అంటే ఏంటి?"
+    prompts = []
+
+    def copier(prompt):
+        prompts.append(prompt)
+        return '{"search": "ఈ పేజీ దేనికి సంబంధించింది? నా బుకింగ్స్ అంటే ఏంటి?"}'
+
+    out = form_fill.fill([{"key": "search", "label": "ఏ పేజీ కావాలి? ఇక్కడ వెతకండి", "kind": "text"}], said, phrase=copier)
+    assert out["values"] == {}
+    assert "question is never a value" in prompts[0]
+    ok = form_fill.fill([{"key": "name", "label": "Name", "kind": "text"}], "name Sujatha",
+                        phrase=lambda p: '{"name": "Sujatha"}')
+    assert ok["values"] == {"name": "Sujatha"}
