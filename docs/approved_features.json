@@ -12014,7 +12014,8 @@
           "askodoxEyeBoxLine",
           "askodoxEyeBarOn",
           "askodoxEyeWatchOn",
-          "askodoxGuidePageLineProvider"
+          "askodoxGuidePageLineProvider",
+          "askodoxGuideSayProvider"
         ]
       }
     },

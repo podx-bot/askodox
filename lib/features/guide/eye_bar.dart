@@ -158,6 +158,23 @@ final askodoxGuidePageLineProvider = Provider<AskodoxGuidePageLine>((ref) => (sc
       return '';
     });
 
+/// Any eye line (something did not go through, what to write in a box, eye open / closed) in another language: the
+/// English line is put into that language once on the server (`/api/in-app/guide/ask` mode `say`) and kept there.
+/// "" = none came (the eye then shows the English line).
+typedef AskodoxGuideSay = Future<String> Function(String english, String locale);
+
+final askodoxGuideSayProvider = Provider<AskodoxGuideSay>((ref) => (english, locale) async {
+      try {
+        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+          'question': english,
+          'locale': locale,
+          'mode': 'say',
+        });
+        if (out case ApiSuccess<Map<String, Object?>>(:final data)) return '${data['answer'] ?? ''}'.trim();
+      } catch (_) {}
+      return '';
+    });
+
 /// The bar itself: + (photo / file into the chat), the box with the eye inside it, mic, send.
 class AskodoxEyeBar extends ConsumerStatefulWidget {
   const AskodoxEyeBar({

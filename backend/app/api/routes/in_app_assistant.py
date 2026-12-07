@@ -1476,7 +1476,7 @@ class GuideAskIn(BaseModel):
     locale: str = Field(default="", max_length=10)
     # "page" (owner 2026-12-07, the eye on the bottom bar): ONE short line that says what this page is for and the
     # first thing to tap, in the person's language. Fixed per page + language, so it is kept (`_GUIDE_PAGE_LINES`).
-    mode: str = Field(default="", pattern="^(|simpler|page)$")
+    mode: str = Field(default="", pattern="^(|simpler|page|say)$")
 
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
@@ -1539,6 +1539,26 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     page_key = (payload.screen.strip()[:120], (payload.locale or "en").lower()[:10])
     if page and page_key in _GUIDE_PAGE_LINES:
         return {"answer": _GUIDE_PAGE_LINES[page_key], "source": "kept"}
+    # "say" (owner 2026-12-07: "why only Telugu and English?"): a line the eye speaks (something did not go through,
+    # what to write in a box) put into the person's own language. Kept per line + language.
+    if payload.mode == "say":
+        say_key = ("say:" + payload.question.strip()[:600], (payload.locale or "en").lower()[:10])
+        if say_key in _GUIDE_PAGE_LINES:
+            return {"answer": _GUIDE_PAGE_LINES[say_key], "source": "kept"}
+        prompt = ("Put this short message from the ASKODOX app into the language below, simple spoken words, same "
+                  "meaning, nothing added, keep names, numbers and amounts exactly. Plain text only.\n"
+                  + _guide_language(payload.locale) + f"Message: {payload.question.strip()[:600]}")
+        try:
+            said = service.write_text(prompt, max_tokens=300) if hasattr(service, "write_text") else ""
+        except Exception:
+            logger.exception("guide_say failed")
+            said = ""
+        said = said.strip()
+        if said:
+            if len(_GUIDE_PAGE_LINES) > 3000:
+                _GUIDE_PAGE_LINES.clear()
+            _GUIDE_PAGE_LINES[say_key] = said
+        return {"answer": said, "source": "ai" if said else "none"}
     if page:
         task = ("The person just opened this screen for the first time. In ONE short spoken sentence (two at most) say "
                 "what this screen is for and the ONE first thing to tap. Warm and plain, like a helper standing next to "

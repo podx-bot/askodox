@@ -193,7 +193,20 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   void _eyeSwitched(bool on) {
     unawaited(ref.read(askodoxEyeOnProvider.notifier).set(on));
-    _say(askodoxEyeSwitchLine(on, _lang() == 'te'), always: true);
+    unawaited(_sayIn(askodoxEyeSwitchLine(on, false), askodoxEyeSwitchLine(on, true), always: true));
+  }
+
+  /// Owner 2026-12-07 ("why only Telugu and English?"): the eye speaks the screen's language. Telugu / English lines
+  /// are written in the app; any other language gets the English line put into it on the server (kept there).
+  Future<void> _sayIn(String en, String te, {bool always = false}) async {
+    final lang = _lang();
+    if (lang == 'te' || lang == 'en') {
+      _say(lang == 'te' ? te : en, always: always);
+      return;
+    }
+    final said = await ref.read(askodoxGuideSayProvider)(en, lang);
+    if (!mounted) return;
+    _say(said.isEmpty ? en : said, always: always);
   }
 
   /// Show the line above the bar and say it (only in the real app, only with the eye open unless [always]).
@@ -224,11 +237,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   void _nudged() {
     final nudge = AskodoxGuideNudges.instance.current;
     if (nudge == null || nudge.kind != 'error' || !_watching()) return;
-    final te = _lang() == 'te';
-    final line = askodoxEyeErrorLine(te ? nudge.messageTe : nudge.messageEn, te);
+    final en = askodoxEyeErrorLine(nudge.messageEn, false);
+    final te = askodoxEyeErrorLine(nudge.messageTe, true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AskodoxGuideNudges.instance.clear();
-      _say(line);
+      unawaited(_sayIn(en, te));
     });
     WidgetsBinding.instance.ensureVisualUpdate(); // a post-frame callback alone waits for some other frame
   }
@@ -245,15 +258,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       if (!_watching() || FocusManager.instance.primaryFocus != node) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
-      final te = _lang() == 'te';
       final info = here.findAncestorWidgetOfExactType<AskodoxFieldGuideInfo>();
       final label = here.findAncestorWidgetOfExactType<TextField>()?.decoration?.labelText ?? '';
       _boxHelped.add(node);
-      _say(askodoxEyeBoxLine(
+      String line(bool te) => askodoxEyeBoxLine(
           label: info == null ? label : (te ? info.titleTe : info.titleEn),
           help: info == null ? '' : (te ? info.te : info.en),
           example: info == null ? '' : ((te ? info.exampleTe : info.exampleEn) ?? ''),
-          te: te));
+          te: te);
+      unawaited(_sayIn(line(false), line(true)));
     });
   }
 

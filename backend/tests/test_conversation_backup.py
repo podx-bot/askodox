@@ -169,3 +169,26 @@ def test_guide_speaks_every_language_and_keeps_the_page_line(monkeypatch):
     assert "Hindi" in w.prompts[1], "another language = its own line"
     client.post("/api/in-app/guide/ask", json={"question": "how?", "screen": "Make a bill", "locale": "en"})
     assert "simple English" in w.prompts[2]
+
+
+def test_eye_lines_reach_every_language(monkeypatch):
+    """Owner 2026-12-07: "why only Telugu and English?" -- an eye line (refused action, empty box) is put into the
+    person's language once and kept."""
+    from app.api.routes import in_app_assistant as route
+
+    client, container, _ = _client(monkeypatch)
+    route._GUIDE_PAGE_LINES.clear()
+
+    class Writer:
+        prompts = []
+
+        def write_text(self, prompt, max_tokens=1024):
+            self.prompts.append(prompt)
+            return "वह नहीं हुआ। कीमत नहीं है।"
+
+    w = Writer()
+    monkeypatch.setattr(container, "universal_ai_assistant_service", w, raising=False)
+    body = {"question": "That did not go through. Price is missing.", "locale": "hi", "mode": "say"}
+    out = client.post("/api/in-app/guide/ask", json=body).json()
+    assert out["source"] == "ai" and "Hindi" in w.prompts[0] and "Price is missing." in w.prompts[0]
+    assert client.post("/api/in-app/guide/ask", json=body).json()["source"] == "kept" and len(w.prompts) == 1
