@@ -27,6 +27,9 @@ import '../../home/domain/active_role.dart';
 import '../../profile/data/user_profile_repository.dart';
 import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
+import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeWatchOn, askodoxGuideSayProvider;
+import '../domain/signup_voice.dart';
+import '../../../shared/widgets/show_me_pulse.dart';
 
 
 /// Digits of the server's account id ("app-phone-919876543210" ->
@@ -122,6 +125,43 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _termsScroll = ScrollController();
   static const _termsKey = 'askodox.terms.accepted.v1';
   bool _guideIntroAsked = false;
+
+  /// Owner 2026-12-07: every sign-up step says its one line by itself (once), from the very first screen.
+  String _spokenStage = '';
+  bool _showMe = false;
+  Timer? _showMeTimer;
+  String? _spokenError;
+
+  /// The step's main button pulses with a pointing hand for a while after its line is said (SHOW, not only say).
+  Widget _show(Widget button) => AskodoxShowMe(active: _showMe, child: button);
+
+  Future<void> _speakStage(String stage, {bool again = false}) async {
+    if (stage.isEmpty || !askodoxEyeWatchOn || !mounted) return;
+    if (!again && ref.read(askodoxGuideProvider) != null) return; // the sign-in walkthrough speaks its own steps
+    if (!again && !ref.read(askodoxEyeOnProvider)) return;
+    final lang = _languageCode;
+    final pick = askodoxSignupLine(stage, lang);
+    var line = pick.line;
+    if (line.isEmpty) return;
+    if (pick.needsTranslation) {
+      final said = await ref.read(askodoxGuideSayProvider)(line, lang);
+      if (said.isNotEmpty) line = said;
+    }
+    if (!mounted) return;
+    if (!again && askodoxSignupStageOf(pre: _pre, step: _step) != stage) return; // the person already moved on
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(line, lang).catchError((Object _) {}));
+    _showMeTimer?.cancel();
+    setState(() => _showMe = true);
+    _showMeTimer = Timer(const Duration(seconds: 12), () {
+      if (mounted) setState(() => _showMe = false);
+    });
+  }
+
+  /// A refused step (wrong number, wrong code, no network...) is said aloud at once: CORRECT, not only show red text.
+  void _speakError(String error) {
+    if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return;
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(error, _languageCode).catchError((Object _) {}));
+  }
 
   /// The first open explains the guide switch once; turned ON there, the sign-in walkthrough starts at once.
   Future<void> _guideIntro() async {
@@ -294,6 +334,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   void dispose() {
+    _showMeTimer?.cancel();
     _lifecycle?.dispose();
     _otpFocus.dispose();
     _resendTimer?.cancel();
@@ -835,6 +876,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await prefs.setBool(_completeKey, true);
     AskodoxStartupHint.onboardingComplete = true;
     AskodoxStartupHint.justOnboarded = true;
+    // Owner 2026-12-07: a returning number whose interview never finished gets it too (Home checks once).
+    AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn && !widget.signIn;
     // The session is live at once (no restart needed to act).
     await ref.read(authSessionProvider.notifier).completeOnboarding(
           mobile: account,
@@ -860,6 +903,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       context.pop(true);
     } else if (askodoxSignupInterviewOn && !_returning && token != null && token.isNotEmpty) {
       // A NEW person goes straight into the short talk that fills Me + My Business (owner 2026-12-06).
+      AskodoxStartupHint.checkInterview = false;
       context.go('/me/interview');
     } else {
       context.go('/');
@@ -892,6 +936,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final stage = askodoxSignupStageOf(pre: _pre, step: _step);
+    if (!_loading && stage != _spokenStage) {
+      _spokenStage = stage;
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_speakStage(stage)));
+    }
+    if (_error != _spokenError) {
+      _spokenError = _error;
+      final said = _error;
+      if (said != null && said.trim().isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _speakError(said));
+    }
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -975,12 +1029,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const SizedBox(height: 8),
                     // First open = 6 steps (language, terms, number, code, name, side); signing in again skips the first
                     // two, so that run keeps "of 5".
-                    Text(
-                        _preSkipped
-                            ? '${_t('step')} ${_step + 1} ${_t('of')} 5'
-                            : '${_t('step')} ${_pre < 4 ? (_pre <= 1 ? 1 : 2) : 2 + _step} ${_t('of')} 6',
-                        key: const Key('askodoxOnboardingStepCount'),
-                        style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                            _preSkipped
+                                ? '${_t('step')} ${_step + 1} ${_t('of')} 5'
+                                : '${_t('step')} ${_pre < 4 ? (_pre <= 1 ? 1 : 2) : 2 + _step} ${_t('of')} 6',
+                            key: const Key('askodoxOnboardingStepCount'),
+                            style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+                      ),
+                      // Owner 2026-12-07: hear this step's line again (it is said once by itself).
+                      IconButton(
+                        key: const Key('askodoxSignupHear'),
+                        tooltip: _languageCode == 'te' ? 'మళ్ళీ వినిపించు' : 'Hear it again',
+                        onPressed: () => unawaited(_speakStage(askodoxSignupStageOf(pre: _pre, step: _step), again: true)),
+                        icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+                      ),
+                    ]),
                     const SizedBox(height: 28),
                     if (_pre == 0) ..._locationStep(),
                     if (_pre == 1 || (_pre == 4 && _step == 0)) ..._languageStep(context),
@@ -1175,11 +1240,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         contentPadding: EdgeInsets.zero,
         title: Text(_t('termsCheck')),
       ),
-      FilledButton(
+      _show(FilledButton(
         key: const Key('askodoxTermsAccept'),
         onPressed: _termsRead && _termsTicked ? _acceptTerms : null,
         child: Text(_t('termsAccept')),
-      ),
+      )),
     ];
   }
 
@@ -1273,7 +1338,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
         AskodoxDataNote('phone', telugu: _languageCode == 'te'),
         const SizedBox(height: 16),
-        FilledButton(
+        _show(FilledButton(
           key: const Key('askodoxSendOtp'),
           onPressed: _busy ? null : _sendOtp,
           child: _busy
@@ -1283,7 +1348,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Text(_t('sending')),
                 ])
               : Text(_t('sendOtp')),
-        ),
+        )),
         TextButton(
           onPressed: _busy ? null : () => setState(() => _step = 0),
           child: Text('${_t('languageTitle')}: ${_usingDeviceLanguage ? '${_languageName(_deviceLanguageCode())} (Auto)' : _languageName(_languageCode)}'),
@@ -1327,7 +1392,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           decoration: InputDecoration(labelText: _t('otp'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 8),
-        FilledButton(
+        _show(FilledButton(
           key: const Key('askodoxVerifyOtp'),
           onPressed: _busy ? null : _verifyOtp,
           child: _busy
@@ -1337,7 +1402,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Text(_t('verifying')),
                 ])
               : Text(_t('verifyOtp')),
-        ),
+        )),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           TextButton(
             key: const Key('askodoxChangeNumber'),
@@ -1376,7 +1441,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           decoration: InputDecoration(labelText: _t('name'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
-        FilledButton(key: const Key('askodoxNameNext'), onPressed: _nameDone, child: Text(_t('continue'))),
+        _show(FilledButton(key: const Key('askodoxNameNext'), onPressed: _nameDone, child: Text(_t('continue')))),
       ];
 
   List<Widget> _roleStep() => [
@@ -1395,6 +1460,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             controlAffinity: ListTileControlAffinity.leading,
           ),
         const SizedBox(height: 12),
-        FilledButton(key: const Key('askodoxFinishSignUp'), onPressed: _busy ? null : _finish, child: Text(_t('toAskodox'))),
+        _show(FilledButton(key: const Key('askodoxFinishSignUp'), onPressed: _busy ? null : _finish, child: Text(_t('toAskodox')))),
       ];
 }
