@@ -2,6 +2,7 @@ import '../../signup_interview/interview_logic.dart' show askodoxSignupInterview
 import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../../../config/localization/askodox_language_catalog.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/auth/app_restart.dart';
 import '../../../core/auth/auth_log.dart';
+import '../../../core/auth/pending_code.dart';
 import '../../../core/auth/phone_auth.dart';
 import '../../../core/auth/phone_number.dart';
 import '../../../core/auth/sms_code_listener.dart';
@@ -101,6 +103,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _verificationId;
   int? _resendToken;
   String? _e164;
+
+  /// A lost code session already sent ONE new code by itself (owner 2026-12-07); the next time the person decides.
+  bool _autoResent = false;
   // How the last code was sent ("whatsapp", "sms", "firebase"); shown on the code step.
   String? _channel;
   int _attempt = 0;
@@ -237,7 +242,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             'outcome': outcome,
             'stage': stage,
             'code': safeCode.length > 60 ? safeCode.substring(0, 60) : safeCode,
-            'app_version': '${AskodoxUpdateService.compiledBuildNumber}',
+            'app_version': askodoxTraceAppTag(AskodoxUpdateService.compiledBuildNumber,
+                e2e: askodoxE2eFakeSmsSend, web: kIsWeb),
             'lines': lines,
           })
           .then((_) {}, onError: (_) {}));
@@ -290,8 +296,44 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _usingDeviceLanguage = true;
       ref.read(appSettingsProvider.notifier).useSystemLocale();
     }
+    // The app was closed (or Android ended it) while the code was on its way: the SAME Firebase session comes back
+    // with the code step, so the code from the SMS still works (owner 2026-12-07).
+    final pending = kIsWeb ? null : AskodoxPendingCode.read(prefs);
+    if (pending != null) {
+      askodoxAuthLog('restore.code_step', {'age_s': DateTime.now().difference(pending.sentAt).inSeconds});
+      _mobile.text = pending.e164;
+      _e164 = pending.e164;
+      _verificationId = pending.verificationId;
+      _resendToken = pending.resendToken;
+      _useFirebase = true;
+      _channel = 'firebase';
+      _step = 2;
+      _pre = 4;
+      _preSkipped = true;
+    }
     setState(() => _loading = false);
     _methodsLoaded = _loadMethods();
+    if (pending != null) {
+      _startCountdown(pending.resendWaitLeft(_resendSeconds, DateTime.now()));
+      _onCodeStepOpened();
+    }
+  }
+
+  /// Keeps this code step's Firebase session on the phone (see [AskodoxPendingCode]); best effort.
+  Future<void> _keepPending() async {
+    final e164 = _e164, vid = _verificationId;
+    if (kIsWeb || e164 == null || vid == null) return;
+    try {
+      final prefs = await askodoxStartupPrefs();
+      await AskodoxPendingCode(e164: e164, verificationId: vid, resendToken: _resendToken, sentAt: DateTime.now())
+          .save(prefs);
+    } catch (_) {}
+  }
+
+  Future<void> _dropPending() async {
+    try {
+      await AskodoxPendingCode.clear(await askodoxStartupPrefs());
+    } catch (_) {}
   }
 
   /// Owner 2026-11-19: ASKODOX sign-in is Firebase SMS. When the server's "methods" answer is slow or missing,
@@ -482,6 +524,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       'welcomeBack': {'en': 'Welcome back', 'te': 'మళ్లీ స్వాగతం', 'hi': 'फिर से स्वागत है'},
       'sentWhatsapp': {'en': 'Code sent on WhatsApp.', 'te': 'WhatsAppలో కోడ్ పంపాం.', 'hi': 'WhatsApp पर कोड भेजा गया।'},
       'sentSms': {'en': 'Code sent by SMS.', 'te': 'SMS ద్వారా కోడ్ పంపాం.', 'hi': 'SMS से कोड भेजा गया।'},
+      'sessionLost': {
+        'en': 'That code session was lost. Sending you a new code by SMS now.',
+        'te': 'ఆ కోడ్ సెషన్ పోయింది. కొత్త కోడ్ ఇప్పుడే SMS లో పంపుతున్నాం.',
+        'hi': 'वह कोड सत्र खो गया। अभी SMS से नया कोड भेज रहे हैं।',
+      },
+      'newCodeSent': {
+        'en': 'New code sent. Enter the code from the newest SMS.',
+        'te': 'కొత్త కోడ్ పంపాం. కొత్తగా వచ్చిన SMS లోని కోడ్ నమోదు చేయండి.',
+        'hi': 'नया कोड भेजा गया। सबसे नए SMS का कोड दर्ज करें।',
+      },
       'sentFirebase': {'en': 'Code sent by SMS (Google).', 'te': 'SMS ద్వారా కోడ్ పంపాం (Google).', 'hi': 'SMS से कोड भेजा गया (Google)।'},
       'unexpected': {
         'en': 'Something went wrong while sending the code. Try again.',
@@ -551,6 +603,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           _channel = 'firebase';
           _step = 2;
         });
+        unawaited(_keepPending());
         _startCountdown(_resendSeconds);
         _onCodeStepOpened();
       case AskodoxPhoneAutoVerified(:final idToken):
@@ -583,6 +636,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// Back to the number: any code request still on its way is ignored.
   void _changeNumber() {
     _attempt++;
+    _autoResent = false;
+    unawaited(_dropPending());
     _resendTimer?.cancel();
     setState(() {
       _otp.clear();
@@ -598,6 +653,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _sendOtp({bool resend = false}) async {
     _firebaseFallbackCode = null;
     _serverFellToFirebase = false;
+    _autoResent = false;
     try {
       await _sendOtpSteps(resend: resend);
     } catch (error) {
@@ -647,6 +703,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             _channel = 'firebase';
             _step = 2;
           });
+          unawaited(_keepPending());
           _startCountdown(_resendSeconds);
           _onCodeStepOpened();
         case AskodoxPhoneAutoVerified(:final idToken):
@@ -731,13 +788,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _announce(_t('invalidOtp'));
       return;
     }
-    askodoxAuthLog('verify_otp.tap', {'path': _useFirebase && _verificationId != null ? 'firebase' : 'server'});
+    // The code is checked on the SAME session as the last send: a Firebase code (channel firebase) never goes to the
+    // server, and a lost Firebase session sends a new code instead of a dead end (owner 2026-12-07).
+    final viaFirebase = _channel == 'firebase' || (_useFirebase && _verificationId != null);
+    askodoxAuthLog('verify_otp.tap', {'path': viaFirebase ? 'firebase' : 'server'});
+    if (viaFirebase && _verificationId == null) {
+      await _recoverLostSession('missing-verification-id');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
       _canRetry = false;
     });
-    if (_useFirebase && _verificationId != null) {
+    if (viaFirebase) {
       try {
         final idToken = await ref.read(askodoxPhoneAuthProvider).confirm(_verificationId!, code);
         if (!mounted) return;
@@ -750,7 +814,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           return;
         }
         setState(() => _busy = false);
-        if (e.code == 'session-expired' || e.code == 'code-expired') _startCountdown(0);
+        if (askodoxLostSessionCodes.contains(e.code)) {
+          await _recoverLostSession(e.code);
+          return;
+        }
         _say(e.code, stage: 'verify_otp', detail: e.detail);
       }
       return;
@@ -773,6 +840,41 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
       _fail(result.failure, stage: 'verify_otp');
     }
+  }
+
+  /// The code step lost its Firebase session (id missing / replaced / ran out -- e.g. invalid-verification-id). The
+  /// person did nothing wrong: ONE new code goes out at once by Google SMS with a plain line saying so; if that
+  /// happens again, Resend is ready at once and the person decides. Never a dead end, never the server path.
+  Future<void> _recoverLostSession(String code) async {
+    askodoxAuthLog('verify_otp.session_lost', {'code': code, 'auto_resend': !_autoResent});
+    _sendTrace('failed', stage: 'verify_otp', code: code);
+    unawaited(_dropPending());
+    _verificationId = null;
+    _otp.clear();
+    if (_autoResent || !ref.read(askodoxPhoneAuthProvider).available) {
+      _startCountdown(0);
+      final (en, te) = askodoxPhoneAuthMessage(code);
+      _announce(_languageCode == 'te' ? te : en, retry: true);
+      return;
+    }
+    _autoResent = true;
+    _tell(_t('sessionLost'));
+    setState(() => _useFirebase = true);
+    await _sendOtpSteps();
+    if (mounted && _step == 2 && _error == null && _verificationId != null) _tell(_t('newCodeSent'));
+  }
+
+  /// A plain line above the keyboard (not an error).
+  void _tell(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(SnackBar(
+      key: const Key('askodoxSignInInfoSnack'),
+      content: Text(message),
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 5),
+    ));
   }
 
   // One sign-in at a time: Firebase's own auto-verification and the SMS
@@ -814,6 +916,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// (nothing is created twice); a new person adds a name and roles.
   Future<void> _onVerified(Map<String, dynamic> data) async {
     _resendTimer?.cancel();
+    unawaited(_dropPending());
     _verifiedToken = data['token']?.toString();
     _verifiedAccount = data['app_user_id']?.toString();
     final profile = data['profile'] is Map ? Map<String, dynamic>.from(data['profile'] as Map) : const <String, dynamic>{};

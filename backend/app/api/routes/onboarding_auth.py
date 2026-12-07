@@ -125,16 +125,10 @@ def send_otp(payload: SendOtpRequest, request: Request) -> dict:
     if not result.get("success"):
         with _lock:
             _otps.pop(mobile, None)
-        failed = [a for a in result["attempts"] if a["outcome"] == "failed"]
-        undelivered = [a["reason"][len("undelivered: "):] for a in failed
-                       if str(a.get("reason", "")).startswith("undelivered: ")]
-        if undelivered:
-            detail = "The code could not be delivered: " + undelivered[0] + "."
-        elif failed:
-            detail = "OTP delivery failed (" + ", ".join(a["channel"] for a in failed) + "). Try again in a minute."
-        else:
-            detail = "OTP delivery is not configured (no WhatsApp or SMS provider is set up)"
-        raise HTTPException(status_code=503, detail=detail)
+        # Owner 2026-12-07: sign-in is Firebase SMS. No server sender (or it refused) = ONE clean answer the app
+        # understands ("use_firebase" -> it starts Google SMS at once), never a raw provider error. Status 503 stays
+        # so older apps take their "server failed -> Firebase" path too.
+        raise HTTPException(status_code=503, detail=dict(otp_delivery.USE_FIREBASE))
 
     return {"status": "sent", "channel": result["channel"], "expires_in_seconds": _TTL_SECONDS,
             "resend_after_seconds": _RESEND_SECONDS}
@@ -208,9 +202,9 @@ def _profile_summary(container, user_id: str) -> dict:
 
 @router.get("/methods")
 def sign_in_methods(request: Request) -> dict:
-    """How this server can prove a phone number right now (no secrets): the
-    app uses Firebase phone sign-in only when the Owner switched it on, else
-    the server's own code delivery (WhatsApp / SMS)."""
+    """How this server can prove a phone number right now (no secrets). Firebase phone sign-in (Google SMS) is
+    the way in (owner 2026-12-07); the server's own SMS sender is only a spare when one is set up. WhatsApp is
+    never a sign-in channel."""
     from app.services import firebase_id_token, otp_delivery
 
     try:
@@ -252,7 +246,7 @@ def verify_firebase(payload: FirebaseVerifyRequest, request: Request) -> dict:
 # codes only; anything number-like is removed again here, and no phone number,
 # code, token or account id is accepted.
 _trace_log = logging.getLogger("uvicorn.error")
-_TRACE_LINE = re.compile(r"^\+\d{1,7}ms [a-z_]+(\.[a-z_]+)*( [a-z_]+=[^\s=]{0,120})*$")
+_TRACE_LINE = re.compile(r"^\+\d{1,7}ms [a-z][a-z0-9_]*(\.[a-z0-9_]+)*( [a-z_]+=[^\s=]{0,120})*$")
 _TRACE_NUMBER = re.compile(r"[+]?\d{5,}")
 _TRACE_DROP_KEYS = re.compile(r"\b(number|mobile|phone|otp|code_value|token|id_token|verification_id)=\S*")
 
@@ -276,6 +270,11 @@ def clean_trace_line(line: str) -> str | None:
     return mask_sensitive(text)[:200]
 
 
+def is_test_build(app_version: str) -> bool:
+    """A build that is never in a real person's hands: CI end-to-end ("e2e-<n>")."""
+    return str(app_version or "").lower().startswith("e2e")
+
+
 @router.post("/diagnostics/trace")
 def sign_in_trace(payload: SignInTraceRequest, request: Request) -> dict:
     """One sign-in attempt's trail -> Railway deploy logs (filter "signin.trace")
@@ -284,15 +283,21 @@ def sign_in_trace(payload: SignInTraceRequest, request: Request) -> dict:
 
     rate_limit.check(request, "signin_trace", limit=12)
     lines = [clean for clean in (clean_trace_line(line) for line in payload.lines) if clean]
-    _trace_log.info("signin.trace outcome=%s stage=%s code=%s app=%s lines=%d | %s", payload.outcome,
+    # CI emulator / test builds (app "e2e-..." -- the otp-autofill test sends a FAKE verification id on purpose,
+    # so Firebase answers invalid-verification-id) go to their own log name: "signin.trace" stays real people only
+    # (owner 2026-12-07: six "app=1" failures were the CI emulator, not a user).
+    test_build = is_test_build(payload.app_version)
+    name = "signin.e2e_trace" if test_build else "signin.trace"
+    _trace_log.info("%s outcome=%s stage=%s code=%s app=%s lines=%d | %s", name, payload.outcome,
                     payload.stage or "-", payload.code or "-", payload.app_version or "-", len(lines),
                     " ; ".join(lines)[:6000])
     try:
         from app.api.routes.platform import platform
 
-        platform(request.app.state.container).repo.record_event("signin_trace", detail={
-            "outcome": payload.outcome, "stage": payload.stage, "code": payload.code,
-            "app_version": payload.app_version, "lines": lines[:80]})
+        platform(request.app.state.container).repo.record_event(
+            "signin_trace_test" if test_build else "signin_trace", detail={
+                "outcome": payload.outcome, "stage": payload.stage, "code": payload.code,
+                "app_version": payload.app_version, "lines": lines[:80]})
     except Exception:
         pass
     return {"ok": True, "kept": len(lines)}

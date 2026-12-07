@@ -46,11 +46,13 @@ class AskodoxFirebaseConfig {
     if (Firebase.apps.isNotEmpty) return true;
     try {
       await Firebase.initializeApp(
-        options: const FirebaseOptions(
+        options: FirebaseOptions(
           apiKey: apiKey,
           appId: appId,
           messagingSenderId: senderId,
           projectId: projectId,
+          // Web phone sign-in (reCAPTCHA + signInWithPhoneNumber) needs the auth domain; phones ignore it.
+          authDomain: kIsWeb ? '$projectId.firebaseapp.com' : null,
         ),
       );
     } on FirebaseException catch (e) {

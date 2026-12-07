@@ -43,6 +43,15 @@ class AuthController extends StateNotifier<AuthSession> {
     state = session;
   }
 
+  /// A renewed session token for the SAME signed-in person (session_renew.dart): nothing else changes.
+  Future<void> replaceToken(String token) async {
+    final clean = token.trim();
+    if (state.user == null || clean.isEmpty) return;
+    final session = state.copyWith(tokenPlaceholder: clean, expiresAt: DateTime.now().add(const Duration(days: 30)));
+    await manager.save(session);
+    state = session;
+  }
+
   Future<void> setDemoRole(UserRole role) async {
     final s = AuthSession(
       user: AuthUser(

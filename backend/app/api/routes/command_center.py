@@ -175,7 +175,8 @@ def _owner_key_ok(request: Request) -> str:
 
 @router.post("/owner-otp/start")
 def owner_otp_start(request: Request) -> dict:
-    """Owner key is right -> a 6-digit code goes to the owner's phone (same sender as app sign-in)."""
+    """Owner key is right -> a 6-digit code goes to the ASKODOX app signed in with the owner's number (a push;
+    that app sign-in is Firebase SMS), plus server SMS when one is set up. Never WhatsApp."""
     from app.services import otp_delivery, owner_otp, rate_limit
 
     key = _owner_key_ok(request)
@@ -201,13 +202,14 @@ def owner_otp_start(request: Request) -> dict:
         devices = 0
     if devices:
         channels.append("app")
-    # 2) SMS / WhatsApp as well, when the deployment has a working sender.
+    # 2) The server's own SMS as well, only when the deployment has one (never WhatsApp: owner 2026-12-07).
     sent = otp_delivery.deliver(container, "+91" + owner_otp.owner_phone(), text)
     if sent.get("success"):
         channels.append(str(sent.get("channel")))
     if not channels:
-        raise HTTPException(status_code=502, detail="code_not_sent: app=0 devices, " + ", ".join(
-            f"{a['channel']}={a['outcome']}" for a in sent.get("attempts", [])))
+        # Clean answer (no provider error text): the console says, in Telugu, to open the ASKODOX app signed in
+        # with the owner's number (that app was proven by Firebase SMS) and press "send again".
+        raise HTTPException(status_code=502, detail="owner_otp_open_app")
     return {"needed": True, "sent_to": owner_otp.masked_phone(), "channel": "+".join(channels),
             "valid_seconds": owner_otp.CODE_SECONDS}
 

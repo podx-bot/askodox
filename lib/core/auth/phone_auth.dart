@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/push_registration.dart' show AskodoxFirebaseConfig;
@@ -140,7 +141,31 @@ abstract class AskodoxPhoneAuth {
   /// The Firebase ID token for the typed code (throws [AskodoxPhoneAuthError]).
   Future<String> confirm(String verificationId, String code);
 
+  /// A fresh Firebase ID token of the person already signed in with Firebase on this phone (Google SMS proved the
+  /// number earlier), or null. Used ONLY to renew an ASKODOX session silently after a 401 (session_renew.dart);
+  /// the server still refuses it for a deleted / test-reset account.
+  Future<String?> currentIdToken();
+
   Future<void> signOut();
+}
+
+/// Firebase codes that mean "this code step lost its verification session" (the id was lost, replaced, or ran
+/// out): the person is not at fault -- a NEW code is sent at once (onboarding `_recoverLostSession`).
+const askodoxLostSessionCodes = {
+  'invalid-verification-id',
+  'missing-verification-id',
+  'session-lost',
+  'session-expired',
+  'code-expired',
+};
+
+/// The build tag sent with sign-in traces: CI emulator builds ("e2e-") and the web build ("web-") are never mixed
+/// with real phones in the server's "signin.trace" log (owner 2026-12-07: six "app=1" failures were the CI
+/// emulator test, which sends a FAKE verification id on purpose).
+String askodoxTraceAppTag(int build, {required bool e2e, required bool web}) {
+  if (e2e) return 'e2e-$build';
+  if (web) return 'web-$build';
+  return build <= 1 ? 'dev-$build' : '$build';
 }
 
 /// How long Firebase waits to read the SMS by itself (auto-retrieval) before
@@ -164,7 +189,7 @@ class FirebasePhoneAuth implements AskodoxPhoneAuth {
       return const AskodoxPhoneAuthFailed('init-failed');
     }
     try {
-      return await _start(e164, resendToken, onLate);
+      return kIsWeb ? await _startWeb(e164) : await _start(e164, resendToken, onLate);
     } on FirebaseAuthException catch (e) {
       askodoxAuthLog('firebase.start_exception', {'code': e.code});
       return AskodoxPhoneAuthFailed(e.code, e.message == null ? null : askodoxRedactDigits(e.message!));
@@ -175,6 +200,38 @@ class FirebasePhoneAuth implements AskodoxPhoneAuth {
       // button spinning silently.
       return AskodoxPhoneAuthFailed('platform-${e.runtimeType}');
     }
+  }
+
+  /// Web: `verifyPhoneNumber` does not exist in the browser; Firebase sends the SMS through
+  /// `signInWithPhoneNumber` (invisible reCAPTCHA) and gives a [ConfirmationResult]. That object IS the session:
+  /// it is kept here by its verification id, so the code typed later is confirmed on the SAME session as the last
+  /// send (a newer send replaces it; the code step always holds the newest id).
+  static final Map<String, ConfirmationResult> _webSessions = {};
+
+  Future<AskodoxPhoneAuthStart> _startWeb(String e164) async {
+    askodoxAuthLog('firebase.verify_start', {'resend': false, 'web': true});
+    final result = await FirebaseAuth.instance.signInWithPhoneNumber(e164);
+    askodoxAuthLog('firebase.verify_requested', {'web': true});
+    final id = result.verificationId;
+    _webSessions
+      ..clear()
+      ..[id] = result;
+    askodoxAuthLog('firebase.code_sent', {'after_failure': false, 'web': true});
+    return AskodoxPhoneCodeSent(id, null);
+  }
+
+  Future<String> _confirmWeb(String verificationId, String code) async {
+    final session = _webSessions[verificationId];
+    if (session == null) {
+      // The page was reloaded (or another tab sent a newer code): this code step has no session any more.
+      askodoxAuthLog('firebase.confirm_failed', {'code': 'session-lost', 'message': '', 'web': true});
+      throw const AskodoxPhoneAuthError('session-lost');
+    }
+    final user = (await session.confirm(code)).user;
+    final token = await user?.getIdToken();
+    if (token == null) throw const AskodoxPhoneAuthError('no-id-token');
+    _webSessions.remove(verificationId);
+    return token;
   }
 
   Future<AskodoxPhoneAuthStart> _start(
@@ -231,6 +288,7 @@ class FirebasePhoneAuth implements AskodoxPhoneAuth {
         askodoxAuthLog('firebase.confirm_failed', {'code': 'not-configured', 'message': ''});
         throw const AskodoxPhoneAuthError('not-configured');
       }
+      if (kIsWeb) return await _confirmWeb(verificationId, code);
       final credential = PhoneAuthProvider.credential(verificationId: verificationId, smsCode: code);
       final user = (await FirebaseAuth.instance.signInWithCredential(credential)).user;
       final token = await user?.getIdToken();
@@ -250,6 +308,16 @@ class FirebasePhoneAuth implements AskodoxPhoneAuth {
       throw AskodoxPhoneAuthError('${e.plugin}-${e.code}', detail);
     } catch (e) {
       throw AskodoxPhoneAuthError('platform-${e.runtimeType}');
+    }
+  }
+
+  @override
+  Future<String?> currentIdToken() async {
+    try {
+      if (!await AskodoxFirebaseConfig.ensureInitialized()) return null;
+      return await FirebaseAuth.instance.currentUser?.getIdToken(true);
+    } catch (_) {
+      return null; // no Firebase user / offline: the caller treats it as "cannot renew silently"
     }
   }
 
@@ -287,6 +355,9 @@ class AskodoxE2ePhoneAuth implements AskodoxPhoneAuth {
   Future<String> confirm(String verificationId, String code) => _real.confirm(verificationId, code);
 
   @override
+  Future<String?> currentIdToken() => _real.currentIdToken();
+
+  @override
   Future<void> signOut() => _real.signOut();
 }
 
@@ -296,6 +367,10 @@ final askodoxPhoneAuthProvider =
 /// What to tell the person for a Firebase error code (English, Telugu).
 (String, String) askodoxPhoneAuthMessage(String code) => switch (code) {
       'invalid-verification-code' => ('Incorrect OTP.', 'OTP తప్పు.'),
+      'invalid-verification-id' || 'missing-verification-id' || 'session-lost' => (
+          'This code step lost its session. Tap Resend OTP for a new code.',
+          'ఈ కోడ్ సెషన్ పోయింది. కొత్త కోడ్ కోసం "OTP మళ్లీ పంపండి" నొక్కండి.'
+        ),
       'session-expired' || 'code-expired' => ('OTP expired. Request a new OTP.', 'OTP గడువు ముగిసింది. కొత్త OTP అడగండి.'),
       'too-many-requests' || 'quota-exceeded' => (
           'Too many attempts. Please wait and try again.',

@@ -281,25 +281,21 @@ def _otp_env(env, statuses):
     return client
 
 
-def test_whatsapp_accepted_but_undelivered_is_an_error_not_sent(env, caplog):
+def test_whatsapp_is_never_a_sign_in_channel_even_when_listed(env, caplog):
+    """Owner 2026-12-07: ASKODOX does not use WhatsApp. An old ASKODOX_OTP_CHANNELS=whatsapp is ignored; with no
+    SMS sender the answer is the clean "use_firebase" (the app starts Google SMS at once), never a Meta error."""
     client = _otp_env(env, _Statuses("failed", "META_CODE=131047 | TITLE=Re-engagement message"))
+    _client, _mp, container = env
     number = "+91 " + _number()
     r = client.post("/onboarding/otp/send", json={"mobile": number})
     assert r.status_code == 503, r.text
     detail = r.json()["detail"]
-    assert "last 24 hours" in detail and "131047" in detail
+    assert detail["code"] == "use_firebase" and "Google SMS" in detail["message"] and detail["message_te"]
+    assert container.whatsapp_service.sent == [], "WhatsApp is never tried for a code"
     digits = "".join(c for c in number if c.isdigit())
-    assert digits not in detail and digits not in caplog.text, "the number is never shown or logged"
+    assert digits not in str(detail) and digits not in caplog.text, "the number is never shown or logged"
     # Nothing was stored as a valid pending code: a resend is allowed at once.
     assert client.post("/onboarding/otp/send", json={"mobile": number}).status_code == 503
-
-
-def test_whatsapp_delivered_or_no_report_yet_counts_as_sent(env):
-    client = _otp_env(env, _Statuses("delivered"))
-    assert client.post("/onboarding/otp/send", json={"mobile": _number()}).json()["channel"] == "whatsapp"
-    client = _otp_env(env, _Statuses(None))
-    assert client.post("/onboarding/otp/send", json={"mobile": _number()}).status_code == 200, \
-        "no report within the wait -> treated as sent (honest: unconfirmed)"
 
 
 def test_delivery_confirmation_reads_meta_codes():

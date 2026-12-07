@@ -1,5 +1,6 @@
 import logging
 import hmac
+import os
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -22,6 +23,32 @@ logger = logging.getLogger("podx.whatsapp.webhook")
 def visible_log(message: str) -> None:
     print(message, flush=True)
     logger.info(message)
+
+
+def auto_reply_on(env: Optional[dict] = None) -> bool:
+    """Owner 2026-12-07: ASKODOX does not use WhatsApp. Messages that reach the WhatsApp number are KEPT (inbound
+    log) but get no automatic reply: every reply failed anyway (Meta 133010 "Account not registered") and only
+    filled the logs. ASKODOX_WHATSAPP_AUTO_REPLY=yes brings the replies back if WhatsApp is ever used again."""
+    raw = ((env if env is not None else os.environ).get("ASKODOX_WHATSAPP_AUTO_REPLY") or "").strip().lower()
+    return raw in {"1", "yes", "true", "on"}
+
+
+def _keep_without_reply(container, text_messages, audio_messages, location_messages) -> int:
+    kept = 0
+    rows = ([(m.provider_message_id, m.sender_mobile, m.message_text) for m in text_messages]
+            + [(m.provider_message_id, m.sender_mobile, f"AUDIO:{m.media_id}") for m in audio_messages]
+            + [(m.provider_message_id, m.sender_mobile, f"LOCATION:{m.latitude:.7f},{m.longitude:.7f}")
+               for m in location_messages])
+    for message_id, sender, text in rows:
+        try:
+            if container.inbound_message_repository.exists(message_id):
+                continue
+            container.inbound_message_repository.save(provider_message_id=message_id, sender_mobile=sender,
+                                                      message_text=text)
+            kept += 1
+        except Exception as error:
+            visible_log(f"WHATSAPP KEEP ERROR: {type(error).__name__}: {error}")
+    return kept
 
 
 def _recover_user(container, sender_mobile: str, kind: str) -> dict:
@@ -164,6 +191,11 @@ async def receive_webhook(request: Request) -> dict:
             visible_log(f"WHATSAPP DELIVERY STATUS: id={status.provider_message_id} status={status.status}")
         except Exception as error:
             visible_log(f"WHATSAPP DELIVERY STATUS ERROR: {type(error).__name__}: {error}")
+
+    if (text_messages or audio_messages or location_messages) and not auto_reply_on():
+        kept = _keep_without_reply(container, text_messages, audio_messages, location_messages)
+        visible_log(f"WHATSAPP AUTO-REPLY OFF (WhatsApp not used): kept={kept}")
+        return {"status": "received", "replies": [], "auto_reply": "off"}
 
     replies = []
 
