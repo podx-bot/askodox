@@ -2,7 +2,7 @@
 /// fish -> cleaned fish, paddy -> rice, a cloth roll -> pieces. Pure integer arithmetic: grams, paise, rates in paise
 /// per kg, shares in basis points. Twin of `backend/app/services/yield_math.py`; both must pass
 /// `test/fixtures/yield_vectors.json` -- change the two together. Every number comes from the owner's own entries;
-/// nothing here is a preset.
+/// a starting tip (yield_guide.dart) is used only after his yes.
 library;
 
 import 'dart:convert';
@@ -285,8 +285,14 @@ class AskodoxYieldBook {
     this.minProfit = const {},
     this.forms = const {},
     this.portions = const {},
+    this.guides = const {},
+    this.guideOff = const {},
   });
   final List<AskodoxYieldBatch> batches;
+
+  /// Per item: the yield guide the owner said yes to (yield_guide.dart), and items where he said stop.
+  final Map<String, AskodoxYieldGuide> guides;
+  final Set<String> guideOff;
   final List<AskodoxYieldDay> days;
   final Map<String, int> minProfit;
 
@@ -300,13 +306,17 @@ class AskodoxYieldBook {
     Map<String, int>? minProfit,
     Map<String, List<AskodoxYieldForm>>? forms,
     Map<String, List<AskodoxYieldPortion>>? portions,
+    Map<String, AskodoxYieldGuide>? guides,
+    Set<String>? guideOff,
   }) =>
       AskodoxYieldBook(
           batches: batches ?? this.batches,
           days: days ?? this.days,
           minProfit: minProfit ?? this.minProfit,
           forms: forms ?? this.forms,
-          portions: portions ?? this.portions);
+          portions: portions ?? this.portions,
+          guides: guides ?? this.guides,
+          guideOff: guideOff ?? this.guideOff);
 
   List<AskodoxYieldForm> formsOf(String item) => forms[item] ?? const [];
   List<AskodoxYieldPortion> portionsOf(String item) => portions[item] ?? const [];
@@ -350,6 +360,8 @@ class AskodoxYieldBook {
         'min': minProfit,
         'forms': {for (final e in forms.entries) e.key: [for (final f in e.value) f.toJson()]},
         'portions': {for (final e in portions.entries) e.key: [for (final p in e.value) p.toJson()]},
+        if (guides.isNotEmpty) 'guides': {for (final e in guides.entries) e.key: e.value.toJson()},
+        if (guideOff.isNotEmpty) 'guide_off': guideOff.toList(),
       };
 
   static AskodoxYieldBook from(Object? raw) {
@@ -386,7 +398,16 @@ class AskodoxYieldBook {
         if (v is List) portions['$k'] = [for (final row in v) AskodoxYieldPortion.from(row)].nonNulls.toList();
       });
     }
-    return AskodoxYieldBook(batches: batches, days: days, minProfit: min, forms: forms, portions: portions);
+    final guides = <String, AskodoxYieldGuide>{};
+    if (raw['guides'] is Map) {
+      (raw['guides'] as Map).forEach((k, v) {
+        final g = AskodoxYieldGuide.from(v);
+        if (g != null) guides['$k'] = g;
+      });
+    }
+    final off = raw['guide_off'] is List ? {for (final k in raw['guide_off'] as List) '$k'} : <String>{};
+    return AskodoxYieldBook(
+        batches: batches, days: days, minProfit: min, forms: forms, portions: portions, guides: guides, guideOff: off);
   }
 }
 
@@ -404,3 +425,22 @@ Map<String, AskodoxYieldBook> askodoxYieldDecode(String? raw) {
 
 String askodoxYieldEncode(Map<String, AskodoxYieldBook> books) =>
     jsonEncode({for (final e in books.entries) e.key: e.value.toJson()});
+
+
+/// How much sellable meat a kind of bird / animal gives (owner 2026-12-09, from his own chicken shop): the share that
+/// comes out WITH skin and WITHOUT skin, and how much one piece can go up or down. Saved only after the owner's yes;
+/// `source` = 'tip' (ASKODOX's starting tip) or 'own' (his own weighed lots).
+class AskodoxYieldGuide {
+  const AskodoxYieldGuide({required this.withSkinBp, required this.skinlessBp, this.spreadGrams = 0, this.source = 'tip'});
+  final int withSkinBp, skinlessBp, spreadGrams;
+  final String source;
+
+  Map<String, Object?> toJson() => {'w': withSkinBp, 'l': skinlessBp, 'p': spreadGrams, 's': source};
+
+  static AskodoxYieldGuide? from(Object? raw) {
+    if (raw is! Map) return null;
+    int n(String k) => raw[k] is num ? (raw[k] as num).toInt() : 0;
+    if (n('w') <= 0 || n('w') > 10000 || n('l') < 0 || n('l') > 10000) return null;
+    return AskodoxYieldGuide(withSkinBp: n('w'), skinlessBp: n('l'), spreadGrams: n('p'), source: '${raw['s'] ?? 'tip'}');
+  }
+}
