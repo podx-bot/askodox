@@ -4,7 +4,7 @@ Owner ask (2026-12-09): after a person finishes a page's main job, ask once "ఈ
 advice by voice / photo / video; keep testers in groups; show staff feedback by page x group; close the loop.
 Goal: run the Play closed test (12+ testers x 14 days) with real people and target release ~24 Dec 2026.
 
-Status: DRAFT. Goldfish review not run yet (needs repo push access in the session to finish + build).
+Status: DRAFT round 2. Goldfish review done (2 fresh reviewers, `consolidated_review_report.md`); section 10 is BINDING and wins over sections 1-9 where they differ.
 
 ## 1. What the person sees (tell + show + do)
 - ONE small card above the eye bar (never over the page's own buttons), in the screen language, spoken too:
@@ -89,6 +89,55 @@ Status: DRAFT. Goldfish review not run yet (needs repo push access in the sessio
 ## 9. Guard tests
 - No card on denied routes; once per page; "వద్దు" respected; no forbidden words in any language string;
   card layout at 320 dp and 1280 dp; feedback write carries group + build; done -> one push.
+
+## 10. Review fixes (binding)
+1. STORE: a NEW table set in a new `page_feedback.py`, never rows in `guide_feature_requests` (that inbox is name-less
+   and merges by text). Tables: `page_feedback(id, user_id, kind page|interview_note, page_pattern, understood NULL|0|1,
+   text, lang, build, tester_group, status new|seen|doing|done, created_at, updated_at)`,
+   `page_feedback_media(id, feedback_id, kind photo|video, mime, data BLOB, bytes, created_at)`,
+   `page_feedback_seen(user_id, page_pattern, never, at)`. Same console view area (new view `pagefeedback`,
+   "పేజీ సలహాలు", `analytics:view`). అవును / కాదు also add to the existing anonymous `GuideFeedback.record` counts.
+2. ROUTES: `POST /api/me/page-feedback` {page, understood, text, lang, build, consent:true}; `POST
+   /api/me/page-feedback/{id}/media` (multipart); `GET|POST /api/me/page-feedback/seen`; signed-in + `rate_limit`.
+   Staff: `GET /admin/cc/page-feedback`, `POST /admin/cc/page-feedback/{id}` {status}, `GET
+   /admin/cc/page-feedback/media/{mid}` (streamed, audited), `PUT /admin/cc/testers/{phone_key}/group`,
+   `POST /admin/cc/testers/import` (CSV from the sign-up form). Read route for Claude = `GET /admin/cc/page-feedback?since=`.
+3. VOICE: transcript only. The app calls `/voice/transcribe` and posts the text; audio is never kept, so the
+   RETENTION row `voice` ("Voice audio: not kept") stays true.
+4. MEDIA: SQLite BLOBs like `pos_return_photos`: photo <= 700 KB JPEG, video <= 30 s and <= 8 MB, max 3 per item,
+   max 6 media a person a day; video uploads only after the person's yes on mobile data. Periodic job
+   `page_feedback_purge`: media 90 days, text 1 year.
+5. PEOPLE IN THE CONSOLE: staff see page, group, build, lang, time and the words; no name. The tester's number shows only
+   as last 4 (`pii_mask`), and the full number only through a `users:view` link (audited), like `shopretention`.
+6. CARD: delivered through the eye's own line slot (`AskodoxGuideNudges`), never a second overlay; it waits while the eye
+   line, a walkthrough or the keyboard is up. Switch `askodoxPageFeedbackOn` in `ui_switches.dart` (off in tests, on in
+   `askodoxApplyOwnerUi`). Buttons అవును / కాదు / ఆపు (ఆపు = never on this page). After కాదు: 🎤 / 📷 / 🎥 / type.
+   Giving advice = the consent; the line above the buttons says so.
+7. NEVER-LIST: show only when `askodoxEyeBarShownOn(...)` (Home + private pages out) AND not
+   `askodoxBrandHiddenOn(...)` (live camera / face screens, ONE list from the top-bar logo work). OTP / UPI / PIN boxes are
+   never on a page with the card (private list). A test per route kind.
+8. CLOCK: the eye bar state owns the timer: 90 s on one page, reset on route change and on app pause; idle = no touch
+   for 30 s (not counted); last card / nudge time kept in `AskodoxGuideNudges` (10 min gap). "Job done" = ONE call
+   `AskodoxPageFeedback.instance.jobDone()` from shared success points (step-kit finish button, `AskodoxPosToast` /
+   shared success snack), so pages need no edits; a page with its own success flow adds one line.
+9. TESTER GROUP: column `tester_group` on `test_runs.test_testers` (phone key). Matched by PHONE only (accounts are
+   phone-keyed); the form's Gmail is only for the Google Group / Play opt-in. Set by staff (console or CSV import),
+   never from the app body. The sign-up form carries its own consent line.
+10. INTERVIEW: runs through `GuideSessions` (consent, facts list, delete already exist): tester topics added as DATA
+   (`work_day`, `pricing`, `yield`, `fraud`, `app_pages`, `references`), chosen and ordered by the AI from the person's
+   own Business Kit category (a floor, never a script: flow-not-locked.md). Money = optional RANGES only; the console shows
+   money only as group totals with >= 5 people. Fraud answers pass `_safe_text` (names, numbers, links removed).
+   Badge = a flag on the guide session when the person finished or gave 3+ advice items; never tied to ratings.
+11. LANGUAGES: card, consent line and the done push go through the server's one-time translation (`guide/ask` mode
+   `say`, kept per line + language) for languages other than te / en / hi; transcription falls back to typing when speech
+   is not supported for that language.
+12. COST: card = no model call. Interview = one `write_text` per turn (ASKODOX pays, testers only, max 20 turns).
+13. DONE PUSH: `push_service` per row owner, event key `page_feedback_done:<id>`, text in the person's language.
+14. PRIVACY WIRING: `erase_account` deletes `page_feedback*` rows + media + the tester group; RETENTION rows
+   `page_feedback` (media 90 days, text 1 year); `data_notices` item `feedback`; registry `page_feedback_card`.
+   CLAUDE.md names only the env var of the staff key, never a token.
+15. TESTS (add): account delete removes feedback + media; staff payload has no user_id / full phone; RETENTION row exists;
+   no card with keyboard / walkthrough up; 320 dp Telugu at the largest font.
 
 ## Open owner decision (one, yes / no)
 - Tester advice (voice / photo / video) can also come from normal users after public release, or only from
