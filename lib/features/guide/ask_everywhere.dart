@@ -332,7 +332,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       id = null;
     }
     final nav = _navContext;
-    if (!mounted || nav == null || _open) return;
+    if (nav == null || !nav.mounted) return;
+    if (!mounted || _open) return;
     setState(() => _open = true);
     final sent = await showModalBottomSheet<bool>(
       context: nav,
