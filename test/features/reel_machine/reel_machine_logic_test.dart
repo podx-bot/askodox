@@ -44,4 +44,10 @@ void main() {
     expect(AskodoxReelDraft.from({'id': 'r', 'status': 'ready', 'video_path': ''})!.ready, isFalse);
     expect(askodoxReelIntro(te: true, hasShop: true), contains('అవును'));
   });
+
+  test('a refused yes because a price changed is told apart from other refusals', () {
+    expect(askodoxReelPriceChanged(409, "Since this reel was made: Raita price is now Rs 35. Say 'make again' for a reel with today's prices."), isTrue);
+    expect(askodoxReelPriceChanged(409, 'This reel is not ready.'), isFalse);
+    expect(askodoxReelPriceChanged(410, "today's prices"), isFalse);
+  });
 }

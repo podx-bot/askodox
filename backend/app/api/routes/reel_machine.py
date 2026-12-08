@@ -10,6 +10,7 @@
   DELETE /api/me/reels/auto/plans/{id}/photos/{pid}
   GET    /api/me/reels/auto/drafts/{id}
   POST   /api/me/reels/auto/drafts/{id}/answer ...... {answer: yes | no | stop}
+  POST   /api/me/reels/auto/drafts/{id}/change ...... {words} -> a new reel with these words (add / leave out items)
 
 The reel is made in the background (ONE at a time on the server). Each reel = one AI Credits ``image`` use, given back
 when nothing came out. ASKODOX never posts on anyone's outside accounts: a yes sends the reel to ASKODOX Videos (normal
@@ -100,7 +101,9 @@ def _make(container: Any, claim: Dict[str, Any]) -> None:
         if not video:
             raise RuntimeError("no video")
         service.finish(draft_id, status="ready", token=token, caption=caption,
-                       item_ids=[i["id"] for i in prepared.get("items") or []], credit_ref=ref)
+                       item_ids=[i["id"] for i in prepared.get("items") or []], credit_ref=ref,
+                       prices={i["id"]: [int(i.get("price_paise") or 0), bool(i.get("ask_price"))]
+                               for i in prepared.get("items") or []})
         print(f"ASKODOX REEL MACHINE: ready draft={draft_id} scenes={len(scenes)}", flush=True)
     except Exception as error:  # noqa: BLE001 - every failure gives the credit back and tells the person once
         print(f"ASKODOX REEL MACHINE: failed draft={draft_id} {type(error).__name__}", flush=True)
@@ -338,6 +341,24 @@ def answer(draft_id: str, body: AnswerBody, request: Request) -> Dict[str, Any]:
     out["published"] = _publish(request, service, user, out, token)
     out["video_path"] = f"/api/in-app/photo-video/{token}/video" if token else ""
     return out
+
+
+class ChangeBody(BaseModel):
+    words: str = Field(default="", max_length=400)
+
+
+@router.post("/drafts/{draft_id}/change")
+def change(draft_id: str, body: ChangeBody, request: Request) -> Dict[str, Any]:
+    """'Change it' by words (typed or spoken): a new reel of the same plan made with these words for this reel only.
+    Empty words = the same reel again with today's prices (the answer after a price_changed)."""
+    user = _user(request, "change", limit=12)
+    container = request.app.state.container
+    try:
+        claim = reels(container).remake(user, draft_id, body.words)
+    except ReelError as error:
+        raise _fail(error) from None
+    _start(container, claim)
+    return {"draft_id": claim["draft_id"], "status": "making"}
 
 
 def _share_text(container: Any, draft_view: Dict[str, Any], service: ReelMachine) -> str:

@@ -74,6 +74,17 @@ SCHEMA = (
     "CREATE INDEX IF NOT EXISTS idx_reel_plan_photos ON reel_plan_photos(plan_id)",
 )
 
+# Added after the first release (ALTER TABLE ADD COLUMN, never a table rebuild).
+MIGRATIONS = (
+    ("prices", "TEXT NOT NULL DEFAULT '{}'"),   # {item id: [price_paise, ask_price]} as shown in the reel
+    ("wish", "TEXT NOT NULL DEFAULT ''"),        # words for THIS reel only ("change it": add / remove items, a line)
+)
+MAX_REMAKES = 3                 # "change it" remakes of one plan's reel per India day (each is a new reel = one use)
+
+# Words that mean "leave this item out" when said next to an item's name (te / hi / en).
+_REMOVE = re.compile(r"తీసే|తీసివే|వద్దు|లేకుండా|తొలగ|remove|without|drop|skip|not\s+the|no\s+more|हटा|नहीं\s*चाहिए|बिना",
+                     re.IGNORECASE)
+
 # The opening line the model may word: never numbers, links, phone numbers or pressure.
 _PRESSURE = re.compile(
     r"only\s+\d|last\s+chance|hurry|limited\s+(time|stock)|today\s+only|offer\s+ends|few\s+left|"
@@ -374,6 +385,17 @@ def closing_line(shop: str, lang: str) -> str:
         lang, f"ఆర్డర్: ఈ status కి reply చేయండి, లేదా ASKODOX లో '{shop}' అని అడగండి")[:150]
 
 
+def named_to_remove(words: str, name: str) -> bool:
+    """True when the person's words ask to leave this item out: a removal word in the same clause as its name."""
+    words, name = f"{words or ''}".lower(), f"{name or ''}".lower().strip()
+    if not words or len(name) < 3 or name not in words:
+        return False
+    for part in re.split(r"[,.;!?\n]|\band\b|\bbut\b|కానీ|మరియు|और|लेकिन", words):
+        if name in part and _REMOVE.search(part):
+            return True
+    return False
+
+
 def clean_hook(raw: Any) -> str:
     """The ONE line the model may word: no digits / ₹ / % (prices come from code), no links, no pressure."""
     line = re.sub(r"\s+", " ", _LINKISH.sub("", str(raw or ""))).strip().strip('"\'')
@@ -414,6 +436,10 @@ class ReelMachine:
         with closing(self._connect()) as conn, conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            have = {r[1] for r in conn.execute("PRAGMA table_info(reel_drafts)")}
+            for column, ddl in MIGRATIONS:
+                if column not in have:
+                    conn.execute(f"ALTER TABLE reel_drafts ADD COLUMN {column} {ddl}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.database_path, timeout=10)
@@ -579,7 +605,8 @@ class ReelMachine:
         return {"id": row["id"], "plan_id": row["plan_id"], "business_id": row["business_id"], "status": status,
                 "reason": row["reason"], "caption": row["caption"],
                 "video_path": f"/api/in-app/photo-video/{row['token']}/video" if row["token"] and status == "ready"
-                else "", "show_at": row["show_at"], "created_at": row["created_at"], "video_id": row["video_id"]}
+                else "", "show_at": row["show_at"], "created_at": row["created_at"], "video_id": row["video_id"],
+                "wish": row["wish"] if "wish" in row.keys() else ""}
 
     def draft(self, user: str, draft_id: str) -> Dict[str, Any]:
         with closing(self._connect()) as conn:
@@ -603,6 +630,10 @@ class ReelMachine:
                     raise ReelError(410, "expired", "This reel is older than a day. The next one comes at its time.")
                 if view["status"] != "ready":
                     raise ReelError(409, "not_ready", "This reel is not ready.")
+                changed = self._changed_items(conn, row)
+                if changed:
+                    raise ReelError(409, "price_changed", "Since this reel was made: " + ", ".join(changed[:5]) +
+                                    ". Say 'make again' for a reel with today's prices.")
             if choice in ("no", "stop") and view["status"] in ("ready", "expired", "empty", "failed", "no_credits"):
                 conn.execute("UPDATE reel_drafts SET status='no', answered_at=? WHERE id=?", (_iso(now), draft_id))
             if choice == "stop":
@@ -619,6 +650,68 @@ class ReelMachine:
         with closing(self._connect()) as conn, conn:
             conn.execute("UPDATE reel_drafts SET video_id=? WHERE id=?", (video_id, draft_id))
 
+    def _changed_items(self, conn: sqlite3.Connection, draft: sqlite3.Row) -> List[str]:
+        """Items of a shop reel whose price / ask-price changed, or that went off sale / sold out today, since the reel
+        was made. A reel must never go out with a price the shop no longer asks (rule: prices from records only)."""
+        try:
+            shown = json.loads(draft["prices"] or "{}") if "prices" in draft.keys() else {}
+        except ValueError:
+            shown = {}
+        if not shown or not draft["business_id"]:
+            return []
+        today = self.clock().astimezone(IST).date().isoformat()
+        out = []
+        for item_id, (price, ask) in shown.items():
+            try:
+                now = conn.execute("SELECT name, price_paise, ask_price, active, sold_out_on, COALESCE(buy_only, 0)"
+                                   " AS buy_only FROM pos_products WHERE id = ? AND business_id = ?",
+                                   (item_id, draft["business_id"])).fetchone()
+            except sqlite3.OperationalError:
+                return []
+            if now is None:
+                out.append("an item was removed")
+            elif not now["active"] or now["buy_only"] or (now["sold_out_on"] or "") == today:
+                out.append(f"{now['name']} is not on sale today")
+            elif bool(now["ask_price"]) != bool(ask) or (not ask and int(now["price_paise"] or 0) != int(price)):
+                out.append(f"{now['name']} price is now {rupees(int(now['price_paise'] or 0))}"
+                           if not now["ask_price"] else f"{now['name']} is now 'ask the price'")
+        return out
+
+    def remake(self, user: str, draft_id: str, words: str) -> Dict[str, Any]:
+        """'Change it': a new reel of the same plan with these words for THIS reel only (add / leave out items, a
+        line). The old reel is set aside. Counts toward the day's reels; at most MAX_REMAKES a plan a day."""
+        words = re.sub(r"\s+", " ", f"{words or ''}").strip()[:MAX_WORDS]
+        now = self.clock()
+        day = now.astimezone(IST).date().isoformat()
+        with self._lock, closing(self._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            old = conn.execute("SELECT * FROM reel_drafts WHERE id = ? AND user_id = ?", (draft_id, user)).fetchone()
+            if old is None:
+                raise ReelError(404, "draft_not_found", "Reel not found.")
+            if old["status"] == "making":
+                raise ReelError(409, "making", "This reel is still being made. It comes in a few minutes.")
+            if old["status"] == "yes":
+                raise ReelError(409, "already_out", "This reel already went out. The next one can be changed.")
+            plan_id = old["plan_id"]
+            if conn.execute("SELECT 1 FROM reel_plans WHERE id = ? AND user_id = ?", (plan_id, user)).fetchone() is None:
+                raise ReelError(404, "plan_not_found", "Plan not found.")
+            if conn.execute("SELECT 1 FROM reel_drafts WHERE plan_id = ? AND status = 'making'", (plan_id,)).fetchone():
+                raise ReelError(409, "making", "A reel of this plan is being made. It comes in a few minutes.")
+            if conn.execute("SELECT COUNT(*) FROM reel_drafts WHERE user_id = ? AND day = ?",
+                            (user, day)).fetchone()[0] >= MAX_PER_DAY:
+                raise ReelError(429, "daily_cap", f"Up to {MAX_PER_DAY} reels a day. More tomorrow.")
+            if conn.execute("SELECT COUNT(*) FROM reel_drafts WHERE plan_id = ? AND day = ? AND wish != ''",
+                            (plan_id, day)).fetchone()[0] >= MAX_REMAKES:
+                raise ReelError(429, "remake_cap", f"Up to {MAX_REMAKES} changes a day for one plan. More tomorrow.")
+            if old["status"] in ("ready", "empty", "failed", "no_credits"):
+                conn.execute("UPDATE reel_drafts SET status='no', answered_at=? WHERE id=?", (_iso(now), draft_id))
+            new_id = f"rdraft_{uuid.uuid4().hex[:20]}"
+            conn.execute("INSERT INTO reel_drafts (id, plan_id, user_id, business_id, status, show_at, created_at, day,"
+                         " wish) VALUES (?,?,?,?,'making',?,?,?,?)",
+                         (new_id, plan_id, user, old["business_id"], _iso(now), _iso(now), day,
+                          words or "same, with today's prices"))
+        return {"draft_id": new_id, "plan_id": plan_id, "user": user}
+
     def forget(self, user: str) -> int:
         with closing(self._connect()) as conn, conn:
             n = conn.execute("DELETE FROM reel_plans WHERE user_id = ?", (user,)).rowcount
@@ -628,7 +721,8 @@ class ReelMachine:
 
     # ----- picking what goes in -----
 
-    def _shop_items(self, conn: sqlite3.Connection, plan: sqlite3.Row, now: datetime) -> List[Dict[str, Any]]:
+    def _shop_items(self, conn: sqlite3.Connection, plan: sqlite3.Row, now: datetime,
+                    wish_words: str = "") -> List[Dict[str, Any]]:
         biz = plan["business_id"]
         try:
             rows = conn.execute(
@@ -654,7 +748,11 @@ class ReelMachine:
         if not items:
             return []
         shown = set(json.loads(plan["shown_ids"] or "[]"))
-        wish = f"{plan['words'] or ''}".lower()
+        wish = f"{plan['words'] or ''} {wish_words}".lower()
+        removed = {i["id"] for i in items if len(i["name"]) >= 3 and named_to_remove(wish_words, i["name"])}
+        items = [i for i in items if i["id"] not in removed]
+        if not items:
+            return []
         wanted = [i for i in items if len(i["name"]) >= 3 and i["name"].lower() in wish]
         kind = plan["kind"]
         if kind == "offers":
@@ -770,16 +868,22 @@ class ReelMachine:
                     "SELECT image FROM reel_plan_photos WHERE plan_id = ? ORDER BY created_at", (plan["id"],))]
                 if not photos:
                     return {"status": "empty", "reason": "no_my_photos"}
-                return {"status": "ok", "lang": lang, "side": "me", "plan": dict(plan), "photos": photos[:MAX_MY_PHOTOS],
+                plan_view = dict(plan)
+                if draft["wish"] if "wish" in draft.keys() else "":
+                    plan_view["words"] = f"{plan['words'] or ''} {draft['wish']}".strip()[:MAX_WORDS]
+                return {"status": "ok", "lang": lang, "side": "me", "plan": plan_view, "photos": photos[:MAX_MY_PHOTOS],
                         "items": [], "shop": "", "area": ""}
             try:
-                shop = conn.execute("SELECT id, name, address, owner_user_id FROM pos_businesses WHERE id = ?",
-                                    (plan["business_id"],)).fetchone()
+                shop = conn.execute("SELECT * FROM pos_businesses WHERE id = ?", (plan["business_id"],)).fetchone()
             except sqlite3.OperationalError:
                 shop = None
             if shop is None or shop["owner_user_id"] != plan["user_id"]:
                 return {"status": "empty", "reason": "not_owner"}
-            items = self._shop_items(conn, plan, self.clock())
+            if (shop["status"] if "status" in shop.keys() else "open") not in ("open", None, ""):
+                # Paused / closed shop: no reel, no credit, no push (the owner closed it himself).
+                return {"status": "empty", "reason": "shop_closed"}
+            wish_words = draft["wish"] if "wish" in draft.keys() else ""
+            items = self._shop_items(conn, plan, self.clock(), wish_words)
             if not items:
                 reason = {"offers": "no_offers", "best_sellers": "no_sales"}.get(plan["kind"], "no_photos")
                 return {"status": "empty", "reason": reason}
@@ -788,7 +892,10 @@ class ReelMachine:
             if not keep:
                 return {"status": "empty", "reason": "no_photos"}
             area = str(shop["address"] or "").split(",")[-1].strip()[:40] if shop["address"] else ""
-            return {"status": "ok", "lang": lang, "side": "shop", "plan": dict(plan),
+            plan_view = dict(plan)
+            if wish_words:
+                plan_view["words"] = f"{plan['words'] or ''} {wish_words}".strip()[:MAX_WORDS]
+            return {"status": "ok", "lang": lang, "side": "shop", "plan": plan_view,
                     "items": [i for i, _ in keep], "photos": [p for _, p in keep], "shop": shop["name"], "area": area}
 
     def scenes_for(self, prepared: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], str, str]:
@@ -837,14 +944,14 @@ class ReelMachine:
         return scenes[:8], caption[:900], mark
 
     def finish(self, draft_id: str, *, status: str, token: str = "", caption: str = "", item_ids: Optional[List[str]]
-               = None, reason: str = "", credit_ref: str = "") -> None:
+               = None, reason: str = "", credit_ref: str = "", prices: Optional[Dict[str, Any]] = None) -> None:
         now = self.clock()
         with closing(self._connect()) as conn, conn:
             draft = conn.execute("SELECT plan_id FROM reel_drafts WHERE id = ?", (draft_id,)).fetchone()
             conn.execute("UPDATE reel_drafts SET status=?, token=?, caption=?, item_ids=?, reason=?, credit_ref=?,"
-                         " ready_at=? WHERE id=?",
+                         " ready_at=?, prices=? WHERE id=?",
                          (status, token, caption, json.dumps(item_ids or []), reason, credit_ref,
-                          _iso(now) if status == "ready" else None, draft_id))
+                          _iso(now) if status == "ready" else None, json.dumps(prices or {}), draft_id))
             if draft:
                 if status == "ready":
                     plan = conn.execute("SELECT shown_ids FROM reel_plans WHERE id = ?", (draft["plan_id"],)).fetchone()
@@ -873,6 +980,7 @@ class ReelMachine:
             rows = conn.execute(
                 "SELECT d.*, p.lang, p.kind, p.side FROM reel_drafts d JOIN reel_plans p ON p.id = d.plan_id"
                 " WHERE d.pushed_at IS NULL AND d.status IN ('ready', 'empty', 'no_credits', 'failed')"
+                " AND d.reason != 'shop_closed'"
                 " AND d.show_at <= ? LIMIT 50", (now,)).fetchall()
         return [dict(r) for r in rows]
 
@@ -904,6 +1012,9 @@ _WAY_OUT = {
     "paused_quiet": ("/reels/auto", {"te": "చివరి రీల్స్ కి జవాబు రాలేదు, అందుకే ఆపాను. కావాలంటే రీల్ పేజీలో మళ్ళీ ఆన్ చేయండి.",
                                      "en": "No answer to the last reels, so I paused them. Switch it on again on the reel page.",
                                      "hi": "पिछली रीलों का जवाब नहीं आया, इसलिए रोक दिया। रील पेज पर फिर चालू करें।"}),
+    "shop_closed": ("/reels/auto", {"te": "షాప్ మూసి ఉంది, అందుకే ఈ రీల్ చేయలేదు.",
+                                    "en": "The shop is closed, so no reel this time.",
+                                    "hi": "दुकान बंद है, इसलिए इस बार रील नहीं बनी।"}),
     "failed": ("/reels/auto", {"te": "ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ ప్రయత్నిస్తాం.",
                                "en": "This reel could not be made. We try again at the next time.",
                                "hi": "इस बार रील नहीं बनी। अगले समय फिर कोशिश करेंगे।"}),

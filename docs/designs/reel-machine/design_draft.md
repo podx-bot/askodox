@@ -94,3 +94,18 @@ Built with the fixes marked FIXED / DONE there. Changes to the text above: no vo
 5 items max (~30 s); the first scene is the first item with its price and why to look (not a shop intro); the end line
 says "reply to this status, or ask for the shop on ASKODOX" (works without the app); prices are dated; a reel waits
 23 h; two unanswered reels pause the plan; Me reels are shared only, never published.
+
+## 9. Round 2 (2026-12-08, owner "do the remaining works")
+- Price re-check at the yes: each ready reel keeps the price it showed per item (`reel_drafts.prices`); a yes is
+  refused (409 `price_changed`) when a price / ask-price changed, or an item went off sale / sold out today. The app
+  says so and offers ONE button: make it again with today's prices (`/drafts/{id}/change` with no words).
+- Change the reel by words (typed, spoken on the eye bar while a reel waits, or the "change it" box): a new reel of
+  the same plan with those words for THIS reel only (`reel_drafts.wish`): a named item comes first, an item named with
+  a removal word in the same clause is left out (`named_to_remove`, te / hi / en). Max 3 changes a plan a day, each a
+  new reel = one AI Credits use (same day cap). A reel that already went out is never changed.
+- Paused / closed shop (`pos_businesses.status` != open): no reel, no credit, no push.
+- Hindi lines on frames: Noto Sans Devanagari Bold (OFL) through `diagram_file._SCRIPT_FONTS`.
+- Still not built, on purpose: reel kinds for service shops (a service with a photo already reels under "all items";
+  a separate kind waits for the owner's word on what a service reel should show), and merging with the Skill
+  Engine's scheduler (two engines with different money / safety rules; merging them risks both -- revisit when a third
+  scheduled feature arrives).

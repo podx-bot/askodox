@@ -14,6 +14,10 @@ String askodoxReelChoiceOf(String words) {
   return '';
 }
 
+/// The server refused a yes because a price / item in the reel changed since it was made (409 price_changed).
+bool askodoxReelPriceChanged(int? status, String? message) =>
+    status == 409 && (message ?? '').contains("today's prices");
+
 /// A reel plan card from the server (plan from words, or a saved plan).
 class AskodoxReelCard {
   const AskodoxReelCard({
