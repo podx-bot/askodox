@@ -16,6 +16,7 @@ import '../domain/photo_measure.dart' show AskodoxPoint;
 import 'inspection_screen.dart' show AskodoxInspectionReportView;
 import 'smart_tool_widgets.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Picks one photo and its pixel size (null when cancelled / unreadable).
 Future<(ChatAttachment, Size)?> _pickPhoto(WidgetRef ref, String source) async {
@@ -114,7 +115,7 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
       _ => te ? 'ఫలితం క్రింద ఉంది' : 'Result below',
     };
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ప్రొట్రాక్టర్' : 'Protractor')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ప్రొట్రాక్టర్' : 'Protractor')),
       body: ListView(key: const Key('askodoxProtractor'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _note(te
             ? 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.'
@@ -247,7 +248,7 @@ class _AskodoxMagnifierScreenState extends ConsumerState<AskodoxMagnifierScreen>
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'మాగ్నిఫైయర్' : 'Magnifier')),
+      appBar: AskodoxAppBar(title: Text(te ? 'మాగ్నిఫైయర్' : 'Magnifier')),
       body: Padding(
         key: const Key('askodoxMagnifier'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -347,7 +348,7 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
     final lux = _lux;
     final band = lux == null ? null : askodoxLuxBand(lux);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'వెలుతురు కొలత' : 'Light meter')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వెలుతురు కొలత' : 'Light meter')),
       body: ListView(key: const Key('askodoxLightMeter'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _note(te
             ? 'ఫోన్ ముందు భాగం పైన ఉండే సెన్సార్ (సాధారణంగా ముందు కెమెరా దగ్గర) వెలుతురు వైపు ఉంచండి. ఫోన్ సెన్సార్లు కాలిబ్రేట్ కావు — అంచనా మాత్రమే.'
@@ -484,7 +485,7 @@ class _AskodoxSoundMeterScreenState extends ConsumerState<AskodoxSoundMeterScree
     final r = _reading;
     final db = r?.calibrated(_offset);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'శబ్ద స్థాయి' : 'Sound level')),
+      appBar: AskodoxAppBar(title: Text(te ? 'శబ్ద స్థాయి' : 'Sound level')),
       body: ListView(key: const Key('askodoxSoundMeter'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _note(te
             ? 'ఫోన్ మైక్ స్థాయి (dBFS) మాత్రమే — ఫోన్‌కి ఫోన్ తేడా ఉంటుంది. నిజమైన సౌండ్ మీటర్‌తో ఒకసారి సరిచేస్తే అంచనా dB చూపిస్తాం. చట్టపరమైన / వృత్తిపరమైన శబ్ద కొలతకు ఉపయోగించవద్దు. ఆడియో రికార్డ్ చేయదు, ఎక్కడికీ పంపదు.'
@@ -651,7 +652,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
     final ready = askodoxVehicleSides.every((s) => _photos.containsKey(s.id));
     final report = _report;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'వాహన పరిశీలన రిపోర్ట్' : 'Vehicle walk-around report')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వాహన పరిశీలన రిపోర్ట్' : 'Vehicle walk-around report')),
       body: ListView(key: const Key('askodoxVehicleReport'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _note(te
             ? 'నాలుగు వైపుల ఫోటోలు తీయండి. AI కనిపించినది, అవకాశం ఉన్నది, ఫోటో నుండి చెప్పలేనిది వేరుగా చెబుతుంది. ఇది రోడ్ యోగ్యత / ఫిట్‌నెస్ సర్టిఫికెట్ కాదు. ఇంజన్, బ్రేకులు, OBD పరీక్షించదు.'

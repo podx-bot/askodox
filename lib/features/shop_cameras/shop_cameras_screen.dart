@@ -12,6 +12,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
 import 'shop_cameras_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// DVR address / user / password: on THIS phone only, per shop (account-scoped, see `askodoxAccountScopedKeys`).
 const askodoxShopCamPrefsKey = 'askodox.shopcam.v1';
@@ -330,7 +331,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     final te = _te;
     final lines = askodoxCamTodayLines(_today, te);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ కెమెరాలు · AI' : 'Shop cameras · AI')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ కెమెరాలు · AI' : 'Shop cameras · AI')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [

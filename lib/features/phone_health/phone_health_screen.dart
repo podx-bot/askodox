@@ -5,6 +5,7 @@ import '../../core/update/askodox_update_service.dart';
 import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
 import 'phone_health.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ఫోన్ ఆరోగ్యం (owner 2026-11-26): check -> fix one by one on the phone maker's own page -> (only if the person
 /// presses "పంపు") a report to ASKODOX. The app looks at its OWN settings only and never taps a setting itself.
@@ -118,7 +119,7 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
     final checks = _checks;
     final toFix = checks == null ? 0 : checks.where((c) => c.state == 'bad').length;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health')),
       body: checks == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [

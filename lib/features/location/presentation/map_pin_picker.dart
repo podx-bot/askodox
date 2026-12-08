@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../services/place_name_service.dart';
 import '../../growth/data/growth_repository.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Names a map point; injectable so tests never touch the network.
 typedef AskodoxPointNamer = Future<String?> Function(double latitude, double longitude);
@@ -177,7 +178,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AskodoxAppBar(title: Text(widget.title)),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),

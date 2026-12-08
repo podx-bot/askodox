@@ -28,6 +28,7 @@ import 'pos_restaurant_screens.dart' show AskodoxPosDraftsScreen;
 import 'pos_order_review.dart';
 import 'pos_tiles.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class AskodoxCartLine {
   AskodoxCartLine({required this.product, required this.qtyMilli, required this.pricePaise, this.override = false,
@@ -1001,7 +1002,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final preview = business == null ? null : _preview(business);
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'కౌంటర్ బిల్లు' : 'Counter bill'),
         actions: [
           IconButton(

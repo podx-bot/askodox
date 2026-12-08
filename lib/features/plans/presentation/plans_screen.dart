@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/plans_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Plans & subscription: Free / Plus / Pro from the server. Plans not yet on
 /// sale say so. A plan the server marks payable (TEST mode: billing testers
@@ -18,7 +19,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
     String t(String en, String tel) => te ? tel : en;
     final state = ref.watch(plansProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(t('Plans & subscription', 'ప్లాన్లు & సబ్‌స్క్రిప్షన్'))),
+      appBar: AskodoxAppBar(title: Text(t('Plans & subscription', 'ప్లాన్లు & సబ్‌స్క్రిప్షన్'))),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(t('Plans are not available right now.', 'ప్లాన్లు ఇప్పుడు అందుబాటులో లేవు.'))),

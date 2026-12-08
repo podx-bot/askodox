@@ -7,6 +7,7 @@ import '../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import 'kitchen_logic.dart';
 import 'kitchen_store.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Kitchen stock (design "kitchen stock"): the person's own home items with what is left, a "finished" button, a
 /// buy list of what runs low, and the month's grocery spend the person noted. Phone only; nothing is preset.
@@ -78,7 +79,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
       },
       child: Scaffold(
         key: const Key('askodoxKitchen'),
-        appBar: AppBar(title: Text(te ? 'వంటగది స్టాక్' : 'Kitchen stock')),
+        appBar: AskodoxAppBar(title: Text(te ? 'వంటగది స్టాక్' : 'Kitchen stock')),
         body: SafeArea(
           child: !state.loaded
               ? const Center(child: CircularProgressIndicator())

@@ -8,6 +8,7 @@ import '../../../shared/widgets/estimate_note.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Supplier bill PHOTO -> one review screen -> saved (owner 2026-11-19): the photo fills the supplier, the bill number
 /// and every line; items the shop does not have yet are marked NEW and are added with the bill. Only what the photo
@@ -313,7 +314,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బిల్లు ఫోటో' : 'Bill photo')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లు ఫోటో' : 'Bill photo')),
       body: ListView(key: const Key('askodoxPosBillPhoto'), padding: const EdgeInsets.all(12), children: [
         Text(
             te

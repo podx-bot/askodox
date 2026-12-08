@@ -10,6 +10,7 @@ import 'pos_common.dart';
 import 'pos_sale_screen.dart' show AskodoxPosPaymentSheet, AskodoxPosPayResult;
 import '../../../shared/widgets/qr_poster.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 String _itemName(AskodoxJson item, bool te) =>
     te && '${item['name_te'] ?? ''}'.isNotEmpty ? '${item['name_te']}' : '${item['name'] ?? ''}';
@@ -97,7 +98,7 @@ class _AskodoxPosSelfShopScreenState extends ConsumerState<AskodoxPosSelfShopScr
     final enabled = d?['enabled'] == true;
     final sessions = askodoxPosList(d?['sessions']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'సెల్ఫ్ షాపింగ్' : 'Self-shopping')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సెల్ఫ్ షాపింగ్' : 'Self-shopping')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
@@ -319,7 +320,7 @@ class _AskodoxPosSelfShopCheckScreenState extends ConsumerState<AskodoxPosSelfSh
     final check = _check;
     final open = s != null && (s['status'] == 'CHECKOUT' || s['status'] == 'OPEN');
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఎగ్జిట్ చెక్' : 'Exit check')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఎగ్జిట్ చెక్' : 'Exit check')),
       bottomNavigationBar: s == null || s['status'] != 'CHECKOUT'
           ? null
           : SafeArea(
@@ -579,7 +580,7 @@ class _AskodoxSelfShopScreenState extends ConsumerState<AskodoxSelfShopScreen> {
     final items = askodoxPosList(s?['items']);
     final status = '${s?['status'] ?? ''}';
     return Scaffold(
-      appBar: AppBar(title: Text(s == null ? (te ? 'స్కాన్ చేసి కొనండి' : 'Scan & shop') : '${s['shop']}')),
+      appBar: AskodoxAppBar(title: Text(s == null ? (te ? 'స్కాన్ చేసి కొనండి' : 'Scan & shop') : '${s['shop']}')),
       bottomNavigationBar: s == null
           ? null
           : SafeArea(

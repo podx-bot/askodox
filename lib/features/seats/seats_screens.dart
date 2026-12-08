@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Way 8 (owner 2026-11-30): seats / tickets for cinema screens, buses and event halls -- ONE engine
 /// (`backend/app/services/pos_seats.py`). Owner: `/biz/:id/seats` (screens / buses, shows / trips, counter sale on the
@@ -231,7 +232,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'సీట్లు & టికెట్లు' : 'Seats & tickets')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సీట్లు & టికెట్లు' : 'Seats & tickets')),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -345,7 +346,7 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
     final map = _mapOf(_show);
     final total = _priceOf(_show, map, _chosen);
     return Scaffold(
-      appBar: AppBar(title: Text('${_show['title'] ?? (te ? 'సీట్లు' : 'Seats')}')),
+      appBar: AskodoxAppBar(title: Text('${_show['title'] ?? (te ? 'సీట్లు' : 'Seats')}')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           if (_show.isNotEmpty) Text('${_show['unit']} · ${_show['when']}', style: const TextStyle(color: AskodoxLook.muted)),
@@ -397,7 +398,7 @@ class AskodoxPublicShowsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షోలు / ట్రిప్పులు' : 'Shows / trips')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షోలు / ట్రిప్పులు' : 'Shows / trips')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: ref.read(askodoxPosRepositoryProvider).publicShows(businessId),
         builder: (context, snap) {
@@ -437,7 +438,7 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా టికెట్లు' : 'My tickets')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా టికెట్లు' : 'My tickets')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _tickets,
         builder: (context, snap) {

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Camera Study (owner 2026-11-30): ASKODOX watches the shop's real work once and proposes the setup.
 /// The owner allows it (a request from ASKODOX staff waits here), records with this phone or gives a spare phone the
@@ -107,7 +108,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కెమెరా సెటప్' : 'Camera setup')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కెమెరా సెటప్' : 'Camera setup')),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())

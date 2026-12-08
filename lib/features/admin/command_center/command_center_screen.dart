@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'command_center_api.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX Admin Command Center (Phases 18-23). Real backend data only;
 /// every action is authorised server-side. Kept out of the customer chat.
@@ -31,7 +32,7 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
     return DefaultTabController(
       length: sections.isEmpty ? 1 : sections.length,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AskodoxAppBar(
           title: Text('Command Center • ${me['name']} (${me['role']})', overflow: TextOverflow.ellipsis),
           actions: [
             IconButton(
@@ -127,7 +128,7 @@ class _SignInState extends State<_SignIn> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('ASKODOX Command Center')),
+        appBar: AskodoxAppBar(title: const Text('ASKODOX Command Center')),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/construction_calculators.dart';
 import '../domain/load_planner.dart';
 import 'smart_tool_widgets.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class _ItemRow {
   final name = TextEditingController();
@@ -98,7 +99,7 @@ class _AskodoxLoadPlannerScreenState extends State<AskodoxLoadPlannerScreen> {
     final te = askodoxToolsTe(context);
     final (plan, error) = _plan(te);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'లోడ్ & స్థలం ప్లానర్' : 'Load & space planner')),
+      appBar: AskodoxAppBar(title: Text(te ? 'లోడ్ & స్థలం ప్లానర్' : 'Load & space planner')),
       body: ListView(
         key: const ValueKey('askodoxCalc-load'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'askodox_companion.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The engine only knows its original eight moods; the newer states map to
 /// the closest body language it has.
@@ -142,7 +143,7 @@ class _AskodoxCompanionEngineLabState extends State<AskodoxCompanionEngineLab> w
   Widget build(BuildContext context) {
     final avg = _fpsSamples.isEmpty ? null : _fpsSamples.reduce((a, b) => a + b) / _fpsSamples.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('3D engine lab (measurement)')),
+      appBar: AskodoxAppBar(title: const Text('3D engine lab (measurement)')),
       body: Column(children: [
         SizedBox(height: 320, child: WebViewWidget(controller: _engine.web)),
         Wrap(spacing: 6, children: [

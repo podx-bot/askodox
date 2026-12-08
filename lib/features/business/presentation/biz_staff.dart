@@ -15,6 +15,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/live_face_screen.dart';
 import 'biz_hub.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Staff & attendance (owner 2026-11-18): who came when (own phone lock + location, or the shop phone with a photo),
 /// the month calendar P / A / OT / leave, salary worked out line by line, advances, tasks.
@@ -421,7 +422,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
     return Scaffold(
       key: const Key('askodoxBizKiosk'),
       backgroundColor: const Color(0xFF2B1A0B),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: const Color(0xFF2B1A0B),
         foregroundColor: AskodoxLook.sheet,
         titleTextStyle: TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w800),

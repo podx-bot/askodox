@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/watchlist_providers.dart';
 import '../domain/watchlist_models.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class AlertSimulatorScreen extends ConsumerWidget {
   const AlertSimulatorScreen({super.key});
@@ -10,7 +11,7 @@ class AlertSimulatorScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(watchlistProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Mock automation')),
+      appBar: AskodoxAppBar(title: const Text('Mock automation')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

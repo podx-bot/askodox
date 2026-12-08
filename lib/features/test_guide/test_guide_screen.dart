@@ -10,6 +10,7 @@ import '../../core/api/api_models.dart';
 import '../../core/diagnostics/test_mode.dart';
 import '../../core/providers/backend_providers.dart';
 import 'test_guide_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// `/test-guide` (owner 2026-12-05): start a voice test run, see its results, and -- for staff -- add tester numbers
 /// (people of every education level the owner appoints). The run itself happens on the real screens with the
@@ -130,7 +131,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     final te = _te;
     final run = ref.watch(askodoxTestGuideProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'వాయిస్ టెస్ట్ గైడ్' : 'Voice test guide')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వాయిస్ టెస్ట్ గైడ్' : 'Voice test guide')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(key: const Key('askodoxTestGuidePage'), padding: const EdgeInsets.all(16), children: [

@@ -12,6 +12,7 @@ import '../../../core/share/askodox_image_share.dart';
 import '../../../services/image_studio_service.dart';
 import '../../pos/data/pos_repository.dart';
 import 'my_business_screens.dart' show askodoxBoxMic;
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// What the AI designer is asked for a shop's daily post: the subject is the owner's own words; the picture carries a
 /// short greeting / offer line for the occasion in the owner's language; never phone numbers, links or real faces.
@@ -186,7 +187,7 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
   Widget build(BuildContext context) {
     final te = _shopTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఈ రోజు పోస్ట్' : "Today's post")),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు పోస్ట్' : "Today's post")),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -263,7 +264,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
   Widget build(BuildContext context) {
     final te = _shopTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ అప్‌డేట్స్' : 'Shop updates')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ అప్‌డేట్స్' : 'Shop updates')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _feed,
         builder: (context, snapshot) {

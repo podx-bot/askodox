@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'followups_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Follow-up plans (owner 2026-12-01, design canvas 5E4FtB1dRehbMJ8nAFRGa8): after a sale or a treatment the shop
 /// keeps asking. The customer sees ONE today list from every shop; the shop sees who follows and who slipped.
@@ -69,7 +70,7 @@ class AskodoxMyFollowUpsScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AskodoxAppBar(
           title: Text(te ? 'నా ఫాలో-అప్' : 'My follow-ups'),
           bottom: TabBar(tabs: [Tab(text: te ? 'ఈ రోజు' : 'Today'), Tab(text: te ? 'రిజల్ట్' : 'Results')]),
         ),
@@ -381,7 +382,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఫాలో-అప్ బోర్డ్' : 'Follow-up board')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఫాలో-అప్ బోర్డ్' : 'Follow-up board')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('askodoxFollowUpNew'),
         backgroundColor: AskodoxLook.accent,

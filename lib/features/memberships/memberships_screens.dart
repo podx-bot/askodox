@@ -7,6 +7,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/estimate_note.dart';
 import '../pos/data/pos_repository.dart';
 import 'memberships_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Term memberships + attendance (owner 2026-11-27, design canvas gym screens): for every business that sells time by
 /// the term -- a gym, a class, a pool, a library. Reminders and messages are DRAFTS the owner sends from his own
@@ -81,7 +82,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
     final state = ref.watch(askodoxMembersProvider(businessId));
     void reload() => ref.invalidate(askodoxMembersProvider(businessId));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'సభ్యులు & హాజరు' : 'Members & attendance')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సభ్యులు & హాజరు' : 'Members & attendance')),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -416,7 +417,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఈ రోజు హాజరు' : 'Today\'s attendance')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు హాజరు' : 'Today\'s attendance')),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -512,7 +513,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxMembersReportProvider(businessId));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఈ నెల రిపోర్ట్' : 'This month report')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఈ నెల రిపోర్ట్' : 'This month report')),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -623,7 +624,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
     final te = _te(context);
     final state = ref.watch(askodoxMyMembershipsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా సభ్యత్వాలు' : 'My memberships')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా సభ్యత్వాలు' : 'My memberships')),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),

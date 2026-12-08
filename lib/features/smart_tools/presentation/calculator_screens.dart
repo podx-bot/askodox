@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/construction_calculators.dart';
 import 'smart_tool_widgets.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// One generic calculator screen driven by [AskodoxCalcSpec]: fields, an
 /// optional choice (shape / mix / unit), a pure compute function. Results
@@ -250,7 +251,7 @@ class _AskodoxCalculatorScreenState extends State<AskodoxCalculatorScreen> {
     final (result, error) = _compute(te);
     final unitSuffix = _unit == AskodoxLengthUnit.metre ? 'm' : 'ft';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? spec.titleTe : spec.titleEn)),
+      appBar: AskodoxAppBar(title: Text(te ? spec.titleTe : spec.titleEn)),
       body: ListView(
         key: ValueKey('askodoxCalc-${spec.toolId}'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -311,7 +312,7 @@ class _UnknownTool extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
+      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
       body: Center(child: Text(te ? 'ఈ టూల్ అందుబాటులో లేదు.' : 'This tool is not available.')),
     );
   }

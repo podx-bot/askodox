@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/pos_repository.dart';
 import '../domain/shop_page_names.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Shop tool -> its page inside the shop (`<id>` is filled in) + the page's ONE name (`shop_page_names.dart`). Owner
 /// 2026-11-19: a shop person opens ANY shop tool by talking ("counter bill", "my AI agents", "stock") or from a pin,
@@ -45,7 +46,7 @@ class _AskodoxShopToolScreenState extends ConsumerState<AskodoxShopToolScreen> {
     final te = askodoxPosTe(context);
     final names = askodoxShopTools[widget.tool];
     return Scaffold(
-      appBar: AppBar(title: Text(names == null ? (te ? 'నా షాప్' : 'My shop') : (te ? names.$3 : names.$2))),
+      appBar: AskodoxAppBar(title: Text(names == null ? (te ? 'నా షాప్' : 'My shop') : (te ? names.$3 : names.$2))),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _shops,
         builder: (context, snap) {

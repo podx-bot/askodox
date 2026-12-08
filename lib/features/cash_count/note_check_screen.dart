@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
 import 'note_check_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Note check (owner 2026-12-01): ONE note in 3 photos (flat, tilted, against light) + an optional UV torch photo ->
 /// which RBI security marks were seen. The answer is "looks right" / "doubt" / "not clear" -- never genuine / fake.
@@ -147,7 +148,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
     final result = _result;
     return Scaffold(
       key: const Key('askodoxNoteCheck'),
-      appBar: AppBar(title: Text(te ? 'నోటు చెక్' : 'Note check')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నోటు చెక్' : 'Note check')),
       body: SafeArea(
         child: Column(children: [
           Expanded(

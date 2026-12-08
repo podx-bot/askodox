@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Shop advance (store credit). ASKODOX only keeps the record: the money is
 /// with the shop. Every deposit, deduction and refund waits for the
@@ -131,7 +132,7 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
     final te = askodoxPosTe(context);
     final d = _data;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ అడ్వాన్స్' : 'Shop advance')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ అడ్వాన్స్' : 'Shop advance')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
@@ -453,7 +454,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
     final d = _data;
     final shops = d == null ? const <AskodoxJson>[] : askodoxPosList(d['shops']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ అడ్వాన్సులు' : 'Shop advances')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ అడ్వాన్సులు' : 'Shop advances')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null

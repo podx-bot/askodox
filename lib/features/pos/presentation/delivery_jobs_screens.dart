@@ -11,6 +11,7 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Delivery jobs for the shop's own people (owner plan 2026-11-24, design 5wns7Bm9FEEnr4ug3E9PQv, step 1).
 /// Owner: ONE line -> job card -> who goes (free first) -> answers -> give. Person: colour, offers, the job, money.
@@ -564,7 +565,7 @@ class _MyDeliveriesState extends ConsumerState<AskodoxMyDeliveriesScreen> {
     final cash = askodoxPosList(data?['cash_today']);
     return Scaffold(
       key: const Key('askodoxMyDeliveries'),
-      appBar: AppBar(title: Text(te ? 'నా డెలివరీ పని' : 'My delivery work')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా డెలివరీ పని' : 'My delivery work')),
       body: data == null
           ? (_error == null
               ? const Center(child: CircularProgressIndicator())

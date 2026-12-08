@@ -8,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import '../trips/presentation/trip_card.dart' show askodoxShareText;
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Buy together (owner 2026-12-05, problem 7 of the e-commerce list). Neighbours / relatives join with a 6-letter code;
 /// when the group reaches the shop's own bulk quantity, each member gets that price on their own order.
@@ -146,7 +147,7 @@ class _GroupBuyState extends ConsumerState<AskodoxGroupBuyScreen> {
     final te = askodoxPosTe(context);
     return Scaffold(
       key: const Key('askodoxGroupBuy'),
-      appBar: AppBar(title: Text(te ? 'కలిసి కొనుగోలు' : 'Buy together')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కలిసి కొనుగోలు' : 'Buy together')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [

@@ -9,6 +9,7 @@ import '../../matching/data/universal_match_repository.dart';
 import '../application/conversation_archive.dart';
 import '../data/askodox_video_service.dart';
 import 'video_study_panel.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// What the viewer returns when the user wants to discuss the video.
 const askodoxVideoAskResult = 'ask';
@@ -282,7 +283,7 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
     final disclosure = askodoxVideoDisclosure(video.disclosure, telugu: telugu);
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),

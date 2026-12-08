@@ -9,6 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../pos/data/pos_repository.dart';
 import 'cash_count_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -109,7 +110,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
     return Scaffold(
       key: const Key('askodoxCashLive'),
       backgroundColor: AskodoxLook.camBg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),

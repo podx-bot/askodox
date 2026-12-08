@@ -13,6 +13,7 @@ import '../pos/data/pos_repository.dart';
 import 'cash_count_logic.dart';
 import 'cash_count_store.dart';
 import 'cash_live_screen.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Cash count (owner 2026-12-01, design canvas "ASKODOX క్యాష్ లెక్క"): a photo of notes / coins spread out -> how many
 /// of each value and the total -> fix by hand with - / + -> share the slip on WhatsApp or keep it on this phone.
@@ -433,7 +434,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
     final saved = ref.watch(askodoxCashSlipsProvider).length;
     return Scaffold(
       key: const Key('askodoxCashCount'),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'క్యాష్ లెక్క' : 'Cash count'),
         actions: [
           IconButton(

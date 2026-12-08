@@ -12,6 +12,7 @@ import '../data/ble_gateway.dart';
 import '../data/device_repository.dart';
 import '../domain/ble_standards.dart';
 import '../domain/pairing_flow.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 String _categoryLabel(String category, bool te) => switch (category) {
       'weighing_scale' => te ? 'తూకం యంత్రం' : 'Weighing scale',
@@ -57,7 +58,7 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా పరికరాలు' : 'My devices'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'నా పరికరాలు' : 'My devices'), actions: [
         IconButton(
           key: const Key('askodoxDeviceCompatibility'),
           tooltip: te ? 'ఏవి పని చేస్తాయి' : 'What works',
@@ -233,7 +234,7 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
     final step = _state.step;
     final profiles = askodoxProfilesFor(_services);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'పరికరం చేర్చండి' : 'Add device')),
+      appBar: AskodoxAppBar(title: Text(te ? 'పరికరం చేర్చండి' : 'Add device')),
       body: ListView(
         key: const Key('askodoxAddDeviceFlow'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -374,7 +375,7 @@ class _AskodoxDeviceLiveScreenState extends ConsumerState<AskodoxDeviceLiveScree
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name.isEmpty ? (te ? 'పరికరం' : 'Device') : widget.name)),
+      appBar: AskodoxAppBar(title: Text(widget.name.isEmpty ? (te ? 'పరికరం' : 'Device') : widget.name)),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -428,7 +429,7 @@ class _AskodoxDeviceCompatibilityScreenState extends ConsumerState<AskodoxDevice
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఏవి కనెక్ట్ అవుతాయి' : 'What ASKODOX can connect to')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఏవి కనెక్ట్ అవుతాయి' : 'What ASKODOX can connect to')),
       body: FutureBuilder<ApiResult<Map<String, Object?>>>(
         future: _future,
         builder: (context, snap) {

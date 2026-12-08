@@ -9,6 +9,7 @@ import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'pos_tiles.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 String _n(Object? names, bool te) {
   final m = names is Map ? names : const {};
@@ -206,7 +207,7 @@ class _AskodoxPosCatalogueScreenState extends ConsumerState<AskodoxPosCatalogueS
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final canSettings = business != null && askodoxPosCan(business, 'settings');
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'రెడీమేడ్ లిస్ట్ నుండి చేర్చు' : 'Add from the ready list')),
+      appBar: AskodoxAppBar(title: Text(te ? 'రెడీమేడ్ లిస్ట్ నుండి చేర్చు' : 'Add from the ready list')),
       bottomNavigationBar: _picked.isEmpty
           ? null
           : SafeArea(
@@ -523,7 +524,7 @@ class _AskodoxPosItemDetailsScreenState extends ConsumerState<AskodoxPosItemDeta
       groups.putIfAbsent('${s['group'] ?? 'Details'}', () => []).add(s);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'సరుకు వివరాలు' : 'Item details')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సరుకు వివరాలు' : 'Item details')),
       bottomNavigationBar: p == null
           ? null
           : SafeArea(

@@ -6,6 +6,7 @@ import '../application/admin_controller.dart';
 import '../domain/admin_models.dart';
 import '../../communication/application/communication_controller.dart';
 import '../../communication/domain/communication_models.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class AdminLoginScreen extends ConsumerStatefulWidget { const AdminLoginScreen({super.key}); @override ConsumerState<AdminLoginScreen> createState() => _AdminLoginScreenState(); }
 class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
@@ -22,7 +23,7 @@ class AdminShell extends ConsumerWidget {
     final location = GoRouterState.of(context).uri.pathSegments.last;
     final current = allowed.indexWhere((e) => e.name == location);
     final destinations = [for (final section in allowed) NavigationRailDestination(icon: Icon(_icon(section)), label: Text(_label(section)))];
-    return LayoutBuilder(builder: (context, constraints) { final wide = constraints.maxWidth >= 850; return Scaffold(appBar: AppBar(title: Text('ASKODOX Admin • ${user.role.label}'), actions: [IconButton(tooltip:'Analytics and BI',onPressed:()=>context.push('/admin/analytics'),icon:const Icon(Icons.analytics_outlined)),IconButton(tooltip:'Report builder',onPressed:()=>context.push('/admin/reports'),icon:const Icon(Icons.summarize_outlined)),if (!wide) PopupMenuButton<AdminSection>(icon: const Icon(Icons.menu), onSelected: (s) => context.go('/admin/${s.name}'), itemBuilder: (_) => [for (final s in allowed) PopupMenuItem(value: s, child: Text(_label(s)))]), IconButton(tooltip: 'Sign out', onPressed: () => context.go('/admin/login'), icon: const Icon(Icons.logout))]), body: Row(children: [if (wide) NavigationRail(extended: constraints.maxWidth >= 1150, selectedIndex: current < 0 ? 0 : current, onDestinationSelected: (i) => context.go('/admin/${allowed[i].name}'), destinations: destinations), if (wide) const VerticalDivider(width: 1), Expanded(child: child)])); });
+    return LayoutBuilder(builder: (context, constraints) { final wide = constraints.maxWidth >= 850; return Scaffold(appBar: AskodoxAppBar(title: Text('ASKODOX Admin • ${user.role.label}'), actions: [IconButton(tooltip:'Analytics and BI',onPressed:()=>context.push('/admin/analytics'),icon:const Icon(Icons.analytics_outlined)),IconButton(tooltip:'Report builder',onPressed:()=>context.push('/admin/reports'),icon:const Icon(Icons.summarize_outlined)),if (!wide) PopupMenuButton<AdminSection>(icon: const Icon(Icons.menu), onSelected: (s) => context.go('/admin/${s.name}'), itemBuilder: (_) => [for (final s in allowed) PopupMenuItem(value: s, child: Text(_label(s)))]), IconButton(tooltip: 'Sign out', onPressed: () => context.go('/admin/login'), icon: const Icon(Icons.logout))]), body: Row(children: [if (wide) NavigationRail(extended: constraints.maxWidth >= 1150, selectedIndex: current < 0 ? 0 : current, onDestinationSelected: (i) => context.go('/admin/${allowed[i].name}'), destinations: destinations), if (wide) const VerticalDivider(width: 1), Expanded(child: child)])); });
   }
   static String _label(AdminSection s) => switch(s) { AdminSection.productRequests => 'Requests', AdminSection.searchQuality => 'Search quality', AdminSection.auditLog => 'Audit Log', _ => '${s.name[0].toUpperCase()}${s.name.substring(1)}' };
   static IconData _icon(AdminSection s) => switch(s) { AdminSection.dashboard => Icons.dashboard_outlined, AdminSection.sellers => Icons.store_outlined, AdminSection.catalog => Icons.inventory_2_outlined, AdminSection.productRequests => Icons.playlist_add_check, AdminSection.searchQuality => Icons.manage_search, AdminSection.moderation => Icons.gavel_outlined, AdminSection.support => Icons.support_agent, AdminSection.auditLog => Icons.history, AdminSection.settings => Icons.settings_outlined };
@@ -63,7 +64,7 @@ class AnnouncementScreen extends ConsumerWidget {
     final state = ref.watch(communicationControllerProvider);
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ప్రకటనలు' : 'Announcements')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ప్రకటనలు' : 'Announcements')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _publish(context, ref, te),
         icon: const Icon(Icons.campaign_outlined),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/askodox_tile_grid.dart';
 import '../domain/smart_tool_catalog.dart';
 import 'smart_tool_widgets.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Smart Tools hub: every tool from the ONE registry, grouped, each with an
 /// honest readiness label. Only built tools open; the rest explain what they
@@ -24,7 +25,7 @@ class AskodoxSmartToolsHubScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
+      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
       body: ListView(
         key: const Key('askodoxSmartToolsHub'),
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),

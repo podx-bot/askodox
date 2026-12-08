@@ -14,6 +14,7 @@ import '../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../pos/data/pos_repository.dart';
 import 'vault_logic.dart';
 import 'vault_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// On only in `main()`: the "warranty ending" chip above the Home chat.
 bool askodoxVaultChip = false;
@@ -212,7 +213,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
       },
       child: Scaffold(
         key: const Key('askodoxVault'),
-        appBar: AppBar(title: Text(_editing ? (te ? 'బిల్ + వారంటీ వివరాలు' : 'Bill + warranty details') : (te ? 'బిల్స్ & వారంటీ' : 'Bills & warranty'))),
+        appBar: AskodoxAppBar(title: Text(_editing ? (te ? 'బిల్ + వారంటీ వివరాలు' : 'Bill + warranty details') : (te ? 'బిల్స్ & వారంటీ' : 'Bills & warranty'))),
         body: SafeArea(
           child: !state.loaded
               ? const Center(child: CircularProgressIndicator())

@@ -8,6 +8,7 @@ import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/money_ledger.dart';
 import '../pos/presentation/money_screens.dart' show AskodoxDuesScreen, AskodoxUpcomingStepsScreen;
 import 'payment_voice_sheet.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// `/payment-voice[?shop=<id>]`: the Payment voice folder as its own page, so a Home chat shortcut can open it
 /// (owner 2026-11-22: any page can sit above the chat).
@@ -19,7 +20,7 @@ class AskodoxPaymentVoiceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'పేమెంట్ వాయిస్' : 'Payment voice')),
+      appBar: AskodoxAppBar(title: Text(te ? 'పేమెంట్ వాయిస్' : 'Payment voice')),
       body: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: AskodoxPaymentVoiceSheet(businessId: (shop ?? '').isEmpty ? null : shop, inSheet: false),

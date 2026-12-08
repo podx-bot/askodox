@@ -18,6 +18,7 @@ import 'work_scene.dart';
 import 'work_team_widgets.dart';
 import 'work_test_stage.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _ink = Color(0xFF2B1A0B);
 const _green = Color(0xFF2B8254);
@@ -76,7 +77,7 @@ class AskodoxWorkModeScreen extends ConsumerWidget {
     return Scaffold(
       key: const Key('askodoxWorkModeScreen'),
       backgroundColor: _soft,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: _soft,
         scrolledUnderElevation: 0,
         foregroundColor: _ink,
@@ -1267,7 +1268,7 @@ class _AskodoxSevaScreenState extends ConsumerState<AskodoxSevaScreen> {
     return Scaffold(
       key: const Key('askodoxSevaScreen'),
       backgroundColor: _soft,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: _soft,
         scrolledUnderElevation: 0,
         foregroundColor: _ink,

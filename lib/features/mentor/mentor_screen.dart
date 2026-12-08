@@ -12,6 +12,7 @@ import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import 'mentor_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX Mentor (owner 2026-12-07, after the Founder OS plugin): a mentor for a shop owner, someone starting a
 /// business, a job seeker / giver, and anyone's own money. The server reads the person's REAL facts (the shop's week,
@@ -197,7 +198,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'ASKODOX మెంటార్' : 'ASKODOX Mentor'),
         actions: [
           IconButton(

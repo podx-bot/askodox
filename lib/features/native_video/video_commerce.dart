@@ -9,6 +9,7 @@ import '../../core/providers/backend_providers.dart';
 import '../home/application/conversation_archive.dart';
 import 'native_video.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Registered-video commerce on top of the backend's `/api/videos/...`
 /// (video_commerce.py): owner details + review status, metadata suggested
@@ -265,7 +266,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
     final top = [for (final q in (_stats['top_questions'] as List? ?? const [])) if (q is Map) q];
     final areas = [for (final a in (_stats['demand_by_area'] as List? ?? const [])) if (a is Map) a];
     return Scaffold(
-      appBar: AppBar(title: Text(t('My video', 'నా వీడియో'))),
+      appBar: AskodoxAppBar(title: Text(t('My video', 'నా వీడియో'))),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -671,7 +672,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
     final mode = '${settings['mode'] ?? 'draft'}';
     final paused = settings['paused'] == true;
     return Scaffold(
-      appBar: AppBar(title: Text(t('Video inbox', 'వీడియో ఇన్‌బాక్స్'))),
+      appBar: AskodoxAppBar(title: Text(t('Video inbox', 'వీడియో ఇన్‌బాక్స్'))),
       body: _data == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

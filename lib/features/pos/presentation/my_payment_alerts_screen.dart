@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Payment sound alerts without the POS (Phase 1, owner 2026-11-10): the owner names the shop;
 /// staff, who hears it, voice and history all live on the shop's ONE alert page
@@ -116,7 +117,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
     final te = askodoxPosTe(context);
     final shops = _shops;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'పేమెంట్ సౌండ్ అలర్ట్' : 'Payment sound alerts')),
+      appBar: AskodoxAppBar(title: Text(te ? 'పేమెంట్ సౌండ్ అలర్ట్' : 'Payment sound alerts')),
       body: shops == null
           ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
           : ListView(key: const Key('askodoxMyPaymentAlerts'), padding: const EdgeInsets.all(12), children: [

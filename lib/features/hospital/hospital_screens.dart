@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'hospital_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Hospital Kit (owner 2026-12-01, design canvas 7GstVrCKoiX5eHPG39xk3L): OP -> doctor -> prescription -> pharmacy ->
 /// follow-up, for every clinic / hospital / dental / physio / vet (kit way 9). Every page works on a phone and opens
@@ -210,7 +211,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
       result = const SizedBox.shrink();
     }
     return Scaffold(
-      appBar: AppBar(title: Text(widget.desk ? (te ? 'OP — ఎంట్రన్స్' : 'OP -- entrance') : (te ? 'OP టోకెన్' : 'OP token'))),
+      appBar: AskodoxAppBar(title: Text(widget.desk ? (te ? 'OP — ఎంట్రన్స్' : 'OP -- entrance') : (te ? 'OP టోకెన్' : 'OP token'))),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => box.maxWidth >= _wide
@@ -320,7 +321,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
       },
     );
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'OP & డాక్టర్లు' : 'OP & doctors'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'OP & డాక్టర్లు' : 'OP & doctors'), actions: [
         IconButton(
             tooltip: te ? 'ఎంట్రన్స్ టాబ్' : 'Entrance tab',
             icon: const Icon(Icons.tablet_mac),
@@ -542,7 +543,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
   Widget build(BuildContext context) {
     final te = _te(context);
     final p = _patient;
-    if (_error != null) return Scaffold(appBar: AppBar(), body: _failed(_error!, te, _load));
+    if (_error != null) return Scaffold(appBar: AskodoxAppBar(), body: _failed(_error!, te, _load));
     if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final token = askodoxPosMap(p['token']);
     final saved = _saved;
@@ -618,7 +619,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
       ],
     ]);
     return Scaffold(
-      appBar: AppBar(title: Text('#${token['number']} · ${token['name']}'), actions: [
+      appBar: AskodoxAppBar(title: Text('#${token['number']} · ${token['name']}'), actions: [
         // Owner 2026-12-01: show the patient on their own body where it hurts (a drawing, never an X-ray).
         TextButton.icon(
           key: const Key('askodoxOpBodyView'),
@@ -702,7 +703,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxOpPharmacyProvider(businessId));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'మెడికల్ షాప్ — ఈ రోజు ప్రిస్క్రిప్షన్లు' : "Pharmacy -- today's prescriptions")),
+      appBar: AskodoxAppBar(title: Text(te ? 'మెడికల్ షాప్ — ఈ రోజు ప్రిస్క్రిప్షన్లు' : "Pharmacy -- today's prescriptions")),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -769,7 +770,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxHealthHistoryProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా ట్రీట్మెంట్ హిస్టరీ' : 'My treatment history')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా ట్రీట్మెంట్ హిస్టరీ' : 'My treatment history')),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),

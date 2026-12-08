@@ -8,6 +8,7 @@ import '../../shared/widgets/estimate_note.dart';
 import '../business_story/business_story.dart';
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../money_home/money_home_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Problem -> solution cards (owner 2026-11-27, "explainer models" for the Business Kit): one card names a common
 /// trouble, then shows the steps ASKODOX gives to solve it, each step opening the page that does it. One engine for
@@ -252,7 +253,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
     final shopId = picked == null ? null : '${picked['id']}';
     return Scaffold(
       key: const Key('askodoxExplainers'),
-      appBar: AppBar(title: Text(te ? 'సమస్య → పరిష్కారం' : 'Problem → solution')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సమస్య → పరిష్కారం' : 'Problem → solution')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Wrap(spacing: 8, children: [

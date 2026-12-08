@@ -8,6 +8,7 @@ import '../../../services/media_picker.dart';
 import '../domain/construction_calculators.dart' show AskodoxCalcException;
 import '../domain/photo_measure.dart';
 import 'smart_tool_widgets.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Measure from one photo with a reference object (A4 sheet / bank card /
 /// typed size): tap the reference's two ends, then the object's two ends.
@@ -98,7 +99,7 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
       }
     }
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఫోటోతో కొలత' : 'Measure from a photo')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఫోటోతో కొలత' : 'Measure from a photo')),
       body: ListView(
         key: const Key('askodoxPhotoMeasure'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

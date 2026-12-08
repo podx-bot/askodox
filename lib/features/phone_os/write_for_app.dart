@@ -10,6 +10,7 @@ import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import 'phone_os.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// What the write page shows (pure, so tests can check it).
 class AskodoxWritten {
@@ -116,7 +117,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
     final te = _te;
     final ready = _heard && !_busy && _box.text.trim().isNotEmpty;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ASKODOX రాసి ఇస్తుంది' : 'ASKODOX writes it')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ASKODOX రాసి ఇస్తుంది' : 'ASKODOX writes it')),
       body: SafeArea(
         child: ListView(key: const Key('askodoxWriteForApp'), padding: const EdgeInsets.all(16), children: [
           Text(

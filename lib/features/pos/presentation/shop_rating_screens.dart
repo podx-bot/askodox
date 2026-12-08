@@ -12,6 +12,7 @@ import '../../../services/media_picker.dart';
 import '../data/pos_repository.dart';
 import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Ratings, reviews and the shop page (owner 2026-11-17).
 /// - After an order ends: stars for the shop + each item (no writing), asked once (+ once more the next day).
@@ -240,8 +241,8 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final p = _page;
-    if (_error != null) return Scaffold(appBar: AppBar(), body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (p == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (_error != null) return Scaffold(appBar: AskodoxAppBar(), body: AskodoxPosError(error: _error!, onRetry: _load));
+    if (p == null) return Scaffold(appBar: AskodoxAppBar(), body: const Center(child: CircularProgressIndicator()));
     final b = askodoxPosMap(p['business']);
     final prof = askodoxPosMap(p['profile']);
     final rating = askodoxPosMap(p['rating']);
@@ -281,7 +282,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
     ];
     return Scaffold(
       key: const Key('askodoxShopPage'),
-      appBar: AppBar(title: Text('${b['name'] ?? ''}')),
+      appBar: AskodoxAppBar(title: Text('${b['name'] ?? ''}')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 24), children: [

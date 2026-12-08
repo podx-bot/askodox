@@ -18,6 +18,7 @@ import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/qr_poster.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Reads the text inside a QR from a photo (camera or gallery). Injectable for tests.
 abstract interface class AskodoxQrReader {
@@ -218,7 +219,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
     final methods = _methods;
     return Scaffold(
       backgroundColor: _payBg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
           backgroundColor: _payBg,
           scrolledUnderElevation: 0,
           title: Text(te ? 'నా ఖాతాలు' : 'My accounts', style: const TextStyle(fontWeight: FontWeight.w800, color: _payInk))),
@@ -651,7 +652,7 @@ class _AskodoxPosCollectScreenState extends ConsumerState<AskodoxPosCollectScree
     final method = s == null ? null : askodoxPosMap(s['method']);
     final current = _current;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'UPI తో కట్టించుకోండి' : 'Collect by UPI')),
+      appBar: AskodoxAppBar(title: Text(te ? 'UPI తో కట్టించుకోండి' : 'Collect by UPI')),
       body: s == null
           ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
           : ListView(key: const Key('askodoxPosCollect'), padding: const EdgeInsets.all(12), children: [

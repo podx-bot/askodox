@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
 import '../domain/live_face.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Owner 2026-11-23: the live face check of attendance. The front camera takes a small picture about twice a second,
 /// Google ML Kit (free, on this phone, no internet needed) reads the face, and [AskodoxLiveCheck] decides. Pictures are
@@ -162,7 +163,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
     return Scaffold(
       key: const Key('askodoxLiveFace'),
       backgroundColor: const Color(0xFF0F172A),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: const Color(0xFF0F172A),
         foregroundColor: Colors.white,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),

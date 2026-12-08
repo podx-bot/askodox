@@ -12,6 +12,7 @@ import '../data/mobility_repository.dart';
 import 'place_field.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Rides, parcels, carpool and the partner (driver / delivery) workspace --
 /// one screen on top of ONE backend (`/api/delivery`). Every status shown is
@@ -74,7 +75,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
       length: 4,
       initialIndex: widget.initialTab.clamp(0, 3),
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AskodoxAppBar(
           title: Text(t('Rides & deliveries', 'రైడ్స్ & డెలివరీలు')),
           bottom: TabBar(isScrollable: true, tabs: [
             Tab(text: t('Book', 'బుక్')),

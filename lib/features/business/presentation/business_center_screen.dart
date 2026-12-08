@@ -5,6 +5,7 @@ import '../../../shared/widgets/navigator_section.dart';
 
 import '../../../core/providers/backend_providers.dart';
 import '../data/business_center_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Business Command Center for a seller / provider: their own counted facts
 /// and what to do next (same records staff see). Each insight says whether
@@ -46,7 +47,7 @@ class BusinessCenterScreen extends ConsumerWidget {
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(businessCenterProvider(language));
     return Scaffold(
-      appBar: AppBar(title: Text(t('My business', 'నా వ్యాపారం'))),
+      appBar: AskodoxAppBar(title: Text(t('My business', 'నా వ్యాపారం'))),
       body: !signedIn
           ? Center(child: Text(t('Sign in to see your business.', 'సైన్ ఇన్ చేయండి.')))
           : RefreshIndicator(

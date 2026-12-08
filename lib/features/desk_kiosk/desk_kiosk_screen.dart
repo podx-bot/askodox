@@ -16,6 +16,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import 'desk_kiosk_logic.dart';
+import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../shared/widgets/icon_tips.dart';
 
 /// ASKODOX Desk (owner 2026-12-04, design canvas XihJBk8qG1vv3md6rwWirN): the shop's own phone or tablet on the
@@ -413,8 +414,10 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_shop, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text),
                   maxLines: 1, overflow: TextOverflow.ellipsis),
-              const Text('ASKODOX DESK',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: AskodoxLook.accentText)),
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: AskodoxBrand(size: 16, suffix: 'DESK'),
+              ),
             ]),
           ),
           for (final l in const [('te', 'తెలుగు'), ('hi', 'हिंदी'), ('en', 'English')])

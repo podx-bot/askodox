@@ -8,6 +8,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_home_screen.dart' show AskodoxPosSetupForm;
 import 'step_kit.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 34): "which shop?" pages — `/pos` (shop billing) and `/crm` (Business CRM).
 /// Top = ONE question (which shop?), middle = ONE list of my shops (tap = open it), bottom = ONE big button (add a shop).
@@ -70,7 +71,7 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
     final te = _te;
     final created = await Navigator.of(context).push<String>(MaterialPageRoute<String>(
       builder: (page) => Scaffold(
-        appBar: AppBar(title: Text(te ? 'కొత్త షాపు' : 'New shop')),
+        appBar: AskodoxAppBar(title: Text(te ? 'కొత్త షాపు' : 'New shop')),
         body: AskodoxPosSetupForm(onCreated: (id) => Navigator.of(page).pop(id)),
       ),
     ));

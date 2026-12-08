@@ -10,6 +10,7 @@ import '../home/presentation/question_mic.dart';
 import '../notifications/application/askodox_notifications.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Today's live stock (owner 2026-11-27, design "ఇవాళ లైవ్ స్టాక్"): the owner says what came this morning, then adds each
 /// sale as it happens (typed or spoken); the stock that should be in the shop is worked out at once, and a line says when
@@ -189,7 +190,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
     _fill('$item|$today', v);
     return Scaffold(
       key: const Key('askodoxLiveStock'),
-      appBar: AppBar(title: Text(te ? 'ఇవాళ లైవ్ స్టాక్' : "Today's live stock")),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఇవాళ లైవ్ స్టాక్' : "Today's live stock")),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           if (items.isEmpty)

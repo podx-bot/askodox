@@ -13,6 +13,7 @@ import '../location/application/location_controller.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'auto_setup_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Shop auto-setup (owner 2026-12-04, design canvas Jd4WhnpPWB6PiWtrCrt4nG; skill askodox-auto-fill-yes-no): the person
 /// says only the shop's name (or shows its board) -> ASKODOX fills category, description, hours, place, State ->
@@ -173,7 +174,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(title: Text(te ? 'షాప్ సెటప్' : 'Shop setup')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ సెటప్' : 'Shop setup')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

@@ -10,6 +10,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Rights help (owner 2026-12-01): say what is happening with police / an officer, and see the law points side by
 /// side -- your rights, what the officer may do, what you must do, what never to do. Answers come from the law
@@ -251,7 +252,7 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
   Widget build(BuildContext context) {
     final card = _card;
     return Scaffold(
-      appBar: AppBar(title: Text(_t('హక్కుల సహాయం', 'Rights help'))),
+      appBar: AskodoxAppBar(title: Text(_t('హక్కుల సహాయం', 'Rights help'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

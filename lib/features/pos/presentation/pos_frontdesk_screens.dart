@@ -19,6 +19,7 @@ import 'pos_common.dart';
 import 'shop_rating_screens.dart';
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Front desk, customer side (owner 2026-11-15): scan / type the shop's order code -> the menu + a receptionist
 /// (voice or typing) -> one order that goes to the kitchen, then follow it live. Money is paid to the shop's own UPI.
@@ -149,7 +150,7 @@ class _AskodoxOrderCodeScreenState extends ConsumerState<AskodoxOrderCodeScreen>
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ / టేబుల్ ఆర్డర్' : 'Order at a shop / table')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ / టేబుల్ ఆర్డర్' : 'Order at a shop / table')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
           Expanded(
@@ -431,7 +432,7 @@ class _AskodoxOrderDeskScreenState extends ConsumerState<AskodoxOrderDeskScreen>
     final te = askodoxPosTe(context);
     final d = _data;
     return Scaffold(
-      appBar: AppBar(title: Text('${(d?['business'] as Map?)?['name'] ?? (te ? 'ఆర్డర్' : 'Order')}')),
+      appBar: AskodoxAppBar(title: Text('${(d?['business'] as Map?)?['name'] ?? (te ? 'ఆర్డర్' : 'Order')}')),
       bottomNavigationBar: d != null && d['open'] == true ? _cartBar(te) : null,
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -831,7 +832,7 @@ class _AskodoxOrderTrackScreenState extends ConsumerState<AskodoxOrderTrackScree
     final toPay = balance > 0 ? balance : askodoxPosInt(o?['estimate_paise']);
     final closed = o != null && const ['rejected', 'cancelled'].contains('${o['stage']}');
     return Scaffold(
-      appBar: AppBar(title: Text(o == null ? (te ? 'నా ఆర్డర్' : 'My order') : '${o['business_name']}')),
+      appBar: AskodoxAppBar(title: Text(o == null ? (te ? 'నా ఆర్డర్' : 'My order') : '${o['business_name']}')),
       bottomNavigationBar: o == null || closed || (invoice != null && balance == 0)
           ? null
           : SafeArea(

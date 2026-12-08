@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Full-screen picture (owner 2026-12-04: "tap the picture -> it must zoom; two fingers apart = bigger, together =
 /// smaller"). Pinch zoom 1x-6x, drag to move, double-tap = 2.5x / back. Used for story pictures, posters, drawings.
@@ -50,7 +51,7 @@ class _AskodoxPictureViewerState extends State<AskodoxPictureViewer> {
     return Scaffold(
       key: const Key('askodoxPictureViewer'),
       backgroundColor: AskodoxLook.camBg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),

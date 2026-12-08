@@ -11,6 +11,7 @@ import '../home/application/conversation_archive.dart' show AskodoxChatRequest, 
 import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "Tell us about your business" (owner 2026-11-27, design "మీ బిజినెస్ గురించి చెప్పండి"): three questions answered by
 /// voice or typing; the words are mapped onto five boxes (business, branches, supplier, bills, biggest headache) and
@@ -207,7 +208,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
     final next = story.next;
     return Scaffold(
       key: const Key('askodoxBusinessStory'),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'మీ బిజినెస్ గురించి చెప్పండి' : 'Tell us about your business'),
         actions: [
           if (story.answers.isNotEmpty)

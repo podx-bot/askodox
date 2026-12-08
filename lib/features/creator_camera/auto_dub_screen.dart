@@ -13,6 +13,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
 import 'creator_library.dart';
 import 'creator_upload.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 const _base = String.fromEnvironment(
@@ -294,7 +295,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
     };
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(title: Text(title), backgroundColor: AskodoxLook.bg),
+      appBar: AskodoxAppBar(title: Text(title), backgroundColor: AskodoxLook.bg),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

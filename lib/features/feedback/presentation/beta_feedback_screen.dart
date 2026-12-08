@@ -8,6 +8,7 @@ import '../../../core/update/askodox_update_service.dart';
 import '../../staff/askodox_staff_access.dart';
 import '../application/beta_feedback_provider.dart';
 import '../domain/beta_feedback.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class BetaFeedbackScreen extends ConsumerStatefulWidget {
   const BetaFeedbackScreen({super.key});
@@ -58,7 +59,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(_t('Report a problem / Send feedback', 'సమస్య చెప్పండి / ఫీడ్‌బ్యాక్'))),
+        appBar: AskodoxAppBar(title: Text(_t('Report a problem / Send feedback', 'సమస్య చెప్పండి / ఫీడ్‌బ్యాక్'))),
         // Keyboard-aware and inside the safe area: the Submit button is never
         // hidden behind the gesture bar or the keyboard (phone finding).
         resizeToAvoidBottomInset: true,
@@ -213,7 +214,7 @@ class SubmittedFeedbackScreen extends ConsumerWidget {
     String t(String en, String telugu) => te ? telugu : en;
     final feedback = ref.watch(betaFeedbackProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(t('Submitted beta feedback • DEV ONLY', 'పంపిన బీటా ఫీడ్‌బ్యాక్ • DEV ONLY'))),
+      appBar: AskodoxAppBar(title: Text(t('Submitted beta feedback • DEV ONLY', 'పంపిన బీటా ఫీడ్‌బ్యాక్ • DEV ONLY'))),
       body: feedback.isEmpty
           ? Center(child: Text(t('No feedback has been submitted on this run.', 'ఈ రన్‌లో ఇంకా ఫీడ్‌బ్యాక్ పంపలేదు.')))
           : ListView.builder(

@@ -6,7 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/share/askodox_image_share.dart';
-import 'askodox_logo.dart';
+import 'askodox_brand.dart';
 
 /// The ONE branded QR poster (owner 2026-11-19): every QR the app shows or saves carries the ASKODOX logo,
 /// the shop name, an instruction line and askodox.com. The QR itself stays plain black on white with a
@@ -115,13 +115,7 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
             // Shrinks on a small poster (a counter pay sheet) instead of overflowing.
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Row(mainAxisSize: MainAxisSize.min, children: const [
-                AskodoxLogo(size: 30),
-                SizedBox(width: 8),
-                Text('ASKODOX',
-                    key: Key('askodoxQrPosterBrand'),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Color(0xFF151F45))),
-              ]),
+              child: const AskodoxBrand(key: Key('askodoxQrPosterBrand'), size: 30),
             ),
             if (widget.title.isNotEmpty) ...[
               const SizedBox(height: 8),

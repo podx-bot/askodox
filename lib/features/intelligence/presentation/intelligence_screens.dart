@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/intelligence_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 String _lang(bool te) => te ? 'te' : 'en';
 
@@ -152,7 +153,7 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
     final oldR = askodoxMap(result?['old']);
     final lower = askodoxStr(result?['lower_tax']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఆదాయపు పన్ను అంచనా' : 'Income tax estimate')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఆదాయపు పన్ను అంచనా' : 'Income tax estimate')),
       body: ListView(
         key: const Key('askodoxIncomeTax'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -336,7 +337,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
     final comp = _composition;
     final amount = _amountResult;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'జీఎస్టీ టూల్' : 'GST tool')),
+      appBar: AskodoxAppBar(title: Text(te ? 'జీఎస్టీ టూల్' : 'GST tool')),
       body: ListView(
         key: const Key('askodoxGstTool'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -494,7 +495,7 @@ class _AskodoxFraudListScreenState extends ConsumerState<AskodoxFraudListScreen>
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'మోసాల చెక్‌లిస్టులు' : 'Scam checklists')),
+      appBar: AskodoxAppBar(title: Text(te ? 'మోసాల చెక్‌లిస్టులు' : 'Scam checklists')),
       body: FutureBuilder<Map<String, Object?>>(
         future: _future,
         builder: (context, snap) {
@@ -563,7 +564,7 @@ class _AskodoxFraudDetailScreenState extends ConsumerState<AskodoxFraudDetailScr
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'మోసం చెక్‌లిస్ట్' : 'Scam checklist')),
+      appBar: AskodoxAppBar(title: Text(te ? 'మోసం చెక్‌లిస్ట్' : 'Scam checklist')),
       body: FutureBuilder<Map<String, Object?>>(
         future: _future,
         builder: (context, snap) {
@@ -848,7 +849,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
     final te = askodoxToolsTe(context);
     final result = _result;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'స్మార్ట్ ట్రిక్స్' : 'Smart Tricks')),
+      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ ట్రిక్స్' : 'Smart Tricks')),
       body: ListView(
         key: const Key('askodoxSmartTricks'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

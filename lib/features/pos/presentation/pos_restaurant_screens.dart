@@ -11,6 +11,7 @@ import 'pos_common.dart';
 import 'pos_reservation_sheets.dart';
 import 'pos_sale_screen.dart' show AskodoxPosPaymentSheet, askodoxDefaultUpi;
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Floor view: tables with their open orders; takeaway / delivery orders below.
 class AskodoxPosTablesScreen extends ConsumerStatefulWidget {
@@ -78,7 +79,7 @@ class _AskodoxPosTablesScreenState extends ConsumerState<AskodoxPosTablesScreen>
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'టేబుల్స్ & ఆర్డర్లు' : 'Tables & orders'),
         actions: [
           IconButton(
@@ -379,7 +380,7 @@ class _AskodoxPosOrderScreenState extends ConsumerState<AskodoxPosOrderScreen> {
     final menu = q.isEmpty ? _menu : _menu.where((p) => '${p['name']}'.toLowerCase().contains(q) || '${p['name_te']}'.contains(q)).toList();
     final open = order != null && order['status'] == 'open';
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(order == null
             ? (te ? 'ఆర్డర్' : 'Order')
             : '${order['table_name'] ?? order['kind']}${order['status'] == 'open' ? '' : ' · ${order['status']}'}'),
@@ -552,7 +553,7 @@ class _AskodoxPosKitchenScreenState extends ConsumerState<AskodoxPosKitchenScree
     final te = askodoxPosTe(context);
     final kots = _kots;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'వంటగది KOT' : 'Kitchen (KOT)')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వంటగది KOT' : 'Kitchen (KOT)')),
       body: kots == null
           ? (_error == null ? const Center(child: CircularProgressIndicator()) : Center(child: Text(_error!)))
           : kots.isEmpty
@@ -616,7 +617,7 @@ class _AskodoxPosDraftsScreenState extends ConsumerState<AskodoxPosDraftsScreen>
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఆపిన బిల్లులు / కొటేషన్లు' : 'Held bills / quotations')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఆపిన బిల్లులు / కొటేషన్లు' : 'Held bills / quotations')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _drafts,
         builder: (context, snap) {

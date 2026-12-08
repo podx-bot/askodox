@@ -13,6 +13,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/flags/askodox_remote_flags.dart';
 import '../../core/providers/backend_providers.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Staff Workspace + Early Access + feedback, all from the SAME backend.
 ///
@@ -221,7 +222,7 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace')),
+      appBar: AskodoxAppBar(title: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace')),
       body: SafeArea(
         child: Stack(children: [
           // Under the workspace and never touchable: it only reads a store page.

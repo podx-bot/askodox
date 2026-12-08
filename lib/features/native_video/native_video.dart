@@ -11,6 +11,7 @@ import '../../services/media_picker.dart';
 import '../home/data/askodox_video_service.dart';
 import 'video_commerce.dart';
 import '../../shared/widgets/askodox_guided_field.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX-native videos: record or pick a video, add a title / caption /
 /// category / product, upload, and staff review it before anyone sees it.
@@ -345,7 +346,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
   Widget build(BuildContext context) {
     final signedIn = ref.watch(authSessionProvider).user != null;
     return Scaffold(
-      appBar: AppBar(title: Text(t('ASKODOX videos', 'ASKODOX వీడియోలు'))),
+      appBar: AskodoxAppBar(title: Text(t('ASKODOX videos', 'ASKODOX వీడియోలు'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -701,7 +702,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
     final surface = ref.watch(askodoxVideoSurfaceProvider);
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white,
+      appBar: AskodoxAppBar(backgroundColor: Colors.black, foregroundColor: Colors.white,
           title: Text(t('ASKODOX videos', 'ASKODOX వీడియోలు'))),
       body: PageView.builder(
         controller: _pages,

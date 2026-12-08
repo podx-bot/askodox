@@ -31,6 +31,7 @@ import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeWatchOn, askodoxGuideSayProvider;
 import '../domain/signup_voice.dart';
+import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/show_me_pulse.dart';
 
 
@@ -1117,18 +1118,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     // Owner 2026-11-23: the guide ON / OFF switch, explained once on the first open.
                     const Align(alignment: Alignment.centerRight, child: AskodoxGuideChip()),
                     // Canvas intro header: a saffron "A" tile + the name, left aligned.
-                    Row(children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: AskodoxLook.accent, borderRadius: BorderRadius.circular(12)),
-                        child: const Text('A',
-                            style: TextStyle(color: AskodoxLook.onAccent, fontSize: 20, fontWeight: FontWeight.w800)),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text('ASKODOX', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-                    ]),
+                    const Align(alignment: Alignment.centerLeft, child: AskodoxBrand(size: 40)),
                     const SizedBox(height: 8),
                     // First open = 6 steps (language, terms, number, code, name, side); signing in again skips the first
                     // two, so that run keeps "of 5".

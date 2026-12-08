@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../application/admin_controller.dart';
 import '../domain/admin_models.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 String _t(BuildContext context, String en, String te) =>
     Localizations.localeOf(context).languageCode == 'te' ? te : en;
@@ -121,7 +122,7 @@ class LocalizedAdminShell extends ConsumerWidget {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 850;
         return Scaffold(
-          appBar: AppBar(
+          appBar: AskodoxAppBar(
             title: Text('ASKODOX Admin • ${user.role.label}'),
             actions: [
               IconButton(

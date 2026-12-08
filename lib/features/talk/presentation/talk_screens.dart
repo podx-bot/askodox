@@ -11,6 +11,7 @@ import '../../../shared/widgets/askodox_hub_icons.dart';
 import '../../home/presentation/question_mic.dart';
 import '../data/talk_repository.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _ink = Color(0xFF2B1A0B);
 const _green = Color(0xFF2B8254);
@@ -166,7 +167,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
     return Scaffold(
       key: const Key('askodoxTalkScreen'),
       backgroundColor: _soft,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.sheet,
         foregroundColor: _ink,
         elevation: 0,
@@ -444,7 +445,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
     return Scaffold(
       key: const Key('askodoxTalkRoomScreen'),
       backgroundColor: _soft,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.sheet,
         foregroundColor: _ink,
         elevation: 0,

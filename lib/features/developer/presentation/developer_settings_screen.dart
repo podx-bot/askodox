@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class DeveloperSimulation {
   const DeveloperSimulation({
@@ -61,7 +62,7 @@ class DeveloperSettingsScreen extends ConsumerWidget {
     final session = ref.watch(authSessionProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Developer settings • DEV ONLY')),
+      appBar: AskodoxAppBar(title: const Text('Developer settings • DEV ONLY')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

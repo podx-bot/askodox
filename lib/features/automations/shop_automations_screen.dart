@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "ASKODOX గమనించింది" for one shop (owner 2026-11-25, automations 3 + 4): items running low grouped by the supplier
 /// they were last bought from, and regular customers who have not come for a while. DRAFTS ONLY: a purchase order is
@@ -85,7 +86,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     final te = Localizations.localeOf(context).languageCode == 'te';
     final state = ref.watch(askodoxShopAutomationsProvider(widget.businessId));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ASKODOX గమనించింది' : 'ASKODOX noticed')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ASKODOX గమనించింది' : 'ASKODOX noticed')),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(

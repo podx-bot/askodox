@@ -17,6 +17,7 @@ import '../../shared/widgets/video_viewer.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'reel_machine_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -392,7 +393,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'ఆటో రీల్స్' : 'Auto reels'),
         actions: [
           IconButton(

@@ -13,6 +13,7 @@ import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ₹ with Indian grouping for whole rupees: 1234567 -> "₹12,34,567".
 String askodoxStudyRupees(Object? value) {
@@ -343,7 +344,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
     final card = _card;
     final agent = widget.side == 'agent';
     return Scaffold(
-      appBar: AppBar(title: Text(agent ? _t('ఏజెంట్ల చదువు', 'Agents study') : _t('డబ్బు చదువు', 'Money study'))),
+      appBar: AskodoxAppBar(title: Text(agent ? _t('ఏజెంట్ల చదువు', 'Agents study') : _t('డబ్బు చదువు', 'Money study'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

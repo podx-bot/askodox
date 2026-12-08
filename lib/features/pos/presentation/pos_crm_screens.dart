@@ -6,6 +6,7 @@ import '../../growth/data/growth_repository.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Business CRM inside My Business, on the ONE POS core (backend `pos_crm.py`):
 /// leads & enquiries, quotations (= the sale screen's quotation drafts), follow-ups
@@ -89,7 +90,7 @@ class _AskodoxCrmEntryScreenState extends ConsumerState<AskodoxCrmEntryScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'Business CRM' : 'Business CRM')),
+      appBar: AskodoxAppBar(title: Text(te ? 'Business CRM' : 'Business CRM')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _shops,
         builder: (context, snap) {
@@ -184,7 +185,7 @@ class _AskodoxPosCrmScreenState extends ConsumerState<AskodoxPosCrmScreen> with 
     final reports = askodoxPosCan(business, 'reports');
     final onComplaints = _tabs[_tab.index] == 'complaints';
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'Business CRM' : 'Business CRM'),
         bottom: TabBar(controller: _tab, isScrollable: true, tabs: [
           Tab(key: const Key('askodoxCrmTab-today'), text: te ? 'ఈరోజు' : 'Today'),
@@ -541,7 +542,7 @@ class AskodoxPosCrmLeadsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'Leads & Enquiries' : 'Leads & enquiries')),
+      appBar: AskodoxAppBar(title: Text(te ? 'Leads & Enquiries' : 'Leads & enquiries')),
       body: _CrmLeads(businessId: businessId, stage: stage.isEmpty ? 'open' : stage),
     );
   }
@@ -793,7 +794,7 @@ class _AskodoxPosCrmLeadScreenState extends ConsumerState<AskodoxPosCrmLeadScree
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'Lead వివరాలు' : 'Lead')),
+      appBar: AskodoxAppBar(title: Text(te ? 'Lead వివరాలు' : 'Lead')),
       body: FutureBuilder<AskodoxJson>(
         future: _lead,
         builder: (context, snap) {
@@ -1191,7 +1192,7 @@ class _AskodoxPosCrmComplaintScreenState extends ConsumerState<AskodoxPosCrmComp
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'Complaint' : 'Complaint')),
+      appBar: AskodoxAppBar(title: Text(te ? 'Complaint' : 'Complaint')),
       body: FutureBuilder<AskodoxJson>(
         future: _item,
         builder: (context, snap) {
@@ -1264,7 +1265,7 @@ class _AskodoxPosCrmCustomerScreenState extends ConsumerState<AskodoxPosCrmCusto
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'Customer history' : 'Customer history')),
+      appBar: AskodoxAppBar(title: Text(te ? 'Customer history' : 'Customer history')),
       body: FutureBuilder<AskodoxJson>(
         future: _data,
         builder: (context, snap) {

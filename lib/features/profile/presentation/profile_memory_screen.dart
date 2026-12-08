@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Profile -> "What ASKODOX remembers": the needs / offers kept from the
 /// person's conversations, by role, plus what they told about themselves
@@ -46,7 +47,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('What ASKODOX remembers', 'ASKODOX గుర్తుంచుకున్నవి'))),
+      appBar: AskodoxAppBar(title: Text(t('What ASKODOX remembers', 'ASKODOX గుర్తుంచుకున్నవి'))),
       body: !signedIn
           ? Center(child: Text(t('Sign in to see your memory.', 'సైన్ ఇన్ చేయండి.')))
           : memory.when(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../home/application/conversation_archive.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// History filter chips. `null` is "All".
 typedef _Filter = AskodoxConversationStatus?;
@@ -49,7 +50,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.sheet,
         surfaceTintColor: AskodoxLook.sheet,
         elevation: 0,

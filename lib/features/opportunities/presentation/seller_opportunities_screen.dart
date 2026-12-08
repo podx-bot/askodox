@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/backend_providers.dart';
 import '../data/opportunities_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Seller Opportunities: customer demand matched to what this seller /
 /// provider offers. Accept (I can serve this) or decline (with a reason),
@@ -18,7 +19,7 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(sellerOpportunitiesProvider(language));
     return Scaffold(
-      appBar: AppBar(title: Text(t('Customer demand for you', 'మీ కోసం కస్టమర్ డిమాండ్'))),
+      appBar: AskodoxAppBar(title: Text(t('Customer demand for you', 'మీ కోసం కస్టమర్ డిమాండ్'))),
       body: !signedIn
           ? Center(child: Text(t('Sign in to see demand for your listings.', 'సైన్ ఇన్ చేయండి.')))
           : RefreshIndicator(

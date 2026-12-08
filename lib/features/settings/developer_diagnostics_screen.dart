@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/in_app_messaging.dart';
 import '../../services/push_registration.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Developer Diagnostics exists only in development builds: debug builds, or
 /// a build made with --dart-define=ASKODOX_DEV_DIAGNOSTICS=true. Production
@@ -82,7 +83,7 @@ class _AskodoxDeveloperDiagnosticsScreenState extends ConsumerState<AskodoxDevel
               : IconButton(icon: const Icon(Icons.copy_rounded), tooltip: 'Copy', onPressed: () => _copy(label, value)),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('Developer Diagnostics')),
+      appBar: AskodoxAppBar(title: const Text('Developer Diagnostics')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(12), children: [

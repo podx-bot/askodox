@@ -7,6 +7,7 @@ import '../../../shared/widgets/navigator_section.dart';
 import '../../home/domain/conversation_language.dart';
 import '../../location/application/location_controller.dart';
 import '../data/travel_radio_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX Travel Radio. Plays short segments built ONLY from real facts for
 /// where the person is (place name, nearby places, staff-approved news).
@@ -118,7 +119,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
     final status = ref.watch(travelRadioStatusProvider);
     final te = _te;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'రేడియో' : 'Radio'),
         actions: const [AskodoxHubIcons(current: 'radio')],
       ),

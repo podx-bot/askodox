@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
 import 'glasses_mode.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Glasses Mode page: ONE switch + a press test + how a press works. Any Bluetooth glasses / earbuds / neckband with
 /// a play / pause button or touch area (owner 2026-12-03: "every phone, every device").
@@ -60,7 +61,7 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
           ];
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(title: Text(te ? 'గ్లాసెస్ మోడ్' : 'Glasses Mode')),
+      appBar: AskodoxAppBar(title: Text(te ? 'గ్లాసెస్ మోడ్' : 'Glasses Mode')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Text(
           te

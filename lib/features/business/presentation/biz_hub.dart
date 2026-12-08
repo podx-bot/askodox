@@ -10,6 +10,7 @@ import '../../home/presentation/question_mic.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The ONE business hub (owner 2026-11-18, design "నా బిజినెస్ — అన్ని పేజీల ప్లాన్"):
 ///   hub -> 6 groups -> inner page -> one thing.
@@ -451,7 +452,7 @@ class AskodoxBizScaffold extends StatelessWidget {
     );
     return Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: tone.bg,
         surfaceTintColor: tone.bg,
         elevation: 0,

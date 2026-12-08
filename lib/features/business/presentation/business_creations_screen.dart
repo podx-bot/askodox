@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// My Business -> My Creations: posts, descriptions, offer / catalogue /
 /// poster text and reel scripts -- written by the owner or drafted by AI from
@@ -111,7 +112,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
   Widget build(BuildContext context) {
     final aiReady = _status('text_drafts') == 'READY';
     return Scaffold(
-      appBar: AppBar(title: Text(_t('My creations', 'నా సృష్టి'))),
+      appBar: AskodoxAppBar(title: Text(_t('My creations', 'నా సృష్టి'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error
