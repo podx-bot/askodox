@@ -63,6 +63,18 @@ class AskodoxPaymentAlertsBridge {
   Future<void> installOfflineVoice() => _call('installOfflineVoice');
   /// Says / shows today's upcoming payments (2 days before, on the day) -- the phone also does it by itself.
   Future<void> checkDues() => _call('checkDues');
+
+  /// ASKODOX payment mail (owner 2026-12-08): the phone fetches one bank mail that reached ASKODOX (by its id) and
+  /// matches it like any SMS -- one payment, one row, one voice. Returns what happened ('merged', 'accepted', ...).
+  Future<String> takeMail(String id) async {
+    try {
+      return await _ch.invokeMethod<String>('takeMail', {'id': id}) ?? '';
+    } on MissingPluginException {
+      return 'unavailable';
+    } on PlatformException {
+      return 'error';
+    }
+  }
   Future<AskodoxJson> speakTest(int amountPaise, {bool personal = false}) =>
       _map('speakTest', {'amountPaise': amountPaise, if (personal) 'scope': 'personal'});
   Future<AskodoxJson> simulate(String title, String text) => _map('simulate', {'title': title, 'text': text});

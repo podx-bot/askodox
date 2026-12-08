@@ -517,6 +517,9 @@ def create_app() -> FastAPI:
     from app.api.routes.signup_interview import router as signup_interview_router
 
     app.include_router(signup_interview_router)
+    from app.api.routes.paymail import router as paymail_router
+
+    app.include_router(paymail_router)
     from app.api.routes.mentor import router as mentor_router
 
     app.include_router(mentor_router)

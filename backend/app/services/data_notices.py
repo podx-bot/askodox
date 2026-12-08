@@ -160,6 +160,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "Mentor సలహాలు, మీ అవును / కాదు: చివరి 60 జవాబులు; మీరు అడిగినప్పుడు లేదా అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "reel_machine", "en": "Auto reels: a reel waits a day for your yes, then it is deleted; photos you add to a reel plan stay until you stop the plan or delete your account.",
      "te": "ఆటో రీల్స్: రీల్ మీ అవును కోసం ఒక రోజు ఉంటుంది, తర్వాత తొలగిస్తాం; రీల్ plan కి పెట్టిన ఫోటోలు plan ఆపే వరకు లేదా అకౌంట్ తొలగించే వరకు."},
+    {"id": "paymail", "en": "ASKODOX payment mail: the mail itself is never kept; bank, amount, reference and whether it was real are kept 30 days; the bank's sentence and payer name only until your phone takes them (at most a day). Account numbers: last 4 digits only.",
+     "te": "ASKODOX payment mail: mail ను దాచం; bank, మొత్తం, reference, నిజమా కాదా అనేది 30 రోజులు; bank వాక్యం, పంపినవారి పేరు మీ phone తీసుకునే వరకే (గరిష్ఠం ఒక రోజు). Account నంబర్: చివరి 4 అంకెలే."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},
     {"id": "phone_only", "en": "Bills & warranty papers, kitchen list, your own payment rows: on your phone only.",
      "te": "బిల్లులు & వారంటీ, కిచెన్ లిస్ట్, మీ పేమెంట్ వరుసలు: మీ ఫోన్‌లోనే."},

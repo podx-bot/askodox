@@ -87,6 +87,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the shop counter home (list of my shops, set up a shop): open the shop counter, stock, GST bills, KOT for a restaurant"),
     ("pos_payment_alerts", "/me/payments/phone", "Payment voice alerts", "Payment voice alerts",
      "UPI payment sound alerts for the shop (soundbox on the phone): turn payment-app / bank SMS alerts on, set up notification access"),
+    # Owner 2026-12-08: the bank's alert e-mail straight to ASKODOX (third source next to notifications and SMS).
+    ("payment_mail", "/me/payments/mail", "ASKODOX payment mail", "ASKODOX payment mail",
+     "bank alert e-mails straight to ASKODOX: my own random ASKODOX mail address, Gmail forward of bank mails only, "
+     "bank mail when no SMS / notification comes (small payments), fake bank mail check and block"),
     ("crm", "/crm", "Customers & leads (CRM)", "Customers & Leads (CRM)",
      "business customers, leads, follow-ups, quotations, complaints"),
     ("my_listings", "/listings/mine", "My listings", "నా Listings",
@@ -259,7 +263,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study", "reel_machine",
+    "money_study", "agent_study", "reel_machine", "payment_mail",
 })
 
 

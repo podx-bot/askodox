@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../location/application/location_controller.dart';
+import '../../paymail/paymail_logic.dart' show askodoxPayMailWord;
 import '../data/pos_hardware.dart' show AskodoxScanException;
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
@@ -677,49 +678,48 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     );
   }
 
-  /// Owner 2026-11-26 ("there is no place to add Gmail"): a mail app on this phone that is not read yet gets its own
-  /// card on top -- banks send NO SMS for small UPI payments (HDFC: none under Rs 100 sent / Rs 500 received) but an
-  /// e-mail for every one. One tap adds it; the card says how to get the mail's notification.
+  /// Owner 2026-12-08 (ASKODOX payment mail, replaces the "Gmail జోడించు" card of 2026-11-26): banks send NO SMS for
+  /// small UPI payments (HDFC: none under Rs 100 sent / Rs 500 received) but an e-mail for every one. The bank's mail now
+  /// comes straight to ASKODOX's own address for this person (screens 5-8); one payment is still said once. A mail app
+  /// already on this phone may also be read (smaller button), as before.
   Widget _mailCard(AskodoxMyPhoneAlerts m, bool te) {
     final mail = [
       for (final a in _installed)
         if (askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email' && !m.apps.containsKey('${a['package']}'))
           {'package': '${a['package']}', 'label': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}'},
     ];
-    if (mail.isEmpty) return const SizedBox.shrink();
-    final first = mail.firstWhere((a) => a['package'] == 'com.google.android.gm', orElse: () => mail.first);
+    final lang = Localizations.localeOf(context).languageCode;
     return Card(
       key: const Key('askodoxMineMailCard'),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.mail_outline_rounded),
+            const Icon(Icons.mark_email_read_outlined),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(te ? 'బ్యాంక్ ఈమెయిల్ కూడా చదవాలా?' : 'Read the bank\'s e-mail too?',
-                    style: const TextStyle(fontWeight: FontWeight.w800))),
+                child: Text(askodoxPayMailWord('title', lang), style: const TextStyle(fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 6),
-          Text(
-            te
-                ? 'చాలా బ్యాంకులు చిన్న పేమెంట్లకి SMS పంపవు (HDFC: ₹100 లోపు పంపినవి, ₹500 లోపు వచ్చినవి; ICICI: ₹500 లోపు). ఈమెయిల్ మాత్రం ప్రతి పేమెంట్‌కి వస్తుంది. '
-                    'Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే. ఒకే పేమెంట్ SMS / app / mail ఏది వచ్చినా ఒక్కసారే చెబుతుంది.'
-                : 'Many banks send no SMS for small payments (HDFC: under Rs 100 sent, Rs 500 received; ICICI: under Rs 500), but an e-mail for every one. '
-                    'Only mail from a bank that names your account is read. One payment is said once, whichever message comes.',
-            style: const TextStyle(fontSize: 12.5),
-          ),
-          const SizedBox(height: 6),
-          Text(askodoxBankMailHint('${first['package']}', te), style: const TextStyle(fontSize: 12)),
+          Text(askodoxPayMailWord('card', lang), style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 8),
           FilledButton(
-            key: const Key('askodoxMineMailAdd'),
-            onPressed: () async {
-              await _change((x) => x.apps = {...x.apps, for (final a in mail) '${a['package']}': '${a['label']}'});
-              await _reload();
-            },
-            child: Text(te ? '${first['label']} జోడించు' : 'Add ${first['label']}'),
+            key: const Key('askodoxMineMailAskodox'),
+            onPressed: () => context.push('/me/payments/mail'),
+            child: Text(askodoxPayMailWord('cardButton', lang)),
           ),
+          if (mail.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(askodoxBankMailHint('${mail.first['package']}', te), style: const TextStyle(fontSize: 11.5)),
+            TextButton(
+              key: const Key('askodoxMineMailAdd'),
+              onPressed: () async {
+                await _change((x) => x.apps = {...x.apps, for (final a in mail) '${a['package']}': '${a['label']}'});
+                await _reload();
+              },
+              child: Text(te ? 'ఈ phone లోని ${mail.first['label']} కూడా చదువు' : 'Also read ${mail.first['label']} on this phone'),
+            ),
+          ],
         ]),
       ),
     );

@@ -7400,6 +7400,72 @@
       "api": [
         {
           "method": "GET",
+          "path": "/api/me/paymail",
+          "response_keys": [
+            "address",
+            "forwarding",
+            "events",
+            "fakes"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/paymail/events/{event_id}/take",
+          "response_keys": [
+            "title",
+            "text",
+            "amount_paise",
+            "reference"
+          ]
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "ASKODOX payment mail: every person gets a random address pay-<10 letters>@fwd.askodox.com (never the phone number, remade on request). Bank alert e-mails reach it by a Gmail filter that forwards ONLY bank senders (Mailgun inbound route on the fwd subdomain; askodox.com's own Google mail untouched). A mail counts as money only when its From domain is a known Indian bank (data list of 60+ banks plus every RBI-only *.bank.in domain; never UPI apps or *.fin.in) AND DMARC passes through an aligned DKIM signature verified by ASKODOX, or through a valid ARC chain first sealed by Google with dmarc=pass. Proof of forgery (bad aligned signature, Google's dmarc=fail, a lookalike bank name) = fake: never counted, never spoken, one quiet notice and a block yes / no / stop; no proof either way = unchecked (listed, never counted, never blockable). Old mails (>48 h), the same mail to a second address, a mail auto-forwarded by another mailbox than the confirmed Gmail = dropped. Gmail's forwarding confirmation (signed by google.com) waits for the person's yes, then ASKODOX presses Confirm itself (the code shows only when that failed). The raw mail is never stored; account numbers leave only as XX + last 4, balances are stripped; the push carries only an event id and the phone fetches the bank's sentence once over HTTPS (cleared on the server after that read, at most a day). On the phone the mail is kind 'paymail' (bank's word) and goes through the same matcher as SMS and notifications: same UTR = same payment any order within a day, the Gmail notification of the same mail joins within 10 minutes; a mail after the notification / SMS joins silently and marks the row 'ASKODOX mail ✓'; a mail that comes first speaks once; an unmatched mail more than an hour old and a mail for an account this phone never saw are ❓ rows (not counted, not spoken). Screens 5-8 inside My phone payments (address -> my banks found from my own rows -> Gmail forward guide spoken step by step -> bank mails / fakes), Telugu default, English and Hindi lines; no 'change e-mail at the bank' option. Webhook signed (HMAC, 15 min, each token once, 2 MB cap). Deleted with the account; events kept 30 days.",
+      "flags": {},
+      "history": [
+        "2026-12-08 owner, approved canvas 3cVBwKWhUrLaYWBjZxtjAx screens 5-8: bank alert e-mails as a third payment source next to notifications and SMS, matched to the same payment (one row, one voice); fake mail never counted; Gmail forwarding confirmed by ASKODOX; reviewed by a fresh Goldfish reviewer before code (docs/designs/payment-mail)"
+      ],
+      "id": "askodox_payment_mail",
+      "name": "ASKODOX payment mail (bank alert e-mails)",
+      "purpose": "Hear every payment even when no notification and no SMS come: the bank's signed alert e-mail reaches ASKODOX and joins the same payment row.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_paymail.py",
+          "tests/test_android_manifest_play_policy.py"
+        ],
+        "flutter": [
+          "test/features/paymail/paymail_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxMineMailAskodox",
+          "askodoxPayMailMake",
+          "askodoxPayMailCopy",
+          "askodoxPayMailCodeDone",
+          "askodoxPayMailStepAction"
+        ],
+        "symbols": [
+          "AskodoxPayMailScreen",
+          "askodoxBanksFromHistory",
+          "askodoxPayMailWord"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
           "path": "/api/me/reels/auto",
           "response_keys": [
             "kinds",
