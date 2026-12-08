@@ -376,6 +376,8 @@ class AskodoxMenuBox extends ConsumerWidget {
       ('askodoxMenu-phone', Icons.health_and_safety_outlined, te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health', '/phone-health'),
       // Owner 2026-12-03: Bluetooth glasses / earbuds play-pause key = the ASKODOX listen button.
       ('askodoxMenu-glasses', Icons.headset_mic_rounded, te ? 'గ్లాసెస్ మోడ్' : 'Glasses Mode', '/glasses'),
+      // Owner 2026-12-08: the phone setup (assistant, bubble, home screen) must be found without asking the chat.
+      ('askodoxMenu-phoneOs', Icons.phone_android_rounded, te ? 'ASKODOX ఫోన్ సెటప్' : 'ASKODOX phone setup', '/phone-os'),
     ];
     // Owner 2026-12-04 (☰ redesign, canvas 5bESMSB6GfavZMmBge4vKB): "Send a notification" is business work, so on the
     // personal side it waits under "ఇంకా"; on the business side it is one of the places ASKODOX may put on top.
