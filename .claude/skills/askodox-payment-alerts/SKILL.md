@@ -100,6 +100,17 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     ("offers on Loans | EASYEMI"). "account ending 1234" is an account tail; "towards VPA x@ybl (NAME)" gives the payee.
     Mail apps are never auto-added: the e-mail card on My phone payments (`askodoxMineMailCard`) adds them on one tap.
 
+20. ASKODOX payment mail (owner 2026-12-08): the bank's alert mail that reached ASKODOX's own address
+    (`pay-...@fwd.askodox.com`, server `paymail.py`) is kind `paymail` (in `BANK_KINDS`, pkg
+    `AskodoxPaymentAlerts.MAIL_PKG`). The server counts a mail as money ONLY with a DMARC-aligned DKIM signature it
+    verified itself, or Google's ARC seal with `dmarc=pass` (Gmail forwarding); fakes are never pushed / spoken. The
+    push carries only the event id; the phone fetches the sentence once (`takeMail`) and runs it through `handle`
+    like any SMS: same UTR = same payment; the Gmail notification of the same mail joins within 10 minutes; a mail
+    after the SMS / notification joins silently and marks `mail_confirmed` ("ASKODOX mail ✓"); a mail that comes first
+    speaks once; an unmatched mail more than an hour old (`mail_late`) or for an account the phone never saw
+    (`mail_account`, `mailAccountKnown`) is a ❓ row. Never skip `bankMail` for real mail apps -- only `MAIL_PKG`
+    (the server already proved the bank). Never send money words through FCM.
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.
