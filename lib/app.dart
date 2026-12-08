@@ -1,4 +1,3 @@
-import 'config/theme/askodox_look.dart';
 import 'shared/widgets/askodox_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
