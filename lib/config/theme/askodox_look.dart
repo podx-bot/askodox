@@ -20,6 +20,11 @@ abstract final class AskodoxLook {
   static const raised = Color(0xFFFFF0DA);
   static const line = Color(0xFFEBD9BF);
 
+  // The brand lockup (AskodoxBrand): the logo's deep violet, its bright arrow, and the light shade on dark surfaces.
+  static const brandInk = Color(0xFF3B1E9E);
+  static const brandViolet = Color(0xFF5B2EE6);
+  static const brandLight = Color(0xFFD4BCFF);
+
   // Text.
   static const text = Color(0xFF2B1A0B);
   static const muted = Color(0xFF6B5A47);

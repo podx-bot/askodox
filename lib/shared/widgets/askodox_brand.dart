@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/theme/askodox_look.dart';
 import 'askodox_logo.dart';
 
 /// THE ASKODOX brand lockup: the logo tile + the "ASKODOX" wordmark in ONE fixed
@@ -29,17 +30,17 @@ class AskodoxBrand extends StatelessWidget {
 
   /// The brand's own letter style -- the ONE place it is defined.
   static TextStyle wordStyle(double fontSize, {bool onDark = false}) => TextStyle(
+        fontFamily: 'AskodoxBrand',
         fontSize: fontSize,
         fontWeight: FontWeight.w900,
         letterSpacing: fontSize * 0.12,
         height: 1.0,
-        color: onDark ? Colors.white : brandInk,
+        color: onDark ? AskodoxLook.sheet : brandInk,
       );
 
-  /// The deep violet of the logo's arrow.
-  static const Color brandInk = Color(0xFF3B1E9E);
-  static const Color brandViolet = Color(0xFF5B2EE6);
-  static const Color brandLight = Color(0xFFD4BCFF);
+  static const Color brandInk = AskodoxLook.brandInk;
+  static const Color brandViolet = AskodoxLook.brandViolet;
+  static const Color brandLight = AskodoxLook.brandLight;
 
   @override
   Widget build(BuildContext context) {

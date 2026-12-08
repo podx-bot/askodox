@@ -83,6 +83,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: AskodoxBrand
+      fonts:
+        - asset: assets/fonts/brand/AskodoxBrand-Black.otf
+          weight: 900
     - family: NotoSansTelugu
       fonts:
         - asset: assets/fonts/noto/NotoSansTelugu-Regular.ttf
