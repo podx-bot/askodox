@@ -23,3 +23,22 @@ def test_no_code_reads_or_sends_sms_directly():
         code = path.read_text(encoding="utf-8")
         assert "SmsManager" not in code, f"{path.name}: never send SMS from ASKODOX"
         assert "Telephony.Sms.Inbox" not in code and "content://sms" not in code, f"{path.name}: never read the SMS inbox"
+
+
+def _no_comments(text: str) -> str:
+    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+
+def test_assistant_is_an_assist_activity_and_the_launcher_is_off_until_the_person_turns_it_on():
+    """Owner 2026-12-08 (phone-as-OS): ASKODOX may be the digital assistant (ACTION_ASSIST activity, nothing
+    requested by itself) and an OPTIONAL home screen that stays disabled until the person's own switch."""
+    text = _no_comments(MANIFEST.read_text(encoding="utf-8"))
+    assist = re.search(r"<activity\s[^>]*android:name=\"\.AskodoxAssistActivity\".*?</activity>", text, flags=re.S)
+    assert assist and "android.intent.action.ASSIST" in assist.group(0)
+    alias = re.search(r"<activity-alias\s[^>]*android:name=\"\.AskodoxHome\"[^>]*>.*?</activity-alias>", text, flags=re.S)
+    assert alias, "the optional ASKODOX home screen alias"
+    assert 'android:enabled="false"' in alias.group(0), "the launcher is OFF by default"
+    assert "android.intent.category.HOME" in alias.group(0)
+    main = re.search(r"<activity\b[^>]*android:name=\"\.MainActivity\".*?</activity>", text, flags=re.S).group(0)
+    assert "category.HOME" not in main, "MainActivity itself is never a home screen"
+    assert "BIND_VOICE_INTERACTION" not in text, "no half-built VoiceInteractionService (it needs a recognizer too)"

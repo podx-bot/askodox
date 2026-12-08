@@ -1,0 +1,283 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
+import '../phone_health/phone_health.dart' show askodoxPhoneFamily, askodoxPhoneFixSteps;
+import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
+import 'phone_os.dart';
+
+/// Screen 4 (owner 2026-12-08): ONE time setup. ASKODOX asks for each permission and SAYS what it is for; the brand's
+/// own battery / autostart words come from `phone_health`. The person only presses Allow on the phone's own pages and
+/// answers అవును / కాదు / ఆపు. Every switch can be turned off later in Settings.
+class AskodoxPhoneOsSetupScreen extends ConsumerStatefulWidget {
+  const AskodoxPhoneOsSetupScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxPhoneOsSetupScreen> createState() => _SetupState();
+}
+
+class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsBindingObserver {
+  Map<String, Object?> _alerts = const {};
+  int _step = 0; // index into askodoxPhoneOsSteps
+  bool _stopped = false;
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_refresh(sayFirst: true)));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refresh()); // back from the phone's settings page
+  }
+
+  Future<void> _refresh({bool sayFirst = false}) async {
+    await ref.read(askodoxPhoneOsProvider.notifier).refresh();
+    try {
+      final s = await ref.read(askodoxPaymentAlertsBridgeProvider).status();
+      if (mounted) setState(() => _alerts = s);
+    } catch (_) {}
+    if (sayFirst && mounted) unawaited(_say(_te ? 'ఒక్కసారే setup. ఒక్కొక్కటి చెప్తూ చూపిస్తాను.' : 'One-time setup. I will tell and show each one.'));
+  }
+
+  Future<void> _say(String text) async {
+    try {
+      await ref.read(askodoxGuideSpeakerProvider)(text, _te ? 'te' : 'en');
+    } catch (_) {}
+  }
+
+  bool _done(String id, AskodoxPhoneOsState os) => switch (id) {
+        'assistant' => os.assistant,
+        'notifications' => _alerts['listenerAllowed'] == true,
+        'battery' => _alerts['batteryUnrestricted'] == true,
+        'mic' => os.micCamera,
+        'launcher' => os.launcher,
+        _ => false,
+      };
+
+  String get _family => askodoxPhoneFamily(ref.read(askodoxPhoneOsProvider).maker);
+
+  Future<void> _yes(String id) async {
+    final os = ref.read(askodoxPhoneOsProvider.notifier);
+    final bridge = ref.read(askodoxPaymentAlertsBridgeProvider);
+    unawaited(_say(askodoxPhoneOsSay(id, _family, te: _te)));
+    switch (id) {
+      case 'assistant':
+        await os.openAssistantSettings();
+      case 'notifications':
+        await bridge.openListenerSettings();
+      case 'battery':
+        await bridge.openBatterySettings();
+        if (_alerts['autostartPage'] == true) await bridge.openAutostartSettings();
+      case 'mic':
+        await os.askMicCamera();
+      case 'launcher':
+        await os.setLauncher(true);
+    }
+    _next();
+  }
+
+  void _next() {
+    if (!mounted) return;
+    setState(() => _step = (_step + 1).clamp(0, askodoxPhoneOsSteps.length));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final os = ref.watch(askodoxPhoneOsProvider);
+    final te = _te;
+    final steps = askodoxPhoneOsSteps;
+    final current = _step < steps.length ? steps[_step] : null;
+    return Scaffold(
+      appBar: AppBar(title: Text(te ? 'మొదటిసారి setup' : 'First-time setup')),
+      body: SafeArea(
+        child: ListView(key: const Key('askodoxPhoneOsSetup'), padding: const EdgeInsets.all(16), children: [
+          Text(te ? 'ఒక్కసారే · ASKODOX మాట్లాడుతూ చూపిస్తుంది' : 'Once only · ASKODOX tells and shows',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(
+              te
+                  ? 'ASKODOX ని మీ phone కి ముఖ్య సహాయకుడిగా పెట్టాలా? ఇలా పెడితే ఏ app లో ఉన్నా phone assistant gesture తో ASKODOX వస్తుంది. Phone మార్చక్కర్లేదు.'
+                  : 'Make ASKODOX your phone\'s main helper? Then the phone\'s assistant gesture opens ASKODOX from any app. No new phone needed.',
+              style: const TextStyle(fontSize: 15)),
+          const SizedBox(height: 12),
+          for (var i = 0; i < steps.length; i++)
+            Card(
+              key: ValueKey('askodoxPhoneOsStep-${steps[i].id}'),
+              color: i == _step ? AskodoxLook.tealTint : null,
+              child: ListTile(
+                leading: Icon(_done(steps[i].id, os) ? Icons.check_circle : Icons.radio_button_unchecked,
+                    color: _done(steps[i].id, os) ? AskodoxLook.good : null),
+                title: Text(te ? steps[i].te : steps[i].en, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text([
+                  te ? steps[i].whyTe : steps[i].whyEn,
+                  if (i == _step && steps[i].id == 'battery') askodoxPhoneFixSteps('battery', os.maker, te: te),
+                  if (i == _step && steps[i].id == 'assistant') askodoxPhoneOsSay('assistant', _family, te: te),
+                ].join('\n')),
+                onTap: () => setState(() => _step = i),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+              te
+                  ? 'ఎప్పుడైనా Settings లో ఆపేయవచ్చు. మీ data మీ అనుమతి లేకుండా ఎవరికీ వెళ్లదు. "Hey Asko" అని ASKODOX తెరిచి ఉన్నప్పుడు పిలవచ్చు.'
+                  : 'You can turn any of these off in Settings. Your data goes nowhere without your yes. Say "Hey Asko" while ASKODOX is open.',
+              style: const TextStyle(fontSize: 12.5)),
+          const SizedBox(height: 12),
+          if (_stopped)
+            Text(te ? 'సరే, ఆపేశాను.' : 'OK, stopped.', key: const Key('askodoxPhoneOsStopped'))
+          else if (current != null) ...[
+            Text(
+                current.id == 'launcher'
+                    ? (te ? 'Home screen నే ASKODOX చేయాలా? (మీ ఇష్టం)' : 'Make ASKODOX your home screen? (your choice)')
+                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : 'Set up ${current.en} now?'),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                  child: FilledButton(
+                      key: const Key('askodoxPhoneOsYes'),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                      onPressed: () => _yes(current.id),
+                      child: Text(te ? 'అవును' : 'Yes'))),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: OutlinedButton(
+                      key: const Key('askodoxPhoneOsNo'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                      onPressed: _next,
+                      child: Text(te ? 'కాదు' : 'No'))),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: OutlinedButton(
+                      key: const Key('askodoxPhoneOsStop'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                      onPressed: () => setState(() => _stopped = true),
+                      child: Text(te ? 'ఆపు' : 'Stop'))),
+            ]),
+          ] else
+            Text(te ? 'అయిపోయింది ✓' : 'All done ✓', key: const Key('askodoxPhoneOsDone')),
+          if (os.launcher)
+            TextButton(
+                key: const Key('askodoxPhoneOsLauncherOff'),
+                onPressed: () => ref.read(askodoxPhoneOsProvider.notifier).setLauncher(false),
+                child: Text(te ? 'ASKODOX home screen ఆపు' : 'Turn off the ASKODOX home screen')),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Screen 2 (owner 2026-12-08): the OPTIONAL ASKODOX home screen. Greeting, ask box, the person's usual apps.
+/// Back never leaves it (it is the home screen); "All apps" opens any app.
+class AskodoxLauncherScreen extends ConsumerStatefulWidget {
+  const AskodoxLauncherScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxLauncherScreen> createState() => _LauncherState();
+}
+
+class _LauncherState extends ConsumerState<AskodoxLauncherScreen> {
+  List<Map<String, String>> _apps = const [];
+  bool _all = false;
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final apps = await ref.read(askodoxPhoneOsProvider.notifier).apps();
+      if (mounted) setState(() => _apps = apps);
+    });
+  }
+
+  /// Phone, Camera and Messages first when the phone has them (by name, any maker).
+  List<Map<String, String>> get _usual {
+    const want = ['phone', 'dialer', 'camera', 'messages', 'whatsapp', 'phonepe', 'google pay', 'paytm'];
+    final out = <Map<String, String>>[];
+    for (final w in want) {
+      final hit = _apps.where((a) => (a['label'] ?? '').toLowerCase().contains(w) && !out.contains(a));
+      if (hit.isNotEmpty) out.add(hit.first);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+
+  void _ask() {
+    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.voice();
+    context.go('/');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final list = _all ? _apps : _usual;
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        body: SafeArea(
+          child: ListView(key: const Key('askodoxLauncher'), padding: const EdgeInsets.all(16), children: [
+            Text('ASKODOX phone', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+            Text(te ? 'నమస్కారం' : 'Hello', style: const TextStyle(fontSize: 16)),
+            const SizedBox(height: 14),
+            Card(
+              child: ListTile(
+                key: const Key('askodoxLauncherToday'),
+                leading: const Icon(Icons.wb_sunny_outlined),
+                title: Text(te ? 'ఈరోజు ఏం చేయాలి?' : 'What is on today?'),
+                subtitle: Text(te ? 'Payments, calls, bills — ఒక చోట' : 'Payments, calls, bills: one place'),
+                onTap: () => context.go('/brief'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(te ? 'మామూలు apps కూడా ఇక్కడే' : 'Your usual apps are here too',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final a in list)
+                ActionChip(
+                    key: ValueKey('askodoxLauncherApp-${a['package']}'),
+                    label: Text(a['label'] ?? ''),
+                    onPressed: () => ref.read(askodoxPhoneOsProvider.notifier).openApp(a['package'] ?? '')),
+              ActionChip(
+                  key: const Key('askodoxLauncherPayments'),
+                  label: Text(te ? 'Payments' : 'Payments'),
+                  onPressed: () => context.go('/money')),
+              ActionChip(
+                  key: const Key('askodoxLauncherAllApps'),
+                  label: Text(_all ? (te ? 'తక్కువ' : 'Fewer') : (te ? 'అన్ని apps' : 'All apps')),
+                  onPressed: () => setState(() => _all = !_all)),
+            ]),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+                key: const Key('askodoxLauncherAsk'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: _ask,
+                icon: const Icon(Icons.mic),
+                label: Text(te ? 'ASKODOX ని అడగండి' : 'Ask ASKODOX')),
+            TextButton(
+                key: const Key('askodoxLauncherSettings'),
+                onPressed: () => context.push('/phone-os'),
+                child: Text(te ? 'ASKODOX home screen settings' : 'ASKODOX home screen settings')),
+          ]),
+        ),
+      ),
+    );
+  }
+}

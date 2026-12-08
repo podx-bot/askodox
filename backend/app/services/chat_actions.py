@@ -91,6 +91,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("payment_mail", "/me/payments/mail", "ASKODOX payment mail", "ASKODOX payment mail",
      "bank alert e-mails straight to ASKODOX: my own random ASKODOX mail address, Gmail forward of bank mails only, "
      "bank mail when no SMS / notification comes (small payments), fake bank mail check and block"),
+    # Owner 2026-12-08: ASKODOX as the phone's digital assistant + optional ASKODOX home screen (one-time setup).
+    ("phone_os_setup", "/phone-os", "ASKODOX phone setup", "ASKODOX phone setup",
+     "make ASKODOX the phone's default / digital assistant (open it from any app with the assistant gesture or power "
+     "button), Hey Asko, ASKODOX launcher / home screen, one-time permissions setup (notifications, battery, mic, camera)"),
     ("crm", "/crm", "Customers & leads (CRM)", "Customers & Leads (CRM)",
      "business customers, leads, follow-ups, quotations, complaints"),
     ("my_listings", "/listings/mine", "My listings", "నా Listings",
@@ -263,7 +267,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study", "reel_machine", "payment_mail",
+    "money_study", "agent_study", "reel_machine", "payment_mail", "phone_os_setup",
 })
 
 
