@@ -5,6 +5,7 @@ import '../../shop_cameras/shop_cameras_screen.dart';
 import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
 import '../../mentor/mentor_screen.dart';
+import '../../paymail/paymail_screen.dart';
 import '../../reel_machine/reel_machine_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
@@ -125,6 +126,11 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       path: '/me/payments/phone',
       builder: (context, state) => AskodoxMyPhonePaymentsScreen(
           open: state.uri.queryParameters['open'] ?? '', shop: state.uri.queryParameters['shop'] ?? '')),
+  // ASKODOX payment mail (owner 2026-12-08): bank alert mails straight to ASKODOX (screens 5-8).
+  GoRoute(
+      path: '/me/payments/mail',
+      builder: (context, state) => AskodoxPayMailScreen(
+          step: int.tryParse(state.uri.queryParameters['step'] ?? '') ?? 0, fake: state.uri.queryParameters['fake'] ?? '')),
   GoRoute(
       path: '/me/payment-methods',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

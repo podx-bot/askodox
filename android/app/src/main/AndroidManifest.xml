@@ -31,6 +31,16 @@
     <!-- Added by the geolocator plugin for background location tracking, which
          ASKODOX never uses (location follows the phone only in the foreground). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+    <!-- Google Play policy (owner 2026-12-08): ASKODOX never asks for SMS or background location. Bank SMS are read
+         from the SMS app's notification (notification access); sign-in codes use the SMS User Consent / Retriever
+         API (no permission). Removed even if a plugin adds them. Guard: backend/tests/test_android_manifest_play_policy.py -->
+    <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_MMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
     <application
         android:label="@string/app_name"
         android:name=".AskodoxApplication"

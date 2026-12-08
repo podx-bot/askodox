@@ -121,7 +121,9 @@ void main() {
     await tester.pumpAndSettle();
     expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
     expect((lastConfig['kinds'] as Map)['com.google.android.gm'], 'email');
-    expect(find.byKey(const Key('askodoxMineMailCard')), findsNothing, reason: 'the card goes once Gmail is read');
+    expect(find.byKey(const Key('askodoxMineMailAdd')), findsNothing, reason: 'the add button goes once Gmail is read');
+    expect(find.byKey(const Key('askodoxMineMailAskodox')), findsOneWidget,
+        reason: 'owner 2026-12-08: the ASKODOX payment mail button stays (bank mail straight to ASKODOX)');
   });
 
   testWidgets('a row shows the message it was read from; "wrong" fixes it; set-aside rows never count', (tester) async {
