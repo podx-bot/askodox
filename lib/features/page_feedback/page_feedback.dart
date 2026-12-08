@@ -1,0 +1,249 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/api_models.dart';
+import '../../core/providers/backend_providers.dart';
+import '../../core/ui/ui_switches.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
+import '../guide/eye_bar.dart';
+import '../home/presentation/question_mic.dart';
+
+/// Page feedback (owner 2026-12-09, design `docs/designs/page-feedback/design_draft.md` section 10): after a page's
+/// main job (or 90 s of real use) the eye asks ONCE "ఈ పేజీ మీకు అర్థమైందా?" -- అవును / కాదు / ఆపు. After కాదు the
+/// person gives advice by voice (sent as words, the audio is never kept), photo or a short video.
+///
+/// Where it asks: only where the eye bar shows (never Home, sign-in, OTP, payment) and never on live camera / face
+/// screens ([askodoxBrandHiddenOn], the same ONE list as the top-bar logo). Once per page; ఆపు = never on that page;
+/// at most one card an app session and 10 minutes after another card.
+class AskodoxPageFeedback extends ChangeNotifier {
+  AskodoxPageFeedback._();
+  static final AskodoxPageFeedback instance = AskodoxPageFeedback._();
+
+  /// A page finished its main job (bill made, order sent, setting saved). Pages never ask themselves: the step kit's ✓
+  /// calls this, so every 3-step page asks without page code.
+  void jobDone() => notifyListeners();
+}
+
+/// Real use on one page before the card asks, when the page has no "job done" moment.
+const askodoxPageFeedbackAfter = Duration(seconds: 90);
+
+/// The gap after any other card or eye line.
+const askodoxPageFeedbackGap = Duration(minutes: 10);
+
+/// How long the question card waits above the bar.
+const askodoxPageFeedbackStays = Duration(seconds: 40);
+
+bool askodoxPageFeedbackAllowed({
+  required String pattern,
+  required String path,
+  required Set<String> asked,
+  required bool askedThisRun,
+  required DateTime now,
+  DateTime? lastCardAt,
+  bool busy = false,
+}) =>
+    askodoxPageFeedbackOn &&
+    askodoxEyeBarShownOn(pattern, path) &&
+    !askodoxBrandHiddenOn(path) &&
+    !asked.contains(pattern) &&
+    !askedThisRun &&
+    !busy &&
+    (lastCardAt == null || now.difference(lastCardAt) >= askodoxPageFeedbackGap);
+
+/// The lines, written in Telugu and English; other screen languages get them put into that language on the server.
+String askodoxPageFeedbackQuestion(bool te) => te ? 'ఈ పేజీ మీకు అర్థమైందా?' : 'Did you understand this page?';
+String askodoxPageFeedbackThanks(bool te) => te ? 'ధన్యవాదాలు! మీ మాట మాకు చాలా సహాయం.' : 'Thank you! That helps us a lot.';
+String askodoxPageFeedbackConsent(bool te) => te
+    ? 'మీ సలహా ASKODOX మెరుగుపరచడానికే. ఫోటో / వీడియో 90 రోజుల్లో తీసేస్తాం.'
+    : 'Your advice is used only to improve ASKODOX. Photos / videos are removed after 90 days.';
+
+/// Calls to `/api/me/page-feedback*` with the signed-in person's token.
+class AskodoxPageFeedbackApi {
+  const AskodoxPageFeedbackApi(this.api);
+  final ApiClient api;
+
+  Future<Set<String>> asked() async {
+    final r = await api.get<Map<String, Object?>>('/api/me/page-feedback/seen');
+    if (r is! ApiSuccess<Map<String, Object?>>) return const {};
+    return {for (final p in (r.data['pages'] as List? ?? const [])) '$p'};
+  }
+
+  Future<void> markAsked(String page, {bool never = false}) =>
+      api.post<Map<String, Object?>>('/api/me/page-feedback/seen', body: {'page': page, 'never': never});
+
+  Future<int?> send(String page, {bool? understood, String text = '', String lang = ''}) async {
+    final r = await api.post<Map<String, Object?>>('/api/me/page-feedback',
+        body: {'page': page, 'understood': understood, 'text': text, 'lang': lang, 'consent': true});
+    if (r is! ApiSuccess<Map<String, Object?>>) return null;
+    final id = r.data['id'];
+    return id is int ? id : int.tryParse('$id');
+  }
+
+  Future<bool> media(int id, List<int> bytes, String fileName) async =>
+      await api.upload('/api/me/page-feedback/$id/media', bytes: bytes, fileName: fileName) is ApiSuccess;
+}
+
+final askodoxPageFeedbackApiProvider =
+    Provider<AskodoxPageFeedbackApi>((ref) => AskodoxPageFeedbackApi(ref.watch(askodoxSignedApiProvider)));
+
+/// The advice sheet after "కాదు": say it (mic -> words), type it, add a photo or a short video, send.
+class AskodoxPageAdviceSheet extends ConsumerStatefulWidget {
+  const AskodoxPageAdviceSheet({super.key, required this.page, required this.lang, this.feedbackId});
+  final String page;
+  final String lang;
+
+  /// The row of the "కాదు" tap; the words go as a second row when it is missing.
+  final int? feedbackId;
+
+  @override
+  ConsumerState<AskodoxPageAdviceSheet> createState() => _AskodoxPageAdviceSheetState();
+}
+
+class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet> {
+  final _box = TextEditingController();
+  final _media = <(String, List<int>)>[];
+  bool _sending = false;
+  String _note = '';
+
+  bool get _te => widget.lang == 'te';
+
+  @override
+  void dispose() {
+    _box.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick(bool video, ImageSource source) async {
+    if (_media.length >= 3) return;
+    final picker = ImagePicker();
+    final file = video
+        ? await picker.pickVideo(source: source, maxDuration: const Duration(seconds: 30))
+        : await picker.pickImage(source: source, maxWidth: 1080, maxHeight: 2400, imageQuality: 70);
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final limit = video ? 8 * 1024 * 1024 : 700 * 1024;
+    if (bytes.length > limit) {
+      setState(() => _note = _te ? 'ఇది చాలా పెద్దది. చిన్న వీడియో / ఫోటో పంపండి.' : 'Too big. Send a shorter video / smaller photo.');
+      return;
+    }
+    setState(() {
+      _note = '';
+      _media.add((file.name.isEmpty ? (video ? 'advice.mp4' : 'advice.jpg') : file.name, bytes));
+    });
+  }
+
+  Future<void> _send() async {
+    final words = _box.text.trim();
+    if (words.isEmpty && _media.isEmpty) {
+      setState(() => _note = _te ? 'మాట చెప్పండి, రాయండి లేదా ఫోటో పెట్టండి.' : 'Say it, type it or add a photo.');
+      return;
+    }
+    setState(() => _sending = true);
+    final api = ref.read(askodoxPageFeedbackApiProvider);
+    var id = widget.feedbackId;
+    if (words.isNotEmpty || id == null) {
+      id = await api.send(widget.page, text: words.isEmpty ? '📎' : words, lang: widget.lang) ?? id;
+    }
+    var ok = id != null;
+    for (final (name, bytes) in _media) {
+      if (id == null) break;
+      ok = await api.media(id, bytes, name) && ok;
+    }
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _sending = false;
+        _note = _te ? 'పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.' : 'Could not send. Try again.';
+      });
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        child: Column(key: const Key('askodoxPageAdvice'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(te ? 'మీ సలహా చెప్పండి' : 'Tell us your advice',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+          const SizedBox(height: 4),
+          Text(te ? 'ఏం అర్థం కాలేదు? ఎలా ఉంటే బాగుంటుంది? మాట్లాడండి, రాయండి, ఫోటో / వీడియో పెట్టండి.'
+                  : 'What was unclear? How would it be better? Speak, type, or add a photo / video.',
+              style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                key: const Key('askodoxPageAdviceBox'),
+                controller: _box,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 1000,
+                decoration: InputDecoration(hintText: te ? 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి' : 'Type here or tap the mic'),
+              ),
+            ),
+            AskodoxQuestionMic(
+                lang: widget.lang,
+                followCentre: false,
+                always: true,
+                onText: (t) => setState(() => _box.text = _box.text.isEmpty ? t : '${_box.text} $t')),
+          ]),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+                key: const Key('askodoxPageAdvicePhoto'),
+                onPressed: _sending ? null : () => _pick(false, ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_rounded, size: 18),
+                label: Text(te ? 'ఫోటో' : 'Photo')),
+            OutlinedButton.icon(
+                key: const Key('askodoxPageAdviceGallery'),
+                onPressed: _sending ? null : () => _pick(false, ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_rounded, size: 18),
+                label: Text(te ? 'గ్యాలరీ' : 'Gallery')),
+            OutlinedButton.icon(
+                key: const Key('askodoxPageAdviceVideo'),
+                onPressed: _sending ? null : () => _pick(true, ImageSource.camera),
+                icon: const Icon(Icons.videocam_rounded, size: 18),
+                label: Text(te ? 'చిన్న వీడియో' : 'Short video')),
+          ]),
+          if (_media.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(te ? '${_media.length} జత చేశారు' : '${_media.length} added',
+                  key: const Key('askodoxPageAdviceCount'), style: const TextStyle(color: AskodoxLook.accentText)),
+            ),
+          if (_note.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_note, key: const Key('askodoxPageAdviceNote'), style: const TextStyle(color: AskodoxLook.warnText))),
+          const SizedBox(height: 8),
+          Text(askodoxPageFeedbackConsent(te), style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            key: const Key('askodoxPageAdviceSend'),
+            onPressed: _sending ? null : _send,
+            icon: _sending
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.send_rounded, size: 18),
+            label: Text(te ? 'పంపు' : 'Send'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The question's three buttons on the eye line.
+List<AskodoxEyeButton> askodoxPageFeedbackButtons(bool te,
+        {required VoidCallback onYes, required VoidCallback onNo, required VoidCallback onStop}) =>
+    [
+      AskodoxEyeButton('askodoxPageFeedbackYes', te ? 'అవును' : 'Yes', onYes, icon: Icons.check_rounded, main: true),
+      AskodoxEyeButton('askodoxPageFeedbackNo', te ? 'కాదు' : 'No', onNo, icon: Icons.help_outline_rounded),
+      AskodoxEyeButton('askodoxPageFeedbackStop', te ? 'ఆపు' : 'Stop', onStop, icon: Icons.do_not_disturb_on_outlined),
+    ];

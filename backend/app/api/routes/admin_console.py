@@ -180,7 +180,7 @@ function explainError(e){const st=e&&e.status||0,m=String(e&&e.message||""),t=er
    '<div><b>ఎందుకు?</b> '+t[0]+'</div><div style="margin-top:6px"><b>ఏం చేయాలి?</b> '+t[1]+'</div></div>'}
 async function render(){const p=document.querySelector("#page");renderCrumbs();p.innerHTML='<div class="muted">Load అవుతోంది…</div>';
   try{if(VIEW==="home")return await home();if(VIEW.startsWith("sec:"))return sectionPage(VIEW.slice(4));
-    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,skills,testreset}[VIEW];await (f||home)()}
+    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,skills,testreset}[VIEW];await (f||home)()}
   catch(e){p.innerHTML=explainError(e)}}
 function tile(i){return '<div class="tile" data-id="'+esc(i.id)+'" onclick="go(\''+i.id+'\')"><div class="tt"><b>'+esc(i.label)+'</b>'+(pend(i.id)?'<span class="badge b-warn">'+pend(i.id)+' review కావాలి</span>':'')+'</div><div class="muted tw">'+esc(i.what)+'</div></div>'}
 function sectionPage(id){const s=NAV.find(x=>x.id===id);if(!s)return home();
@@ -545,6 +545,17 @@ async function featurerequests(){const d=await call("feature-requests");STATE.fr
   const S={new:"కొత్త",approved:"ఓకే",building:"చేస్తున్నాం",done:"అయింది",declined:"వద్దు"};
   const C=[["text","అడిగినది"],["count","ఎంతమంది"],["waiting","చెప్పమన్నవాళ్ళు"],["status","స్థితి",v=>S[v]||v],["note","గమనిక"],["id","",(v,r)=>'<button onclick="frSet('+v+',\'approved\')">ఓకే</button> <button onclick="frSet('+v+',\'building\')">చేస్తున్నాం</button> <button class="p" onclick="frSet('+v+',\'done\')">అయింది</button> <button onclick="frSet('+v+',\'declined\')">వద్దు</button>']];
   document.querySelector("#page").innerHTML=head("యాప్ లో లేనివి కావాలన్నవి","గైడ్ తో మాట్లాడిన వాళ్ళు తమ అనుమతితో పంపిన అవసరాలు. ఎవరి పేరు, నంబర్ ఇక్కడ ఉండవు.","")+'<div id="ferr" class="err"></div>'+(d.requests.length?grid(d.requests,C):'<div class="card muted">ఇంకా ఎవరూ పంపలేదు.</div>')}
+async function pagefeedback(){const d=await call("page-feedback");
+  const G={shop_owner:"షాప్ ఓనర్",delivery:"డెలివరీ",shop_staff:"షాప్ స్టాఫ్",buyer:"కొనేవాళ్ళు",tech:"టెక్",low_tech:"పెద్దవాళ్ళు / low-tech","":"గ్రూప్ లేదు"},S={new:"కొత్త",seen:"చూశాం",doing:"చేస్తున్నాం",done:"మార్చాం"};
+  const P=v=>v==null?"—":v+"%";
+  const CS=[["page","పేజీ"],["group","గ్రూప్",v=>G[v]||v],["no","కాదు"],["no_pct","కాదు %",P],["yes_pct","అవును %",P],["people_hurt","ఇబ్బంది పడినవాళ్ళు"],["advice","సలహాలు"],["open","మిగిలినవి"]];
+  const CI=[["at","ఎప్పుడు",v=>when(v)],["page","పేజీ"],["group","గ్రూప్",v=>G[v]||v],["understood","అర్థమైందా",v=>v==null?"—":(v?"అవును":"కాదు")],["text","సలహా"],["media","ఫోటో / వీడియో",v=>(v||[]).map(m=>'<button onclick="pfMedia('+m.id+',\''+m.kind+'\')">'+(m.kind==="video"?"🎥":"📷")+'</button>').join(" ")],["build","Build"],["phone_last4","నంబర్",v=>v?"••"+esc(v):"—"],["status","స్థితి",v=>S[v]||v],["id","",(v,r)=>'<button onclick="pfSet('+v+',\'seen\')">చూశాం</button> <button onclick="pfSet('+v+',\'doing\')">చేస్తున్నాం</button> <button class="p" onclick="pfSet('+v+',\'done\')">మార్చాం</button>']];
+  document.querySelector("#page").innerHTML=head("పేజీ సలహాలు","ప్రతి పేజీ పని అయ్యాక 'ఈ పేజీ అర్థమైందా?' కి వచ్చిన జవాబులు, సలహాలు. ఎక్కువమందికి ఇబ్బంది ఉన్నవి పైన. 'మార్చాం' నొక్కితే ఆ వ్యక్తికి ఒక push వెళ్తుంది.","")+'<div id="ferr" class="err"></div><div id="pfmedia"></div>'+
+   '<div class="card"><h3>పేజీ × గ్రూప్ (30 రోజులు)</h3>'+(d.summary.length?grid(d.summary,CS):'<div class="muted">ఇంకా ఎవరూ జవాబు ఇవ్వలేదు.</div>')+'</div>'+
+   '<div class="card"><h3>సలహాలు</h3>'+(d.items.length?grid(d.items,CI):'<div class="muted">ఇంకా సలహాలు లేవు.</div>')+'</div>'}
+async function pfSet(id,status){try{await call("page-feedback/"+id,"POST",{status:status});await pagefeedback()}catch(e){document.querySelector("#ferr").textContent=errText(e)}}
+async function pfMedia(id,kind){try{const r=await fetch("/admin/cc/page-feedback/media/"+id,{headers:hdr()});if(!r.ok)throw new Error(String(r.status));const u=URL.createObjectURL(await r.blob());
+  document.querySelector("#pfmedia").innerHTML='<div class="card">'+(kind==="video"?'<video controls style="max-width:320px" src="'+u+'"></video>':'<img style="max-width:320px" src="'+u+'">')+'</div>'}catch(e){document.querySelector("#ferr").textContent=errText(e)}}
 async function skills(){const d=await call("skills");
   const S={live:"అందరికీ ఇచ్చింది",held:"ఆగింది",stopped:"Staff ఆపారు"},K={recipe:"Recipe (data)",code:"Server code tool",kit:"Business kit"};
   const C=[["title_te","Skill"],["kind","రకం",v=>K[v]||v],["uses","వాడుతున్నవాళ్ళు"],["status","Judge agent నిర్ణయం",v=>S[v]||v],["why","ఎందుకు"],["id","",(v,r)=>r.status==="live"?'<button onclick="skSet(\''+v+'\',\'stopped\')">ఆపు</button>':(r.status==="stopped"?'<button class="p" onclick="skSet(\''+v+'\',\'live\')">మళ్ళీ ఇవ్వు</button>':'')]];
@@ -1095,6 +1106,6 @@ def admin_console() -> HTMLResponse:
         # from this origin; never framed (clickjacking).
         "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; "
                                    "style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; "
-                                   "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+                                   "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
                                    "form-action 'self'; object-src 'none'",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"})

@@ -33,6 +33,10 @@ bool askodoxNewLookOn = true;
 /// lockup. Never on private pages, live camera screens or paper. Off in tests; on for the app in [askodoxApplyOwnerUi].
 bool askodoxBrandInTopBarsOn = false;
 
+/// "ఈ పేజీ మీకు అర్థమైందా?" after a page's main job (owner 2026-12-09): ONE card on the eye's line, once per page
+/// (`lib/features/page_feedback/page_feedback.dart`, mounted by the eye bar layer). Off in tests; on for the app.
+bool askodoxPageFeedbackOn = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
@@ -43,4 +47,5 @@ void askodoxApplyOwnerUi() {
   // beep-free way exists. The code stays; flip this back only after a phone test with no sound.
   askodoxHeyAskoInChat = false;
   askodoxBrandInTopBarsOn = true;
+  askodoxPageFeedbackOn = true;
 }

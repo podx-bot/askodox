@@ -158,6 +158,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "pos_members" in tables:  # POS staff access ends; the shop's issued invoices stay (tax records)
             done["pos_memberships_ended"] = conn.execute(
                 "UPDATE pos_members SET active=0, app_user_id=NULL WHERE app_user_id=?", (user_id,)).rowcount
+        from app.services.page_feedback import erase_in as erase_page_feedback
+
+        erase_page_feedback(conn, user_id)  # page advice, photos / videos, tester group
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))
         for own_table in ("phone_health_reports", "automation_dismissals", "guide_facts", "guide_sessions", "guide_reminder_dismissals",

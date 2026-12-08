@@ -28,6 +28,7 @@ import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 import '../../shared/widgets/icon_tips.dart';
+import '../page_feedback/page_feedback.dart';
 
 /// Owner 2026-11-26: no Guide chip, no guide button, no mics inside pages -- ONE "Ask" button on every page. The five
 /// bottom-bar pages already carry the centre Ask; every other page gets this small button on its right edge. A tap
@@ -90,6 +91,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   List<(AskodoxFillField, String, String)> _prefilled = const [];
   bool _prefillOff = false;
 
+  // ---- "ఈ పేజీ మీకు అర్థమైందా?" (owner 2026-12-09, page_feedback.dart) ----
+  Timer? _feedbackTimer;
+  Set<String>? _feedbackAsked;
+  bool _feedbackAskedThisRun = false;
+  DateTime? _feedbackLastAt;
+
   bool _onScroll(ScrollNotification n) {
     if (askodoxEyeBarOn) return false;
     if (n.metrics.axis != Axis.vertical) return false;
@@ -113,6 +120,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       _barFocus.addListener(_redraw);
       FocusManager.instance.addListener(_focusMoved);
       AskodoxGuideNudges.instance.addListener(_nudged);
+      AskodoxPageFeedback.instance.addListener(_jobDone);
     }
   }
 
@@ -135,7 +143,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (askodoxEyeBarOn) {
       FocusManager.instance.removeListener(_focusMoved);
       AskodoxGuideNudges.instance.removeListener(_nudged);
+      AskodoxPageFeedback.instance.removeListener(_jobDone);
     }
+    _feedbackTimer?.cancel();
     _barFocus.removeListener(_redraw);
     _barFocus.dispose();
     super.dispose();
@@ -245,15 +255,97 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       VoidCallback? action,
       List<String> chips = const [],
       ValueChanged<String>? onChip,
-      List<AskodoxEyeButton> buttons = const []}) async {
+      List<AskodoxEyeButton> buttons = const [],
+      Duration stays = askodoxEyeLineStays}) async {
     final lang = _lang();
     if (lang == 'te' || lang == 'en') {
-      _say(lang == 'te' ? te : en, always: always, action: action, chips: chips, onChip: onChip, buttons: buttons);
+      _say(lang == 'te' ? te : en,
+          always: always, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
       return;
     }
     final said = await ref.read(askodoxGuideSayProvider)(en, lang);
     if (!mounted) return;
-    _say(said.isEmpty ? en : said, always: always, action: action, chips: chips, onChip: onChip, buttons: buttons);
+    _say(said.isEmpty ? en : said,
+        always: always, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
+  }
+
+  /// A page finished its main job (the step kit's ✓): ask a moment later, when the ✓ has been seen.
+  void _jobDone() {
+    if (!askodoxPageFeedbackOn || !askodoxEyeWatchOn || !mounted) return;
+    final pattern = _where().$1;
+    _feedbackTimer?.cancel();
+    _feedbackTimer = Timer(const Duration(milliseconds: 1500), () => unawaited(_askFeedback(pattern)));
+  }
+
+  /// "ఈ పేజీ మీకు అర్థమైందా?" -- once per page, never on Home / private / camera pages, never over another line.
+  Future<void> _askFeedback(String pattern) async {
+    if (!mounted || !askodoxPageFeedbackOn || !askodoxEyeWatchOn || _where().$1 != pattern) return;
+    final api = ref.read(askodoxPageFeedbackApiProvider);
+    try {
+      _feedbackAsked ??= await api.asked().timeout(const Duration(seconds: 6));
+    } catch (_) {
+      return; // no answer = do not ask now (it may have been asked already)
+    }
+    if (!mounted) return;
+    final (now, path) = _where();
+    final asked = _feedbackAsked ?? <String>{};
+    final keyboard = MediaQuery.maybeOf(context)?.viewInsets.bottom ?? 0;
+    if (now != pattern ||
+        !askodoxPageFeedbackAllowed(
+            pattern: pattern,
+            path: path,
+            asked: asked,
+            askedThisRun: _feedbackAskedThisRun,
+            now: DateTime.now(),
+            lastCardAt: _feedbackLastAt,
+            busy: _open || _eyeLine != null || keyboard > 0)) {
+      return;
+    }
+    _feedbackAskedThisRun = true;
+    _feedbackLastAt = DateTime.now();
+    asked.add(pattern);
+    unawaited(api.markAsked(pattern).catchError((_) => null));
+    final lang = _lang();
+    final te = lang == 'te';
+    await _sayIn(askodoxPageFeedbackQuestion(false), askodoxPageFeedbackQuestion(true),
+        always: true,
+        stays: askodoxPageFeedbackStays,
+        buttons: askodoxPageFeedbackButtons(te, onYes: () {
+          _clearLine();
+          unawaited(api.send(pattern, understood: true, lang: lang).catchError((_) => null));
+          unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
+        }, onNo: () {
+          _clearLine();
+          unawaited(_adviceAfterNo(pattern, lang));
+        }, onStop: () {
+          _clearLine();
+          unawaited(api.markAsked(pattern, never: true).catchError((_) => null));
+        }));
+  }
+
+  Future<void> _adviceAfterNo(String pattern, String lang) async {
+    final api = ref.read(askodoxPageFeedbackApiProvider);
+    int? id;
+    try {
+      id = await api.send(pattern, understood: false, lang: lang);
+    } catch (_) {
+      id = null;
+    }
+    final nav = _navContext;
+    if (nav == null || !nav.mounted) return;
+    if (!mounted || _open) return;
+    setState(() => _open = true);
+    final sent = await showModalBottomSheet<bool>(
+      context: nav,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => AskodoxPageAdviceSheet(page: pattern, lang: lang, feedbackId: id),
+    );
+    if (!mounted) return;
+    setState(() => _open = false);
+    if (sent == true) {
+      unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
+    }
   }
 
   /// Show the line above the bar and say it (only in the real app, only with the eye open unless [always]).
@@ -561,6 +653,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// A page opened: the first time ever on this phone, the eye says what the page is for.
   void _pageOpened(String pattern) {
     _pageTimer?.cancel();
+    _feedbackTimer?.cancel();
+    if (askodoxPageFeedbackOn && askodoxEyeWatchOn) {
+      _feedbackTimer = Timer(askodoxPageFeedbackAfter, () => unawaited(_askFeedback(pattern)));
+    }
     _boxHelped.clear();
     if (_eyeLine != null) _eyeLine = null;
     _eyeAction = null;
