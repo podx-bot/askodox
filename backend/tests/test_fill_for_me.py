@@ -94,3 +94,9 @@ def test_page_open_never_puts_my_details_in_someone_elses_box():
     out = form_fill.fill(fields, "", want="records", known=known)
     assert out["values"] == {"h": "6 AM - 9 PM"}
 
+
+
+def test_a_search_box_is_never_filled():
+    """Owner 2026-12-09 phone: the shop-finder box on a buyer page got the person's own shop name."""
+    out = form_fill.fill([{"key": "q", "label": "షాప్ పేరు", "kind": "search"}], "", want="records", known=KNOWN)
+    assert out["values"] == {}

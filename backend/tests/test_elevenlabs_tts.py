@@ -4,9 +4,17 @@ fallback to Sarvam when ElevenLabs fails, never a crash."""
 from __future__ import annotations
 
 import httpx
+import pytest
 
 from app.services import elevenlabs_tts
 from app.services.elevenlabs_tts import VOICES, ElevenLabsTTS, language_of, voice_for
+
+
+@pytest.fixture(autouse=True)
+def _old_sarvam_voice(monkeypatch):
+    """These tests cover the Sarvam fallback, now behind ASKODOX_SARVAM_VOICE (owner 2026-12-09 removed it)."""
+    monkeypatch.setenv("ASKODOX_SARVAM_VOICE", "yes")
+
 
 
 class _Client:
