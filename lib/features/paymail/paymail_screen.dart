@@ -15,7 +15,7 @@ import 'paymail_logic.dart';
 /// ASKODOX payment mail (owner 2026-12-08, approved canvas screens 5-8), inside నా ఫోన్ పేమెంట్లు:
 ///  5. my random ASKODOX mail address + why  -> అవును / కాదు / ఆపు
 ///  6. my banks (found from my own payment rows) + Gmail forward -> అవును / కాదు / ఆపు
-///  7. the Gmail forward, one step at a time, spoken; step 3 = "<gmail> wants to send bank mails" -> అవును / కాదు / ఆపు
+///  7. the Gmail forward, one step at a time, spoken; step 3 = "this Gmail wants to send bank mails" -> అవును / కాదు / ఆపు
 ///     (ASKODOX presses Google's Confirm itself; the code shows only if that failed); step 4 = bank-only filter words
 ///  8. bank mails that reached ASKODOX (real = "ASKODOX mail ✓"), fakes with block -> అవును / కాదు / ఆపు
 /// No "change e-mail at the bank" option (owner 2026-12-08).
