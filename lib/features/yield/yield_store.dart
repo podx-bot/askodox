@@ -84,6 +84,17 @@ class AskodoxYieldController extends StateNotifier<AskodoxYieldState> {
     await _put(shop, book.copyWith(portions: {...book.portions, item: [...rest, portion]}));
   }
 
+  /// The owner said yes to a yield guide for [item] (a tip or his own lots); stop = never offer it again.
+  Future<void> setGuide(String shop, String item, AskodoxYieldGuide guide) async {
+    final book = state.book(shop);
+    await _put(shop, book.copyWith(guides: {...book.guides, item: guide}, guideOff: {...book.guideOff}..remove(item)));
+  }
+
+  Future<void> stopGuide(String shop, String item) async {
+    final book = state.book(shop);
+    await _put(shop, book.copyWith(guides: {...book.guides}..remove(item), guideOff: {...book.guideOff, item}));
+  }
+
   Future<void> removePortion(String shop, String item, String name) async {
     final book = state.book(shop);
     await _put(shop,

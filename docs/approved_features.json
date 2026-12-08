@@ -18367,6 +18367,55 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [
+        "yield_and_rates"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "expected_behavior": "On the yield page of a chicken shop, ASKODOX offers the owner's chicken numbers as a starting tip (a 2 kg bird gives about 1.5 kg with skin, 1.3 kg without, 100 g up or down a bird) with yes / no / stop; nothing is used before yes. With the tip on, the owner says or types the day's lot ('50 కోళ్ళు, 100 కిలో, రేటు 120'): the card shows the total paid, meat with skin and without skin (about + range) and the cost of a kg of each, plus the selling rate with his own least profit when he set one; one tap saves the lot and the skinless form. In the evening, sold + left on the scale - the morning stock is checked against what the lots should give: under the lowest = 'something is off, check once'. After 5 weighed lots, his own yield is offered when it differs by 2% or more (yes / no / stop). Tips are data per item; an item without the owner's numbers gets no tip.",
+      "flags": {},
+      "history": [
+        "2026-12-09 owner (his own chicken shop): skin 250 g a kg goes, skinless 350 g a kg goes, 100 g up or down a bird; 'how will you design this' -> design shown -> Yes."
+      ],
+      "id": "chicken_yield_guide",
+      "name": "Chicken yield guide (with skin / without skin)",
+      "purpose": "The owner says how many birds, weight and rate; ASKODOX tells how much meat comes out, its cost, the selling rate and whether the day's count adds up.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "flutter": [
+          "test/features/yield/yield_guide_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxYieldTip",
+          "askodoxYieldTipYes",
+          "askodoxYieldTipNo",
+          "askodoxYieldTipStop",
+          "askodoxYieldGuide",
+          "askodoxYieldLotWords",
+          "askodoxYieldGuideSkin",
+          "askodoxYieldGuideSkinless",
+          "askodoxYieldGuideSave",
+          "askodoxYieldLeak",
+          "askodoxYieldLearn"
+        ],
+        "symbols": [
+          "askodoxYieldTips",
+          "askodoxParseLotWords",
+          "askodoxGuideRange",
+          "askodoxGuideCheck",
+          "askodoxLearnedYield",
+          "AskodoxYieldGuideCard"
+        ]
+      }
+    },
+    {
       "id": "guide_session_finish",
       "name": "Guide session finish: pages arranged from the answers, intro voice replay, guide-done push",
       "purpose": "Owner 2026-11-28: after the guide session the pages the person's own words point at move to the front (move only, one tap undo); the intro can be heard again; a push says the guide is done.",

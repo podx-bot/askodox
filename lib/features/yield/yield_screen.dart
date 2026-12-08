@@ -10,6 +10,7 @@ import '../../shared/widgets/estimate_note.dart';
 import '../vault/vault_store.dart';
 import 'closing_alert.dart';
 import 'yield_extras.dart';
+import 'yield_guide.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 
@@ -274,6 +275,8 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
         ),
       ]),
       const SizedBox(height: 8),
+      // Owner 2026-12-09: say the lot, see both forms' meat + cost; the evening check; the shop's own yield learned.
+      AskodoxYieldGuideCard(key: ValueKey('askodoxYieldGuideFor-$_item'), businessId: widget.businessId, item: _item),
       if (last == null)
         Card(
           child: Padding(
