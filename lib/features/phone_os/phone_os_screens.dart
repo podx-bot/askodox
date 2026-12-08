@@ -141,8 +141,8 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
           const SizedBox(height: 8),
           Text(
               te
-                  ? 'ఎప్పుడైనా Settings లో ఆపేయవచ్చు. మీ data మీ అనుమతి లేకుండా ఎవరికీ వెళ్లదు. "Hey Asko" అని ASKODOX తెరిచి ఉన్నప్పుడు పిలవచ్చు.'
-                  : 'You can turn any of these off in Settings. Your data goes nowhere without your yes. Say "Hey Asko" while ASKODOX is open.',
+                  ? 'ఎప్పుడైనా Settings లో ఆపేయవచ్చు. మీ data మీ అనుమతి లేకుండా ఎవరికీ వెళ్లదు.'
+                  : 'You can turn any of these off in Settings. Your data goes nowhere without your yes.',
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 12),
           if (_stopped)

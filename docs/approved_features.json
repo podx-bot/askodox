@@ -7534,7 +7534,7 @@
         "buyer",
         "seller"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "tests": {
         "backend": [
           "tests/test_write_for_app.py"
@@ -7565,6 +7565,11 @@
         "routes": [
           "/write-for-app"
         ]
+      },
+      "deprecation": {
+        "approved_by": "owner (2026-12-08 23:35, chat)",
+        "date": "2026-12-08",
+        "migration": "Write-in-other-apps bubble and the Hey Asko ear are off for now (\"later, in the future\"; the recogniser beeped every round). Setup row bubble removed, Play builds drop SYSTEM_ALERT_WINDOW + the bubble service again, askodoxHeyAskoInChat off. Code, route /write-for-app and POST /api/in-app/write-for-app kept, unreached."
       }
     },
     {
