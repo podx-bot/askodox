@@ -14,6 +14,7 @@ Staff (Command Center, analytics:view; group changes users:manage):
 """
 from __future__ import annotations
 
+import mimetypes
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -88,12 +89,17 @@ def submit(body: FeedbackBody, request: Request) -> Dict[str, Any]:
 
 
 @router.post("/api/me/page-feedback/{feedback_id}/media")
-async def add_media(feedback_id: int, request: Request, kind: str = Form(...),
+async def add_media(feedback_id: int, request: Request, kind: str = Form(default=""),
                     file: UploadFile = File(...)) -> Dict[str, Any]:
+    """The app's plain upload sends only the file (often as octet-stream): the type comes from the file name then."""
     user = _user(request, "page-feedback-media", 12)
     data = await file.read(8 * 1024 * 1024 + 1)
-    return _call(feedback(request.app.state.container).add_media, user, feedback_id, kind=kind,
-                 mime=file.content_type or "", data=data)
+    mime = (file.content_type or "").split(";")[0].strip().lower()
+    if not mime or mime == "application/octet-stream":
+        mime = (mimetypes.guess_type(file.filename or "")[0] or "").lower()
+    kind = kind or ("video" if mime.startswith("video/") else "photo")
+    out = _call(feedback(request.app.state.container).add_media, user, feedback_id, kind=kind, mime=mime, data=data)
+    return {**out, "url": f"page-feedback-media:{out['id']}"}
 
 
 # --------------------------------------------------------------------- staff --

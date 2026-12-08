@@ -156,6 +156,9 @@ def test_signed_in_round_trip():
     up = client.post(f"/api/me/page-feedback/{fid}/media", data={"kind": "photo"},
                      files={"file": ("a.jpg", b"jpg", "image/jpeg")}, headers=auth)
     assert up.status_code == 200, up.text
+    plain = client.post(f"/api/me/page-feedback/{fid}/media",
+                        files={"file": ("clip.mp4", b"mp4", "application/octet-stream")}, headers=auth)
+    assert plain.status_code == 200 and plain.json()["url"].startswith("page-feedback-media:"), plain.text
     assert client.post("/api/me/page-feedback/seen", json={"page": "/me/bills", "never": True},
                        headers=auth).status_code == 200
     assert client.get("/api/me/page-feedback/seen", headers=auth).json()["never"] == ["/me/bills"]
