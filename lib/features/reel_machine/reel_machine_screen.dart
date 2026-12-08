@@ -70,6 +70,57 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   List<Map> get _shops => (_data?['shops'] as List?)?.whereType<Map>().toList() ?? const [];
   List<Map> get _plans => (_data?['plans'] as List?)?.whereType<Map>().toList() ?? const [];
   List<AskodoxReelDraft> get _drafts => askodoxReelDrafts(_data?['drafts']);
+  bool get _on => askodoxReelMachineOn(_data);
+
+  /// The person's ONE ON / OFF switch for the whole Reel Machine (plans are kept while OFF).
+  Future<void> _setOn(bool on) async {
+    setState(() => _busy = true);
+    final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/switch',
+        body: {'on': on});
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (out is ApiSuccess<Map<String, Object?>>) {
+      unawaited(_speak(askodoxReelSwitchLine(on: on, te: _te)));
+      await _load();
+    } else {
+      setState(() => _note = _te ? 'ఇప్పుడు మార్చలేకపోయాం. నెట్ చూసి మళ్ళీ నొక్కండి.' : 'Could not change it now. Check the internet and try again.');
+    }
+  }
+
+  Widget _switchCard() => Container(
+        key: const Key('askodoxReelSwitchCard'),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: _on ? AskodoxLook.tealTint : AskodoxLook.cardA,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AskodoxLook.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(_on ? Icons.movie_filter_rounded : Icons.pause_circle_rounded,
+                color: _on ? AskodoxLook.accentText : AskodoxLook.muted, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _te ? (_on ? 'రీల్ మెషీన్: ఆన్' : 'రీల్ మెషీన్: ఆఫ్') : (_on ? 'Reel Machine: ON' : 'Reel Machine: OFF'),
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text),
+              ),
+            ),
+            Transform.scale(
+              scale: 1.25,
+              child: Switch(
+                key: const Key('askodoxReelSwitch'),
+                value: _on,
+                onChanged: _busy ? null : (v) => unawaited(_setOn(v)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Text(askodoxReelSwitchLine(on: _on, te: _te),
+              style: const TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)),
+        ]),
+      );
 
   Future<void> _load({bool first = false}) async {
     try {
@@ -93,7 +144,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       }
       if (widget.say.trim().isNotEmpty) {
         unawaited(_fromWords(widget.say));
-      } else if (_plans.isEmpty && _side == 'shop' && _shop.isNotEmpty) {
+      } else if (_on && _plans.isEmpty && _side == 'shop' && _shop.isNotEmpty) {
         unawaited(_fromWords('')); // a first plan filled from the shop by itself (tell, show, do)
       }
     } catch (e) {
@@ -376,7 +427,18 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       ..sort((a, b) => (b.id == widget.draftId ? 1 : 0) - (a.id == widget.draftId ? 1 : 0));
     final making = _drafts.where((d) => d.making).toList();
     final problems = _drafts.where((d) => const {'empty', 'no_credits', 'failed'}.contains(d.status)).take(1).toList();
+    if (!_on) {
+      // OFF: only the switch (plans are kept on the server and come back when it is switched ON).
+      return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
+        _switchCard(),
+        if (_note.isNotEmpty) Text(_note, style: const TextStyle(fontSize: 15, color: AskodoxLook.warnText)),
+        if (_plans.isNotEmpty)
+          Text(te ? 'ఆగిన plans: ${_plans.length}' : 'Plans kept: ${_plans.length}',
+              style: const TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+      ]);
+    }
     return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
+      _switchCard(),
       Text(askodoxReelIntro(te: te, hasShop: _shops.isNotEmpty),
           style: const TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted)),
       const SizedBox(height: 10),

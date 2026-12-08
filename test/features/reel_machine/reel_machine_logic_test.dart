@@ -50,4 +50,14 @@ void main() {
     expect(askodoxReelPriceChanged(409, 'This reel is not ready.'), isFalse);
     expect(askodoxReelPriceChanged(410, "today's prices"), isFalse);
   });
+
+  test('ONE on / off switch: ON unless the server says off; the line says what OFF means', () {
+    expect(askodoxReelMachineOn(null), isTrue);
+    expect(askodoxReelMachineOn(const {'on': true}), isTrue);
+    expect(askodoxReelMachineOn(const {'plans': []}), isTrue, reason: 'an older server = ON');
+    expect(askodoxReelMachineOn(const {'on': false}), isFalse);
+    expect(askodoxReelSwitchLine(on: false, te: false), contains('No reels are made'));
+    expect(askodoxReelSwitchLine(on: false, te: true), contains('plans అలాగే ఉంటాయి'));
+    expect(askodoxReelSwitchLine(on: true, te: false), contains('your yes'));
+  });
 }

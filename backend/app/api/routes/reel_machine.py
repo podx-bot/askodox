@@ -1,6 +1,7 @@
 """Reel Machine routes (see ``app/services/reel_machine.py``). All signed in.
 
   GET    /api/me/reels/auto ......................... plans, recent reels, my shops, kinds
+  POST   /api/me/reels/auto/switch .................. {on: true | false} the person's ONE ON / OFF switch
   POST   /api/me/reels/auto/plan/words .............. {text, shop, side, lang} -> the plan card (nothing saved)
   POST   /api/me/reels/auto/plans ................... save the card (= the yes); the first reel is made at once
   POST   /api/me/reels/auto/plans/{id}/status ....... {status: on | paused | stopped}
@@ -199,6 +200,10 @@ class PlanBody(BaseModel):
     make_now: bool = True
 
 
+class SwitchBody(BaseModel):
+    on: bool
+
+
 class StatusBody(BaseModel):
     status: str = Field(max_length=10)
 
@@ -215,6 +220,13 @@ class AnswerBody(BaseModel):
 def overview(request: Request) -> Dict[str, Any]:
     user = _user(request, "read")
     return reels(request.app.state.container).overview(user)
+
+
+@router.post("/switch")
+def switch(body: SwitchBody, request: Request) -> Dict[str, Any]:
+    """The person's ONE ON / OFF switch for the whole Reel Machine (plans are kept; OFF = nothing made or pushed)."""
+    user = _user(request, "switch", limit=30)
+    return reels(request.app.state.container).set_on(user, body.on)
 
 
 @router.post("/plan/words")

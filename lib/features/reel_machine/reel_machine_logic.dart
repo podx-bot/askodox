@@ -144,3 +144,16 @@ String askodoxReelIntro({required bool te, required bool hasShop}) => te
     : (hasShop
         ? 'I make reels from your shop\'s items and prices. Say when, for example: every Monday at 6 pm, a new items reel. When it is ready you watch it; it goes out only after your yes.'
         : 'I make reels from your photos. Say when, for example: every Sunday at 9 am. When it is ready you watch it; it goes out only after your yes.');
+
+/// The ONE ON / OFF switch of the whole Reel Machine (owner 2026-12-08: "user ki kavali antey on leda off"). No answer
+/// from the server yet / an older server = ON (plans only exist when the person made one).
+bool askodoxReelMachineOn(Map<String, Object?>? overview) => overview?['on'] != false;
+
+/// What the switch says (shown and spoken when it is flipped).
+String askodoxReelSwitchLine({required bool on, required bool te}) => on
+    ? (te
+        ? 'రీల్ మెషీన్ ఆన్‌లో ఉంది. మీరు చెప్పిన సమయానికి రీల్ రెడీ చేసి, మీ అవును కోసం చూపిస్తాను.'
+        : 'Reel Machine is ON. I make the reel at your time and show it for your yes.')
+    : (te
+        ? 'రీల్ మెషీన్ ఆఫ్‌లో ఉంది. రీల్స్ తయారవ్వవు, notification రాదు, credits కట్ అవ్వవు. మీ plans అలాగే ఉంటాయి, ఆన్ చేస్తే మళ్ళీ మొదలవుతాయి.'
+        : 'Reel Machine is OFF. No reels are made, no notifications, no credits used. Your plans are kept and start again when you switch it ON.');

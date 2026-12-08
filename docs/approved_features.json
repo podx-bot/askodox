@@ -7406,7 +7406,8 @@
             "plans",
             "drafts",
             "shops",
-            "max_plans"
+            "max_plans",
+            "on"
           ]
         },
         {
@@ -7444,14 +7445,21 @@
             "video_path"
           ]
         },
-      {
-        "method": "POST",
-        "path": "/api/me/reels/auto/drafts/{draft_id}/change",
-        "response_keys": [
-          "draft_id",
-          "status"
-        ]
-      }
+        {
+          "method": "POST",
+          "path": "/api/me/reels/auto/drafts/{draft_id}/change",
+          "response_keys": [
+            "draft_id",
+            "status"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/reels/auto/switch",
+          "response_keys": [
+            "on"
+          ]
+        }
       ],
       "dependencies": [
         "chat_photo_video",
@@ -7465,8 +7473,8 @@
       "flags": {},
       "history": [
         "2026-12-07 owner after a 'Claude AI Edit Machine' autopilot reel: ASKODOX makes reels for its users on a schedule, ready by itself, out only after yes; first feature built with the Elephant-Goldfish design review (docs/designs/reel-machine)",
-      "2026-12-08 owner \"do the remaining works\": price re-check at the yes (409 price_changed -> make again with today's prices), change the reel by words (add / leave out items for THIS reel, max 3 a plan a day), no reel / credit / push for a paused or closed shop, Devanagari font for Hindi lines on frames"
-    ],
+        "2026-12-08 owner \"do the remaining works\": price re-check at the yes (409 price_changed -> make again with today's prices), change the reel by words (add / leave out items for THIS reel, max 3 a plan a day), no reel / credit / push for a paused or closed shop, Devanagari font for Hindi lines on frames"
+      ],
       "id": "reel_machine_auto_reels",
       "name": "Reel Machine (auto reels on a schedule, yes / no / stop)",
       "purpose": "Let a shop owner (or anyone with their photos) get honest short reels made by themselves on a schedule, seen first and sent out only after their own yes.",
@@ -7478,7 +7486,8 @@
       "tests": {
         "backend": [
           "tests/test_reel_machine.py",
-        "tests/test_reel_machine_round2.py"
+          "tests/test_reel_machine_round2.py",
+          "tests/test_reel_machine_switch.py"
         ],
         "flutter": [
           "test/features/reel_machine/reel_machine_logic_test.dart"
@@ -7492,7 +7501,9 @@
           "askodoxReelMaking",
           "askodoxReelWords",
           "askodoxReelChangeBox",
-          "askodoxReelChangeSend"
+          "askodoxReelChangeSend",
+          "askodoxReelSwitchCard",
+          "askodoxReelSwitch"
         ],
         "symbols": [
           "AskodoxReelMachineScreen",
@@ -7500,7 +7511,9 @@
           "askodoxReelChoiceOf",
           "askodoxReelIntro",
           "askodoxReelWayOut",
-          "askodoxReelPriceChanged"
+          "askodoxReelPriceChanged",
+          "askodoxReelMachineOn",
+          "askodoxReelSwitchLine"
         ]
       }
     },
