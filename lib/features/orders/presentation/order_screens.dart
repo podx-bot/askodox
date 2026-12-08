@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../home/presentation/deal_lifecycle_panel.dart';
 import '../../mobility/presentation/order_fulfilment_panel.dart';
 import '../data/order_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 // Added 2026-09-15 (round 5) alongside the real order-placement backend --
 // see docs/ASKODOX_EXECUTION_TRACKER.md. Before this, an order was purely a
@@ -71,7 +72,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(_t(context, 'My orders', 'నా ఆర్డర్లు')),
         actions: [
           IconButton(
@@ -145,7 +146,7 @@ class _IncomingOrdersScreenState extends ConsumerState<IncomingOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(_t(context, 'Incoming orders', 'వచ్చిన ఆర్డర్లు')),
         actions: [
           IconButton(

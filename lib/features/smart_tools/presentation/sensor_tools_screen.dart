@@ -7,6 +7,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../domain/sensor_math.dart';
 import 'smart_tool_widgets.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Raw phone sensor streams, injectable so widget tests run without a phone.
 abstract interface class AskodoxMotionSensors {
@@ -136,7 +137,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
       ]);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'లెవెల్ & వాలు కొలత' : 'Level & inclinometer')),
+      appBar: AskodoxAppBar(title: Text(te ? 'లెవెల్ & వాలు కొలత' : 'Level & inclinometer')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(children: [
@@ -279,7 +280,7 @@ class _AskodoxCompassScreenState extends ConsumerState<AskodoxCompassScreen> {
       ]);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'దిక్సూచి' : 'Compass')),
+      appBar: AskodoxAppBar(title: Text(te ? 'దిక్సూచి' : 'Compass')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(children: [const AskodoxToolSafetyNote('compass'), Expanded(child: body)]),

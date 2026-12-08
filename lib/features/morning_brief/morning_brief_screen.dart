@@ -9,6 +9,7 @@ import '../home/domain/shopping_mode.dart';
 import '../money_home/money_home_store.dart';
 import '../pos/data/pos_repository.dart';
 import 'morning_brief_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The chip above the Home chat. On only in `main()`; tests keep it off.
 bool askodoxMorningBriefChip = false;
@@ -70,7 +71,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     final brief = ref.watch(askodoxMorningBriefProvider(businessId));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఈ రోజు' : 'Today')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు' : 'Today')),
       body: SafeArea(
         child: brief.when(
           loading: () => const Center(child: CircularProgressIndicator()),

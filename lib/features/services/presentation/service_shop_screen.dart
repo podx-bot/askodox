@@ -11,6 +11,7 @@ import '../../pos/data/pos_repository.dart';
 import '../domain/service_logic.dart';
 import 'service_shop_card.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -215,7 +216,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
     final onDuty = teams.any((t) => t['on_duty'] == true);
     final repo = ref.read(askodoxPosRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'రీఛార్జ్ రిక్వెస్ట్‌లు' : 'Recharge requests')),
+      appBar: AskodoxAppBar(title: Text(te ? 'రీఛార్జ్ రిక్వెస్ట్‌లు' : 'Recharge requests')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [

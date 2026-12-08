@@ -8,6 +8,7 @@ import '../../../core/update/askodox_update_service.dart';
 import '../../home/presentation/question_mic.dart';
 import '../../pos/presentation/pos_common.dart' show askodoxPosTe;
 import '../../staff/askodox_staff_access.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "మీ ఐడియా చెప్పండి" (owner 2026-11-18): anyone says or types an idea; it goes to the backend as data
 /// (`POST /api/feedback`, kind `idea`, contact details masked on the server) for the team to read.
@@ -82,7 +83,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
     return Scaffold(
       key: const Key('askodoxIdeas'),
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AppBar(title: Text(te ? 'సలహాలు & సూచనలు' : 'Ideas & suggestions')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సలహాలు & సూచనలు' : 'Ideas & suggestions')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
           Container(

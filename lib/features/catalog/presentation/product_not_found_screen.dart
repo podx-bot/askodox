@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'widgets/product_request_actions.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class ProductNotFoundScreen extends StatelessWidget {
   const ProductNotFoundScreen({super.key});
@@ -12,7 +13,7 @@ class ProductNotFoundScreen extends StatelessWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     String t(String en, String telugu) => te ? telugu : en;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         leading: IconButton(tooltip: askodoxIconTip(Icons.arrow_back), 
           onPressed: () => context.canPop() ? context.pop() : context.go('/search'),
           icon: const Icon(Icons.arrow_back),

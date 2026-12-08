@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Owner 2026-11-20: "Baaki reminders" -- from 3 days before each bill's pay date up to the date, ONE tap per person
 /// opens WhatsApp with the message and the pay link already written (the owner's own WhatsApp: free, no setup). After
@@ -165,7 +166,7 @@ class _AskodoxPosDuesScreenState extends ConsumerState<AskodoxPosDuesScreen> {
           child: Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బాకీ గుర్తులు' : 'Baaki reminders')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బాకీ గుర్తులు' : 'Baaki reminders')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : _data == null

@@ -9,6 +9,7 @@ import '../data/pos_repository.dart';
 import '../domain/shop_page_names.dart';
 import 'pos_common.dart';
 import 'pos_payment_alerts_screen.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const askodoxPosTemplates = <String, (String, String)>{
   'general': ('General shop', 'సాధారణ షాపు'),
@@ -52,7 +53,7 @@ class AskodoxPosHomeScreen extends ConsumerWidget {
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(_businessesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ బిల్లింగ్ (POS)' : 'Shop billing (POS)')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ బిల్లింగ్ (POS)' : 'Shop billing (POS)')),
       body: !signedIn
           ? Center(child: Text(te ? 'బిల్లింగ్ కోసం సైన్ ఇన్ చేయండి.' : 'Sign in to use billing.'))
           : data.when(
@@ -77,7 +78,7 @@ class AskodoxPosHomeScreen extends ConsumerWidget {
                       TextButton.icon(
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => Scaffold(
-                                appBar: AppBar(title: Text(te ? 'కొత్త షాపు' : 'New shop')),
+                                appBar: AskodoxAppBar(title: Text(te ? 'కొత్త షాపు' : 'New shop')),
                                 body: AskodoxPosSetupForm(onCreated: (id) {
                                   ref.invalidate(_businessesProvider);
                                   Navigator.of(context).pop();
@@ -286,7 +287,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
     final te = askodoxPosTe(context);
     final data = ref.watch(askodoxPosBusinessProvider(widget.businessId));
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(data.valueOrNull?['name'] as String? ?? (te ? 'బిల్లింగ్' : 'Billing')),
         actions: [
           IconButton(

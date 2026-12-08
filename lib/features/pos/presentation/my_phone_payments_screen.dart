@@ -22,6 +22,7 @@ import 'pos_common.dart';
 import 'pay_alert_disclaimer.dart';
 import 'payment_source_icon.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "My phone" payments (owner 2026-11-15): any signed-in person -- no shop, no registered UPI id -- gets the payment
 /// notifications and bank SMS of the apps THEY choose read out on their own phone and kept in their own history.
@@ -255,7 +256,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final te = askodoxPosTe(context);
     final mine = _mine;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా ఫోన్ పేమెంట్లు' : 'My phone payments')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా ఫోన్ పేమెంట్లు' : 'My phone payments')),
       body: mine == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [

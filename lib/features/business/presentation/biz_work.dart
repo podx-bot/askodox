@@ -9,6 +9,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/collect_qr_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Business Kit ways of working 3-5 (owner 2026-11-24, "do all of it"): ONE set of pages for every business that
 /// works that way -- bookings (rooms, chairs, doctor, hall, rentals), job cards (repair, tailoring, cake, Mee Seva)
@@ -317,7 +318,7 @@ class _AskodoxBizBookingsScreenState extends ConsumerState<AskodoxBizBookingsScr
       'arrived': ['done', 'cancelled'],
     };
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బుకింగ్స్' : 'Bookings'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'బుకింగ్స్' : 'Bookings'), actions: [
         IconButton(
             key: const Key('askodoxBookItems'),
             tooltip: te ? 'బుక్ చేసేవి' : 'What can be booked',
@@ -558,7 +559,7 @@ class _AskodoxBizJobsScreenState extends ConsumerState<AskodoxBizJobsScreen> {
       'ready': ['delivered'],
     };
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'జాబ్ కార్డ్స్' : 'Job cards')),
+      appBar: AskodoxAppBar(title: Text(te ? 'జాబ్ కార్డ్స్' : 'Job cards')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : RefreshIndicator(
@@ -820,7 +821,7 @@ class _AskodoxBizMonthlyScreenState extends ConsumerState<AskodoxBizMonthlyScree
     final te = askodoxPosTe(context);
     final members = askodoxPosList(_month?['members']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నెలవారీ (${_month?['month'] ?? ''})' : 'Monthly (${_month?['month'] ?? ''})')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నెలవారీ (${_month?['month'] ?? ''})' : 'Monthly (${_month?['month'] ?? ''})')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : RefreshIndicator(
@@ -1025,7 +1026,7 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
     final te = askodoxPosTe(context);
     final free = [...askodoxPosList(_days?['free']), ...askodoxPosList(_slots?['free'])];
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బుక్ చేయండి' : 'Book')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బుక్ చేయండి' : 'Book')),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         _DayChips(day: _day, onDay: (d) => setState(() => _day = d), prefix: 'askodoxShopBookDay'),
         const SizedBox(height: 8),
@@ -1129,7 +1130,7 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
     };
     final rows = _rows ?? const <AskodoxJson>[];
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AskodoxAppBar(title: Text(title)),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : _rows == null

@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// My Business -> Promotions & Coupons: the seller's own offers
 /// (/api/merchant/offers). Every new offer is reviewed by ASKODOX before
@@ -49,7 +50,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('Promotions & coupons', 'ప్రమోషన్లు & కూపన్లు'))),
+      appBar: AskodoxAppBar(title: Text(t('Promotions & coupons', 'ప్రమోషన్లు & కూపన్లు'))),
       floatingActionButton: session.user == null
           ? null
           : FloatingActionButton.extended(

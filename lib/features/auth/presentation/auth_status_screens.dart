@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class AuthMessageScreen extends StatelessWidget {
   const AuthMessageScreen({
@@ -14,7 +15,7 @@ class AuthMessageScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AppBar(title: Text(_localizedTitle(te, title))),
+      appBar: AskodoxAppBar(title: Text(_localizedTitle(te, title))),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

@@ -23,6 +23,7 @@ import '../../pos/data/pos_invoice_pdf.dart' show askodoxShareInvoicePdf;
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
 import '../domain/name_change_rule.dart';
 import '../../../shared/widgets/qr_poster.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 bool _bizTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -397,7 +398,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
         ),
       ]);
     }
-    return Scaffold(appBar: AppBar(title: Text(te ? 'నా బిజినెస్' : 'My business')), body: body);
+    return Scaffold(appBar: AskodoxAppBar(title: Text(te ? 'నా బిజినెస్' : 'My business')), body: body);
   }
 }
 
@@ -845,7 +846,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
   Widget build(BuildContext context) {
     final te = _bizTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బిజినెస్ వివరాలు' : 'Business details')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బిజినెస్ వివరాలు' : 'Business details')),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -998,7 +999,7 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
   Widget build(BuildContext context) {
     final te = _bizTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కస్టమర్లు అడిగేవి' : 'What customers ask')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కస్టమర్లు అడిగేవి' : 'What customers ask')),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -1465,7 +1466,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
     final te = _bizTe(context);
     final total = _total;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బిల్లు' : 'Bill')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లు' : 'Bill')),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         // Owner 2026-11-19 (neat page): the total and the two actions are always in sight, no scrolling to find them.
         if (_saved == null)

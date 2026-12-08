@@ -7,6 +7,7 @@ import '../../shared/widgets/icon_tips.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Price talk with the shop (owner 2026-12-05, problem 10 of the e-commerce list). The buyer offers a price; the
 /// owner's own rule (said once in words) answers by itself -- accept, or the best price it allows -- otherwise the
@@ -267,7 +268,7 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
     final te = askodoxPosTe(context);
     return Scaffold(
       key: const Key('askodoxShopBargains'),
-      appBar: AppBar(title: Text(te ? 'బేరాలు' : 'Price asks')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బేరాలు' : 'Price asks')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [

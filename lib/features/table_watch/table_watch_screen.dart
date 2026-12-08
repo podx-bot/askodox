@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// How often the open page reads the tables again.
 const askodoxTableWatchRefresh = Duration(seconds: 30);
@@ -131,7 +132,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     final data = _data;
     return Scaffold(
       key: const Key('askodoxTableWatch'),
-      appBar: AppBar(title: Text(te ? 'టేబుల్ వాచ్' : 'Table watch')),
+      appBar: AskodoxAppBar(title: Text(te ? 'టేబుల్ వాచ్' : 'Table watch')),
       body: SafeArea(
         child: _error != null && data == null
             ? AskodoxPosError(error: _error!, onRetry: _load)

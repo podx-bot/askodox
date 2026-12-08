@@ -9,6 +9,7 @@ import '../application/location_controller.dart';
 import '../domain/geo_models.dart';
 import 'map_pin_picker.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Location in one step: "Use my location" OR search a place. Done -- the
 /// chat uses it for every nearby request. Recently used places are one tap
@@ -120,7 +121,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
         state.permission == LocationPermissionStatus.servicesDisabled;
     final current = state.displayLocation;
     return Scaffold(
-      appBar: AppBar(title: Text(_t('Your location', 'మీ లొకేషన్'))),
+      appBar: AskodoxAppBar(title: Text(_t('Your location', 'మీ లొకేషన్'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

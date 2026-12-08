@@ -10,6 +10,7 @@ import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The shop's order desk settings (owner 2026-11-16): WHO hears each step of an order (new order -> owner / cashier,
 /// kitchen -> the cook, ready -> waiter / cashier, delivery -> the delivery person) and the auto-confirm switch.
@@ -267,7 +268,7 @@ class _AskodoxDeskSettingsScreenState extends ConsumerState<AskodoxDeskSettingsS
     final people = askodoxPosList(_data?['people']);
     final routing = askodoxPosMap(_data?['routing']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఆర్డర్ అలర్ట్స్ & సిబ్బంది' : 'Order alerts & staff')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఆర్డర్ అలర్ట్స్ & సిబ్బంది' : 'Order alerts & staff')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : _data == null
@@ -488,7 +489,7 @@ class _AskodoxDeskSalesScreenState extends ConsumerState<AskodoxDeskSalesScreen>
     final days = askodoxPosList(d?['days']);
     final maxDay = days.fold<int>(1, (m, x) => askodoxPosInt(x['sales_paise']) > m ? askodoxPosInt(x['sales_paise']) : m);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'అమ్మకాలు' : 'Sales')),
+      appBar: AskodoxAppBar(title: Text(te ? 'అమ్మకాలు' : 'Sales')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : ListView(key: const Key('askodoxDeskSales'), padding: const EdgeInsets.all(14), children: [

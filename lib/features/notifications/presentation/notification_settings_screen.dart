@@ -8,6 +8,7 @@ import '../../../services/in_app_messaging.dart';
 import '../../../services/push_registration.dart';
 import '../application/askodox_notifications.dart';
 import 'updates_screen.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Notifications: one switch. Routine updates are silent by default; the
 /// per-kind choices stay hidden under "Choose what I receive".
@@ -30,7 +31,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
           AskodoxUpdateKind.offers => t('Offers from shops and people', 'షాపులు / వ్యక్తుల ఆఫర్లు'),
         };
     return Scaffold(
-      appBar: AppBar(title: Text(t('Notifications', 'నోటిఫికేషన్స్'))),
+      appBar: AskodoxAppBar(title: Text(t('Notifications', 'నోటిఫికేషన్స్'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

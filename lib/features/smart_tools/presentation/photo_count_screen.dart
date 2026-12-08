@@ -12,6 +12,7 @@ import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../pos/data/pos_repository.dart';
 import '../domain/photo_count.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 class _CountPhoto {
   _CountPhoto(this.bytes, this.ratio, this.dots);
@@ -152,7 +153,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
     final te = _te;
     final compare = askodoxCountCompare(_total, widget.expect, te);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఫోటోతో లెక్క' : 'Count from a photo')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఫోటోతో లెక్క' : 'Count from a photo')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
           key: const ValueKey('askodoxPhotoCountWhat'),

@@ -32,6 +32,7 @@ import '../../features/work_mode/domain/live_work_status.dart';
 import '../../features/work_mode/domain/work_mode_plan.dart';
 import '../../features/glasses/glasses_mode.dart';
 import 'askodox_brand.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _navInk = Color(0xFF2B1A0B);
 const _navAccent = Color(0xFF0F5E63);
@@ -240,7 +241,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       backgroundColor: const Color(0xFFFFF6E8),
       // CHAT-FIRST HEADER (owner 2026-11-29, design canvas option C "Home chat"): a teal bar with ONLY the menu, the name and
       // a new chat. Location, language, notifications, Live Work, Money and the buy / sell side live in the menu (header_menu.dart).
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.accentText,
         foregroundColor: AskodoxLook.sheet,
         elevation: 0,

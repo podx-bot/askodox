@@ -13,6 +13,7 @@ import '../../../services/push_registration.dart';
 import '../../location/application/location_controller.dart';
 import '../../../core/startup/startup_hint.dart';
 import '../domain/data_notes.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "Your privacy" in plain words, with only actions that really work:
 /// download my data, forget saved places, delete my account. Details sit
@@ -257,7 +258,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(_t('Your privacy', 'మీ ప్రైవసీ'))),
+      appBar: AskodoxAppBar(title: Text(_t('Your privacy', 'మీ ప్రైవసీ'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

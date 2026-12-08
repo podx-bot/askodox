@@ -8,6 +8,7 @@ import '../kitchen/kitchen_logic.dart';
 import '../kitchen/kitchen_store.dart';
 import '../vault/vault_logic.dart';
 import '../vault/vault_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "My home" (owner 2026-11-27, design "నా ఇల్లు"): one page for the home -- the kitchen stock, bills & warranty, what
 /// this month's groceries came to, and what to remember this week. It only READS what the person already keeps on
@@ -50,7 +51,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
     final reminders = askodoxHomeReminders(papers, kitchen.items, today, te);
     return Scaffold(
       key: const Key('askodoxHomeHub'),
-      appBar: AppBar(title: Text(te ? 'నా ఇల్లు' : 'My home')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా ఇల్లు' : 'My home')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           FilledButton.icon(

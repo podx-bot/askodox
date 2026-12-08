@@ -6,6 +6,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/estimate_note.dart';
 import '../pos/data/pos_repository.dart';
 import 'school_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// School / tuition / college register (owner 2026-11-28, design canvas "ఈరోజు చూడాల్సినవి"): ONE page that shows only
 /// the problems of today (class not marked, absent in a row, someone not on the parent's list took a child, a sick
@@ -48,7 +49,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
     final today = ref.watch(askodoxSchoolTodayProvider(businessId));
     final classes = ref.watch(askodoxSchoolClassesProvider(businessId));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'క్లాసులు & హాజరు' : 'Classes & attendance')),
+      appBar: AskodoxAppBar(title: Text(te ? 'క్లాసులు & హాజరు' : 'Classes & attendance')),
       body: SafeArea(
         child: today.when(
           loading: () => const Center(child: CircularProgressIndicator()),

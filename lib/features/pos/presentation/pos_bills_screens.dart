@@ -10,6 +10,7 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'pos_sale_screen.dart' show askodoxPrintInvoice;
 import '../../../shared/widgets/qr_poster.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Bills after the counter (owner 2026-11-16): the shop's bill history (how each bill was paid, what is pending,
 /// remind / mark paid) and the customer's own "My bills" (pay the shop's UPI straight from the bill).
@@ -236,7 +237,7 @@ class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScr
     final data = _data;
     final bills = askodoxPosList(data?['bills']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బిల్లుల హిస్టరీ' : 'Bill history')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లుల హిస్టరీ' : 'Bill history')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
@@ -553,7 +554,7 @@ class _AskodoxMyBillsScreenState extends ConsumerState<AskodoxMyBillsScreen> {
     final rest = [for (final b in bills ?? const <AskodoxJson>[]) if ('${b['status']}' != 'due') b];
     final shown = _dueTab ? dueBills : rest;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా బిల్లులు' : 'My bills')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా బిల్లులు' : 'My bills')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : bills == null

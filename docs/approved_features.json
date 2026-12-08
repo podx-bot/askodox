@@ -11157,6 +11157,48 @@
       ]
     },
     {
+      "id": "brand_logo_every_top_bar",
+      "name": "ASKODOX logo on every page top bar (one place) + brand lockup",
+      "purpose": "Owner 2026-12-08 / 12-09: the logo + one wordmark style everywhere the name appears; the small logo on EVERY page's top bar from one place so new pages get it by themselves.",
+      "expected_behavior": "AskodoxAppBar (lib/shared/widgets/askodox_app_bar.dart) is the only top bar; AskodoxBarTitle puts the logo tile before the page title, a title starting with ASKODOX becomes the AskodoxBrand lockup + the rest of the words, single line with ellipsis (320 dp phones to tablets). Never on private pages (sign-in, OTP, payment, checkout) or live camera / face screens (askodoxNoBrandRoutes); paper (QR posters, bills, PDFs, print) has no top bar. Switch askodoxBrandInTopBarsOn (on in askodoxApplyOwnerUi). NOT PHONE VERIFIED.",
+      "domains": [
+        "any"
+      ],
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "dependencies": [],
+      "flags": {},
+      "status": "approved",
+      "api": [],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/shared/brand_lockup_guard_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxBarLogo",
+          "askodoxBrand"
+        ],
+        "symbols": [
+          "AskodoxAppBar",
+          "AskodoxBarTitle",
+          "askodoxBrandInTopBarsOn",
+          "askodoxBrandHiddenOn"
+        ]
+      },
+      "history": [
+        {
+          "change": "Branch claude/brand-every-page 2026-12-09 (on top of PR #823 brand lockup)",
+          "pr": null
+        }
+      ]
+    },
+    {
       "id": "ai_decides_result_cards",
       "name": "Result cards are the AI's decision, never a word's",
       "purpose": "Owner 2026-12-05 after the photo-video phone test: 'ఈ పదం వస్తే cards అని నేను ఎప్పుడైనా చెప్పానా?' -- word lists (video / review / where-to-buy) forced searches and shop cards over the AI's own answer. Owner 'Ok start' on: remove the word locks, the AI decides, a doubt = one yes / no.",

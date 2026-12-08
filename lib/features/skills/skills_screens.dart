@@ -11,6 +11,7 @@ import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'skills_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Skill Engine (owner 2026-12-04; design canvas DwHvLtuB5V6t163ML8yo5G board 1-4): ONE preview of a skill ASKODOX
 /// made. A draft ends with three buttons only: అవును (on now) / కాదు (mic ready: say the change, or the next guess) /
@@ -142,7 +143,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
     final skill = _skill;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: const Text('Skill'),
         actions: [
           if (skill != null)
@@ -455,7 +456,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(title: Text(te ? 'నా skills' : 'My skills')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా skills' : 'My skills')),
       body: SafeArea(
         child: Column(children: [
           Expanded(child: _body(te)),

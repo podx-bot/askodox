@@ -10,6 +10,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../home/presentation/question_mic.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The public address of a link (askodox.com proxies /c/* to the backend).
 String askodoxAskLinkUrl(String token) => 'https://askodox.com/c/$token';
@@ -283,7 +284,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_t('AI లింక్స్', 'AI links'))),
+      appBar: AskodoxAppBar(title: Text(_t('AI లింక్స్', 'AI links'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('askodoxAskLinkNew'),
         onPressed: () => unawaited(_newLink()),

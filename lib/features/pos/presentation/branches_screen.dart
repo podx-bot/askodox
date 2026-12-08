@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_repository.dart';
 import 'delivery_jobs_screens.dart' show askodoxRupee;
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Owner 2026-11-24 ("must work for businesses with multiple branches"): the owner links his OWN shops; their delivery
 /// people become one pool and he sees today for every branch together. Each branch keeps its own bills and GST.
@@ -59,7 +60,7 @@ class _BranchesState extends ConsumerState<AskodoxBranchesScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నా అన్ని శాఖలు' : 'All my branches')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా అన్ని శాఖలు' : 'All my branches')),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(14), children: [

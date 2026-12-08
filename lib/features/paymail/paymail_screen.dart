@@ -11,6 +11,7 @@ import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'paymail_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX payment mail (owner 2026-12-08, approved canvas screens 5-8), inside నా ఫోన్ పేమెంట్లు:
 ///  5. my random ASKODOX mail address + why  -> అవును / కాదు / ఆపు
@@ -557,6 +558,6 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
         _ => _addressScreen(),
       };
     }
-    return Scaffold(appBar: AppBar(title: Text(w('title'))), body: SafeArea(child: body));
+    return Scaffold(appBar: AskodoxAppBar(title: Text(w('title'))), body: SafeArea(child: body));
   }
 }

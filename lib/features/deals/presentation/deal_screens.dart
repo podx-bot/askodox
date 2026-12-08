@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 String _appUser(String raw) => raw.startsWith('app-') ? raw : 'app-$raw';
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
@@ -117,7 +118,7 @@ class _DealInboxScreenState extends ConsumerState<DealInboxScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(_t(context, 'Deals & conversations', 'డీల్స్ & సంభాషణలు')),
         actions: [
           IconButton(
@@ -296,7 +297,7 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_te(context) ? 'డీల్ #${widget.requestId}' : 'Deal #${widget.requestId}')),
+      appBar: AskodoxAppBar(title: Text(_te(context) ? 'డీల్ #${widget.requestId}' : 'Deal #${widget.requestId}')),
       body: Column(
         children: [
           Expanded(

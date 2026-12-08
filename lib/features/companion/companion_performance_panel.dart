@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'askodox_companion.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Dart-side startup marks (set from main()): main -> first frame.
 class AskodoxStartupMetrics {
@@ -173,7 +174,7 @@ class _AskodoxCompanionPerformancePanelState extends ConsumerState<AskodoxCompan
   Widget build(BuildContext context) {
     final rows = _rows();
     return Scaffold(
-      appBar: AppBar(title: const Text('Companion performance')),
+      appBar: AskodoxAppBar(title: const Text('Companion performance')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Center(child: AskodoxCompanion(key: const Key('askodoxPerfCompanion'), mood: _mood, size: 140)),
         Wrap(spacing: 6, alignment: WrapAlignment.center, children: [

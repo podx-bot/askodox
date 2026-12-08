@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/media_picker.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/kyc_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Verification (KYC): level + badges (completed verification only), consent
 /// first, documents read by AI (shown masked; never "verified" by AI), and
@@ -25,7 +26,7 @@ class AskodoxKycScreen extends ConsumerWidget {
     String t(String en, String tel) => te ? tel : en;
     final state = ref.watch(kycProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(t('Verification', 'ధృవీకరణ'))),
+      appBar: AskodoxAppBar(title: Text(t('Verification', 'ధృవీకరణ'))),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(t('Sign in to see your verification.', 'ధృవీకరణ చూడడానికి సైన్ ఇన్ చేయండి.'))),

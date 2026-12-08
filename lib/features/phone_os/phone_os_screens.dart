@@ -11,6 +11,7 @@ import '../home/application/conversation_archive.dart' show AskodoxChatRequest, 
 import '../phone_health/phone_health.dart' show askodoxPhoneFamily, askodoxPhoneFixSteps;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'phone_os.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Screen 4 (owner 2026-12-08): ONE time setup. ASKODOX asks for each permission and SAYS what it is for; the brand's
 /// own battery / autostart words come from `phone_health`. The person only presses Allow on the phone's own pages and
@@ -110,7 +111,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
     final steps = askodoxPhoneOsSteps;
     final current = _step < steps.length ? steps[_step] : null;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'మొదటిసారి setup' : 'First-time setup')),
+      appBar: AskodoxAppBar(title: Text(te ? 'మొదటిసారి setup' : 'First-time setup')),
       body: SafeArea(
         child: ListView(key: const Key('askodoxPhoneOsSetup'), padding: const EdgeInsets.all(16), children: [
           Text(te ? 'ఒక్కసారే · ASKODOX మాట్లాడుతూ చూపిస్తుంది' : 'Once only · ASKODOX tells and shows',

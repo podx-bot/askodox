@@ -6,6 +6,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// My Business -> Conversations & Automation (and Business settings): auto
 /// replies from the seller's APPROVED answers only, handover words, business
@@ -192,7 +193,7 @@ class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScr
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(_t('Conversations & automation', 'సంభాషణలు & ఆటోమేషన్'))),
+      appBar: AskodoxAppBar(title: Text(_t('Conversations & automation', 'సంభాషణలు & ఆటోమేషన్'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error

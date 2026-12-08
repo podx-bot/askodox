@@ -14,6 +14,7 @@ import '../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'meeting_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Agents Meeting (owner 2026-12-04, reference: a voice "team update meeting"; design canvas XihJBk8qG1vv3md6rwWirN).
 /// The person's OWN agents report what happened and each asks ONE yes / no. Nothing to set up: the agents come from
@@ -105,7 +106,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const <AskodoxJson>[];
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'ఈ రోజు Meeting' : 'Today\'s meeting'),
         actions: [
           IconButton(

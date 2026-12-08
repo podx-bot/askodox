@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 void main() {
   runApp(const AskodoxLiveTestApp());
@@ -25,7 +26,7 @@ class AskodoxLiveTestHome extends StatelessWidget {
   Widget build(BuildContext context) {
     const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
     return Scaffold(
-      appBar: AppBar(title: const Text('ASKODOX Live Test')),
+      appBar: AskodoxAppBar(title: const Text('ASKODOX Live Test')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),

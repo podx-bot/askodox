@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/askodox_tile_grid.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Profile -> Personal Finance: the ONE home of the Personal Tax Assistant and the
 /// person's own money records. It only opens the existing screens (income tax / GST
@@ -19,7 +20,7 @@ class AskodoxPersonalFinanceScreen extends StatelessWidget {
           child: Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(t('Personal Finance', 'Personal Finance (నా డబ్బు)'))),
+      appBar: AskodoxAppBar(title: Text(t('Personal Finance', 'Personal Finance (నా డబ్బు)'))),
       body: ListView(
         key: const Key('askodoxPersonalFinance'),
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),

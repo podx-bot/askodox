@@ -10,6 +10,7 @@ import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart';
 import '../home/presentation/question_mic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Languages offered for the other person (the phone's own language is always one of the two sides).
 const askodoxFaceTalkLanguages = <String, String>{
@@ -203,7 +204,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_t('ఫేస్ టు ఫేస్', 'Face to face'))),
+      appBar: AskodoxAppBar(title: Text(_t('ఫేస్ టు ఫేస్', 'Face to face'))),
       body: !_agreed
           ? _chooser()
           : Column(children: [

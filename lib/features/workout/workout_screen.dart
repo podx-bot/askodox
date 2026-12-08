@@ -11,6 +11,7 @@ import '../memberships/memberships_screens.dart' show askodoxMyMembershipsProvid
 import 'workout_logic.dart';
 import 'workout_store.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Live Work workout (owner 2026-11-27, design canvas workout screens): pick an exercise, log each set with two
 /// steppers, the rest timer starts by itself, a set better than the old best says so, the end shows time / sets /
@@ -121,7 +122,7 @@ class _AskodoxWorkoutScreenState extends ConsumerState<AskodoxWorkoutScreen> {
     }
     return Scaffold(
       key: const Key('askodoxWorkoutScreen'),
-      appBar: AppBar(title: Text(te ? 'వర్కౌట్' : 'Workout')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వర్కౌట్' : 'Workout')),
       body: SafeArea(child: body),
     );
   }

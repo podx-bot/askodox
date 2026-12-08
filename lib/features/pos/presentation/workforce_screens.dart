@@ -14,6 +14,7 @@ import '../data/pos_repository.dart';
 import 'delivery_jobs_screens.dart' show askodoxRupee;
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Workers under an authority (owner plan 2026-11-24, design 73xSUHd4dbqVsLgRfCuX9X, steps 3-6).
 /// `/me/work` = the worker; `/pos/:id/team` = the authority; `/hire` = a customer.
@@ -159,7 +160,7 @@ class _MyWorkState extends ConsumerState<AskodoxMyWorkScreen> {
     final me = _me;
     return Scaffold(
       key: const Key('askodoxMyWork'),
-      appBar: AppBar(title: Text(te ? 'నేను పని చేస్తా' : 'I want work')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నేను పని చేస్తా' : 'I want work')),
       body: me == null
           ? (_error == null ? const Center(child: CircularProgressIndicator()) : AskodoxPosError(error: _error!, onRetry: _load))
           : RefreshIndicator(
@@ -501,7 +502,7 @@ class _TeamState extends ConsumerState<AskodoxAuthorityTeamScreen> with SingleTi
     final data = _data;
     return Scaffold(
       key: const Key('askodoxAuthorityTeam'),
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'పని వాళ్ళు & టీమ్' : 'Workers & team'),
         bottom: TabBar(controller: _tabs, isScrollable: true, tabs: [
           Tab(text: te ? 'టీమ్' : 'Team'),
@@ -600,7 +601,7 @@ class _TeamState extends ConsumerState<AskodoxAuthorityTeamScreen> with SingleTi
       // View only: shown here, no save / share button; the code works once and the view ends in 10 minutes.
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(te ? 'చూడటానికి మాత్రమే' : 'View only')),
+          appBar: AskodoxAppBar(title: Text(te ? 'చూడటానికి మాత్రమే' : 'View only')),
           body: ListView(children: [
             for (final (name, bytes) in images) ...[
               Padding(padding: const EdgeInsets.all(12), child: Text(name, style: const TextStyle(fontWeight: FontWeight.w900))),
@@ -889,7 +890,7 @@ class _HireState extends ConsumerState<AskodoxHireScreen> {
     final te = askodoxPosTe(context);
     return Scaffold(
       key: const Key('askodoxHire'),
-      appBar: AppBar(title: Text(te ? 'పని వాళ్ళు కావాలి' : 'Hire a worker')),
+      appBar: AskodoxAppBar(title: Text(te ? 'పని వాళ్ళు కావాలి' : 'Hire a worker')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [

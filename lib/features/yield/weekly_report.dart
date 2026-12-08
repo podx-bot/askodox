@@ -6,6 +6,7 @@ import '../../shared/widgets/estimate_note.dart';
 import '../money_home/money_home_store.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// This week's report (owner 2026-11-27, design "వారం రిపోర్ట్"): for one item across the owner's shops, the stock that
 /// was not accounted for, the leak day by day, the cost share per shop and the supplier's rate (last lot against the
@@ -97,7 +98,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
     final rates = askodoxSupplierRates(all, item);
     return Scaffold(
       key: const Key('askodoxWeekly'),
-      appBar: AppBar(title: Text(te ? 'ఈ వారం రిపోర్ట్' : 'This week')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఈ వారం రిపోర్ట్' : 'This week')),
       body: SafeArea(
         child: !state.loaded
             ? const Center(child: CircularProgressIndicator())

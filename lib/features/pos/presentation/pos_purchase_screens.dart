@@ -9,6 +9,7 @@ import '../domain/pos_tax.dart';
 import 'pos_bill_photo_screen.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Suppliers with what the shop owes them; add supplier; record a purchase bill.
 class AskodoxPosSuppliersScreen extends ConsumerStatefulWidget {
@@ -71,7 +72,7 @@ class _AskodoxPosSuppliersScreenState extends ConsumerState<AskodoxPosSuppliersS
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'సప్లయర్లు & కొనుగోళ్లు' : 'Suppliers & purchases'),
         actions: [
           IconButton(
@@ -194,7 +195,7 @@ class _AskodoxPosSupplierScreenState extends ConsumerState<AskodoxPosSupplierScr
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'సప్లయర్ ఖాతా' : 'Supplier account')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సప్లయర్ ఖాతా' : 'Supplier account')),
       floatingActionButton: FloatingActionButton.extended(
           key: const Key('askodoxPosPaySupplier'), onPressed: _pay, icon: const Icon(Icons.currency_rupee), label: Text(te ? 'చెల్లించాం' : 'Paid')),
       body: FutureBuilder<(AskodoxJson, List<AskodoxJson>)>(
@@ -386,7 +387,7 @@ class _AskodoxPosPurchaseScreenState extends ConsumerState<AskodoxPosPurchaseScr
     final te = askodoxPosTe(context);
     final computed = _computed(ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కొనుగోలు బిల్లు నమోదు' : 'Record purchase bill')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కొనుగోలు బిల్లు నమోదు' : 'Record purchase bill')),
       body: ListView(key: const Key('askodoxPosPurchaseForm'), padding: const EdgeInsets.all(12), children: [
         // Owner 2026-11-19: one photo of the bill fills everything; typing below stays for a bill without a photo.
         FilledButton.tonalIcon(
@@ -505,7 +506,7 @@ class AskodoxPosStockReportScreen extends ConsumerWidget {
     final te = askodoxPosTe(context);
     final repo = ref.read(askodoxPosRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఎక్స్‌పైరీ & స్టాక్ విలువ' : 'Expiry & stock value'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'ఎక్స్‌పైరీ & స్టాక్ విలువ' : 'Expiry & stock value'), actions: [
         IconButton(
           key: const Key('askodoxPosSerialLookup'),
           tooltip: te ? 'సీరియల్ / IMEI వెతుకు' : 'Find serial / IMEI',
@@ -672,7 +673,7 @@ class _AskodoxPosPurchaseOrdersScreenState extends ConsumerState<AskodoxPosPurch
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కొనుగోలు ఆర్డర్లు' : 'Purchase orders')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కొనుగోలు ఆర్డర్లు' : 'Purchase orders')),
       floatingActionButton: FloatingActionButton.extended(
           key: const Key('askodoxPosNewPo'), onPressed: _create, icon: const Icon(Icons.add), label: Text(te ? 'ఆర్డర్' : 'Order')),
       body: FutureBuilder<List<AskodoxJson>>(
@@ -789,7 +790,7 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కొనుగోలు ఆర్డర్' : 'Purchase order')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కొనుగోలు ఆర్డర్' : 'Purchase order')),
       body: FutureBuilder<AskodoxJson>(
         future: _po,
         builder: (context, snap) {

@@ -126,6 +126,7 @@ import '../domain/answer_card.dart';
 import 'answer_card_view.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _ink = Color(0xFF2B1A0B);
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -6056,7 +6057,7 @@ class _AskodoxPrimaryHomeScreenState
     try {
       result = await Navigator.of(context).push<String>(MaterialPageRoute(
         builder: (context) => Scaffold(
-          appBar: AppBar(title: Text(askodoxChatLabel('video_study_ask', lang))),
+          appBar: AskodoxAppBar(title: Text(askodoxChatLabel('video_study_ask', lang))),
           body: ListView(padding: const EdgeInsets.all(16), children: [
             AskodoxVideoStudyPanel(
               videoRef: studyRef,

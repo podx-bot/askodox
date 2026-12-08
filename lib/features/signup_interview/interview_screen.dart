@@ -12,6 +12,7 @@ import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'interview_logic.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The sign-up interview (owner 2026-12-06): "నమస్తే మనోహర్ గారు, మీరు ఏం చేస్తుంటారు?" -> one question at a time (voice,
 /// typing or a tap answer) while the strip on top shows what is being filled for Me and My Business -> the review of what
@@ -179,7 +180,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'మీ గురించి' : 'About you'),
         actions: [
           if (!_it.done)

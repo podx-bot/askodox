@@ -8,6 +8,7 @@ import '../data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The Payments tab (redesign, owner 2026-11-13): one page for money that reaches the person's
 /// OWN account -- today's alerts, the last week, the latest payments and one tap to the QR,
@@ -186,7 +187,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
     final shops = _shops;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AppBar(backgroundColor: const Color(0xFFFFF6E8), elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
+      appBar: AskodoxAppBar(backgroundColor: const Color(0xFFFFF6E8), elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
       body: SafeArea(
         top: false,
         child: shops == null

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/ptt_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Native recorder / player on the ONE device bridge (MainActivity):
 /// startVoiceRecording / stopVoiceRecording (MediaRecorder, AAC .m4a) and
@@ -107,7 +108,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'వాకీ-టాకీ (ఇంటర్నెట్)' : 'Push-to-talk (internet)')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వాకీ-టాకీ (ఇంటర్నెట్)' : 'Push-to-talk (internet)')),
       body: ListView(
         key: const Key('askodoxPttHome'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -316,7 +317,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(widget.name),
         actions: [
           IconButton(

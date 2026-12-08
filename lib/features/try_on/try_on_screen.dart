@@ -11,6 +11,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/share/askodox_image_share.dart';
 import '../../services/media_picker.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Photo try-on (owner 2026-11-24): "this dress / chappal / frame / hairstyle on ME", "this stove / TV / tile / paint
 /// on MY table / wall / floor". Your photo + the item's photo -> one AI picture (POST /api/images/try-on), labelled as
@@ -211,7 +212,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
     final te = _te;
     final onMe = _mode == 'on_me';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ట్రై చేసి చూడు' : 'Try it')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ట్రై చేసి చూడు' : 'Try it')),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         SegmentedButton<String>(
           key: const Key('askodoxTryOnMode'),

@@ -12,6 +12,7 @@ import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
 import 'call_engine.dart';
 import 'call_order_panel.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX calls page (owner 2026-12-01): call any ASKODOX user by number (internet call, no phone bill), recent
 /// calls, and "when I can't pick up, ASKODOX AI answers" with the person's own note.
@@ -88,7 +89,7 @@ class _AskodoxCallsScreenState extends ConsumerState<AskodoxCallsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_t('ASKODOX కాల్స్', 'ASKODOX calls'))),
+      appBar: AskodoxAppBar(title: Text(_t('ASKODOX కాల్స్', 'ASKODOX calls'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -451,7 +452,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
     final ringingForMe = e.state == 'ringing' && !e.caller;
     final live = askodoxCallLiveStates.contains(e.state);
     return Scaffold(
-      appBar: AppBar(title: Text(_t('ASKODOX కాల్', 'ASKODOX call'))),
+      appBar: AskodoxAppBar(title: Text(_t('ASKODOX కాల్', 'ASKODOX call'))),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),

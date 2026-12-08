@@ -25,6 +25,7 @@ import 'pos_combo_sheet.dart';
 import 'pos_common.dart';
 import 'pos_sale_screen.dart' show askodoxPrintInvoice;
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -332,7 +333,7 @@ class _AskodoxPosItemsScreenState extends ConsumerState<AskodoxPosItemsScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'సరుకులు' : 'Items'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'సరుకులు' : 'Items'), actions: [
         IconButton(
           key: const Key('askodoxPosOpenCombos'),
           tooltip: te ? 'కాంబో ఆఫర్లు' : 'Combo offers',
@@ -619,7 +620,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
       'zero_rated_lut': te ? 'ఎగుమతి (LUT)' : 'Zero-rated export (LUT)',
     };
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కొత్త సరుకు' : 'New item')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కొత్త సరుకు' : 'New item')),
       body: ListView(key: const Key('askodoxPosItemForm'), padding: const EdgeInsets.all(16), children: [
         Row(children: [
           Expanded(
@@ -848,7 +849,7 @@ class _AskodoxPosCustomersScreenState extends ConsumerState<AskodoxPosCustomersS
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'కస్టమర్లు & ఖాతా' : 'Customers & credit')),
+      appBar: AskodoxAppBar(title: Text(te ? 'కస్టమర్లు & ఖాతా' : 'Customers & credit')),
       floatingActionButton: FloatingActionButton(key: const Key('askodoxPosAddCustomer'), onPressed: _add, child: const Icon(Icons.person_add_alt)),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _list,
@@ -1076,7 +1077,7 @@ class _AskodoxPosCustomerScreenState extends ConsumerState<AskodoxPosCustomerScr
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఖాతా స్టేట్‌మెంట్' : 'Account statement'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'ఖాతా స్టేట్‌మెంట్' : 'Account statement'), actions: [
         // Business CRM: everything about this customer (bills, leads, quotations, complaints, notes).
         IconButton(
             key: const Key('askodoxPosCustomerCrm'),
@@ -1136,7 +1137,7 @@ class AskodoxPosInvoicesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బిల్లులు' : 'Bills')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లులు' : 'Bills')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: ref.read(askodoxPosRepositoryProvider).invoices(businessId),
         builder: (context, snap) {
@@ -1249,7 +1250,7 @@ class _AskodoxPosInvoiceScreenState extends ConsumerState<AskodoxPosInvoiceScree
     final te = askodoxPosTe(context);
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'బిల్లు' : 'Bill')),
+      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లు' : 'Bill')),
       body: FutureBuilder<AskodoxJson>(
         future: _invoice,
         builder: (context, snap) {
@@ -1394,7 +1395,7 @@ class _AskodoxPosDayScreenState extends ConsumerState<AskodoxPosDayScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text('${te ? 'రోజు ముగింపు' : 'Day close'} · $_date')),
+      appBar: AskodoxAppBar(title: Text('${te ? 'రోజు ముగింపు' : 'Day close'} · $_date')),
       body: FutureBuilder<AskodoxJson>(
         future: _day,
         builder: (context, snap) {
@@ -1476,7 +1477,7 @@ class _AskodoxPosGstScreenState extends ConsumerState<AskodoxPosGstScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'GST సారాంశం' : 'GST summary')),
+      appBar: AskodoxAppBar(title: Text(te ? 'GST సారాంశం' : 'GST summary')),
       body: FutureBuilder<AskodoxJson>(
         future: _report,
         builder: (context, snap) {
@@ -1765,7 +1766,7 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
     final current = [for (final m in rows) if (m['active'] == true) m]..sort((a, b) => (a['role'] == 'owner' ? 0 : 1).compareTo(b['role'] == 'owner' ? 0 : 1));
     final removed = [for (final m in rows) if (m['active'] != true) m];
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'సిబ్బంది · ఆర్డర్ ఒప్పుకునేది ఎవరు' : 'Staff · who accepts orders'),
         actions: [
           Padding(
@@ -1924,7 +1925,7 @@ class _AskodoxPosPrinterScreenState extends ConsumerState<AskodoxPosPrinterScree
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ప్రింటర్' : 'Printer')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ప్రింటర్' : 'Printer')),
       body: ListView(key: const Key('askodoxPosPrinter'), padding: const EdgeInsets.all(12), children: [
         Text(
           te

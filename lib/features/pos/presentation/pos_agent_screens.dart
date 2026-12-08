@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Role-based AI agents of a shop (backend `pos_agents.py`). An agent is offered only when
 /// the person's POS role has its permission; its answer comes from the shop's records (the
@@ -80,7 +81,7 @@ class _AskodoxPosAgentsScreenState extends ConsumerState<AskodoxPosAgentsScreen>
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     final approver = business['my_role'] == 'owner' || business['my_role'] == 'manager';
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'AI Agents' : 'AI agents')),
+      appBar: AskodoxAppBar(title: Text(te ? 'AI Agents' : 'AI agents')),
       body: FutureBuilder<(List<AskodoxJson>, List<AskodoxJson>)>(
         future: _data,
         builder: (context, snap) {
@@ -212,7 +213,7 @@ class _AskodoxPosAgentScreenState extends ConsumerState<AskodoxPosAgentScreen> {
     final te = askodoxPosTe(context);
     final answer = _answer;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.agent[0].toUpperCase()}${widget.agent.substring(1)} agent')),
+      appBar: AskodoxAppBar(title: Text('${widget.agent[0].toUpperCase()}${widget.agent.substring(1)} agent')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
         TextField(
           key: const Key('askodoxAgentQuestion'),
@@ -299,7 +300,7 @@ class _AskodoxBuyerAgentScreenState extends ConsumerState<AskodoxBuyerAgentScree
     final te = askodoxPosTe(context);
     _data ??= ref.read(askodoxPosRepositoryProvider).buyerAgentAsk('', te ? 'te' : 'en');
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'Buyer agent (నా సహాయకుడు)' : 'Buyer agent')),
+      appBar: AskodoxAppBar(title: Text(te ? 'Buyer agent (నా సహాయకుడు)' : 'Buyer agent')),
       body: FutureBuilder<AskodoxJson>(
         future: _data,
         builder: (context, snap) {

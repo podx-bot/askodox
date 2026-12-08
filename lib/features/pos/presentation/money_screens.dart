@@ -14,6 +14,7 @@ import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'pay_alert_disclaimer.dart';
 import '../../steps/presentation/step_kit.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ONE money history (owner 2026-11-17, design "ASKODOX డబ్బు హిస్టరీ — అన్నీ ఒకే చోట"): the phone's payments, the bills
 /// the person got, a shop's bills and Razorpay alerts, upcoming dues -- one list, with "which bill did this pay", "what
@@ -1286,7 +1287,7 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
     return Scaffold(
       key: const Key('askodoxMoneyMonthScreen'),
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AppBar(title: Text(te ? 'ఎక్కడ ఖర్చు / ఎక్కడ నుంచి వచ్చింది' : 'Where it went / came from')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఎక్కడ ఖర్చు / ఎక్కడ నుంచి వచ్చింది' : 'Where it went / came from')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [
           for (var b = 0; b < 3; b++)
@@ -1406,7 +1407,7 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
     return Scaffold(
       key: const Key('askodoxDuesScreen'),
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AppBar(title: Text(te ? 'రాబోయే చెల్లింపులు' : 'Upcoming payments')),
+      appBar: AskodoxAppBar(title: Text(te ? 'రాబోయే చెల్లింపులు' : 'Upcoming payments')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('askodoxDueAdd'),
         onPressed: () => _edit(),

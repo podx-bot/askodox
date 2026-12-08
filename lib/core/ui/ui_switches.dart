@@ -28,6 +28,11 @@ bool askodoxHeyAskoInChat = false;
 /// colours, so turning it off would show light letters on a light page. It is not a setting any more.
 bool askodoxNewLookOn = true;
 
+/// The small ASKODOX logo on EVERY page's top bar (owner 2026-12-09), from ONE place: `AskodoxAppBar` /
+/// `AskodoxBarTitle` (`lib/shared/widgets/askodox_app_bar.dart`). A title that starts with the brand name becomes the
+/// lockup. Never on private pages, live camera screens or paper. Off in tests; on for the app in [askodoxApplyOwnerUi].
+bool askodoxBrandInTopBarsOn = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
@@ -37,4 +42,5 @@ void askodoxApplyOwnerUi() {
   // Owner 2026-12-08: the phone's recogniser beeps every round ("tick tick", very irritating) -> off until a
   // beep-free way exists. The code stays; flip this back only after a phone test with no sound.
   askodoxHeyAskoInChat = false;
+  askodoxBrandInTopBarsOn = true;
 }

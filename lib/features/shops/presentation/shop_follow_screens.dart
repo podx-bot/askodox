@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../calls/call_shop_button.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -98,7 +99,7 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
     final te = _te(context);
     final shop = _shop;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్' : 'Shop')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్' : 'Shop')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: shop == null
@@ -160,7 +161,7 @@ class _AskodoxFollowingShopsScreenState extends ConsumerState<AskodoxFollowingSh
   Widget build(BuildContext context) {
     final te = _te(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(te ? 'నేను ఫాలో చేస్తున్న షాప్‌లు' : 'Shops I follow'),
         actions: [
           IconButton(

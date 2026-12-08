@@ -6,6 +6,7 @@ import '../../shared/widgets/estimate_note.dart';
 import 'weekly_report.dart' show askodoxWeekDays, askodoxWeekdayName;
 import 'yield_math.dart';
 import 'yield_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Rate trend (owner 2026-11-27, design "రేటు ట్రెండ్ · 7 రోజులు"): for one item, the real cost of a kg against the
 /// selling rate over the last seven days, from the owner's OWN day ends on this phone, and the days the profit of a kg
@@ -114,7 +115,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
     final below = askodoxTrendBelow(days, min);
     return Scaffold(
       key: const Key('askodoxRateTrend'),
-      appBar: AppBar(title: Text(te ? 'రేటు ట్రెండ్ · 7 రోజులు' : 'Rate trend · 7 days')),
+      appBar: AskodoxAppBar(title: Text(te ? 'రేటు ట్రెండ్ · 7 రోజులు' : 'Rate trend · 7 days')),
       body: SafeArea(
         child: !state.loaded
             ? const Center(child: CircularProgressIndicator())

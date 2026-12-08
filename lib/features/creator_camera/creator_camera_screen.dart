@@ -17,6 +17,7 @@ import 'auto_dub_screen.dart';
 import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'frame_guide.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -672,7 +673,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     return Scaffold(
       key: const Key('askodoxCreatorCamera'),
       backgroundColor: AskodoxLook.camBg,
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),

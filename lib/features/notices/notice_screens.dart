@@ -14,6 +14,7 @@ import '../money_home/money_home_store.dart';
 import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'notice_repository.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
@@ -191,7 +192,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
           onSelected: (_) => tap(),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'నోటిఫికేషన్ పంపండి' : 'Send a notification')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నోటిఫికేషన్ పంపండి' : 'Send a notification')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
@@ -359,7 +360,7 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
     final te = askodoxPosTe(context);
     final answer = ref.watch(_askodoxNoticeProvider(id));
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఆఫర్' : 'Offer')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ఆఫర్' : 'Offer')),
       body: answer.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(askodoxNoticeReason('failed', te))),

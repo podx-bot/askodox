@@ -15,6 +15,7 @@ import 'closing_alert.dart';
 import 'live_stock.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Stock setup in 3 steps (owner 2026-11-28, design "చికెన్ స్టాక్ సెటప్"): 1 item + stock now (typed or spoken),
 /// 2 how it is measured (per kg in a shop / by recipe in a hotel) + the selling rate, 3 closing time + who is told.
@@ -163,7 +164,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
     final isOwn = !askodoxYieldItems.any((r) => r.$1 == _item);
     return Scaffold(
       key: const Key('askodoxStockSetup'),
-      appBar: AppBar(title: Text(te ? 'స్టాక్ సెటప్' : 'Stock setup')),
+      appBar: AskodoxAppBar(title: Text(te ? 'స్టాక్ సెటప్' : 'Stock setup')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : '3 steps · step ${_step + 1}', style: const TextStyle(color: AskodoxLook.muted)),

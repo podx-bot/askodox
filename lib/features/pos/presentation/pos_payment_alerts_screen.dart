@@ -29,6 +29,7 @@ import 'pay_alert_disclaimer.dart';
 import 'pay_alert_phones_card.dart';
 import 'payment_alert_banner.dart' show askodoxPayAlertHearOnlyKey;
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Short time "10:21 AM" (local) from an ISO timestamp.
 String askodoxPayAlertTime(Object? iso) {
@@ -834,7 +835,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       _ => te ? 'పేమెంట్ అలర్ట్స్' : 'Payment alerts',
     };
     return Scaffold(
-      appBar: AppBar(
+      appBar: AskodoxAppBar(
         title: Text(title),
         actions: [
           if (history)

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../home/domain/active_role.dart';
 import 'registration_progress.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Profile -> My Roles: ONE personal identity (edited once, in Profile) and
 /// the sections each role adds. Buyer, Seller, Service provider and Service
@@ -63,7 +64,7 @@ class MyRolesScreen extends ConsumerWidget {
       ),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(t('My roles', 'నా పాత్రలు'))),
+      appBar: AskodoxAppBar(title: Text(t('My roles', 'నా పాత్రలు'))),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [

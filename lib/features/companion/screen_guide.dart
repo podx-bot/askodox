@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX Screen Guide (Android): step-by-step guidance in OTHER apps.
 ///
@@ -431,7 +432,7 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
     final c = ref.read(screenGuideProvider.notifier);
     final running = s.phase == ScreenGuidePhase.active || s.phase == ScreenGuidePhase.privacyPaused;
     return Scaffold(
-      appBar: AppBar(title: Text(t('Screen Guide', 'స్క్రీన్ గైడ్'))),
+      appBar: AskodoxAppBar(title: Text(t('Screen Guide', 'స్క్రీన్ గైడ్'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // Inside ASKODOX itself: points at the real buttons, waits for your tap.
         Text(t('Guides inside ASKODOX', 'ASKODOX లోపల గైడ్‌లు'),

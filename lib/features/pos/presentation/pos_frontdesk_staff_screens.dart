@@ -17,6 +17,7 @@ import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
 import 'pos_frontdesk_screens.dart' show askodoxTableAskIcon;
 import '../../../shared/widgets/qr_poster.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Front desk, shop side (owner 2026-11-15): ONE orders desk for table / shop-QR / counter / reception orders,
 /// the spoken menu, and the QR page. Cooks accept + move the stages, a cashier bills; every rule is the server's.
@@ -357,7 +358,7 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
     final counts = askodoxPosMap(_data?['counts']);
     final orders = askodoxPosList(_data?['orders']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ఆర్డర్స్ డెస్క్' : 'Orders desk'), actions: [
+      appBar: AskodoxAppBar(title: Text(te ? 'ఆర్డర్స్ డెస్క్' : 'Orders desk'), actions: [
         IconButton(
             key: const Key('askodoxDeskMenuBtn'),
             tooltip: te ? 'మెనూ' : 'Menu',
@@ -1029,7 +1030,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
     final te = askodoxPosTe(context);
     final items = askodoxPosList(_menu?['items']);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'మెనూ' : 'Menu')),
+      appBar: AskodoxAppBar(title: Text(te ? 'మెనూ' : 'Menu')),
       bottomNavigationBar: AskodoxFillBar(
         lang: te ? 'te' : 'en',
         onFilled: () => unawaited(_parse()),
@@ -1342,7 +1343,7 @@ class _AskodoxDeskQrScreenState extends ConsumerState<AskodoxDeskQrScreen> {
     final te = askodoxPosTe(context);
     final d = _data;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'షాప్ / టేబుల్ QR' : 'Shop / table QR')),
+      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ / టేబుల్ QR' : 'Shop / table QR')),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null

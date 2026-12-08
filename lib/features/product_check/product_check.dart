@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Product check (owner 2026-12-05, problem 2 of the e-commerce list: "original or duplicate?"). 2-3 photos of a packed
 /// product -> what the label carries, warning signs, expiry from the printed date, how to verify with the brand. The
@@ -110,7 +111,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
     final exp = r?['expiry'] is Map ? Map<String, dynamic>.from(r!['expiry'] as Map) : const <String, dynamic>{};
     return Scaffold(
       key: const Key('askodoxProductCheck'),
-      appBar: AppBar(title: Text(te ? 'వస్తువు చెక్' : 'Product check')),
+      appBar: AskodoxAppBar(title: Text(te ? 'వస్తువు చెక్' : 'Product check')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(te ? 'అసలా నకిలీనా అని ఫోన్ ఖచ్చితంగా చెప్పలేదు. లేబుల్, సీల్, తేదీ చూసి అనుమానాలు చెబుతుంది.' : 'A phone cannot prove a product is real. It reads the label, seal and dates and tells you what looks off.',
             style: const TextStyle(color: AskodoxLook.muted)),

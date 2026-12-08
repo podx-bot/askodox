@@ -10,6 +10,7 @@ import '../../profile/data/user_profile_repository.dart';
 import '../data/catalogue_repository.dart';
 import 'catalogue_widgets.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 final _listingQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
@@ -236,7 +237,7 @@ class MyListingsScreen extends ConsumerWidget {
     final query = ref.watch(_listingQueryProvider).trim().toLowerCase();
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('My listings', 'నా లిస్టింగ్‌లు')), actions: [
+      appBar: AskodoxAppBar(title: Text(t('My listings', 'నా లిస్టింగ్‌లు')), actions: [
         TextButton.icon(
           key: const Key('askodoxOpenCatalogTemplates'),
           onPressed: openCatalogue,

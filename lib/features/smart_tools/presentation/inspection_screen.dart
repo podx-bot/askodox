@@ -5,6 +5,7 @@ import '../../../services/chat_attachment_service.dart';
 import '../../../services/media_picker.dart';
 import '../data/vision_inspection_repository.dart';
 import 'smart_tool_widgets.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// AI photo inspection: choose what is being checked, take / pick photos,
 /// choose Quick / Deep / Expert, read an evidence-tiered report (seen /
@@ -118,7 +119,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
         : {for (final e in _fallbackDomains.entries) e.key: te ? e.value.$2 : e.value.$1};
     final limit = _modeLimits[_mode]!;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'AI ఫోటో పరిశీలన' : 'AI photo inspection')),
+      appBar: AskodoxAppBar(title: Text(te ? 'AI ఫోటో పరిశీలన' : 'AI photo inspection')),
       body: ListView(
         key: const Key('askodoxInspection'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
