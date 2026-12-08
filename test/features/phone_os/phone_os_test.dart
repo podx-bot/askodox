@@ -23,8 +23,8 @@ void main() {
     expect(askodoxPhoneOsSay('assistant', 'unknown-maker', te: false), contains('Home button'));
   });
 
-  test('setup has the six rows (bubble included); the home screen is the last and optional', () {
-    expect(askodoxPhoneOsSteps.map((s) => s.id), ['assistant', 'notifications', 'battery', 'mic', 'bubble', 'launcher']);
+  test('setup has five rows (bubble out, owner 2026-12-08); the home screen is the last and optional', () {
+    expect(askodoxPhoneOsSteps.map((s) => s.id), ['assistant', 'notifications', 'battery', 'mic', 'launcher']);
     expect(askodoxPhoneOsSteps.last.te, contains('మీ ఇష్టం'));
     for (final s in askodoxPhoneOsSteps) {
       expect(askodoxPhoneOsSay(s.id, 'other', te: true), isNotEmpty, reason: s.id);

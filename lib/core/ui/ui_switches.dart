@@ -34,5 +34,7 @@ void askodoxApplyOwnerUi() {
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
-  askodoxHeyAskoInChat = true;
+  // Owner 2026-12-08: the phone's recogniser beeps every round ("tick tick", very irritating) -> off until a
+  // beep-free way exists. The code stays; flip this back only after a phone test with no sound.
+  askodoxHeyAskoInChat = false;
 }

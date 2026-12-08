@@ -20,6 +20,8 @@ import 'features/test_guide/test_guide_bar.dart';
 import 'features/guide/in_app_guide.dart';
 import 'core/diagnostics/test_mode.dart';
 import 'features/guide/ask_everywhere.dart';
+import 'features/home/application/conversation_archive.dart';
+import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
 
 Locale askodoxUiLocale(Locale? requested, Iterable<Locale> supportedLocales) {
@@ -46,6 +48,18 @@ class PodxApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    // Phone-as-OS (owner 2026-12-08): assistant gesture / home key / the bubble. Listened at the ROOT, so it works on
+    // every page -- in the shell it was missed on top-level pages (the bubble opened the setup page instead).
+    ref.listen<int>(askodoxPhoneOsProvider.select((s) => s.launches), (previous, next) {
+      if (previous == null || next <= previous) return;
+      final router = ref.read(appRouterProvider);
+      final kind = ref.read(askodoxPhoneOsProvider).lastLaunch;
+      if (kind == 'home') return router.go('/launcher');
+      // The ASKODOX bubble: tap -> the write page, already listening.
+      if (kind == 'write') return router.go('/write-for-app');
+      router.go('/');
+      ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.voice();
+    });
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: BrandConfig.displayName,
