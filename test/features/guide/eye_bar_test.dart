@@ -169,6 +169,37 @@ void main() {
     expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
   });
 
+  testWidgets('first visit: the page line goes, then the page chat room opens with an example and the invitation',
+      (tester) async {
+    askodoxEyeWatchOn = true;
+    await pumpApp(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxEyeLine')), findsOneWidget);
+    await tester.pump(askodoxEyeLineStays);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAskSheet')), findsOneWidget, reason: 'the room opens by itself, once');
+    expect(find.textContaining('Anything else you need, just say it here'), findsOneWidget);
+    expect(find.textContaining('For example:'), findsOneWidget);
+    expect(_spoken.last, contains('Anything else you need'));
+
+    // Talk, then clear: the room keeps the talk of THIS page until the person clears it.
+    await tester.enterText(find.byKey(const Key('askodoxAskBox')), 'how do I add an item');
+    await tester.tap(find.byKey(const Key('askodoxAskSend')));
+    await tester.pumpAndSettle();
+    expect(find.text('how do I add an item'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAskAnswer')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxAskClear')));
+    await tester.pumpAndSettle();
+    expect(find.text('how do I add an item'), findsNothing);
+    expect(find.byKey(const Key('askodoxAskClear')), findsNothing);
+
+    // Second visit: no room by itself.
+    await tester.tap(find.byKey(const Key('askodoxAskClose')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAskSheet')), findsNothing);
+  });
+
   testWidgets('a closed eye says nothing by itself', (tester) async {
     askodoxEyeWatchOn = true;
     SharedPreferences.setMockInitialValues({askodoxEyeOnPrefsKey: false});

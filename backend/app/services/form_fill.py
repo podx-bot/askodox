@@ -234,6 +234,33 @@ def _clean_guesses(fields: List[Dict[str, Any]], raw: Any, filled: Dict[str, str
     return out
 
 
+_SEARCH = re.compile(r"search|find|వెతుక|వెదుక|ఖోజ|खोज|ढूंढ|ढूँढ", re.IGNORECASE)
+
+
+def _search_box(fields: List[Dict[str, Any]], key: str) -> bool:
+    """A search / find box is the person's own question, never filled from records."""
+    f = next((f for f in fields if f["key"] == key), None)
+    return bool(f and _SEARCH.search(str(f.get("label") or "")))
+
+
+# Page-open prefill (no one asked): only the business's own facts. A person's name / phone / address may belong to a
+# CUSTOMER or staff box, so those come only as tap chips (Goldfish review 2026-12-08).
+_PAGE_OPEN_TOPICS = {"shop_name", "shop_kind", "hours", "town", "shop_address"}
+_NOT_MINE = re.compile(
+    r"customer|client|staff|worker|supplier|vendor|delivery|recipient|receiver|guest|patient|student|member|"
+    r"కస్టమర్|కొనేవ|సిబ్బంది|పనివా|సప్లయ|డెలివరీ|అందుకునే|अतिथि|ग्राहक|कर्मचारी|सप्लायर|डिलीवरी|"
+    r"otp|pin\b|code|password|amount|pay|upi|కోడ్|పిన్|మొత్తం|చెల్లింపు|पासवर्ड|कोड|राशि|भुगतान", re.IGNORECASE)
+
+
+def _page_open_ok(fields: List[Dict[str, Any]], key: str) -> bool:
+    f = next((f for f in fields if f["key"] == key), None)
+    if f is None or f["kind"] in ("phone", "number"):
+        return False
+    label = str(f.get("label") or "")
+    return (topic_of(label, f["kind"]) in _PAGE_OPEN_TOPICS and not _SEARCH.search(label)
+            and not _NOT_MINE.search(label))
+
+
 def _clean_hints(fields: List[Dict[str, Any]], raw: Any) -> Dict[str, str]:
     """One plain line per empty box (what to write, how much, one example); no links, no phone numbers."""
     if not isinstance(raw, dict):
@@ -259,6 +286,13 @@ def fill(fields: List[Dict[str, Any]], text: str, *, locale: str = "te",
     for f, raw in zip(clean, [r for r in fields[:40] if str(r.get("key") or "")]):
         f["value"] = str(raw.get("value") or "")[:200]
     said = str(text or "").strip()[:600]
+    if want == "records":
+        # Owner 2026-12-08: a page opens with boxes the person already answered in the sign-up interview -> put
+        # THEIR OWN records in, by what each box is about. No model call (runs on every page open), no guesses.
+        known = {k: v for k, v in (known or {}).items() if v}
+        records = {k: v for k, v in from_known(clean, known).items() if _page_open_ok(clean, k)}
+        return {"values": records, "used_ai": False, "intent": "fill_for_me", "guesses": {},
+                "from_records": sorted(records), "hints": {}}
     for_me = want == "fill" or asks_to_fill(said)
     known = {k: v for k, v in (known or {}).items() if v} if for_me else {}
     empty = {"values": {}, "used_ai": False, "intent": "values", "guesses": {}, "from_records": [], "hints": {}}
