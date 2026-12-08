@@ -370,7 +370,7 @@ class PosFrontDesk:
             self._floor(conn, business_id, user)
             return {"items": self._menu(conn, business_id, everything=True), "today": self._today()}
 
-    def parse_menu(self, business_id: str, user: str, text: str) -> Dict[str, Any]:
+    def parse_menu(self, business_id: str, user: str, text: str, phrase: Any = None) -> Dict[str, Any]:
         """Spoken / typed menu -> a PREVIEW (nothing is saved). The owner reviews, then calls import_menu."""
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "products")
@@ -382,11 +382,38 @@ class PosFrontDesk:
         from app.services import pos_menu_table
 
         items = pos_menu_table.parse(text, default_unit) or pos_menu_voice.parse_menu(text, default_unit)
+        if not items:  # names without rates: the model splits them (nothing invented, rates asked on the preview)
+            items = pos_menu_voice.parse_menu_words(text, phrase, default_unit)
         for item in items:
             key = pos_menu_voice.normalize(item["name"])
             item["exists"] = key in existing
             item["old_price_paise"] = existing.get(key)
+            if not item.get("price_paise") and existing.get(key):
+                item["price_paise"] = existing[key]  # the shop's own rate for an item it already has
+        self._suggest_rates(business_id, items)
         return {"items": items, "gst": business["registration_type"] != "unregistered"}
+
+    def _suggest_rates(self, business_id: str, items: List[Dict[str, Any]]) -> None:
+        """An item with no rate gets `suggested_price_paise` = the middle rate of the SAME item name in at least two
+        other shops on ASKODOX (a guess the owner says yes / no to; never saved by itself, no shop named)."""
+        wanted = {pos_menu_voice.normalize(i["name"]): i for i in items if not i.get("price_paise")}
+        if not wanted:
+            return
+        try:
+            with self.store._connect() as conn:
+                rows = conn.execute("SELECT name, price_paise, business_id FROM pos_products WHERE active = 1 AND "
+                                    "price_paise > 0 AND business_id != ?", (business_id,)).fetchall()
+        except Exception:
+            return
+        rates: Dict[str, Dict[str, int]] = {}
+        for r in rows:
+            key = pos_menu_voice.normalize(r["name"])
+            if key in wanted:
+                rates.setdefault(key, {})[r["business_id"]] = int(r["price_paise"])
+        for key, by_shop in rates.items():
+            if len(by_shop) >= 2:
+                values = sorted(by_shop.values())
+                wanted[key]["suggested_price_paise"] = values[len(values) // 2]
 
     def parse_menu_photo(self, business_id: str, user: str, images: List[Any], image_service: Any) -> Dict[str, Any]:
         """Menu photo(s) -> a PREVIEW (nothing saved): every item with the price printed on the photo, marked when it

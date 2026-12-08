@@ -32,8 +32,9 @@ const askodoxEyeBarHeight = 64.0;
 /// Pages that keep their own bottom box: Home IS the chat.
 const askodoxEyeBarHiddenOn = {'/'};
 
-/// How long an empty box the person is on waits before the eye says what to write in it.
-const askodoxEyeIdleBox = Duration(seconds: 8);
+/// How long an empty box the person is on waits before the eye says what to write in it and shows ready choices
+/// (owner 2026-12-08: at once, not after the person is already stuck).
+const askodoxEyeIdleBox = Duration(milliseconds: 1500);
 
 /// How long a page settles before the eye says what it is for (first visit only).
 const askodoxEyePageSettle = Duration(milliseconds: 1500);
@@ -171,12 +172,12 @@ String askodoxEyeBoxLine({required String label, String help = '', String exampl
     buf.write(name.isEmpty ? 'ఈ బాక్స్‌లో అడిగిన వివరం రాయండి.' : '"$name" బాక్స్‌లో ఆ వివరం రాయండి.');
     if (why.isNotEmpty) buf.write(' $why');
     if (eg.isNotEmpty) buf.write(' ఉదాహరణ: $eg.');
-    buf.write(' రాయడం కష్టమైతే కింద మైక్ నొక్కి చెప్పండి.');
+    buf.write(' ఏం రాయాలో తెలియకపోతే "నేనే నింపుతా" నొక్కండి.');
   } else {
     buf.write(name.isEmpty ? 'Type what is asked in this box.' : 'Type the "$name" in this box.');
     if (why.isNotEmpty) buf.write(' $why');
     if (eg.isNotEmpty) buf.write(' Example: $eg.');
-    buf.write(' If typing is hard, tap the mic below and say it.');
+    buf.write(' Not sure what to write? Tap "I will fill it".');
   }
   return buf.toString();
 }
@@ -321,8 +322,23 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
 
 /// The line the eye just said, written above the bar (so a person who could not hear it can read it).
 class AskodoxEyeLine extends StatelessWidget {
-  const AskodoxEyeLine({super.key, required this.text, required this.onHear, required this.onClose, required this.te});
+  const AskodoxEyeLine(
+      {super.key,
+      required this.text,
+      required this.onHear,
+      required this.onClose,
+      required this.te,
+      this.onFill,
+      this.chips = const [],
+      this.onChip});
   final String text;
+
+  /// On an empty box (owner 2026-12-08): "నేనే నింపుతా" -- ASKODOX fills the page, the person only says yes / no.
+  final VoidCallback? onFill;
+
+  /// Ready answers for the box in focus (from the person's own records, or likely choices): one tap fills it.
+  final List<String> chips;
+  final ValueChanged<String>? onChip;
   final VoidCallback onHear;
   final VoidCallback onClose;
   final bool te;
@@ -343,10 +359,30 @@ class AskodoxEyeLine extends StatelessWidget {
                 child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(text,
-                    style: const TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
-                    maxLines: 5,
-                    overflow: TextOverflow.ellipsis)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(text,
+                  style: const TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
+                  maxLines: 5,
+                  overflow: TextOverflow.ellipsis),
+              if (chips.isNotEmpty && onChip != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final (i, c) in chips.indexed)
+                      ActionChip(key: Key('askodoxEyeChip-$i'), label: Text(c), onPressed: () => onChip!(c)),
+                  ]),
+                ),
+              if (onFill != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: FilledButton.icon(
+                    key: const Key('askodoxEyeLineFill'),
+                    onPressed: onFill,
+                    icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                    label: Text(te ? 'నేనే నింపుతా' : 'I will fill it'),
+                  ),
+                ),
+            ])),
             IconButton(
               key: const Key('askodoxEyeLineHear'),
               tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',

@@ -136,6 +136,44 @@ def parse_menu(text: str, default_unit: str = "plate") -> List[Dict[str, Any]]:
     return unique
 
 
+def parse_menu_words(text: str, phrase: Any, default_unit: str = "plate") -> List[Dict[str, Any]]:
+    """Owner 2026-12-08 (phone): names typed / said WITHOUT rates and without commas ("చికెన్ స్కిన్లెస్ ... మటన్ కీమా
+    మటన్ లివరు") -> one item each, read by the model. A rate only when the person said one (else 0 = "రేటు?" on the
+    preview). Every name must be made of the person's own words -- the model only splits, never adds items."""
+    import json
+
+    said = str(text or "").strip()[:2000]
+    if not said or phrase is None:
+        return []
+    prompt = ("A shop owner listed the items they sell (Telugu, English, Hindi or mixed; often no commas and no "
+              "prices). Split it into separate items, keeping the owner's own words for each name (do not translate, "
+              "do not add items). A price only when they said a number for that item. Unit: kg for meat / fish / "
+              "vegetables / grains sold by weight, else plate for cooked food, else pcs. Answer ONE JSON list only: "
+              '[{"name": "...", "price": number or null, "unit": "kg|plate|pcs"}]\n'
+              f"They wrote: {said}")
+    try:
+        raw = phrase(prompt) or ""
+        match = re.search(r"\[.*\]", raw, re.DOTALL)
+        rows = json.loads(match.group(0)) if match else []
+    except Exception:
+        return []
+    words = set(normalize(said).split())
+    out: List[Dict[str, Any]] = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        name = re.sub(r"\s+", " ", str(row.get("name") or "")).strip()[:80]
+        parts = normalize(name).split()
+        if not parts or not all(w in words for w in parts):
+            continue  # a word the person never said = not their item
+        price = _paise(str(row.get("price"))) if row.get("price") not in (None, "", 0) else None
+        unit = str(row.get("unit") or "").lower()
+        out.append({"name": name, "price_paise": price or 0, "unit": unit if unit in ("kg", "plate", "pcs") else default_unit,
+                    "today_only": False})
+    seen: set = set()
+    return [i for i in out if not (normalize(i["name"]) in seen or seen.add(normalize(i["name"])))][:200]
+
+
 # ------------------------------------------------------------------------------------------- the receptionist
 CONFIRM_PHRASES = ("thats all", "that is all", "place order", "place the order", "confirm", "order it",
                    "అంతే", "ఇంతే", "చాలు", "కన్ఫర్మ్", "ఆర్డర్ చేయండి", "ఆర్డర్ చెయ్యండి", "ఆర్డర్ చేయి", "ఆర్డర్ పెట్టండి")

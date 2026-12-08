@@ -16,7 +16,7 @@ import 'eye_bar.dart';
 import 'guide_watch.dart';
 import '../home/presentation/question_mic.dart';
 import 'guide_sheet.dart';
-import '../pos/data/pos_repository.dart' show askodoxPosMap, askodoxPosRepositoryProvider;
+import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import 'in_app_guide.dart';
@@ -65,6 +65,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   Timer? _boxTimer;
   Timer? _lineTimer;
   String? _eyeLine;
+
+  /// The eye line's one action (owner 2026-12-08): on an empty box, "నేనే నింపుతా" fills the page for them.
+  VoidCallback? _eyeAction;
+  List<String> _eyeChips = const [];
+  ValueChanged<String>? _eyeChip;
   final _boxHelped = <FocusNode>{};
 
   bool _onScroll(ScrollNotification n) {
@@ -144,7 +149,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     return Localizations.maybeLocaleOf(navContext ?? context)?.languageCode ?? 'en';
   }
 
-  Future<void> _ask(String pattern, String path, {String initial = ''}) async {
+  Future<void> _ask(String pattern, String path, {String initial = '', bool fillForMe = false}) async {
     final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
     if (navContext == null || _open) return;
     final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
@@ -160,7 +165,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           pattern: pattern,
           te: lang == 'te',
           lang: lang,
-          initial: initial),
+          initial: initial,
+          fillForMe: fillForMe),
     );
     AskodoxPageBoxes.clearSnapshot();
     if (!mounted) return;
@@ -205,25 +211,38 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// Owner 2026-12-07 ("why only Telugu and English?"): the eye speaks the screen's language. Telugu / English lines
   /// are written in the app; any other language gets the English line put into it on the server (kept there).
-  Future<void> _sayIn(String en, String te, {bool always = false}) async {
+  Future<void> _sayIn(String en, String te,
+      {bool always = false, VoidCallback? action, List<String> chips = const [], ValueChanged<String>? onChip}) async {
     final lang = _lang();
     if (lang == 'te' || lang == 'en') {
-      _say(lang == 'te' ? te : en, always: always);
+      _say(lang == 'te' ? te : en, always: always, action: action, chips: chips, onChip: onChip);
       return;
     }
     final said = await ref.read(askodoxGuideSayProvider)(en, lang);
     if (!mounted) return;
-    _say(said.isEmpty ? en : said, always: always);
+    _say(said.isEmpty ? en : said, always: always, action: action, chips: chips, onChip: onChip);
   }
 
   /// Show the line above the bar and say it (only in the real app, only with the eye open unless [always]).
-  void _say(String line, {bool always = false}) {
+  void _say(String line,
+      {bool always = false, VoidCallback? action, List<String> chips = const [], ValueChanged<String>? onChip}) {
     if (line.trim().isEmpty || !mounted) return;
     if (!always && !ref.read(askodoxEyeOnProvider)) return;
     _lineTimer?.cancel();
-    setState(() => _eyeLine = line);
+    setState(() {
+      _eyeLine = line;
+      _eyeAction = action;
+      _eyeChips = chips;
+      _eyeChip = onChip;
+    });
     _lineTimer = Timer(askodoxEyeLineStays, () {
-      if (mounted) setState(() => _eyeLine = null);
+      if (mounted) {
+        setState(() {
+          _eyeLine = null;
+          _eyeAction = null;
+          _eyeChips = const [];
+        });
+      }
     });
     if (askodoxEyeWatchOn) {
       unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
@@ -267,19 +286,50 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (node == null || ctx == null || node == _barFocus || _boxHelped.contains(node)) return;
     final editable = ctx.findAncestorWidgetOfExactType<EditableText>();
     if (editable == null || editable.obscureText || editable.readOnly) return;
-    _boxTimer = Timer(askodoxEyeIdleBox, () {
+    _boxTimer = Timer(askodoxEyeIdleBox, () async {
       if (!_watching() || FocusManager.instance.primaryFocus != node) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
       final info = here.findAncestorWidgetOfExactType<AskodoxFieldGuideInfo>();
-      final label = here.findAncestorWidgetOfExactType<TextField>()?.decoration?.labelText ?? '';
+      final deco = here.findAncestorWidgetOfExactType<TextField>()?.decoration;
+      final label = deco?.labelText ?? deco?.hintText ?? '';
       _boxHelped.add(node);
+      final te = _lang() == 'te';
+      final title = info == null ? label : (te ? info.titleTe : info.titleEn);
       String line(bool te) => askodoxEyeBoxLine(
           label: info == null ? label : (te ? info.titleTe : info.titleEn),
           help: info == null ? '' : (te ? info.te : info.en),
           example: info == null ? '' : ((te ? info.exampleTe : info.exampleEn) ?? ''),
           te: te);
-      unawaited(_sayIn(line(false), line(true)));
+      // Owner 2026-12-08 ("how many times did I tell you"): every box says what to write and how much, and shows
+      // ready answers -- the person's own value when ASKODOX knows it, else likely choices. One tap fills the box.
+      final help = await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), title, editable.keyboardType, _lang());
+      if (!mounted || FocusManager.instance.primaryFocus != node || editable.controller.text.trim().isNotEmpty) return;
+      final (pattern, path) = _where();
+      void fillPage() {
+        setState(() {
+          _eyeLine = null;
+          _eyeAction = null;
+          _eyeChips = const [];
+        });
+        unawaited(_ask(pattern, path, fillForMe: true));
+      }
+
+      void pick(String value) {
+        editable.controller.value =
+            TextEditingValue(text: value, selection: TextSelection.collapsed(offset: value.length));
+        setState(() {
+          _eyeLine = null;
+          _eyeAction = null;
+          _eyeChips = const [];
+        });
+      }
+
+      if (help.hint.isNotEmpty) {
+        _say(help.hint, action: fillPage, chips: help.chips, onChip: pick);
+      } else {
+        unawaited(_sayIn(line(false), line(true), action: fillPage, chips: help.chips, onChip: pick));
+      }
     });
   }
 
@@ -288,6 +338,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _pageTimer?.cancel();
     _boxHelped.clear();
     if (_eyeLine != null) _eyeLine = null;
+    _eyeAction = null;
+    _eyeChips = const [];
     if (!askodoxEyeWatchOn) return;
     _pageTimer = Timer(askodoxEyePageSettle, () async {
       if (pattern == '/' && AskodoxStartupHint.checkInterview && await _interviewFirst()) return;
@@ -349,6 +401,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       bottomSafe: mq.padding.bottom,
       lineBottom: (show ? reserved : keyboard) + 8,
       line: _eyeLine,
+      action: _eyeAction,
+      chips: _eyeChips,
+      onChip: _eyeChip,
       te: _lang() == 'te',
       focusNode: _barFocus,
       onSend: (text) {
@@ -367,7 +422,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       },
       onClose: () {
         _lineTimer?.cancel();
-        setState(() => _eyeLine = null);
+        setState(() {
+          _eyeLine = null;
+          _eyeAction = null;
+          _eyeChips = const [];
+        });
       },
       child: Stack(fit: StackFit.expand, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -436,6 +495,9 @@ class _EyeScope extends InheritedWidget {
     required this.bottomSafe,
     required this.lineBottom,
     required this.line,
+    this.action,
+    this.chips = const [],
+    this.onChip,
     required this.te,
     required this.focusNode,
     required this.onSend,
@@ -451,6 +513,9 @@ class _EyeScope extends InheritedWidget {
   final double bottomSafe;
   final double lineBottom;
   final String? line;
+  final VoidCallback? action;
+  final List<String> chips;
+  final ValueChanged<String>? onChip;
   final bool te;
   final FocusNode focusNode;
   final ValueChanged<String> onSend;
@@ -468,6 +533,8 @@ class _EyeScope extends InheritedWidget {
       bottomSafe != old.bottomSafe ||
       lineBottom != old.lineBottom ||
       line != old.line ||
+      action != old.action ||
+      chips != old.chips ||
       te != old.te ||
       onSend != old.onSend;
 }
@@ -488,7 +555,14 @@ class _EyeOverlayContent extends StatelessWidget {
           left: 12,
           right: 12,
           bottom: scope.lineBottom,
-          child: AskodoxEyeLine(text: line, te: scope.te, onHear: scope.onHear, onClose: scope.onClose),
+          child: AskodoxEyeLine(
+              text: line,
+              te: scope.te,
+              onHear: scope.onHear,
+              onClose: scope.onClose,
+              onFill: scope.action,
+              chips: scope.chips,
+              onChip: scope.onChip),
         ),
       if (scope.show)
         Positioned(
@@ -508,7 +582,14 @@ class _EyeOverlayContent extends StatelessWidget {
 /// Say or type what you need on THIS page; the answer shows here and is spoken. Nothing else on the sheet.
 class AskodoxAskSheet extends ConsumerStatefulWidget {
   const AskodoxAskSheet(
-      {super.key, required this.help, required this.path, required this.te, this.lang, this.initial = '', this.pattern = ''});
+      {super.key,
+      required this.help,
+      required this.path,
+      required this.te,
+      this.lang,
+      this.initial = '',
+      this.pattern = '',
+      this.fillForMe = false});
   final AskodoxScreenHelp? help;
   final String path;
 
@@ -521,6 +602,9 @@ class AskodoxAskSheet extends ConsumerStatefulWidget {
 
   /// Words typed or said on the page's bottom bar: asked at once when the sheet opens.
   final String initial;
+
+  /// Owner 2026-12-08 ("people do not know what to say"): open straight into "fill this page for me".
+  final bool fillForMe;
 
   @override
   ConsumerState<AskodoxAskSheet> createState() => _AskodoxAskSheetState();
@@ -539,16 +623,27 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   List<(String, String)> _filled = const [];
   List<(AskodoxFillField, String)> _before = const [];
 
+  /// "Fill it for me": choices for the empty boxes ASKODOX's records do not cover (tap = fill), and the boxes
+  /// nothing could fill (asked one by one, by name).
+  List<(AskodoxFillField, List<String>)> _guesses = const [];
+  List<String> _unknown = const [];
+  bool _forMe = false;
+
+  bool get _hasEmptyBoxes =>
+      AskodoxPageBoxes.current().any((f) => (f.controller?.text.trim() ?? '').isEmpty);
+
   /// Owner 2026-12-04 ("users only say yes / no / stop"): words said on a page with boxes fill those boxes first; the
   /// person checks and says అవును. Returns true when something was filled. Nothing is saved here.
-  Future<bool> _fillPage(String words) async {
+  Future<bool> _fillPage(String words, {bool forMe = false}) async {
     final boxes = AskodoxPageBoxes.current();
     if (boxes.isEmpty) return false;
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).formFill([
-        for (final f in boxes) {'key': f.key, 'label': f.label, 'kind': f.kind, 'options': f.options}
-      ], words, locale: _lang);
+        for (final f in boxes)
+          {'key': f.key, 'label': f.label, 'kind': f.kind, 'options': f.options, 'value': f.controller?.text ?? ''}
+      ], words, locale: _lang, want: forMe ? 'fill' : '');
       final values = askodoxPosMap(out['values']);
+      final intent = '${out['intent'] ?? ''}';
       final before = <(AskodoxFillField, String)>[];
       final filled = <(String, String)>[];
       for (final f in boxes) {
@@ -559,7 +654,32 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
         _put(f, '$v');
         filled.add((f.label, '$v'));
       }
-      if (filled.isEmpty || !mounted) return false;
+      if (!mounted) return false;
+      if (forMe || intent == 'fill_for_me') {
+        // Never "say it in the chat": what ASKODOX knew is filled, the rest gets choices or ONE plain question.
+        final guessMap = askodoxPosMap(out['guesses']);
+        final guesses = <(AskodoxFillField, List<String>)>[
+          for (final f in boxes)
+            if (guessMap[f.key] is List && (guessMap[f.key] as List).isNotEmpty && values[f.key] == null)
+              (f, [for (final g in guessMap[f.key] as List) '$g']),
+        ];
+        final unknown = [
+          for (final f in boxes)
+            if (values[f.key] == null &&
+                (f.controller?.text.trim() ?? '').isEmpty &&
+                !guesses.any((g) => g.$1.key == f.key))
+              f.label,
+        ];
+        setState(() {
+          _forMe = true;
+          _filled = filled;
+          _before = before;
+          _guesses = guesses;
+          _unknown = unknown;
+        });
+        return true;
+      }
+      if (filled.isEmpty) return false;
       setState(() {
         _filled = filled;
         _before = before;
@@ -580,6 +700,54 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     }
   }
 
+  /// A tapped choice fills its box (and can be undone with కాదు / ఆపు like the rest).
+  void _pickGuess(AskodoxFillField f, String value) {
+    final c = f.controller;
+    if (c == null) return;
+    setState(() {
+      _before = [..._before, (f, c.text)];
+      _put(f, value);
+      _filled = [..._filled, (f.label, value)];
+      _guesses = [for (final g in _guesses) if (g.$1.key != f.key) g];
+    });
+  }
+
+  /// "Fill it for me" (button, or the eye's నింపు): no words needed.
+  Future<void> _fillForMe() async {
+    if (_asking) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _asking = true;
+      _answer = null;
+      _none = false;
+      _filled = const [];
+      _before = const [];
+      _guesses = const [];
+      _unknown = const [];
+    });
+    final ok = await _fillPage('', forMe: true);
+    if (!mounted) return;
+    setState(() => _asking = false);
+    if (ok) _sayFillResult();
+  }
+
+  void _sayFillResult() {
+    final te = _te;
+    final parts = <String>[
+      if (_filled.isNotEmpty) _filled.map((f) => '${f.$1} ${f.$2}').join(', '),
+      if (_guesses.isNotEmpty)
+        te
+            ? '${_guesses.map((g) => g.$1.label).join(', ')} కి కింద ఒకటి నొక్కండి'
+            : 'For ${_guesses.map((g) => g.$1.label).join(', ')}, tap one below',
+      if (_unknown.isNotEmpty) askodoxAskUnknownLine(_unknown, te),
+    ];
+    if (parts.isEmpty) return;
+    final line = parts.join('. ');
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(_filled.isEmpty ? line : (te ? '$line. సరేనా?' : '$line. Is that right?'),
+            te ? 'te' : 'en')
+        .catchError((_) {}));
+  }
+
   void _undoFill({bool close = false}) {
     // Owner 2026-12-07: the person said the filled boxes were wrong -- the cloud learns WHICH boxes (labels only,
     // never the values) on which page.
@@ -591,6 +759,9 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     setState(() {
       _filled = const [];
       _before = const [];
+      _guesses = const [];
+      _unknown = const [];
+      _forMe = false;
     });
     if (close) Navigator.pop(context);
   }
@@ -602,7 +773,11 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   void initState() {
     super.initState();
     final first = widget.initial.trim();
-    if (first.isNotEmpty) {
+    if (widget.fillForMe) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_fillForMe());
+      });
+    } else if (first.isNotEmpty) {
       _box.text = first;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_go());
@@ -630,14 +805,15 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       _none = false;
       _filled = const [];
       _before = const [];
+      _guesses = const [];
+      _unknown = const [];
+      _forMe = false;
       _flow = askodoxFlowForQuestion(question);
     });
     if (await _fillPage(question)) {
       if (!mounted) return;
       setState(() => _asking = false);
-      final said = _filled.map((f) => '${f.$1} ${f.$2}').join(', ');
-      unawaited(ref.read(askodoxGuideSpeakerProvider)(_te ? '$said. సరేనా?' : '$said. Is that right?', _te ? 'te' : 'en')
-          .catchError((_) {}));
+      _sayFillResult();
       return;
     }
     if (!mounted) return;
@@ -701,6 +877,36 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                   : const Icon(Icons.send),
             ),
           ]),
+          if (!_forMe && _filled.isEmpty && _hasEmptyBoxes) ...[
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              key: const Key('askodoxAskFillForMe'),
+              onPressed: _asking ? null : _fillForMe,
+              icon: const Icon(Icons.auto_fix_high_rounded),
+              label: Text(te ? 'ఏం రాయాలో తెలియదా? నేనే నింపుతా' : 'Not sure what to write? I will fill it'),
+            ),
+          ],
+          if (_guesses.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final (f, picks) in _guesses) ...[
+              Text(f.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final p in picks)
+                  ActionChip(
+                    key: Key('askodoxAskGuess-${f.key}-$p'),
+                    label: Text(p),
+                    onPressed: () => _pickGuess(f, p),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+            ],
+          ],
+          if (_forMe && _unknown.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(askodoxAskUnknownLine(_unknown, te),
+                key: const Key('askodoxAskUnknown'), style: const TextStyle(fontSize: 15, height: 1.35)),
+          ],
           if (_filled.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
@@ -772,5 +978,43 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
         ]),
       ),
     );
+  }
+}
+
+/// The boxes nothing could fill (owner 2026-12-08): named plainly, with the easy way to give them -- never "ask in
+/// the chat".
+String askodoxAskUnknownLine(List<String> labels, bool te) {
+  final names = labels.take(3).join(', ');
+  return te
+      ? '$names నాకు ఇంకా తెలియదు. పైన మైక్ నొక్కి చెప్పండి, ఉదా: "$names ..." -- నేనే బాక్స్‌లో పెడతా.'
+      : 'I do not know $names yet. Tap the mic above and just say it -- I will put it in the box.';
+}
+
+/// What the eye shows for ONE empty box (owner 2026-12-08): a plain line (what to write, how much, one example) and
+/// ready answers -- the person's own value when ASKODOX knows it first, then likely choices. Never throws: no answer
+/// = empty (the eye then says its own line).
+Future<({String hint, List<String> chips})> askodoxBoxHelp(
+    AskodoxPosRepository repo, String label, TextInputType keyboard, String lang) async {
+  if (label.trim().isEmpty) return (hint: '', chips: const <String>[]);
+  final kind = keyboard.index == TextInputType.phone.index
+      ? 'phone'
+      : keyboard.index == TextInputType.number.index
+          ? 'number'
+          : 'text';
+  try {
+    final out = await repo
+        .formFill([
+          {'key': 'box', 'label': label, 'kind': kind, 'value': ''}
+        ], '', locale: lang, want: 'fill')
+        .timeout(const Duration(seconds: 8));
+    final value = askodoxPosMap(out['values'])['box'];
+    final guesses = askodoxPosMap(out['guesses'])['box'];
+    final chips = <String>[
+      if (value != null && '$value'.trim().isNotEmpty) '$value',
+      if (guesses is List) for (final g in guesses) '$g',
+    ];
+    return (hint: '${askodoxPosMap(out['hints'])['box'] ?? ''}'.trim(), chips: chips.toSet().take(4).toList());
+  } catch (_) {
+    return (hint: '', chips: const <String>[]);
   }
 }

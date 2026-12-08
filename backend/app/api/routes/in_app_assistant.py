@@ -1575,11 +1575,29 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
                 "means, what use it is -- is ALWAYS answered from 'What this screen does' in your own simple words with "
                 "one everyday example of when it helps; never say you are not sure about this screen (owner 2026-12-07: "
                 "'My tickets -- what is it for?' got 'I cannot say').")
+    if page or simpler:
+        grounding = (" Use ONLY the screen help and guide list below; if they do not cover it, say you are not "
+                     "sure, and START that reply with the tag [unsure]. Never invent buttons or features.")
+        app_block = ""
+    else:
+        # Owner 2026-12-08: "ఏం అడిగినా తెలియదు అంటే కన్ను ఎందుకు, దండగ" -- the eye answers EVERY question: this screen
+        # first, then the whole app (its real pages), then plain general knowledge. Never "I do not know, ask the chat".
+        grounding = (" Answer ANY question: about this screen from 'What this screen does'; about another part of the "
+                     "app from the ASKODOX facts below (name the page to open); anything else (a word, a price idea, "
+                     "a how-to, business advice) from your own general knowledge, short and practical. Never say you "
+                     "cannot help, never send them to the chat. Never invent a button. If they ask you to FILL or DO "
+                     "something on this screen, say plainly what to tap or what to say, with one example from their "
+                     "kind of business. Start with [unsure] ONLY if you truly have no useful answer.")
+        try:
+            from app.services import askodox_self
+
+            app_block = askodox_self.prompt_block()
+        except Exception:
+            app_block = ""
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
-        + task + " Use ONLY the screen help and guide list below; if they do not cover it, say you are not "
-        "sure and suggest asking in ASKODOX chat, and START that reply with the tag [unsure]. Never invent buttons or "
-        "features. No markdown, no lists symbols.\n"
+        + task + grounding + " No markdown, no lists symbols.\n"
+        + app_block
         + _guide_language(payload.locale)
         + f"Current screen: {payload.screen[:120]}\n"
         + "What this screen does: " + " ".join(s[:300] for s in payload.steps[:12]) + "\n"

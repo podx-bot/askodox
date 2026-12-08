@@ -8,3 +8,8 @@
 - Eye closed = nothing is said by itself. A new thing the eye should catch = report it through
   `AskodoxGuideNudges.instance.reportError(...)`, not new watcher code.
 - Spoken lines are plain: say what went wrong and the next step, in the screen's language.
+- EVERY BOX (owner 2026-12-08, said many times): an empty box never waits for the person to know what to write. The
+  eye says what to write + how much + one example, and shows tap-to-fill answers (`askodoxBoxHelp` -> form-fill
+  `want: fill`): the person's own records first, then likely choices. "I will fill it" fills the whole page. A fill
+  request never answers "ask in the chat"; the eye never answers "I do not know" (whole-app facts + general knowledge).
+  Never guess a person's name, phone, ids, addresses or amounts (`form_fill._NO_GUESS`).
