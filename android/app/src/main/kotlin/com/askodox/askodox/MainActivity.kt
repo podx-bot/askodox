@@ -151,6 +151,8 @@ class MainActivity : FlutterActivity() {
         AskodoxPaymentAlerts.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Glasses Mode: the play / pause key of Bluetooth glasses / earbuds = the ASKODOX listen button.
         AskodoxGlassesButton.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Phone-as-OS (owner 2026-12-08): digital assistant gesture + optional ASKODOX home screen.
+        AskodoxPhoneOs.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Creator Camera noise filter: sound through the phone's voice path, joined under the video.
         AskodoxCleanAudio.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
@@ -1013,6 +1015,7 @@ class MainActivity : FlutterActivity() {
         showOverLockForCall(launchRoute)
         captureShared(intent)
         handleInstallStatus(intent)
+        AskodoxPhoneOs.onIntent(intent)
     }
 
     /** An incoming ASKODOX call opens over the lock screen and wakes the screen (owner 2026-12-02). */
@@ -1038,6 +1041,7 @@ class MainActivity : FlutterActivity() {
         showOverLockForCall(launchRoute)
         captureShared(intent)
         handleInstallStatus(intent)
+        AskodoxPhoneOs.onIntent(intent)
     }
 
     private fun ensureNotificationChannels() {

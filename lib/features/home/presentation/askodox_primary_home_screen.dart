@@ -33,6 +33,7 @@ import '../domain/complaint_ask.dart';
 import '../domain/home_tile_answers.dart';
 import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
+import '../../phone_os/phone_os.dart' show askodoxStripWakeWords;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -721,7 +722,14 @@ class _AskodoxPrimaryHomeScreenState
     }
     // ONE draft: words already typed + this transcript (+ the attachments
     // still in the composer) go together -- typed text is never dropped.
-    final draft = askodoxMergeVoiceDraft(_controller.text, transcript);
+    // "Hey Asko" (owner 2026-12-08): the wake words are never sent; said alone, ASKODOX just listens again.
+    final heard = askodoxStripWakeWords(transcript);
+    if (heard.isEmpty && _controller.text.trim().isEmpty) {
+      setState(() => _voicePhase = _VoicePhase.idle);
+      if (!_sending) unawaited(_startVoice());
+      return;
+    }
+    final draft = askodoxMergeVoiceDraft(_controller.text, heard);
     if (_sending || _analyzingAttachments) {
       // A turn is still in flight: keep the transcript in the composer
       // instead of discarding it; the user sends it next.
