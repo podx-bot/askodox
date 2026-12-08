@@ -12381,6 +12381,72 @@
       "api": [
         {
           "method": "POST",
+          "path": "/api/pos/form-fill",
+          "response_keys": [
+            "values",
+            "intent",
+            "guesses",
+            "hints",
+            "from_records"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/menu/parse",
+          "response_keys": [
+            "items",
+            "gst"
+          ]
+        }
+      ],
+      "dependencies": [
+        "chat_bar_eye_every_page"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "onboarding"
+      ],
+      "expected_behavior": "No box is left for the person to guess. When the person stops on an empty box, within about 1.5 s the eye says what to write there and how much, with one example for their kind of business, and shows ready answers to tap: their own value when ASKODOX knows it (profile, their shops, what they told the chat), else likely choices (a shop name gets name ideas; a person's name, phone, ids, addresses and amounts are never guessed). The eye line also has 'I will fill it' and the Ask sheet has 'Not sure what to write? I will fill it': one tap fills every empty box of the page from the person's own records, shows choices for the rest, and names plainly what nothing could fill (say it on the mic); yes / no / stop, no / stop put the boxes back. A fill request never ends in 'ask in the chat'. The eye's answers use the whole app's facts and general knowledge, never 'I do not know'. A menu typed or said as names without rates and without commas is split by AI into items (only the person's own words), rates left as 'Price?' or the shop's own rate; when two or more other shops sell the same item, its usual rate is offered and one tap puts it on every item without a rate.",
+      "flags": {},
+      "history": [
+        "2026-12-08 owner phone: 'ఆ బాక్స్ ఫిల్ చేయండి' got 'say it in the chat'; menu names without rates got 'no items found'; 'every box: what to write, how much, suggestions by voice and as boxes, refill'."
+      ],
+      "id": "eye_fills_every_box",
+      "name": "The eye fills every box with suggestions",
+      "purpose": "People do not know what to write in a box: ASKODOX tells, suggests and fills; they only say yes / no / stop.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_fill_for_me.py",
+          "tests/test_form_fill.py"
+        ],
+        "flutter": [
+          "test/features/guide/fill_for_me_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxAskFillForMe",
+          "askodoxAskUnknown",
+          "askodoxEyeLineFill",
+          "askodoxDeskMenuStepsUseGuesses"
+        ],
+        "symbols": [
+          "askodoxBoxHelp",
+          "askodoxAskUnknownLine",
+          "askodoxDeskMenuUseGuesses"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
           "path": "/api/eye/report",
           "response_keys": [
             "ok",

@@ -449,8 +449,11 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/menu/$product/today-only', body: {'today_only': todayOnly});
   Future<AskodoxJson> deskQr(String biz) => _send('GET', '${_b(biz)}/desk/qr');
   /// Speak-to-fill: the words said + the page's boxes -> {values: {key: value}} (nothing invented; server checks types).
-  Future<AskodoxJson> formFill(List<AskodoxJson> fields, String text, {String locale = 'te'}) =>
-      _send('POST', '/api/pos/form-fill', body: {'fields': fields, 'text': text, 'locale': locale});
+  /// [want] 'fill' = the person tapped "fill it for me" (owner 2026-12-08): the server fills empty boxes from the
+  /// person's own records and offers `guesses` for the rest.
+  Future<AskodoxJson> formFill(List<AskodoxJson> fields, String text, {String locale = 'te', String want = ''}) =>
+      _send('POST', '/api/pos/form-fill',
+          body: {'fields': fields, 'text': text, 'locale': locale, if (want.isNotEmpty) 'want': want});
   /// The calculator bill as a REAL bill (items, GST only for a registered shop, advance, pending on the customer).
   Future<AskodoxJson> quickBill(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/quick-bill', body: body);
   // ---- Bills after the counter (pos_bills.py): send to the customer's number, settle later, history, customer inbox.

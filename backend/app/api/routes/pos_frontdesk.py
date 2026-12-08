@@ -368,7 +368,17 @@ def desk_menu(business_id: str, request: Request) -> dict:
 
 @router.post("/businesses/{business_id}/desk/menu/parse")
 def desk_menu_parse(business_id: str, body: MenuTextIn, request: Request) -> dict:
-    return _call(_desk(request).parse_menu, business_id, _user(request, "desk", 300), body.text)
+    user = _user(request, "desk", 300)
+    phrase = None
+    from app.services import pos_menu_table, pos_menu_voice
+
+    if not (pos_menu_table.parse(body.text, "pcs") or pos_menu_voice.parse_menu(body.text, "pcs")):
+        from app.api.routes.pos import _phraser
+
+        phrase, metered = _phraser(request, "te")
+        if metered and metered.get("blocked"):
+            phrase = None
+    return _call(_desk(request).parse_menu, business_id, user, body.text, phrase)
 
 
 @router.post("/businesses/{business_id}/desk/menu/photo")
@@ -1087,12 +1097,15 @@ class FillFieldIn(BaseModel):
     label: str = Field(default="", max_length=80)
     kind: str = Field(default="text", pattern="^(text|number|phone|choice)$")
     options: List[str] = Field(default_factory=list, max_length=20)
+    value: str = Field(default="", max_length=200)
 
 
 class FormFillIn(BaseModel):
     fields: List[FillFieldIn] = Field(min_length=1, max_length=40)
-    text: str = Field(min_length=1, max_length=600)
+    text: str = Field(default="", max_length=600)
     locale: str = Field(default="te", max_length=8)
+    # "fill" = the person tapped "fill it for me" (owner 2026-12-08: people do not know what to say).
+    want: str = Field(default="", pattern="^(|fill)$")
 
 
 @router.post("/form-fill")
@@ -1101,12 +1114,44 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
     from app.api.routes.pos import _phraser
     from app.services import form_fill as service
 
-    _user(request, "form-fill", 60)
+    user = _user(request, "form-fill", 60)
+    if body.want != "fill" and not body.text.strip():
+        return {"values": {}, "used_ai": False, "intent": "values", "guesses": {}, "from_records": [], "hints": {}}
     phrase, metered = _phraser(request, body.locale)
     if metered and metered.get("blocked"):
         phrase = None
-    out = service.fill([f.model_dump() for f in body.fields], body.text, locale=body.locale, phrase=phrase)
-    return {"values": out["values"], "used_ai": out["used_ai"]}
+    known = _known_about(request, user, body.locale) if body.want == "fill" or service.asks_to_fill(body.text) else {}
+    out = service.fill([f.model_dump() for f in body.fields], body.text, locale=body.locale, phrase=phrase,
+                       want=body.want, known=known)
+    return {"values": out["values"], "used_ai": out["used_ai"], "intent": out["intent"],
+            "guesses": out["guesses"], "from_records": out["from_records"], "hints": out["hints"]}
+
+
+def _known_about(request: Request, user: str, locale: str) -> dict:
+    """The caller's OWN records for "fill it for me": profile, their shops, what they told the chat. Best effort."""
+    from app.services import form_fill as service
+
+    container = request.app.state.container
+    db = container.settings.database_path
+    profile, shops, memory = {}, [], []
+    try:
+        from app.repositories.user_profile_repository import UserProfileRepository
+
+        profile = UserProfileRepository(db).get(user)
+    except Exception:
+        pass
+    try:
+        shops = _store(request).my_businesses(user)
+    except Exception:
+        pass
+    try:
+        from app.services import memory_facts, profile_memory
+
+        if profile_memory.enabled(db, user):
+            memory = memory_facts.facts(db, user)
+    except Exception:
+        pass
+    return service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
 
 
 # ------------------------------------------------------------------------------------------- table service requests

@@ -74,7 +74,7 @@ void main() {
     expect(askodoxEyeErrorLine('Price is missing.', false), contains('Price is missing.'));
     expect(askodoxEyeErrorLine('', true), startsWith('అది జరగలేదు'));
     final box = askodoxEyeBoxLine(label: 'Price', help: 'Selling price for one.', example: '40', te: false);
-    expect(box, allOf(contains('"Price"'), contains('Selling price for one.'), contains('Example: 40'), contains('mic')));
+    expect(box, allOf(contains('"Price"'), contains('Selling price for one.'), contains('Example: 40'), contains('I will fill it')));
     expect(askodoxEyeSwitchLine(false, true), contains('మూశాను'));
   });
 

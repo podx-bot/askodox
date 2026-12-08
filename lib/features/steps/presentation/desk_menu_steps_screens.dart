@@ -417,7 +417,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       if (ok && _preview.isNotEmpty) {
         _step = 2;
       } else if (ok) {
-        askodoxPosSnack(context, _te ? 'ఐటమ్స్ కనపడలేదు. పేరు, రేటు ఇలా చెప్పండి: ఇడ్లీ 30' : 'No items found. Say them like: Idli 30');
+        askodoxPosSnack(context,
+            _te ? 'ఐటమ్స్ అర్థం కాలేదు. ఒక్కో ఐటమ్ పేరు చెప్పండి, రేటు తెలిస్తే పక్కన: చికెన్ 240, మటన్ 800' : 'Could not read the items. Say each name, with the rate if you know it: Chicken 240, Mutton 800');
       }
     });
   }
@@ -427,7 +428,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     final row = _preview[i];
     final paise = askodoxPosInt(row['price_paise']);
     _editName.text = '${row['name']}';
-    _editPrice.text = paise > 0 ? (paise / 100).toStringAsFixed(paise % 100 == 0 ? 0 : 2) : '';
+    final guess = askodoxPosInt(row['suggested_price_paise']);
+    final shown = paise > 0 ? paise : guess; // owner 2026-12-08: never an empty box -- other shops' usual rate first
+    _editPrice.text = shown > 0 ? (shown / 100).toStringAsFixed(shown % 100 == 0 ? 0 : 2) : '';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -602,6 +605,16 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 ]),
               ),
             ),
+          if (_preview.any(_hasGuess))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton.tonalIcon(
+                key: const Key('askodoxDeskMenuStepsUseGuesses'),
+                onPressed: () => setState(() => _preview = askodoxDeskMenuUseGuesses(_preview)),
+                icon: const Icon(Icons.auto_fix_high_rounded),
+                label: Text(te ? 'రేటు లేనివాటికి వేరే షాపుల రేట్లు పెట్టు' : 'Use other shops\' rates where missing'),
+              ),
+            ),
           for (final (i, m) in _preview.indexed)
             AskodoxStepPersonRow(
               key: Key('askodoxDeskMenuStepsPv-$i'),
@@ -621,6 +634,10 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 if ('${m['photo_b64'] ?? ''}'.isNotEmpty) te ? 'ఫోటోతో' : 'with photo',
                 if (m['exists'] == true) te ? 'ఇప్పటికే ఉంది — రేటు మారుతుంది' : 'already there — price updates',
                 if (m['today_only'] == true) te ? 'ఈ రోజు మాత్రమే' : 'Today only',
+                if (askodoxPosInt(m['price_paise']) <= 0 && askodoxPosInt(m['suggested_price_paise']) > 0)
+                  te
+                      ? 'వేరే షాపుల్లో ${_rupees(askodoxPosInt(m['suggested_price_paise']))}'
+                      : 'other shops: ${_rupees(askodoxPosInt(m['suggested_price_paise']))}',
               ].join(' · '),
               amount: askodoxPosInt(m['price_paise']) > 0
                   ? _rupees(askodoxPosInt(m['price_paise']))
@@ -782,4 +799,13 @@ String askodoxSiteLinkIn(String words) {
 
 /// Owner 2026-12-04: an item goes to the menu when it has a price, or when the video showed it with none ("ask the
 /// price": buyers see it and ask the shop; it is never billed at Rs 0).
+bool _hasGuess(AskodoxJson m) => askodoxPosInt(m['price_paise']) <= 0 && askodoxPosInt(m['suggested_price_paise']) > 0;
+
+/// Owner 2026-12-08: one yes puts the usual rate of other ASKODOX shops on every item that has none (the owner can
+/// still tap any row to change it). Items that already have a rate keep it.
+List<AskodoxJson> askodoxDeskMenuUseGuesses(List<AskodoxJson> rows) => [
+      for (final m in rows)
+        _hasGuess(m) ? {...m, 'price_paise': askodoxPosInt(m['suggested_price_paise'])} : m,
+    ];
+
 bool askodoxDeskMenuSavable(AskodoxJson m) => askodoxPosInt(m['price_paise']) > 0 || m['ask_price'] == true;
