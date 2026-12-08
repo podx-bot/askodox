@@ -31,7 +31,6 @@ import '../../features/work_mode/data/work_mode_store.dart';
 import '../../features/work_mode/domain/live_work_status.dart';
 import '../../features/work_mode/domain/work_mode_plan.dart';
 import '../../features/glasses/glasses_mode.dart';
-import '../../features/phone_os/phone_os.dart';
 
 const _navInk = Color(0xFF2B1A0B);
 const _navAccent = Color(0xFF0F5E63);
@@ -216,22 +215,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // Glasses Mode: a press brings the Home chat to the front (the chat itself starts listening).
     ref.listen<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) context.go('/');
-    });
-    // Phone-as-OS (owner 2026-12-08): the phone's assistant gesture opens the chat listening; the home key (only when
-    // the person turned the ASKODOX home screen on) opens that home screen.
-    ref.listen<int>(askodoxPhoneOsProvider.select((s) => s.launches), (previous, next) {
-      if (previous == null || next <= previous) return;
-      if (ref.read(askodoxPhoneOsProvider).lastLaunch == 'home') {
-        context.go('/launcher');
-        return;
-      }
-      // The ASKODOX bubble (owner 2026-12-08): tap -> the write page, already listening.
-      if (ref.read(askodoxPhoneOsProvider).lastLaunch == 'write') {
-        context.go('/write-for-app');
-        return;
-      }
-      context.go('/');
-      ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.voice();
     });
     final lang = Localizations.localeOf(context).languageCode;
     final isTe = lang == 'te';
