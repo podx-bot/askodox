@@ -1724,6 +1724,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఆ టైమ్ కి ముందే మీ షాప్ items, ధరలతో (లేదా మీ ఫోటోలతో) రీల్ తయారవుతుంది.',
     'చూసి అవును అంటే మీ WhatsApp status లాంటి షేర్ తెరుచుకుంటుంది; కాదు = ఈ రీల్ వద్దు, ఆపు = రీల్స్ ఆపేయ్.',
   ]),
+  '/me/payments/mail': _H('ASKODOX payment mail', 'ASKODOX payment mail', [
+    'Your own ASKODOX mail address (a random name, not your number). Bank mails sent here are matched with the SMS and the notification: one payment is said once.',
+    'Say yes, pick your banks, then follow the Gmail steps: add the address, ASKODOX confirms it after your yes, then a filter sends ONLY bank mails.',
+    'A mail without the bank\'s signature is never counted; it is shown as fake and you can block its sender.',
+  ], [
+    'మీ సొంత ASKODOX mail address (random పేరు, మీ number కాదు). ఇక్కడికి వచ్చిన bank mails SMS, notification తో కలిపి చూస్తాను: ఒక payment ఒక్కసారే చెబుతాను.',
+    'అవును అనండి, మీ banks ఎంచుకోండి, Gmail steps చేయండి: address చేర్చండి, మీ అవును తర్వాత ASKODOX confirm చేస్తుంది, తర్వాత filter bank mails మాత్రమే పంపుతుంది.',
+    'Bank సంతకం లేని mail డబ్బుగా లెక్కించను; నకిలీ అని చూపిస్తాను, పంపినవారిని block చేయవచ్చు.',
+  ]),
   '/mentor': _H('ASKODOX Mentor', 'ASKODOX మెంటార్', [
     'Pick a side (my business, start a business, work / jobs, my money) and tap a topic, or ask in the bar below.',
     'The mentor reads your own numbers and gives a few lines of advice with ONE ready setup.',
