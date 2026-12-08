@@ -118,6 +118,9 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
 
   Future<void> _first() async {
     await refresh();
+    // Owner 2026-12-08 23:41: the phone setup option is taken out for now, so nobody may stay stuck with the
+    // ASKODOX home screen they can no longer turn off.
+    if (state.launcher) await setLauncher(false);
     try {
       final kind = await _channel.invokeMethod<String>('consumeLaunch');
       if (kind != null && kind.isNotEmpty) _launched(kind);
@@ -272,8 +275,7 @@ const askodoxPhoneOsSteps = [
   AskodoxPhoneOsStep('battery', 'Battery / Autostart', 'Battery / Autostart', 'Phone ASKODOX ని మధ్యలో ఆపకుండా',
       'So the phone never stops ASKODOX'),
   AskodoxPhoneOsStep('mic', 'Mic, Camera', 'Mic, Camera', 'మాట్లాడటానికి, బిల్లు / సరుకు చూడటానికి', 'To talk, and to see bills / items'),
-  AskodoxPhoneOsStep('bubble', 'ASKODOX బుడగ', 'ASKODOX bubble', 'ఏ app లో ఉన్నా నొక్కి చెప్తే ASKODOX రాసి ఇస్తుంది',
-      'Tap it in any app, speak, and ASKODOX writes it for you'),
+  // 'bubble' (write in other apps) taken out by the owner 2026-12-08 23:35: "later, in the future". Code kept.
   AskodoxPhoneOsStep('launcher', 'ASKODOX Launcher (మీ ఇష్టం)', 'ASKODOX home screen (your choice)',
       'Home screen నే ASKODOX చేయాలంటే', 'Only if you want ASKODOX as the home screen'),
 ];

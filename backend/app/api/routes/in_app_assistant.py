@@ -1689,11 +1689,15 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 from app.services import voice_tags
                 # A chat sentence the brain gave a feeling (voice_tags.take) gets it back here; guide lines and
                 # payment parts were never recorded, so they stay plain.
+                from app.services.speech_words import for_voice
                 said = payload.text
                 if payload.purpose != "guide" and voice_tags.speaks_tags(getattr(eleven, "model", "")):
                     said = voice_tags.for_speech(payload.text)
+                said = for_voice(said, payload.locale)  # "షాప్ / టేబుల్" is said "షాప్ లేదా టేబుల్", never "slash"
+                # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
+                wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150) else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
-                                           timeout_seconds=LOCKED_ELEVENLABS_TIMEOUT_S if locked else None, **extra)
+                                           timeout_seconds=wait, **extra)
             except TypeError:  # a test double without the timeout argument
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale)
             _observe_elevenlabs(spoken)
@@ -1716,9 +1720,9 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                         "X-ASKODOX-TTS-Voice-Id": str(spoken.get("voice_id") or ""),
                     },
                 )
-            if locked:  # the reply's earlier parts were ElevenLabs: never switch to another voice mid-reply
+            if locked or not _sarvam_voice_allowed():  # never a second voice mid-reply; Sarvam voice is off
                 raise HTTPException(status_code=503, detail=str(spoken.get("status") or "ELEVENLABS_FAILED"))
-    if locked:
+    if locked or not _sarvam_voice_allowed():
         raise HTTPException(status_code=503, detail="ELEVENLABS_UNAVAILABLE")
     synthesize = getattr(container.voice_assistant_service, "synthesize", None)
     if not callable(synthesize):
@@ -1744,6 +1748,13 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
             "X-ASKODOX-TTS-Voice": payload.voice,
         },
     )
+
+
+def _sarvam_voice_allowed() -> bool:
+    """Owner 2026-12-09: the Sarvam reply voice "does not sound good at all" -- removed. When ElevenLabs cannot speak,
+    the app uses the phone's own voice. ASKODOX_SARVAM_VOICE=yes brings the old fallback back (listening / speech-to-text
+    on Sarvam is not touched)."""
+    return os.getenv("ASKODOX_SARVAM_VOICE", "").strip().lower() in {"1", "yes", "true", "on"}
 
 
 def _elevenlabs(container: Any) -> Any:

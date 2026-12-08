@@ -76,7 +76,14 @@ AskodoxFillField? _boxOf(Element element, EditableText box) {
   final label = _labelOf(decoration);
   if (label.isEmpty) return null;
   final type = box.keyboardType.index;
-  final kind = type == TextInputType.phone.index
+  // A search box (search icon / search key) is the person's own question: never filled (owner 2026-12-09 phone:
+  // a shop-finder box got "చికెన్ మరియు మటన్ షాప్" put in it).
+  final icon = decoration?.prefixIcon ?? decoration?.suffixIcon;
+  final isSearch = box.textInputAction == TextInputAction.search ||
+      (icon is Icon && (icon.icon == Icons.search || icon.icon == Icons.search_rounded));
+  final kind = isSearch
+      ? 'search'
+      : type == TextInputType.phone.index
       ? 'phone'
       : type == TextInputType.number.index
           ? 'number'

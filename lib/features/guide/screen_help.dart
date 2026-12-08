@@ -1168,11 +1168,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి పాయింట్‌కి చట్టం, సెక్షన్ ఉంటుంది. వినండి నొక్కితే చదువుతుంది. అత్యవసరం 112, ఉచిత లాయర్ 15100.',
   ]),
   '/me/tell-business': _H('Tell about my business', 'నా బిజినెస్ చెప్పండి', [
-    'Answer the three questions by voice or typing: what you sell, where stock comes from, your biggest headache.',
+    'Answer the three questions by voice or typing: what you sell, where stock comes from, what troubles you most.',
     'Under "What we understood" you see only what you said. Tap ✕ on a chip that is wrong.',
     'Then ask how to solve your problem in the chat. Your answers stay on this phone.',
   ], [
-    'మూడు ప్రశ్నలకు వాయిస్‌తో లేదా టైప్ చేసి చెప్పండి: ఏం అమ్ముతారు, సరుకు ఎక్కడి నుంచి, పెద్ద తలనొప్పి ఏంటి.',
+    'మూడు ప్రశ్నలకు వాయిస్‌తో లేదా టైప్ చేసి చెప్పండి: ఏం అమ్ముతారు, సరుకు ఎక్కడి నుంచి, మిమ్మల్ని బాగా ఇబ్బంది పెట్టేది ఏంటి.',
     '"మేం అర్థం చేసుకున్నవి"లో మీరు చెప్పినవే కనిపిస్తాయి. తప్పు చిప్‌పై ✕ నొక్కండి.',
     'తర్వాత మీ సమస్యకు పరిష్కారం చాట్‌లో అడగండి. మీ సమాధానాలు ఈ ఫోన్‌లోనే ఉంటాయి.',
   ]),
