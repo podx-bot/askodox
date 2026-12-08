@@ -321,6 +321,19 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
 }
 
 /// The line the eye just said, written above the bar (so a person who could not hear it can read it).
+/// One button on the eye line (owner 2026-12-08: a place box offers "current place" / "pick on the map", the page-open
+/// prefill offers yes / no / stop).
+class AskodoxEyeButton {
+  const AskodoxEyeButton(this.key, this.label, this.onTap, {this.icon, this.main = false});
+  final String key;
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  /// The filled (main) button; the others are outlined.
+  final bool main;
+}
+
 class AskodoxEyeLine extends StatelessWidget {
   const AskodoxEyeLine(
       {super.key,
@@ -330,8 +343,12 @@ class AskodoxEyeLine extends StatelessWidget {
       required this.te,
       this.onFill,
       this.chips = const [],
-      this.onChip});
+      this.onChip,
+      this.buttons = const []});
   final String text;
+
+  /// Kind-specific ways to fill the box in focus, or the page-open prefill's yes / no / stop.
+  final List<AskodoxEyeButton> buttons;
 
   /// On an empty box (owner 2026-12-08): "నేనే నింపుతా" -- ASKODOX fills the page, the person only says yes / no.
   final VoidCallback? onFill;
@@ -370,6 +387,24 @@ class AskodoxEyeLine extends StatelessWidget {
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
                     for (final (i, c) in chips.indexed)
                       ActionChip(key: Key('askodoxEyeChip-$i'), label: Text(c), onPressed: () => onChip!(c)),
+                  ]),
+                ),
+              if (buttons.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final b in buttons)
+                      b.main
+                          ? FilledButton.icon(
+                              key: Key(b.key),
+                              onPressed: b.onTap,
+                              icon: Icon(b.icon ?? Icons.check_rounded, size: 18),
+                              label: Text(b.label))
+                          : OutlinedButton.icon(
+                              key: Key(b.key),
+                              onPressed: b.onTap,
+                              icon: Icon(b.icon ?? Icons.arrow_forward_rounded, size: 18),
+                              label: Text(b.label)),
                   ]),
                 ),
               if (onFill != null)

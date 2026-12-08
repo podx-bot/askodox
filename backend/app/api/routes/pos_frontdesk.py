@@ -1105,7 +1105,7 @@ class FormFillIn(BaseModel):
     text: str = Field(default="", max_length=600)
     locale: str = Field(default="te", max_length=8)
     # "fill" = the person tapped "fill it for me" (owner 2026-12-08: people do not know what to say).
-    want: str = Field(default="", pattern="^(|fill)$")
+    want: str = Field(default="", pattern="^(|fill|records)$")
 
 
 @router.post("/form-fill")
@@ -1115,8 +1115,12 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
     from app.services import form_fill as service
 
     user = _user(request, "form-fill", 60)
-    if body.want != "fill" and not body.text.strip():
+    if body.want not in ("fill", "records") and not body.text.strip():
         return {"values": {}, "used_ai": False, "intent": "values", "guesses": {}, "from_records": [], "hints": {}}
+    if body.want == "records":  # page opened: own records only, no model, no credits
+        out = service.fill([f.model_dump() for f in body.fields], "", locale=body.locale, want="records",
+                           known=_known_about(request, user, body.locale))
+        return {k: out[k] for k in ("values", "used_ai", "intent", "guesses", "from_records", "hints")}
     phrase, metered = _phraser(request, body.locale)
     if metered and metered.get("blocked"):
         phrase = None

@@ -73,3 +73,24 @@ def test_each_empty_box_gets_one_plain_hint_and_a_shop_name_gets_name_ideas():
     prompts = []
     form_fill.fill(fields, "", want="fill", phrase=lambda p: prompts.append(p) or "{}")
     assert "how much" in prompts[0]
+
+
+def test_page_open_fills_only_own_records_without_a_model():
+    fields = SHOP + [{"key": "q", "label": "షాప్ పేరు వెతుకు", "kind": "text"}]
+    called = []
+    out = form_fill.fill(fields, "", want="records", known=KNOWN, phrase=lambda p: called.append(p) or "{}")
+    assert not called and out["used_ai"] is False
+    assert out["values"] == {"shop": "Sri Chicken", "kind": "Chicken shop"}  # never a phone without asking
+    assert out["guesses"] == {}
+
+
+def test_page_open_never_puts_my_details_in_someone_elses_box():
+    fields = [{"key": "c", "label": "Customer name", "kind": "text"},
+              {"key": "a", "label": "Delivery address", "kind": "text"},
+              {"key": "s", "label": "Supplier shop name", "kind": "text"},
+              {"key": "o", "label": "OTP code", "kind": "text"},
+              {"key": "h", "label": "Shop hours", "kind": "text"}]
+    known = dict(KNOWN, hours="6 AM - 9 PM", address="Home street")
+    out = form_fill.fill(fields, "", want="records", known=known)
+    assert out["values"] == {"h": "6 AM - 9 PM"}
+

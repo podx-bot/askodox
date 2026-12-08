@@ -13,3 +13,10 @@
   `want: fill`): the person's own records first, then likely choices. "I will fill it" fills the whole page. A fill
   request never answers "ask in the chat"; the eye never answers "I do not know" (whole-app facts + general knowledge).
   Never guess a person's name, phone, ids, addresses or amounts (`form_fill._NO_GUESS`).
+- BOX KINDS (owner 2026-12-08): `box_kinds.dart` `askodoxBoxKind` decides by the label words + keyboard: place = map /
+  "where I am now" (GPS once, never changes the app location) / saved places; time = dated chips + "another day";
+  search = left alone. A new kind = one regex + one branch in `_focusMoved`, never per-page code.
+- PAGE PREFILL: `form_fill` `want: records` = own records only, no model, business topics only (`_PAGE_OPEN_TOPICS`),
+  never another person's / OTP / amount / search box; the eye asks yes / no / stop.
+- PAGE CHAT ROOM: the Ask sheet is the page's chat room (`askodoxPageTalkProvider`, per real path, Clear). First visit:
+  page line -> it goes -> the room opens once with an example + "say anything here". Never on Home or private pages.

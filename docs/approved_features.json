@@ -12559,6 +12559,67 @@
       "api": [
         {
           "method": "POST",
+          "path": "/api/pos/form-fill",
+          "response_keys": [
+            "values",
+            "from_records"
+          ]
+        }
+      ],
+      "dependencies": [
+        "chat_bar_eye_every_page",
+        "eye_fills_every_box"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "onboarding"
+      ],
+      "expected_behavior": "Every box of every page and inner page gets the right way to fill it, by its own label words (te / hi / en) and keyboard: a place / address box offers 'Where I am now' (the phone's GPS once, opened on the map to confirm; the app's own location is not changed), 'Pick on the map' and the person's saved places as chips; a 'when' box offers day + time chips with the real date in words and 'Another day' (date + time pickers); a search box is left alone. When a page opens, its empty business boxes (shop name, kind, hours, town, shop address) are filled from the person's OWN records (sign-up interview, profile, shop) with no model call and never into another person's / OTP / amount / search box; the eye asks yes / no / stop, no / stop put them back, stop = not again while the app runs. First visit of a page: the page line is said, goes away, then the page's own chat room opens once with an example and 'anything else, say it here, we can talk, I collect the details'. The room keeps the talk of that page (per real path) until Clear; it is gone after sign-out.",
+      "flags": {},
+      "history": [
+        "2026-12-08 owner (hire page screenshot): location boxes need a Google-map picker everywhere, examples / prefill from the intro interview, a small chat room inside every inner page with clear; then 'page line goes, then the chat room with an example and the invitation'."
+      ],
+      "id": "eye_box_kinds_page_chat_room",
+      "name": "Box kinds (map / time), page prefill and the page chat room",
+      "purpose": "Each box is filled the way it should be (map for a place, day chips for a time), known business facts are put in by themselves, and every page has its own small chat room.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_fill_for_me.py"
+        ],
+        "flutter": [
+          "test/features/guide/box_kinds_test.dart",
+          "test/features/guide/eye_bar_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyePlaceHere",
+          "askodoxEyePlaceMap",
+          "askodoxEyeOtherDay",
+          "askodoxPrefillYes",
+          "askodoxPrefillNo",
+          "askodoxPrefillStop",
+          "askodoxAskClear"
+        ],
+        "symbols": [
+          "askodoxBoxKind",
+          "askodoxTimeChoices",
+          "askodoxTimeWords",
+          "askodoxPageTalkProvider",
+          "askodoxPutBox"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
           "path": "/api/eye/report",
           "response_keys": [
             "ok",
