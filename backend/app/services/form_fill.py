@@ -26,6 +26,8 @@ def _clean_fields(fields: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not key:
             continue
         kind = str(raw.get("kind") or "text")
+        if kind == "search":  # the person's own question box (shop finder, page search): never filled
+            continue
         out.append({"key": key, "label": str(raw.get("label") or key)[:80], "kind": kind if kind in KINDS else "text",
                     "options": [str(o)[:40] for o in (raw.get("options") or [])][:20]})
     return out

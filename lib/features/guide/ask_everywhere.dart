@@ -449,11 +449,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// records -- no model call; only business facts, never another person's box (owner 2026-12-08, Goldfish review).
   Future<void> _prefill(String pattern, String path) async {
     _prefilled = const [];
-    if (_prefillOff || _open || !askodoxEyeBarShownOn(pattern, path) || !_watching()) return;
+    if (_prefillOff || _open || !askodoxPrefillPage(pattern) || !askodoxEyeBarShownOn(pattern, path) || !_watching()) {
+      return;
+    }
     AskodoxPageBoxes.snapshotScreen();
     final boxes = [
       for (final f in AskodoxPageBoxes.current())
-        if (f.controller != null && f.controller!.text.trim().isEmpty) f
+        if (f.kind != 'search' && f.controller != null && f.controller!.text.trim().isEmpty) f
     ];
     AskodoxPageBoxes.clearSnapshot();
     if (boxes.isEmpty) return;
@@ -524,7 +526,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final te = lang == 'te';
     var example = '';
     AskodoxPageBoxes.snapshotScreen();
-    final empty = [for (final f in AskodoxPageBoxes.current()) if ((f.controller?.text.trim() ?? '').isEmpty) f];
+    final empty = [
+      for (final f in AskodoxPageBoxes.current())
+        if (f.kind != 'search' && (f.controller?.text.trim() ?? '').isEmpty) f
+    ];
     AskodoxPageBoxes.clearSnapshot();
     if (empty.isNotEmpty) {
       final key = '$pattern|${empty.first.label}|$lang';
@@ -1281,6 +1286,14 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     );
   }
 }
+
+/// Pages that hold the person's OWN business / profile (owner 2026-12-09 phone: a buyer page that FINDS a shop got the
+/// person's own shop name). Only these get boxes put in from the person's records when they open.
+const askodoxPrefillPrefixes = [
+  '/pos/:id', '/biz/:id', '/desk/:id', '/me/business', '/me/interview', '/me/auto-setup', '/me/tell-business', '/profile',
+];
+
+bool askodoxPrefillPage(String pattern) => askodoxPrefillPrefixes.any((p) => pattern == p || pattern.startsWith('$p/'));
 
 /// One turn of the page's talk: the person's words (right) or ASKODOX's answer (left).
 class AskodoxTalkTurn {

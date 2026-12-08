@@ -26,7 +26,7 @@ class AskodoxStoryQuestion {
 const askodoxStoryQuestions = <AskodoxStoryQuestion>[
   AskodoxStoryQuestion('What is your business? What do you sell?', 'మీది ఏ బిజినెస్? ఏం అమ్ముతారు?'),
   AskodoxStoryQuestion('Where does your stock come from? Do you give GST bills?', 'సరుకు ఎక్కడి నుంచి తెస్తారు? GST బిల్ ఇస్తారా?'),
-  AskodoxStoryQuestion('What is the biggest headache in your business?', 'మీ బిజినెస్‌లో పెద్ద తలనొప్పి ఏంటి?'),
+  AskodoxStoryQuestion('What troubles you most in your business?', 'మీ బిజినెస్‌లో మిమ్మల్ని బాగా ఇబ్బంది పెట్టేది ఏంటి?'),
 ];
 
 /// The five boxes the words are mapped onto, in the order the chips show.

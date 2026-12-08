@@ -1,8 +1,16 @@
 """Main Chat voice upload reaches the Sarvam-first service with a real audio type."""
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.routes.in_app_assistant import _audio_mime_type, router
+
+
+@pytest.fixture(autouse=True)
+def _old_sarvam_voice(monkeypatch):
+    """These tests cover the Sarvam fallback, now behind ASKODOX_SARVAM_VOICE (owner 2026-12-09 removed it)."""
+    monkeypatch.setenv("ASKODOX_SARVAM_VOICE", "yes")
+
 
 
 class _FakeVoice:
