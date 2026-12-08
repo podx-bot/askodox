@@ -254,11 +254,22 @@ def drawing_from_model(writer: Any, user_text: str, reply: str, context: str) ->
     return clean(_parse(raw))
 
 
+# Fonts for Indian scripts we draw on pictures / reel frames / PDFs (all Noto, OFL -- assets/fonts/OFL.txt).
+_SCRIPT_FONTS = (
+    (r"[\u0C00-\u0C7F]", "NotoSansTelugu-Bold.ttf"),
+    (r"[\u0900-\u097F]", "NotoSansDevanagari-Bold.ttf"),
+)
+
+
 def _font(size: int, text: str):
     from PIL import ImageFont
 
     here = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "fonts")
-    name = "NotoSansTelugu-Bold.ttf" if re.search(r"[ఀ-౿]", text or "") else "NotoSans-Bold.ttf"
+    name = "NotoSans-Bold.ttf"
+    for pattern, file_name in _SCRIPT_FONTS:
+        if re.search(pattern, text or ""):
+            name = file_name
+            break
     path = os.path.join(here, name)
     try:
         return ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.RAQM)

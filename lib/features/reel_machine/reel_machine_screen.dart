@@ -43,6 +43,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   AskodoxReelCard? _card;
   bool _busy = false;
   String _note = '';
+  String _priceChanged = ''; // draft id whose yes was refused because a price changed
   Timer? _poll;
   bool _spokeIntro = false;
   final _box = TextEditingController();
@@ -121,6 +122,9 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       unawaited(_answerCard(choice));
     } else if (choice.isNotEmpty && ready.isNotEmpty) {
       unawaited(_answerDraft(ready.first, choice));
+    } else if (_card == null && ready.isNotEmpty) {
+      // A reel is waiting for an answer: other words change THAT reel ("Raita first, no biryani").
+      unawaited(_changeDraft(ready.first, text));
     } else {
       unawaited(_fromWords(text));
     }
@@ -209,11 +213,76 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         }
         await _load();
       } else if (out is ApiError<Map<String, Object?>>) {
-        setState(() => _note = out.failure.localizedMessage(_lang));
+        if (askodoxReelPriceChanged(out.failure.statusCode, out.failure.message)) {
+          setState(() {
+            _priceChanged = d.id;
+            _note = (_te
+                    ? 'ఈ రీల్ చేశాక ధర / item మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? '
+                    : 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ') +
+                (out.failure.message ?? '');
+          });
+          unawaited(_speak(_te ? 'ధర మారింది. ఈ రోజు ధరలతో మళ్ళీ చేయనా?' : 'A price changed. Make it again with today\'s prices?'));
+        } else {
+          setState(() => _note = out.failure.localizedMessage(_lang));
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// "Change it": a new reel of the same plan with these words for this reel only. Empty words = same reel with
+  /// today's prices.
+  Future<void> _changeDraft(AskodoxReelDraft d, String words) async {
+    setState(() {
+      _busy = true;
+      _priceChanged = '';
+    });
+    try {
+      final out = await ref
+          .read(askodoxSignedApiProvider)
+          .post<Map<String, Object?>>('/api/me/reels/auto/drafts/${d.id}/change', body: {'words': words.trim()});
+      if (!mounted) return;
+      if (out is ApiSuccess<Map<String, Object?>>) {
+        setState(() => _note = _te
+            ? 'సరే, మార్చి మళ్ళీ చేస్తున్నాను. 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు.'
+            : 'OK, making it again with the change. See it here in 2-3 minutes.');
+        unawaited(_speak(_note));
+        await _load();
+      } else if (out is ApiError<Map<String, Object?>>) {
+        setState(() => _note = out.failure.message ?? out.failure.localizedMessage(_lang));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _askChange(AskodoxReelDraft d) async {
+    final box = TextEditingController();
+    final words = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_te ? 'ఏం మార్చాలి?' : 'What should change?'),
+        content: TextField(
+          key: const Key('askodoxReelChangeBox'),
+          controller: box,
+          autofocus: true,
+          maxLines: 3,
+          decoration: InputDecoration(
+              hintText: _te ? 'ఉదా: రైతా ముందు పెట్టు, బిర్యానీ వద్దు' : 'e.g. Raita first, leave out biryani'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(_te ? 'వద్దు' : 'Cancel')),
+          FilledButton(
+            key: const Key('askodoxReelChangeSend'),
+            onPressed: () => Navigator.of(ctx).pop(box.text),
+            child: Text(_te ? 'మార్చి చేయి' : 'Make it'),
+          ),
+        ],
+      ),
+    );
+    box.dispose();
+    if (words != null && words.trim().isNotEmpty && mounted) await _changeDraft(d, words);
   }
 
   Uri _videoUri(String path) {
@@ -409,6 +478,21 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
               style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesNoStop(prefix: 'askodoxReelDraft-${d.id}', on: (choice) => unawaited(_answerDraft(d, choice))),
+          const SizedBox(height: 8),
+          if (_priceChanged == d.id)
+            FilledButton.icon(
+              key: Key('askodoxReelRemake-${d.id}'),
+              onPressed: _busy ? null : () => unawaited(_changeDraft(d, '')),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(te ? 'ఈ రోజు ధరలతో మళ్ళీ చేయి' : 'Make again with today\'s prices'),
+            )
+          else
+            TextButton.icon(
+              key: Key('askodoxReelChange-${d.id}'),
+              onPressed: _busy ? null : () => unawaited(_askChange(d)),
+              icon: const Icon(Icons.edit_rounded),
+              label: Text(te ? 'మార్చాలా? చెప్పండి (కింద బార్‌లో కూడా)' : 'Change it? Say how (or in the bar below)'),
+            ),
         ]),
       );
 
