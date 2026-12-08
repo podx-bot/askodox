@@ -153,7 +153,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Optional floating assistant bubble the user turns on; tapping it returns to the app. No audio or screen access." />
+                android:value="Optional floating assistant bubble the user turns on; tapping it opens the app's own write page (the mic is used there, in front). The bubble itself has no audio or screen access." />
         </service>
         <!-- POS payment voice alerts: the app's FCM service (extends the Flutter plugin's service; higher
              priority so FCM delivers here). Speaks payment alerts with the app closed; everything else is passed
@@ -196,6 +196,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- "Hey Asko" while the chat is on screen (AskodoxWakeListener): Android's own speech recogniser. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
         <!-- Payment alerts setup: is this payment app installed? (pos_payment_alerts DEFAULT_APPS) -->
         <package android:name="com.phonepe.app.business" />

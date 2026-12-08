@@ -32,6 +32,23 @@ String askodoxStripWakeWords(String heard) {
   return text.replaceFirst(RegExp(r'^[\s,.!?:;।-]+'), '').trim();
 }
 
+/// Is what the phone heard "Hey Asko"? (owner 2026-12-08: only while the chat is on screen.) The recogniser writes the
+/// name many ways ("hey ask o", "hey asco", "హే ఆస్కో", "हे आस्को"), so a greeting word followed closely by a word that
+/// starts like ASKO counts. A plain "hello" or "ask" never does.
+bool askodoxIsWakeWord(String heard) {
+  final low = heard.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{M}\s]', unicode: true), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (low.isEmpty) return false;
+  for (final w in askodoxWakeWords) {
+    if (low.contains(w)) return true;
+  }
+  return RegExp(r'\b(hey|hi|hay|he|ok|okay|hello)\s?(ask\s?o|asko|asco|aasko|askod|ascod|asgo|oscar)').hasMatch(low) ||
+      RegExp(r'(హే|హాయ్|హలో|హె)\s?(ఆస్క|అస్క|ఆస్కో|అస్కో)').hasMatch(low) ||
+      RegExp(r'(हे|हाय|हैलो|है)\s?(आस्क|अस्क|आस्को|अस्को)').hasMatch(low);
+}
+
+/// Words heard by the "Hey Asko" listener (Home listens only while the chat is in front).
+final askodoxWakeHeard = StreamController<String>.broadcast();
+
 /// The phone's own state for the setup page.
 class AskodoxPhoneOsState {
   const AskodoxPhoneOsState({
@@ -86,6 +103,11 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
     if (listen) {
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'launch') _launched('${call.arguments}');
+        if (call.method == 'wake') {
+          final args = call.arguments;
+          final text = args is Map ? '${args['text'] ?? ''}' : '$args';
+          if (text.trim().isNotEmpty) askodoxWakeHeard.add(text);
+        }
         return null;
       });
       unawaited(_first());
@@ -103,8 +125,32 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
   }
 
   void _launched(String kind) {
-    if (!mounted || (kind != 'assist' && kind != 'home')) return;
+    if (!mounted || !const {'assist', 'home', 'write'}.contains(kind)) return;
     state = state.copyWith(launches: state.launches + 1, lastLaunch: kind);
+  }
+
+  /// "Hey Asko" listener: true when it started (the phone has a recogniser and the mic is allowed).
+  Future<bool> wakeStart(String lang) async {
+    try {
+      return await _channel.invokeMethod<bool>('wakeStart', {'lang': lang}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> wakeStop() async {
+    try {
+      await _channel.invokeMethod<Object?>('wakeStop');
+    } catch (_) {}
+  }
+
+  /// Back to the app the person was in (the bubble write page, after "copy").
+  Future<bool> backToPrevious() async {
+    try {
+      return await _channel.invokeMethod<bool>('backToPrevious') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> refresh() async {
@@ -226,6 +272,8 @@ const askodoxPhoneOsSteps = [
   AskodoxPhoneOsStep('battery', 'Battery / Autostart', 'Battery / Autostart', 'Phone ASKODOX ని మధ్యలో ఆపకుండా',
       'So the phone never stops ASKODOX'),
   AskodoxPhoneOsStep('mic', 'Mic, Camera', 'Mic, Camera', 'మాట్లాడటానికి, బిల్లు / సరుకు చూడటానికి', 'To talk, and to see bills / items'),
+  AskodoxPhoneOsStep('bubble', 'ASKODOX బుడగ', 'ASKODOX bubble', 'ఏ app లో ఉన్నా నొక్కి చెప్తే ASKODOX రాసి ఇస్తుంది',
+      'Tap it in any app, speak, and ASKODOX writes it for you'),
   AskodoxPhoneOsStep('launcher', 'ASKODOX Launcher (మీ ఇష్టం)', 'ASKODOX home screen (your choice)',
       'Home screen నే ASKODOX చేయాలంటే', 'Only if you want ASKODOX as the home screen'),
 ];
@@ -242,6 +290,9 @@ String askodoxPhoneOsSay(String id, String family, {required bool te}) {
         : 'Find ASKODOX in the list and turn it on, so payments are said aloud.',
     'battery' => te ? 'Battery లో ASKODOX కి పరిమితి తీసేయండి.' : 'Remove the battery limit for ASKODOX.',
     'mic' => te ? 'Phone అడిగినప్పుడు Allow నొక్కండి.' : 'Tap Allow when the phone asks.',
+    'bubble' => te
+        ? 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి app లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.'
+        : 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.',
     'launcher' => te
         ? 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆపేయవచ్చు.'
         : 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.',

@@ -19,6 +19,10 @@ bool askodoxAskEverywhereOn = false;
 /// bottom of EVERY page (`lib/features/guide/eye_bar.dart`). Off = the older side Ask button.
 bool askodoxEyeBarOn = false;
 
+/// "Hey Asko" in the Home chat without pressing the mic (owner 2026-12-08): ONLY while the chat is in front and idle
+/// (`lib/features/phone_os/hey_asko_ear.dart`). Off in tests; on for the app in [askodoxApplyOwnerUi].
+bool askodoxHeyAskoInChat = false;
+
 /// The NEW LOOK for the whole app (owner 2026-11-27): dark page, orange accent, Noto Sans Telugu, fixed-width figures
 /// (`lib/config/theme/askodox_look.dart`). ON since 1B: the colours written on the pages were changed to this look's
 /// colours, so turning it off would show light letters on a light page. It is not a setting any more.
@@ -30,4 +34,5 @@ void askodoxApplyOwnerUi() {
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
+  askodoxHeyAskoInChat = true;
 }

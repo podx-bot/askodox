@@ -7511,6 +7511,65 @@
     {
       "api": [
         {
+          "method": "POST",
+          "path": "/api/in-app/write-for-app"
+        }
+      ],
+      "dependencies": [
+        "phone_as_os_assistant"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "(1) ASKODOX BUBBLE (owner 2026-12-08: 'tap, speak, it writes it in that app'): the old floating bubble service is back in Play builds (SYSTEM_ALERT_WINDOW + special-use foreground service kept by tool/play_manifest_strip.py); turned on by the person only (setup row 'bubble' on /phone-os, Display over other apps). A tap opens ASKODOX's write page /write-for-app ALREADY LISTENING (the mic is ASKODOX's own, in front; the bubble itself never listens). The spoken words go to POST /api/in-app/write-for-app (signed in, 20/min, one short model call, kept only when in the person's own script, else the spoken words without the command words; nothing stored) -> ONE message in an editable box -> అవును = copy + back to the app they were in (paste there), కాదు = clear, ఆపు = close; WhatsApp (WhatsApp / Business opens with the text) or SMS (SMS app with the text). ASKODOX never sends anything. (2) 'HEY ASKO' IN THE CHAT (owner 'only while I am in the chat, never background'): the ear chip on the Home composer; Android's own speech recogniser listens in short rounds ONLY while the Home chat is in front, the app is in front and the chat is idle (not recording / sending / speaking / talk mode); another page, another app, a locked screen = stopped; nothing recorded or kept; a wake word starts the chat's normal mic turn; tap the chip = off / on (prefs askodox.heyasko.on.v1). A phone without a recogniser or mic permission shows no chip.",
+      "flags": {},
+      "history": [
+        "2026-12-08 owner: 'Ok' after the bubble design (tap -> speak -> written in WhatsApp) and the Hey Asko now / after design"
+      ],
+      "id": "bubble_write_and_hey_asko_in_chat",
+      "name": "ASKODOX bubble writes for other apps + 'Hey Asko' in the chat",
+      "purpose": "Write a message in any app by speaking, and call ASKODOX in the chat without pressing the mic, without anything listening in the background.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_write_for_app.py"
+        ],
+        "flutter": [
+          "test/features/phone_os/phone_os_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxWriteForApp",
+          "askodoxWriteMic",
+          "askodoxWriteBox",
+          "askodoxWriteYes",
+          "askodoxWriteNo",
+          "askodoxWriteStop",
+          "askodoxWriteWhatsApp",
+          "askodoxWriteSms",
+          "askodoxHeyAskoEar"
+        ],
+        "symbols": [
+          "AskodoxWriteForAppScreen",
+          "AskodoxHeyAskoEar",
+          "askodoxIsWakeWord",
+          "askodoxEarShouldListen",
+          "askodoxHeyAskoInChat"
+        ],
+        "routes": [
+          "/write-for-app"
+        ]
+      }
+    },
+    {
+      "api": [
+        {
           "method": "GET",
           "path": "/api/me/reels/auto",
           "response_keys": [

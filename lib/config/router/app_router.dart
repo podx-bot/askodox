@@ -65,6 +65,7 @@ import '../../features/guide_session/guide_session_screen.dart';
 import '../../features/phone_health/phone_health_screen.dart';
 import '../../features/glasses/glasses_screen.dart';
 import '../../features/phone_os/phone_os_screens.dart';
+import '../../features/phone_os/write_for_app.dart';
 import '../../features/services/presentation/service_request_screen.dart';
 import '../../features/services/presentation/service_shop_screen.dart';
 
@@ -278,6 +279,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Phone-as-OS (owner 2026-12-08): one-time setup (screen 4) and the optional ASKODOX home screen (screen 2).
       GoRoute(path: '/phone-os', builder: (context, state) => const AskodoxPhoneOsSetupScreen()),
       GoRoute(path: '/launcher', builder: (context, state) => const AskodoxLauncherScreen()),
+      GoRoute(path: '/write-for-app', builder: (context, state) => const AskodoxWriteForAppScreen()),
       // Voice test guide (owner 2026-12-05): start a test run / add testers; the run goes on over every screen.
       GoRoute(path: '/test-guide', builder: (context, state) => const AskodoxTestGuideScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.

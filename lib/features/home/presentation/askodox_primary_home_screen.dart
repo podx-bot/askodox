@@ -34,6 +34,8 @@ import '../domain/home_tile_answers.dart';
 import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
 import '../../phone_os/phone_os.dart' show askodoxStripWakeWords;
+import '../../phone_os/hey_asko_ear.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxHeyAskoInChat;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -6779,6 +6781,13 @@ class _AskodoxPrimaryHomeScreenState
         if (_voicePhase != _VoicePhase.idle && !(_voicePhase == _VoicePhase.speaking && _lastReplyIndex != null))
           _voicePanel(te),
         if (_attachments.isNotEmpty) _attachmentPreview(te),
+        // Owner 2026-12-08: "Hey Asko" without pressing the mic, ONLY while this chat is in front and idle.
+        if (askodoxHeyAskoInChat)
+          AskodoxHeyAskoEar(
+            idle: _voicePhase == _VoicePhase.idle && !_sending && !_talkMode,
+            lang: _lang,
+            onWake: () => unawaited(_startVoice()),
+          ),
         Row(children: [
         if (_voicePhase == _VoicePhase.recording)
           IconButton(

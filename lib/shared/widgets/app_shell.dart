@@ -225,6 +225,11 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         context.go('/launcher');
         return;
       }
+      // The ASKODOX bubble (owner 2026-12-08): tap -> the write page, already listening.
+      if (ref.read(askodoxPhoneOsProvider).lastLaunch == 'write') {
+        context.go('/write-for-app');
+        return;
+      }
       context.go('/');
       ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.voice();
     });

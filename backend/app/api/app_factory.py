@@ -520,6 +520,9 @@ def create_app() -> FastAPI:
     from app.api.routes.paymail import router as paymail_router
 
     app.include_router(paymail_router)
+    from app.api.routes.write_for_app import router as write_for_app_router
+
+    app.include_router(write_for_app_router)
     from app.api.routes.mentor import router as mentor_router
 
     app.include_router(mentor_router)

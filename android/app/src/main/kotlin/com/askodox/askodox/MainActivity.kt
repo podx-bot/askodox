@@ -243,8 +243,19 @@ class MainActivity : FlutterActivity() {
                                 putExtra(Intent.EXTRA_TEXT, text)
                                 call.argument<String>("subject")?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
                             }
-                            startActivity(Intent.createChooser(send, call.argument<String>("title") ?: "Share"))
-                            result.success(true)
+                            // Bubble write page (owner 2026-12-08): "WhatsApp" opens WhatsApp itself (Business too)
+                            // with the text filled; "sms" opens the SMS app with it. The person presses Send there.
+                            val target = call.argument<List<String>>("packages").orEmpty()
+                                .firstOrNull { pkg -> runCatching { packageManager.getPackageInfo(pkg, 0) }.isSuccess }
+                            val opened = runCatching {
+                                when {
+                                    call.argument<Boolean>("sms") == true -> startActivity(
+                                        Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")).putExtra("sms_body", text))
+                                    target != null -> startActivity(Intent(send).setPackage(target))
+                                    else -> startActivity(Intent.createChooser(send, call.argument<String>("title") ?: "Share"))
+                                }
+                            }.isSuccess
+                            result.success(opened)
                         }
                     }
                     // Chat answer card (owner 2026-11-24): "money cut? check your bank" opens the person's OWN
