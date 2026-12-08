@@ -40,6 +40,31 @@ Status: DRAFT. Goldfish review not run yet (needs repo push access in the sessio
   the group's pages (delivery -> delivery pages, shop_owner -> bill page, low_tech -> voice-first, fewer chips).
 - low_tech: card always spoken, bigger buttons, voice advice offered first.
 
+## 4b. Tester welcome + work interview in chat (owner 2026-12-09)
+- When a person with a `tester_group` first opens the app, the chat (not a form) welcomes them:
+  "మీరు ASKODOX టెస్టర్ గ్రూప్‌లోకి వచ్చారు. మీ పని అనుభవం చెబితే, అదే ASKODOX మీకు ఆటోమేటిక్‌గా చేసి పెట్టేలా
+  మారుస్తాం. దీనికి మీకు 'ASKODOX Founding Member' బ్యాడ్జ్ వస్తుంది."
+- Then a short spoken interview, ONE question at a time, answer by voice / tap chips, skip any time (ఆపు):
+  1. Introduce yourself: name (already from form, only confirm), work, town, years in this work.
+  2. Day's work: what you do from morning to night; which part takes the most time / is most tiring.
+  3. Unit economics: how you price, roughly what one item / one trip / one order costs you and earns you, where money
+     leaks. Ranges + chips only ("₹10-20 / ₹20-50 ..."), never exact income; optional; never shown to anyone else.
+  4. Product yield / wastage: e.g. chicken live weight -> meat, rice bag -> plates, cloth roll -> pieces, fuel ->
+     trips; how they measure it today and how much is lost.
+  5. Frauds / cheating seen in this work: fake payment screenshots, short weight, credit not paid back, staff cash
+     gaps, fake orders, wrong delivery addresses. How they catch it today.
+  6. About the app: which ASKODOX page fits their work, what is unclear, what to change, how it could be better.
+  7. References: "మీకు తెలిసిన మంచి యాప్ / షాప్ / వీడియో ఏదైనా ఉంటే ఫోటో / చిన్న వీడియో / లింక్ పంపండి".
+- Group decides the questions (one question bank per group in one file, not per page): shop_owner -> pricing,
+  yield, stock, staff, credit; delivery -> trips, fuel, km, waiting, fake orders; shop_staff -> billing, cash
+  handover; buyer -> where they buy, trust, prices; tech -> speed, bugs, ideas; low_tech -> voice only, max 4 questions.
+- Answers saved as `kind: tester_interview` in the same feature-requests store (group, build, lang); media kept 90 days.
+- Interview can pause and resume later from the chat ("మిగతా ప్రశ్నలు తర్వాత").
+- Badge is given for taking part / giving advice, NEVER for Play ratings or reviews (Play policy). Free AI Credits after
+  launch on the same rule.
+- Command Center: per group summary of answers (common pain points, yield numbers, fraud types) with the raw answers
+  below; money answers only as ranges, phones masked.
+
 ## 5. Command Center (view `featurerequests`, new tab "పేజీ సలహాలు")
 - Table page x group: shown count, అవును %, కాదు %, advice count; sort "ఎక్కువ మందికి ఇబ్బంది ముందు"
   (= no-count x distinct people, then newest).
