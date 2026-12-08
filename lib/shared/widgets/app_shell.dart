@@ -31,6 +31,7 @@ import '../../features/work_mode/data/work_mode_store.dart';
 import '../../features/work_mode/domain/live_work_status.dart';
 import '../../features/work_mode/domain/work_mode_plan.dart';
 import '../../features/glasses/glasses_mode.dart';
+import 'askodox_brand.dart';
 import '../../features/phone_os/phone_os.dart';
 
 const _navInk = Color(0xFF2B1A0B);
@@ -271,10 +272,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               child: FittedBox(
                 key: const Key('askodoxHeaderWordmark'),
                 fit: BoxFit.scaleDown,
-                child: const Text('ASKODOX',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                child: const AskodoxBrand(size: 30, onDark: true),
               ),
             ),
           ),

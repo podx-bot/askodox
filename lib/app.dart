@@ -20,6 +20,7 @@ import 'features/test_guide/test_guide_bar.dart';
 import 'features/guide/in_app_guide.dart';
 import 'core/diagnostics/test_mode.dart';
 import 'features/guide/ask_everywhere.dart';
+import 'shared/widgets/askodox_brand.dart';
 import 'features/guide/screen_help_button.dart';
 
 Locale askodoxUiLocale(Locale? requested, Iterable<Locale> supportedLocales) {
@@ -153,10 +154,7 @@ class _StartupGateState extends ConsumerState<_StartupGate> {
             children: [
               AskodoxLogo(size: 88, boxed: false),
               SizedBox(height: 14),
-              Text(
-                BrandConfig.displayName,
-                style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w900, letterSpacing: 2),
-              ),
+              AskodoxBrand(size: 30, onDark: true, showMark: false),
               SizedBox(height: 16),
               CircularProgressIndicator(),
             ],

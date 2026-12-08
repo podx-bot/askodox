@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+
+import 'askodox_logo.dart';
+
+/// THE ASKODOX brand lockup: the logo tile + the "ASKODOX" wordmark in ONE fixed
+/// style (owner 2026-12-08: "every place the logo, in the same font, like a company
+/// logo -- never the name in normal letters"). Use this wherever the app shows the
+/// brand name as a name (headers, first pages, posters, kiosk), never a
+/// plain Text of the name. Guard: test/shared/brand_lockup_guard_test.dart.
+class AskodoxBrand extends StatelessWidget {
+  const AskodoxBrand({
+    super.key,
+    this.size = 28,
+    this.onDark = false,
+    this.suffix,
+    this.showMark = true,
+  });
+
+  /// Height of the logo tile; the wordmark follows it.
+  final double size;
+
+  /// True on dark / teal surfaces: the wordmark is white.
+  final bool onDark;
+
+  /// A small word after the name (e.g. "DESK"), drawn in the same style.
+  final String? suffix;
+
+  final bool showMark;
+
+  /// The brand's own letter style -- the ONE place it is defined.
+  static TextStyle wordStyle(double fontSize, {bool onDark = false}) => TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w900,
+        letterSpacing: fontSize * 0.12,
+        height: 1.0,
+        color: onDark ? Colors.white : brandInk,
+      );
+
+  /// The deep violet of the logo's arrow.
+  static const Color brandInk = Color(0xFF3B1E9E);
+  static const Color brandViolet = Color(0xFF5B2EE6);
+  static const Color brandLight = Color(0xFFD4BCFF);
+
+  @override
+  Widget build(BuildContext context) {
+    final fontSize = size * 0.68;
+    final word = Text.rich(
+      TextSpan(children: [
+        const TextSpan(text: 'ASKO'),
+        TextSpan(
+            text: 'DOX',
+            style: TextStyle(color: onDark ? brandLight : brandViolet)),
+        if (suffix != null && suffix!.isNotEmpty)
+          TextSpan(
+              text: ' ${suffix!}',
+              style: TextStyle(fontSize: fontSize * 0.62, letterSpacing: fontSize * 0.1)),
+      ]),
+      key: const Key('askodoxBrandWord'),
+      maxLines: 1,
+      softWrap: false,
+      style: wordStyle(fontSize, onDark: onDark),
+    );
+    return Semantics(
+      label: suffix == null ? 'ASKODOX' : 'ASKODOX $suffix',
+      excludeSemantics: true,
+      child: FittedBox(
+        key: const Key('askodoxBrand'),
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (showMark) ...[
+            ClipRRect(borderRadius: BorderRadius.circular(size * 0.24), child: AskodoxLogo(size: size)),
+            SizedBox(width: size * 0.3),
+          ],
+          word,
+        ]),
+      ),
+    );
+  }
+}

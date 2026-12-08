@@ -124,6 +124,7 @@ import '../../../core/diagnostics/test_mode.dart';
 import '../data/availability_watch_repository.dart';
 import '../domain/answer_card.dart';
 import 'answer_card_view.dart';
+import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/icon_tips.dart';
 
 const _ink = Color(0xFF2B1A0B);
@@ -5327,7 +5328,7 @@ class _AskodoxPrimaryHomeScreenState
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               child: Row(children: [
-                const Text('ASKODOX', style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: FontWeight.w800)),
+                const AskodoxBrand(size: 28),
                 const Spacer(),
                 Text(te ? 'మాట్లాడండి' : 'Talk', style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
               ]),
