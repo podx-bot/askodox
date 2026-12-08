@@ -75,7 +75,7 @@ class AskodoxBarTitle extends StatelessWidget {
       return page ?? const SizedBox.shrink();
     }
     final style = DefaultTextStyle.of(context).style;
-    final onDark = (style.color ?? Colors.black).computeLuminance() > 0.5;
+    final onDark = (style.color ?? Theme.of(context).colorScheme.onSurface).computeLuminance() > 0.5;
     final size = (style.fontSize ?? 20) * 1.1;
 
     Widget? named;
