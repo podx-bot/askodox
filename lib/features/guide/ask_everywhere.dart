@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/navigation/top_route.dart';
 
 import '../../core/providers/backend_providers.dart' show apiClientProvider;
 import '../../core/startup/startup_hint.dart';
@@ -138,11 +139,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  (String pattern, String path) _where() {
-    final config = widget.router?.routerDelegate.currentConfiguration;
-    if (config == null || config.isEmpty) return ('', '');
-    return (config.fullPath, config.uri.path);
-  }
+  /// The page really in front, pushed pages included (`askodoxTopRoute`).
+  (String pattern, String path) _where() => askodoxTopRoute(widget.router);
 
   String _lang() {
     final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
