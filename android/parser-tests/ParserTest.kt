@@ -653,6 +653,37 @@ fun main() {
     check("hdfc mail Rs 1 without banner", "HDFC Bank InstaAlerts", "Dear Customer, Rs.1.00 is debited from your account ending 1234 towards VPA ******9999@ybl (RAVI TEJA) on 26-11-26. UPI transaction reference no.: 641000000001.", "OUT 100 to=RAVI TEJA acct=1234")
     check("proven debit + failed = still not money", "HDFC Bank InstaAlerts", "Rs.1.00 debit from your account ending 1234 FAILED. UPI transaction reference no.: 641000000002. Amount if debited will be reversed", "IGNORED")
     check("offer ad with no account / no ref = not money", "HDFC Bank", "Get offers! Rs 500 cashback when Rs 5000 is debited on your card. Apply now", "IGNORED")
+    // ---------------------------------------------------------------- ASKODOX payment mail (owner 2026-12-08)
+    // The server sends the bank's own sentence with account numbers cut to XX + last 4 (paymail.mask_accounts) and the
+    // balance removed: the phone must read the same amount, account and reference from it.
+    check("paymail: server-masked hdfc credit", "HDFC Bank", "You have received a credit. Dear Customer, Rs. 500.00 is successfully credited to your account XX1234 by VPA ravi.teja@ybl RAVI TEJA on 08-12-26. Your UPI transaction reference number is 532912345111.", "IN 50000 payer=ravi teja acct=1234 ref=532912345111")
+    check("paymail: server-masked sbi debit", "SBI", "Transaction Alert. Dear Customer, Your A/C XX1234 has a debit by transfer of Rs 500.00 on 25/11/26 transfer to RAVI Ref No 532912345222.", "OUT 50000")
+    yes("paymail is the bank's word", "paymail" in PaymentAlertParser.BANK_KINDS)
+    yes("paymail account: known tail = ok", PaymentAlertParser.mailAccountKnown("1234", listOf("9999", "1234")))
+    yes("paymail account: 3-digit ICICI tail matches 4", PaymentAlertParser.mailAccountKnown("234", listOf("1234")))
+    yes("paymail account: someone else's account = no", !PaymentAlertParser.mailAccountKnown("5678", listOf("1234")))
+    yes("paymail account: phone knows no account yet = ok", PaymentAlertParser.mailAccountKnown("5678", emptyList()))
+    Sim().run {
+        val upi = any(PHONEPE, "upi", "Received ₹500", "RAVI TEJA has sent ₹500 to your bank account. UPI Ref 532912345111", 0)
+        val sms = any(SMS, "sms", "AX-HDFCBK-S", "Rs.500.00 credited to HDFC Bank A/c XX1234 on 08-12-26 from VPA ravi.teja@ybl (UPI Ref No 532912345111)", 1)
+        val mail = any("askodox.mail", "paymail", "HDFC Bank", "Dear Customer, Rs. 500.00 is successfully credited to your account XX1234 by VPA ravi.teja@ybl RAVI TEJA on 08-12-26. Your UPI transaction reference number is 532912345111.", 7)
+        yes("paymail: notification + SMS + mail of one payment = one voice", upi == "spoken" && sms == "joined" && mail == "joined" && spoken == 1)
+    }
+    Sim().run {
+        val mail = any("askodox.mail", "paymail", "HDFC Bank", "Dear Customer, Rs. 500.00 is successfully credited to your account XX1234 by VPA ravi.teja@ybl RAVI TEJA on 08-12-26. Your UPI transaction reference number is 532912345111.", 0)
+        val upi = any(PHONEPE, "upi", "Received ₹500", "RAVI TEJA has sent ₹500 to your bank account. UPI Ref 532912345111", 50)
+        yes("paymail first (no notification, no SMS) speaks; a late notification joins silently", mail == "spoken" && upi == "joined" && spoken == 1)
+    }
+    Sim().run {
+        val gm = any("com.google.android.gm", "email", "HDFC Bank InstaAlerts", "Rs. 500.00 is successfully credited to your account **1234 by VPA ravi.teja@ybl RAVI TEJA on 08-12-26.", 0)
+        val pm = any("askodox.mail", "paymail", "HDFC Bank", "Dear Customer, Rs. 500.00 is successfully credited to your account XX1234 on 08-12-26.", 2)
+        yes("paymail: Gmail on the phone + the same mail at ASKODOX (no UTR) = one voice", gm == "spoken" && pm == "joined" && spoken == 1)
+    }
+    Sim().run {
+        any("askodox.mail", "paymail", "HDFC Bank", "Dear Customer, Rs. 500.00 is successfully credited to your account XX1234 on 08-12-26. Your UPI transaction reference number is 532912345111.", 0)
+        val second = any("askodox.mail", "paymail", "HDFC Bank", "Dear Customer, Rs. 500.00 is successfully credited to your account XX1234 on 08-12-26. Your UPI transaction reference number is 532912345999.", 1)
+        yes("paymail: two mails, two references = two payments", second == "spoken" && spoken == 2)
+    }
     yes("spoken account name: A/c ••1234 = nothing", PaymentAlertParser.spokenAccountName("A/c ••1234") == "")
     yes("spoken account name: HDFC ••1234 = HDFC", PaymentAlertParser.spokenAccountName("HDFC ••1234") == "HDFC")
     yes("spoken account name: Savings = Savings", PaymentAlertParser.spokenAccountName("Savings") == "Savings")

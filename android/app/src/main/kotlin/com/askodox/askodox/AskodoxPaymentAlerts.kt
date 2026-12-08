@@ -57,6 +57,14 @@ object AskodoxPaymentAlerts {
                     "status" -> result.success(status(app))
                     // Recharge card (owner 2026-12-04): the operator "recharge successful" SMS kept on this phone.
                     "operatorSms" -> result.success(prefs(app).getString(OPERATOR_SMS, "[]"))
+                    // ASKODOX payment mail (owner 2026-12-08): mails the push did not bring (phone off) are taken on open.
+                    "takeMail" -> {
+                        val id = call.argument<String>("id") ?: ""
+                        io.execute {
+                            val r = try { takeMail(app, id) } catch (_: Exception) { mapOf("result" to "error") }
+                            main.post { result.success(r["result"]?.toString() ?: "") }
+                        }
+                    }
                     "configure" -> {
                         val json = call.argument<String>("config") ?: "{}"
                         val next = JSONObject(json)
@@ -298,6 +306,34 @@ object AskodoxPaymentAlerts {
     /** Kinds of message that come through the SMS app NEXT TO the bank's debit SMS for the same money. */
     private val SIDE_KINDS = PaymentAlertParser.SIDE_KINDS
 
+    /**
+     * Owner 2026-12-08 (ASKODOX payment mail): a bank's alert mail that reached ASKODOX's own address
+     * (pay-...@fwd.askodox.com). The server already proved the bank signed it (DKIM / Google's ARC seal); the phone
+     * matches it like the SMS and the notification: one payment = one row, one voice.
+     */
+    const val MAIL_PKG = "askodox.mail"
+
+    fun labelOf(cfg: JSONObject, pkg: String): String = when (pkg) {
+        "askodox.test" -> "ASKODOX test"
+        MAIL_PKG -> "ASKODOX mail"
+        else -> cfg.optJSONObject("apps")?.optString(pkg, pkg) ?: pkg
+    }
+
+    /** Last digits of the accounts this phone already knows (its own SMS / notification rows + the accounts pages). */
+    fun knownAccounts(context: Context): List<String> {
+        val out = LinkedHashSet<String>()
+        val list = events(context)
+        for (i in 0 until list.length()) {
+            val e = list.optJSONObject(i) ?: continue
+            if (e.optString("source_app") == MAIL_PKG || e.optBoolean("test")) continue
+            e.optString("account").filter(Char::isDigit).takeIf { it.length >= 3 }?.let { out.add(it) }
+        }
+        for (cfg in listOf(config(context), personalConfig(context))) {
+            cfg.optJSONObject("account_sides")?.keys()?.forEach { k -> k.filter(Char::isDigit).takeIf { it.length >= 3 }?.let { out.add(it) } }
+        }
+        return out.toList()
+    }
+
     /** Gmail, Outlook, Samsung Email, Yahoo Mail, Zoho Mail ... (owner 2026-11-25: the bank's alert e-mail). */
     fun isMailApp(pkg: String): Boolean {
         val p = pkg.lowercase(Locale.ROOT)
@@ -307,6 +343,7 @@ object AskodoxPaymentAlerts {
 
     /** upi | bank | sms | email | other: the person's list says it; otherwise guessed from the package name. */
     fun kindOf(cfg: JSONObject, pkg: String): String {
+        if (pkg == MAIL_PKG) return "paymail" // owner 2026-12-08: the bank's mail that reached ASKODOX itself
         cfg.optJSONObject("kinds")?.optString(pkg)?.takeIf { it.isNotEmpty() }?.let { return it }
         val p = pkg.lowercase(Locale.ROOT)
         return when {
@@ -831,6 +868,7 @@ object AskodoxPaymentAlerts {
         // Owner 2026-11-25: a mail app is read ONLY for a BANK's alert e-mail (sender names a bank). A shop's / app's
         // receipt mail ("payment of Rs 499 successful") is never money.
         val mail = kindOf(cfg, pkg) == "email"
+        val paymail = pkg == MAIL_PKG
         if (mail && !PaymentAlertParser.bankMail(title)) return mapOf("result" to "ignored")
         // Owner 2026-11-23 (PhonePe "2 new completed transaction updates · A has sent ₹3,000 to your bank account ·
         // ₹3,360 has been sent to B" was read as ONE message and said as "₹3,000 went to B", 9 h after that money
@@ -909,13 +947,24 @@ object AskodoxPaymentAlerts {
         }
         // A bank alert e-mail always names the person's own account ("account **1234", "A/c XX1234"). One that does not
         // (a display name copied by a fake mail, an insurer's receipt) is never money (owner 2026-11-25).
-        if (mail) {
+        if (mail || paymail) {
             val mailAcct = when (parsed) {
                 is PaymentAlertParser.Result.Accepted -> parsed.account
                 is PaymentAlertParser.Result.Outgoing -> parsed.account
                 else -> null
             }
             if (mailAcct == null) return mapOf("result" to "ignored")
+            // Owner 2026-12-08: a real bank mail about an account this phone has never seen (someone else's mail
+            // forwarded here) is never counted or spoken: ❓ in the history, the person decides.
+            if (paymail && !test && !PaymentAlertParser.mailAccountKnown(mailAcct, knownAccounts(context))) {
+                val amt = when (parsed) {
+                    is PaymentAlertParser.Result.Accepted -> parsed.amountPaise
+                    is PaymentAlertParser.Result.Outgoing -> parsed.amountPaise
+                    else -> null
+                }
+                return saveMailDoubt(context, cfg, if (parsed is PaymentAlertParser.Result.Outgoing) "out" else "in", amt,
+                    mailAcct, "mail_account", title, text, notificationKey, whenMillis)
+            }
         }
         // Owner 2026-11-23: the money's ACCOUNT decides the side (ON for "My own", ON for the shop, or OFF), not the app
         // it came through. Summary lines only join rows already made, so they are never re-routed.
@@ -957,7 +1006,7 @@ object AskodoxPaymentAlerts {
         val posted = paymentTime(whenMillis, now)
         // Owner 2026-11-17: a bank SMS from a REGISTERED sender (XX-HDFCBK-S / -T / -G) = the bank says the money landed.
         // Owner 2026-11-25: the bank's alert e-mail is the bank's word too (checked above: the sender names a bank).
-        val bankSms = (kindOf(cfg, pkg) == "sms" && PaymentAlertParser.isBankSender(title)) || mail
+        val bankSms = (kindOf(cfg, pkg) == "sms" && PaymentAlertParser.isBankSender(title)) || mail || paymail
         val handle = PaymentAlertParser.upiHandleTail("${title ?: ""} ${text ?: ""}")
         val balance = if (kindOf(cfg, pkg) in PaymentAlertParser.BANK_KINDS) PaymentAlertParser.availableBalance(text) else null
         // Owner 2026-11-19: "money received" SMS from a PERSON's mobile number = a likely fake. Written with a warning,
@@ -996,13 +1045,12 @@ object AskodoxPaymentAlerts {
             }
         }
         val localId = "pa-$now-${(Math.random() * 1e6).toInt()}"
-        val labels = cfg.optJSONObject("apps")
         val event = JSONObject()
             .put("local_id", localId)
             .put("client_event_id", key.take(110).replace(Regex("[^A-Za-z0-9_.:|-]"), "_"))
             .put("source_app", pkg)
             .put("notification_key", notificationKey.take(120))
-            .put("source_label", if (pkg == "askodox.test") "ASKODOX test" else labels?.optString(pkg, pkg) ?: pkg)
+            .put("source_label", labelOf(cfg, pkg))
             .put("detected_at", isoUtc(now))
             .put("at_ms", posted)
             .put("seen_after_ms", now - posted)
@@ -1013,6 +1061,11 @@ object AskodoxPaymentAlerts {
         putRaw(event, title, text) // this phone only; never uploaded (the row's "what we read")
         if (summary) event.put("from_summary", true) // heard of only in an app's summary: an earlier payment
         if (bankDisagrees) event.put("excluded", true).put("doubt", "bank_opposite")
+        if (paymail) event.put("mail_confirmed", true)
+        // Owner 2026-12-08: a bank mail that matched nothing and is more than an hour old may be a payment the phone
+        // already counted without a clue (no UTR): ❓, not counted, never spoken -- the person says "same" or "new".
+        val mailLate = paymail && !test && now - posted > LATE_MS
+        if (mailLate && !bankDisagrees) event.put("excluded", true).put("doubt", "mail_late")
         if (balance != null) event.put("balance_paise", balance) // this phone only; never uploaded
         if (handle != null) event.put("upi_handle", handle) // this phone only; never uploaded
         if (amount != null) event.put("amount_paise", amount)
@@ -1273,8 +1326,9 @@ object AskodoxPaymentAlerts {
         val kinds = (e.optJSONArray("merged_kinds") ?: JSONArray().put(e.optString("kind"))).let { a ->
             (0 until a.length()).map { a.optString(it) }
         }
-        val label = cfg.optJSONObject("apps")?.optString(pkg, pkg) ?: pkg
+        val label = labelOf(cfg, pkg)
         if (kind !in kinds) e.put("merged_kinds", JSONArray(kinds + kind))
+        if (pkg == MAIL_PKG) e.put("mail_confirmed", true) // "ASKODOX mail ✓": joined silently, never a second voice
         // A summary line of the app that already told this payment adds nothing to "also from".
         val told = summary && (e.optString("source_app") == pkg || label in e.optString("also_from").split(", "))
         if (!told) e.put("also_from", listOfNotNull(e.optString("also_from").takeIf { it.isNotEmpty() }, label).joinToString(", "))
@@ -1340,7 +1394,7 @@ object AskodoxPaymentAlerts {
             else -> source
         }
         val bankSms = (source == "sms" && (kind == "sms" || kind == "billpay") && PaymentAlertParser.isBankSender(title)) ||
-            (source == "email" && kind == "email")
+            (source == "email" && kind == "email") || (source == "paymail" && kind == "paymail")
         // Bank SMS wins (owner 2026-11-21): see the incoming side in [handle].
         if (!test && bankSms) setAsideOpposite(context, cfg, pkg, "out", o.amountPaise, posted)
         val bankDisagrees = !test && !summary && !bankSms && bankSaysOpposite(context, pkg, "out", o.amountPaise, posted)
@@ -1353,13 +1407,12 @@ object AskodoxPaymentAlerts {
             }
         }
         val localId = "pa-$now-${(Math.random() * 1e6).toInt()}"
-        val labels = cfg.optJSONObject("apps")
         val event = JSONObject()
             .put("local_id", localId)
             .put("client_event_id", key.take(110).replace(Regex("[^A-Za-z0-9_.:|-]"), "_"))
             .put("source_app", pkg)
             .put("notification_key", notificationKey.take(120))
-            .put("source_label", if (pkg == "askodox.test") "ASKODOX test" else labels?.optString(pkg, pkg) ?: pkg)
+            .put("source_label", labelOf(cfg, pkg))
             .put("detected_at", isoUtc(now))
             .put("status", "notification_unverified")
             .put("direction", "out")
@@ -1380,8 +1433,10 @@ object AskodoxPaymentAlerts {
         // (the message also says money came in, with no strong debit word) is not money that went out until the bank's
         // SMS or the person says so -- ❓, not counted, never said as a fact.
         val unsure = o.doubtful && !bankSms && !bankDisagrees
+        if (pkg == MAIL_PKG) event.put("mail_confirmed", true)
         if (bankDisagrees) event.put("excluded", true).put("doubt", "bank_opposite")
         else if (unsure) event.put("excluded", true).put("doubt", "wording")
+        else if (pkg == MAIL_PKG && !test && now - posted > LATE_MS) event.put("excluded", true).put("doubt", "mail_late")
         val cal = Calendar.getInstance()
         val quiet = PaymentAlertParser.inQuietHours(cfg.optString("quiet_start"), cfg.optString("quiet_end"),
             cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE))
@@ -1616,6 +1671,83 @@ object AskodoxPaymentAlerts {
     }
 
     /** A money message that is not a payment: one "info" row (not counted, not spoken). Suspicious ones also notify. */
+    /**
+     * Owner 2026-12-08 (ASKODOX payment mail): a bank mail the phone must NOT count on its own word -- for an account
+     * this phone never saw ([doubt] "mail_account"). ❓ row: not counted, never spoken; the person says in the row
+     * whether it is theirs ("Read wrongly?" -> came in / went out / not a payment).
+     */
+    private fun saveMailDoubt(context: Context, cfg: JSONObject, direction: String, amount: Long?, account: String?,
+                              doubt: String, title: String?, text: String?, notificationKey: String,
+                              whenMillis: Long): Map<String, Any?> {
+        val now = System.currentTimeMillis()
+        val key = "$MAIL_PKG|doubt|$notificationKey"
+        if (!firstTime(context, key, now)) return mapOf("result" to "duplicate")
+        val localId = "pa-$now-${(Math.random() * 1e6).toInt()}"
+        val event = JSONObject()
+            .put("local_id", localId)
+            .put("client_event_id", key.take(110).replace(Regex("[^A-Za-z0-9_.:|-]"), "_"))
+            .put("source_app", MAIL_PKG)
+            .put("notification_key", notificationKey.take(120))
+            .put("source_label", "ASKODOX mail")
+            .put("detected_at", isoUtc(now))
+            .put("at_ms", paymentTime(whenMillis, now))
+            .put("kind", "paymail")
+            .put("status", "notification_unverified")
+            .put("direction", direction)
+            .put("excluded", true)
+            .put("doubt", doubt)
+            .put("mail_confirmed", true)
+            .put("spoken", "seen")
+            .put("test", false)
+        if (amount != null) event.put("amount_paise", amount)
+        if (account != null) event.put("account", account)
+        putRaw(event, title, text)
+        synchronized(this) { val list = events(context); list.put(event); saveEvents(context, list) }
+        main.post { channel?.invokeMethod("paymentEvent", event.toString()) }
+        return mapOf("result" to "doubt", "localId" to localId, "spoken" to false)
+    }
+
+    /**
+     * Owner 2026-12-08: the push carried only the mail's id; the details come over HTTPS with this phone's own sign-in
+     * (the bank's sentence is cleared on the server after this read) and go through [handle] like any SMS: the same
+     * matching, one row, one voice. Runs on a worker thread. Returns handle's result (or why nothing was read).
+     */
+    fun takeMail(context: Context, eventId: String): Map<String, Any?> {
+        if (eventId.isBlank()) return mapOf("result" to "no_id")
+        val shop = config(context)
+        val mine = personalConfig(context)
+        val legacyMine = !shop.has("business_id") || shop.optString("business_id").isEmpty()
+        val mineCfg = if (mine.length() == 0 && legacyMine) shop else mine
+        // Where a mail goes: the side that lists ASKODOX mail, else My phone when on, else the shop when on; then the
+        // account decides (routeByAccount inside handle), as for every message.
+        val cfg = destination(shop, mine, MAIL_PKG)?.second
+            ?: mineCfg.takeIf { it.optBoolean("enabled", false) && it.optString("business_id").isEmpty() }
+            ?: shop.takeIf { it.optBoolean("enabled", false) && it.optString("business_id").isNotEmpty() }
+            ?: return mapOf("result" to "disabled")
+        val base = cfg.optString("base_url").ifEmpty { shop.optString("base_url") }.trimEnd('/')
+        val token = cfg.optString("token").ifEmpty { shop.optString("token") }
+        if (base.isEmpty() || token.isEmpty()) return mapOf("result" to "not_signed_in")
+        val details = try {
+            val conn = URL("$base/api/me/paymail/events/${java.net.URLEncoder.encode(eventId, "UTF-8")}/take")
+                .openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 12000
+            conn.readTimeout = 12000
+            conn.doOutput = true
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.outputStream.use { it.write("{}".toByteArray()) }
+            if (conn.responseCode != 200) return mapOf("result" to "http_${conn.responseCode}")
+            JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        } catch (_: Exception) {
+            return mapOf("result" to "offline")
+        }
+        val text = details.optString("text")
+        if (text.isBlank()) return mapOf("result" to "taken_before")
+        val at = details.optLong("mail_at", 0L).takeIf { it > 0 } ?: System.currentTimeMillis()
+        return handle(context, MAIL_PKG, details.optString("title"), text, "mail|$eventId", at, cfgIn = cfg)
+    }
+
     private fun saveNotice(context: Context, cfg: JSONObject, pkg: String, n: PaymentAlertParser.Notice, title: String?,
                            text: String?, notificationKey: String, whenMillis: Long, dueDate: String? = null,
                            label: String? = null): Map<String, Any?> {
@@ -2654,6 +2786,26 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
                     latch.await(15, java.util.concurrent.TimeUnit.SECONDS)
                 } catch (_: Exception) {
                 }
+            }
+            return
+        }
+        if (data["type"] == "paymail") {
+            // Owner 2026-12-08: a bank mail reached ASKODOX. Fetched over HTTPS and matched like any SMS: it joins the
+            // notification / SMS of the same payment silently, or (the first word of that payment) speaks once.
+            val ctx = applicationContext
+            try {
+                val r = AskodoxPaymentAlerts.takeMail(ctx, data["id"] ?: "")
+                if (r["result"] == "accepted" && r["spoken"] == true) {
+                    // Android keeps high-priority delivery only for messages that show something; and the voice needs
+                    // the process alive until it has finished.
+                    try {
+                        showPaymentNotification(ctx, "mail|${data["id"]}", "ASKODOX",
+                            if (AskodoxPaymentAlerts.config(ctx).optString("language", "te") == "te") "Bank mail: payment వచ్చింది"
+                            else "Bank mail: payment received")
+                    } catch (_: Exception) {}
+                    Thread.sleep(9000)
+                }
+            } catch (_: Exception) {
             }
             return
         }

@@ -1268,8 +1268,24 @@ object PaymentAlertParser {
         "ippb", "canarabank", "federalbank", "yesbank", "bankofbaroda", "sbicard",
     )
 
-    /** Kinds of message that are the BANK's own word about the money (its SMS, its alert e-mail). */
-    val BANK_KINDS = setOf("sms", "email")
+    /**
+     * Kinds of message that are the BANK's own word about the money: its SMS, its alert e-mail seen in a mail app on
+     * this phone ("email"), and the same mail that reached ASKODOX's own address ("paymail", owner 2026-12-08: the
+     * server checked the bank's signature).
+     */
+    val BANK_KINDS = setOf("sms", "email", "paymail")
+
+    /**
+     * Owner 2026-12-08: a bank mail that reached ASKODOX is counted only for an account this phone knows (its own SMS /
+     * notification rows, the accounts pages). Someone else's genuine bank mail forwarded here never becomes this
+     * person's money. A phone that knows no account yet (a new person whose payments come only by mail) accepts it.
+     */
+    fun mailAccountKnown(account: String?, known: Collection<String>): Boolean {
+        val tail = account?.filter(Char::isDigit).orEmpty()
+        if (known.isEmpty()) return true
+        if (tail.length < 3) return false
+        return known.any { k -> !accountsDiffer(k, tail) }
+    }
 
     /**
      * Owner 2026-11-19 (fake SMS): a "money received" SMS from a PERSON's number ("+91 98765 43210", "9876543210") is
@@ -1550,6 +1566,12 @@ object PaymentAlertParser {
         // amount at the same moment. The same amount + time alone is NEVER enough here: only with proof that it is the
         // same money ([sameClue]: the same payer id / name or the very same message text; the same reference is
         // decided before this). The SAME app twice = two payments.
+        // Owner 2026-12-08: the bank's mail seen by Gmail on this phone ("email") and the SAME mail that reached
+        // ASKODOX ("paymail") carry the mail's own time: within 10 minutes (same amount, no other account) = one mail.
+        // (Only ever a JOIN: outside 10 minutes the usual rules below decide.)
+        ((kind == "paymail" && "email" in rowKinds && "paymail" !in rowKinds) ||
+            (kind == "email" && "paymail" in rowKinds && "email" !in rowKinds)) &&
+            kotlin.math.abs(deltaMs) <= SAME_KIND_APPS_MS -> true
         kind in rowKinds -> otherApp && sameClue && kind !in SIDE_KINDS && kotlin.math.abs(deltaMs) <= SAME_KIND_APPS_MS
         // "billpay" (owner 2026-11-22) = the bank's own "Bill Paid ... from your account" SMS: as quick and as sure as
         // its debit SMS, and it may be the same money as that debit SMS or the company's thank-you.

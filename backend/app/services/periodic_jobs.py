@@ -364,6 +364,13 @@ def _reel_machine(container: Any) -> Any:
     return tick(container)
 
 
+def _paymail_purge(container: Any) -> Any:
+    """ASKODOX payment mail (owner 2026-12-08): mail events kept 30 days; the bank's sentence never waits past a day."""
+    from app.api.routes.paymail import purge_tick
+
+    return purge_tick(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -377,4 +384,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
-            ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine)]
+            ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
+            ("paymail_purge", 3600.0, _paymail_purge)]

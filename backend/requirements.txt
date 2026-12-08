@@ -13,3 +13,6 @@ python-multipart==0.0.20
 cryptography>=42
 python-pptx==1.0.2
 boto3>=1.34
+dkimpy==1.1.8
+dnspython>=2.6
+authres>=1.2

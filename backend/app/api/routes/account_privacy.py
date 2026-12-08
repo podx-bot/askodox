@@ -205,6 +205,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
                         "DELETE FROM app_calls WHERE caller=? OR callee=?"):
                 conn.execute(sql, (user_id, user_id))
             conn.execute("DELETE FROM app_call_settings WHERE user_id=?", (user_id,))
+        if "paymail_addresses" in tables:  # ASKODOX payment mail: address, mail events and blocks go with the account
+            for table in ("paymail_addresses", "paymail_events", "paymail_blocked"):
+                conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
         if "mentor_notes" in tables:  # ASKODOX Mentor answers + choices go with the account
             conn.execute("DELETE FROM mentor_notes WHERE user_id=?", (user_id,))
             conn.execute("DELETE FROM mentor_weekly_pushes WHERE user_id=?", (user_id,))
