@@ -7463,6 +7463,52 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [
+        "glasses_mode_media_button"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "ASKODOX works like the phone's OS on any Android phone, no flashing. (1) Digital assistant: AskodoxAssistActivity handles ACTION_ASSIST / VOICE_COMMAND (what Android's assistant role needs); the role is never requested by the app: setup opens Settings -> Default apps -> Digital assistant and says, per phone family (Samsung, Xiaomi, Vivo, Oppo, Realme, OnePlus, Google, Motorola, other), which gesture really works there (corner swipe / hold Home / the power key only where the maker offers it). The gesture opens ASKODOX's chat already listening, from any app. (2) 'Hey Asko' (owner 2026-12-08): the wake words are removed from the front of what is heard; said alone they are a greeting and get answered; outside ASKODOX the gesture is the way (an anywhere hotword needs a system-only permission). (3) Optional ASKODOX home screen: activity-alias AskodoxHome (HOME) is disabled in the manifest and only the person's switch enables it; it shows a greeting, today's brief, the person's usual apps, all apps, payments and a big ask button; back never leaves it; one tap turns it off. (4) One-time setup page /phone-os: five rows (assistant, notification access, battery / autostart with the maker's own words, mic + camera, launcher), each spoken, answered with అవును / కాదు / ఆపు; done rows show a tick. (5) Play policy: no SMS / call-log / background-location permission anywhere (manifest removes them even from plugins); no VoiceInteractionService. Call summary -> order (screen 3) stays the existing ASKODOX in-app calls; normal SIM calls are not answered.",
+      "flags": {},
+      "history": [
+        "2026-12-08 owner, approved canvas 3cVBwKWhUrLaYWBjZxtjAx screens 1-4 (phone-as-OS) + 'Hey Asko ani pettadham' 13:31"
+      ],
+      "id": "phone_as_os_assistant",
+      "name": "ASKODOX phone-as-OS (digital assistant, Hey Asko, optional home screen)",
+      "purpose": "Reach ASKODOX from anywhere on the phone with one gesture, and optionally make it the home screen, without a new phone or OS.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_android_manifest_play_policy.py"
+        ],
+        "flutter": [
+          "test/features/phone_os/phone_os_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPhoneOsYes",
+          "askodoxPhoneOsNo",
+          "askodoxPhoneOsStop",
+          "askodoxLauncher",
+          "askodoxLauncherAsk"
+        ],
+        "symbols": [
+          "AskodoxPhoneOsSetupScreen",
+          "AskodoxLauncherScreen",
+          "askodoxStripWakeWords",
+          "askodoxAssistGesture"
+        ]
+      }
+    },
+    {
       "api": [
         {
           "method": "GET",

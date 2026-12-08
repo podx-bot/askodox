@@ -94,6 +94,39 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
+        <!-- Phone-as-OS (owner 2026-12-08): ASKODOX as the phone's digital assistant. The assistant gesture (long-press
+             home / corner swipe / the power key where the maker offers it) opens this; it opens ASKODOX in listen
+             mode and closes. An ACTION_ASSIST activity is what Android's assistant role needs; nothing is requested
+             by itself: the person picks ASKODOX in Settings -> Default apps -> Digital assistant. -->
+        <activity
+            android:name=".AskodoxAssistActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=".assist"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <!-- OPTIONAL ASKODOX home screen (canvas screen 2): OFF by default; only the person's own switch turns this
+             alias on (AskodoxPhoneOs.setLauncher), then Android asks which home app to use. -->
+        <activity-alias
+            android:name=".AskodoxHome"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -159,6 +192,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- ASKODOX home screen (optional, owner 2026-12-08): the person's own apps to open from it. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <!-- Payment alerts setup: is this payment app installed? (pos_payment_alerts DEFAULT_APPS) -->
         <package android:name="com.phonepe.app.business" />
         <package android:name="com.phonepe.app" />

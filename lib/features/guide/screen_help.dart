@@ -1733,6 +1733,22 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'అవును అనండి, మీ banks ఎంచుకోండి, Gmail steps చేయండి: address చేర్చండి, మీ అవును తర్వాత ASKODOX confirm చేస్తుంది, తర్వాత filter bank mails మాత్రమే పంపుతుంది.',
     'Bank సంతకం లేని mail డబ్బుగా లెక్కించను; నకిలీ అని చూపిస్తాను, పంపినవారిని block చేయవచ్చు.',
   ]),
+  '/phone-os': _H('ASKODOX phone setup', 'ASKODOX phone setup', [
+    'One-time setup: each row says what it is for. Say yes and ASKODOX opens the phone\'s own page; you only press Allow there.',
+    'Default assistant: then your phone\'s assistant gesture opens ASKODOX from any app, already listening.',
+    'The ASKODOX home screen is your choice and can be turned off any time. Say "Hey Asko" while ASKODOX is open.',
+  ], [
+    'ఒక్కసారే setup: ప్రతి row ఎందుకో చెబుతుంది. అవును అంటే ASKODOX phone సొంత page తెరుస్తుంది; అక్కడ Allow మాత్రమే నొక్కండి.',
+    'Default assistant: తర్వాత phone assistant gesture తో ఏ app లో ఉన్నా ASKODOX వింటూ వస్తుంది.',
+    'ASKODOX home screen మీ ఇష్టం, ఎప్పుడైనా ఆపేయవచ్చు. ASKODOX తెరిచి ఉన్నప్పుడు "Hey Asko" అనండి.',
+  ]),
+  '/launcher': _H('ASKODOX home screen', 'ASKODOX home screen', [
+    'Your phone\'s home screen, by ASKODOX: today\'s brief, your usual apps, all apps and a big Ask button.',
+    'Turn it off any time from "ASKODOX home screen settings".',
+  ], [
+    'ASKODOX చేసిన మీ phone home screen: ఈరోజు brief, మీ మామూలు apps, అన్ని apps, పెద్ద "అడగండి" button.',
+    '"ASKODOX home screen settings" నుంచి ఎప్పుడైనా ఆపేయవచ్చు.',
+  ]),
   '/mentor': _H('ASKODOX Mentor', 'ASKODOX మెంటార్', [
     'Pick a side (my business, start a business, work / jobs, my money) and tap a topic, or ask in the bar below.',
     'The mentor reads your own numbers and gives a few lines of advice with ONE ready setup.',
