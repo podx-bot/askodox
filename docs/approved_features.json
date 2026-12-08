@@ -18394,9 +18394,6 @@
       "ui": {
         "keys": [
           "askodoxYieldTip",
-          "askodoxYieldTipYes",
-          "askodoxYieldTipNo",
-          "askodoxYieldTipStop",
           "askodoxYieldGuide",
           "askodoxYieldLotWords",
           "askodoxYieldGuideSkin",
