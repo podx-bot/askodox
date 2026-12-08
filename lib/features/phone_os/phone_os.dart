@@ -118,6 +118,9 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
 
   Future<void> _first() async {
     await refresh();
+    // Owner 2026-12-08 23:41: the phone setup option is taken out for now, so nobody may stay stuck with the
+    // ASKODOX home screen they can no longer turn off.
+    if (state.launcher) await setLauncher(false);
     try {
       final kind = await _channel.invokeMethod<String>('consumeLaunch');
       if (kind != null && kind.isNotEmpty) _launched(kind);
