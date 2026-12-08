@@ -678,48 +678,58 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     );
   }
 
-  /// Owner 2026-12-08 (ASKODOX payment mail, replaces the "Gmail జోడించు" card of 2026-11-26): banks send NO SMS for
-  /// small UPI payments (HDFC: none under Rs 100 sent / Rs 500 received) but an e-mail for every one. The bank's mail now
-  /// comes straight to ASKODOX's own address for this person (screens 5-8); one payment is still said once. A mail app
-  /// already on this phone may also be read (smaller button), as before.
+  /// Bank mails (owner 2026-11-26 + 2026-12-08): banks send NO SMS for small UPI payments but an e-mail for every one.
+  /// Owner 2026-12-08 evening ("users won't do this much process, they will be afraid"): the first way is ONE yes --
+  /// read the mail app's notification on this phone (kind email, nothing to set up). The ASKODOX forwarding address
+  /// (screens 5-8) is only the optional backup for when the phone is off, behind a small button.
   Widget _mailCard(AskodoxMyPhoneAlerts m, bool te) {
     final mail = [
       for (final a in _installed)
         if (askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email' && !m.apps.containsKey('${a['package']}'))
           {'package': '${a['package']}', 'label': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}'},
     ];
+    final reading = [
+      for (final e in m.apps.entries)
+        if (askodoxMoneyAppKind(e.key, e.value) == 'email') (e.key, askodoxMoneyAppCatalog[e.key]?.$1 ?? e.value),
+    ];
     final lang = Localizations.localeOf(context).languageCode;
+    String word(String key, String app) => askodoxPayMailWord(key, lang).replaceAll('{app}', app);
     return Card(
       key: const Key('askodoxMineMailCard'),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Icon(Icons.mark_email_read_outlined),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Text(askodoxPayMailWord('title', lang), style: const TextStyle(fontWeight: FontWeight.w800))),
+          const Row(children: [
+            Icon(Icons.mark_email_read_outlined),
+            SizedBox(width: 8),
+            Expanded(child: Text('Bank mails', style: TextStyle(fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 6),
-          Text(askodoxPayMailWord('card', lang), style: const TextStyle(fontSize: 12.5)),
+          Text(askodoxPayMailWord('cardSimple', lang), style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 8),
-          FilledButton(
-            key: const Key('askodoxMineMailAskodox'),
-            onPressed: () => context.push('/me/payments/mail'),
-            child: Text(askodoxPayMailWord('cardButton', lang)),
-          ),
-          if (mail.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(askodoxBankMailHint('${mail.first['package']}', te), style: const TextStyle(fontSize: 11.5)),
-            TextButton(
+          if (mail.isNotEmpty)
+            FilledButton(
               key: const Key('askodoxMineMailAdd'),
               onPressed: () async {
                 await _change((x) => x.apps = {...x.apps, for (final a in mail) '${a['package']}': '${a['label']}'});
                 await _reload();
               },
-              child: Text(te ? 'ఈ phone లోని ${mail.first['label']} కూడా చదువు' : 'Also read ${mail.first['label']} on this phone'),
+              child: Text(word('readMailAsk', '${mail.first['label']}'), textAlign: TextAlign.center),
             ),
+          for (final r in reading)
+            Text(word('readMailOn', r.$2),
+                key: ValueKey('askodoxMineMailOn-${r.$1}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (mail.isNotEmpty || reading.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(askodoxBankMailHint(mail.isNotEmpty ? '${mail.first['package']}' : reading.first.$1, te),
+                style: const TextStyle(fontSize: 11.5)),
           ],
+          // The forwarding address is the optional backup (phone off), never the first thing a person sees.
+          TextButton(
+            key: const Key('askodoxMineMailAskodox'),
+            onPressed: () => context.push('/me/payments/mail'),
+            child: Text(askodoxPayMailWord('cardForward', lang), textAlign: TextAlign.center),
+          ),
         ]),
       ),
     );

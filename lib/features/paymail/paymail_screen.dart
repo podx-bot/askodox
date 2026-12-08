@@ -294,7 +294,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
               FilledButton(
                   key: const Key('askodoxPayMailMake'),
                   onPressed: _busy ? null : () => _makeAddress(),
-                  child: Text(w('yes'))),
+                  child: Text(w('makeAddress'))),
             const SizedBox(height: 6),
             Text(w('addressNote'), style: const TextStyle(fontSize: 12.5)),
             if (has)
