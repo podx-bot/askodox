@@ -11353,9 +11353,9 @@
     },
     {
       "id": "page_feedback_card_tester_groups",
-      "name": "Page feedback (understood? + advice) and tester groups -- server",
+      "name": "Page feedback card (understood? + advice) and tester groups",
       "purpose": "Owner 2026-12-09: closed-test testers in separate groups; after a page's main job ask once 'did you understand this page?' and take advice by voice (text), photo or short video; staff see page x group and close the loop.",
-      "expected_behavior": "page_feedback.py: consent required, page = router pattern only, words cleaned (links / long numbers / private details out), per person 30 a day, media photo <= 700 KB / video <= 8 MB, 3 an item, 6 a day; tester group only from test_testers.tester_group (staff PUT or CSV import of the sign-up form, phone match only); staff payload never has the user id or full number (last 4 only); summary page x group sorted by people hurt; status done = ONE push 'మీరు చెప్పింది మార్చాం' in the person's language; purge media 90 days / words 1 year; erased with the account. Console view pagefeedback. App card NOT built yet. NOT PHONE VERIFIED.",
+      "expected_behavior": "page_feedback.py: consent required, page = router pattern only, words cleaned (links / long numbers / private details out), per person 30 a day, media photo <= 700 KB / video <= 8 MB, 3 an item, 6 a day; tester group only from test_testers.tester_group (staff PUT or CSV import of the sign-up form, phone match only); staff payload never has the user id or full number (last 4 only); summary page x group sorted by people hurt; status done = ONE push 'మీరు చెప్పింది మార్చాం' in the person's language; purge media 90 days / words 1 year; erased with the account. Console view pagefeedback. App: switch askodoxPageFeedbackOn (on in askodoxApplyOwnerUi); the eye bar layer asks ONCE per page on the eye line (అవును / కాదు / ఆపు) after the step kit's ✓ (AskodoxStepDoneMark -> AskodoxPageFeedback.jobDone) or 90 s on the page; never Home / private / live camera pages (askodoxBrandHiddenOn), never over another line, one card a run, 10 min gap; కాదు opens AskodoxPageAdviceSheet (words / mic -> text, photo, gallery, 30 s video, consent line). NOT PHONE VERIFIED.",
       "domains": [
         "any"
       ],
@@ -11409,11 +11409,24 @@
         "backend": [
           "tests/test_page_feedback.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/page_feedback/page_feedback_test.dart"
+        ]
       },
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxPageFeedbackYes",
+          "askodoxPageFeedbackNo",
+          "askodoxPageFeedbackStop",
+          "askodoxPageAdvice",
+          "askodoxPageAdviceSend"
+        ],
+        "symbols": [
+          "AskodoxPageFeedback",
+          "AskodoxPageAdviceSheet",
+          "askodoxPageFeedbackAllowed",
+          "askodoxPageFeedbackOn"
+        ]
       },
       "history": [
         {

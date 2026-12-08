@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/ui/ui_switches.dart';
 import '../../home/presentation/question_mic.dart';
 import '../domain/step_logic.dart';
+import '../../page_feedback/page_feedback.dart';
 
 // The 3-step page kit (owner 2026-11-22, design artifact RGYB6de8vhoNeDwY3DBG9z "3 స్టెప్స్"): every second page has
 // only three pieces -- (1) one big question or one big number on top, (2) big tiles or one list in the middle,
@@ -468,11 +469,28 @@ class AskodoxStepChoice extends StatelessWidget {
       );
 }
 
-/// The big ✓ of a finished job.
-class AskodoxStepDoneMark extends StatelessWidget {
+/// The big ✓ of a finished job. Showing it tells the page-feedback card the page's job is done (owner 2026-12-09):
+/// every 3-step page asks "ఈ పేజీ మీకు అర్థమైందా?" without page code.
+class AskodoxStepDoneMark extends StatefulWidget {
   const AskodoxStepDoneMark({super.key, this.size = 120, this.color = askodoxStepDone});
   final double size;
   final Color color;
+
+  @override
+  State<AskodoxStepDoneMark> createState() => _AskodoxStepDoneMarkState();
+}
+
+class _AskodoxStepDoneMarkState extends State<AskodoxStepDoneMark> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AskodoxPageFeedback.instance.jobDone();
+    });
+  }
+
+  double get size => widget.size;
+  Color get color => widget.color;
 
   @override
   Widget build(BuildContext context) => Container(
