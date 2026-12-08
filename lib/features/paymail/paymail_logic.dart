@@ -251,4 +251,19 @@ const Map<String, Map<String, String>> _words = {
     'hi': 'कई bank छोटे payments पर SMS नहीं भेजते, पर हर payment पर mail आता है। Bank mail सीधे ASKODOX को आए; एक payment एक ही बार बोला जाएगा।',
   },
   'cardButton': {'te': 'ASKODOX payment mail', 'en': 'ASKODOX payment mail', 'hi': 'ASKODOX payment mail'},
+  // Owner 2026-12-08 ("users won't do this much process, they will be afraid"): the first way is ONE yes -- read the
+  // bank mail's notification on this phone; the forwarding address is an optional backup for when the phone is off.
+  'cardSimple': {
+    'te': 'చాలా banks చిన్న payments కి SMS పంపవు, mail మాత్రం ప్రతి payment కి వస్తుంది. ఫోన్‌కి వచ్చే Gmail notification నుంచే ASKODOX చదువుతుంది — ఏ setup లేదు.',
+    'en': 'Many banks send no SMS for small payments, but a mail for every one. ASKODOX reads the Gmail notification on this phone -- no setup.',
+    'hi': 'कई bank छोटे payments पर SMS नहीं भेजते, पर हर payment पर mail आता है। ASKODOX इस phone पर आए Gmail notification से ही पढ़ता है -- कोई setup नहीं।',
+  },
+  'readMailAsk': {'te': '{app} notification కూడా వినాలా? అవును', 'en': 'Also listen to {app} notifications? Yes', 'hi': '{app} notification भी सुनें? हाँ'},
+  'readMailOn': {'te': '✓ {app} లో వచ్చే bank mails వింటోంది', 'en': '✓ Listening to bank mails in {app}', 'hi': '✓ {app} के bank mails सुन रहा है'},
+  'cardForward': {
+    'te': 'ఫోన్ ఆఫ్‌లో ఉన్నా mail లెక్కలోకి రావాలంటే (ఐచ్ఛికం)',
+    'en': 'Want mail counted even when the phone is off? (optional)',
+    'hi': 'phone बंद हो तब भी mail गिना जाए? (वैकल्पिक)',
+  },
+  'makeAddress': {'te': 'Address తయారు చేయి', 'en': 'Make my address', 'hi': 'Address बनाएँ'},
 };

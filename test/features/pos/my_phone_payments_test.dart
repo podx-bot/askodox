@@ -122,8 +122,10 @@ void main() {
     expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
     expect((lastConfig['kinds'] as Map)['com.google.android.gm'], 'email');
     expect(find.byKey(const Key('askodoxMineMailAdd')), findsNothing, reason: 'the add button goes once Gmail is read');
+    expect(find.byKey(const ValueKey('askodoxMineMailOn-com.google.android.gm')), findsOneWidget,
+        reason: 'owner 2026-12-08: the card says Gmail is being listened to');
     expect(find.byKey(const Key('askodoxMineMailAskodox')), findsOneWidget,
-        reason: 'owner 2026-12-08: the ASKODOX payment mail button stays (bank mail straight to ASKODOX)');
+        reason: 'owner 2026-12-08: the forwarding address stays as the optional phone-off backup');
   });
 
   testWidgets('a row shows the message it was read from; "wrong" fixes it; set-aside rows never count', (tester) async {
