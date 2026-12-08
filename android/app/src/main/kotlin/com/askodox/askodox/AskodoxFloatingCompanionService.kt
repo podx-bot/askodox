@@ -32,7 +32,7 @@ import kotlin.math.abs
  * "Display over other apps" permission.
  *
  * * It never records audio, never reads the screen, never runs timers --
- *   it is one view. Tap = back to ASKODOX; x = hide it (it returns the next
+ *   it is one view. Tap = ASKODOX's write page (the mic there is ASKODOX's own, in front); x = hide it (it returns the next
  *   time the user leaves ASKODOX while the setting is on); the notification
  *   and Profile turn it off.
  * * Android requires a foreground service (with its notification) to keep
@@ -103,7 +103,7 @@ class AskodoxFloatingCompanionService : Service() {
         return NotificationCompat.Builder(this, channelId)
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle("ASKODOX bubble is on")
-            .setContentText("Tap to open ASKODOX. Turn it off here or in Profile.")
+            .setContentText("Tap the bubble, say what to write. Turn it off here.")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setSilent(true)
             .setOngoing(true)
@@ -205,10 +205,13 @@ class AskodoxFloatingCompanionService : Service() {
         bubble = null
     }
 
+    /** Owner 2026-12-08: a tap = "write for me": ASKODOX opens its write page already listening; the person says
+     *  what to write, ASKODOX writes it and hands it back to the app they were in (copy + back, WhatsApp, SMS). */
     private fun openApp() {
         hide()
         startActivity(
             Intent(this, MainActivity::class.java)
+                .putExtra(AskodoxPhoneOs.EXTRA_LAUNCH, "write")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
     }

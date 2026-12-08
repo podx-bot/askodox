@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:podx/features/phone_os/hey_asko_ear.dart';
 import 'package:podx/features/phone_os/phone_os.dart';
+import 'package:podx/features/phone_os/write_for_app.dart';
 
 void main() {
   test('"Hey Asko" is never sent: only what comes after it', () {
@@ -21,11 +23,38 @@ void main() {
     expect(askodoxPhoneOsSay('assistant', 'unknown-maker', te: false), contains('Home button'));
   });
 
-  test('setup has the five rows; the home screen is the last and optional', () {
-    expect(askodoxPhoneOsSteps.map((s) => s.id), ['assistant', 'notifications', 'battery', 'mic', 'launcher']);
+  test('setup has the six rows (bubble included); the home screen is the last and optional', () {
+    expect(askodoxPhoneOsSteps.map((s) => s.id), ['assistant', 'notifications', 'battery', 'mic', 'bubble', 'launcher']);
     expect(askodoxPhoneOsSteps.last.te, contains('మీ ఇష్టం'));
     for (final s in askodoxPhoneOsSteps) {
       expect(askodoxPhoneOsSay(s.id, 'other', te: true), isNotEmpty, reason: s.id);
     }
+  });
+
+  test('"Hey Asko" is heard however the phone writes it; ordinary words never wake it', () {
+    for (final heard in ['Hey Asko', 'hey ask o what is the rate', 'Hey Asco', 'ok askodox', 'హే ఆస్కో', 'हे आस्को', 'hello asko']) {
+      expect(askodoxIsWakeWord(heard), isTrue, reason: heard);
+    }
+    for (final heard in ['hello', 'he asked me', 'ask the shop', 'హలో రాజు', 'chicken rate entha']) {
+      expect(askodoxIsWakeWord(heard), isFalse, reason: heard);
+    }
+  });
+
+  test('the ear listens ONLY while the chat is in front, the app is in front and nothing else is going on', () {
+    expect(askodoxEarShouldListen(switchOn: true, idle: true, appInFront: true, pageInFront: true), isTrue);
+    expect(askodoxEarShouldListen(switchOn: false, idle: true, appInFront: true, pageInFront: true), isFalse);
+    expect(askodoxEarShouldListen(switchOn: true, idle: false, appInFront: true, pageInFront: true), isFalse,
+        reason: 'recording / speaking / sending');
+    expect(askodoxEarShouldListen(switchOn: true, idle: true, appInFront: false, pageInFront: true), isFalse,
+        reason: 'other app or locked screen');
+    expect(askodoxEarShouldListen(switchOn: true, idle: true, appInFront: true, pageInFront: false), isFalse,
+        reason: 'another page');
+  });
+
+  test('the bubble write page reads the server answer', () {
+    final w = AskodoxWritten.from({'text': ' రేపు 10 గంటలకు వస్తాను ', 'to': 'రాజు', 'source': 'ai'});
+    expect(w.text, 'రేపు 10 గంటలకు వస్తాను');
+    expect(w.to, 'రాజు');
+    expect(AskodoxWritten.from(const {}).text, '');
   });
 }

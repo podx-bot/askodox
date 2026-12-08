@@ -22,7 +22,8 @@ import io.flutter.plugin.common.MethodChannel
  *  - An OPTIONAL ASKODOX home screen: the `.AskodoxHome` activity-alias (HOME category) is DISABLED in the manifest;
  *    only the person's own switch enables it, and Android then asks which home app to use.
  * Channel `com.askodox.app/phone_os`: status, openAssistantSettings, openHomeSettings, setLauncher, launcherApps,
- * openApp, consumeLaunch; event `launch` ("assist" | "home") while the app is open.
+ * openApp, consumeLaunch, backToPrevious, wakeAvailable / wakeStart / wakeStop; events `launch` ("assist" | "home" |
+ * "write") and `wake` {text, final} while the app is open.
  */
 object AskodoxPhoneOs {
     private const val CHANNEL = "com.askodox.app/phone_os"
@@ -49,6 +50,12 @@ object AskodoxPhoneOs {
                     }
                     "launcherApps" -> result.success(launcherApps(app))
                     "openApp" -> result.success(openApp(activity, call.argument<String>("package") ?: ""))
+                    "backToPrevious" -> result.success(activity.moveTaskToBack(true))
+                    "wakeAvailable" -> result.success(AskodoxWakeListener.available(app))
+                    "wakeStart" -> result.success(AskodoxWakeListener.start(app, call.argument<String>("lang") ?: "en") { text, final ->
+                        channel?.invokeMethod("wake", mapOf("text" to text, "final" to final))
+                    })
+                    "wakeStop" -> { AskodoxWakeListener.stop(); result.success(true) }
                     "askMicCamera" -> {
                         val missing = listOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA)
                             .filter { androidx.core.content.ContextCompat.checkSelfPermission(app, it) != PackageManager.PERMISSION_GRANTED }
@@ -70,6 +77,7 @@ object AskodoxPhoneOs {
         val kind = when {
             intent == null -> null
             intent.getStringExtra(EXTRA_LAUNCH) == "assist" -> "assist"
+            intent.getStringExtra(EXTRA_LAUNCH) == "write" -> "write"
             intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME) -> "home"
             else -> null
         } ?: return

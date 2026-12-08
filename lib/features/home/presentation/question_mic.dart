@@ -20,7 +20,7 @@ final askodoxQuestionMicTriggerProvider = StateProvider<int>((ref) => 0);
 /// start, tap again to stop; stops by itself after [maxDuration].
 class AskodoxQuestionMic extends ConsumerStatefulWidget {
   const AskodoxQuestionMic({super.key, required this.onText, this.lang = 'en',
-      this.maxDuration = const Duration(seconds: 45), this.followCentre = true, this.always = false});
+      this.maxDuration = const Duration(seconds: 45), this.followCentre = true, this.always = false, this.autoStart = false});
 
   final ValueChanged<String> onText;
   final String lang;
@@ -32,6 +32,9 @@ class AskodoxQuestionMic extends ConsumerStatefulWidget {
   /// True for a mic that is part of a CHAT or the Ask sheet: it stays when the mics inside pages are switched off
   /// (`askodoxPageMicsOn`, owner 2026-11-26).
   final bool always;
+
+  /// Start listening as soon as it is shown (the bubble's write page opens already listening).
+  final bool autoStart;
 
   @override
   ConsumerState<AskodoxQuestionMic> createState() => _AskodoxQuestionMicState();
@@ -53,6 +56,11 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     super.initState();
     _targets = ref.read(askodoxQuestionMicTargetsProvider.notifier);
     _shown = widget.always || askodoxPageMicsOn;
+    if (widget.autoStart && _shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _phase == _MicPhase.idle) unawaited(_start());
+      });
+    }
     if (!widget.followCentre || !_shown) return;
     Future.microtask(() => _targets.state++);
     ref.listenManual<int>(askodoxQuestionMicTriggerProvider, (previous, next) {

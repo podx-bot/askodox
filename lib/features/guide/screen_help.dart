@@ -1749,6 +1749,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ASKODOX చేసిన మీ phone home screen: ఈరోజు brief, మీ మామూలు apps, అన్ని apps, పెద్ద "అడగండి" button.',
     '"ASKODOX home screen settings" నుంచి ఎప్పుడైనా ఆపేయవచ్చు.',
   ]),
+  '/write-for-app': _H('Write for another app', 'వేరే app కి రాసి ఇవ్వడం', [
+    'Opened by the ASKODOX bubble. Say what to write; ASKODOX writes the message.',
+    'Then "Copy and go back" (long-press the box there and Paste), or WhatsApp / SMS: the message is filled, you press Send.',
+    'ASKODOX never sends it by itself.',
+  ], [
+    'ASKODOX బుడగ నుంచి వస్తుంది. ఏం రాయాలో చెప్పండి; ASKODOX message రాస్తుంది.',
+    'తర్వాత "Copy చేసి వెనక్కి" (అక్కడ box ని నొక్కి పట్టుకుని Paste), లేదా WhatsApp / SMS: message నింపి ఉంటుంది, మీరు పంపు నొక్కండి.',
+    'ASKODOX తనంతట తాను ఎప్పుడూ పంపదు.',
+  ]),
   '/mentor': _H('ASKODOX Mentor', 'ASKODOX మెంటార్', [
     'Pick a side (my business, start a business, work / jobs, my money) and tap a topic, or ask in the bar below.',
     'The mentor reads your own numbers and gives a few lines of advice with ONE ready setup.',

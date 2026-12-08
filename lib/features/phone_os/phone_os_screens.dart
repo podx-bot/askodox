@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../companion/companion_floating.dart' show AskodoxBubbleState, askodoxBubbleProvider;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../phone_health/phone_health.dart' show askodoxPhoneFamily, askodoxPhoneFixSteps;
@@ -48,6 +49,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
 
   Future<void> _refresh({bool sayFirst = false}) async {
     await ref.read(askodoxPhoneOsProvider.notifier).refresh();
+    await ref.read(askodoxBubbleProvider.notifier).sync();
     try {
       final s = await ref.read(askodoxPaymentAlertsBridgeProvider).status();
       if (mounted) setState(() => _alerts = s);
@@ -66,6 +68,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
         'notifications' => _alerts['listenerAllowed'] == true,
         'battery' => _alerts['batteryUnrestricted'] == true,
         'mic' => os.micCamera,
+        'bubble' => ref.read(askodoxBubbleProvider) == AskodoxBubbleState.enabled,
         'launcher' => os.launcher,
         _ => false,
       };
@@ -86,6 +89,8 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
         if (_alerts['autostartPage'] == true) await bridge.openAutostartSettings();
       case 'mic':
         await os.askMicCamera();
+      case 'bubble':
+        await ref.read(askodoxBubbleProvider.notifier).enable();
       case 'launcher':
         await os.setLauncher(true);
     }
@@ -100,6 +105,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
   @override
   Widget build(BuildContext context) {
     final os = ref.watch(askodoxPhoneOsProvider);
+    ref.watch(askodoxBubbleProvider);
     final te = _te;
     final steps = askodoxPhoneOsSteps;
     final current = _step < steps.length ? steps[_step] : null;
