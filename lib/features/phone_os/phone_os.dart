@@ -18,7 +18,8 @@ const askodoxWakeWords = [
   'हे आस्कोडॉक्स', 'हे आस्को', 'हाय आस्को', 'हैलो आस्को',
 ];
 
-/// What was heard, without the wake words in front ('' when the person said only "Hey Asko").
+/// What was heard, without the wake words in front ('' when the person said only "Hey Asko": the caller then sends
+/// the greeting as it was said).
 String askodoxStripWakeWords(String heard) {
   var text = heard.trimLeft();
   final low = text.toLowerCase();

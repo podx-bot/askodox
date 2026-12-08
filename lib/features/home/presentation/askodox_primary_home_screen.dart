@@ -722,14 +722,10 @@ class _AskodoxPrimaryHomeScreenState
     }
     // ONE draft: words already typed + this transcript (+ the attachments
     // still in the composer) go together -- typed text is never dropped.
-    // "Hey Asko" (owner 2026-12-08): the wake words are never sent; said alone, ASKODOX just listens again.
+    // "Hey Asko" (owner 2026-12-08): the wake words in front are not sent with the request; said alone they are a
+    // greeting and get answered as one.
     final heard = askodoxStripWakeWords(transcript);
-    if (heard.isEmpty && _controller.text.trim().isEmpty) {
-      setState(() => _voicePhase = _VoicePhase.idle);
-      if (!_sending) unawaited(_startVoice());
-      return;
-    }
-    final draft = askodoxMergeVoiceDraft(_controller.text, heard);
+    final draft = askodoxMergeVoiceDraft(_controller.text, heard.isEmpty ? transcript : heard);
     if (_sending || _analyzingAttachments) {
       // A turn is still in flight: keep the transcript in the composer
       // instead of discarding it; the user sends it next.
