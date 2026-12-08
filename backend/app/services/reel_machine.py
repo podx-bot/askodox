@@ -72,6 +72,10 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS reel_plan_photos (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, user_id TEXT NOT NULL,"
     " image BLOB NOT NULL, created_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_reel_plan_photos ON reel_plan_photos(plan_id)",
+    # ONE ON / OFF switch per person for the whole Reel Machine (owner 2026-12-08: "user ki kavali antey on leda off").
+    # No row = ON (plans only exist when the person made one). OFF = no reel made, no push, no credit; plans are kept
+    # as they are and come back when it is switched ON again.
+    "CREATE TABLE IF NOT EXISTS reel_switch (user_id TEXT PRIMARY KEY, is_on INTEGER NOT NULL, updated_at TEXT NOT NULL)",
 )
 
 # Added after the first release (ALTER TABLE ADD COLUMN, never a table rebuild).
@@ -515,6 +519,9 @@ class ReelMachine:
                              " voice, status, next_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,'on',?,?,?)",
                              (plan_id, user, side, business_id, kind, words, json.dumps(schedule), lang,
                               1 if data.get("voice", True) else 0, _iso(first), _iso(now), _iso(now)))
+            # Saving a plan IS the person's yes: the machine is switched ON with it.
+            conn.execute("INSERT INTO reel_switch (user_id, is_on, updated_at) VALUES (?,1,?) ON CONFLICT(user_id)"
+                         " DO UPDATE SET is_on=1, updated_at=excluded.updated_at", (user, _iso(now)))
             row = conn.execute("SELECT * FROM reel_plans WHERE id = ?", (plan_id,)).fetchone()
             return self._plan_view(row, shop_name)
 
@@ -578,6 +585,29 @@ class ReelMachine:
             return bool(conn.execute("DELETE FROM reel_plan_photos WHERE id = ? AND plan_id = ? AND user_id = ?",
                                      (photo_id, plan_id, user)).rowcount)
 
+    # ----- the ON / OFF switch -----
+
+    def is_on(self, user: str) -> bool:
+        with closing(self._connect()) as conn:
+            row = conn.execute("SELECT is_on FROM reel_switch WHERE user_id = ?", (user,)).fetchone()
+        return True if row is None else bool(row["is_on"])
+
+    def set_on(self, user: str, on: bool) -> Dict[str, Any]:
+        """OFF stops everything for this person at once (reels being made finish, but are never pushed); ON brings
+        the plans back from their NEXT time -- a missed time is never made late."""
+        now = self.clock()
+        with closing(self._connect()) as conn, conn:
+            conn.execute("INSERT INTO reel_switch (user_id, is_on, updated_at) VALUES (?,?,?) ON CONFLICT(user_id)"
+                         " DO UPDATE SET is_on=excluded.is_on, updated_at=excluded.updated_at",
+                         (user, 1 if on else 0, _iso(now)))
+            if on:
+                for row in conn.execute("SELECT id, schedule FROM reel_plans WHERE user_id = ? AND status = 'on'",
+                                        (user,)).fetchall():
+                    upcoming = next_time(json.loads(row["schedule"] or "{}"), now)
+                    conn.execute("UPDATE reel_plans SET next_at=?, status=?, updated_at=? WHERE id=?",
+                                 (_iso(upcoming), "on" if upcoming else "done", _iso(now), row["id"]))
+        return {"on": bool(on)}
+
     def overview(self, user: str) -> Dict[str, Any]:
         with closing(self._connect()) as conn:
             plans = conn.execute("SELECT * FROM reel_plans WHERE user_id = ? AND status != 'stopped'"
@@ -592,7 +622,7 @@ class ReelMachine:
             view = self._plan_view(row, names.get(row["business_id"], ""))
             view["photos"] = photo_counts.get(row["id"], 0)
             views.append(view)
-        return {"kinds": [{"key": k, **v} for k, v in KINDS.items()], "plans": views,
+        return {"on": self.is_on(user), "kinds": [{"key": k, **v} for k, v in KINDS.items()], "plans": views,
                 "drafts": [self._draft_view(d) for d in drafts],
                 "shops": [{"id": k, "name": v} for k, v in names.items()], "max_plans": MAX_PLANS}
 
@@ -717,6 +747,7 @@ class ReelMachine:
             n = conn.execute("DELETE FROM reel_plans WHERE user_id = ?", (user,)).rowcount
             conn.execute("DELETE FROM reel_drafts WHERE user_id = ?", (user,))
             conn.execute("DELETE FROM reel_plan_photos WHERE user_id = ?", (user,))
+            conn.execute("DELETE FROM reel_switch WHERE user_id = ?", (user,))
             return n
 
     # ----- picking what goes in -----
@@ -801,7 +832,9 @@ class ReelMachine:
         with self._lock, closing(self._connect()) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             rows = conn.execute("SELECT * FROM reel_plans WHERE status = 'on' AND next_at IS NOT NULL AND next_at <= ?"
-                                " AND (making_at IS NULL OR making_at < ?) ORDER BY next_at LIMIT ?",
+                                " AND (making_at IS NULL OR making_at < ?)"
+                                " AND user_id NOT IN (SELECT user_id FROM reel_switch WHERE is_on = 0)"
+                                " ORDER BY next_at LIMIT ?",
                                 (start_before, stale, limit)).fetchall()
             for plan in rows:
                 show_at = _parse(plan["next_at"]) or now
@@ -842,6 +875,9 @@ class ReelMachine:
             plan = conn.execute("SELECT * FROM reel_plans WHERE id = ? AND user_id = ?", (plan_id, user)).fetchone()
             if plan is None:
                 raise ReelError(404, "plan_not_found", "Plan not found.")
+            off = conn.execute("SELECT 1 FROM reel_switch WHERE user_id = ? AND is_on = 0", (user,)).fetchone()
+            if off:
+                raise ReelError(409, "machine_off", "Reel Machine is OFF. Switch it ON first.")
             if conn.execute("SELECT 1 FROM reel_drafts WHERE plan_id = ? AND status = 'making'", (plan_id,)).fetchone():
                 raise ReelError(409, "making", "This reel is already being made. It comes in a few minutes.")
             if conn.execute("SELECT COUNT(*) FROM reel_drafts WHERE user_id = ? AND day = ?",
@@ -981,6 +1017,7 @@ class ReelMachine:
                 "SELECT d.*, p.lang, p.kind, p.side FROM reel_drafts d JOIN reel_plans p ON p.id = d.plan_id"
                 " WHERE d.pushed_at IS NULL AND d.status IN ('ready', 'empty', 'no_credits', 'failed')"
                 " AND d.reason != 'shop_closed'"
+                " AND d.user_id NOT IN (SELECT user_id FROM reel_switch WHERE is_on = 0)"
                 " AND d.show_at <= ? LIMIT 50", (now,)).fetchall()
         return [dict(r) for r in rows]
 
