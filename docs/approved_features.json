@@ -11352,6 +11352,77 @@
       ]
     },
     {
+      "id": "page_feedback_card_tester_groups",
+      "name": "Page feedback (understood? + advice) and tester groups -- server",
+      "purpose": "Owner 2026-12-09: closed-test testers in separate groups; after a page's main job ask once 'did you understand this page?' and take advice by voice (text), photo or short video; staff see page x group and close the loop.",
+      "expected_behavior": "page_feedback.py: consent required, page = router pattern only, words cleaned (links / long numbers / private details out), per person 30 a day, media photo <= 700 KB / video <= 8 MB, 3 an item, 6 a day; tester group only from test_testers.tester_group (staff PUT or CSV import of the sign-up form, phone match only); staff payload never has the user id or full number (last 4 only); summary page x group sorted by people hurt; status done = ONE push 'మీరు చెప్పింది మార్చాం' in the person's language; purge media 90 days / words 1 year; erased with the account. Console view pagefeedback. App card NOT built yet. NOT PHONE VERIFIED.",
+      "domains": [
+        "any"
+      ],
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "dependencies": [],
+      "flags": {},
+      "status": "approved",
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/page-feedback/seen"
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/page-feedback/seen"
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/page-feedback"
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/page-feedback/{feedback_id}/media"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/page-feedback"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/page-feedback/{feedback_id}"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/page-feedback/media/{media_id}"
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/testers/group"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/testers/import"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_page_feedback.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "history": [
+        {
+          "change": "Branch claude/page-feedback-server 2026-12-09 (design PR #828)",
+          "pr": null
+        }
+      ]
+    },
+    {
       "id": "recharge_bills_by_shops",
       "name": "Recharge & bill requests done by nearby shops (retail + distributor)",
       "purpose": "Owner 2026-12-04: users get mobile / DTH recharge and bills done by a nearby shop that uses its own commission app; ASKODOX never holds money (the user pays the shop's own UPI). One generic engine: service types, plans, operator series and commissions are Command Center data.",

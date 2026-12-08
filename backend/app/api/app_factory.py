@@ -514,6 +514,10 @@ def create_app() -> FastAPI:
 
     app.include_router(guide_session_router)
     app.include_router(guide_session_admin_router)
+    from app.api.routes.page_feedback import admin_router as page_feedback_admin_router, router as page_feedback_router
+
+    app.include_router(page_feedback_router)
+    app.include_router(page_feedback_admin_router)
     from app.api.routes.signup_interview import router as signup_interview_router
 
     app.include_router(signup_interview_router)

@@ -371,6 +371,13 @@ def _paymail_purge(container: Any) -> Any:
     return purge_tick(container)
 
 
+def _page_feedback_purge(container: Any) -> Any:
+    """Page feedback (owner 2026-12-09): photos / videos 90 days, words 1 year."""
+    from app.api.routes.page_feedback import feedback
+
+    return feedback(container).purge()
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -385,4 +392,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("service_requests", 30.0, _service_requests),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
-            ("paymail_purge", 3600.0, _paymail_purge)]
+            ("paymail_purge", 3600.0, _paymail_purge),
+            ("page_feedback_purge", 21600.0, _page_feedback_purge)]
