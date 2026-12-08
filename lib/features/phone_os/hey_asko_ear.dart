@@ -72,7 +72,7 @@ class _EarState extends ConsumerState<AskodoxHeyAskoEar> with WidgetsBindingObse
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Another tab / a page pushed on top = this chat is not in front.
-    _pageInFront = TickerMode.of(context) && (ModalRoute.of(context)?.isCurrent ?? true);
+    _pageInFront = TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
     _update();
   }
 
