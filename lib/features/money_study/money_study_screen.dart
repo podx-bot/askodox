@@ -748,7 +748,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AskodoxLook.line),
-        color: AskodoxLook.sheet,
+        color: AskodoxLook.cardA,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

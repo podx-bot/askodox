@@ -1419,7 +1419,7 @@ class AskodoxTalkBubble extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
           decoration: BoxDecoration(
-            color: turn.mine ? AskodoxLook.accentText : AskodoxLook.sheet,
+            color: turn.mine ? AskodoxLook.accentText : AskodoxLook.cardA,
             border: turn.mine ? null : Border.all(color: AskodoxLook.line),
             borderRadius: BorderRadius.circular(16),
           ),

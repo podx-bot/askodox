@@ -421,7 +421,7 @@ class _AskodoxCallScreenState extends ConsumerState<AskodoxCallScreen> {
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: turn['who'] == 'me' ? AskodoxLook.raised : AskodoxLook.sheet,
+                      color: turn['who'] == 'me' ? AskodoxLook.raised : AskodoxLook.cardA,
                       border: Border.all(color: turn['who'] == 'owner' ? AskodoxLook.accentText : AskodoxLook.line),
                       borderRadius: BorderRadius.circular(14),
                     ),

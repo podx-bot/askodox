@@ -51,7 +51,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                       t('Not available yet', 'ఇంకా అందుబాటులో లేదు'),
                   ].join(' · ')),
                   trailing: s.currentPlan == p.code && s.currentStatus != 'PENDING_PAYMENT'
-                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2B823E))
+                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF94DCA3))
                       : s.payable.contains(p.code)
                           ? FilledButton(
                               key: ValueKey('askodoxPlanPay-${p.code}'),
@@ -81,7 +81,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Text(note,
                   key: const Key('askodoxPlansPayNote'),
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF4E3C2A))),
+                  style: const TextStyle(fontSize: 13, color: Color(0xFFCDB8A2))),
             ),
           if (s.paymentMode == 'test' && s.payable.isNotEmpty)
             Padding(
@@ -98,7 +98,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                 t('Card / UPI details are entered only on Razorpay\'s page. Paid plans open once billing is approved.',
                     'కార్డ్ / UPI వివరాలు Razorpay పేజీలో మాత్రమే. బిల్లింగ్ ఆమోదం తర్వాతే పెయిడ్ ప్లాన్లు.'),
                 key: const Key('askodoxPlansBillingNote'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
           ),
         ]),
       ),

@@ -85,12 +85,12 @@ String askodoxMySpokenState(AskodoxJson e) {
 }
 
 Color _statusColor(AskodoxJson e) => e['test'] == true
-    ? const Color(0xFF5A4530)
+    ? const Color(0xFFCDB8A2)
     : switch ('${e['status']}') {
-        'provider_verified' => const Color(0xFF29843E),
+        'provider_verified' => const Color(0xFF92DDA3),
         'ambiguous' => const Color(0xFFC15315),
         'failed' => const Color(0xFFCF2C17),
-        _ => const Color(0xFF0F5E63),
+        _ => const Color(0xFFF0C75E),
       };
 
 /// The live strip at the top of the shop dashboard: the latest payment alert at a glance (or how to turn it on).
@@ -164,9 +164,9 @@ class _AskodoxPosPaymentAlertStripState extends ConsumerState<AskodoxPosPaymentA
     final (stEn, stTe) = last == null ? ('', '') : askodoxPaymentStatusLabel(last);
     return Card(
       key: const Key('askodoxPayAlertStrip'),
-      color: const Color(0xFFEBD9BF),
+      color: const Color(0xFF2F6457),
       child: ListTile(
-        leading: Icon(_listener ? Icons.volume_up : Icons.volume_off_outlined, color: _listener ? const Color(0xFF0F5E63) : const Color(0xFFCF2C17)),
+        leading: Icon(_listener ? Icons.volume_up : Icons.volume_off_outlined, color: _listener ? const Color(0xFFF0C75E) : const Color(0xFFCF2C17)),
         title: Text(last == null
             ? (te ? 'ఇంకా పేమెంట్ అలర్ట్ రాలేదు' : 'No payment alert yet')
             : '${askodoxRupees(last['amount_paise'])} · ${askodoxPayAlertTime(last['detected_at'])} · ${last['source_label']}'),
@@ -378,7 +378,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
 
     return Card(
       key: const Key('askodoxPayAlertUnknown'),
-      color: const Color(0xFFF5F0DD),
+      color: const Color(0xFF125650),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -391,7 +391,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('${askodoxRupees(askodoxPosInt(u['amount_paise']))} · ${labels[u['package']] ?? u['package']}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text('"${u['template']}"', style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                Text('"${u['template']}"', style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB7A2))),
                 Text(te ? 'ఇది మీకు వచ్చిన డబ్బా?' : 'Is this money you received?'),
                 const SizedBox(height: 6),
                 Row(children: [
@@ -851,7 +851,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                   child: ListView(key: const Key('askodoxPayAlerts'), padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
                     if (_settings['feature_on'] == false)
                       Card(
-                        color: const Color(0xFFFDF3E6),
+                        color: const Color(0xFF4D3619),
                         child: ListTile(
                           leading: const Icon(Icons.block),
                           title: Text(te ? 'ASKODOX ఈ ఫీచర్‌ను ప్రస్తుతం ఆపింది.' : 'ASKODOX has switched this feature off for now.'),
@@ -860,7 +860,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                     if (_phoneOnly)
                       Card(
                         key: const Key('askodoxPayAlertPhoneOnly'),
-                        color: const Color(0xFFF1E9E0),
+                        color: const Color(0xFF125650),
                         child: ListTile(
                           leading: const Icon(Icons.phone_android),
                           title: Text(te ? 'ఫోన్-మాత్రమే మోడ్' : 'Phone-only mode'),
@@ -932,20 +932,20 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                 Container(
                   width: 38,
                   height: 38,
-                  decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(11)),
+                  decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(11)),
                   child: Icon(icon, color: fg, size: 21),
                 ),
                 const Spacer(),
                 if (badge != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(9)),
+                    decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(9)),
                     child: Text(badge, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
                   ),
               ]),
               const SizedBox(height: 8),
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
-              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A3))),
             ]),
           ),
         ),
@@ -978,17 +978,17 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       }),
       const SizedBox(height: 12),
       Material(
-        color: const Color(0xFFEBD9BF),
+        color: const Color(0xFF2F6457),
         borderRadius: BorderRadius.circular(14),
         child: ListTile(
           key: const ValueKey('askodoxPayAlertOpen-history'),
-          leading: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF0F5E63)),
+          leading: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFF0C75E)),
           title: Text(te ? 'వచ్చిన డబ్బు, చరిత్ర అంతా "నా డబ్బు" లోనే' : 'Money and history are all in "My money"',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
           subtitle: Text(te
               ? 'గత 24 గం: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (నోటిఫికేషన్‌లో అందినవి)'
               : 'Last 24 h: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (received in notifications)'),
-          trailing: Text(te ? 'తెరువు ›' : 'Open ›', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0F5E63))),
+          trailing: Text(te ? 'తెరువు ›' : 'Open ›', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0C75E))),
           onTap: () => context.push('/money'),
         ),
       ),
@@ -1047,7 +1047,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           key: key,
           dense: true,
           contentPadding: EdgeInsets.zero,
-          leading: Icon(ok ? Icons.check_circle : Icons.error_outline, color: ok ? const Color(0xFF29843E) : const Color(0xFFCF2C17)),
+          leading: Icon(ok ? Icons.check_circle : Icons.error_outline, color: ok ? const Color(0xFF92DDA3) : const Color(0xFFCF2C17)),
           title: Text(text),
           trailing: action,
         );
@@ -1227,7 +1227,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
               style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: local?['bank_confirmed'] == true ? const Color(0xFF2B8251) : const Color(0xFF5A4530))),
+                  color: local?['bank_confirmed'] == true ? const Color(0xFF94DCB3) : const Color(0xFFCDB8A2))),
         Text([
           askodoxPayAlertTime(e['detected_at']),
           if (ref.isNotEmpty) 'Ref ••$ref',
@@ -1239,12 +1239,12 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         if (askodoxPayAlertTimeline(e, te).isNotEmpty)
           Text(askodoxPayAlertTimeline(e, te),
               key: ValueKey('askodoxPayAlertTimeline-${e['id']}'),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF473626))),
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB7A2))),
         if (acks.isNotEmpty || pending > 0)
           Text([
             for (final a in acks) '${a['device']}: ${te ? askodoxSpokenLabel('${a['state']}').$2 : askodoxSpokenLabel('${a['state']}').$1}',
             if (pending > 0) te ? '$pending పరికరాలకు ఇంకా అందలేదు' : 'delivery pending on $pending device(s)',
-          ].join(' · '), style: const TextStyle(fontSize: 11.5, color: Color(0xFF5A4530))),
+          ].join(' · '), style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB8A2))),
       ]),
     );
   }
@@ -1487,7 +1487,7 @@ class _AskodoxPosProviderCardState extends ConsumerState<AskodoxPosProviderCard>
             Text(
                 '${te ? 'కనెక్ట్ అయింది' : 'Connected'} · ${_p['mode'] == 'live' ? 'LIVE' : (te ? 'టెస్ట్ మోడ్' : 'TEST mode')} · key ••${_p['key_id_tail']}',
                 key: const Key('askodoxPayAlertProviderOn'),
-                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF29843E))),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF92DDA3))),
             if (_p['mode'] != 'live')
               Text(te ? 'టెస్ట్ మోడ్: అసలు డబ్బు కాదు, లెక్కలో చేరదు.' : 'Test mode: not real money, never counted.',
                   style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),

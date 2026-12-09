@@ -255,7 +255,7 @@ class AskodoxCallOrderPanel extends StatelessWidget {
             margin: const EdgeInsets.only(top: 8, bottom: 6),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-                color: AskodoxLook.sheet,
+                color: AskodoxLook.cardA,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AskodoxLook.line)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

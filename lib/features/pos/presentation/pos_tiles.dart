@@ -50,8 +50,8 @@ class AskodoxPosProductTile extends ConsumerWidget {
   final int inCartMilli;
 
   static const _colors = [
-    Color(0xFFEBD9BF), Color(0xFFDCF6E8), Color(0xFFF9F3DB), Color(0xFFEFDFE9),
-    Color(0xFFEBD9BF), Color(0xFFDBF9F5), Color(0xFFF8EDDA), Color(0xFFEBD9BF),
+    Color(0xFF2F6457), Color(0xFF125650), Color(0xFF4D4219), Color(0xFF125650),
+    Color(0xFF2F6457), Color(0xFF194D46), Color(0xFF125650), Color(0xFF2F6457),
   ];
 
   @override
@@ -63,7 +63,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
     final stock = product['stock_milli'];
     final low = product['low_stock'] == true;
     return Material(
-      color: AskodoxLook.sheet,
+      color: AskodoxLook.cardA,
       elevation: 1,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
@@ -91,7 +91,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                   child: Container(
                     key: const Key('askodoxPosTileNumber'),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xE62B1A0B), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: const Color(0xE6125650), borderRadius: BorderRadius.circular(8)),
                     child: Text('${askodoxPosInt(product['item_no'])}',
                         style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11.5, fontWeight: FontWeight.w800)),
                   ),
@@ -118,7 +118,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                 Text('${te ? 'స్టాక్' : 'Stock'} ${askodoxQty(askodoxPosInt(stock), '${product['unit']}')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: low ? const Color(0xFFCF2C17) : const Color(0xFF5A4530))),
+                    style: TextStyle(fontSize: 10.5, color: low ? const Color(0xFFCF2C17) : const Color(0xFFCDB8A2))),
             ]),
           ),
         ]),
@@ -362,7 +362,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 height: 64,
                 child: photo != null
                     ? Image.memory(photo, fit: BoxFit.cover)
-                    : Container(color: const Color(0xFFFFF6E8), child: const Icon(Icons.image_outlined)),
+                    : Container(color: const Color(0xFF06302F), child: const Icon(Icons.image_outlined)),
               ),
             ),
             const SizedBox(width: 10),

@@ -383,7 +383,7 @@ class _SuggestionNote extends StatelessWidget {
     final missing = [for (final m in (suggested['not_established'] as List? ?? const [])) '$m'];
     return Card(
       key: const ValueKey('video-suggestions'),
-      color: const Color(0xFFEBD9BF),
+      color: const Color(0xFF2F6457),
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -396,7 +396,7 @@ class _SuggestionNote extends StatelessWidget {
           for (final f in features) Text('• $f (${te ? 'వీడియోలో కనిపించింది' : 'seen in video'})'),
           if (missing.isNotEmpty)
             Text('${te ? 'వీడియోలో నిర్ధారించలేదు' : 'Not established in the video'}: ${missing.join(', ')}',
-                style: const TextStyle(color: Color(0xFFA2681A))),
+                style: const TextStyle(color: Color(0xFFEBBF84))),
         ]),
       ),
     );
@@ -442,10 +442,10 @@ class _CommentTile extends ConsumerWidget {
             const SizedBox(height: 4),
             Text('$by: $reply'),
             if (comment['basis'] != null) Text(_basisLabel(comment['basis'] as String?, te),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
           ] else if (status == 'waiting_seller' || status == 'draft_pending')
             Text(te ? 'సెల్లర్ జవాబు కోసం వేచి ఉంది' : 'Waiting for the seller',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
           if (owner && (status == 'waiting_seller' || status == 'draft_pending'))
             Wrap(spacing: 8, children: [
               if (status == 'draft_pending')
@@ -700,7 +700,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
                     style: const TextStyle(fontSize: 12)),
                 Text(t('Never automatic: payments / refunds, legal, medical / safety, price negotiation, private details.',
                     'ఎప్పుడూ ఆటో కాదు: పేమెంట్ / రీఫండ్, లీగల్, వైద్య / భద్రత, ధర బేరం, వ్యక్తిగత వివరాలు.'),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
                 SwitchListTile(
                     key: const ValueKey('video-ai-pause'),
                     contentPadding: EdgeInsets.zero,

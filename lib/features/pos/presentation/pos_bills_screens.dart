@@ -203,11 +203,11 @@ class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScr
     Widget tile(String label, int paise, {bool due = false}) => Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-              color: due ? const Color(0xFFF7EADA) : AskodoxLook.sheet,
+              color: due ? const Color(0xFF125650) : AskodoxLook.cardA,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: due ? const Color(0xFFF8E9D5) : const Color(0xFFEBD9BF))),
+              border: Border.all(color: due ? const Color(0xFFF8E9D5) : const Color(0xFF2F6457))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 12, color: due ? const Color(0xFFC15315) : const Color(0xFF54402D))),
+            Text(label, style: TextStyle(fontSize: 12, color: due ? const Color(0xFFC15315) : const Color(0xFFCDB7A2))),
             Text(askodoxBillRupees(paise),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: due ? const Color(0xFFC15315) : null)),
           ]),
@@ -291,14 +291,14 @@ class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScr
                                   child: Text('${b['number']} · ${askodoxBillRupees(askodoxPosInt(b['total_paise']))}',
                                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
                               if ('${b['status']}' != 'issued')
-                                Text(te ? 'రద్దు' : 'Cancelled', style: const TextStyle(color: Color(0xFF54402D)))
+                                Text(te ? 'రద్దు' : 'Cancelled', style: const TextStyle(color: Color(0xFFCDB7A2)))
                               else if (askodoxPosInt(b['due_paise']) > 0)
                                 Text('${te ? 'బాకీ' : 'Pending'} ${askodoxBillRupees(askodoxPosInt(b['due_paise']))}',
                                     style: const TextStyle(color: Color(0xFFC15315), fontWeight: FontWeight.w700))
                               else
                                 Text(
                                     '${[for (final m in (b['modes'] as List? ?? const [])) te ? askodoxBillModeLabel('$m').$2 : askodoxBillModeLabel('$m').$1].join(' + ')} ✓',
-                                    style: const TextStyle(color: Color(0xFF2B824C), fontWeight: FontWeight.w700)),
+                                    style: const TextStyle(color: Color(0xFF94DCAF), fontWeight: FontWeight.w700)),
                             ]),
                             const SizedBox(height: 2),
                             Text(
@@ -309,13 +309,13 @@ class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScr
                                   if ('${b['sent']}' == 'whatsapp') te ? 'WhatsApp పంపాం' : 'sent on WhatsApp',
                                   if (b['seen'] == true) te ? 'చూశారు' : 'seen',
                                 ].join(' · '),
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                                style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
                             if ('${b['status']}' == 'issued' && b['printed'] == false)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(te ? '🖨 ప్రింట్ చేయాలి' : '🖨 Not printed yet',
                                     key: Key('askodoxBillNotPrinted-${b['id']}'),
-                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFF0C75E))),
                               ),
                             if (b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0)
                               Padding(
@@ -474,7 +474,7 @@ class _AskodoxMyBillsScreenState extends ConsumerState<AskodoxMyBillsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text('${b['shop']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-            Text('${b['number']} · ${_clock(b['issued_at'])}', style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+            Text('${b['number']} · ${_clock(b['issued_at'])}', style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
           ]),
           const SizedBox(height: 6),
           for (final l in askodoxPosList(b['lines']))
@@ -495,7 +495,7 @@ class _AskodoxMyBillsScreenState extends ConsumerState<AskodoxMyBillsScreen> {
           else if (due <= 0)
             Text(
                 '${te ? 'కట్టారు' : 'Paid'} ✓ ${(b['paid_with'] as List? ?? const []).join(', ')}',
-                style: const TextStyle(color: Color(0xFF2B824C), fontWeight: FontWeight.w700))
+                style: const TextStyle(color: Color(0xFF94DCAF), fontWeight: FontWeight.w700))
           else ...[
             const SizedBox(height: 8),
             if (upi.isNotEmpty) ...[
@@ -525,7 +525,7 @@ class _AskodoxMyBillsScreenState extends ConsumerState<AskodoxMyBillsScreen> {
                   te
                       ? 'డబ్బు నేరుగా షాప్ UPI కి వెళ్తుంది. ASKODOX డబ్బు పట్టుకోదు.'
                       : "Money goes straight to the shop's UPI. ASKODOX never holds it.",
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
             ] else
               Text(te ? 'షాప్‌లో కట్టండి (షాప్ UPI ఇంకా జోడించలేదు).' : 'Pay at the shop (the shop has not added its UPI yet).'),
             // Owner 2026-11-19: not paying today? One tap gives the shop a date; reminders wait until then.

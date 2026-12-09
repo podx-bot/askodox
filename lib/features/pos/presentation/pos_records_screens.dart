@@ -437,7 +437,7 @@ class _AskodoxPosItemsScreenState extends ConsumerState<AskodoxPosItemsScreen> {
                       key: ValueKey('askodoxPosItemOffer-${p['id']}'),
                       tooltip: te ? 'ఆఫర్' : 'Offer',
                       onPressed: () => _offer(p),
-                      icon: Icon(Icons.local_offer_outlined, color: p['offer'] == null ? null : const Color(0xFF2B8251))),
+                      icon: Icon(Icons.local_offer_outlined, color: p['offer'] == null ? null : const Color(0xFF94DCB3))),
                   if (p['track_stock'] == true && p['track_serials'] != true)
                     IconButton(tooltip: askodoxIconTip(Icons.inventory_outlined), onPressed: () => _stock(p), icon: const Icon(Icons.inventory_outlined)),
                 ]),
@@ -974,7 +974,7 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
                         key: ValueKey('askodoxCustomerSuggestionSave-$phone'),
                         tooltip: te ? 'చేర్చు' : 'Save',
                         onPressed: () => _save(r),
-                        icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF29843E))),
+                        icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF92DDA3))),
                     IconButton(
                         key: ValueKey('askodoxCustomerSuggestionSkip-$phone'),
                         tooltip: te ? 'వద్దు' : 'No',
@@ -1596,7 +1596,7 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
             else
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('${te ? 'ఫోన్' : 'Phone'}: ••••${m['phone_last4']}', style: const TextStyle(color: Color(0xFF54402D))),
+                child: Text('${te ? 'ఫోన్' : 'Phone'}: ••••${m['phone_last4']}', style: const TextStyle(color: Color(0xFFCDB7A2))),
               ),
             Text(te ? 'పాత్ర' : 'Role', style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
@@ -1709,13 +1709,13 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
     final accepts = m['accepts_orders'] == true;
     final name = '${m['label'] ?? ''}'.isNotEmpty ? '${m['label']}' : (owner ? (te ? 'మీరు' : 'You') : '••${m['phone_last4']}');
     final status = !active
-        ? (te ? 'తీసేశారు' : 'Removed', const Color(0xFF5A4530))
+        ? (te ? 'తీసేశారు' : 'Removed', const Color(0xFFCDB8A2))
         : paused
             ? (te ? 'ఆపారు (Pause)' : 'Paused', const Color(0xFFC15315))
             : accepts
-                ? (te ? 'ఆర్డర్లు ఒప్పుకోవచ్చు' : 'Accepts orders', const Color(0xFF2B8251))
-                : (te ? 'ఆర్డర్లు ఒప్పుకోరు' : 'Does not accept orders', const Color(0xFF54402D));
-    Widget btn(String key, IconData icon, String tip, VoidCallback onTap, {Color bg = const Color(0xFFFFF6E8), Color fg = const Color(0xFF2B1A0B)}) =>
+                ? (te ? 'ఆర్డర్లు ఒప్పుకోవచ్చు' : 'Accepts orders', const Color(0xFF94DCB3))
+                : (te ? 'ఆర్డర్లు ఒప్పుకోరు' : 'Does not accept orders', const Color(0xFFCDB7A2));
+    Widget btn(String key, IconData icon, String tip, VoidCallback onTap, {Color bg = const Color(0xFF06302F), Color fg = const Color(0xFFFDF6E3)}) =>
         Padding(
           padding: const EdgeInsets.only(left: 6),
           child: Material(
@@ -1737,10 +1737,10 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: active ? null : const Color(0xFF5A4530))),
-            Text('${askodoxStaffRoleLabel('${m['role']}', te)} · ••••${m['phone_last4']}', style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+            Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: active ? null : const Color(0xFFCDB8A2))),
+            Text('${askodoxStaffRoleLabel('${m['role']}', te)} · ••••${m['phone_last4']}', style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
             Text(owner ? (te ? 'ఎప్పుడూ ఒప్పుకోవచ్చు' : 'Always accepts') : status.$1,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: owner ? const Color(0xFF2B8251) : status.$2)),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: owner ? const Color(0xFF94DCB3) : status.$2)),
           ]),
         ),
         if (!owner && active) ...[
@@ -1751,7 +1751,7 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
                   () => ref.read(askodoxPosRepositoryProvider).editMember(widget.businessId, '${m['phone_last4']}', paused: !paused),
                   paused ? (te ? 'మళ్లీ మొదలైంది' : 'Resumed') : (te ? 'ఆపాం — ఆర్డర్లు రావు' : 'Paused — no orders reach them')))),
           btn('askodoxStaffRemove-${m['phone_last4']}', Icons.delete_outline, te ? 'తీసేయి' : 'Remove', () => unawaited(_remove(m)),
-              bg: const Color(0xFFEDE1E1), fg: const Color(0xFFCF2C17)),
+              bg: const Color(0xFF125650), fg: const Color(0xFFCF2C17)),
         ],
         if (!owner && !active)
           TextButton(key: Key('askodoxStaffRestore-${m['phone_last4']}'), onPressed: () => unawaited(_restore(m)), child: Text(te ? 'తిరిగి తెచ్చు' : 'Bring back')),
@@ -1791,14 +1791,14 @@ class _AskodoxPosStaffScreenState extends ConsumerState<AskodoxPosStaffScreen> {
                         te
                             ? 'కొత్త ఆర్డర్ వస్తే "ఆర్డర్లు ఒప్పుకోవచ్చు" ఉన్నవాళ్ల ఫోన్లలో మోగుతుంది. ఎవరో ఒకరు నొక్కితే చాలు. ఎవరినీ అనుమతించకపోతే మీరొక్కరే. ఆటోమేటిక్‌గా ఒప్పుకోవడం ఉండదు.'
                             : 'A new order rings the people who "accept orders"; one tap from any of them is enough. Allow nobody and it is only you. Nothing is accepted by itself.',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB7A2))),
                     const SizedBox(height: 8),
                     // Owner 2026-11-24: Staff and "who accepts orders / who hears each step" are ONE page.
                     Card(
-                      color: const Color(0xFFFDF3E5),
+                      color: const Color(0xFF4D3719),
                       child: ListTile(
                         key: const Key('askodoxStaffOrderAlerts'),
-                        leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFF0F5E63)),
+                        leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFFF0C75E)),
                         title: Text(te ? 'ఆర్డర్ అలర్ట్స్: ఏ స్టెప్ ఎవరికి వినిపించాలి' : 'Order alerts: who hears each step',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(te ? 'కొత్త ఆర్డర్, వంట అయింది, డెలివరీ — ఒక్కో స్టెప్‌కి ఎవరో ఎంచుకోండి.' : 'New order, ready, delivery — choose people per step.'),

@@ -87,7 +87,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                 content: SizedBox(
                     width: 240,
                     height: 240,
-                    child: QrImageView(key: ValueKey('askodoxMyDeliveriesStepsQr-$id'), data: link, size: 220, backgroundColor: Colors.white)),
+                    child: QrImageView(key: ValueKey('askodoxMyDeliveriesStepsQr-$id'), data: link, size: 220, backgroundColor: AskodoxLook.cardA)),
                 actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(te ? 'సరే' : 'OK'))],
               ));
       await _load();
@@ -266,8 +266,8 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                 key: ValueKey('askodoxMyDeliveriesStepsAnswer-$id-$a'),
                 style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
-                    backgroundColor: mine == a ? askodoxStepGreen : const Color(0xFFFFF6E8),
-                    foregroundColor: mine == a ? AskodoxLook.sheet : const Color(0xFF463626)),
+                    backgroundColor: mine == a ? askodoxStepGreen : const Color(0xFF06302F),
+                    foregroundColor: mine == a ? AskodoxLook.sheet : const Color(0xFFCDB8A2)),
                 onPressed: () => Navigator.pop(ctx, a),
                 child: Text(_answerWords(a), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),

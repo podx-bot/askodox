@@ -88,7 +88,7 @@ class _AskodoxDeveloperDiagnosticsScreenState extends ConsumerState<AskodoxDevel
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(12), children: [
               const Card(
-                color: Color(0xFFF7ECDA),
+                color: Color(0xFF125650),
                 child: Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(

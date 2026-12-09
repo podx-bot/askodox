@@ -87,7 +87,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                       margin: const EdgeInsets.only(top: 4, bottom: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                          color: AskodoxLook.sheet,
+                          color: AskodoxLook.cardA,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AskodoxLook.line, width: 1.5)),
                       child: Row(children: [

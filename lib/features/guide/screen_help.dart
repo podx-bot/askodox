@@ -20,7 +20,6 @@ typedef _H = AskodoxScreenHelp;
 
 /// Screens that intentionally have no guide button (with the reason).
 const askodoxScreenHelpExempt = <String, String>{
-  '/soon': 'Early Access: the page itself says what the page being built will do and asks how the person wants it',
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',
   '/catalog-video': 'finds the shop (or makes one in one yes) and opens its menu page, which has its own help',
   '/catalog-site': 'finds the shop and opens its menu page with the website link, which has its own help',
@@ -66,6 +65,14 @@ const askodoxScreenHelpExempt = <String, String>{
 };
 
 const askodoxScreenHelp = <String, AskodoxScreenHelp>{
+  // Early Access (owner 2026-12-09): a page still being built.
+  '/soon': _H('Coming soon', 'త్వరలో వస్తుంది', [
+    'This page is being built. Payment voice works today.',
+    'Tell how you want this page: speak, type, or add a photo / video.',
+  ], [
+    'ఈ పేజీ తయారవుతోంది. పేమెంట్ వాయిస్ ఈ రోజే పనిచేస్తుంది.',
+    'ఈ పేజీ మీకు ఎలా కావాలో చెప్పండి: మాటతో, టైప్‌తో, లేదా ఫొటో / వీడియోతో.',
+  ]),
   // ------------------------------------------------------------- main shell
   '/': _H('Home — ask ASKODOX', 'హోమ్ — ASKODOX ని అడగండి', [
     'Type or speak what you need (buy, sell, a service, a job, a ride).',

@@ -32,8 +32,8 @@ class AskodoxMoneyScreen extends ConsumerStatefulWidget {
   ConsumerState<AskodoxMoneyScreen> createState() => _AskodoxMoneyScreenState();
 }
 
-const _accent = Color(0xFF0F5E63);
-const _green = Color(0xFF2B8251);
+const _accent = Color(0xFFF0C75E);
+const _green = Color(0xFF94DCB3);
 const _red = Color(0xFFCF2C17);
 const _amber = Color(0xFFC54F16);
 
@@ -285,7 +285,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: i.direction == 'out' ? _red : _green)),
             Text(i.title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            Text(_when(i.at, te), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF54402D))),
+            Text(_when(i.at, te), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFCDB7A2))),
             if (_proof(i, te) case final p?) Center(child: Padding(padding: const EdgeInsets.only(top: 6), child: _Pill(p.$1, p.$2))),
             const Divider(height: 24),
             if (i.how.isNotEmpty) _kv(te ? 'ఎలా' : 'How', te ? askodoxHowLabel(i.how).$2 : askodoxHowLabel(i.how).$1),
@@ -300,10 +300,10 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 key: const Key('askodoxMoneyDetailMessage'),
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0xFF06302F), borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(te ? 'వచ్చిన మెసేజ్ (ఈ ఫోన్‌లోనే ఉంటుంది)' : 'The message (stays on this phone)',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF54402D))),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFCDB7A2))),
                   const SizedBox(height: 4),
                   SelectableText(_rowMessage(i), style: const TextStyle(fontSize: 13)),
                 ]),
@@ -372,7 +372,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(k, style: const TextStyle(color: Color(0xFF54402D)))),
+          Expanded(child: Text(k, style: const TextStyle(color: Color(0xFFCDB7A2)))),
           Flexible(flex: 2, child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600))),
         ]),
       );
@@ -387,7 +387,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
       'bank_sms' => (te ? '✓ బ్యాంక్ SMS లో అందింది' : '✓ Received (bank SMS)', _green),
       'provider' => (te ? '✓ Razorpay లో అందింది' : '✓ Received (Razorpay)', _green),
       'cashier' => (te ? '✓ క్యాషియర్ నమోదు చేశారు' : '✓ Entered by the cashier', _green),
-      _ => i.kind == 'payment' ? (te ? '⏳ బ్యాంక్ SMS ఇంకా రాలేదు' : '⏳ Bank SMS not seen yet', const Color(0xFF5A4530)) : null,
+      _ => i.kind == 'payment' ? (te ? '⏳ బ్యాంక్ SMS ఇంకా రాలేదు' : '⏳ Bank SMS not seen yet', const Color(0xFFCDB8A2)) : null,
     };
   }
 
@@ -428,7 +428,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                   ? '⏳ = యాప్ నోటిఫికేషన్‌లో మాత్రమే అందింది, బ్యాంక్ SMS ఇంకా రాలేదు.'
                   : '⏳ = received in an app notification only; no bank SMS yet.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB7A2))),
           const SizedBox(height: 8),
           AskodoxPayAlertDisclaimer(te: te),
         ]),
@@ -487,7 +487,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     Widget stat(String label, String value, {String sub = ''}) => Expanded(
           child: Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: AskodoxLook.sheet.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: AskodoxLook.cardA.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
               Text(value, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 21, fontWeight: FontWeight.w800)),
@@ -508,10 +508,10 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 constraints: const BoxConstraints(minHeight: 74),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
                   Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: color)),
                   if (sub.isNotEmpty)
-                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB7A2))),
                 ]),
               ),
             ),
@@ -521,30 +521,30 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     final tiles = personal
         ? [
             tile('pending', te ? 'కట్టాల్సిన బిల్లులు' : 'Bills to pay', _rs(pendingSum),
-                te ? '${pending.length} బిల్' : '${pending.length} bills', _amber, const Color(0xFFF7ECDA), () => _openList(kind: 'pending')),
+                te ? '${pending.length} బిల్' : '${pending.length} bills', _amber, const Color(0xFF125650), () => _openList(kind: 'pending')),
             const SizedBox(width: 8),
             tile('top', te ? 'ఎక్కువ ఖర్చు' : 'Spent most on',
                 topCat == null ? '—' : (te ? askodoxCategoryLabel(topCat.key).$2 : askodoxCategoryLabel(topCat.key).$1),
-                topCat == null ? '' : _rs(topCat.value), const Color(0xFF2B1A0B), AskodoxLook.sheet,
+                topCat == null ? '' : _rs(topCat.value), const Color(0xFF125650), AskodoxLook.sheet,
                 () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => AskodoxMoneyMonthScreen(items: all, mine: _data.mine, personal: personal)))),
             const SizedBox(width: 8),
             tile('pairs', te ? 'జత చేయాలి' : 'To join', '${pairs.length}', te ? 'బిల్ ↔ పేమెంట్' : 'bill ↔ payment', _accent,
-                const Color(0xFFEBD9BF), () => _openList()),
+                const Color(0xFF2F6457), () => _openList()),
           ]
         : [
             tile('pending', te ? 'రావాల్సిన బాకీ' : 'Customers owe', _rs(pendingSum),
-                te ? '${pending.length} బిల్లులు' : '${pending.length} bills', _amber, const Color(0xFFF7ECDA), () => _openList(kind: 'pending')),
+                te ? '${pending.length} బిల్లులు' : '${pending.length} bills', _amber, const Color(0xFF125650), () => _openList(kind: 'pending')),
             const SizedBox(width: 8),
-            tile('cash', te ? 'క్యాష్ / UPI' : 'Cash / UPI', '${_rs(cash)} / ${_rs(totals.inPaise - cash)}', '', const Color(0xFF2B1A0B),
+            tile('cash', te ? 'క్యాష్ / UPI' : 'Cash / UPI', '${_rs(cash)} / ${_rs(totals.inPaise - cash)}', '', const Color(0xFF125650),
                 AskodoxLook.sheet, () => _openList(kind: 'in')),
             const SizedBox(width: 8),
             tile('pairs', te ? 'జత చేయాలి' : 'To join', '${pairs.length}', te ? 'పేమెంట్ ↔ బిల్' : 'payment ↔ bill', _accent,
-                const Color(0xFFEBD9BF), () => _openList()),
+                const Color(0xFF2F6457), () => _openList()),
           ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: const Color(0xFF06302F),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(key: const Key('askodoxMoney'), padding: EdgeInsets.zero, children: [
@@ -582,7 +582,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                   ],
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(color: AskodoxLook.sheet.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: AskodoxLook.cardA.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
                     child: Text('${_periodLabel(te)} ▾', style: const TextStyle(color: AskodoxLook.sheet, fontSize: 13)),
                   ),
                 ),
@@ -591,7 +591,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: AskodoxLook.sheet.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AskodoxLook.cardA.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(children: [
@@ -658,7 +658,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(te ? 'EMI, కరెంట్ బిల్, అద్దె చేర్చండి — గడువుకు 2 రోజుల ముందు, ఆ రోజు వాయిస్‌తో చెప్తుంది.'
                           : 'Add EMI, current bill, rent — said aloud 2 days before and on the day.',
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB7A2))),
                     )
                   : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
                       for (final u in upcoming.take(8))
@@ -667,7 +667,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                           width: 132,
                           margin: const EdgeInsets.only(right: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFEBD9BF))),
+                          decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF2F6457))),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(u.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                             Text(_rs(u.$1.amountPaise), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -675,7 +675,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                               final days = DateTime(u.$2.year, u.$2.month, u.$2.day).difference(today).inDays;
                               return Text(
                                   days <= 0 ? (te ? 'ఈ రోజే' : 'Today') : days == 1 ? (te ? 'రేపు' : 'Tomorrow') : days <= 7 ? (te ? '$days రోజుల్లో' : 'in $days days') : '${u.$2.day}/${u.$2.month}',
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: days <= 3 ? const Color(0xFFC15315) : const Color(0xFF473626)));
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: days <= 3 ? const Color(0xFFC15315) : const Color(0xFFCDB7A2)));
                             }),
                           ]),
                         ),
@@ -685,7 +685,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           Container(
             margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(child: Text(te ? 'ఇటీవల' : 'Latest', style: const TextStyle(fontWeight: FontWeight.w800))),
@@ -710,7 +710,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     return Padding(
       padding: const EdgeInsets.only(right: 4),
       child: Material(
-        color: sel ? AskodoxLook.sheet : Colors.transparent,
+        color: sel ? AskodoxLook.cardA : Colors.transparent,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           key: ValueKey('askodoxMoneyOwner-$id'),
@@ -779,7 +779,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     final balances = askodoxLatestBalances(all);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: const Color(0xFF06302F),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(key: const Key('askodoxMoney'), padding: EdgeInsets.zero, children: [
@@ -794,7 +794,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           Container(
             margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (shown.isEmpty)
                 Padding(
@@ -942,7 +942,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: sel ? AskodoxLook.sheet : AskodoxLook.sheet.withValues(alpha: 0.14),
+        color: sel ? AskodoxLook.cardA : AskodoxLook.cardA.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           key: ValueKey('askodoxMoneyAccount-${key ?? 'all'}'),
@@ -952,10 +952,10 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
             constraints: const BoxConstraints(minWidth: 120),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: sel ? const Color(0xFF2B1A0B) : AskodoxLook.sheet)),
+              Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: sel ? const Color(0xFFFDF6E3) : AskodoxLook.sheet)),
               if (bal != null)
                 Text('${_rs(bal.$1)} · ${_when(bal.$2, te)}',
-                    style: TextStyle(fontSize: 12, color: sel ? const Color(0xFF54402D) : AskodoxLook.sheet70)),
+                    style: TextStyle(fontSize: 12, color: sel ? const Color(0xFFCDB7A2) : AskodoxLook.sheet70)),
             ]),
           ),
         ),
@@ -967,18 +967,18 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         key: const Key('askodoxMoneyTotals'),
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(
             child: Column(children: [
-              Text(te ? 'వచ్చింది' : 'Came in', style: const TextStyle(color: Color(0xFF54402D), fontSize: 13)),
+              Text(te ? 'వచ్చింది' : 'Came in', style: const TextStyle(color: Color(0xFFCDB7A2), fontSize: 13)),
               Text(_rs(t.inPaise), style: const TextStyle(color: _green, fontSize: 22, fontWeight: FontWeight.w800)),
             ]),
           ),
-          Container(width: 1, height: 40, color: const Color(0xFFEBD9BF)),
+          Container(width: 1, height: 40, color: const Color(0xFF2F6457)),
           Expanded(
             child: Column(children: [
-              Text(te ? 'ఖర్చు' : 'Went out', style: const TextStyle(color: Color(0xFF54402D), fontSize: 13)),
+              Text(te ? 'ఖర్చు' : 'Went out', style: const TextStyle(color: Color(0xFFCDB7A2), fontSize: 13)),
               Text(_rs(t.outPaise), style: const TextStyle(color: _red, fontSize: 22, fontWeight: FontWeight.w800)),
             ]),
           ),
@@ -998,7 +998,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     final sum = week.fold<int>(0, (a, b) => a + b.$1.amountPaise);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(14)),
       child: ListTile(
         key: const Key('askodoxMoneyDues'),
         leading: const Icon(Icons.event_note_outlined, color: _accent),
@@ -1028,7 +1028,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
       key: const Key('askodoxMoneyPending'),
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFF7ECDA), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: const Color(0xFF125650), borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1053,7 +1053,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         key: ValueKey('askodoxMoneyPair-${s.payment.id}'),
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFF7ECDA), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: const Color(0xFF125650), borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(te ? 'ఈ బిల్‌కి కట్టారా?' : 'Was this for that bill?', style: const TextStyle(fontWeight: FontWeight.w800, color: _amber)),
           Text(
@@ -1087,7 +1087,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         key: ValueKey('askodoxMoneyDuePair-${p.id}'),
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: const Color(0xFF2F6457), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(
             child: Text(
@@ -1174,7 +1174,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                     if (i.account.isNotEmpty) _accountName(i.account, te),
                     _when(i.at, te),
                   ].where((x) => x.isNotEmpty).join(' · '),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
               if (i.kind == 'bill' && i.pending)
                 Text(te ? 'ఇంకా కట్టలేదు' : 'Not paid yet', style: const TextStyle(fontSize: 11.5, color: _amber, fontWeight: FontWeight.w600)),
               if (linkText.isNotEmpty || cat.isNotEmpty)
@@ -1218,17 +1218,17 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (text, bg, fg) = kind == 'bill'
-        ? ('₹', const Color(0xFFF7ECDA), _amber)
+        ? ('₹', const Color(0xFF125650), _amber)
         : switch (how) {
-            'phonepe' => ('Pe', const Color(0xFFFCEDD8), const Color(0xFF0F5E63)),
-            'gpay' => ('GP', const Color(0xFFE1F0E6), _green),
-            'paytm' => ('Pt', const Color(0xFFDFEEF2), const Color(0xFF0F5E63)),
-            'razorpay' => ('Rz', const Color(0xFFEBD9BF), _accent),
-            'sms' || 'bank' => ('Bk', const Color(0xFFFFF6E8), const Color(0xFF473626)),
-            'cash' => ('₹', const Color(0xFFE1F0E6), _green),
-            'wallet' => ('W', const Color(0xFFF7ECDA), _amber),
-            'qr' => ('QR', const Color(0xFFEBD9BF), _accent),
-            _ => ('UPI', const Color(0xFFFFF6E8), const Color(0xFF473626)),
+            'phonepe' => ('Pe', const Color(0xFF4D3719), const Color(0xFFF0C75E)),
+            'gpay' => ('GP', const Color(0xFF125650), _green),
+            'paytm' => ('Pt', const Color(0xFF125650), const Color(0xFFF0C75E)),
+            'razorpay' => ('Rz', const Color(0xFF2F6457), _accent),
+            'sms' || 'bank' => ('Bk', const Color(0xFF06302F), const Color(0xFFCDB7A2)),
+            'cash' => ('₹', const Color(0xFF125650), _green),
+            'wallet' => ('W', const Color(0xFF125650), _amber),
+            'qr' => ('QR', const Color(0xFF2F6457), _accent),
+            _ => ('UPI', const Color(0xFF06302F), const Color(0xFFCDB7A2)),
           };
     return Container(
       width: size,
@@ -1279,14 +1279,14 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
             const SizedBox(height: 4),
             ClipRRect(
               borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(value: max == 0 ? 0 : value / max, minHeight: 10, color: c, backgroundColor: const Color(0xFFEBD9BF)),
+              child: LinearProgressIndicator(value: max == 0 ? 0 : value / max, minHeight: 10, color: c, backgroundColor: const Color(0xFF2F6457)),
             ),
           ]),
         );
     final diff = t.outPaise - prev.outPaise;
     return Scaffold(
       key: const Key('askodoxMoneyMonthScreen'),
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: const Color(0xFF06302F),
       appBar: AskodoxAppBar(title: Text(te ? 'ఎక్కడ ఖర్చు / ఎక్కడ నుంచి వచ్చింది' : 'Where it went / came from')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [
@@ -1322,7 +1322,7 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
                 Text(te ? 'ఎక్కడ ఖర్చు' : 'Where it went', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 for (final c in cats)
                   bar(c.key.isEmpty ? (te ? 'వర్గం లేనివి (వరుస నొక్కి పెట్టండి)' : 'Not set (tap a row to set)') : (te ? askodoxCategoryLabel(c.key).$2 : askodoxCategoryLabel(c.key).$1),
-                      c.value, cats.first.value, c.key.isEmpty ? const Color(0xFF7A5E42) : const Color(0xFFC15315)),
+                      c.value, cats.first.value, c.key.isEmpty ? const Color(0xFFCDB8A2) : const Color(0xFFC15315)),
               ]),
             ),
           ),
@@ -1406,7 +1406,7 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
     final emis = m == null ? const <AskodoxMoneyItem>[] : askodoxEmiSuggestions(widget.items, m.dues, m.dismissed);
     return Scaffold(
       key: const Key('askodoxDuesScreen'),
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: const Color(0xFF06302F),
       appBar: AskodoxAppBar(title: Text(te ? 'రాబోయే చెల్లింపులు' : 'Upcoming payments')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('askodoxDueAdd'),
@@ -1420,7 +1420,7 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
               Row(children: [
                 Expanded(child: _box(te ? 'ఈ వారం' : 'This week', _rs(week), _amber)),
                 const SizedBox(width: 8),
-                Expanded(child: _box(te ? 'ఈ నెల మొత్తం' : 'This month', _rs(month), const Color(0xFF2B1A0B))),
+                Expanded(child: _box(te ? 'ఈ నెల మొత్తం' : 'This month', _rs(month), const Color(0xFFFDF6E3))),
               ]),
               for (final e in found)
                 _suggest(
@@ -1470,9 +1470,9 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
 
   Widget _box(String label, String value, Color c) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12)),
         child: Column(children: [
-          Text(label, style: const TextStyle(color: Color(0xFF54402D), fontSize: 12.5)),
+          Text(label, style: const TextStyle(color: Color(0xFFCDB7A2), fontSize: 12.5)),
           Text(value, style: TextStyle(color: c, fontSize: 21, fontWeight: FontWeight.w800)),
         ]),
       );
@@ -1482,12 +1482,12 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
         key: ValueKey(key),
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: const Color(0xFF2F6457), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFF473626))),
+              if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
             ]),
           ),
           TextButton(onPressed: add, child: Text(te ? 'జోడించు' : 'Add')),
@@ -1504,7 +1504,7 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
             : left == 0
                 ? (te ? 'ఈ రోజు' : 'Today')
                 : (te ? '${next.day}/${next.month} · $left రోజుల్లో' : '${next.day}/${next.month} · in $left days');
-    final color = next == null ? _green : (left! <= 2 ? _amber : const Color(0xFF473626));
+    final color = next == null ? _green : (left! <= 2 ? _amber : const Color(0xFFCDB7A2));
     final repeat = switch (d.repeat) {
       'once' => te ? 'ఒక్కసారి' : 'once',
       'quarterly' => te ? 'ప్రతి 3 నెలలకు' : 'every 3 months',
@@ -1516,13 +1516,13 @@ class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
       key: ValueKey('askodoxDue-${d.id}'),
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(d.name, style: const TextStyle(fontWeight: FontWeight.w800)),
             Text([repeat, if (d.category.isNotEmpty) te ? askodoxCategoryLabel(d.category).$2 : askodoxCategoryLabel(d.category).$1].join(' · '),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
             Text(whenText, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
           ]),
         ),

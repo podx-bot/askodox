@@ -88,7 +88,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
     final title = '${invite['title'] ?? (te ? 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి — 0% కమిషన్' : 'Become a driver / delivery partner — 0% commission')}';
     return Card(
       key: const Key('askodoxJoinCard'),
-      color: AskodoxLook.sheet,
+      color: AskodoxLook.cardA,
       margin: const EdgeInsets.only(top: 8, bottom: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
       child: Padding(

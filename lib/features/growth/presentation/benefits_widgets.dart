@@ -40,7 +40,7 @@ class AskodoxBenefitsChip extends ConsumerWidget {
     ].join(' · ');
     return ActionChip(
       key: ValueKey('askodoxBenefits-${match.id}'),
-      avatar: const Icon(Icons.local_offer_rounded, size: 16, color: Color(0xFF298444)),
+      avatar: const Icon(Icons.local_offer_rounded, size: 16, color: Color(0xFF92DDA8)),
       label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       visualDensity: VisualDensity.compact,
       onPressed: () => showModalBottomSheet<void>(
@@ -130,14 +130,14 @@ class _AskodoxBenefitsSheetState extends ConsumerState<AskodoxBenefitsSheet> {
                   Text([offer.provider, offer.name].where((s) => s.isNotEmpty).join(' · '),
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(askodoxBenefitHeadline(offer, widget.lang),
-                      style: const TextStyle(color: Color(0xFF298444), fontWeight: FontWeight.w800)),
+                      style: const TextStyle(color: Color(0xFF92DDA8), fontWeight: FontWeight.w800)),
                   for (final c in offer.conditions)
                     if (_condition(c).isNotEmpty) Text(_condition(c), style: const TextStyle(fontSize: 12)),
                   if (offer.expiresAt != null)
                     Text('${_l('expires')}: ${offer.expiresAt!.split('T').first}', style: const TextStyle(fontSize: 12)),
                   if (offer.verifiedAt != null)
                     Text('${_l('verified')}: ${offer.verifiedAt!.split('T').first}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF594430))),
+                        style: const TextStyle(fontSize: 11, color: Color(0xFFCDB7A2))),
                   if (_codes[offer.id] != null)
                     Row(children: [
                       Text('${_l('your_code')}: '),
@@ -168,7 +168,7 @@ class _AskodoxBenefitsSheetState extends ConsumerState<AskodoxBenefitsSheet> {
                 ]),
               ),
             ),
-          Text(note.isNotEmpty ? note : _l('offers_note'), style: const TextStyle(fontSize: 11, color: Color(0xFF594430))),
+          Text(note.isNotEmpty ? note : _l('offers_note'), style: const TextStyle(fontSize: 11, color: Color(0xFFCDB7A2))),
         ]),
       ),
     );
@@ -223,13 +223,13 @@ class _AskodoxScratchCardState extends State<AskodoxScratchCard> {
               borderRadius: BorderRadius.circular(16),
               child: Stack(fit: StackFit.expand, children: [
                 Container(
-                  color: const Color(0xFFE3EEE8),
+                  color: const Color(0xFF125650),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(12),
                   child: Text(_rewardText,
                       key: const Key('askodoxScratchReward'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF298444))),
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF92DDA8))),
                 ),
                 if (!_revealed)
                   CustomPaint(painter: _CoverPainter(_scratches), child: Center(
@@ -257,7 +257,7 @@ class _CoverPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0F5E63));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF0C75E));
     final clear = Paint()..blendMode = BlendMode.clear;
     for (final p in points) {
       canvas.drawCircle(p, 18, clear);

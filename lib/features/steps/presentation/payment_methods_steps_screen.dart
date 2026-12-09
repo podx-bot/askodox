@@ -408,7 +408,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
               child: RepaintBoundary(
                 key: _qrKey,
                 child: AskodoxPaper(child: Container(
-                  color: Colors.white,
+                  color: AskodoxLook.cardA,
                   padding: const EdgeInsets.all(8),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     AskodoxQrPoster(

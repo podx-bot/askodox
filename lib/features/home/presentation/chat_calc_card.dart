@@ -164,7 +164,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: AskodoxLook.sheet,
+            color: AskodoxLook.cardA,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),

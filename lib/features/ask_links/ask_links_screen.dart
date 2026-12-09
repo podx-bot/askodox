@@ -229,7 +229,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                         margin: const EdgeInsets.symmetric(vertical: 4),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: turn['who'] == 'person' ? AskodoxLook.raised : AskodoxLook.sheet,
+                          color: turn['who'] == 'person' ? AskodoxLook.raised : AskodoxLook.cardA,
                           border: Border.all(color: AskodoxLook.line),
                           borderRadius: BorderRadius.circular(14),
                         ),

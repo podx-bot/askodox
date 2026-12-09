@@ -13,9 +13,9 @@ import '../data/talk_repository.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
-const _ink = Color(0xFF2B1A0B);
-const _green = Color(0xFF2B8254);
-const _soft = Color(0xFFFFF6E8);
+const _ink = Color(0xFFFDF6E3);
+const _green = Color(0xFF94DCB6);
+const _soft = Color(0xFF06302F);
 
 /// Accepted once per phone (the rules + 18+ + what listening costs).
 const askodoxTalkRulesKey = 'askodox.talk.rules.v1';
@@ -168,7 +168,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
       key: const Key('askodoxTalkScreen'),
       backgroundColor: _soft,
       appBar: AskodoxAppBar(
-        backgroundColor: AskodoxLook.sheet,
+        backgroundColor: AskodoxLook.cardA,
         foregroundColor: _ink,
         elevation: 0,
         title: Text(te ? 'చర్చ' : 'Talk', style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -203,7 +203,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                           prefixIcon: const Icon(Icons.search_rounded),
                           hintText: te ? 'ఏ విషయం మీద మాట్లాడాలి? ఉదా. వరి ధరలు' : 'What to talk about? e.g. paddy prices',
                           filled: true,
-                          fillColor: AskodoxLook.sheet,
+                          fillColor: AskodoxLook.cardA,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                         ),
                       ),
@@ -227,17 +227,17 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                       const SizedBox(height: 14),
                       Text(
                         query.isEmpty ? (te ? 'ఇప్పుడు జరుగుతున్న చర్చలు' : 'Active now') : (te ? 'దొరికిన చర్చలు' : 'Found'),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF58432F)),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFCDB7A2)),
                       ),
                       const SizedBox(height: 8),
                       if (_rooms.isEmpty)
                         Text(te ? 'ఇంకా ఏ చర్చా లేదు — మొదటి వారు మీరే అవ్వండి.' : 'No talk yet — be the first.',
-                            style: const TextStyle(color: Color(0xFF624C35))),
+                            style: const TextStyle(color: Color(0xFFCDB8A2))),
                       for (final room in _rooms)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Material(
-                            color: AskodoxLook.sheet,
+                            color: AskodoxLook.cardA,
                             borderRadius: BorderRadius.circular(14),
                             child: ListTile(
                               key: ValueKey('askodoxTalkRoom-${room.id}'),
@@ -255,7 +255,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                             ? 'చదవడం ఉచితం · 🔊 వినడం = AI Credits'
                             : 'Reading is free · 🔊 listening = AI Credits',
                         key: const Key('askodoxTalkCostNote'),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF624C35)),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2)),
                       ),
                     ]),
     );
@@ -446,7 +446,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
       key: const Key('askodoxTalkRoomScreen'),
       backgroundColor: _soft,
       appBar: AskodoxAppBar(
-        backgroundColor: AskodoxLook.sheet,
+        backgroundColor: AskodoxLook.cardA,
         foregroundColor: _ink,
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -454,23 +454,23 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
           if (_room?.alias != null)
             Text(te ? 'మీ పేరు: ${_room!.alias}' : 'You are: ${_room!.aliasEn ?? _room!.alias}',
-                key: const Key('askodoxTalkYou'), style: const TextStyle(fontSize: 12, color: Color(0xFF58432F))),
+                key: const Key('askodoxTalkYou'), style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
         ]),
         actions: const [AskodoxHubIcons(current: 'talk')],
       ),
       body: Column(children: [
         Container(
           width: double.infinity,
-          color: const Color(0xFFF9F1DB),
+          color: const Color(0xFF4D3F19),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Text(
             te ? 'చదవడం ఉచితం · 🔊 వినడం = AI Credits · బూతులు **** అవుతాయి' : 'Reading free · 🔊 listening = AI Credits · rude words become ****',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF986A1F)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFFE7C388)),
           ),
         ),
         Expanded(
           child: _messages.isEmpty
-              ? Center(child: Text(te ? 'మొదటి మాట మీదే!' : 'Say the first word!', style: const TextStyle(color: Color(0xFF624C35))))
+              ? Center(child: Text(te ? 'మొదటి మాట మీదే!' : 'Say the first word!', style: const TextStyle(color: Color(0xFFCDB8A2))))
               : ListView.builder(
                   key: const Key('askodoxTalkMessages'),
                   controller: _scroll,
@@ -486,7 +486,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                         padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
                         constraints: const BoxConstraints(maxWidth: 320),
                         decoration: BoxDecoration(
-                          color: m.mine ? const Color(0xFFDFF3E9) : AskodoxLook.sheet,
+                          color: m.mine ? const Color(0xFF125650) : AskodoxLook.cardA,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -498,7 +498,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                             if (m.kind == 'voice')
                               const Padding(
                                 padding: EdgeInsets.only(left: 4),
-                                child: Icon(Icons.mic_rounded, size: 13, color: Color(0xFF624C35)),
+                                child: Icon(Icons.mic_rounded, size: 13, color: Color(0xFFCDB8A2)),
                               ),
                           ]),
                           Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -543,7 +543,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                           counterText: '',
                           hintText: te ? 'మీ మాట రాయండి లేదా మాట్లాడండి' : 'Write or speak',
                           filled: true,
-                          fillColor: AskodoxLook.sheet,
+                          fillColor: AskodoxLook.cardA,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
                         ),
                       ),

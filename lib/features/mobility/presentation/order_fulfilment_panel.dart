@@ -88,8 +88,8 @@ class _AskodoxFulfilmentPanelState extends ConsumerState<AskodoxFulfilmentPanel>
         ]),
         Text(askodoxDeliveryStatusLabel(v.deliveryStatus, widget.te),
             key: ValueKey('askodoxDeliveryStatus-${widget.orderId}'),
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),
-        if (v.jobStage.isNotEmpty) Text(v.jobStage, style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB8A2))),
+        if (v.jobStage.isNotEmpty) Text(v.jobStage, style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
         if (_error != null) Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFCF2F17))),
       ]),
     );
