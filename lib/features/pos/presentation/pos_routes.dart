@@ -73,6 +73,7 @@ import '../../steps/presentation/table_order_steps_screen.dart';
 import '../../automations/shop_automations_screen.dart';
 import '../../morning_brief/morning_brief_screen.dart';
 import '../../table_watch/table_watch_screen.dart';
+import '../../table_watch/table_report_screen.dart';
 import '../../yield/live_stock.dart';
 import '../../yield/stock_setup.dart';
 import '../../yield/rate_trend.dart';
@@ -469,6 +470,10 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/tables/watch',
       builder: (context, state) => AskodoxTableWatchScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-09: the day's table report (turns, sitting / cleaning minutes, busiest hour, waiting list).
+  GoRoute(
+      path: '/pos/:id/tables/report',
+      builder: (context, state) => AskodoxTableReportScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/tables',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'

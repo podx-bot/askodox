@@ -118,6 +118,30 @@ def test_table_order_kitchen_bill_and_staff_boundaries(api):
     assert bill.status_code == 200, bill.text
     assert bill.json()["totals"]["grand_total_paise"] == 40000
 
+    # owner 2026-12-09: the paid table turns "dirty", someone waits, cleaned -> they are offered it, called, seated
+    from server import container
+    from app.services.pos_table_watch import PosTableWatch
+
+    container.pos_table_watch = None  # the route makes one for this store
+    c.get(f"{base}/desk/table-watch", headers=h)
+    container.pos_table_watch.sync(biz)
+    floor = c.get(f"{base}/desk/table-watch", headers=h).json()
+    assert floor["tables"][0]["state"] == "dirty" and floor["counts"]["dirty"] == 1
+    wait = c.post(f"{base}/desk/table-wait", headers=h, json={"name": "Ravi", "people": 3, "phone": "9848022338"})
+    assert wait.status_code == 200, wait.text
+    assert c.post(f"{base}/desk/table-wait", headers=h, json={"people": 99}).status_code == 422
+    cleaned = c.post(f"{base}/desk/table-watch/{table}/clean", headers=h).json()
+    assert [p["name"] for p in cleaned["next"]] == ["Ravi"]
+    wid = wait.json()["id"]
+    call = c.post(f"{base}/desk/table-wait/{wid}/call", headers=h, json={"table_id": table}).json()
+    assert call["whatsapp_to"] == "919848022338"
+    assert c.post(f"{base}/desk/table-wait/{wid}/seat", headers=h).json()["changed"] is True
+    report = c.get(f"{base}/desk/table-report?days=7", headers=h)
+    assert report.status_code == 200 and report.json()["turns"] == 1
+    assert c.get(f"{base}/desk/table-report", headers=auth(kitchen)).status_code == 403
+    assert c.post(f"{base}/desk/table-wait", headers=auth(stranger), json={"people": 2}).status_code in (403, 404)
+    assert isinstance(container.pos_table_watch, PosTableWatch)
+
 
 def test_purchase_supplier_payable_and_stock_in(api):
     """Supplier -> purchase bill (stock in) -> part payment -> payable shrinks; a stranger cannot see the supplier."""

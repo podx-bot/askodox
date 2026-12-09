@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
@@ -27,6 +28,10 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
   AskodoxJson? _data;
   Object? _error;
   Timer? _timer;
+
+  /// Waiting parties the staff said "no" to for now (this page visit), and "stop" = no suggestions this visit.
+  final Set<String> _skipped = {};
+  bool _stopNext = false;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -80,6 +85,10 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
       askodoxPosSnack(context, te ? 'ఈ టేబుల్ ఖాళీగా ఉంది.' : 'This table is free.');
       return;
     }
+    if (state == 'dirty') {
+      await _clean(id);
+      return;
+    }
     if (state == 'waiting' || state == 'eating') {
       _openOrder(t);
       return;
@@ -93,6 +102,17 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
             Text('${te ? 'టేబుల్' : 'Table'} ${t['name']} · ${askodoxTableWatchTime(state, askodoxPosInt(t['minutes']))}',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
+            if (t['dirty'] == true) ...[
+              OutlinedButton(
+                key: const Key('askodoxTableWatchCleanSeated'),
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  unawaited(_clean(id));
+                },
+                child: Text(te ? 'టేబుల్ శుభ్రం చేశాం' : 'Table is cleaned'),
+              ),
+              const SizedBox(height: 8),
+            ],
             if (t['seen'] != true)
               FilledButton(
                 key: const Key('askodoxTableWatchSeen'),
@@ -126,13 +146,143 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     );
   }
 
+  /// "Cleaned": one tap. When people are waiting and fit this table, the next card asks at once.
+  Future<void> _clean(String table) async {
+    try {
+      final out = await _repo.tableWatchClean(widget.businessId, table);
+      if (mounted) askodoxPosSnack(context, _te ? 'శుభ్రం అయ్యింది. టేబుల్ ఖాళీ.' : 'Cleaned. The table is free.');
+      if (askodoxPosList(out['next']).isNotEmpty) _stopNext = false;
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
+    }
+    if (mounted) await _load();
+  }
+
+  Future<void> _callNext(AskodoxJson n) async {
+    final te = _te;
+    try {
+      final out = await _repo.tableWaitCall(widget.businessId, '${n['wait_id']}', '${n['table_id']}');
+      final link = askodoxTableWaitWhatsApp('${out['whatsapp_to'] ?? ''}', '${out['whatsapp_text'] ?? ''}');
+      if (link != null) {
+        await launchUrl(link, mode: LaunchMode.externalApplication);
+      } else if (mounted) {
+        askodoxPosSnack(context,
+            te ? '${n['name']} గారిని టేబుల్ ${n['table_name']} కి పిలవండి.' : 'Call ${n['name']} to table ${n['table_name']}.');
+      }
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(te));
+    }
+    if (mounted) await _load();
+  }
+
+  Future<void> _waitSheet(AskodoxJson w) async {
+    final te = _te;
+    final id = '${w['id']}';
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxTableWaitLine('${w['name']}', askodoxPosInt(w['people']), askodoxPosInt(w['waited'])),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            if ('${w['state']}' == 'called')
+              Text(te ? 'టేబుల్ ${w['table_name']} కి పిలిచాం' : 'Called to table ${w['table_name']}',
+                  style: const TextStyle(color: AskodoxLook.muted)),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('askodoxTableWaitSeat'),
+              onPressed: () {
+                Navigator.of(sheet).pop();
+                unawaited(_act(() => _repo.tableWaitSeat(widget.businessId, id)));
+              },
+              child: Text(te ? 'కూర్చున్నారు' : 'They sat down'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('askodoxTableWaitLeft'),
+              onPressed: () {
+                Navigator.of(sheet).pop();
+                unawaited(_act(() => _repo.tableWaitLeft(widget.businessId, id)));
+              },
+              child: Text(te ? 'వెళ్ళిపోయారు' : 'They left'),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Add people to the waiting list: how many (one tap), name and number only if they like (the eye bar can fill them).
+  Future<void> _addWait() async {
+    final te = _te;
+    final name = TextEditingController();
+    final phone = TextEditingController();
+    var people = 2;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'ఎంత మంది?' : 'How many people?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (var n = 1; n <= 10; n++)
+                ChoiceChip(
+                  key: ValueKey('askodoxTableWaitPeople-$n'),
+                  label: Text('$n'),
+                  selected: people == n,
+                  onSelected: (_) => setSheet(() => people = n),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            AskodoxPosField(
+              key: const Key('askodoxTableWaitName'),
+              controller: name,
+              label: te ? 'పేరు (ఉంటే)' : 'Name (if they say)',
+              maxLength: 40,
+            ),
+            AskodoxPosField(
+              key: const Key('askodoxTableWaitPhone'),
+              controller: phone,
+              label: te ? 'ఫోన్ (టేబుల్ రెడీ అయ్యాక WhatsApp కి)' : 'Phone (WhatsApp when the table is ready)',
+              number: true,
+              decimal: false,
+              maxLength: 13,
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const Key('askodoxTableWaitSave'),
+              onPressed: () => Navigator.of(sheet).pop(true),
+              child: Text(te ? 'లిస్ట్‌లో చేర్చు' : 'Add to the list'),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (saved == true) {
+      await _act(() => _repo.tableWaitAdd(widget.businessId, name: name.text.trim(), people: people, phone: phone.text.trim()));
+    }
+    name.dispose();
+    phone.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
     final data = _data;
     return Scaffold(
       key: const Key('askodoxTableWatch'),
-      appBar: AskodoxAppBar(title: Text(te ? 'టేబుల్ వాచ్' : 'Table watch')),
+      appBar: AskodoxAppBar(title: Text(te ? 'టేబుల్ వాచ్' : 'Table watch'), actions: [
+        IconButton(
+          key: const Key('askodoxTableReport'),
+          tooltip: te ? 'టేబుల్ రిపోర్ట్' : 'Table report',
+          icon: const Icon(Icons.bar_chart_rounded),
+          onPressed: () => context.push('/pos/${widget.businessId}/tables/report'),
+        ),
+      ]),
       body: SafeArea(
         child: _error != null && data == null
             ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -149,6 +299,10 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     final counts = askodoxPosMap(data['counts']);
     final sitting = askodoxPosInt(counts['seated']) + askodoxPosInt(counts['unseen']) + askodoxPosInt(counts['waiting']) +
         askodoxPosInt(counts['eating']);
+    final waitlist = askodoxPosList(data['waitlist']);
+    final next = _stopNext
+        ? const <AskodoxJson>[]
+        : [for (final n in askodoxPosList(data['next'])) if (!_skipped.contains('${n['wait_id']}')) n];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
       Text(te ? 'ఎవరు కూర్చున్నారు, ఎంతసేపైంది' : 'Who is sitting, and for how long',
           style: const TextStyle(color: AskodoxLook.muted)),
@@ -157,6 +311,30 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
           key: const Key('askodoxTableWatchBusy'),
           style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
       Text(te ? 'నిండిన టేబుల్స్' : 'Busy tables', style: const TextStyle(color: AskodoxLook.muted)),
+      const SizedBox(height: 12),
+      if (next.isNotEmpty) _nextCard(next.first, te),
+      Row(children: [
+        Expanded(
+          child: Text('${te ? 'వేచి ఉన్నవారు' : 'Waiting'} (${waitlist.length})',
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        TextButton.icon(
+          key: const Key('askodoxTableWaitAdd'),
+          onPressed: () => unawaited(_addWait()),
+          icon: const Icon(Icons.person_add_alt_1_rounded),
+          label: Text(te ? 'చేర్చు' : 'Add'),
+        ),
+      ]),
+      if (waitlist.isNotEmpty)
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final w in waitlist)
+            ActionChip(
+              key: ValueKey('askodoxTableWait-${w['id']}'),
+              avatar: Icon('${w['state']}' == 'called' ? Icons.campaign_rounded : Icons.hourglass_top_rounded, size: 18),
+              label: Text(askodoxTableWaitLine('${w['name']}', askodoxPosInt(w['people']), askodoxPosInt(w['waited']))),
+              onPressed: () => unawaited(_waitSheet(w)),
+            ),
+        ]),
       const SizedBox(height: 12),
       for (final a in alerts)
         Card(
@@ -186,24 +364,69 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
       Text(
           te
               ? 'టేబుల్ మీది QR స్కాన్ చేసిన క్షణం నుంచి సమయం లెక్కిస్తుంది. కెమెరా పెట్టాల్సిన పని ఉండదు. '
-                  '${askodoxPosInt(data['unseen_minutes'])} నిమిషాలు దాటితే సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది.'
+                  '${askodoxPosInt(data['unseen_minutes'])} నిమిషాలు దాటితే సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది. '
+                  'బిల్లు అయిన టేబుల్ "శుభ్రం చేయాలి" అని చూపిస్తుంది; ${askodoxPosInt(data['clean_alert_minutes'])} నిమిషాల్లో '
+                  'శుభ్రం చేయకపోతే వెయిటర్‌కి గుర్తు చేస్తుంది.'
               : 'The time counts from the moment the table’s QR is scanned. No camera is needed. '
-                  'After ${askodoxPosInt(data['unseen_minutes'])} minutes the staff get a notification.',
+                  'After ${askodoxPosInt(data['unseen_minutes'])} minutes the staff get a notification. '
+                  'A billed table shows "Clean it"; if it is not cleaned in ${askodoxPosInt(data['clean_alert_minutes'])} '
+                  'minutes the waiter is reminded.',
           key: const Key('askodoxTableWatchNote'),
           style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ]);
   }
 
+  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. Yes / no / stop.
+  Widget _nextCard(AskodoxJson n, bool te) => Card(
+        key: const Key('askodoxTableNext'),
+        color: AskodoxLook.tealTint,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxTableNextAsk('${n['name']}', askodoxPosInt(n['people']), '${n['table_name']}', te),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  key: const Key('askodoxTableWaitYes'),
+                  onPressed: () => unawaited(_callNext(n)),
+                  child: Text(te ? 'అవును' : 'Yes'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxTableWaitNo'),
+                  onPressed: () => setState(() => _skipped.add('${n['wait_id']}')),
+                  child: Text(te ? 'కాదు' : 'No'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextButton(
+                  key: const Key('askodoxTableWaitStop'),
+                  onPressed: () => setState(() => _stopNext = true),
+                  child: Text(te ? 'ఆపు' : 'Stop'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      );
+
   Widget _tile(AskodoxJson t, bool te) {
     final state = '${t['state']}';
     final unseen = state == 'unseen';
+    final dirty = state == 'dirty';
     final border = switch (state) {
       'unseen' => AskodoxLook.accent,
+      'dirty' => AskodoxLook.warnStrong,
       'seated' || 'waiting' => AskodoxLook.accentText,
       'eating' => AskodoxLook.good,
       _ => AskodoxLook.line,
     };
-    final ink = unseen ? AskodoxLook.onAccent : AskodoxLook.text;
+    final ink = unseen ? AskodoxLook.onAccent : (dirty ? AskodoxLook.warnText : AskodoxLook.text);
     final time = askodoxTableWatchTime(state, askodoxPosInt(t['minutes']));
     return SizedBox(
       width: 150,
@@ -214,7 +437,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         onTap: () => unawaited(_tap(t)),
         child: Ink(
           decoration: BoxDecoration(
-            color: unseen ? AskodoxLook.accent : AskodoxLook.cardA,
+            color: unseen ? AskodoxLook.accent : (dirty ? AskodoxLook.warnBg : AskodoxLook.cardA),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: border, width: state == 'empty' ? 1 : 2),
           ),
@@ -233,7 +456,10 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                     style: TextStyle(fontWeight: FontWeight.w800, color: ink, fontFeatures: AskodoxLook.figures)),
             ]),
             const SizedBox(height: 4),
-            Text(askodoxTableWatchText(state, te),
+            Text(
+                t['dirty'] == true && !dirty
+                    ? '${askodoxTableWatchText(state, te)} · ${te ? 'ముందు శుభ్రం' : 'clean first'}'
+                    : askodoxTableWatchText(state, te),
                 key: ValueKey('askodoxTableWatchState-${t['id']}'),
                 maxLines: 2,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: state == 'empty' ? AskodoxLook.muted : ink)),

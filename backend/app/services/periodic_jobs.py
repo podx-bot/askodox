@@ -228,7 +228,7 @@ def _table_watch(container: Any) -> Any:
     """Owner 2026-11-27: a table whose customer sat 5 minutes with nobody going to it -> ONE spoken push to the floor
     staff (owner / manager / waiter / cashier). QR only; one indexed read a minute."""
     from app.services.pos_store import PosStore
-    from app.services.pos_table_watch import PosTableWatch, alert_text
+    from app.services.pos_table_watch import PosTableWatch, alert_text, clean_text
     from app.services.push_service import push_service
 
     store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
@@ -242,7 +242,13 @@ def _table_watch(container: Any) -> Any:
         t = alert_text(item)
         for user in item["users"]:
             sent += bool(push.notify(user, title=t["title"], body=t["body"], route=t["route"], event_key=f"{t['key']}:{user}"))
-    return {"due": len(items), "pushed": sent}
+    # Owner 2026-12-09: a finished table nobody cleaned -> ONE push to the waiters / manager (sooner when people wait)
+    cleans = watch.due_clean_alerts()
+    for item in cleans:
+        t = clean_text(item)
+        for user in item["users"]:
+            sent += bool(push.notify(user, title=t["title"], body=t["body"], route=t["route"], event_key=f"{t['key']}:{user}"))
+    return {"due": len(items), "clean": len(cleans), "pushed": sent}
 
 
 def _closing_reminder(container: Any) -> Any:

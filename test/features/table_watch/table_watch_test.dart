@@ -5,6 +5,7 @@ import 'package:podx/config/theme/app_theme.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/features/table_watch/table_report_screen.dart';
 import 'package:podx/features/table_watch/table_watch_logic.dart';
 import 'package:podx/features/table_watch/table_watch_screen.dart';
 
@@ -130,5 +131,120 @@ void main() {
     await tester.pump(askodoxTableWatchRefresh);
     await tester.pump();
     expect(api.calls.where((c) => c.startsWith('GET')).length, before + 1);
+  });
+
+  test('dirty, waiting list and report words (owner 2026-12-09)', () {
+    expect(askodoxTableWatchText('dirty', false), 'Clean it');
+    expect(askodoxTableWatchTime('dirty', 7), '07m');
+    expect(askodoxTableWaitLine('Ravi', 4, 12), 'Ravi · 4 · 12m');
+    expect(askodoxTableNextAsk('Ravi', 4, 'T2', false), 'Ravi (4 people) are waiting. Table T2 fits them. Call them?');
+    expect(askodoxTableNextAsk('Ravi', 4, 'T2', true).contains('లేదు'), isFalse);
+    expect(askodoxTableWaitWhatsApp('', 'x'), isNull);
+    expect(askodoxTableWaitWhatsApp('919848022338', 'Table ready')!.toString(), 'https://wa.me/919848022338?text=Table%20ready');
+    expect(askodoxTableHour(7), '07:00');
+    final ordered = askodoxTableWatchOrder([
+      {'id': 'a', 'state': 'empty', 'minutes': 0},
+      {'id': 'b', 'state': 'dirty', 'minutes': 3},
+      {'id': 'c', 'state': 'unseen', 'minutes': 6},
+      {'id': 'd', 'state': 'waiting', 'minutes': 9},
+    ]);
+    expect([for (final t in ordered) t['id']], ['c', 'b', 'd', 'a']);
+  });
+
+  testWidgets('dirty table, the one "call them?" card and adding to the waiting list', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    var cleaned = false;
+    final api = _Api((method, path, body) {
+      if (method == 'POST') {
+        if (path.endsWith('/clean')) cleaned = true;
+        if (path.endsWith('/call')) return {'ok': true, 'whatsapp_to': '', 'whatsapp_text': 'ready'};
+        return {'ok': true, 'changed': true, 'next': <Object?>[]};
+      }
+      return {
+        'unseen_minutes': 5,
+        'clean_alert_minutes': 10,
+        'counts': {'empty': cleaned ? 2 : 1, 'dirty': cleaned ? 0 : 1},
+        'tables': [
+          {'id': 't1', 'name': 'T1', 'state': 'empty', 'minutes': 0},
+          {'id': 't2', 'name': 'T2', 'state': cleaned ? 'empty' : 'dirty', 'minutes': 4, 'dirty': !cleaned},
+        ],
+        'alerts': <Object?>[],
+        'waitlist': [
+          {'id': 'w1', 'name': 'Ravi', 'people': 2, 'state': 'waiting', 'waited': 12},
+          {'id': 'w2', 'name': 'Sita', 'people': 2, 'state': 'waiting', 'waited': 3},
+        ],
+        'next': [
+          {'wait_id': 'w1', 'name': 'Ravi', 'people': 2, 'table_id': 't1', 'table_name': 'T1'},
+          if (cleaned) {'wait_id': 'w2', 'name': 'Sita', 'people': 2, 'table_id': 't2', 'table_name': 'T2'},
+        ],
+      };
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      child: MaterialApp(theme: AppTheme.light, home: const AskodoxTableWatchScreen(businessId: 'b1')),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(tester.widget<Text>(find.byKey(const ValueKey('askodoxTableWatchState-t2'))).data, 'Clean it');
+    expect(find.byKey(const ValueKey('askodoxTableWait-w1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTableNext')), findsOneWidget); // ONE card, the oldest party
+    expect(find.textContaining('Ravi (2 people)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('askodoxTableWatchTable-t2')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('POST /api/pos/businesses/b1/desk/table-watch/t2/clean'));
+    expect(tester.widget<Text>(find.byKey(const ValueKey('askodoxTableWatchState-t2'))).data, 'Free');
+
+    await tester.tap(find.byKey(const Key('askodoxTableWaitNo')));
+    await tester.pump();
+    expect(find.textContaining('Sita (2 people)'), findsOneWidget); // "no" moves on to the next party
+    await tester.tap(find.byKey(const Key('askodoxTableWaitYes')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('POST /api/pos/businesses/b1/desk/table-wait/w2/call'));
+    await tester.tap(find.byKey(const Key('askodoxTableWaitStop')));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxTableNext')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('askodoxTableWaitAdd')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxTableWaitPeople-4')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxTableWaitSave')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('POST /api/pos/businesses/b1/desk/table-wait'));
+  });
+
+  testWidgets('the table report shows the numbers, the busiest hour and each table', (tester) async {
+    final api = _Api((method, path, body) => {
+          'days': 1,
+          'turns': 5,
+          'avg_sit_minutes': 34,
+          'avg_clean_minutes': 6,
+          'left_without_order': 1,
+          'busiest_hour': 20,
+          'hours': [
+            for (var h = 0; h < 24; h++) {'hour': h, 'turns': h == 20 ? 3 : (h == 13 ? 2 : 0)},
+          ],
+          'tables': [
+            {'table_id': 't1', 'name': 'T1', 'turns': 3, 'avg_minutes': 30},
+          ],
+          'waitlist': {'added': 2, 'seated': 1, 'left': 1, 'avg_wait_minutes': 8},
+        });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      child: MaterialApp(theme: AppTheme.light, home: const AskodoxTableReportScreen(businessId: 'b1')),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxTableReportTurns'))).data, '5');
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxTableReportBusy'))).data, 'Busiest hour: 20:00');
+    expect(find.byKey(const ValueKey('askodoxTableReportRow-t1')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxTableReportWeek')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(api.calls.where((c) => c == 'GET /api/pos/businesses/b1/desk/table-report').length, 2);
   });
 }

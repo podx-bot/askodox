@@ -344,6 +344,15 @@ class AskodoxPosRepository {
   Future<AskodoxJson> tableWatch(String biz) => _send('GET', '${_b(biz)}/desk/table-watch');
   Future<AskodoxJson> tableWatchSeen(String biz, String table) => _send('POST', '${_b(biz)}/desk/table-watch/$table/seen');
   Future<AskodoxJson> tableWatchFree(String biz, String table) => _send('POST', '${_b(biz)}/desk/table-watch/$table/free');
+  Future<AskodoxJson> tableWatchClean(String biz, String table) => _send('POST', '${_b(biz)}/desk/table-watch/$table/clean');
+  Future<AskodoxJson> tableReport(String biz, int days) =>
+      _send('GET', '${_b(biz)}/desk/table-report', query: {'days': '$days'});
+  Future<AskodoxJson> tableWaitAdd(String biz, {String name = '', int people = 2, String phone = ''}) =>
+      _send('POST', '${_b(biz)}/desk/table-wait', body: {'name': name, 'people': people, 'phone': phone});
+  Future<AskodoxJson> tableWaitCall(String biz, String wait, String table) =>
+      _send('POST', '${_b(biz)}/desk/table-wait/$wait/call', body: {'table_id': table});
+  Future<AskodoxJson> tableWaitSeat(String biz, String wait) => _send('POST', '${_b(biz)}/desk/table-wait/$wait/seat');
+  Future<AskodoxJson> tableWaitLeft(String biz, String wait) => _send('POST', '${_b(biz)}/desk/table-wait/$wait/left');
   Future<AskodoxJson> deskRequestSettings(String biz) => _send('GET', '${_b(biz)}/desk/request-settings');
   Future<AskodoxJson> deskRequestSettingsSave(String biz, {List<String>? off, List<AskodoxJson>? custom}) =>
       _send('PUT', '${_b(biz)}/desk/request-settings', body: {if (off != null) 'off': off, if (custom != null) 'custom': custom});
