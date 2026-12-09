@@ -369,7 +369,7 @@ object PaymentAlertParser {
                 "will be deducted", "will be processed", "will be charged", "will be auto", "will be paid", "will be collected",
                 "will be presented", "will be executed", "will be recovered").any { cleanLower.contains(it) } -> Notice("pending", amount)
             Regex("""\bbill\b.{0,40}?\b(?:generated|amount|of|for|is|due)\b|\bstatement\b|\btotal\s+(?:amount\s+)?due\b|\bamount\s+due\b""")
-                .containsMatchIn(cleanLower) -> Notice("bill", amount)
+                .containsMatchIn(cleanLower) -> Notice("bill", billAmount(clean) ?: amount)
             else -> null
         }
     }
@@ -1617,6 +1617,34 @@ object PaymentAlertParser {
      * Rs 2,500 is due on 05-12-2026", "Bill of Rs.821 due by 21/11/2026". Returns the amount, the date (yyyy-MM-dd) and a
      * short label from the title, or null.
      */
+    // Owner 2026-12-09 (Airtel "Rs. 100 coupon waiting ... Bill Amount: Rs. 3142.03 ... after the due date: Rs. 3614.03"
+    // was read as a Rs 100 bill): a bill message carries other amounts too. The amount right after a bill label wins;
+    // amounts of a coupon / cashback / offer / discount / reward, a late fee, a minimum due or a balance never do.
+    private val billLabel = Regex(
+        """(?i)\b(?:total\s+amount\s+due|total\s+due|amount\s+due|bill\s+amount|amount\s+payable|net\s+payable|total\s+payable|""" +
+            """outstanding(?:\s+amount)?|bill\s+(?:of|for)|charges\s+for\s+this\s+month|current\s+bill)\b[^0-9₹]{0,24}?""" +
+            """(?:₹|\brs[.:]?|\binr[.:]?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""")
+    private val notBillBefore = Regex(
+        """(?i)(coupon|cashback|cash\s*back|discount|offer|reward|voucher|save|off\s+on|win|won|bonus|late|after\s+the\s+due|""" +
+            """min(?:imum)?\.?\s+(?:amount\s+)?due|balance|bal\b|limit|credit\s+limit|fee\s+waiver)[^0-9]{0,30}$""")
+    private val labelNotBill = Regex("""(?i)(late|after\s+the\s+due|min(?:imum)?\.?|previous|last\s+month)\s*$""")
+    private val notBillAfter = Regex("""(?i)^\s*(?:/-)?\s*(?:coupon|cashback|cash\s*back|off\b|discount|voucher|reward|bonus)""")
+
+    /** The bill's own amount (paise) in a bill / due message, or null when none can be told apart. */
+    fun billAmount(text: String?): Long? {
+        val body = (text ?: "").replace('\n', ' ')
+        billLabel.findAll(body).forEach { m ->
+            val before = body.substring(maxOf(0, m.range.first - 14), m.range.first)
+            if (!labelNotBill.containsMatchIn(before)) toPaise(m.groupValues[1])?.takeIf { it > 0 }?.let { return it }
+        }
+        return amountRegex.findAll(body).mapNotNull { m ->
+            val before = body.substring(maxOf(0, m.range.first - 40), m.range.first)
+            val after = body.substring(m.range.last + 1, minOf(body.length, m.range.last + 24))
+            if (notBillBefore.containsMatchIn(before) || notBillAfter.containsMatchIn(after) || balanceBefore.containsMatchIn(before)) null
+            else toPaise(m.groupValues[1])
+        }.firstOrNull { it > 0 }
+    }
+
     fun dueReminder(title: String?, text: String?, year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)): Due? {
         val body = "${title ?: ""} ${text ?: ""}".replace('\n', ' ')
         val low = body.lowercase(Locale.ROOT)
@@ -1624,7 +1652,7 @@ object PaymentAlertParser {
         // "Please ignore if already paid" is on almost every bill / due SMS: it is not a payment (owner 2026-11-22).
         val said = ifPaidIgnore.replace(low, " ")
         if (Regex("""\b(credited|received|debited|paid|sent you|successful)\b""").containsMatchIn(said)) return null
-        val amt = Regex("""(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""").find(low)?.groupValues?.get(1)?.let(::rupees) ?: return null
+        val amt = billAmount(body) ?: return null
         if (amt <= 0) return null
         // The date AFTER the word "due / pay by / last date" is the due date; a bill's own date ("bill dated 20-Nov-26
         // ... due date 05-Dec-26") is not (owner 2026-11-22).
