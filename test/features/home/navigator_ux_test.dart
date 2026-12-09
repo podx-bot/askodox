@@ -146,9 +146,11 @@ void main() {
       await tester.pumpAndSettle();
     }
     // Every place of this side is one tap away: on top or under ఇంకా.
-    for (final chip in ['notify', 'home', 'livework', 'money', 'side']) {
+    for (final chip in ['notify', 'home', 'money', 'side']) {
       expect(find.byKey(ValueKey('askodoxMenu-$chip')), findsOneWidget, reason: chip);
     }
+    // Owner 2026-12-09: Live Work moved to the second phase; its menu row is gone.
+    expect(find.byKey(const ValueKey('askodoxMenu-livework')), findsNothing);
     for (final key in [
       'more', 'newchat', 'saved', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',
       if (askodoxPhase2) ...['orders', 'mobility'],
