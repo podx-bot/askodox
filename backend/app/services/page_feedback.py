@@ -29,6 +29,7 @@ VIDEO_MAX_BYTES = 8 * 1024 * 1024
 MEDIA_PER_ITEM = 3
 MEDIA_PER_DAY = 6
 ITEMS_PER_DAY = 30
+CLAUDE_TEST = "claude_test"  # owner + staff test button rows (read by Claude through the staff reader)
 MEDIA_KEEP_DAYS = 90
 TEXT_KEEP_DAYS = 365
 _PATH = re.compile(r"^/[A-Za-z0-9_:/\-]{0,119}$")
@@ -153,9 +154,11 @@ class PageFeedback:
             raise FeedbackError("consent_needed")
         if not page_ok(page):
             raise FeedbackError("bad_page")
-        if kind not in ("page", "interview_note", "page_wish"):
+        if kind not in ("page", "interview_note", "page_wish", CLAUDE_TEST):
             raise FeedbackError("bad_kind")
-        words = clean_text(text)
+        # Owner 2026-12-09: the floating "Claude కి చూపించు" button sends the screen, the spoken words and the app's
+        # last pages / errors in one row for Claude to read and fix; longer text, never marks the page as asked.
+        words = clean_text(text, 3000 if kind == CLAUDE_TEST else 1200)
         if understood is None and not words:
             raise FeedbackError("empty")
         now = self.clock()
@@ -172,8 +175,9 @@ class PageFeedback:
                 (user, kind, page, None if understood is None else int(bool(understood)), words,
                  re.sub(r"[^a-z-]", "", (lang or "").lower())[:8], re.sub(r"[^0-9A-Za-z.+-]", "", build or "")[:20],
                  group, "new", now.isoformat(), now.isoformat()))
-            conn.execute("INSERT INTO page_feedback_seen(user_id, page, never, at) VALUES(?,?,0,?) "
-                         "ON CONFLICT(user_id, page) DO UPDATE SET at=excluded.at", (user, page, now.isoformat()))
+            if kind != CLAUDE_TEST:
+                conn.execute("INSERT INTO page_feedback_seen(user_id, page, never, at) VALUES(?,?,0,?) "
+                             "ON CONFLICT(user_id, page) DO UPDATE SET at=excluded.at", (user, page, now.isoformat()))
             conn.commit()
         return {"id": cur.lastrowid, "tester_group": group}
 
@@ -210,9 +214,9 @@ class PageFeedback:
                 "media": media}
 
     def items(self, *, since: str = "", group: str = "", page: str = "", status: str = "",
-              limit: int = 200) -> List[Dict[str, Any]]:
+              limit: int = 200, kind: str = "") -> List[Dict[str, Any]]:
         sql, args = "SELECT * FROM page_feedback WHERE 1=1", []
-        for col, val in (("tester_group", group), ("page", page), ("status", status)):
+        for col, val in (("tester_group", group), ("page", page), ("status", status), ("kind", kind)):
             if val:
                 sql += f" AND {col}=?"
                 args.append(val)

@@ -19,6 +19,11 @@ bool askodoxAskEverywhereOn = false;
 /// bottom of EVERY page (`lib/features/guide/eye_bar.dart`). Off = the older side Ask button.
 bool askodoxEyeBarOn = false;
 
+/// The floating "Claude కి చూపించు" test button (owner 2026-12-09): owner + staff numbers only. One press sends the
+/// ASKODOX screen, the spoken words and the last pages / errors to the page-feedback store (kind `claude_test`) so
+/// Claude can read them and fix. Never on sign-in / OTP / payment / camera pages.
+bool askodoxClaudeTestButtonOn = false;
+
 /// "Hey Asko" in the Home chat without pressing the mic (owner 2026-12-08): ONLY while the chat is in front and idle
 /// (`lib/features/phone_os/hey_asko_ear.dart`). Off in tests; on for the app in [askodoxApplyOwnerUi].
 bool askodoxHeyAskoInChat = false;
@@ -48,6 +53,7 @@ void askodoxApplyOwnerUi() {
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
+  askodoxClaudeTestButtonOn = true;
   // Owner 2026-12-08: the phone's recogniser beeps every round ("tick tick", very irritating) -> off until a
   // beep-free way exists. The code stays; flip this back only after a phone test with no sound.
   askodoxHeyAskoInChat = false;

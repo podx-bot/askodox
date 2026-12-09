@@ -20,6 +20,7 @@ import 'features/guide/in_app_guide.dart';
 import 'core/diagnostics/test_mode.dart';
 import 'features/guide/ask_everywhere.dart';
 import 'shared/widgets/askodox_brand.dart';
+import 'features/claude_test/claude_test_button.dart';
 import 'features/home/application/conversation_archive.dart';
 import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
@@ -94,7 +95,8 @@ class PodxApp extends ConsumerWidget {
           // The in-app Screen Guide points at real buttons on every screen.
           // Test Mode (staff only) records what happened during a phone test.
           // The voice test guide card (owner 2026-12-05) floats above every screen while a test run is on.
-          child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
+          // The owner + staff "Claude కి చూపించు" test button floats above everything (owner 2026-12-09).
+          child: AskodoxClaudeTestLayer(router: ref.watch(appRouterProvider), child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
               child: AskodoxGuideOverlay(
                   router: ref.watch(appRouterProvider),
                   // The guide button on every screen: one press = what to do here. Hidden for now (owner 2026-11-14).
@@ -104,7 +106,7 @@ class PodxApp extends ConsumerWidget {
                       child: askodoxGuideButtonOn
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
-                          : (child ?? const SizedBox.shrink())))))),
+                          : (child ?? const SizedBox.shrink()))))))),
         ),
       );
       },

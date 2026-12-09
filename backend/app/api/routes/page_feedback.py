@@ -90,7 +90,7 @@ class SeenBody(BaseModel):
 class FeedbackBody(BaseModel):
     page: str = Field(min_length=1, max_length=120)
     understood: Optional[bool] = None
-    text: str = Field(default="", max_length=2000)
+    text: str = Field(default="", max_length=4000)
     lang: str = Field(default="", max_length=10)
     build: str = Field(default="", max_length=20)
     kind: str = Field(default="page", max_length=20)
@@ -160,11 +160,11 @@ class ImportBody(BaseModel):
 
 @admin_router.get("/page-feedback")
 def staff_list(request: Request, since: str = "", group: str = "", page: str = "", status: str = "",
-               days: int = 30) -> Dict[str, Any]:
+               days: int = 30, kind: str = "") -> Dict[str, Any]:
     _require(request, "analytics:view")
     service = feedback(request.app.state.container)
     return {"summary": service.summary(days=max(1, min(days, 365))),
-            "items": service.items(since=since, group=group, page=page, status=status)}
+            "items": service.items(since=since, group=group, page=page, status=status, kind=kind[:20])}
 
 
 @admin_router.post("/page-feedback/{feedback_id}")

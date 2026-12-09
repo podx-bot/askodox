@@ -11375,6 +11375,53 @@
       ]
     },
     {
+      "id": "claude_test_button",
+      "name": "Claude కి చూపించు: floating test button for owner + staff",
+      "status": "approved",
+      "purpose": "Owner 2026-12-09: test together with Claude -- one press sends the ASKODOX screen, the spoken words and the last pages / errors so Claude reads them and fixes at once.",
+      "expected_behavior": "AskodoxClaudeTestLayer (app builder, outermost) wraps the app in a RepaintBoundary and, only for staff numbers (askodoxIsStaffProvider) with askodoxClaudeTestButtonOn (on in askodoxApplyOwnerUi) and never on private / camera routes (askodoxClaudeTestShownOn), floats a draggable button. A press pictures the ASKODOX screen itself (PNG <= 690 KB), opens AskodoxClaudeTestSheet already listening (AskodoxQuestionMic autoStart), and sends POST /api/me/page-feedback kind claude_test (text = words + page + pages before + AskodoxGuideNudges.recentErrors + build, up to 3000 chars, never marks the page as asked) + the picture as media. Readers: GET /admin/cc/page-feedback?kind=claude_test (analytics:view).",
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/page-feedback"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/page-feedback"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "any"
+      ],
+      "flags": {},
+      "history": [],
+      "roles": [
+        "staff"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_page_feedback.py"
+        ],
+        "flutter": [
+          "test/features/claude_test/claude_test_button_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxClaudeTestButton",
+          "askodoxClaudeTestWords",
+          "askodoxClaudeTestSend"
+        ],
+        "symbols": [
+          "AskodoxClaudeTestLayer",
+          "AskodoxClaudeTestSheet",
+          "askodoxClaudeTestReport",
+          "askodoxClaudeTestShownOn"
+        ]
+      }
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",
