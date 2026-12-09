@@ -123,9 +123,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
   /// Installed payment / bank / SMS apps (catalogue or by name), not yet in the list unless [includeChosen].
   List<AskodoxJson> _found(AskodoxMyPhoneAlerts m, {bool includeChosen = false}) => [
         for (final a in _installed)
-          // Mail apps are never added by themselves: the person adds them on the e-mail card (their mail, their choice).
-          if (askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') &&
-              askodoxMoneyAppKind('${a['package']}', '${a['label']}') != 'email' &&
+          // Owner 2026-12-09 ("one ON and everything is on"): mail apps (Gmail ...) are added with the rest. Only a
+          // registered bank's mail that names the person's own account is ever read (PaymentAlertParser.bankMail).
+          if ((askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
+                  askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email') &&
               (includeChosen || !m.apps.containsKey('${a['package']}')))
             {
               'package': '${a['package']}',
@@ -584,17 +585,13 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         trailing: done
             ? null
             : Row(mainAxisSize: MainAxisSize.min, children: [
-                if (selfConfirm)
-                  TextButton(
-                    key: ValueKey('askodoxMineStepDone-$id'),
-                    onPressed: () => _confirm1(id),
-                    child: Text(te ? 'అయింది' : 'Done'),
-                  ),
+                // Owner 2026-12-09: no "done" button to press -- a page the phone cannot check counts as done once
+                // it was opened.
                 FilledButton(
                   key: ValueKey('askodoxMineStepGo-$id'),
                   onPressed: () async {
                     await go();
-                    if (selfConfirm) await _confirm1('$id:opened');
+                    if (selfConfirm) await _confirm1(id);
                   },
                   child: Text(te ? 'తెరవండి' : 'Open'),
                 ),
@@ -635,6 +632,11 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           },
           selfConfirm: inList);
     }
+    // Owner 2026-12-09: notifications of the payment apps are ON by themselves on a phone; asking "turn on" for each
+    // of 12 apps made the list endless. They wait under "a payment was not said?" and are never counted as left.
+    final mainOpen = open;
+    final mainRows = List<Widget>.of(rows);
+    rows.clear();
     for (final e in m.apps.entries) {
       final st = _appState[e.key];
       if (st == null || st['installed'] != true || e.key == sms) continue;
@@ -648,6 +650,11 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       row('app_battery:${e.key}', st['batteryUnrestricted'] == true, te ? '${e.value} ఆగకూడదు' : '${e.value} must not be stopped',
           _batteryHow(te, app: e.value), () => _bridge.openAppDetails(e.key));
     }
+    final appRows = List<Widget>.of(rows);
+    rows
+      ..clear()
+      ..addAll(mainRows);
+    open = mainOpen;
     row('sound', _confirmed.contains('sound'), te ? 'సౌండ్ టెస్ట్' : 'Sound test',
         te ? 'ఒక టెస్ట్ పేమెంట్ వినిపిస్తుంది.' : 'Plays a test payment.', () => _bridge.speakTest(100, personal: true).then((_) => _confirm1('sound')));
     return Card(
@@ -674,6 +681,17 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               ),
             ),
           if (open > 0 && _showDone) ...doneRows,
+          if (appRows.isNotEmpty)
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                key: const Key('askodoxMineSetupAppHelp'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(te ? 'ఏదైనా పేమెంట్ చెప్పలేదా? ఆ యాప్ చూడండి ▾' : 'A payment was not said? Check that app ▾',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                children: appRows,
+              ),
+            ),
         ]),
       ),
     );
