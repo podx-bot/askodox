@@ -1,0 +1,23 @@
+name: diag play bundle link (throwaway, never merge)
+on:
+  push:
+    branches: [diag/play-bundle-link-1980]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the Play bundle as a prerelease download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 48307436160 -R "$GITHUB_REPOSITORY" -n askodox-android-980 -D out
+          aab=$(find out -name '*.aab' | head -1)
+          test -n "$aab"
+          cp "$aab" askodox-play-1980.aab
+          sha256sum askodox-play-1980.aab
+          gh release create play-bundle-1980 askodox-play-1980.aab -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Play bundle 1980" --notes "Play Console upload only (not installable on a phone). main 46d279e: #837 ElevenLabs only (mic + voice, no phone robot voice), one logo beside the menu, intro + interview for signed-in people, SMS setup step by itself; #840."
