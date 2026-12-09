@@ -214,6 +214,17 @@ fun main() {
     val due2 = PaymentAlertParser.dueReminder("HDFC Bank", "EMI of Rs 2,500 for loan a/c XX12 is due on 05-12-2026", 2026)
     yes("emi due reminder", due2?.amountPaise == 250000L && due2.dueDate == "2026-12-05")
     yes("a payment is not a due", PaymentAlertParser.dueReminder("HDFC", "Rs.240 credited to HDFC Bank A/c XX6911", 2026) == null)
+    // Owner 2026-12-09: a coupon / late-fee amount is never the bill (made-up account number).
+    val coupon = "One Airtel Bill: Your bill for 10000000000001 dated 09-Dec-2026 is ready. Good news! You have Rs. 100 coupon waiting " +
+        "for you. Pay your bill via Airtel app to redeem it. Bill Amount: Rs. 3142.03 (incl. tax) | Due By: 19-Dec-2026 If you pay after " +
+        "the due date: Rs. 3614.03 (incl. late payment charges). Bill Breakdown: Charges for this month: Rs. 3142.03(incl. tax) " +
+        "Plan Rental: Rs. 2662.73 Tax: Rs. 479.30"
+    val due3 = PaymentAlertParser.dueReminder("AD-AIRBIL-S", coupon, 2026)
+    yes("coupon is not the bill amount", due3?.amountPaise == 314203L && due3.dueDate == "2026-12-19")
+    yes("bill notice takes the bill amount", PaymentAlertParser.notice("AD-AIRBIL-S", coupon)?.amountPaise == 314203L)
+    yes("cashback first, bill after", PaymentAlertParser.billAmount("Get Rs 50 cashback! Your electricity bill of Rs 1,200 is due on 05-01-2027") == 120000L)
+    yes("unlabelled single amount still read", PaymentAlertParser.billAmount("Rs 499 due on 05-01-2027 for your broadband") == 49900L)
+    yes("minimum due is not the total", PaymentAlertParser.billAmount("Card statement: Total Amount Due Rs 12,400, Minimum Amount Due Rs 620") == 1240000L)
     yes("emi debit", PaymentAlertParser.isEmi("Rs 1,941 debited from A/c XX6911 towards EMI of loan"))
     yes("nach debit", PaymentAlertParser.isEmi("NACH DR of Rs.1941 by BAJAJFIN"))
     yes("normal debit not emi", !PaymentAlertParser.isEmi("Rs 50 debited to VPA shop@ybl"))
