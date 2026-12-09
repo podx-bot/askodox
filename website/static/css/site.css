@@ -639,3 +639,7 @@ dialog.sheet::backdrop { background: rgba(5,6,10,.7); backdrop-filter: blur(4px)
   .dcard { grid-template-columns: 5.5rem minmax(0, 1fr); }
   .rbadge { width: 5.5rem; }
 }
+/* Logo letters (owner 2026-12-10): ASKO + gold DOX, same as the app. */
+.brand-word b { color: #C9962E; font-weight: inherit; }
+.zone-night .brand-word b, .zone-deep .brand-word b, .footer-brand .brand-word b { color: #F0C75E; }
+.brand-mark { border-radius: 22%; }
