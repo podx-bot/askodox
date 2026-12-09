@@ -754,10 +754,10 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-                color: const Color(0xFFFFE7D3),
+                color: AskodoxLook.warnBg,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFFF8A3D), width: 1.5)),
-            child: const Icon(Icons.construction_rounded, size: 15, color: Color(0xFFB4561A)),
+                border: Border.all(color: AskodoxLook.accent, width: 1.5)),
+            child: const Icon(Icons.construction_rounded, size: 15, color: AskodoxLook.warnStrong),
           ),
         ),
       );

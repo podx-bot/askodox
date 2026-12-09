@@ -175,7 +175,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   border: Border.all(color: AskodoxLook.line)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.construction_rounded, size: 40, color: Color(0xFFFF8A3D)),
+                  const Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accent),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(te ? 'తయారవుతోంది — త్వరలో వస్తుంది' : 'Being built — coming soon',
@@ -205,7 +205,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   constraints: const BoxConstraints(maxWidth: 520),
                   decoration: BoxDecoration(
-                      color: t.me ? const Color(0xFFE6F2F2) : AskodoxLook.cardA,
+                      color: t.me ? AskodoxLook.tealTint : AskodoxLook.cardA,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AskodoxLook.line)),
                   child: Text(t.text, style: const TextStyle(fontSize: 15)),
