@@ -216,6 +216,8 @@ def erase_account(db_path: str, user_id: str) -> dict:
             conn.execute("DELETE FROM mentor_weekly_pushes WHERE user_id=?", (user_id,))
         if "signup_interviews" in tables:  # the sign-up interview talk goes with the account
             conn.execute("DELETE FROM signup_interviews WHERE user_id=?", (user_id,))
+        if "early_access_unlocks" in tables:  # pages the interview opened for this person
+            conn.execute("DELETE FROM early_access_unlocks WHERE user_id=?", (user_id,))
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings",

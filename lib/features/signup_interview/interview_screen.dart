@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/providers/backend_providers.dart';
+import '../early_access/ready_for_you.dart';
 import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../location/application/location_controller.dart';
@@ -152,11 +154,25 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     }
   }
 
+  /// The one yes; then the pages the interview opened for this person are read before any of them is opened, so
+  /// "Open" / "Show" never lands on 🚧 (Early Access, owner 2026-12-09).
+  Future<AskodoxJson> _confirm() async {
+    final json = await _repo.interviewConfirm();
+    await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
+    return json;
+  }
+
+  /// Opening a feature's page from here is the person's yes for that page.
+  void _openFeature(String route) {
+    unawaited(askodoxEarlyAccessOpened(ref.read(askodoxSignedApiProvider), route));
+    unawaited(context.push(route));
+  }
+
   /// 👆 Show: open the feature's page and point at the button it starts with (the in-app guide); the line is spoken.
   void _showMe(AskodoxInterviewFeature f) {
     if (f.route.isEmpty) return;
     final te = _te;
-    unawaited(context.push(f.route));
+    _openFeature(f.route);
     final key = askodoxInterviewShowKeys[f.id];
     if (key == null) {
       _speak(askodoxInterviewHowToSay(f));
@@ -458,7 +474,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                   foregroundColor: AskodoxLook.onAccent,
                   minimumSize: const Size.fromHeight(56),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-              onPressed: _busy || _it.needsState ? null : () => unawaited(_run(_repo.interviewConfirm)),
+              onPressed: _busy || _it.needsState ? null : () => unawaited(_run(_confirm)),
               child: Text(te ? 'అవును' : 'Yes', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
           ),
@@ -538,7 +554,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               if (f.act == 'later' || f.route.isEmpty) {
                 setState(() => _later.add(f.id));
               } else {
-                unawaited(context.push(f.route));
+                _openFeature(f.route);
               }
             },
             child: Text(askodoxInterviewActLabel(f.act, te)),

@@ -1148,6 +1148,12 @@ class SignupInterview:
         profile_filled = _fill_profile(self.db_path, user, draft, made)
         result = {"shops": made, "skipped": skipped, "facts": saved_facts, "profile": profile_filled,
                   "features": features(draft, lang, shop_id=(made[0]["id"] if made else ""))}
+        try:  # Early Access (owner 2026-12-09): the pages that fit THIS person open for them (READY pages only)
+            from app.services.early_access_unlocks import EarlyAccessUnlocks
+
+            result["opened"] = EarlyAccessUnlocks(self.db_path).record(user, result["features"])
+        except Exception as error:
+            print(f"ASKODOX INTERVIEW: early access unlock failed error={type(error).__name__}", flush=True)
         with closing(_connect(self.db_path)) as conn:
             self._save(conn, user, status="done", result_json=json.dumps(result, ensure_ascii=False))
             print(f"ASKODOX INTERVIEW: confirm shops={len(made)} skipped={len(skipped)} facts={saved_facts}", flush=True)

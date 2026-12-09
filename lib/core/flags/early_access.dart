@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/pos/domain/shop_page_names.dart' show askodoxShopToolPages;
+
 import '../ui/ui_switches.dart';
 
 /// EARLY ACCESS (owner 2026-12-09): ASKODOX goes out with the payment voice first. Every page that is not ready opens
@@ -38,12 +40,74 @@ Future<void> askodoxSetEarlyAccessFull(bool full) async {
   } catch (_) {}
 }
 
+/// PAGES THE INTERVIEW OPENED FOR THIS PERSON (owner 2026-12-09, design docs/designs/interview-unlocks/): page
+/// templates (`/pos/<id>/dues`, `/me/vault`) from `GET /api/me/early-access` whose answer is not "later". A template
+/// opens itself AND the pages under it (the yield page's stock setup, the orders page's settings), for the person's
+/// own shops (the server only serves shops they belong to). Kept on the phone (account-scoped) for the next start.
+Set<String> askodoxEarlyAccessUnlocked = {};
+const askodoxEarlyAccessUnlockedKey = 'askodox.earlyaccess.unlocked.v1';
+
+/// Pages a page opens that live outside its own path (the yield page's trend / weekly report).
+const _companions = <String, List<String>>{
+  '/pos/<id>/yield': ['/trend', '/weekly'],
+};
+
+/// `/pos/A1/dues?x=1` -> `/pos/<id>/dues`; `/my-shop/dues` -> `/pos/<id>/dues`; anything else -> its path. The same
+/// rule as the server's `early_access_unlocks.template_of` (keep the two equal).
+String askodoxPageTemplate(String route) {
+  var path = route.split('?').first;
+  while (path.length > 1 && path.endsWith('/')) {
+    path = path.substring(0, path.length - 1);
+  }
+  final mine = RegExp(r'^/my-shop/([^/]+)$').firstMatch(path);
+  if (mine != null) return askodoxShopToolPages[mine[1]] ?? path;
+  final shop = RegExp(r'^/(pos|biz|desk)/([^/]+)(/.*)?$').firstMatch(path);
+  if (shop != null && shop[2] != 'new' && shop[2] != 'me') return '/${shop[1]}/<id>${shop[3] ?? ''}';
+  return path;
+}
+
+bool _unlocked(String path) {
+  if (askodoxEarlyAccessUnlocked.isEmpty) return false;
+  final page = askodoxPageTemplate(path);
+  for (final t in askodoxEarlyAccessUnlocked) {
+    if (page == t || page.startsWith('$t/')) return true;
+    if ((_companions[t] ?? const []).any((c) => page == c || page.startsWith('$c/'))) return true;
+  }
+  return false;
+}
+
+Future<void> askodoxLoadEarlyAccessUnlocked() async {
+  try {
+    askodoxEarlyAccessUnlocked =
+        ((await SharedPreferences.getInstance()).getStringList(askodoxEarlyAccessUnlockedKey) ?? const []).toSet();
+  } catch (_) {}
+}
+
+/// From the server's rows: every page not answered "no" stays open.
+Future<void> askodoxSetEarlyAccessUnlocked(Iterable<Map<String, Object?>> pages) async {
+  askodoxEarlyAccessUnlocked = {
+    for (final p in pages)
+      if ('${p['state'] ?? ''}' != 'no' && '${p['page'] ?? ''}'.startsWith('/')) '${p['page']}',
+  };
+  try {
+    await (await SharedPreferences.getInstance())
+        .setStringList(askodoxEarlyAccessUnlockedKey, askodoxEarlyAccessUnlocked.toList());
+  } catch (_) {}
+}
+
+/// Sign-out: the next account starts with nothing opened and no staff view (the prefs keys are account-scoped too).
+void askodoxResetEarlyAccess() {
+  askodoxEarlyAccessFull = false;
+  askodoxEarlyAccessUnlocked = {};
+}
+
 /// True when [route] is not ready yet for this person: its tile gets 🚧 and opening it goes to `/soon`.
 bool askodoxEarlyAccessSoon(String route) {
   if (!askodoxEarlyAccessOn || askodoxEarlyAccessFull) return false;
   final path = route.split('?').first;
   if (path.isEmpty || path == '/') return false;
   if (_shopPaymentVoice.hasMatch(path)) return false;
+  if (_unlocked(path)) return false;
   return !askodoxEarlyAccessOpen.any((p) => path == p || path.startsWith('$p/'));
 }
 

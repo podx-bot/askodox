@@ -11125,6 +11125,74 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/early-access",
+          "response_keys": [
+            "staff",
+            "pages"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/early-access/{unlock_id}",
+          "response_keys": [
+            "id",
+            "page",
+            "route",
+            "state"
+          ]
+        }
+      ],
+      "dependencies": [
+        "signup_interview_auto_fill"
+      ],
+      "domains": [
+        "onboarding",
+        "seller",
+        "buyer"
+      ],
+      "expected_behavior": "During Early Access only payment voice is open; after the interview's yes the READY pages that fit what the person said (early_access_unlocks.READY, real working pages only, max 8) open for that person -- shop pages for their own shops plus the pages under them -- already filled by the interview. A card above the chat shows them one at a time: yes = open it now, later = back to the 🚧 page (which offers 'open it' again), stop = no card today. Opening a page from the interview's done screen counts as yes. An interview finished before this round is backfilled once (shops no longer theirs are skipped). Sign-out clears the staff view and the opened pages. Free, nothing is sent.",
+      "flags": {},
+      "history": [
+        "2026-12-09 owner: keep payment voice, hide the rest, open only the pages each person's interview asks for, filled, switched on and shown -- design docs/designs/interview-unlocks/ with one fresh review"
+      ],
+      "id": "early_access_interview_unlocks",
+      "name": "Interview opens the pages each person needs (Early Access)",
+      "purpose": "New users see only what fits them, ready and explained, instead of a wall of 🚧 pages.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_early_access_unlocks.py"
+        ],
+        "flutter": [
+          "test/core/flags/early_access_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxReadyForYou",
+          "askodoxReadyForYouYes",
+          "askodoxReadyForYouLater",
+          "askodoxReadyForYouStop",
+          "askodoxReadyForYouHear",
+          "askodoxSoonOpenAgain"
+        ],
+        "symbols": [
+          "AskodoxReadyForYouCard",
+          "askodoxPageTemplate",
+          "askodoxEarlyAccessUnlocked",
+          "askodoxRefreshEarlyAccessPages",
+          "askodoxResetEarlyAccess"
+        ]
+      }
+    },
+    {
       "id": "interview_lessons_shared",
       "name": "What one interview teaches the next",
       "purpose": "Owner 2026-12-07: a need / question someone raises in the sign-up interview becomes a general question + answer that the next person of the same kind of business is asked and answered.",
