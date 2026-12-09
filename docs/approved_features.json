@@ -18521,6 +18521,122 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/table-watch/{table_id}/clean",
+          "response_keys": [
+            "ok",
+            "changed",
+            "next"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/table-report",
+          "response_keys": [
+            "days",
+            "turns",
+            "avg_sit_minutes",
+            "avg_clean_minutes",
+            "busiest_hour",
+            "hours",
+            "tables",
+            "waitlist"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/table-wait",
+          "response_keys": [
+            "ok",
+            "id",
+            "name",
+            "people"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/table-wait/{wait_id}/call",
+          "response_keys": [
+            "ok",
+            "table_name",
+            "whatsapp_text",
+            "whatsapp_to"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/table-wait/{wait_id}/seat",
+          "response_keys": [
+            "ok",
+            "changed"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/table-wait/{wait_id}/left",
+          "response_keys": [
+            "ok",
+            "changed"
+          ]
+        }
+      ],
+      "dependencies": [
+        "table_watch_qr"
+      ],
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "For every business with tables. A table order billed on the table (and its desk order) turns the table 'Clean it' on Table watch (written by the periodic job within a minute); one tap 'cleaned' frees it; a table nobody marked within 6 hours counts as cleaned; an order or a QR sitting on it later ends the mark. 10 minutes after the people left (3 minutes when someone is waiting) the waiters / manager get ONE push (the owner only when he has no waiter / manager); never kitchen / delivery; own daily cap per table. Waiting list on Table watch: Add = how many people (tap) + name / phone only if given; ONE card at a time pairs the oldest waiting party with the smallest free, clean, not-reserved, not-held table that seats them: yes = called (a WhatsApp DRAFT for the owner's own WhatsApp when a number was given, ASKODOX sends nothing), no = next party, stop = no cards this visit; tap a party = seated / left; a called party whose table gets a sitting or an order is marked seated by itself. Waiting rows lose name + number after 24 h, deleted after 8 days; the floor view never carries the number (last 4 only). Table report (reports permission; today / 7 India days): times filled, average sitting and cleaning minutes, left without ordering, busiest hour (bars 0-23 India time), each table, waiting list numbers; only what the app saw, no money.",
+      "flags": {},
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: dirty tables + waiting list + day table report (owner '123 do' after an AI restaurant camera reel; design docs/designs/table-turns/ with one fresh review); camera table watch NOT built (owner: later); NOT PHONE VERIFIED",
+          "date": "2026-12-09"
+        }
+      ],
+      "id": "table_turns_clean_wait_report",
+      "name": "Table turns: dirty tables, waiting list and the day's table report (no camera)",
+      "purpose": "Owner 2026-12-09: like the AI restaurant camera reel but free -- no customer waits while a table sits dirty, waiting people are called the moment a fitting table is clean, and the owner sees how the tables turned over the day.",
+      "roles": [
+        "owner",
+        "manager",
+        "waiter",
+        "cashier"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos_table_turns.py"
+        ],
+        "flutter": [
+          "test/features/table_watch/table_watch_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxTableReport",
+          "askodoxTableNext",
+          "askodoxTableWaitAdd",
+          "askodoxTableWaitYes",
+          "askodoxTableWaitNo",
+          "askodoxTableWaitStop",
+          "askodoxTableWaitSeat",
+          "askodoxTableWaitLeft",
+          "askodoxTableWaitSave",
+          "askodoxTableReportBusy"
+        ],
+        "symbols": [
+          "AskodoxTableReportScreen",
+          "askodoxTableNextAsk",
+          "askodoxTableWaitLine",
+          "askodoxTableWaitWhatsApp"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [],
       "domains": [

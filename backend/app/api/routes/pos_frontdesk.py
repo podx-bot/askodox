@@ -1203,6 +1203,46 @@ def table_watch_free(business_id: str, table_id: str, request: Request) -> dict:
     return _call(_watch(request).free, business_id, _user(request, "desk", 300), table_id)
 
 
+@router.post("/businesses/{business_id}/desk/table-watch/{table_id}/clean")
+def table_watch_clean(business_id: str, table_id: str, request: Request) -> dict:
+    return _call(_watch(request).clean, business_id, _user(request, "desk", 300), table_id)
+
+
+@router.get("/businesses/{business_id}/desk/table-report")
+def table_report(business_id: str, request: Request, days: int = 1) -> dict:
+    return _call(_watch(request).report, business_id, _user(request, "desk", 120), days)
+
+
+class TableWaitIn(BaseModel):
+    name: str = Field(default="", max_length=60)
+    people: int = Field(default=2, ge=1, le=30)
+    phone: str = Field(default="", max_length=20)
+
+
+class TableWaitCallIn(BaseModel):
+    table_id: str = Field(min_length=1, max_length=64)
+
+
+@router.post("/businesses/{business_id}/desk/table-wait")
+def table_wait_add(business_id: str, body: TableWaitIn, request: Request) -> dict:
+    return _call(_watch(request).wait_add, business_id, _user(request, "desk", 120), body.name, body.people, body.phone)
+
+
+@router.post("/businesses/{business_id}/desk/table-wait/{wait_id}/call")
+def table_wait_call(business_id: str, wait_id: str, body: TableWaitCallIn, request: Request) -> dict:
+    return _call(_watch(request).wait_call, business_id, _user(request, "desk", 120), wait_id, body.table_id)
+
+
+@router.post("/businesses/{business_id}/desk/table-wait/{wait_id}/seat")
+def table_wait_seat(business_id: str, wait_id: str, request: Request) -> dict:
+    return _call(_watch(request).wait_seat, business_id, _user(request, "desk", 120), wait_id)
+
+
+@router.post("/businesses/{business_id}/desk/table-wait/{wait_id}/left")
+def table_wait_left(business_id: str, wait_id: str, request: Request) -> dict:
+    return _call(_watch(request).wait_left, business_id, _user(request, "desk", 120), wait_id)
+
+
 @router.get("/businesses/{business_id}/desk/request-settings")
 def desk_request_settings(business_id: str, request: Request) -> dict:
     return _call(_desk(request).requests.settings, business_id, _user(request, "desk", 120))

@@ -1,8 +1,9 @@
 /// Table watch (owner 2026-11-27, phase 5): what a table's state reads as. The states come from the server
-/// (`pos_table_watch.py`): empty / seated / unseen / waiting / eating. QR only -- no camera.
+/// (`pos_table_watch.py`): empty / seated / unseen / waiting / eating / dirty. QR only -- no camera.
+/// Owner 2026-12-09 ("123 do"): dirty tables, the waiting list and the day's table report.
 library;
 
-const askodoxTableWatchStates = ['empty', 'seated', 'unseen', 'waiting', 'eating'];
+const askodoxTableWatchStates = ['empty', 'seated', 'unseen', 'waiting', 'eating', 'dirty'];
 
 /// The word on the table's card.
 String askodoxTableWatchText(String state, bool te) => switch (state) {
@@ -10,6 +11,7 @@ String askodoxTableWatchText(String state, bool te) => switch (state) {
       'unseen' => te ? 'వెళ్ళి పలకరించాలి' : 'Go to them',
       'waiting' => te ? 'ఆర్డర్ వేచి' : 'Order waiting',
       'eating' => te ? 'తింటున్నారు' : 'Eating',
+      'dirty' => te ? 'శుభ్రం చేయాలి' : 'Clean it',
       _ => te ? 'ఖాళీ' : 'Free',
     };
 
@@ -28,13 +30,14 @@ String askodoxTableWatchAlert(String table, int minutes, bool te) => te
 
 /// Tables that need a person first: unseen, then the longest wait, then the rest as the server ordered them.
 List<Map<String, Object?>> askodoxTableWatchOrder(List<Map<String, Object?>> tables) {
-  int rank(Map<String, Object?> t) => switch ('${t['state']}') { 'unseen' => 0, 'waiting' => 1, 'seated' => 2, 'eating' => 3, _ => 4 };
+  int rank(Map<String, Object?> t) =>
+      switch ('${t['state']}') { 'unseen' => 0, 'dirty' => 1, 'waiting' => 2, 'seated' => 3, 'eating' => 4, _ => 5 };
   int minutes(Map<String, Object?> t) => t['minutes'] is num ? (t['minutes'] as num).toInt() : 0;
   final indexed = [for (var i = 0; i < tables.length; i++) (i, tables[i])];
   indexed.sort((a, b) {
     final byRank = rank(a.$2).compareTo(rank(b.$2));
     if (byRank != 0) return byRank;
-    if (rank(a.$2) < 4) {
+    if (rank(a.$2) < 5) {
       final byWait = minutes(b.$2).compareTo(minutes(a.$2));
       if (byWait != 0) return byWait;
     }
@@ -42,3 +45,19 @@ List<Map<String, Object?>> askodoxTableWatchOrder(List<Map<String, Object?>> tab
   });
   return [for (final row in indexed) row.$2];
 }
+
+/// One waiting party on the strip: "Ravi · 4 · 12m".
+String askodoxTableWaitLine(String name, int people, int waited) =>
+    '$name · $people · ${askodoxTableWatchTime('seated', waited)}';
+
+/// The one question when a table that fits them is free (yes / no / stop).
+String askodoxTableNextAsk(String name, int people, String table, bool te) => te
+    ? '$name ($people మంది) వేచి ఉన్నారు. టేబుల్ $table వాళ్ళకి సరిపోతుంది. పిలవాలా?'
+    : '$name ($people people) are waiting. Table $table fits them. Call them?';
+
+/// The WhatsApp draft link for the owner's own WhatsApp (never sent by ASKODOX); null without a number.
+Uri? askodoxTableWaitWhatsApp(String to, String text) =>
+    to.isEmpty ? null : Uri.parse('https://wa.me/$to?text=${Uri.encodeComponent(text)}');
+
+/// "12:00" style hour label of the report bars.
+String askodoxTableHour(int hour) => '${hour.toString().padLeft(2, '0')}:00';

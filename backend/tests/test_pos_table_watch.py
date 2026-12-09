@@ -53,7 +53,7 @@ def test_sat_then_unseen_then_staff_told_once(env):
     now[0] = T0 + timedelta(minutes=UNSEEN_MINUTES)
     view = watch.watch(biz, OWNER)
     assert _state(watch, biz, t1)["state"] == "unseen" and view["counts"] == {
-        "empty": 1, "seated": 0, "unseen": 1, "waiting": 0, "eating": 0}
+        "empty": 1, "seated": 0, "unseen": 1, "waiting": 0, "eating": 0, "dirty": 0}
     assert view["alerts"] == [{"table_id": t1, "table_name": "T1", "minutes": UNSEEN_MINUTES}]
     due = watch.due_alerts()
     assert len(due) == 1 and due[0]["table_name"] == "T1" and due[0]["minutes"] == UNSEEN_MINUTES
@@ -169,9 +169,9 @@ def test_periodic_job_pushes_once(env, monkeypatch):
 
     watch.sat(biz, t1)
     now[0] = T0 + timedelta(minutes=6)
-    assert periodic_jobs._table_watch(_Container()) == {"due": 1, "pushed": 2}
+    assert periodic_jobs._table_watch(_Container()) == {"due": 1, "clean": 0, "pushed": 2}
     assert {u for u, _, _ in sent} == {OWNER, WAITER} and all(r == f"/pos/{biz}/tables/watch" for _, r, _ in sent)
-    assert periodic_jobs._table_watch(_Container()) == {"due": 0, "pushed": 0}
+    assert periodic_jobs._table_watch(_Container()) == {"due": 0, "clean": 0, "pushed": 0}
     assert any(name == "table_watch" for name, _, _ in periodic_jobs.default_jobs())
 
 

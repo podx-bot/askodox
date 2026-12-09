@@ -1844,10 +1844,19 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Each table shows who is sitting and for how long. The time starts when the table\'s QR is scanned; no camera.',
     'A table nobody has gone to for 5 minutes comes on top and the staff get a notification.',
     'Tap a table: "I am going", "Take the order", or "They left". A table with an order opens that order.',
+    'A billed table shows "Clean it": tap it once it is cleaned. Add waiting people with "Add"; when a table that fits them is free, it asks "Call them?".',
   ], [
     'ప్రతి టేబుల్‌లో ఎవరు కూర్చున్నారు, ఎంతసేపైంది కనిపిస్తుంది. టేబుల్ QR స్కాన్ చేసినప్పటి నుంచి సమయం; కెమెరా అవసరం రాదు.',
     '5 నిమిషాలుగా ఎవరూ వెళ్ళని టేబుల్ పైన వస్తుంది, సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది.',
     'టేబుల్ నొక్కండి: "నేను వెళ్తున్నా", "ఆర్డర్ తీసుకో", "వెళ్ళిపోయారు". ఆర్డర్ ఉన్న టేబుల్ నొక్కితే ఆ ఆర్డర్ తెరుచుకుంటుంది.',
+    'బిల్లు అయిన టేబుల్ "శుభ్రం చేయాలి" అని చూపిస్తుంది: శుభ్రం చేశాక దాన్ని నొక్కండి. వేచి ఉన్నవాళ్ళను "చేర్చు"తో రాయండి; సరిపోయే టేబుల్ ఖాళీ అయితే "పిలవాలా?" అని అడుగుతుంది.',
+  ]),
+  '/pos/:id/tables/report': _H('Table report', 'టేబుల్ రిపోర్ట్', [
+    'Today or 7 days: how many times the tables filled, how long people sat, how fast tables were cleaned.',
+    'The bars show the busiest hours; below, each table and the waiting list.',
+  ], [
+    'ఈ రోజు లేదా 7 రోజులు: టేబుల్స్ ఎన్నిసార్లు నిండాయి, ఎంతసేపు కూర్చున్నారు, ఎంత త్వరగా శుభ్రం చేశారు.',
+    'బార్లలో ఎక్కువ రద్దీ గంటలు; కింద ప్రతి టేబుల్, వెయిటింగ్ లిస్ట్.',
   ]),
   '/pos/:id/tables': _H('Tables', 'టేబుల్స్', [
     'The number on top is busy tables. Tap a green (free) table to start an order, an orange one to open its order.',
