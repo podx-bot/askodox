@@ -187,6 +187,8 @@ def test_transcribe_endpoint_reports_safe_diagnostics(monkeypatch, tmp_path):
     pcm = speech_pcm(19)
     svc = service(pcm)
     monkeypatch.setattr(container, "voice_assistant_service", svc)
+    monkeypatch.setenv("ASKODOX_SARVAM_STT", "yes")  # the old Sarvam listening path, now an emergency switch
+    monkeypatch.setattr("app.services.elevenlabs_stt.api_key", lambda: "")
     body = TestClient(app).post("/api/in-app/voice/transcribe", data={"locale": "te"},
                                 files={"audio": ("askodox_voice.m4a", b"fake-m4a", "audio/mp4")}).json()
     assert body["transcript"] == expected(19)

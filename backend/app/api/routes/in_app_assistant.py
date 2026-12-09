@@ -1695,7 +1695,7 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                     said = voice_tags.for_speech(payload.text)
                 said = for_voice(said, payload.locale)  # "షాప్ / టేబుల్" is said "షాప్ లేదా టేబుల్", never "slash"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
-                wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150) else None
+                wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
                                            timeout_seconds=wait, **extra)
             except TypeError:  # a test double without the timeout argument
@@ -1820,15 +1820,22 @@ async def transcribe_in_app_voice(
     audio: UploadFile = File(...),
     locale: str = Form(default=""),
 ) -> dict[str, Any]:
-    """Transcribe Main Chat microphone audio through the production Sarvam-first voice service."""
+    """Transcribe the app mic. Owner 2026-12-09: ElevenLabs (Scribe) only -- Sarvam is stopped; it listens again only
+    when ASKODOX_SARVAM_STT=yes (emergency switch)."""
     container: Any = request.app.state.container
     audio_bytes = await audio.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio upload")
-    result = container.voice_assistant_service.transcribe(
-        audio_bytes=audio_bytes,
-        mime_type=_audio_mime_type(audio.content_type, audio.filename),
-    )
+    mime = _audio_mime_type(audio.content_type, audio.filename)
+    from starlette.concurrency import run_in_threadpool
+    from app.services import elevenlabs_stt
+
+    result = await run_in_threadpool(elevenlabs_stt.transcribe, audio_bytes, mime_type=mime, locale=locale)
+    print(f"ASKODOX VOICE LISTEN path=elevenlabs ok={bool(result.get('success'))} status={result.get('status')} "
+          f"bytes={len(audio_bytes)}", flush=True)
+    if not result.get("success") and elevenlabs_stt.sarvam_listening_allowed():
+        svc = container.voice_assistant_service
+        result = getattr(svc, "inner", svc).transcribe(audio_bytes=audio_bytes, mime_type=mime)
     transcript = str((result or {}).get("transcript") or (result or {}).get("text") or "").strip()
     if not transcript:
         raise HTTPException(status_code=422, detail="Voice transcription failed")
@@ -1849,7 +1856,7 @@ async def transcribe_in_app_voice(
     return {
         "transcript": transcript,
         "locale": locale,
-        "provider": str((result or {}).get("provider") or "sarvam_first"),
+        "provider": str((result or {}).get("provider") or "elevenlabs"),
         "diagnostics": diagnostics,
     }
 

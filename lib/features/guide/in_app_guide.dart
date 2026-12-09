@@ -409,9 +409,9 @@ class AskodoxGuideController extends StateNotifier<AskodoxGuideState?> {
 final askodoxGuideProvider =
     StateNotifierProvider<AskodoxGuideController, AskodoxGuideState?>((ref) => AskodoxGuideController());
 
-/// Speaks a guide line with the same voice as Main Chat: Sarvam Bulbul
-/// (backend `/api/in-app/voice/speak`, flag `voice.sarvam_tts`, the Profile
-/// voice choice) and device TTS only when that audio is unavailable. Guide
+/// Speaks a guide line with the same voice as Main Chat: the ElevenLabs ASKODOX voice
+/// (backend `/api/in-app/voice/speak`, flag `voice.sarvam_tts` is only the old switch name). When that audio is
+/// unavailable the line stays silent on screen (the phone's own voice is off, owner 2026-12-09). Guide
 /// lines are fixed text and private screens pause the guide, so nothing the
 /// user typed is ever sent. Off in tests / when unavailable.
 typedef AskodoxGuideSpeaker = Future<void> Function(String text, String language);
@@ -449,8 +449,10 @@ final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text
 /// Bumped by every guide line; a line whose turn is old never plays.
 int askodoxGuideSpeechTurn = 0;
 
-/// How long a guide line waits for the server voice before the phone speaks it.
-const askodoxGuideVoiceWait = Duration(seconds: 4);
+/// How long a guide line waits for the ASKODOX (ElevenLabs) voice. The words are on screen at once; owner 2026-12-09:
+/// the phone's own robot voice never speaks instead, so a new line may take a little longer the first time (after
+/// that the server keeps it and it is instant for everyone).
+const askodoxGuideVoiceWait = Duration(seconds: 15);
 
 /// Finds a widget by key value (or `prefix*`) in the live element tree.
 Element? askodoxFindKeyed(Element root, String target) {

@@ -103,5 +103,24 @@ void main() {
       expect(find.text('వీడియోలు'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('a bar that draws its own logo gets no second tile (Home header)', (tester) async {
+      askodoxBrandInTopBarsOn = true;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          appBar: AskodoxAppBar(
+            brandTile: false,
+            title: Row(children: [
+              IconButton(onPressed: () {}, icon: const Icon(Icons.menu_rounded)),
+              const Expanded(child: Center(child: AskodoxBrand(size: 30, onDark: true))),
+            ]),
+          ),
+          body: const SizedBox(),
+        ),
+      ));
+      expect(find.byKey(const Key('askodoxBarLogo')), findsNothing);
+      expect(find.byKey(const Key('askodoxLogo')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
