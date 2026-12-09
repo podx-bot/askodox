@@ -156,6 +156,14 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final apps = _mine?.apps.keys.toList() ?? const <String>[];
     final state = await _bridge.paymentApps(apps);
     if (!mounted) return;
+    // The phone's SMS app joins the list by itself (owner 2026-12-09: no page to open for SMS).
+    final sms = '${status['smsApp'] ?? ''}';
+    final mine = _mine;
+    if (sms.isNotEmpty && mine != null && !mine.apps.containsKey(sms)) {
+      final label = askodoxMoneyAppCatalog[sms]?.$1 ??
+          '${_installed.where((a) => a['package'] == sms).firstOrNull?['label'] ?? 'Messages'}';
+      unawaited(_change((x) => x.apps = {...x.apps, sms: label}));
+    }
     setState(() {
       _status = status;
       _events = events.reversed.toList();
@@ -613,8 +621,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final sms = '${_status['smsApp'] ?? ''}';
     if (sms.isNotEmpty) {
       final inList = m.apps.containsKey(sms);
-      final seen = (_appState[sms]?['lastSeenAt'] is num) && (_appState[sms]!['lastSeenAt'] as num) > 0;
-      row('sms', inList && (seen || _confirmed.contains('sms')), te ? 'బ్యాంక్ SMS చదవడం' : 'Read bank SMS',
+      // Owner 2026-12-09 ("once ASKODOX is ON it reads every notification, SMS too -- don't make me open each page"):
+      // SMS notifications are on by themselves on a phone, so the SMS app being in the list IS done; a quiet SMS app
+      // waits under "a payment was not said?". The SMS app is added to the list by itself (_reload).
+      row('sms', inList, te ? 'బ్యాంక్ SMS చదవడం' : 'Read bank SMS',
           inList
               ? (te
                   ? 'SMS యాప్ నోటిఫికేషన్లు ఆన్ చేయండి (QR పేమెంట్‌లకు చాలాసార్లు SMS మాత్రమే వస్తుంది). SMS ఇన్‌బాక్స్ చదవం.'
