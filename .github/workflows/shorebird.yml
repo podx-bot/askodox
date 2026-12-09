@@ -91,6 +91,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ -f shorebird.yaml ]; then echo 'shorebird.yaml already exists:'; cat shorebird.yaml; exit 0; fi
+          # init reads android/gradlew: the host project is generated per build, so make it first.
+          flutter create --platforms=android --org "$ANDROID_ORG" --project-name askodox .
+          flutter pub get
           shorebird init --force --display-name ASKODOX
           echo '----- shorebird.yaml (commit this; app_id is not a secret) -----'
           cat shorebird.yaml
