@@ -88,7 +88,8 @@ const askodoxPhase2Routes = <String>{
 /// camera cash count (video, live, photo) was slower and less right than counting by hand -- "keep it only if it beats
 /// a counting machine"; the note check lived inside it. Owner 2026-12-09: Live Work (the walking game and the workout
 /// tracker) moves to the second phase and its code + pictures / sounds left the app to make it smaller.
-const askodoxRemovedRoutes = <String>{'/me/cash-count', '/me/note-check', '/work'};
+/// Owner 2026-12-09 ("Yes remove"): ASKODOX internet calls (WebRTC, about 11 MB of every download) left the app too.
+const askodoxRemovedRoutes = <String>{'/me/cash-count', '/me/note-check', '/work', '/calls', '/call'};
 
 /// Whether a Profile row with this key is shown in this build.
 bool askodoxShownNow(String key) => askodoxPhase2 || !askodoxPhase2ProfileKeys.contains(key);

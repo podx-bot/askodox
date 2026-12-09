@@ -221,6 +221,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       // CHAT-FIRST HEADER (owner 2026-11-29, design canvas option C "Home chat"): a teal bar with ONLY the menu, the name and
       // a new chat. Location, language, notifications, Money and the buy / sell side live in the menu (header_menu.dart).
       appBar: AskodoxAppBar(
+        // The wordmark below IS the logo here: no second logo tile in front of the ☰ (owner phone 2026-12-09).
+        brandTile: false,
         backgroundColor: AskodoxLook.bg,
         foregroundColor: AskodoxLook.accent,
         elevation: 0,

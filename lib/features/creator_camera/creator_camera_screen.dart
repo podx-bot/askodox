@@ -414,7 +414,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   Future<void> _speak(String line) async {
     try {
       await _device.invokeMethod<bool>('stopSpeaking');
-      await _device.invokeMethod<bool>('speakReply', {'text': line, 'languageCode': _lang, 'voicePreference': 'female'});
+      await _device.invokeMethod<bool>('speakReply', {'text': line, 'languageCode': _lang, 'voicePreference': 'female', 'allowPhoneVoice': true});
     } catch (_) {}
   }
 

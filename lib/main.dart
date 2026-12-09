@@ -153,6 +153,10 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
 
   Future<void> _restoreOnboardingIdentity() async {
     if (_hasUsableSession()) {
+      // Owner phone 2026-12-09 ("where is the introduction, where is the interview?"): people who signed in before the
+      // introduction + interview existed never saw it. Home asks the server once per app start and opens it when this
+      // account has not finished (or said 'skip' to) it.
+      AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn;
       unawaited(_openLinkedShop());
       await _verifySession(ref.read(authSessionProvider).tokenPlaceholder);
       return;

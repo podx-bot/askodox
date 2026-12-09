@@ -110,6 +110,9 @@ class AppContainer:
             generate_content_attempts=2,
             audio_codec_service=self.audio_codec_service,
         )
+        # Owner 2026-12-09: listening is ElevenLabs everywhere; Sarvam only behind ASKODOX_SARVAM_STT=yes.
+        from app.services.elevenlabs_stt import ElevenLabsFirstVoice
+        self.voice_assistant_service = ElevenLabsFirstVoice(self.voice_assistant_service)
         self.job_matching_service=JobMatchingService(user_repository=self.user_repository,whatsapp_service=self.whatsapp_service); self.job_lifecycle_service=JobConsentLifecycleService(repository=self.job_lifecycle_repository,whatsapp_service=self.whatsapp_service); self.easy_job_command_service=EasyJobCommandService(repository=self.job_lifecycle_repository,lifecycle_service=self.job_lifecycle_service)
 
     def _resolve_universal_contact(self,user_id:str):

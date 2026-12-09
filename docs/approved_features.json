@@ -10501,14 +10501,20 @@
       "dependencies": [
         "talk_modes_face_to_face_and_ai_links"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: in-app internet calls + AI answering (owner 'Yes turn on')",
           "date": "2026-12-01"
-        }
-      ]
+        },
+        "2026-12-09 owner: removed from the app to make it smaller"
+      ],
+      "deprecation": {
+        "approved_by": "owner (2026-12-09, chat)",
+        "date": "2026-12-09",
+        "migration": "Owner 2026-12-09 (\"Yes remove\", app size): ASKODOX internet calls left the app -- flutter_webrtc (~11 MB a phone type), lib/features/calls, the full-screen ring (AskodoxIncomingCall.kt, USE_FULL_SCREEN_INTENT), the hold-mic 'ASKODOX call' choice, the ☰ Calls row, the Call buttons on shop / bill / order pages, the chat action app_calls. /calls and /call/* go Home (askodoxRemovedRoutes). Server /api/calls routes and AI links (ask_links) stay. Comes back from git history."
+      }
     },
     {
       "api": [],
@@ -10729,13 +10735,19 @@
       "dependencies": [
         "talk_modes_face_to_face_and_ai_links"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "history": [
         {
           "change": "new: call modes + context calls (owner 2026-12-02)",
           "date": "2026-12-02"
-        }
-      ]
+        },
+        "2026-12-09 owner: removed from the app to make it smaller"
+      ],
+      "deprecation": {
+        "approved_by": "owner (2026-12-09, chat)",
+        "date": "2026-12-09",
+        "migration": "Owner 2026-12-09 (\"Yes remove\", app size): ASKODOX internet calls left the app -- flutter_webrtc (~11 MB a phone type), lib/features/calls, the full-screen ring (AskodoxIncomingCall.kt, USE_FULL_SCREEN_INTENT), the hold-mic 'ASKODOX call' choice, the ☰ Calls row, the Call buttons on shop / bill / order pages, the chat action app_calls. /calls and /call/* go Home (askodoxRemovedRoutes). Server /api/calls routes and AI links (ask_links) stay. Comes back from git history."
+      }
     },
     {
       "api": [
