@@ -10,6 +10,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/flags/early_access.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/ui/ui_switches.dart' show askodoxEarlyAccessOn;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 
 /// READY FOR YOU (owner 2026-12-09, design docs/designs/interview-unlocks/): after the interview, the pages that fit
