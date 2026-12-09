@@ -115,7 +115,6 @@ import '../../trips/domain/trip_logic.dart';
 import '../../trips/presentation/join_card.dart';
 import '../../trips/presentation/trip_card.dart';
 import '../../trips/presentation/trip_strip.dart';
-import '../../calls/calls_screens.dart' show AskodoxIncomingCallStrip;
 import '../../glasses/glasses_mode.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
@@ -5055,7 +5054,6 @@ class _AskodoxPrimaryHomeScreenState
               // Owner 2026-12-01: my trip's "3 min" pill + offers / the trip I drive (nothing when there is nothing).
               if (ref.watch(authSessionProvider).user != null) AskodoxTripStrip(te: te),
               // Owner 2026-12-01: an ASKODOX call ringing for me while the app is open.
-              if (ref.watch(authSessionProvider).user != null) AskodoxIncomingCallStrip(te: te),
               switch (board) {
                 _ when askodoxResultsInAnswer => const SizedBox.shrink(),
                 AskodoxBoardState.hidden => const SizedBox.shrink(),
@@ -5204,13 +5202,6 @@ class _AskodoxPrimaryHomeScreenState
             onTap: () => Navigator.of(sheet).pop('face'),
           ),
           ListTile(
-            key: const Key('askodoxVoiceMode-call'),
-            leading: const Icon(Icons.call_rounded, color: AskodoxLook.accentText),
-            title: Text(te ? 'ASKODOX కాల్' : 'ASKODOX call'),
-            subtitle: Text(te ? 'Internet కాల్, ఫోన్ బిల్ లేదు; ఎత్తలేకపోతే AI మాట్లాడుతుంది' : 'Internet call, no phone bill; AI answers when busy'),
-            onTap: () => Navigator.of(sheet).pop('call'),
-          ),
-          ListTile(
             key: const Key('askodoxVoiceMode-link'),
             leading: const Icon(Icons.add_link_rounded, color: AskodoxLook.accentText),
             title: Text(te ? 'AI లింక్ పంపు' : 'Send an AI link'),
@@ -5228,8 +5219,6 @@ class _AskodoxPrimaryHomeScreenState
         unawaited(context.push('/face-talk'));
       case 'link':
         unawaited(context.push('/ask-links'));
-      case 'call':
-        unawaited(context.push('/calls'));
     }
   }
 

@@ -10,7 +10,6 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
-import '../../calls/call_shop_button.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 21): the customer's own bills `/me/bills`. Top = how much is left to pay, middle =
 /// ONE list of the bills (tap = pay by UPI / show the QR / "I have paid" / "I will pay on ..."), bottom = ONE big button
@@ -152,11 +151,6 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
               Text(askodoxBillRupees(due > 0 ? due : askodoxPosInt(b['total_paise'])), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 10),
-            // Owner 2026-12-02: an ASKODOX call about this bill / baaki; ASKODOX Answer reads this customer's bills.
-            if ('${b['business_id'] ?? ''}'.isNotEmpty) ...[
-              AskodoxCallShopButton(business: '${b['business_id']}', about: due > 0 ? 'dues' : 'payment'),
-              const SizedBox(height: 8),
-            ],
             if ('${b['status']}' == 'cancelled')
               Text(te ? 'ఈ బిల్లు రద్దు అయింది.' : 'This bill was cancelled.')
             else if (due <= 0)
