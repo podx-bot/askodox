@@ -174,11 +174,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     return Localizations.maybeLocaleOf(navContext ?? context)?.languageCode ?? 'en';
   }
 
-  Future<void> _ask(String pattern, String path,
-      {String initial = '',
-      bool fillForMe = false,
-      String welcome = '',
-      List<(AskodoxFillField, String, String)> prefilled = const []}) async {
+  Future<void> _ask(String pattern, String path) async {
     final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
     if (navContext == null || _open) return;
     final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
@@ -201,11 +197,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           path: path,
           pattern: pattern,
           te: lang == 'te',
-          lang: lang,
-          initial: initial,
-          fillForMe: fillForMe,
-          welcome: welcome,
-          prefilled: prefilled),
+          lang: lang),
     );
     AskodoxPageBoxes.clearSnapshot();
     if (!mounted) return;
@@ -356,6 +348,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       ValueChanged<String>? onChip,
       List<AskodoxEyeButton> buttons = const [],
       VoidCallback? onDone,
+      bool speak = true,
       Duration stays = askodoxEyeLineStays}) {
     if (line.trim().isEmpty || !mounted) return;
     if (!always && !ref.read(askodoxEyeOnProvider)) return;
@@ -371,7 +364,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _lineTimer = Timer(stays, () {
       if (mounted) _clearLine();
     });
-    if (askodoxEyeWatchOn) {
+    if (askodoxEyeWatchOn && speak) {
       unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
     }
   }
@@ -462,10 +455,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), title, editable.keyboardType, lang);
       if (help.hint.isNotEmpty || help.chips.isNotEmpty) _hintCache[cacheKey] = help;
       if (!mounted || FocusManager.instance.primaryFocus != node || editable.controller.text.trim().isNotEmpty) return;
-      void fillPage() {
-        _clearLine();
-        unawaited(_ask(pattern, path, fillForMe: true));
-      }
+      void fillPage() => unawaited(_lineFill());
 
       void pick(String value) {
         try {
@@ -590,9 +580,14 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _prefilled = const [];
   }
 
-  void _sayPrefilled() {
+  void _sayPrefilled({bool later = false}) {
     final done = _prefilled;
     if (done.isEmpty) return;
+    if (later) {
+      // after the page line has been read
+      _lineDone = () => _sayPrefilled();
+      return;
+    }
     final te = _lang() == 'te';
     final names = done.map((d) => d.$1.label).take(4).join(', ');
     final line = te ? 'మీ పరిచయం నుంచి నింపాను: $names. సరేనా?' : 'I filled these from what you told me: $names. Is that right?';
@@ -613,47 +608,216 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     ]);
   }
 
-  /// First visit of a page (owner 2026-12-08): after the page line, the page's chat room opens ONCE with an example
-  /// and the invitation to just talk -- "anything else, say it here, I collect the details".
-  Future<void> _welcome(String pattern, String path) async {
-    if (!mounted || _open || _where().$1 != pattern || !_watching()) return;
-    final nav = _navContext;
-    if (nav == null || MediaQuery.maybeOf(nav)?.viewInsets.bottom != 0) return; // keyboard up: never cover it
-    final help = askodoxEyeHelpFor(pattern);
+  /// First visit (owner 2026-12-09): "ఈ పేజీ గురించి చెప్పనా?" -- yes = [line] once, no = the box closes.
+  void _offerExplain(String line) {
     final lang = _lang();
     final te = lang == 'te';
-    var example = '';
+    void said() {
+      _say(line, always: true, stays: const Duration(seconds: 40));
+      _sayPrefilled(later: true);
+    }
+
+    Future<void> ask() async {
+      var q = te ? 'ఈ పేజీ గురించి చెప్పనా?' : 'Shall I explain this page?';
+      var yes = te ? 'అవును' : 'Yes';
+      var no = te ? 'వద్దు' : 'No';
+      if (!te && lang != 'en') {
+        final got = await ref.read(askodoxGuideSayProvider)('$q | $yes | $no', lang);
+        final parts = got.split('|').map((x) => x.trim()).toList();
+        if (parts.length == 3 && parts.every((x) => x.isNotEmpty)) (q, yes, no) = (parts[0], parts[1], parts[2]);
+        if (!mounted) return;
+      }
+      _say(q, stays: const Duration(seconds: 20), buttons: [
+        AskodoxEyeButton('askodoxEyeExplainYes', yes, said, main: true),
+        AskodoxEyeButton('askodoxEyeExplainNo', no, () {
+          _clearLine();
+          _sayPrefilled();
+        }, icon: Icons.close_rounded),
+      ]);
+    }
+
+    unawaited(ask());
+  }
+
+  /// The round AI button of the small box: on a page with empty boxes ASKODOX fills them (yes / no / stop); on any
+  /// other page it says what the page is for.
+  Future<void> _lineAi() async {
     AskodoxPageBoxes.snapshotScreen();
-    final empty = [
-      for (final f in AskodoxPageBoxes.current())
-        if (f.kind != 'search' && (f.controller?.text.trim() ?? '').isEmpty) f
-    ];
+    final empty = AskodoxPageBoxes.current()
+        .any((f) => f.kind != 'search' && f.controller != null && f.controller!.text.trim().isEmpty);
     AskodoxPageBoxes.clearSnapshot();
-    if (empty.isNotEmpty) {
-      final key = '$pattern|${empty.first.label}|$lang';
-      final got = _hintCache[key] ??
-          await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), empty.first.label, TextInputType.text, lang);
-      if (got.hint.isNotEmpty) _hintCache[key] = got;
-      example = got.hint;
+    if (empty) {
+      await _lineFill();
+      return;
     }
-    if (example.isEmpty && help != null && help.steps(te).isNotEmpty) example = help.steps(te).first;
-    if (!mounted || _open || _where().$1 != pattern) return;
-    String text(bool te) => [
-          if (help != null) help.title(te),
-          if (example.isNotEmpty) (te ? 'ఉదాహరణ: $example' : 'For example: $example'),
-          te
-              ? 'ఇంకేమైనా కావాలంటే ఇక్కడే చెప్పండి. మాట్లాడుకుందాం, వివరాలు నేనే సేకరిస్తా.'
-              : 'Anything else you need, just say it here. We can talk and I will collect the details.',
-        ].join('\n');
-    var welcome = text(te);
-    if (lang != 'te' && lang != 'en') {
-      final said = await ref.read(askodoxGuideSayProvider)(text(false), lang);
-      if (said.isNotEmpty) welcome = said;
-      if (!mounted || _open || _where().$1 != pattern) return;
+    final help = askodoxEyeHelpFor(_where().$1);
+    if (help == null) return;
+    final lang = _lang();
+    final line = lang == 'te' || lang == 'en'
+        ? askodoxEyePageLine(help, lang == 'te')
+        : await ref.read(askodoxGuidePageLineProvider)(help.titleEn, help.stepsEn, lang);
+    if (mounted && line.isNotEmpty) _say(line, always: true, stays: const Duration(seconds: 40));
+  }
+
+  /// Owner 2026-12-09: "I will fill it" happens in the small box -- no second chat room. Filled boxes come with
+  /// yes / no / stop; boxes nothing could fill are named, with likely answers as chips.
+  Future<void> _lineFill([String words = '']) async {
+    final te = _lang() == 'te';
+    _say(te ? 'నింపుతున్నా…' : 'Filling…', always: true, speak: false);
+    final got = await _fillBoxes(words, forMe: true);
+    if (!mounted) return;
+    if (got == null) {
+      _say(te ? 'ఈ పేజీలో నింపే బాక్సులు లేవు.' : 'There are no boxes to fill on this page.', always: true);
+      return;
     }
-    final prefilled = _prefilled;
-    _prefilled = const [];
-    await _ask(pattern, path, welcome: welcome, prefilled: prefilled);
+    _showFilled(got);
+  }
+
+  /// Words on the bar (owner 2026-12-09): fill this page's boxes from them, else answer about the page -- in the
+  /// small box above the bar, spoken. Nothing found = one button to take the words to the chat.
+  Future<void> _lineAsk(String words) async {
+    final question = words.trim();
+    if (question.isEmpty) return;
+    final (pattern, path) = _where();
+    final lang = _lang();
+    final te = lang == 'te';
+    _say(te ? 'ఆలోచిస్తున్నా…' : 'Thinking…', always: true, speak: false);
+    final got = await _fillBoxes(question);
+    if (!mounted) return;
+    if (got != null && got.done.isNotEmpty) {
+      _showFilled(got);
+      return;
+    }
+    final help = askodoxEyeHelpFor(pattern);
+    final answer = await ref.read(askodoxGuideAnswererProvider)(
+        question,
+        help?.title(te) ?? path,
+        help?.steps(te) ?? const <String>[],
+        [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) te ? f.titleTe : f.titleEn],
+        lang);
+    if (!mounted) return;
+    final flow = askodoxFlowForQuestion(question);
+    if (answer.isNotEmpty) {
+      _say(answer, always: true, stays: const Duration(seconds: 60), buttons: [
+        if (flow != null && askodoxGuideAvailable(flow))
+          AskodoxEyeButton('askodoxEyeShowMe', te ? 'చూపించు' : 'Show me', () {
+            _clearLine();
+            ref.read(askodoxGuideProvider.notifier).start(flow);
+          }, icon: Icons.touch_app_rounded, main: true),
+      ]);
+      return;
+    }
+    _say(te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : 'No answer for this here. Ask it in the chat?',
+        always: true,
+        stays: const Duration(seconds: 30),
+        buttons: [
+          AskodoxEyeButton('askodoxEyeToChat', te ? 'చాట్‌లో అడుగు' : 'Ask in the chat', () {
+            _clearLine();
+            ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(question);
+            widget.router?.go('/');
+          }, icon: Icons.chat_bubble_outline_rounded, main: true),
+        ]);
+  }
+
+  /// Puts the person's words / records into this page's boxes. Null = the page has no boxes.
+  Future<({List<(AskodoxFillField, String, String)> done, List<(AskodoxFillField, List<String>)> guesses, List<String> unknown})?>
+      _fillBoxes(String words, {bool forMe = false}) async {
+    AskodoxPageBoxes.snapshotScreen();
+    final boxes = [for (final f in AskodoxPageBoxes.current()) if (f.kind != 'search' && f.controller != null) f];
+    AskodoxPageBoxes.clearSnapshot();
+    if (boxes.isEmpty) return null;
+    try {
+      final out = await ref.read(askodoxPosRepositoryProvider).formFill([
+        for (final f in boxes)
+          {'key': f.key, 'label': f.label, 'kind': f.kind, 'options': f.options, 'value': f.controller?.text ?? ''}
+      ], words, locale: _lang(), want: forMe ? 'fill' : '').timeout(const Duration(seconds: 25));
+      final values = askodoxPosMap(out['values']);
+      final forMeToo = forMe || '${out['intent'] ?? ''}' == 'fill_for_me';
+      final done = <(AskodoxFillField, String, String)>[];
+      for (final f in boxes) {
+        final v = values[f.key];
+        final c = f.controller;
+        if (v == null || c == null || '$v'.trim().isEmpty) continue;
+        try {
+          done.add((f, c.text, '$v'));
+          askodoxPutBox(f, '$v');
+        } catch (_) {}
+      }
+      final guessMap = forMeToo ? askodoxPosMap(out['guesses']) : const <String, Object?>{};
+      final guesses = <(AskodoxFillField, List<String>)>[
+        for (final f in boxes)
+          if (guessMap[f.key] is List && (guessMap[f.key] as List).isNotEmpty && values[f.key] == null)
+            (f, [for (final g in guessMap[f.key] as List) '$g']),
+      ];
+      final unknown = !forMeToo
+          ? const <String>[]
+          : [
+              for (final f in boxes)
+                if (values[f.key] == null &&
+                    (f.controller?.text.trim() ?? '').isEmpty &&
+                    !guesses.any((g) => g.$1.key == f.key))
+                  f.label,
+            ];
+      return (done: done, guesses: guesses, unknown: unknown);
+    } catch (_) {
+      return (done: const <(AskodoxFillField, String, String)>[], guesses: const <(AskodoxFillField, List<String>)>[], unknown: const <String>[]);
+    }
+  }
+
+  void _showFilled(
+      ({List<(AskodoxFillField, String, String)> done, List<(AskodoxFillField, List<String>)> guesses, List<String> unknown}) got) {
+    final te = _lang() == 'te';
+    final done = got.done;
+    final guess = got.guesses.isEmpty ? null : got.guesses.first;
+    final parts = <String>[
+      if (done.isNotEmpty)
+        (te ? 'నింపాను: ' : 'Filled: ') + done.map((d) => '${d.$1.label} ${d.$3}').take(5).join(', '),
+      if (guess != null) te ? '${guess.$1.label}: కింద ఒకటి నొక్కండి' : '${guess.$1.label}: tap one below',
+      if (got.unknown.isNotEmpty) askodoxAskUnknownLine(got.unknown, te),
+    ];
+    if (parts.isEmpty) {
+      _say(te ? 'నింపడానికి నా దగ్గర వివరాలు లేవు. కింద బార్‌లో చెప్పండి, నేను నింపుతా.'
+              : 'I have nothing to fill these with. Say it on the bar below and I will fill it.',
+          always: true);
+      return;
+    }
+    var line = parts.join('. ');
+    if (done.isNotEmpty) line = te ? '$line. సరేనా?' : '$line. Is that right?';
+    void undo() {
+      for (final (f, before, _) in done) {
+        try {
+          askodoxPutBox(f, before);
+        } catch (_) {}
+      }
+      unawaited(askodoxEyeReport(ref.read(apiClientProvider),
+          page: _where().$1, kind: 'wrong_fill', message: done.map((d) => d.$1.label).join(', '), lang: _lang()));
+    }
+
+    _say(line,
+        always: true,
+        stays: const Duration(seconds: 45),
+        chips: guess?.$2.take(4).toList() ?? const [],
+        onChip: guess == null
+            ? null
+            : (v) {
+                try {
+                  askodoxPutBox(guess.$1, v);
+                } catch (_) {}
+                _clearLine();
+              },
+        buttons: done.isEmpty
+            ? const []
+            : [
+                AskodoxEyeButton('askodoxEyeFillYes', te ? 'అవును' : 'Yes', _clearLine, main: true),
+                AskodoxEyeButton('askodoxEyeFillNo', te ? 'కాదు' : 'No', () {
+                  undo();
+                  _clearLine();
+                }, icon: Icons.undo_rounded),
+                AskodoxEyeButton('askodoxEyeFillStop', te ? 'ఆపు' : 'Stop', () {
+                  undo();
+                  _clearLine();
+                }, icon: Icons.stop_rounded),
+              ]);
   }
 
   /// A page opened: the first time ever on this phone, the eye says what the page is for.
@@ -692,10 +856,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       }
       if (line.isEmpty || !mounted || _where().$1 != pattern) return;
       await askodoxEyeMarkSeen(pattern);
-      // First visit: the page line, then (when it goes) the page's chat room with an example. Home is the chat itself.
-      final opensRoom = askodoxEyeBarShownOn(pattern, path);
-      _say(line, onDone: opensRoom ? () => unawaited(_welcome(pattern, path)) : null);
-      if (!opensRoom) _sayPrefilled();
+      // Owner 2026-12-09 (phone video: the page was explained twice and a second chat room opened): first visit =
+      // ONE question in the small box, "shall I explain this page?". Yes = the line, once. No = nothing more.
+      // Questions go on the bottom bar; the answers come back in the same small box. No room opens by itself.
+      _offerExplain(line);
     });
   }
 
@@ -751,7 +915,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           page(text);
           return;
         }
-        unawaited(_ask(pattern, path, initial: text));
+        unawaited(_lineAsk(text));
       },
       onPlus: _plus,
       onEye: _eyeSwitched,
@@ -761,8 +925,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       },
       onClose: () {
         _lineTimer?.cancel();
+        _lineDone = null; // closed by the person: nothing follows by itself
         _clearLine();
       },
+      onAi: () => unawaited(_lineAi()),
       child: Stack(fit: StackFit.expand, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: page),
@@ -841,6 +1007,7 @@ class _EyeScope extends InheritedWidget {
     required this.onEye,
     required this.onHear,
     required this.onClose,
+    this.onAi,
     required super.child,
   });
 
@@ -860,6 +1027,9 @@ class _EyeScope extends InheritedWidget {
   final ValueChanged<bool> onEye;
   final VoidCallback onHear;
   final VoidCallback onClose;
+
+  /// The round AI button of the small box (owner 2026-12-09): explains the page / fills its boxes.
+  final VoidCallback? onAi;
 
   static _EyeScope? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_EyeScope>();
 
@@ -899,6 +1069,7 @@ class _EyeOverlayContent extends StatelessWidget {
               onHear: scope.onHear,
               onClose: scope.onClose,
               onFill: scope.action,
+              onAi: scope.onAi,
               chips: scope.chips,
               onChip: scope.onChip,
               buttons: scope.buttons),

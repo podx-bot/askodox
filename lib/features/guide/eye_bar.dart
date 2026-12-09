@@ -350,6 +350,7 @@ class AskodoxEyeLine extends StatelessWidget {
       required this.onClose,
       required this.te,
       this.onFill,
+      this.onAi,
       this.chips = const [],
       this.onChip,
       this.buttons = const []});
@@ -360,6 +361,11 @@ class AskodoxEyeLine extends StatelessWidget {
 
   /// On an empty box (owner 2026-12-08): "నేనే నింపుతా" -- ASKODOX fills the page, the person only says yes / no.
   final VoidCallback? onFill;
+
+  /// Owner 2026-12-09 (design "పేజీ AI బాక్స్"): the round AI button on the left of the small box -- explains the
+  /// page, or fills its boxes ([onFill] when the box in focus asked for it). The box IS the page's chat room; the
+  /// bottom bar is its only text box.
+  final VoidCallback? onAi;
 
   /// Ready answers for the box in focus (from the person's own records, or likely choices): one tap fills it.
   final List<String> chips;
@@ -379,15 +385,39 @@ class AskodoxEyeLine extends StatelessWidget {
           decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.2)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
+            if (onFill != null || onAi != null)
+              Semantics(
+                button: true,
+                label: te ? 'AI: పేజీ చెప్పు / నేనే నింపుతా' : 'AI: explain the page / fill it for me',
+                child: InkWell(
+                  key: Key(onFill != null ? 'askodoxEyeLineFill' : 'askodoxEyeLineAi'),
+                  customBorder: const CircleBorder(),
+                  onTap: onFill ?? onAi,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                          center: Alignment(-0.4, -0.4),
+                          colors: [AskodoxLook.warnText, AskodoxLook.accent, AskodoxLook.warnStrong]),
+                    ),
+                    child: const Text('AI',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.onAccent)),
+                  ),
+                ),
+              )
+            else
+              const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
             const SizedBox(width: 8),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(text,
                   style: const TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
-                  maxLines: 5,
+                  maxLines: 9,
                   overflow: TextOverflow.ellipsis),
               if (chips.isNotEmpty && onChip != null)
                 Padding(
@@ -414,16 +444,6 @@ class AskodoxEyeLine extends StatelessWidget {
                               icon: Icon(b.icon ?? Icons.arrow_forward_rounded, size: 18),
                               label: Text(b.label)),
                   ]),
-                ),
-              if (onFill != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: FilledButton.icon(
-                    key: const Key('askodoxEyeLineFill'),
-                    onPressed: onFill,
-                    icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
-                    label: Text(te ? 'నేనే నింపుతా' : 'I will fill it'),
-                  ),
                 ),
             ])),
             IconButton(
