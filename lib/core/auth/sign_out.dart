@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../flags/early_access.dart';
+
 import '../../services/push_registration.dart';
 import '../api/api_client.dart';
 import '../api/api_models.dart';
@@ -28,6 +30,9 @@ import '../startup/startup_hint.dart';
 /// (language, voice, companion, location in use, flags) stay.
 const askodoxAccountScopedKeys = <String>[
   'askodox.auth.token',
+  'askodox.earlyaccess.full.v1', // Early Access: staff view + pages the interview opened (owner 2026-12-09)
+  'askodox.earlyaccess.unlocked.v1',
+  'askodox.earlyaccess.card.stop.v1',
   'askodox.onboarding.complete',
   'askodox.profile.mobile',
   'askodox.profile.name',
@@ -226,6 +231,7 @@ Future<AskodoxSignOutServer> askodoxSignOut(WidgetRef ref, {BuildContext? restar
       .then<Object?>((value) => value, onError: (Object _) => null));
   final prefs = await SharedPreferences.getInstance();
   await askodoxStashAccountData(prefs, account);
+  askodoxResetEarlyAccess(); // the next account starts with no staff view and nothing opened
   await ref.read(authSessionProvider.notifier).logout();
   final context = restartFrom;
   if (context != null && context.mounted) AskodoxAppRestart.restart(context);

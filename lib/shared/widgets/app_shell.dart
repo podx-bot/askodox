@@ -2,6 +2,7 @@ import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/flags/early_access.dart';
+import '../../features/early_access/ready_for_you.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../../core/ui/mode_names.dart';
@@ -138,6 +139,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       final r = await api.get<Map<String, Object?>>('/api/me/tester').timeout(const Duration(seconds: 10));
       if (r is ApiSuccess<Map<String, Object?>>) await askodoxSetEarlyAccessFull(r.data['staff'] == true);
     } catch (_) {}
+    await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
   }
 
   /// FCM: register this phone's token (idempotent) and open the screen a

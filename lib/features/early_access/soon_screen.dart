@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -13,6 +14,7 @@ import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../guide/screen_help.dart';
 import '../page_feedback/page_feedback.dart';
+import 'ready_for_you.dart';
 
 /// The route pattern of a real path from the screen-help table (`/pos/b1/dues` -> `/pos/:id/dues`); the path itself
 /// when no help entry matches.
@@ -194,6 +196,18 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                         ? 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.'
                         : 'Payment voice works today. Tell us below how you want this page — by voice, typing, photo or video.',
                     style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                // A page the interview opened for this person and they said "later" to: open it again in one tap.
+                if (askodoxEarlyAccessRowFor(widget.to) case final row?) ...[
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    key: const Key('askodoxSoonOpenAgain'),
+                    onPressed: () async {
+                      await askodoxAnswerEarlyAccessPage(ref.read(askodoxSignedApiProvider), row['id'], 'yes');
+                      if (context.mounted) context.replace(widget.to);
+                    },
+                    child: Text(te ? 'మీకోసం రెడీ చేశాం — తెరువు' : 'Made ready for you — open it'),
+                  ),
+                ],
               ]),
             ),
             const SizedBox(height: 12),
