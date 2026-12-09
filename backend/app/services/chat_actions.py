@@ -246,8 +246,6 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "report a bug, send feedback or an idea to the ASKODOX team"),
     ("talk_rooms", "/talk", "Talk", "Talk",
      "anonymous topic rooms to chat with other people (18+)"),
-    ("work_mode", "/work", "Work Mode", "Work Mode",
-     "the walking game: steps turn into a real job done in half the time"),
     ("profile", "/profile", "Profile", "Profile",
      "the user's profile, addresses, phone numbers, staff workspace, settings"),
 )

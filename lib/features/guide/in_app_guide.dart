@@ -141,7 +141,6 @@ const askodoxGuideFlows = <AskodoxGuideFlow>[
 const askodoxAutoGuideRoutes = <String, String>{
   '/onboarding': 'signin',
   '/': 'home_tour',
-  '/work': 'live_work_tour',
   '/money-home': 'money_tour',
   '/me/business/:id/bill': 'bill_tour',
   '/biz/:id/money/dues': 'dues_tour',
@@ -186,8 +185,6 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
         'ఇది మీ చాట్. ఏది కావాలన్నా ఇక్కడ టైప్ చేయండి — షాపింగ్, ప్రశ్నలు, పేమెంట్లు.', route: '/', info: true),
     AskodoxGuideStep('askodoxNavSpeak', 'Tap "Ask" once and speak. Tap again to send.',
         '"అడగండి" ఒక్కసారి నొక్కి మాట్లాడండి. మళ్లీ నొక్కితే పంపుతుంది.', route: '/', info: true),
-    AskodoxGuideStep('askodoxNavLiveWork', 'Live Work: a game you play while walking or working. A green blinking dot = your work is running.',
-        'ఇది లైవ్ వర్క్ — నడుస్తూ, పని చేస్తూ ఆడే గేమ్. చుక్క పచ్చగా మెరుస్తుంటే మీ పని నడుస్తోంది.', route: '/', info: true),
     AskodoxGuideStep('askodoxNavPayments', 'Money: the payments your phone received and the payment voice live here.',
         'మనీ — మీ ఫోన్‌కు వచ్చిన పేమెంట్లు, పేమెంట్ సౌండ్ ఇక్కడ.', route: '/', info: true),
     AskodoxGuideStep('askodoxNavHistory', 'My / Biz: have a shop? Tap "Biz" for your shop work.',
@@ -199,15 +196,6 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
   ], listed: false),
   // Owner 2026-11-25: short tours of the pages people open most. Every stop only explains (the person taps "Next");
   // a stop that is not on screen right now is skipped.
-  AskodoxGuideFlow('live_work_tour', 'Live Work tour', 'లైవ్ వర్క్ పరిచయం', ['how to play live work', 'లైవ్ వర్క్ ఎలా'], [
-    AskodoxGuideStep('askodoxWorkModeScreen', 'This is Live Work. Pick a job; every step you walk builds it. No points, no money: only the joy of the work.',
-        'ఇది లైవ్ వర్క్. ఒక పని ఎంచుకోండి; మీరు నడిచే ప్రతి అడుగుతో ఆ పని ముందుకు సాగుతుంది. పాయింట్లు, డబ్బు లేవు — పని ఆనందం మాత్రమే.',
-        route: '/work', info: true),
-    AskodoxGuideStep('askodoxWorkHowToPlay', 'Forgot how it works? Tap this any time.',
-        'ఎలా ఆడాలో మర్చిపోతే ఇది ఎప్పుడైనా నొక్కండి.', route: '/work', info: true),
-    AskodoxGuideStep('askodoxNavLiveWork', 'This dot blinks green while your work is running, even from other pages.',
-        'మీ పని నడుస్తుంటే ఈ చుక్క పచ్చగా మెరుస్తుంది — వేరే పేజీల్లో ఉన్నా.', route: '/work', info: true),
-  ], listed: false),
   AskodoxGuideFlow('money_tour', 'Money tour', 'మనీ పరిచయం', ['how to see my money', 'మనీ పేజీ ఎలా'], [
     AskodoxGuideStep('askodoxMoneyHomeCard', 'On top: the money that came to this phone (or your shop\'s sales today). Tap it for every payment.',
         'పైన: ఈ ఫోన్‌కి వచ్చిన డబ్బు (లేదా మీ షాప్ ఈ రోజు అమ్మకాలు). నొక్కితే ప్రతి పేమెంట్ కనిపిస్తుంది.', route: '/money-home', info: true),

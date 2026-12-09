@@ -6,9 +6,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../../core/ui/mode_names.dart';
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../core/flags/askodox_release_phase.dart';
@@ -31,9 +29,6 @@ import 'askodox_inner_theme.dart';
 import '../../features/companion/companion_floating.dart';
 import '../../features/companion/companion_hub.dart';
 import '../../features/home/domain/shopping_mode.dart';
-import '../../features/work_mode/data/work_mode_store.dart';
-import '../../features/work_mode/domain/live_work_status.dart';
-import '../../features/work_mode/domain/work_mode_plan.dart';
 import '../../features/glasses/glasses_mode.dart';
 import 'askodox_brand.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -72,7 +67,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // notifications (no push service yet: see CLAUDE.md known issues).
     _updatesTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       unawaited(_checkUpdates());
-      unawaited(_readSteps());
     });
     unawaited(_restoreMode());
   }
@@ -94,30 +88,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     if (ref.read(askodoxSellerModeProvider) != seller) await askodoxSetSellerMode(ref, seller);
     if (!mounted) return;
     widget.shell.goBranch(2, initialLocation: true);
-  }
-
-  bool _readingSteps = false;
-
-  /// Live Work dot: while the app is open, the phone's step counter is read once a minute -- only for a person
-  /// who already plays (a job chosen and an earlier reading, so the step permission was given before). A failed
-  /// reading turns the dot red and stops the reading until the game itself is opened.
-  Future<void> _readSteps() async {
-    if (_readingSteps || !mounted) return;
-    final work = ref.read(askodoxWorkControllerProvider);
-    if (work.job == null || work.lastCounter == null || ref.read(askodoxLiveWorkAttentionProvider)) {
-      if (mounted) setState(() {});
-      return;
-    }
-    _readingSteps = true;
-    try {
-      final reading = await ref.read(askodoxStepSourceProvider).counter();
-      if (mounted) await ref.read(askodoxWorkControllerProvider.notifier).applyCounter(reading);
-    } catch (_) {
-      if (mounted) ref.read(askodoxLiveWorkAttentionProvider.notifier).state = true;
-    } finally {
-      _readingSteps = false;
-    }
-    if (mounted) setState(() {});
   }
 
   @override
@@ -155,7 +125,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     await _handleSharedText();
     await _checkUpdates();
     await _syncPush();
-    await _readSteps();
   }
 
   StreamSubscription<String>? _pushRoutes;
@@ -237,12 +206,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final lang = Localizations.localeOf(context).languageCode;
     final isTe = lang == 'te';
     final seller = ref.watch(askodoxSellerModeProvider);
-    final work = ref.watch(askodoxWorkControllerProvider);
-    final clock = ref.watch(askodoxWorkClockProvider)();
-    final liveWork = askodoxLiveWorkStatus(
-        lastCountedAt: (work.walkTimes[askodoxWorkDayKey(clock)] ?? const <int>[]).lastOrNull,
-        now: clock.millisecondsSinceEpoch ~/ 1000,
-        needsAttention: ref.watch(askodoxLiveWorkAttentionProvider));
     // A companion action from outside Main Chat continues the SAME chat.
     void companionAction(AskodoxHubAction action) {
       shell.goBranch(0, initialLocation: true);
@@ -256,7 +219,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     return Theme(data: AppTheme.light, child: Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
       // CHAT-FIRST HEADER (owner 2026-11-29, design canvas option C "Home chat"): a teal bar with ONLY the menu, the name and
-      // a new chat. Location, language, notifications, Live Work, Money and the buy / sell side live in the menu (header_menu.dart).
+      // a new chat. Location, language, notifications, Money and the buy / sell side live in the menu (header_menu.dart).
       appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.accentText,
         foregroundColor: AskodoxLook.sheet,
@@ -343,18 +306,11 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         currentBranch: shell.currentIndex,
         isTe: isTe,
         seller: seller,
-        liveWork: liveWork,
         onHome: () => shell.goBranch(0, initialLocation: true),
         // Owner 2026-11-23 (design "Money · కొను · అమ్ము"): tap కొను = Buyer side + its page, tap అమ్ము = Seller side +
         // the shop's page; Money keeps only money. Purple = Buyer, green = Seller; the last side is remembered.
         onBuy: () => _openSide(false),
         onSell: () => _openSide(true),
-        // Live Work (where ASKODOX Club used to be): opens the walking game; its dot shows whether work is running.
-        onLiveWork: () {
-          // Opening the game runs its own permission flow, so the red dot clears here.
-          ref.read(askodoxLiveWorkAttentionProvider.notifier).state = false;
-          context.push('/work');
-        },
         // Owner 2026-11-22: "Money" on both sides (Shop's place too): Buyer = the person's own money, Seller = the
         // shop's money. One tab; the side decides what it shows.
         onMoney: () => shell.goBranch(1, initialLocation: true),
@@ -383,19 +339,16 @@ class _PrimaryBottomBar extends ConsumerWidget {
     required this.currentBranch,
     required this.isTe,
     required this.seller,
-    required this.liveWork,
     required this.onHome,
     required this.onBuy,
     required this.onSell,
-    required this.onLiveWork,
     required this.onMoney,
     required this.onCompanion,
     required this.onUpdates,
   });
   final int currentBranch;
   final bool isTe, seller;
-  final AskodoxLiveWorkStatus liveWork;
-  final VoidCallback onHome, onBuy, onSell, onLiveWork, onMoney, onCompanion, onUpdates;
+  final VoidCallback onHome, onBuy, onSell, onMoney, onCompanion, onUpdates;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -408,7 +361,6 @@ class _PrimaryBottomBar extends ConsumerWidget {
       decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFEBD9BF)))),
       child: Row(children: [
         _item('askodoxNavHome', currentBranch == 0, Icons.home_outlined, Icons.home_rounded, isTe ? 'హోమ్' : 'Home', onHome),
-        _liveWorkItem(),
         // The ONE "Ask" button: one tap = speak to ASKODOX (tap again to stop
         // and send). Owner, 2026-11-04: the word "Ask" instead of a mic / a
         // ring of actions.
@@ -456,41 +408,6 @@ class _PrimaryBottomBar extends ConsumerWidget {
         // Owner 2026-11-21: the buy / sell switch sits where Tools was (Tools and settings open from the ☰ menu).
         _modeSwitch(),
       ]),
-    ));
-  }
-
-  /// Live Work: the walking game. Dot = green + blinking while steps are counted, grey while the phone is still,
-  /// red "!" when the person has to do something.
-  Widget _liveWorkItem() {
-    final label = switch (liveWork) {
-      AskodoxLiveWorkStatus.live => isTe ? 'లైవ్ వర్క్, పని నడుస్తోంది' : 'Live Work, running',
-      AskodoxLiveWorkStatus.idle => isTe ? 'లైవ్ వర్క్, పని ఆగింది' : 'Live Work, paused',
-      AskodoxLiveWorkStatus.attention => isTe ? 'లైవ్ వర్క్, మీరు చూడాలి' : 'Live Work, needs you',
-    };
-    return Expanded(
-        child: Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        key: const Key('askodoxNavLiveWork'),
-        onTap: onLiveWork,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          SizedBox(
-            width: 34,
-            height: 26,
-            child: Stack(clipBehavior: Clip.none, children: [
-              const Align(alignment: Alignment.bottomCenter, child: Icon(Icons.directions_walk_rounded, color: _navInk, size: 24)),
-              Positioned(top: -2, right: -2, child: _LiveWorkDot(status: liveWork)),
-            ]),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(isTe ? 'లైవ్ వర్క్' : 'Live Work',
-                maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _navInk)),
-          ),
-        ]),
-      ),
     ));
   }
 
@@ -569,72 +486,4 @@ class _PrimaryBottomBar extends ConsumerWidget {
           Text(label, style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w700, color: selected ? _navAccent : _navInk)),
         ]),
       ));
-}
-
-
-/// The Live Work dot. Green blinks slowly (once every 2 s); grey and red stay still, and red carries a "!" so the
-/// states differ by more than colour.
-class _LiveWorkDot extends StatefulWidget {
-  const _LiveWorkDot({required this.status});
-  final AskodoxLiveWorkStatus status;
-
-  @override
-  State<_LiveWorkDot> createState() => _LiveWorkDotState();
-}
-
-class _LiveWorkDotState extends State<_LiveWorkDot> with SingleTickerProviderStateMixin {
-  // Tests settle frames; a forever animation would never settle there.
-  static final bool _animate = kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST');
-  late final AnimationController _blink = AnimationController(vsync: this, duration: const Duration(seconds: 1));
-
-  void _sync() {
-    if (_animate && widget.status == AskodoxLiveWorkStatus.live) {
-      if (!_blink.isAnimating) _blink.repeat(reverse: true);
-    } else {
-      _blink.stop();
-      _blink.value = 0;
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant _LiveWorkDot oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.status != widget.status) _sync();
-  }
-
-  @override
-  void dispose() {
-    _blink.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final status = widget.status;
-    if (status == AskodoxLiveWorkStatus.attention) {
-      return Container(
-        key: const Key('askodoxNavLiveWorkDot-attention'),
-        width: 14,
-        height: 14,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: Color(0xFFCF2F17), shape: BoxShape.circle),
-        child: const Text('!', style: TextStyle(color: AskodoxLook.sheet, fontSize: 10, height: 1, fontWeight: FontWeight.w900)),
-      );
-    }
-    final live = status == AskodoxLiveWorkStatus.live;
-    final dot = Container(
-      key: Key(live ? 'askodoxNavLiveWorkDot-live' : 'askodoxNavLiveWorkDot-idle'),
-      width: 10,
-      height: 10,
-      decoration: BoxDecoration(color: live ? const Color(0xFF2B8244) : const Color(0xFF775B40), shape: BoxShape.circle),
-    );
-    if (!live) return dot;
-    return FadeTransition(opacity: Tween<double>(begin: 1, end: 0.25).animate(_blink), child: dot);
-  }
 }
