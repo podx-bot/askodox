@@ -705,7 +705,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     try {
       final state = await ref.read(askodoxPosRepositoryProvider).interviewState().timeout(const Duration(seconds: 6));
       final status = '${state['status'] ?? ''}';
-      if (status == 'done' || !mounted || _where().$1 != '/') return false;
+      if (status == 'done' || status == 'skipped' || !mounted || _where().$1 != '/') return false;
       widget.router?.go('/me/interview');
       return true;
     } catch (_) {

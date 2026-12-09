@@ -256,11 +256,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('askodoxMineStepGo-autostart')));
     await tester.pumpAndSettle();
     expect(calls.any((c) => c.method == 'openAutostartSettings'), isTrue);
-    // the SMS app is not chosen yet: the step adds it
-    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineStepGo-sms')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineStepGo-sms')));
-    await tester.pumpAndSettle();
+    // Owner 2026-12-09: the SMS app joins the list by itself -- no SMS step to open.
     expect((lastConfig['apps'] as Map).containsKey('com.google.android.apps.messaging'), isTrue);
+    expect(find.byKey(const ValueKey('askodoxMineStepGo-sms')), findsNothing);
     // found apps: add all
     // The apps / accounts / language settings live under "More settings" (collapsed by default).
     await tester.ensureVisible(find.byKey(const Key('askodoxMineMore')));

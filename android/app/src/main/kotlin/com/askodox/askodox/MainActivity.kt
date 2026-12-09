@@ -219,18 +219,22 @@ class MainActivity : FlutterActivity() {
                             result.success(false)
                         }
                     }
-                    "speakAcknowledgement" -> speakAcknowledgement(
-                        call.argument("languageCode"),
-                        call.argument("voicePreference"),
-                        result,
-                    )
-                    "speakReply" -> speakText(
-                        call.argument("text"),
-                        call.argument("languageCode"),
-                        call.argument("voicePreference"),
-                        replyUtteranceId,
-                        result,
-                    )
+                    // Owner 2026-12-09 ("the Sarvam / robot voice still comes"): the phone's own text-to-speech sounds
+                    // like a machine, so ASKODOX never speaks with it any more. When the ElevenLabs voice cannot come
+                    // the words stay on screen, silent. Only a screen that must talk instantly and passes
+                    // allowPhoneVoice=true (the creator camera's "you left the frame") still uses it.
+                    "speakAcknowledgement" -> result.success(false)
+                    "speakReply" -> if (call.argument<Boolean>("allowPhoneVoice") == true) {
+                        speakText(
+                            call.argument("text"),
+                            call.argument("languageCode"),
+                            call.argument("voicePreference"),
+                            replyUtteranceId,
+                            result,
+                        )
+                    } else {
+                        result.success(false)
+                    }
                     // The Android share sheet only: the user picks where it goes;
                     // ASKODOX never posts anywhere by itself.
                     "shareText" -> {

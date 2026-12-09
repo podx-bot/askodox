@@ -28,7 +28,8 @@ class AskodoxAppBar extends AppBar {
     super.titleSpacing,
     super.toolbarHeight,
     super.titleTextStyle,
-  }) : super(title: AskodoxBarTitle(title: title));
+    bool brandTile = true,
+  }) : super(title: AskodoxBarTitle(title: title, brandTile: brandTile));
 }
 
 /// Pages that never get the logo: private pages (sign-in, OTP, payment -- the guide's private list) and live
@@ -56,9 +57,13 @@ String? askodoxTitleAfterBrand(String text) {
 }
 
 class AskodoxBarTitle extends StatelessWidget {
-  const AskodoxBarTitle({super.key, this.title});
+  const AskodoxBarTitle({super.key, this.title, this.brandTile = true});
 
   final Widget? title;
+
+  /// False where the bar already draws the ASKODOX logo itself (the Home header: ☰ + the wordmark). Owner phone
+  /// 2026-12-09: a second logo tile in front of the ☰ looked ugly -- one logo beside the three lines, never two.
+  final bool brandTile;
 
   String _location(BuildContext context) {
     try {
@@ -71,7 +76,7 @@ class AskodoxBarTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final page = title;
-    if (!askodoxBrandInTopBarsOn || askodoxBrandHiddenOn(_location(context))) {
+    if (!brandTile || !askodoxBrandInTopBarsOn || askodoxBrandHiddenOn(_location(context))) {
       return page ?? const SizedBox.shrink();
     }
     final style = DefaultTextStyle.of(context).style;

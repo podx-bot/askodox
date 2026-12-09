@@ -10,6 +10,9 @@ from app.api.routes.in_app_assistant import _audio_mime_type, router
 def _old_sarvam_voice(monkeypatch):
     """These tests cover the Sarvam fallback, now behind ASKODOX_SARVAM_VOICE (owner 2026-12-09 removed it)."""
     monkeypatch.setenv("ASKODOX_SARVAM_VOICE", "yes")
+    # Listening is ElevenLabs only now (owner 2026-12-09); the Sarvam listening fallback is behind ASKODOX_SARVAM_STT.
+    monkeypatch.setenv("ASKODOX_SARVAM_STT", "yes")
+    monkeypatch.setattr("app.services.elevenlabs_stt.api_key", lambda: "")
 
 
 
