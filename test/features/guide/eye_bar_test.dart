@@ -115,8 +115,11 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'how do I add an item');
     await tester.tap(find.byKey(const Key('askodoxEyeBarSend')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxAskSheet')), findsOneWidget);
-    expect(find.byKey(const Key('askodoxAskAnswer')), findsOneWidget);
+    // Owner 2026-12-09: the answer comes back in the small box above the bar -- no second chat room.
+    expect(find.byKey(const Key('askodoxAskSheet')), findsNothing);
+    expect(find.byKey(const Key('askodoxEyeLine')), findsOneWidget);
+    expect(find.text('Tap Add, type the name and the price.'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxEyeLineAi')), findsOneWidget, reason: 'the round AI button');
     expect(_asked.single, contains('|how do I add an item|en'));
     expect(_spoken, ['Tap Add, type the name and the price.']);
     expect(find.text('ITEMS'), findsOneWidget);
@@ -156,7 +159,11 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     final help = askodoxScreenHelpFor('/pos/:id/items')!;
-    expect(_spoken, [askodoxEyePageLine(help, false)]);
+    // Owner 2026-12-09: first ONE question; the page is explained only on yes.
+    expect(_spoken, ['Shall I explain this page?']);
+    await tester.tap(find.byKey(const Key('askodoxEyeExplainYes')));
+    await tester.pump();
+    expect(_spoken, ['Shall I explain this page?', askodoxEyePageLine(help, false)]);
     expect((await SharedPreferences.getInstance()).getStringList(askodoxEyeSeenPrefsKey), ['/pos/:id/items']);
 
     AskodoxGuideNudges.instance.reportError('Price is missing.');
@@ -169,34 +176,28 @@ void main() {
     expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
   });
 
-  testWidgets('first visit: the page line goes, then the page chat room opens with an example and the invitation',
+  testWidgets('first visit: one question; no = nothing more, and no chat room ever opens by itself; AI explains',
       (tester) async {
     askodoxEyeWatchOn = true;
     await pumpApp(tester);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxEyeLine')), findsOneWidget);
-    await tester.pump(askodoxEyeLineStays);
+    expect(find.text('Shall I explain this page?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxEyeExplainNo')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxAskSheet')), findsOneWidget, reason: 'the room opens by itself, once');
-    expect(find.textContaining('Anything else you need, just say it here'), findsOneWidget);
-    expect(find.textContaining('For example:'), findsOneWidget);
-    expect(_spoken.last, contains('Anything else you need'));
+    expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAskSheet')), findsNothing, reason: 'the room never opens by itself');
+    expect(_spoken, ['Shall I explain this page?']);
 
-    // Talk, then clear: the room keeps the talk of THIS page until the person clears it.
-    await tester.enterText(find.byKey(const Key('askodoxAskBox')), 'how do I add an item');
-    await tester.tap(find.byKey(const Key('askodoxAskSend')));
+    // Any later question on the bar: the answer + the round AI button in the small box; AI = what this page is.
+    await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'how do I add an item');
+    await tester.tap(find.byKey(const Key('askodoxEyeBarSend')));
     await tester.pumpAndSettle();
-    expect(find.text('how do I add an item'), findsOneWidget);
-    expect(find.byKey(const Key('askodoxAskAnswer')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxAskClear')));
+    await tester.tap(find.byKey(const Key('askodoxEyeLineAi')));
     await tester.pumpAndSettle();
-    expect(find.text('how do I add an item'), findsNothing);
-    expect(find.byKey(const Key('askodoxAskClear')), findsNothing);
-
-    // Second visit: no room by itself.
-    await tester.tap(find.byKey(const Key('askodoxAskClose')));
-    await tester.pumpAndSettle();
+    expect(_spoken.last, askodoxEyePageLine(askodoxScreenHelpFor('/pos/:id/items')!, false));
     expect(find.byKey(const Key('askodoxAskSheet')), findsNothing);
   });
 

@@ -18,5 +18,8 @@
   search = left alone. A new kind = one regex + one branch in `_focusMoved`, never per-page code.
 - PAGE PREFILL: `form_fill` `want: records` = own records only, no model, business topics only (`_PAGE_OPEN_TOPICS`),
   never another person's / OTP / amount / search box; the eye asks yes / no / stop.
-- PAGE CHAT ROOM: the Ask sheet is the page's chat room (`askodoxPageTalkProvider`, per real path, Clear). First visit:
-  page line -> it goes -> the room opens once with an example + "say anything here". Never on Home or private pages.
+- PAGE AI BOX (owner 2026-12-09, design "పేజీ AI బాక్స్", replaces the page chat room sheet): the small box above the
+  bar IS the page's chat room. First visit = ONE question "ఈ పేజీ గురించి చెప్పనా?" (yes = the page line once, no =
+  nothing more); a sheet / room NEVER opens by itself and nothing is said twice. Words on the bar fill the page boxes
+  (yes / no / stop) or are answered in that box; no answer = one "ask in the chat" button. The round AI button on the
+  box explains the page, or fills its empty boxes. The bar is the only text box: never add a second one.
