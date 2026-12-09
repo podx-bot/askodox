@@ -79,6 +79,7 @@ def _call(fn, *args, **kwargs):
 
 class StartBody(BaseModel):
     minutes: int = Field(default=10, ge=1, le=240)
+    tester: bool = False
 
 
 class ConsentBody(BaseModel):
@@ -111,7 +112,15 @@ def status(request: Request, language: str = "te") -> Dict[str, Any]:
 
 @router.post("/api/me/guide-session/start")
 def start(body: StartBody, request: Request) -> Dict[str, Any]:
-    return sessions(request.app.state.container).start(_user(request, "guide", 40), body.minutes)
+    user = _user(request, "guide", 40)
+    group = ""
+    if body.tester:  # the group comes from the staff-kept tester list, never from the app body
+        from app.api.routes.page_feedback import feedback
+
+        group = feedback(request.app.state.container).group_for(user)
+        if not group:
+            raise HTTPException(status_code=403, detail={"code": "not_tester"})
+    return sessions(request.app.state.container).start(user, body.minutes, tester_group=group)
 
 
 @router.post("/api/me/guide-session/consent")

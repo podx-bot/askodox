@@ -37,6 +37,43 @@ TOPICS: List[tuple] = [
     ("money", "Earnings, loans and assets (only if you wish)", "ఆదాయం, అప్పులు, ఆస్తులు (మీకు ఇష్టమైతే)"),
 ]
 TOPIC_KEYS = [t[0] for t in TOPICS]
+# Closed-test testers (owner 2026-12-09, design docs/designs/page-feedback section 4b / 10.10): a work interview so
+# ASKODOX can learn the work and do it for them. A FLOOR, never a script: the model orders and follows up.
+TESTER_TOPICS: List[tuple] = [
+    ("work_day", "Your working day", "మీ పని రోజు"),
+    ("pricing", "Costs and prices (rough ranges, only if you wish)", "ఖర్చు, ధరలు (సుమారుగా, మీకు ఇష్టమైతే)"),
+    ("yield", "What you buy vs what you sell, and what is wasted", "కొన్నది, అమ్మేది, వృథా అయ్యేది"),
+    ("fraud", "Cheating and mistakes you have seen", "మీరు చూసిన మోసాలు, పొరపాట్లు"),
+    ("app_pages", "The ASKODOX pages for your work", "మీ పనికి ASKODOX పేజీలు"),
+    ("references", "Apps, shops or videos you like", "మీకు నచ్చిన యాప్స్, షాపులు, వీడియోలు"),
+]
+TESTER_KEYS = [t[0] for t in TESTER_TOPICS]
+TESTER_OPTIONAL = {"pricing"}
+# Which tester topics fit each tester group (the label comes from the sign-up form; questions follow the person's work).
+TESTER_PLAN = {
+    "shop_owner": ["work_day", "pricing", "yield", "fraud", "app_pages", "references"],
+    "delivery": ["work_day", "pricing", "fraud", "app_pages", "references"],
+    "shop_staff": ["work_day", "fraud", "app_pages", "references"],
+    "buyer": ["work_day", "fraud", "app_pages", "references"],
+    "tech": ["app_pages", "references", "work_day"],
+    "low_tech": ["work_day", "fraud", "app_pages", "references"],
+}
+TESTER_FALLBACK = {
+    "work_day": {"en": "Tell me about your working day: what takes the most time or tires you most?",
+                 "te": "మీ పని రోజు గురించి చెప్పండి: ఏ పనికి ఎక్కువ సమయం పడుతుంది, ఏది ఎక్కువ అలసిస్తుంది?"},
+    "pricing": {"en": "Only if you wish: roughly what does one item / trip / order cost you, and what do you earn on it? A range is enough.",
+                "te": "మీకు ఇష్టమైతే మాత్రమే: ఒక వస్తువు / ట్రిప్ / ఆర్డర్ కి సుమారు ఎంత ఖర్చు, ఎంత మిగులుతుంది? రేంజ్ చాలు."},
+    "yield": {"en": "From what you buy, how much can you sell, and how much is wasted? How do you measure it now?",
+              "te": "మీరు కొన్నదాంట్లో ఎంత అమ్మగలుగుతారు, ఎంత వృథా అవుతుంది? ఇప్పుడు ఎలా లెక్కపెడతారు?"},
+    "fraud": {"en": "What cheating or mistakes have you seen in this work (fake payment screenshots, short weight, unpaid credit)? Please no names or numbers.",
+              "te": "ఈ పనిలో మీరు చూసిన మోసాలు, పొరపాట్లు ఏమిటి (నకిలీ పేమెంట్ స్క్రీన్‌షాట్, తక్కువ తూకం, తీర్చని బాకీ)? పేర్లు, నంబర్లు వద్దు."},
+    "app_pages": {"en": "Which ASKODOX page fits your work? What was unclear, and how would it be better?",
+                  "te": "మీ పనికి ASKODOX లో ఏ పేజీ సరిపోతుంది? ఏం అర్థం కాలేదు, ఎలా ఉంటే బాగుంటుంది?"},
+    "references": {"en": "Any app, shop or video you like that does this well? Tell its name; you can also send a photo or short video.",
+                   "te": "ఈ పని బాగా చేసే యాప్ / షాప్ / వీడియో మీకు తెలుసా? దాని పేరు చెప్పండి; ఫోటో, చిన్న వీడియో కూడా పంపొచ్చు."},
+}
+ALL_TOPICS = TOPICS + TESTER_TOPICS
+ALL_FALLBACK: Dict[str, Dict[str, str]] = {}
 OPTIONAL_TOPICS = {"money"}
 # What matters most when time is short: ten minutes get the first group, half an hour the first two ...
 SHORT = ["who", "work", "wants", "pages"]
@@ -54,6 +91,8 @@ FALLBACK = {
     "photos": {"en": "Do you have photos, videos or a Facebook page link of your work?", "te": "మీ పనికి సంబంధించిన ఫోటోలు, వీడియోలు, ఫేస్‌బుక్ పేజీ లింక్ ఉన్నాయా?"},
     "money": {"en": "If you wish, tell me about loans, earnings or assets so my advice fits you.", "te": "మీకు ఇష్టమైతే, అప్పులు, ఆదాయం, ఆస్తుల గురించి చెప్పండి. అప్పుడు సలహా మీకు సరిపోతుంది."},
 }
+ALL_FALLBACK.update(FALLBACK)
+ALL_FALLBACK.update(TESTER_FALLBACK)
 # Features a person may not have tried; the reminder names one only when it fits what they said (``wants`` / ``work`` facts).
 FEATURE_HINTS: List[Dict[str, Any]] = [
     {"key": "dues_reminder", "route": "/me/dues", "en": "Reminders for money people owe you", "te": "మీకు రావాల్సిన బాకీల రిమైండర్", "words": ["baaki", "due", "credit", "bakaya", "బాకీ", "అప్పు"]},
@@ -91,6 +130,16 @@ _LONG_NUMBER = re.compile(r"\b\d{10,16}\b")
 _SECRET_ASK = re.compile(r"otp|pin\b|cvv|password|aadhaar|aadhar|pan\s*(no|number|card)|card\s*number|account\s*number", re.I)
 
 
+TESTER_RULES = (
+    "\nThis person is an ASKODOX early tester (group: their work). Tell them once, warmly, that their experience lets ASKODOX "
+    "learn this work and do it for them automatically. Money (pricing) is OPTIONAL and only as rough ranges (for example "
+    "'Rs 20-50 a plate'), never exact income; keep it in facts as a range. Cheating / fraud answers: keep the KIND of cheating "
+    "and how they catch it today, never names, phone numbers or amounts of other people. App pages: what was unclear and what "
+    "would be better, in their words. References: ask the NAME of what they like (links are not kept); photos / short videos go through the page advice sheet. Follow up "
+    "inside a topic when the answer is thin; answer their questions in between; never promise ratings rewards."
+)
+
+
 class GuideError(Exception):
     def __init__(self, code: str, message: str = "", status: int = 400) -> None:
         super().__init__(code)
@@ -108,6 +157,12 @@ def plan(minutes: int) -> List[str]:
     return order
 
 
+def plan_for_tester(group: str) -> List[str]:
+    """The tester work interview for a group, after a short 'who' (the floor; the model follows up inside each)."""
+    keys = TESTER_PLAN.get(group or "", [])
+    return (["who"] + keys) if keys else []
+
+
 def _now() -> float:
     return time.time()
 
@@ -123,6 +178,9 @@ def _connect(db_path: str) -> sqlite3.Connection:
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, topic TEXT NOT NULL, fact_key TEXT NOT NULL,
         value TEXT NOT NULL, at REAL NOT NULL, UNIQUE(user_id, topic, fact_key))""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_guide_facts_user ON guide_facts(user_id)")
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(guide_sessions)").fetchall()}
+    if "tester_group" not in cols:
+        conn.execute("ALTER TABLE guide_sessions ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
     conn.execute("""CREATE TABLE IF NOT EXISTS guide_reminder_dismissals (
         user_id TEXT NOT NULL, ref TEXT NOT NULL, forever INTEGER NOT NULL DEFAULT 0, at REAL NOT NULL,
         PRIMARY KEY (user_id, ref))""")
@@ -170,9 +228,9 @@ class GuideSessions:
     def status(self, user: str, lang: Optional[str] = None) -> Dict[str, Any]:
         out = self._status(user)
         cur = out.get("current")
-        if lang is not None and cur in FALLBACK:
+        if lang is not None and cur in ALL_FALLBACK:
             code = _lang(lang)
-            out["question"] = FALLBACK[cur][code if code in ("te", "en") else "en"]
+            out["question"] = ALL_FALLBACK[cur][code if code in ("te", "en") else "en"]
         return out
 
     def _status(self, user: str) -> Dict[str, Any]:
@@ -185,21 +243,27 @@ class GuideSessions:
         plan_keys = json.loads(row["plan_json"] or "[]")
         done = json.loads(row["done_json"] or "[]")
         skipped = json.loads(row["skipped_json"] or "[]")
-        remaining = [k for k in TOPIC_KEYS if k not in done and k not in skipped]
+        group = row["tester_group"] or ""
+        keys = TOPIC_KEYS + [k for k in TESTER_KEYS if k in plan_keys]
+        remaining = [k for k in keys if k not in done and k not in skipped]
+        tester_done = [k for k in plan_keys if k in TESTER_KEYS and k in done]
         return {"status": row["status"], "consent": bool(row["consent"]), "minutes": row["minutes"], "plan": plan_keys,
                 "done": done, "skipped": skipped, "remaining": remaining, "current": row["current"], "facts": facts,
-                "topics": [self._topic(k) for k in TOPIC_KEYS]}
+                "topics": [self._topic(k) for k in keys], "tester_group": group,
+                # Founding Member badge: for taking part (3+ work topics answered), never tied to ratings / reviews.
+                "badge": bool(group) and len(tester_done) >= 3}
 
     @staticmethod
     def _topic(key: str) -> Dict[str, str]:
-        for k, en, te in TOPICS:
+        for k, en, te in ALL_TOPICS:
             if k == key:
-                return {"key": k, "en": en, "te": te, "optional": k in OPTIONAL_TOPICS}
+                return {"key": k, "en": en, "te": te, "optional": k in OPTIONAL_TOPICS or k in TESTER_OPTIONAL}
         return {"key": key, "en": key, "te": key, "optional": False}
 
-    def start(self, user: str, minutes: int) -> Dict[str, Any]:
+    def start(self, user: str, minutes: int, *, tester_group: str = "") -> Dict[str, Any]:
+        """``tester_group`` comes from the server's tester list (never the app body): the work interview plan."""
         minutes = max(1, min(int(minutes or 10), 240))
-        keys = plan(minutes)
+        keys = plan_for_tester(tester_group) or plan(minutes)
         now = _now()
         with closing(_connect(self.db_path)) as conn, conn:
             row = self._row(conn, user)
@@ -207,11 +271,14 @@ class GuideSessions:
             order = [k for k in keys if k not in done] or [k for k in TOPIC_KEYS if k not in done]
             first = order[0] if order else None
             conn.execute(
-                """INSERT INTO guide_sessions (user_id, consent, minutes, plan_json, done_json, skipped_json, current, status, started_at, updated_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)
+                """INSERT INTO guide_sessions (user_id, consent, minutes, plan_json, done_json, skipped_json, current, status, started_at,
+                       updated_at, tester_group)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(user_id) DO UPDATE SET minutes=excluded.minutes, plan_json=excluded.plan_json, current=excluded.current,
-                       status='running', updated_at=excluded.updated_at, started_at=COALESCE(guide_sessions.started_at, excluded.started_at)""",
-                (user, int(row["consent"]) if row else 0, minutes, json.dumps(order), json.dumps(done), "[]", first, "running", now, now))
+                       status='running', updated_at=excluded.updated_at, tester_group=excluded.tester_group,
+                       started_at=COALESCE(guide_sessions.started_at, excluded.started_at)""",
+                (user, int(row["consent"]) if row else 0, minutes, json.dumps(order), json.dumps(done), "[]", first, "running", now, now,
+                 tester_group or ""))
         return self.status(user)
 
     def set_consent(self, user: str, consent: bool) -> Dict[str, Any]:
@@ -262,7 +329,7 @@ class GuideSessions:
         nxt = order[0]
         with closing(_connect(self.db_path)) as conn, conn:
             conn.execute("UPDATE guide_sessions SET current=?, updated_at=? WHERE user_id=?", (nxt, _now(), user))
-        text = question or FALLBACK[nxt][lang if lang in ("te", "en") else "en"]
+        text = question or ALL_FALLBACK[nxt][lang if lang in ("te", "en") else "en"]
         return {"understood": understood, "topic": nxt, "question": text, "explanation": explanation, "facts": facts,
                 "done": st["done"], "remaining": st["remaining"], "status": "running", "finished": False}
 
@@ -332,7 +399,7 @@ class GuideSessions:
                    next_topic: Optional[str] = None) -> Dict[str, Any]:
         understood_now = bool(said) and not asked_why and not not_understood
         target = next_topic if (understood_now and next_topic) else topic
-        fallback_q = FALLBACK[target][lang if lang in ("te", "en") else "en"]
+        fallback_q = ALL_FALLBACK[target][lang if lang in ("te", "en") else "en"]
         base = {"understood": bool(said) and not asked_why and not not_understood, "facts": [], "question": fallback_q, "explanation": ""}
         if self.write_text is None:
             return base
@@ -342,7 +409,7 @@ class GuideSessions:
             f"Write in {label}, short and simple, like talking to a neighbour. Return ONLY JSON: "
             '{"understood": true|false, "facts": [{"key": "short_snake_case", "value": "what the person said"}], '
             '"question": "ONE next question", "explanation": "plain explanation or empty"}.\n'
-            f"Topics to cover (never reorder what is done): {', '.join(TOPIC_KEYS)}. Done: {', '.join(st['done']) or 'none'}. "
+            f"Topics to cover (never reorder what is done): {', '.join(st.get('plan') or TOPIC_KEYS)}. Done: {', '.join(st['done']) or 'none'}. "
             f"Current topic: {topic}. Topic of the NEXT question if the person was understood: {next_topic or 'none'}. "
             f"Minutes the person has: {st['minutes']}.\n"
             f"The person said: {said or '(nothing)'}\n"
@@ -353,6 +420,7 @@ class GuideSessions:
             "'explanation' (what the app does with this answer and that they can delete it any time) and repeat the question in "
             "different words (same topic). If the person was understood, 'question' is for the NEXT topic and follows from what they said. "
             "No links, no phone numbers."
+            + (TESTER_RULES if st.get("tester_group") else "")
         )
         try:
             raw = self.write_text(prompt) or ""

@@ -21,4 +21,12 @@ void main() {
     expect(askodoxGuideWhyPoints(te: false).join(' '), contains('deleted'));
     expect(askodoxGuideWhyPoints(te: false).join(' '), contains('never given or sold'));
   });
+
+  test('tester topics have names and the badge needs three answered work topics', () {
+    for (final k in askodoxTesterTopics) {
+      expect(askodoxGuideTopicName(k, te: true), isNot(k));
+    }
+    expect(askodoxTesterBadge(['who', 'work_day', 'fraud']), isFalse);
+    expect(askodoxTesterBadge(['who', 'work_day', 'fraud', 'app_pages']), isTrue);
+  });
 }

@@ -17,6 +17,12 @@ const askodoxGuideTopicNames = <String, (String, String)>{
   'menu': ('Items and prices', 'వస్తువులు, ధరలు'),
   'photos': ('Photos, videos and links', 'ఫోటోలు, వీడియోలు, లింకులు'),
   'money': ('Earnings, loans and assets (only if you wish)', 'ఆదాయం, అప్పులు, ఆస్తులు (మీకు ఇష్టమైతే)'),
+  'work_day': ('Your working day', 'మీ పని రోజు'),
+  'pricing': ('Costs and prices (rough ranges, only if you wish)', 'ఖర్చు, ధరలు (సుమారుగా, మీకు ఇష్టమైతే)'),
+  'yield': ('What you buy vs what you sell, and what is wasted', 'కొన్నది, అమ్మేది, వృథా అయ్యేది'),
+  'fraud': ('Cheating and mistakes you have seen', 'మీరు చూసిన మోసాలు, పొరపాట్లు'),
+  'app_pages': ('The ASKODOX pages for your work', 'మీ పనికి ASKODOX పేజీలు'),
+  'references': ('Apps, shops or videos you like', 'మీకు నచ్చిన యాప్స్, షాపులు, వీడియోలు'),
 };
 
 String askodoxGuideTopicName(String key, {required bool te}) {
@@ -75,3 +81,9 @@ class AskodoxGuideReminder {
     return AskodoxGuideReminder(ref, '${json['kind'] ?? ''}', route, '${json['text'] ?? ''}');
   }
 }
+
+/// Tester work-interview topics (server `guide_session.TESTER_KEYS`).
+const askodoxTesterTopics = ['work_day', 'pricing', 'yield', 'fraud', 'app_pages', 'references'];
+
+/// Founding Member badge: 3+ work topics answered (taking part, never ratings or reviews). Same rule as the server.
+bool askodoxTesterBadge(List<String> done) => done.where(askodoxTesterTopics.contains).length >= 3;
