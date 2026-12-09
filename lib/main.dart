@@ -1,3 +1,4 @@
+import 'core/flags/early_access.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -46,6 +47,7 @@ void main() {
   askodoxReplyFollowsInput = true; // owner 2026-12-02: typed -> text only, spoken -> voice (ElevenLabs costs)
   // Owner 2026-11-26: no guide chip / intro, no mics inside pages, ONE Ask button on every page (one place: ui_switches).
   askodoxApplyOwnerUi();
+  unawaited(askodoxLoadEarlyAccessFull()); // owner 2026-12-09: staff (owner) see every page in Early Access
   askodoxClosingChip = true; // owner 2026-11-27: after his closing time a chip asks to close the stock
   askodoxVaultChip = true; // owner 2026-11-27: a warranty ending within 30 days shows above the chat
   askodoxSignupInterviewOn = true; // owner 2026-12-06: after sign-up, the interview fills Me + My Business

@@ -153,7 +153,7 @@ class PageFeedback:
             raise FeedbackError("consent_needed")
         if not page_ok(page):
             raise FeedbackError("bad_page")
-        if kind not in ("page", "interview_note"):
+        if kind not in ("page", "interview_note", "page_wish"):
             raise FeedbackError("bad_kind")
         words = clean_text(text)
         if understood is None and not words:

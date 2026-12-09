@@ -428,7 +428,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (node == null || ctx == null || node == _barFocus || _boxHelped.contains(node)) return;
     final editable = ctx.findAncestorWidgetOfExactType<EditableText>();
     if (editable == null || editable.obscureText || editable.readOnly) return;
-    _boxTimer = Timer(askodoxEyeIdleBox, () async {
+    // Owner phone 2026-12-09 ("location must be taken with the map"): a place / time box shows its map / day
+    // buttons at once; other boxes wait for the person to stop.
+    final quick = const {AskodoxBoxKind.place, AskodoxBoxKind.time}.contains(askodoxBoxKind(
+        '${(ctx.findAncestorWidgetOfExactType<TextField>()?.decoration?.labelText) ?? ''} '
+        '${(ctx.findAncestorWidgetOfExactType<TextField>()?.decoration?.hintText) ?? ''}',
+        editable.keyboardType));
+    _boxTimer = Timer(quick ? const Duration(milliseconds: 250) : askodoxEyeIdleBox, () async {
       if (!_watching() || _open || FocusManager.instance.primaryFocus != node) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;

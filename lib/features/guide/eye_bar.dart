@@ -153,7 +153,10 @@ String askodoxEyePageLine(AskodoxScreenHelp help, bool te) {
 
 /// Something the person did was refused: say it plainly, and what to do next.
 String askodoxEyeErrorLine(String reason, bool te) {
-  final why = reason.trim();
+  // A server / code message (validation lists, exception names, links) is never read to a person (owner phone
+  // 2026-12-09: "[{type: string_pattern_mismatch, loc: ...}]" was shown and spoken).
+  final raw = reason.trim();
+  final why = askodoxEyeTechnical(raw) ? '' : raw;
   if (te) {
     return why.isEmpty
         ? 'అది జరగలేదు. ఒకసారి చూసి మళ్ళీ ప్రయత్నించండి.'
@@ -161,6 +164,11 @@ String askodoxEyeErrorLine(String reason, bool te) {
   }
   return why.isEmpty ? 'That did not go through. Please check and try again.' : 'That did not go through. $why Fix the part in red and try again.';
 }
+
+/// True for text a person should never see: JSON / validation lists, exception names, links, code words.
+bool askodoxEyeTechnical(String text) =>
+    RegExp(r'[{}\[\]<>]|type:|loc:|msg:|Exception|Error:|https?://|_[a-z]+_|\b(null|undefined|status code)\b')
+        .hasMatch(text);
 
 /// The person stopped on an empty box: what to write in it (from the box's own guide when it has one).
 String askodoxEyeBoxLine({required String label, String help = '', String example = '', required bool te}) {

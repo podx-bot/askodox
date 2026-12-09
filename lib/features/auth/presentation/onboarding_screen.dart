@@ -1382,35 +1382,52 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const SizedBox(height: 20),
         Text(_t('changeLanguage'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        // Canvas "భాష ఎంచుకోండి": one tall row per language, the chosen one cream with a teal border + tick.
-        for (final language in AskodoxLanguageCatalog.all)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Builder(builder: (context) {
-              final chosen = !_usingDeviceLanguage && language.code == _languageCode;
-              return Material(
-                color: chosen ? AskodoxLook.bg : AskodoxLook.sheet,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: chosen ? AskodoxLook.accentText : AskodoxLook.line, width: 1.5)),
-                child: InkWell(
-                  key: ValueKey('askodoxLanguageBox-${language.code}'),
-                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  onTap: () => _chooseLanguage(language.code),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 60),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                    child: Row(children: [
-                      Expanded(
-                          child: Text(language.name,
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text))),
-                      if (chosen) const Icon(Icons.check_rounded, color: AskodoxLook.accentText, size: 22),
-                    ]),
-                  ),
-                ),
-              );
-            }),
-          ),
+        // Owner phone 2026-12-09 ("the entrance looks very ugly"): a neat 2-column grid, each language in its own
+        // script with the English name under it -- not one long list of 23 tall rows.
+        LayoutBuilder(builder: (context, box) {
+          final w = (box.maxWidth - 10) / 2;
+          return Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final language in AskodoxLanguageCatalog.all)
+              SizedBox(
+                width: w,
+                child: Builder(builder: (context) {
+                  final chosen = !_usingDeviceLanguage && language.code == _languageCode;
+                  final native = askodoxNativeLanguageName[language.code] ?? language.name;
+                  return Material(
+                    color: chosen ? AskodoxLook.bg : AskodoxLook.sheet,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(color: chosen ? AskodoxLook.accentText : AskodoxLook.line, width: 1.5)),
+                    child: InkWell(
+                      key: ValueKey('askodoxLanguageBox-${language.code}'),
+                      customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      onTap: () => _chooseLanguage(language.code),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                              Text(native,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                              if (native != language.name)
+                                Text(language.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+                            ]),
+                          ),
+                          if (chosen) const Icon(Icons.check_circle_rounded, color: AskodoxLook.accentText, size: 20),
+                        ]),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+          ]);
+        }),
       ];
 
   List<Widget> _mobileStep() => [
@@ -1556,3 +1573,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _show(FilledButton(key: const Key('askodoxFinishSignUp'), onPressed: _busy ? null : _finish, child: Text(_t('toAskodox')))),
       ];
 }
+
+/// Each language written in its own script (owner 2026-12-09: a neat language grid at the entrance).
+const askodoxNativeLanguageName = <String, String>{
+  'en': 'English', 'as': 'অসমীয়া', 'bn': 'বাংলা', 'brx': 'बड़ो', 'doi': 'डोगरी', 'gu': 'ગુજરાતી', 'hi': 'हिन्दी',
+  'kn': 'ಕನ್ನಡ', 'ks': 'कॉशुर', 'kok': 'कोंकणी', 'mai': 'मैथिली', 'ml': 'മലയാളം', 'mni': 'মৈতৈলোন্', 'mr': 'मराठी',
+  'ne': 'नेपाली', 'or': 'ଓଡ଼ିଆ', 'pa': 'ਪੰਜਾਬੀ', 'sa': 'संस्कृतम्', 'sat': 'ᱥᱟᱱᱛᱟᱲᱤ', 'sd': 'सिंधी', 'ta': 'தமிழ்',
+  'te': 'తెలుగు', 'ur': 'اردو',
+};

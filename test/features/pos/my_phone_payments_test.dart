@@ -107,25 +107,33 @@ void main() {
     expect(events.length, 1);
   });
 
-  testWidgets('Gmail on the phone: never added by itself, one tap on the e-mail card adds it as kind email', (tester) async {
-    // Owner 2026-11-26: "there is no place to add Gmail"; banks send no SMS for small payments, the e-mail always comes.
+  testWidgets('Gmail on the phone: added with the rest on first open, as kind email', (tester) async {
+    // Owner 2026-12-09: "one ON and everything is on" -- no separate Gmail step (earlier rule 2026-11-26 dropped).
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     installed = [...installed, {'package': 'com.google.android.gm', 'label': 'Gmail'}];
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isFalse, reason: 'mail is the person\'s choice');
-    expect(find.byKey(const Key('askodoxMineMailCard')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxMineMailAdd')));
-    await tester.pumpAndSettle();
     expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
     expect((lastConfig['kinds'] as Map)['com.google.android.gm'], 'email');
-    expect(find.byKey(const Key('askodoxMineMailAdd')), findsNothing, reason: 'the add button goes once Gmail is read');
-    expect(find.byKey(const ValueKey('askodoxMineMailOn-com.google.android.gm')), findsOneWidget,
-        reason: 'owner 2026-12-08: the card says Gmail is being listened to');
-    expect(find.byKey(const Key('askodoxMineMailAskodox')), findsOneWidget,
-        reason: 'owner 2026-12-08: the forwarding address stays as the optional phone-off backup');
+    expect(find.byKey(const Key('askodoxMineMailAdd')), findsNothing, reason: 'nothing left to add by hand');
+  });
+
+  testWidgets('setup never asks "done" per app: app checks wait under one folded line', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    status = {'listenerAllowed': true, 'batteryUnrestricted': true, 'enabled': true};
+    SharedPreferences.setMockInitialValues({
+      'askodox.mine.payalert.v1': jsonEncode({'enabled': true, 'apps': {'com.phonepe.app': 'PhonePe'}, 'setup_done': true})
+    });
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxMineStepDone-app_notifications:com.phonepe.app')), findsNothing);
+    expect(find.byKey(const ValueKey('askodoxMineStep-app_notifications:com.phonepe.app')), findsNothing,
+        reason: 'per-app rows are folded, not part of what is left');
+    expect(find.byKey(const Key('askodoxMineSetupAppHelp')), findsOneWidget);
   });
 
   testWidgets('a row shows the message it was read from; "wrong" fixes it; set-aside rows never count', (tester) async {

@@ -1,3 +1,7 @@
+import '../../core/ui/ui_switches.dart';
+import '../../core/api/api_models.dart';
+import '../../core/providers/backend_providers.dart';
+import '../../core/flags/early_access.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../../core/ui/mode_names.dart';
@@ -142,6 +146,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   }
 
   Future<void> _onForeground() async {
+    unawaited(_earlyAccessWho());
     // A tapped notification opens the screen it is about.
     final route = await ref.read(askodoxDeviceNotificationsProvider).consumeLaunchRoute();
     if (mounted && route != null && route.startsWith('/')) {
@@ -154,6 +159,17 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   }
 
   StreamSubscription<String>? _pushRoutes;
+
+  /// Early Access (owner 2026-12-09): ASKODOX staff numbers (the owner) see every page; everyone else sees 🚧 pages.
+  Future<void> _earlyAccessWho() async {
+    if (!askodoxEarlyAccessOn) return;
+    try {
+      final api = ref.read(askodoxSignedApiProvider);
+      if (!api.signedIn) return;
+      final r = await api.get<Map<String, Object?>>('/api/me/tester').timeout(const Duration(seconds: 10));
+      if (r is ApiSuccess<Map<String, Object?>>) await askodoxSetEarlyAccessFull(r.data['staff'] == true);
+    } catch (_) {}
+  }
 
   /// FCM: register this phone's token (idempotent) and open the screen a
   /// tapped notification is about. Without Firebase values in the build this

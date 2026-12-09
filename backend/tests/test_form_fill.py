@@ -48,3 +48,14 @@ def test_a_question_is_never_put_into_a_box():
     ok = form_fill.fill([{"key": "name", "label": "Name", "kind": "text"}], "name Sujatha",
                         phrase=lambda p: '{"name": "Sujatha"}')
     assert ok["values"] == {"name": "Sujatha"}
+
+
+def test_route_accepts_every_box_kind_the_app_sends():
+    """Owner phone 2026-12-09: a 'place' box got a raw 422 pattern error in the eye line."""
+    from app.api.routes.pos_frontdesk import FillFieldIn
+
+    for kind in ("place", "time", "money", "count", "search", "text", "phone"):
+        assert FillFieldIn(key="k", label="ఎక్కడ", kind=kind).kind == kind
+    from app.services import form_fill
+    cleaned = form_fill._clean_fields([{"key": "k", "label": "ఎక్కడ", "kind": "place"}])
+    assert cleaned[0]["kind"] == "text"

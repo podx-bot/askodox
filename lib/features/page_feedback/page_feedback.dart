@@ -74,9 +74,9 @@ class AskodoxPageFeedbackApi {
   Future<void> markAsked(String page, {bool never = false}) =>
       api.post<Map<String, Object?>>('/api/me/page-feedback/seen', body: {'page': page, 'never': never});
 
-  Future<int?> send(String page, {bool? understood, String text = '', String lang = ''}) async {
+  Future<int?> send(String page, {bool? understood, String text = '', String lang = '', String kind = 'page'}) async {
     final r = await api.post<Map<String, Object?>>('/api/me/page-feedback',
-        body: {'page': page, 'understood': understood, 'text': text, 'lang': lang, 'consent': true});
+        body: {'page': page, 'understood': understood, 'text': text, 'lang': lang, 'consent': true, 'kind': kind});
     if (r is! ApiSuccess<Map<String, Object?>>) return null;
     final id = r.data['id'];
     return id is int ? id : int.tryParse('$id');
