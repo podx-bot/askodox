@@ -64,9 +64,15 @@ class AskodoxGuideNudges extends ChangeNotifier {
   AskodoxGuideNudge? _current;
   AskodoxGuideNudge? get current => _current;
 
+  /// The last refused actions (newest last, at most 5), kept in memory only.
+  final List<String> recentErrors = [];
+
   /// Something the person did was refused (validation / server). Shown as
   /// "That did not go through — want help?" with the reason in plain words.
   void reportError(String messageEn, [String? messageTe]) {
+    // The last few refusals go with the "Claude కి చూపించు" test button (owner 2026-12-09).
+    recentErrors.add(messageEn.length > 200 ? messageEn.substring(0, 200) : messageEn);
+    if (recentErrors.length > 5) recentErrors.removeAt(0);
     _current = AskodoxGuideNudge(kind: 'error', messageEn: messageEn, messageTe: messageTe ?? messageEn);
     notifyListeners();
   }

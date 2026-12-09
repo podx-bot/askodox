@@ -162,3 +162,13 @@ def test_signed_in_round_trip():
     assert client.post("/api/me/page-feedback/seen", json={"page": "/me/bills", "never": True},
                        headers=auth).status_code == 200
     assert client.get("/api/me/page-feedback/seen", headers=auth).json()["never"] == ["/me/bills"]
+
+
+def test_claude_test_rows_keep_longer_text_never_mark_the_page_and_filter_by_kind(tmp_path):
+    svc = _svc(tmp_path)
+    long_words = "screen: GST step 3 button grey. " * 60  # ~1900 chars, over the normal 1200
+    svc.submit(USER, page="/me/bills", understood=None, text=long_words, consent=True, kind="claude_test")
+    svc.submit(USER, page="/me/bills", understood=False, text="hard", consent=True)
+    rows = svc.items(kind="claude_test")
+    assert len(rows) == 1 and rows[0]["kind"] == "claude_test" and len(rows[0]["text"]) > 1200
+    assert len(svc.items()) == 2
