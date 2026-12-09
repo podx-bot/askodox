@@ -9,8 +9,9 @@ void main() {
   test('owner 2026-11-23: each auto walkthrough exists, is hidden from the list and its tour stops move on with Next', () {
     expect(askodoxAutoGuideRoutes['/onboarding'], 'signin');
     expect(askodoxAutoGuideRoutes['/'], 'home_tour');
-    // Owner 2026-11-25: tours of Live Work, Money, the 3-step bill and the baaki page (route patterns with an id).
-    expect(askodoxAutoGuideIdFor('/work'), 'live_work_tour');
+    // Owner 2026-11-25: tours of Money, the 3-step bill and the baaki page (route patterns with an id). Live Work left
+    // the app on 2026-12-09 (second phase): no tour.
+    expect(askodoxAutoGuideIdFor('/work'), isNull);
     expect(askodoxAutoGuideIdFor('/money-home'), 'money_tour');
     expect(askodoxAutoGuideIdFor('/me/business/b1/bill'), 'bill_tour');
     expect(askodoxAutoGuideIdFor('/biz/b1/money/dues'), 'dues_tour');
@@ -24,7 +25,7 @@ void main() {
     }
     final tour = askodoxGuideById('home_tour')!;
     expect(tour.steps.every((s) => s.info), isTrue);
-    expect(tour.steps.map((s) => s.target), containsAll(['askodoxComposerField', 'askodoxNavLiveWork', 'askodoxGuideSwitch']));
+    expect(tour.steps.map((s) => s.target), containsAll(['askodoxComposerField', 'askodoxGuideSwitch']));
     final signin = askodoxGuideById('signin')!;
     expect(signin.steps.first.target, 'askodoxLanguageContinue');
     expect(signin.steps.map((s) => s.target), containsAll(['mobile-input', 'askodoxSendOtp', 'otp-input', 'askodoxFinishSignUp']));

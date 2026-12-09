@@ -349,7 +349,6 @@ class AskodoxMenuBox extends ConsumerWidget {
     // places stay reachable inside the three groups (same keys, so walkthroughs and pins keep working).
     final places = <(String, IconData, String, String)>[
       ('askodoxMenu-home', Icons.chat_bubble_outline_rounded, te ? 'హోమ్ చాట్' : 'Home chat', '/'),
-      ('askodoxMenu-livework', Icons.directions_walk_rounded, te ? 'లైవ్ వర్క్' : 'Live Work', '/work'),
       ('askodoxMenu-money', Icons.account_balance_wallet_outlined, te ? 'మనీ' : 'Money', '/money-home'),
       ('askodoxMenu-side', seller ? Icons.storefront_outlined : Icons.shopping_bag_outlined,
           askodoxSideLabel(seller: seller, te: te), '/mode'),

@@ -5687,14 +5687,20 @@
         ]
       },
       "dependencies": [],
-      "status": "approved",
+      "status": "deprecated",
       "history": [
         "2026-11-07: owner asked for a walking game linked to real jobs in half the real time, no rewards, game icon beside ASKODOX in the header, how-to-play at the start, sport-based job suggestions and optional seva",
         "2026-11-09: owner asked for work shown in real units (10 / 50 / 100 acres task sizes, 'N more steps = 1 more acre'), schedule ahead / behind, a waiting scene when nobody walks, hotel serving job, and a fast-forward replay of the day's work",
         "2026-11-09: owner approved the code-drawn preview (no Lottie budget) and asked for the same realism in every job, new daily jobs, team play with friends / family (each moved by their own steps) and real problems when nobody walks (customers calling, paper not delivered)",
         "2026-11-09: owner asked for invite / team play, any daily activity counting, an evening result card shared with the app link, and Talk / Radio buttons hidden in Phase 1",
-        "2026-11-10: owner asked for background music, work sounds (grass, paper, mud, digging, welding) and pre-recorded Telugu calls when nobody walks, keeping cost and app size low"
-      ]
+        "2026-11-10: owner asked for background music, work sounds (grass, paper, mud, digging, welding) and pre-recorded Telugu calls when nobody walks, keeping cost and app size low",
+        "2026-12-09 owner: second phase -- removed from the app"
+      ],
+      "deprecation": {
+        "approved_by": "owner (2026-12-09, chat)",
+        "date": "2026-12-09",
+        "migration": "Owner 2026-12-09 (\"Live Work second phase lo, remove from app now\"): the walking game and the workout tracker left the app to make it smaller -- lib/features/work_mode + lib/features/workout, their pictures / sounds (assets/work_*), the step counter (native stepCount + ACTIVITY_RECOGNITION) and the Live Work menu row are gone; /work and /work/* go Home (askodoxRemovedRoutes). The server's /api/work/team routes stay. Comes back in the second phase from git history."
+      }
     },
     {
       "id": "anonymous_talk_and_town_radio",
@@ -5778,9 +5784,7 @@
           "test/features/talk/talk_screens_test.dart"
         ]
       },
-      "dependencies": [
-        "work_mode_walking_game"
-      ],
+      "dependencies": [],
       "status": "approved",
       "history": [
         "2026-11-08: owner asked for an anonymous topic discussion portal with rude words beeped, cost told upfront (text cheaper than voice), town news on Radio, and game / talk / radio buttons beside the logo on every page"
@@ -13345,8 +13349,7 @@
       "domains": [
         "home",
         "assistant",
-        "results",
-        "work_mode"
+        "results"
       ],
       "api": [
         {
@@ -13358,16 +13361,13 @@
         "symbols": [
           "askodoxSellerModeProvider",
           "askodoxSellerMode",
-          "askodoxLiveWorkStatus",
           "askodoxSetSellerMode",
           "switchMode"
         ],
         "widget_keys": [
-          "askodoxNavLiveWork",
           "askodoxNavShop",
           "askodoxNavHistory",
           "askodoxNavShoppingState",
-          "askodoxNavLiveWorkDot-attention",
           "askodoxPaymentsHubSubtitle",
           "askodoxHeaderModeChip"
         ]
@@ -13379,7 +13379,6 @@
           "tests/test_result_contract_combinations.py::test_what_was_asked_for_comes_third_after_local_and_reference_links"
         ],
         "flutter": [
-          "test/features/work_mode/live_work_status_test.dart",
           "test/features/home/shopping_mode_test.dart",
           "test/features/pos/payments_hub_test.dart",
           "test/services/in_app_assistant_app_action_test.dart"
@@ -13401,7 +13400,8 @@
         {
           "date": "2026-11-22",
           "change": "round 3: header side chip, friend's logic in how-to answers; not phone verified"
-        }
+        },
+        "2026-12-09 owner: Live Work left the app (second phase); the buy / sell side and the reasoning rules stay"
       ]
     },
     {
@@ -18398,7 +18398,7 @@
       "roles": [
         "any"
       ],
-      "status": "approved",
+      "status": "deprecated",
       "tests": {
         "backend": [],
         "flutter": [
@@ -18437,8 +18437,14 @@
           "approved_by": "owner",
           "change": "new: Live Work workout tracker (phase 4 of the 2026-11-27 plan, design canvas workout screens); points set aside by the owner (rules come later); own exercise by voice and paying the gym fee from here are NOT built; NOT PHONE VERIFIED",
           "date": "2026-11-27"
-        }
-      ]
+        },
+        "2026-12-09 owner: second phase -- removed from the app"
+      ],
+      "deprecation": {
+        "approved_by": "owner (2026-12-09, chat)",
+        "date": "2026-12-09",
+        "migration": "Owner 2026-12-09 (\"Live Work second phase lo, remove from app now\"): the walking game and the workout tracker left the app to make it smaller -- lib/features/work_mode + lib/features/workout, their pictures / sounds (assets/work_*), the step counter (native stepCount + ACTIVITY_RECOGNITION) and the Live Work menu row are gone; /work and /work/* go Home (askodoxRemovedRoutes). The server's /api/work/team routes stay. Comes back in the second phase from git history."
+      }
     },
     {
       "api": [
@@ -20752,7 +20758,9 @@
       ],
       "expected_behavior": "app_shell.dart draws the teal header and no bottom bar while askodoxChatFirstShell is true; header_menu.dart lists Home chat, Live Work, Money and a Buy / Sell switch; Home shows askodoxHomeTile-* and askodoxHomeAsk-* that only ask the chat.",
       "flags": {},
-      "history": [],
+      "history": [
+        "2026-12-09 owner: the Live Work menu row left with Live Work (second phase)"
+      ],
       "id": "chat_first_cream_teal_shell",
       "name": "Chat-first shell in the cream + teal design (header, Home tiles, menu places)",
       "purpose": "The whole app follows the canvas design: teal header with menu / ASKODOX / new chat, no bottom bar, Home = greeting bubble + three tiles + ask chips, and Home / Live Work / Money / Buy-Sell live in the menu.",
@@ -20773,7 +20781,6 @@
           "askodoxHeaderNewChat",
           "askodoxHeaderWordmark",
           "askodoxMenu-home",
-          "askodoxMenu-livework",
           "askodoxMenu-money",
           "askodoxMenuSide-buy",
           "askodoxMenuSide-sell",

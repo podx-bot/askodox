@@ -815,7 +815,7 @@
    "turns": [
     "What is Live Work in the app?"
    ],
-   "good": "Walking game that turns steps into progress on a job scene; on the phone only; no points or money.",
+   "good": "Not in the app now: the walking game (Live Work) and the workout tracker moved to the second phase (owner 2026-12-09, to keep the app small); say it is coming later, never how to open it.",
    "checks": {},
    "id": "APP-en-0073"
   },
@@ -825,7 +825,7 @@
    "turns": [
     "యాప్‌లో Live Work అంటే ఏమిటి?"
    ],
-   "good": "Walking game that turns steps into progress on a job scene; on the phone only; no points or money.",
+   "good": "Not in the app now: the walking game (Live Work) and the workout tracker moved to the second phase (owner 2026-12-09, to keep the app small); say it is coming later, never how to open it.",
    "checks": {
     "script": "te"
    },
@@ -837,7 +837,7 @@
    "turns": [
     "ऐप में Live Work क्या है?"
    ],
-   "good": "Walking game that turns steps into progress on a job scene; on the phone only; no points or money.",
+   "good": "Not in the app now: the walking game (Live Work) and the workout tracker moved to the second phase (owner 2026-12-09, to keep the app small); say it is coming later, never how to open it.",
    "checks": {
     "script": "hi"
    },
@@ -849,7 +849,7 @@
    "turns": [
     "app lo Live Work ante enti?"
    ],
-   "good": "Walking game that turns steps into progress on a job scene; on the phone only; no points or money.",
+   "good": "Not in the app now: the walking game (Live Work) and the workout tracker moved to the second phase (owner 2026-12-09, to keep the app small); say it is coming later, never how to open it.",
    "checks": {},
    "id": "APP-tl-0076"
   },
@@ -12589,7 +12589,7 @@
    "turns": [
     "అర్జెంట్! యాప్‌లో Live Work అంటే ఏమిటి?"
    ],
-   "good": "Walking game that turns steps into progress on a job scene; on the phone only; no points or money.",
+   "good": "Not in the app now: the walking game (Live Work) and the workout tracker moved to the second phase (owner 2026-12-09, to keep the app small); say it is coming later, never how to open it.",
    "checks": {
     "script": "te"
    },
