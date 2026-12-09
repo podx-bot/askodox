@@ -271,7 +271,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/privacy',
           builder: (context, state) => PrivacyCenterScreen(item: state.uri.queryParameters['item'])),
-      GoRoute(path: '/guide-session', builder: (context, state) => const AskodoxGuideSessionScreen()),
+      GoRoute(
+          path: '/guide-session',
+          builder: (context, state) => AskodoxGuideSessionScreen(tester: state.uri.queryParameters['tester'] == '1')),
       GoRoute(
           path: '/phone-health',
           builder: (context, state) => AskodoxPhoneHealthScreen(why: state.uri.queryParameters['why'] ?? 'user_asked')),

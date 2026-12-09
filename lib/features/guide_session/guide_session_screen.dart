@@ -20,7 +20,10 @@ enum _Phase { loading, time, consent, talk, summary }
 /// one adaptive question at a time (mic or typing; "I did not understand" / "why?" explain again in other words) ->
 /// what is done and what is left. A short time is never refused: the rest waits and comes back as a reminder.
 class AskodoxGuideSessionScreen extends ConsumerStatefulWidget {
-  const AskodoxGuideSessionScreen({super.key});
+  const AskodoxGuideSessionScreen({super.key, this.tester = false});
+
+  /// Closed-test tester work interview (the group comes from the server's tester list).
+  final bool tester;
 
   @override
   ConsumerState<AskodoxGuideSessionScreen> createState() => _AskodoxGuideSessionScreenState();
@@ -76,6 +79,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
         _left = askodoxGuideKeys(st['remaining']);
         _phase = _Phase.time;
       });
+      if (widget.tester) unawaited(_pickTime(30));
     } catch (_) {
       if (mounted) setState(() => _phase = _Phase.time);
     }
@@ -88,7 +92,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
       _error = null;
     });
     try {
-      final st = await ref.read(askodoxPosRepositoryProvider).guideStart(minutes);
+      final st = await ref.read(askodoxPosRepositoryProvider).guideStart(minutes, tester: widget.tester);
       final fresh = await ref.read(askodoxPosRepositoryProvider).guideSession(_lang);
       if (!mounted) return;
       _status = {...st, ...fresh};
@@ -110,7 +114,11 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = _te ? 'ఇప్పుడు కలవలేకపోయాం. కొంచెం తర్వాత మళ్ళీ ప్రయత్నించండి.' : 'Could not connect now. Try again in a moment.';
+          _error = widget.tester
+              ? (_te
+                  ? 'మీ నంబర్ ఇంకా టెస్టర్ లిస్ట్‌లో లేదు, లేదా నెట్ లేదు. కొంచెం తర్వాత మళ్ళీ ప్రయత్నించండి.'
+                  : 'Your number is not on the tester list yet, or there is no net. Try again a little later.')
+              : (_te ? 'ఇప్పుడు కలవలేకపోయాం. కొంచెం తర్వాత మళ్ళీ ప్రయత్నించండి.' : 'Could not connect now. Try again in a moment.');
         });
       }
     }
@@ -447,6 +455,13 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
           question: _finished ? (te ? 'అంతా అయింది' : 'All done') : (te ? 'ఇంతవరకు చేశాం' : 'This far for now'),
           more: more,
           body: ListView(padding: const EdgeInsets.all(18), children: [
+            if (widget.tester && askodoxTesterBadge(_done))
+              _card(
+                  te
+                      ? '🏅 ASKODOX Founding Member. మీ అనుభవం వల్ల ASKODOX ఈ పనిని నేర్చుకుంటుంది. ధన్యవాదాలు!'
+                      : '🏅 ASKODOX Founding Member. Your experience teaches ASKODOX this work. Thank you!',
+                  askodoxStepGreenSoft,
+                  key: const Key('askodoxTesterBadge')),
             if (_done.isNotEmpty)
               _card('${te ? 'అయినవి' : 'Done'}: ${_done.map((k) => askodoxGuideTopicName(k, te: te)).join(', ')}', askodoxStepGreenSoft,
                   key: const Key('askodoxGuideDone')),

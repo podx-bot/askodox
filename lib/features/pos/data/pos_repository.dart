@@ -311,7 +311,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> interviewSkip() => _send('POST', '/api/me/interview/skip');
   // Guide session (owner 2026-11-26): adaptive questions; nothing is kept without `consent`, a short time is never refused.
   Future<AskodoxJson> guideSession(String language) => _send('GET', '/api/me/guide-session', query: {'language': language});
-  Future<AskodoxJson> guideStart(int minutes) => _send('POST', '/api/me/guide-session/start', body: {'minutes': minutes});
+  Future<AskodoxJson> guideStart(int minutes, {bool tester = false}) =>
+      _send('POST', '/api/me/guide-session/start', body: {'minutes': minutes, if (tester) 'tester': true});
   Future<AskodoxJson> guideConsent(bool consent) => _send('POST', '/api/me/guide-session/consent', body: {'consent': consent});
   Future<AskodoxJson> guideTurn(String answer, String language,
           {bool askedWhy = false, bool notUnderstood = false, bool skip = false}) =>

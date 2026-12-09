@@ -164,6 +164,17 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 _runCard(run)
               else
                 _startCard(),
+              if (_who.allowed) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const Key('askodoxTesterInterview'),
+                  onPressed: () => context.push('/guide-session?tester=1'),
+                  icon: const Icon(Icons.record_voice_over_outlined),
+                  label: Text(te
+                      ? 'మీ పని గురించి చెప్పండి (ASKODOX నేర్చుకుంటుంది)'
+                      : 'Tell us about your work (ASKODOX learns it)'),
+                ),
+              ],
               if (_who.staff) ...[const SizedBox(height: 20), _testersCard()],
             ]),
     );

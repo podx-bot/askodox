@@ -11436,6 +11436,53 @@
       ]
     },
     {
+      "id": "tester_work_interview_badge",
+      "name": "Tester work interview + Founding Member badge",
+      "purpose": "Owner 2026-12-09: testers tell their work day, costs (ranges), yield, cheating seen, app pages and references in the chat-style guide so ASKODOX learns the work; Founding Member badge for taking part.",
+      "expected_behavior": "guide_session.py TESTER_TOPICS / TESTER_PLAN per tester group (a floor; the model follows up, TESTER_RULES: money only optional ranges, fraud = kind of cheating without names / numbers, references by name, never rating rewards); POST /api/me/guide-session/start {tester: true} takes the group ONLY from the tester list (403 not_tester otherwise); status 'badge' = 3+ work topics done. App: /guide-session?tester=1 starts at once, button askodoxTesterInterview on /test-guide, badge card askodoxTesterBadge (askodoxTesterBadge rule). NOT PHONE VERIFIED.",
+      "domains": [
+        "any"
+      ],
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "dependencies": [],
+      "flags": {},
+      "status": "approved",
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/guide-session/start"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_guide_tester_interview.py"
+        ],
+        "flutter": [
+          "test/features/guide_session/guide_session_logic_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxTesterInterview",
+          "askodoxTesterBadge"
+        ],
+        "symbols": [
+          "askodoxTesterBadge",
+          "askodoxTesterTopics"
+        ]
+      },
+      "history": [
+        {
+          "change": "Branch claude/tester-interview 2026-12-09",
+          "pr": null
+        }
+      ]
+    },
+    {
       "id": "recharge_bills_by_shops",
       "name": "Recharge & bill requests done by nearby shops (retail + distributor)",
       "purpose": "Owner 2026-12-04: users get mobile / DTH recharge and bills done by a nearby shop that uses its own commission app; ASKODOX never holds money (the user pays the shop's own UPI). One generic engine: service types, plans, operator series and commissions are Command Center data.",
