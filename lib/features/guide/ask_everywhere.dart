@@ -349,6 +349,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       List<AskodoxEyeButton> buttons = const [],
       VoidCallback? onDone,
       bool speak = true,
+      bool asked = false,
       Duration stays = askodoxEyeLineStays}) {
     if (line.trim().isEmpty || !mounted) return;
     if (!always && !ref.read(askodoxEyeOnProvider)) return;
@@ -364,7 +365,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _lineTimer = Timer(stays, () {
       if (mounted) _clearLine();
     });
-    if (askodoxEyeWatchOn && speak) {
+    // [asked] = the answer to the person's own question: always spoken (the eye only decides what it says by itself).
+    if ((askodoxEyeWatchOn || asked) && speak) {
       unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
     }
   }
@@ -698,7 +700,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (!mounted) return;
     final flow = askodoxFlowForQuestion(question);
     if (answer.isNotEmpty) {
-      _say(answer, always: true, stays: const Duration(seconds: 60), buttons: [
+      _say(answer, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
         if (flow != null && askodoxGuideAvailable(flow))
           AskodoxEyeButton('askodoxEyeShowMe', te ? 'చూపించు' : 'Show me', () {
             _clearLine();
