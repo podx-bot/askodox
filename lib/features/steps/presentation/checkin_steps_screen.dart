@@ -15,7 +15,7 @@ import '../domain/step_logic.dart' show askodoxDistanceM, askodoxDistanceText;
 import 'live_face_screen.dart';
 import 'step_kit.dart';
 
-const _purple = Color(0xFF0F5E63);
+const _purple = Color(0xFFF0C75E);
 
 /// `/biz/:id/staff/checkin` (owner 2026-11-22, "3 steps"; owner AND staff mark their own): ① one big round button
 /// (I'm in / I'm leaving, by today's state) ② WHERE: the phone's real location inside the shop's radius (owner

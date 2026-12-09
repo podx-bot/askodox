@@ -329,7 +329,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           constraints: const BoxConstraints(maxWidth: 320),
           decoration: BoxDecoration(
-            color: mine ? AskodoxLook.accent : AskodoxLook.sheet,
+            color: mine ? AskodoxLook.accent : AskodoxLook.cardA,
             border: mine ? null : Border.all(color: AskodoxLook.line),
             borderRadius: BorderRadius.circular(16),
           ),

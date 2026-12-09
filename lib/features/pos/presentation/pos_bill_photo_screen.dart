@@ -307,7 +307,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
         isDense: true,
         border: const OutlineInputBorder(),
         filled: warn,
-        fillColor: warn ? const Color(0xFFF7ECDA) : null,
+        fillColor: warn ? const Color(0xFF125650) : null,
       );
 
   @override

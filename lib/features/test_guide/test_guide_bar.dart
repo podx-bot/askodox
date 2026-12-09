@@ -233,7 +233,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
         : (te ? 'టెస్ట్ ${t.no} / ${run.batch.tests.length}$stepPart' : 'Test ${t.no} / ${run.batch.tests.length}$stepPart');
     return Material(
       key: _cardKey,
-      color: AskodoxLook.sheet,
+      color: AskodoxLook.cardA,
       elevation: 6,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.accentText, width: 1.5)),

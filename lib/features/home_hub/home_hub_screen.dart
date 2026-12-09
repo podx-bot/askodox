@@ -127,7 +127,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AskodoxLook.sheet,
+            color: AskodoxLook.cardA,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: hot ? AskodoxLook.accentText : AskodoxLook.line, width: hot ? 2 : 1.2),
           ),

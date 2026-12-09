@@ -15,8 +15,8 @@ class AskodoxIntelligenceCard extends StatelessWidget {
 
   static Color accentFor(String kind) => switch (kind) {
         'fraud' || 'fraud_refusal' || 'tax_evasion_awareness' => const Color(0xFFC15315),
-        'smart_tricks' => const Color(0xFF29843E),
-        _ => const Color(0xFF0F5E63),
+        'smart_tricks' => const Color(0xFF92DDA3),
+        _ => const Color(0xFFF0C75E),
       };
 
   static IconData iconFor(String kind) => switch (kind) {
@@ -117,7 +117,7 @@ class AskodoxIntelligenceCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(askodoxStr(source['title']),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF0F5E63), decoration: TextDecoration.underline)),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFFF0C75E), decoration: TextDecoration.underline)),
               ),
             ),
         ],

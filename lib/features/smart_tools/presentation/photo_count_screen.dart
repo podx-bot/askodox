@@ -167,7 +167,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
         Container(
           key: const ValueKey('askodoxPhotoCountTotal'),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(20)),
           child: Column(children: [
             Text('$_total', style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
             Text(_what.text.trim().isEmpty ? (te ? 'మొత్తం' : 'total') : _what.text.trim()),

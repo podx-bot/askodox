@@ -236,7 +236,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               key: const Key('askodoxOrderTrackStepsThanks'),
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: const Color(0xFF125650), borderRadius: BorderRadius.circular(14)),
               child: Text('🙏 ${o['thanks']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             ),
           AskodoxPackCheckCard(key: Key('askodoxOrderTrackPack-${widget.orderId}'), orderId: widget.orderId),
@@ -257,7 +257,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                     color: switch (st.state) {
                       AskodoxStepState.done => askodoxStepDone,
                       AskodoxStepState.now => askodoxStepWarn,
-                      AskodoxStepState.next => const Color(0xFF795D41),
+                      AskodoxStepState.next => const Color(0xFFCDB8A2),
                     }),
                 const SizedBox(width: 12),
                 Expanded(

@@ -153,7 +153,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                                         ? 'మీ AI Credits తోనే పనిచేస్తుంది -- ఇప్పుడు ఉచితం. వేరే ప్యాకేజ్ అవసరం లేదు.'
                                         : 'Runs on your AI Credits -- free right now. No separate package.'),
                             key: const Key('askodoxRadioCredits'),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
+                            style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
                         if (s.internalTesting) ...[
                           const SizedBox(height: 6),
                           Text(te ? 'అంతర్గత పరీక్ష -- ధర / బిల్లింగ్ లేదు' : 'Internal testing -- no price, no billing',
@@ -247,7 +247,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                                   ? 'ఒక ఊరి బులెటిన్ = ఒక AI Credits ఉపయోగం — ఇప్పటికి ఛార్జ్ లేదు. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.'
                                   : 'One town bulletin = one AI Credits use — no charge for now. Nothing found = nothing charged.'),
                           key: const Key('askodoxRadioTownCost'),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A)),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2)),
                         ),
                         if (_news != null) ...[
                           const SizedBox(height: 10),
@@ -260,7 +260,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                                 child: Text.rich(TextSpan(children: [
                                   TextSpan(text: h.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                                   if (h.source.isNotEmpty)
-                                    TextSpan(text: '  · ${h.source}', style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
+                                    TextSpan(text: '  · ${h.source}', style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
                                 ])),
                               ),
                         ],

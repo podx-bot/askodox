@@ -38,7 +38,7 @@ class _ChatFirstHomeHostState extends State<ChatFirstHomeHost> {
   Widget build(BuildContext context) {
     if (!_ready) {
       return const ColoredBox(
-        color: Color(0xFFFFF6E8),
+        color: Color(0xFF06302F),
         child: Center(child: CircularProgressIndicator()),
       );
     }

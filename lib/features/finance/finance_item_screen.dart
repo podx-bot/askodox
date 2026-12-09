@@ -291,7 +291,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         key: const ValueKey('askodoxFinanceAnswerCard'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: AskodoxLook.sheet,
+            color: AskodoxLook.cardA,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -339,7 +339,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
           key: const ValueKey('askodoxFinanceCallCard'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-              border: Border.all(color: askodoxStepLine), borderRadius: BorderRadius.circular(16), color: AskodoxLook.sheet),
+              border: Border.all(color: askodoxStepLine), borderRadius: BorderRadius.circular(16), color: AskodoxLook.cardA),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_t('Shall our executive call you and tell you?', 'మా ఎగ్జిక్యూటివ్ కాల్ చేసి చెప్పమంటారా?'),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),

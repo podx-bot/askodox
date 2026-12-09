@@ -325,7 +325,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
             if (_left.isNotEmpty && _done.isNotEmpty)
               _card(
                   te ? 'ఇంతకు ముందు చేసినవి మిగిలాయి: ${_left.map((k) => askodoxGuideTopicName(k, te: true)).join(', ')}' : 'Left from before: ${_left.map((k) => askodoxGuideTopicName(k, te: false)).join(', ')}',
-                  const Color(0xFFF9F2DB)),
+                  const Color(0xFF4D4119)),
             Wrap(spacing: 10, runSpacing: 10, children: [
               for (final m in askodoxGuideTimeChoices)
                 ChoiceChip(
@@ -362,7 +362,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
                     te
                         ? 'ఉదాహరణకు రేపు మీరు "బైక్ కి పెట్రోల్ ఎంత" అని అడిగితే, మీ బైక్ వివరాలతో లెక్క వేసి చెప్పడానికి. చెప్పడం ఇష్టం లేనిది వదిలేయొచ్చు.'
                         : 'For example, if you ask tomorrow "how much petrol for my bike", I can work it out with your bike. Anything you do not want to tell can be left out.',
-                    const Color(0xFFF9F2DB)),
+                    const Color(0xFF4D4119)),
               ),
             const SizedBox(height: 10),
             OutlinedButton(
@@ -388,7 +388,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
             if (_timeUp)
               _card(
                   te ? 'మీరు చెప్పిన ${askodoxGuideMinutesLabel(_minutes, te: true)} అయింది. ఇప్పుడు ఆపి, మిగతాది తర్వాత చేద్దామా?' : 'Your ${askodoxGuideMinutesLabel(_minutes, te: false)} are over. Stop now and do the rest later?',
-                  const Color(0xFFF9F2DB),
+                  const Color(0xFF4D4119),
                   key: const Key('askodoxGuideTimeUp'),
                   action: TextButton(
                       key: const Key('askodoxGuideStopNow'), onPressed: _stopForNow, child: Text(te ? 'తర్వాత చేద్దాం' : 'Later'))),
@@ -404,7 +404,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
               _card(
                   '${te ? 'నాకు అర్థమైనది' : 'What I understood'}: ${_facts.map((f) => '${f['value']}').join(', ')}', askodoxStepGreenSoft,
                   key: const Key('askodoxGuideUnderstood')),
-            if (_explanation.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: _card(_explanation, const Color(0xFFF9F2DB), key: const Key('askodoxGuideExplain'))),
+            if (_explanation.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: _card(_explanation, const Color(0xFF4D4119), key: const Key('askodoxGuideExplain'))),
             const SizedBox(height: 12),
             TextField(
               key: const Key('askodoxGuideAnswerField'),
@@ -469,7 +469,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
               Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: _card('${te ? 'మిగిలినవి (తర్వాత)' : 'Left for later'}: ${_left.map((k) => askodoxGuideTopicName(k, te: te)).join(', ')}',
-                      const Color(0xFFF9F2DB),
+                      const Color(0xFF4D4119),
                       key: const Key('askodoxGuideLeft'))),
             const SizedBox(height: 10),
             _card(
@@ -501,7 +501,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
         key: const Key('askodoxFeatureGapBox'),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFF795D41), width: 2), borderRadius: BorderRadius.circular(20), color: AskodoxLook.sheet),
+            border: Border.all(color: const Color(0xFFCDB8A2), width: 2), borderRadius: BorderRadius.circular(20), color: AskodoxLook.cardA),
         child: Column(children: [
           Text(te ? 'మీ కోసం ఇది తయారవుతోంది' : 'This is being made for you', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),

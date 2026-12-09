@@ -1,3 +1,4 @@
+import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -78,7 +79,7 @@ class _CollectQrSheetState extends State<_CollectQrSheet> {
           const SizedBox(height: 8),
           if (!done)
             Container(
-              color: Colors.white,
+              color: AskodoxLook.cardA,
               padding: const EdgeInsets.all(8),
               child: QrImageView(key: const Key('askodoxCollectQr'), data: '${_req['upi_link']}', size: 210),
             ),

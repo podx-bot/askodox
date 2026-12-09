@@ -607,7 +607,7 @@ class _AskodoxBizJobsScreenState extends ConsumerState<AskodoxBizJobsScreen> {
                           if (askodoxPosInt(j['estimate_paise']) > 0) '${te ? 'అంచనా' : 'Est.'} ${askodoxPaise(askodoxPosInt(j['estimate_paise']))}',
                           if (askodoxPosInt(j['advance_paise']) > 0) '${te ? 'అడ్వాన్స్' : 'Adv.'} ${askodoxPaise(askodoxPosInt(j['advance_paise']))}',
                           if (askodoxPosInt(j['balance_paise']) > 0) '${te ? 'మిగతా' : 'Balance'} ${askodoxPaise(askodoxPosInt(j['balance_paise']))}',
-                        ].join(' · '), style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                        ].join(' · '), style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB7A2))),
                         if ((next['${j['status']}'] ?? const []).isNotEmpty || askodoxPosInt(j['balance_paise']) > 0) ...[
                           const SizedBox(height: 8),
                           Wrap(spacing: 8, children: [
@@ -839,7 +839,7 @@ class _AskodoxBizMonthlyScreenState extends ConsumerState<AskodoxBizMonthlyScree
                         child: Card(
                             child: ListTile(
                                 title: Text(askodoxPaise(askodoxPosInt(_month?['collected_paise'])),
-                                    style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2B8251))),
+                                    style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF94DCB3))),
                                 subtitle: Text(te ? 'వచ్చింది' : 'Received')))),
                   ]),
                 SizedBox(

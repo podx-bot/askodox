@@ -115,7 +115,7 @@ class _AskodoxPosTablesScreenState extends ConsumerState<AskodoxPosTablesScreen>
                     width: 104,
                     height: 84,
                     child: Card(
-                      color: t['order'] == null ? null : const Color(0xFFF8EDDA),
+                      color: t['order'] == null ? null : const Color(0xFF125650),
                       child: InkWell(
                         key: ValueKey('askodoxPosTable-${t['name']}'),
                         onTap: () {
@@ -563,8 +563,8 @@ class _AskodoxPosKitchenScreenState extends ConsumerState<AskodoxPosKitchenScree
                     Card(
                       key: ValueKey('askodoxPosKot-${k['number']}'),
                       color: switch ('${k['status']}') {
-                        'ready' => const Color(0xFFDCF6E8),
-                        'preparing' => const Color(0xFFF9F6DB),
+                        'ready' => const Color(0xFF125650),
+                        'preparing' => const Color(0xFF4D4719),
                         _ => null,
                       },
                       child: Padding(

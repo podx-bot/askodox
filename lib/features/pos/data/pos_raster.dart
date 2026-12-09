@@ -15,7 +15,7 @@ Future<Uint8List> askodoxRasterReceipt(List<String> lines, {int paperMm = 58, do
   final painters = [
     for (final line in lines)
       TextPainter(
-        text: TextSpan(text: line.isEmpty ? ' ' : line, style: TextStyle(fontSize: fontSize, color: const Color(0xFF000000), fontFamily: 'monospace')),
+        text: TextSpan(text: line.isEmpty ? ' ' : line, style: TextStyle(fontSize: fontSize, color: const Color(0xFFFDF6E3), fontFamily: 'monospace')),
         textDirection: TextDirection.ltr,
         maxLines: 2,
       )..layout(maxWidth: width.toDouble()),
@@ -23,7 +23,7 @@ Future<Uint8List> askodoxRasterReceipt(List<String> lines, {int paperMm = 58, do
   final height = painters.fold<double>(0, (h, p) => h + p.height).ceil() + 8;
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  canvas.drawRect(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), Paint()..color = const Color(0xFFFFFFFF));
+  canvas.drawRect(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), Paint()..color = const Color(0xFF0B4542));
   var y = 0.0;
   for (final p in painters) {
     p.paint(canvas, Offset(0, y));

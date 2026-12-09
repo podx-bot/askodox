@@ -111,8 +111,8 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
                   margin: const EdgeInsets.only(top: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF7ECDA),
-                    border: Border.all(color: const Color(0xFF9C6811)),
+                    color: const Color(0xFF125650),
+                    border: Border.all(color: const Color(0xFFF1C67E)),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(children: [
@@ -124,7 +124,7 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                         Text('${'${r['text']}'.isNotEmpty ? r['text'] : r['label']}${askodoxPosInt(r['qty']) > 1 ? ' × ${r['qty']}' : ''}',
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                        Text(askodoxClockWords(r['created_at'], te), style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                        Text(askodoxClockWords(r['created_at'], te), style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
                       ]),
                     ),
                     FilledButton(
@@ -468,7 +468,7 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
             Text(
                 o['pay_choice'] == 'cash' ? (te ? '💵 క్యాష్ కడతారు' : '💵 Will pay cash') : (te ? '📱 ఆన్‌లైన్ (UPI) కడతారు' : '📱 Will pay online (UPI)'),
                 key: ValueKey('askodoxDeskPayChoice-${o['id']}'),
-                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF29843E))),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF92DDA3))),
           if (isDelivery) ...[
             Text('${o['address']}${'${o['landmark']}'.isEmpty ? '' : ' · ${o['landmark']}'}'),
             if ('${o['maps_url']}'.isNotEmpty)
@@ -670,11 +670,11 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
   Widget _itemRow(AskodoxJson m, bool te) {
     final on = m['available'] == true;
     final food = '${m['food_type'] ?? ''}';
-    final foodColor = food == 'veg' ? const Color(0xFF2B8251) : (food == 'egg' ? const Color(0xFFC15315) : const Color(0xFFCF2C17));
+    final foodColor = food == 'veg' ? const Color(0xFF94DCB3) : (food == 'egg' ? const Color(0xFFC15315) : const Color(0xFFCF2C17));
     return Container(
       key: Key('askodoxDeskItem-${m['id']}'),
       padding: const EdgeInsets.symmetric(vertical: 2),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFFFF6E8)))),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF06302F)))),
       child: Row(children: [
         if (food.isNotEmpty)
           Container(
@@ -689,12 +689,12 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Text('#${m['item_no']}',
-                key: Key('askodoxDeskMenuNo-${m['id']}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF54402D))),
+                key: Key('askodoxDeskMenuNo-${m['id']}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFCDB7A2))),
           ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${m['name']}',
-                style: TextStyle(fontWeight: FontWeight.w700, color: on ? null : const Color(0xFF7A5E42), decoration: on ? null : TextDecoration.lineThrough)),
+                style: TextStyle(fontWeight: FontWeight.w700, color: on ? null : const Color(0xFFCDB8A2), decoration: on ? null : TextDecoration.lineThrough)),
             if (m['today_only_flag'] == true || !on)
               Text(
                   [
@@ -784,7 +784,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 10, bottom: 4),
                         child: Text(g.isEmpty ? (te ? 'విభాగం లేనివి' : 'No section') : g,
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF0F5E63))),
+                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFF0C75E))),
                       ),
                       for (final r in rows.where((r) => '${r['menu_group']}' == g))
                         Row(children: [
@@ -1145,7 +1145,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                       ? 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.'
                       : 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.',
                   key: const Key('askodoxDeskMenuBulkHint'),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
               const SizedBox(height: 8),
               TextField(
                 key: const Key('askodoxDeskMenuText'),
@@ -1211,7 +1211,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
               // saved until the owner checks the preview.
               if (items.length > 1)
                 Material(
-                  color: const Color(0xFFEBD9BF),
+                  color: const Color(0xFF2F6457),
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     key: const Key('askodoxDeskMenuAiSort'),
@@ -1224,7 +1224,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(te ? 'AI తో సర్దు' : 'Sort with AI', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0F5E63))),
+                            Text(te ? 'AI తో సర్దు' : 'Sort with AI', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0C75E))),
                             Text(
                                 te
                                     ? 'బిర్యానీలు, స్టార్టర్స్, డ్రింక్స్… విభాగాలు + వెజ్ / నాన్-వెజ్ AI సూచిస్తుంది. మీరు చూసి సేవ్ చేయండి.'
@@ -1235,7 +1235,7 @@ class _AskodoxDeskMenuScreenState extends ConsumerState<AskodoxDeskMenuScreen> {
                         if (_sorting)
                           const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
                         else
-                          const Icon(Icons.chevron_right, color: Color(0xFF0F5E63)),
+                          const Icon(Icons.chevron_right, color: Color(0xFFF0C75E)),
                       ]),
                     ),
                   ),

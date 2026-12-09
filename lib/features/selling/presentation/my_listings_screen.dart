@@ -229,8 +229,8 @@ class MyListingsScreen extends ConsumerWidget {
       return Container(
         width: 48,
         height: 48,
-        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(10)),
-        child: const Icon(Icons.inventory_2_outlined, color: Color(0xFF57432F)),
+        decoration: BoxDecoration(color: const Color(0xFF06302F), borderRadius: BorderRadius.circular(10)),
+        child: const Icon(Icons.inventory_2_outlined, color: Color(0xFFCDB8A2)),
       );
     }
 
@@ -312,7 +312,7 @@ class MyListingsScreen extends ConsumerWidget {
                     key: ValueKey('askodoxMyListing-${item['id']}'),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFEBD9BF))),
+                        borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF2F6457))),
                     child: ListTile(
                       key: ValueKey('askodoxEditListing-${item['id']}'),
                       onTap: () => edit(item),

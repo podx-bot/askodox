@@ -184,7 +184,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
 
   ButtonStyle get _second => OutlinedButton.styleFrom(
       foregroundColor: AskodoxLook.text,
-      backgroundColor: AskodoxLook.sheet,
+      backgroundColor: AskodoxLook.cardA,
       minimumSize: const Size.fromHeight(56),
       side: const BorderSide(color: AskodoxLook.line, width: 1.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -193,7 +193,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
   Widget _bubble(String text) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: AskodoxLook.sheet,
+            color: AskodoxLook.cardA,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Text(text, style: const TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)),
@@ -242,7 +242,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
           key: const Key('askodoxAboutYouSummary'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-              color: AskodoxLook.sheet,
+              color: AskodoxLook.cardA,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AskodoxLook.line, width: 1.5)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -366,7 +366,7 @@ class _AskodoxDeskSettingsScreenState extends ConsumerState<AskodoxDeskSettingsS
                           key: Key('askodoxQuickReq-${r['key']}'),
                           label: Text(te ? '${r['te']}' : '${r['en']}'),
                           selected: r['enabled'] == true,
-                          selectedColor: const Color(0xFFE1F0EA),
+                          selectedColor: const Color(0xFFFDF6E3),
                           onSelected: (v) {
                             final off = _offKeys.toSet();
                             v ? off.remove('${r['key']}') : off.add('${r['key']}');

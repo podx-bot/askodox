@@ -72,7 +72,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                     ('P', te ? 'వచ్చారు' : 'Present', askodoxStepDone),
                     ('A', te ? 'రాలేదు' : 'Absent', askodoxStepBad),
                     ('OT', te ? 'ఎక్కువ గంటలు' : 'Overtime', askodoxStepWarn),
-                    ('leave', te ? 'సెలవు' : 'Leave', const Color(0xFF0F5E63)),
+                    ('leave', te ? 'సెలవు' : 'Leave', const Color(0xFFF0C75E)),
                   ])
                     FilledButton(
                       key: Key('askodoxAttStepsMark-$ref0-$s'),
@@ -173,7 +173,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
       'P' => ('P', askodoxStepDone),
       'A' => ('A', askodoxStepBad),
       'OT' => ('OT', askodoxStepWarn),
-      'leave' => (te ? 'సె' : 'L', const Color(0xFF0F5E63)),
+      'leave' => (te ? 'సె' : 'L', const Color(0xFFF0C75E)),
       _ => ('—', askodoxStepMuted),
     };
     final inAt = _clockOf(t['in_at']);

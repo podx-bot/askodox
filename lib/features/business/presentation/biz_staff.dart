@@ -20,11 +20,11 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 /// Staff & attendance (owner 2026-11-18): who came when (own phone lock + location, or the shop phone with a photo),
 /// the month calendar P / A / OT / leave, salary worked out line by line, advances, tasks.
 
-const _purple = Color(0xFF0F5E63);
-const _green = Color(0xFF2B8251);
+const _purple = Color(0xFFF0C75E);
+const _green = Color(0xFF94DCB3);
 const _red = Color(0xFFCF2C17);
 const _orange = Color(0xFFC15315);
-const _muted = Color(0xFF4F3D2B);
+const _muted = Color(0xFFCDB8A3);
 
 final askodoxAttTodayProvider = FutureProvider.autoDispose.family<AskodoxJson, String>(
     (ref, id) => ref.watch(askodoxPosRepositoryProvider).attendanceToday(id));
@@ -43,7 +43,7 @@ String _clock(Object? iso) {
       'A' => (te ? 'రాలేదు' : 'Absent', _red),
       'leave' => (te ? 'సెలవు' : 'Leave', _purple),
       'half' => (te ? 'సగం రోజు' : 'Half day', _orange),
-      _ => (te ? 'ఇంకా రాలేదు' : 'Not yet', const Color(0xFF5A4530)),
+      _ => (te ? 'ఇంకా రాలేదు' : 'Not yet', const Color(0xFFCDB8A2)),
     };
 
 Widget _pill(String text, Color color) => Container(
@@ -168,7 +168,7 @@ class _PersonTile extends StatelessWidget {
             Row(children: [
               CircleAvatar(
                   radius: 18,
-                  backgroundColor: AskodoxLook.sheet,
+                  backgroundColor: AskodoxLook.cardA,
                   child: Text(name.characters.first, style: const TextStyle(color: _purple, fontWeight: FontWeight.w900))),
               const Spacer(),
               _pill(label, color),
@@ -296,7 +296,7 @@ class _AskodoxBizCheckInScreenState extends ConsumerState<AskodoxBizCheckInScree
                 width: 150,
                 height: 150,
                 decoration: BoxDecoration(
-                    shape: BoxShape.circle, color: const Color(0xFFE1F0EA), border: Border.all(color: _green, width: 4)),
+                    shape: BoxShape.circle, color: const Color(0xFF125650), border: Border.all(color: _green, width: 4)),
                 child: _busy
                     ? const Padding(padding: EdgeInsets.all(50), child: CircularProgressIndicator())
                     : const Icon(Icons.fingerprint, size: 90, color: _green),
@@ -323,7 +323,7 @@ class _AskodoxBizCheckInScreenState extends ConsumerState<AskodoxBizCheckInScree
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFE1F0EA), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: const Color(0xFF125650), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               const Icon(Icons.place_outlined, color: _green),
               const SizedBox(width: 8),
@@ -421,9 +421,9 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
     final people = askodoxPosList(ref.watch(askodoxAttTodayProvider(widget.businessId)).valueOrNull?['people']);
     return Scaffold(
       key: const Key('askodoxBizKiosk'),
-      backgroundColor: const Color(0xFF2B1A0B),
+      backgroundColor: const Color(0xFF125650),
       appBar: AskodoxAppBar(
-        backgroundColor: const Color(0xFF2B1A0B),
+        backgroundColor: const Color(0xFF125650),
         foregroundColor: AskodoxLook.sheet,
         titleTextStyle: TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(te ? 'హాజరు — షాప్ ఫోన్' : 'Attendance — shop phone'),
@@ -441,7 +441,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 child: FilledButton(
                   key: Key('askodoxKioskName-${p['ref']}'),
                   style: FilledButton.styleFrom(
-                      backgroundColor: _who == '${p['ref']}' ? _green : const Color(0xFF2B1A0B),
+                      backgroundColor: _who == '${p['ref']}' ? _green : const Color(0xFF125650),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: () => setState(() => _who = '${p['ref']}'),
                   child: Text('${p['name']}'.isEmpty ? '••${p['ref']}' : '${p['name']}',
@@ -712,7 +712,7 @@ class _AskodoxBizStaffPersonScreenState extends ConsumerState<AskodoxBizStaffPer
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12)),
                 child: Column(children: [
                   FittedBox(child: Text(c.$1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: c.$3))),
                   Text(c.$2, style: const TextStyle(fontSize: 11, color: _muted)),
@@ -723,7 +723,7 @@ class _AskodoxBizStaffPersonScreenState extends ConsumerState<AskodoxBizStaffPer
         ]),
         const SizedBox(height: 8),
         Container(
-          decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             IconButton(tooltip: askodoxIconTip(Icons.chevron_left), 
                 onPressed: () {
@@ -757,7 +757,7 @@ class _AskodoxBizStaffPersonScreenState extends ConsumerState<AskodoxBizStaffPer
                 Container(
                   key: Key('askodoxAttDay-${day['date']}'),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFFFF6E8)))),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF06302F)))),
                   child: Row(children: [
                     SizedBox(
                       width: 42,
@@ -860,7 +860,7 @@ class _AskodoxBizStaffPersonScreenState extends ConsumerState<AskodoxBizStaffPer
     );
   }
 
-  Widget _line(String a, String b, {bool bold = false, Color color = const Color(0xFF2B1A0B)}) => Padding(
+  Widget _line(String a, String b, {bool bold = false, Color color = const Color(0xFFFDF6E3)}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
           Expanded(child: Text(a, style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.w500, color: _muted))),
@@ -1368,7 +1368,7 @@ class _AskodoxBizAttSetupScreenState extends ConsumerState<AskodoxBizAttSetupScr
               AskodoxBizSection(te ? 'పద్ధతి — ఒకటి లేదా రెండూ' : 'Method — one or both'),
               SwitchListTile(
                 key: const Key('askodoxAttOwnPhone'),
-                tileColor: AskodoxLook.sheet,
+                tileColor: AskodoxLook.cardA,
                 value: s['own_phone'] == true,
                 onChanged: (v) => _save({'own_phone': v}),
                 title: Text(te ? 'ప్రతి ఒక్కరి ఫోన్‌లో' : "On each person's phone"),
@@ -1377,7 +1377,7 @@ class _AskodoxBizAttSetupScreenState extends ConsumerState<AskodoxBizAttSetupScr
               const SizedBox(height: 6),
               SwitchListTile(
                 key: const Key('askodoxAttKiosk'),
-                tileColor: AskodoxLook.sheet,
+                tileColor: AskodoxLook.cardA,
                 value: s['kiosk'] == true,
                 onChanged: (v) => _save({'kiosk': v}),
                 title: Text(te ? 'షాప్ ఫోన్ / ట్యాబ్‌లో' : 'On the shop phone / tablet'),
@@ -1388,7 +1388,7 @@ class _AskodoxBizAttSetupScreenState extends ConsumerState<AskodoxBizAttSetupScr
                 key: const Key('askodoxAttPinCard'),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                    color: s['shop_pin'] == true ? const Color(0xFFE0F1E8) : const Color(0xFFF7EADA),
+                    color: s['shop_pin'] == true ? const Color(0xFF125650) : const Color(0xFF125650),
                     borderRadius: BorderRadius.circular(12)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(
@@ -1420,7 +1420,7 @@ class _AskodoxBizAttSetupScreenState extends ConsumerState<AskodoxBizAttSetupScr
               AskodoxBizSection(te ? 'మోసం రాకుండా' : 'No cheating'),
               SwitchListTile(
                 key: const Key('askodoxAttRequireLocation'),
-                tileColor: AskodoxLook.sheet,
+                tileColor: AskodoxLook.cardA,
                 value: s['require_location'] != false,
                 onChanged: (v) => _save({'require_location': v}),
                 title: Text(te ? 'లొకేషన్ తప్పనిసరి' : 'Location is a must'),
@@ -1429,7 +1429,7 @@ class _AskodoxBizAttSetupScreenState extends ConsumerState<AskodoxBizAttSetupScr
               const SizedBox(height: 6),
               SwitchListTile(
                 key: const Key('askodoxAttRequireFace'),
-                tileColor: AskodoxLook.sheet,
+                tileColor: AskodoxLook.cardA,
                 value: s['require_live_face'] != false,
                 onChanged: (v) => _save({'require_live_face': v}),
                 title: Text(te ? 'ముఖం లైవ్ చెక్' : 'Live face check'),
@@ -1440,7 +1440,7 @@ class _AskodoxBizAttSetupScreenState extends ConsumerState<AskodoxBizAttSetupScr
               const SizedBox(height: 6),
               SwitchListTile(
                 key: const Key('askodoxAttOutsideOk'),
-                tileColor: AskodoxLook.sheet,
+                tileColor: AskodoxLook.cardA,
                 value: s['outside_needs_ok'] != false,
                 onChanged: (v) => _save({'outside_needs_ok': v}),
                 title: Text(te ? 'దూరంగా ఉంటే నన్ను అడగాలి' : 'Away from the shop = ask me'),
@@ -1613,7 +1613,7 @@ class AskodoxBizAttTodayScreen extends ConsumerWidget {
           Row(children: [
             CircleAvatar(
                 radius: 16,
-                backgroundColor: const Color(0xFFEBD9BF),
+                backgroundColor: const Color(0xFF2F6457),
                 child: Text(name.characters.first, style: const TextStyle(color: _purple, fontWeight: FontWeight.w900))),
             const SizedBox(width: 8),
             Expanded(
@@ -1728,14 +1728,14 @@ class _AskodoxStaffFaceState extends ConsumerState<AskodoxStaffFace> {
   Widget build(BuildContext context) {
     final name = '${widget.person['name'] ?? ''}'.trim();
     final present = askodoxPosMap(widget.person['today'])['status'] != null;
-    final ring = widget.selected ? _purple : (present ? _green : const Color(0xFFEBD9BF));
+    final ring = widget.selected ? _purple : (present ? _green : const Color(0xFF2F6457));
     return Container(
       width: widget.size,
       height: widget.size,
       padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: widget.selected ? 3 : 2)),
       child: CircleAvatar(
-        backgroundColor: const Color(0xFFFCEDD7),
+        backgroundColor: const Color(0xFF4D3819),
         backgroundImage: _photo == null ? null : MemoryImage(_photo!),
         child: _photo != null
             ? null

@@ -42,9 +42,9 @@ String _statusLabel(BuildContext context, String raw) {
 }
 
 Color _statusColor(String raw) => switch (raw.toUpperCase()) {
-      'ACCEPTED' || 'FULFILLED' || 'CLOSED' => const Color(0xFF2B8239),
+      'ACCEPTED' || 'FULFILLED' || 'CLOSED' => const Color(0xFF94DC9F),
       'REJECTED' || 'CANCELLED' || 'DISPUTED' => const Color(0xFFCF2F17),
-      _ => const Color(0xFF897024),
+      _ => const Color(0xFFE1CD8E),
     };
 
 class MyOrdersScreen extends ConsumerStatefulWidget {
@@ -268,9 +268,9 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AskodoxLook.sheet,
+        color: AskodoxLook.cardA,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEBD9BF)),
+        border: Border.all(color: const Color(0xFF2F6457)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -295,13 +295,13 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           if (quantityLabel != null)
             Text(quantityLabel,
                 style: const TextStyle(
-                    color: Color(0xFF57432F),
+                    color: Color(0xFFCDB8A2),
                     fontWeight: FontWeight.w600,
                     fontSize: 13)),
           if (amountLabel != null)
             Text(amountLabel,
                 style: const TextStyle(
-                    color: Color(0xFF2B1A0B),
+                    color: Color(0xFFFDF6E3),
                     fontWeight: FontWeight.w800,
                     fontSize: 13)),
         ]),
@@ -309,7 +309,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           const SizedBox(height: 4),
           Text('${order.createdAt!.toLocal()}'.split('.').first,
               style: const TextStyle(
-                  color: Color(0xFF7A5E42),
+                  color: Color(0xFFCDB8A2),
                   fontSize: 11,
                   fontWeight: FontWeight.w600)),
         ],
@@ -321,7 +321,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
                     'కొనుగోలుదారు గమనిక: ${order.buyerNote}')
                 : order.buyerNote!,
             style: const TextStyle(
-                color: Color(0xFF4E3C2A),
+                color: Color(0xFFCDB8A2),
                 fontSize: 12.5,
                 fontStyle: FontStyle.italic),
           ),
@@ -338,23 +338,23 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
               padding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFDF5E9),
+                color: const Color(0xFF4D3819),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.call, size: 16, color: Color(0xFF2B8239)),
+                const Icon(Icons.call, size: 16, color: Color(0xFF94DC9F)),
                 const SizedBox(width: 8),
                 Text(
                   isSeller
                       ? _t(context, 'Buyer: $contact', 'కొనుగోలుదారు: $contact')
                       : _t(context, 'Seller: $contact', 'విక్రేత: $contact'),
                   style: const TextStyle(
-                      color: Color(0xFF2B8239),
+                      color: Color(0xFF94DC9F),
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.copy, size: 14, color: Color(0xFF2B8239)),
+                const Icon(Icons.copy, size: 14, color: Color(0xFF94DC9F)),
               ]),
             ),
           ),

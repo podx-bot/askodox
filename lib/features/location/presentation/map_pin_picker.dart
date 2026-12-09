@@ -256,7 +256,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               : GestureDetector(
                   key: const Key('askodoxMapSurface'),
                   onTap: () => _dropPin(_pin),
-                  child: const SizedBox.expand(child: ColoredBox(color: Color(0xFFFFF6E8))),
+                  child: const SizedBox.expand(child: ColoredBox(color: Color(0xFF06302F))),
                 ),
         ),
         if (_pinned && _junction != null)

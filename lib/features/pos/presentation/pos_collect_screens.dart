@@ -328,7 +328,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
         RepaintBoundary(
           key: _qrKey,
           child: AskodoxPaper(child: Container(
-            color: Colors.white,
+            color: AskodoxLook.cardA,
             padding: const EdgeInsets.all(12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               AskodoxQrPoster(
@@ -397,7 +397,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
         ListTile(
           key: ValueKey('askodoxPayMethod-${m['id']}'),
           leading: CircleAvatar(
-            backgroundColor: const Color(0xFFEBD9BF),
+            backgroundColor: const Color(0xFF2F6457),
             child: Icon(m['kind'] == 'bank' ? Icons.account_balance : Icons.qr_code_2, color: _payBlue, size: 20),
           ),
           title: Text(
@@ -420,7 +420,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
         ),
       ListTile(
         leading: const CircleAvatar(
-          backgroundColor: Color(0xFFFFF6E8),
+          backgroundColor: Color(0xFF06302F),
           child: Icon(Icons.account_balance_outlined, color: _payMuted, size: 20),
         ),
         title: Text(hasBank ? (te ? 'మరో బ్యాంక్ ఖాతా' : 'Another bank account') : (te ? 'బ్యాంక్ ఖాతా' : 'Bank account'),
@@ -436,7 +436,7 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
     return _payPaper(
       child: Column(children: [
         for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: Color(0xFFFFF6E8)),
+          if (i > 0) const Divider(height: 1, color: Color(0xFF06302F)),
           rows[i],
         ],
       ]),
@@ -444,21 +444,21 @@ class _AskodoxMyPaymentMethodsScreenState extends ConsumerState<AskodoxMyPayment
   }
 }
 
-const _payBg = Color(0xFFFFF6E8);
-const _payInk = Color(0xFF2B1A0B);
-const _payMuted = Color(0xFF523F2C);
-const _payBlue = Color(0xFF0F5E63);
+const _payBg = Color(0xFF06302F);
+const _payInk = Color(0xFFFDF6E3);
+const _payMuted = Color(0xFFCDB8A2);
+const _payBlue = Color(0xFFF0C75E);
 /// A white card that is also a Material, so list rows inside keep their ink.
 Widget _payPaper({required Widget child}) => Material(
-      color: AskodoxLook.sheet,
+      color: AskodoxLook.cardA,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFEBD9BF))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2F6457))),
       child: child,
     );
 
 final _payCard = BoxDecoration(
-  color: AskodoxLook.sheet,
-  border: Border.all(color: const Color(0xFFEBD9BF)),
+  color: AskodoxLook.cardA,
+  border: Border.all(color: const Color(0xFF2F6457)),
   borderRadius: BorderRadius.circular(20),
 );
 
@@ -734,8 +734,8 @@ class _AskodoxPosCollectScreenState extends ConsumerState<AskodoxPosCollectScree
                               fontWeight: FontWeight.w700,
                               color: switch ('${current['status']}') {
                                 'matched' => const Color(0xFFC15315),
-                                'confirmed' => const Color(0xFF29843E),
-                                _ => const Color(0xFF0F5E63),
+                                'confirmed' => const Color(0xFF92DDA3),
+                                _ => const Color(0xFFF0C75E),
                               })),
                       if (current['status'] == 'pending' || current['status'] == 'matched')
                         Wrap(spacing: 8, children: [
@@ -824,7 +824,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
     // the optional ways stay folded under "More" so the page stays neat.
     return Material(
       key: Key(forBuyer ? 'askodoxPayOptionsNoticeBuyer' : 'askodoxPayOptionsNotice'),
-      color: const Color(0xFFF5F0DD),
+      color: const Color(0xFF125650),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(forBuyer ? 10 : 16)),
       child: Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
