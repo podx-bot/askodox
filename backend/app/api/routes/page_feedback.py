@@ -5,6 +5,7 @@ Customer (signed in):
   POST   /api/me/page-feedback/seen ........... {page, never}
   POST   /api/me/page-feedback ................ {page, understood, text, lang, build, consent:true}
   POST   /api/me/page-feedback/{id}/media ..... multipart file + kind photo|video (<= 700 KB / 8 MB)
+  POST   /api/me/page-wish/turn ............... Early Access 🚧 page interview: next question (page_wish.py)
 Staff (Command Center, analytics:view; group changes users:manage):
   GET    /admin/cc/page-feedback .............. {summary page x group, items}; ?since=&group=&page=&status=
   POST   /admin/cc/page-feedback/{id} ......... {status}; done = one push "మీరు చెప్పింది మార్చాం"
@@ -53,6 +54,32 @@ def _call(fn, *args, **kwargs):
         return fn(*args, **kwargs)
     except FeedbackError as error:
         raise HTTPException(status_code=error.status, detail={"code": error.code}) from None
+
+
+class WishTurnBody(BaseModel):
+    page: str = Field(min_length=1, max_length=120)
+    title: str = Field(default="", max_length=80)
+    what: str = Field(default="", max_length=300)
+    lang: str = Field(default="te", max_length=10)
+    talk: list[Dict[str, Any]] = Field(default_factory=list, max_length=40)
+    said: str = Field(default="", max_length=1500)
+
+
+@router.post("/api/me/page-wish/turn")
+def page_wish_turn(body: WishTurnBody, request: Request) -> Dict[str, Any]:
+    """Owner 2026-12-09 (Early Access): a page being built asks the person how they want it, one question a turn."""
+    from app.services import page_wish
+
+    _user(request, "page-wish", 60)
+    container = request.app.state.container
+    ai = getattr(container, "universal_ai_assistant_service", None)
+
+    def write_text(prompt: str) -> str:
+        return ai.write_text(prompt, max_tokens=400) or ""
+
+    usable = ai is not None and hasattr(ai, "write_text")
+    return page_wish.turn(title=body.title, what=body.what, lang=body.lang, talk=body.talk, said=body.said,
+                          write_text=write_text if usable else None)
 
 
 class SeenBody(BaseModel):

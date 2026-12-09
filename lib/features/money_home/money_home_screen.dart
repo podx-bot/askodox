@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/flags/early_access.dart';
+
 import '../../core/providers/backend_providers.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider, askodoxBizRoute;
 import '../home/domain/shopping_mode.dart';
@@ -716,6 +718,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           child: Stack(clipBehavior: Clip.none, children: [
             Positioned.fill(child: tile),
             if (_editing && !e.isFolder) _hideBadge(shop, layout, e.page!),
+            if (!_editing && !e.isFolder && _soon(byId[e.page], shop)) _soonBadge(e.page!),
           ]),
         ),
       ),
@@ -734,6 +737,30 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       },
     );
   }
+
+  /// Early Access (owner 2026-12-09): a page still being built carries a 🚧 digging badge; opening it asks the
+  /// person how they want it (`/soon`). Payment voice is never one of them.
+  bool _soon(AskodoxLaunchPage? page, String? shop) {
+    if (page == null || page.action == 'voice' || page.route == null) return false;
+    return askodoxEarlyAccessSoon(page.pinRoute(shop));
+  }
+
+  Widget _soonBadge(String page) => Positioned(
+        top: 0,
+        right: 6,
+        child: IgnorePointer(
+          child: Container(
+            key: ValueKey('askodoxMoneyTileSoon-$page'),
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+                color: const Color(0xFFFFE7D3),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFFF8A3D), width: 1.5)),
+            child: const Icon(Icons.construction_rounded, size: 15, color: Color(0xFFB4561A)),
+          ),
+        ),
+      );
 
   Widget _hideBadge(String? shop, AskodoxLaunchLayout layout, String page) => Positioned(
         top: 0,

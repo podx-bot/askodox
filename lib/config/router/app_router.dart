@@ -68,6 +68,8 @@ import '../../features/phone_os/phone_os_screens.dart';
 import '../../features/phone_os/write_for_app.dart';
 import '../../features/services/presentation/service_request_screen.dart';
 import '../../features/services/presentation/service_shop_screen.dart';
+import '../../features/early_access/soon_screen.dart';
+import '../../core/flags/early_access.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(authSessionProvider);
@@ -95,6 +97,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final alert = RegExp(r'^/pos/([^/]+)/payment-alerts$').firstMatch(path);
       if (alert != null && !askodoxPhase2) return '/me/payment-alerts/${alert.group(1)}';
       if (!askodoxRouteShownNow(path)) return '/';
+      // Early Access (owner 2026-12-09): a page not ready yet opens the 🚧 "tell us how you want it" page.
+      if (askodoxEarlyAccessSoon(path)) return askodoxSoonRoute(state.uri.toString());
       return const RouteGuard().redirect(session, state.matchedLocation);
     },
     // A rebuilt router (session changes) never re-opens onboarding for someone who finished it.
@@ -102,6 +106,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       // The old search tab is gone; an old link lands on the chat.
       GoRoute(path: '/search', redirect: (context, state) => '/'),
+      GoRoute(path: '/soon', builder: (context, state) => AskodoxSoonScreen(to: state.uri.queryParameters['to'] ?? '')),
       GoRoute(
           path: '/onboarding',
           builder: (context, state) =>

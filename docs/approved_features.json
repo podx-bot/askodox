@@ -11239,6 +11239,58 @@
       ]
     },
     {
+      "id": "early_access_soon_pages",
+      "name": "Early Access: payment voice first, other pages 🚧 with a page interview",
+      "purpose": "Owner 2026-12-09: no time to finish every page before release. Payment voice + chat + basics open; every other page shows a 🚧 digging badge and opens 'being built -- tell us how you want it', where ASKODOX interviews the person; their words + photos reach the owner's advice list. The owner (staff numbers) sees every page. Sign-up interview starts with who ASKODOX is and goes deep (daily work, unit economics in their words, leaks, frauds, wishes).",
+      "expected_behavior": "ONE list askodoxEarlyAccessOpen (lib/core/flags/early_access.dart) + switch askodoxEarlyAccessOn (on in askodoxApplyOwnerUi); router redirect to /soon?to=<page> for anything else; staff from /api/me/tester staff=true (askodoxEarlyAccessFull, kept in prefs); side-page tiles carry askodoxMoneyTileSoon-<page>. /soon = AskodoxSoonScreen: what the page will do (screen help), spoken first question, eye bar words answer (AskodoxEyeBarWords '/soon'), POST /api/me/page-wish/turn (page_wish.py: one Haiku write_text, fixed questions without a model, max 8, stop words end, links / long numbers removed); the talk + up to 3 photos / videos saved once as page feedback kind page_wish. NOT PHONE VERIFIED.",
+      "domains": [
+        "any"
+      ],
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "dependencies": [
+        "page_feedback_card_tester_groups"
+      ],
+      "flags": {},
+      "status": "approved",
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/page-wish/turn"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_page_wish.py"
+        ],
+        "flutter": [
+          "test/core/flags/early_access_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSoon",
+          "askodoxSoonCard",
+          "askodoxSoonPhoto",
+          "askodoxSoonVideo"
+        ],
+        "symbols": [
+          "AskodoxSoonScreen",
+          "askodoxEarlyAccessSoon",
+          "askodoxEarlyAccessOn"
+        ]
+      },
+      "history": [
+        {
+          "change": "Branch claude/eye-fix-early-access 2026-12-09",
+          "pr": 835
+        }
+      ]
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",

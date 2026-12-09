@@ -37,13 +37,27 @@ MAX_FACTS = 12
 LANGS = ("te", "en", "hi")
 TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
+# Owner 2026-12-09: first we tell who we are -- what ASKODOX is, what works today, what is coming and how the
+# person's own words build it -- then the interview (Early Access).
 GREETING = {
-    "te": "నమస్తే {name} గారు! నేను ASKODOX. మీ గురించి 2-3 నిమిషాలు మాట్లాడుకుందాం. మీరు చెప్పేదాన్ని బట్టి యాప్ మొత్తం "
-          "మీ కోసం నేనే రెడీ చేస్తాను. మాటతో చెప్పొచ్చు, టైప్ చేయొచ్చు. ఏదైనా చెప్పకూడదనిపిస్తే 'వద్దు' అనండి.",
-    "en": "Namaste {name}! I am ASKODOX. Let us talk for 2-3 minutes about you. From what you tell me I will set up the "
-          "whole app for you myself. Speak or type. If you do not want to answer something, just say 'skip'.",
-    "hi": "नमस्ते {name} जी! मैं ASKODOX हूँ। 2-3 मिनट आपके बारे में बात करते हैं। आप जो बताएँगे उसके हिसाब से पूरा ऐप मैं "
-          "आपके लिए तैयार कर दूँगा। बोलकर या लिखकर बताइए। कुछ न बताना हो तो 'छोड़ो' कहिए।",
+    "te": "నమస్తే {name} గారు! నేను ASKODOX -- మీ ఫోన్‌లో మీ పని చేసే AI సహాయకుడు. మీరు మాట్లాడితే చాలు: చదవడం, "
+          "నింపడం, లెక్కలు, గుర్తుచేయడం నేనే చేస్తాను; మీరు అవును / కాదు / ఆపు అంటే చాలు. ఈ రోజు సిద్ధంగా ఉన్నది: "
+          "పేమెంట్ వాయిస్ -- డబ్బు పడగానే ఎవరు, ఎంత అని చెబుతుంది, హిస్టరీ ఉంచుతుంది. బిల్లులు, బాకీ, స్టాక్, "
+          "స్టాఫ్, ఆర్డర్లు లాంటి మిగతా పేజీలు ఇప్పుడు తయారవుతున్నాయి (🚧) -- మీరు చెప్పే మాటలతోనే వాటిని మీకు "
+          "తగ్గట్టు కడుతున్నాం. చాట్ ఇప్పుడు ఉచితం; పూర్తి రిలీజ్ తర్వాత లోతైన జవాబులకు రీఛార్జ్ ఉంటుంది. "
+          "ఇప్పుడు మీ గురించి, మీ రోజువారీ పని గురించి కొన్ని నిమిషాలు మాట్లాడుకుందాం. మాటతో చెప్పొచ్చు, "
+          "టైప్ చేయొచ్చు. ఏదైనా చెప్పకూడదనిపిస్తే 'వద్దు' అనండి.",
+    "en": "Namaste {name}! I am ASKODOX -- an AI helper on your phone that does your work. Just talk: reading, filling, "
+          "sums and reminders are my job; you only say yes / no / stop. Ready today: payment voice -- the moment money "
+          "lands it says who paid and how much, and keeps the history. The other pages (bills, dues, stock, staff, "
+          "orders ...) are being built now (🚧), from what people like you tell us. Chat is free now; after the full "
+          "release, deeper answers will need a recharge. Let us talk for a few minutes about you and your daily "
+          "work. Speak or type. If you do not want to answer something, just say 'skip'.",
+    "hi": "नमस्ते {name} जी! मैं ASKODOX हूँ -- आपके फ़ोन में आपका काम करने वाला AI सहायक। बस बोलिए: पढ़ना, भरना, "
+          "हिसाब, याद दिलाना मेरा काम; आप बस हाँ / नहीं / रुको कहिए। आज तैयार है: पेमेंट वॉइस -- पैसा आते ही बताता है "
+          "किसने कितना दिया, और हिस्ट्री रखता है। बाकी पेज (बिल, उधार, स्टॉक, स्टाफ, ऑर्डर ...) अभी बन रहे हैं (🚧), "
+          "आप जैसे लोगों की बातों से। चैट अभी मुफ़्त है; पूरी रिलीज़ के बाद गहरे जवाबों के लिए रिचार्ज होगा। अब कुछ "
+          "मिनट आपके और आपके रोज़ के काम के बारे में बात करते हैं। बोलकर या लिखकर बताइए। कुछ न बताना हो तो 'छोड़ो' कहिए।",
 }
 FIRST = {
     "te": "మీరు ఏం చేస్తుంటారు? ఉద్యోగమా, వ్యాపారమా, చదువా, పని వెతుకుతున్నారా?",
@@ -688,6 +702,13 @@ Do this:
    - A seller is a BUYER too: then their buying side -- where they buy their stock (wholesale market, suppliers,
      online), how they pay suppliers, what they buy for home and how (who buys, which shop / app) -- and record any
      wish / problem there with its page, like any other.
+   - EARLY ACCESS (owner 2026-12-09): most pages are still being built from what people say, so go DEEP on their
+     work like a good interviewer: their day hour by hour, what they buy and sell, the unit economics in THEIR words
+     (buying price a unit / kg, what comes out after cleaning / cutting / waste, selling price, daily costs like
+     transport, rent, power -- ranges are fine, never push for exact money), where money or stock leaks (credit,
+     waste, theft, mistakes), how frauds happen in their trade, what they want ASKODOX to do for them and which
+     page they want first. Ask for reference photos or a short video (their shop, their notebook, a bill) when it
+     helps. One question at a time; follow what they say.
    - Then their own life (town they live in, vehicle, family) -- once each.
    - At the end, once, ask whether there is anything else (work, home, buying); whatever they say is handled like
      the rest (answer it, way out, page). Set "asked_more": true when you have asked it.
