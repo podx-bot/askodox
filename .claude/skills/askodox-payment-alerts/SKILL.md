@@ -98,7 +98,7 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     words for the account ("HDFC ••1234" -> "HDFC", "A/c ••1234" -> nothing). A PROVEN debit (debit word + own account +
     12-digit UPI reference) is stopped only by `noMoneyMoved` words, never by banner ad words in a bank e-mail
     ("offers on Loans | EASYEMI"). "account ending 1234" is an account tail; "towards VPA x@ybl (NAME)" gives the payee.
-    Mail apps are never auto-added: the e-mail card on My phone payments (`askodoxMineMailCard`) adds them on one tap.
+    Mail apps ARE added with the other money apps on first open and by "Turn all on" (owner 2026-12-09: one ON turns everything on); only a registered bank mail naming the own account is ever read. Setup never asks "done" per app: app checks sit folded under `askodoxMineSetupAppHelp`.
 
 20. ASKODOX payment mail (owner 2026-12-08): the bank's alert mail that reached ASKODOX's own address
     (`pay-...@fwd.askodox.com`, server `paymail.py`) is kind `paymail` (in `BANK_KINDS`, pkg
