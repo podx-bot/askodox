@@ -66,9 +66,9 @@ void main() {
 
   test('the card shows the next page waiting for an answer', () {
     final rows = [
-      {'id': 1, 'state': 'yes', 'route': '/pos/S1/dues'},
-      {'id': 2, 'state': 'new', 'route': ''},
-      {'id': 3, 'state': 'new', 'route': '/me/vault'},
+      {'id': 1, 'page': '/pos/<id>/dues', 'state': 'yes', 'route': '/pos/S1/dues'},
+      {'id': 2, 'page': '/me/bills', 'state': 'new', 'route': ''},
+      {'id': 3, 'page': '/me/vault', 'state': 'new', 'route': '/me/vault'},
     ];
     expect(askodoxNextReadyPage(rows)?['id'], 3);
     expect(askodoxNextReadyPage(const []), isNull);
