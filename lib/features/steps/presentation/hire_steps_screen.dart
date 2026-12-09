@@ -8,6 +8,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../location/presentation/map_pin_picker.dart';
 import '../../../shared/widgets/icon_tips.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 26): a customer hires a worker `/hire`.
@@ -306,7 +307,20 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
             key: const Key('askodoxHireStepsPlace'),
             controller: _place,
             style: const TextStyle(fontSize: 20),
-            decoration: InputDecoration(labelText: te ? 'ఎక్కడ' : 'Where', border: const OutlineInputBorder())),
+            decoration: InputDecoration(
+                labelText: te ? 'ఎక్కడ' : 'Where',
+                border: const OutlineInputBorder(),
+                // Owner phone 2026-12-09: the place is picked with the map pin, not typed.
+                suffixIcon: IconButton(
+                  key: const Key('askodoxHireStepsMap'),
+                  tooltip: te ? 'మ్యాప్‌లో పిన్ పెట్టు' : 'Drop a pin on the map',
+                  icon: const Icon(Icons.map_outlined),
+                  onPressed: () async {
+                    final place = await AskodoxMapPinPicker.open(context, title: te ? 'ఎక్కడ' : 'Where');
+                    final label = place?.label.trim() ?? '';
+                    if (label.isNotEmpty && mounted) setState(() => _place.text = label);
+                  },
+                ))),
         const SizedBox(height: 12),
         TextField(
             key: const Key('askodoxHireStepsWhen'),

@@ -1095,7 +1095,9 @@ def bill_page(token: str, request: Request):
 class FillFieldIn(BaseModel):
     key: str = Field(max_length=60)
     label: str = Field(default="", max_length=80)
-    kind: str = Field(default="text", pattern="^(text|number|phone|choice)$")
+    # Any box kind the app knows (place / time / money / count / search ...): the service maps unknown ones to text
+    # (owner phone 2026-12-09: a "place" box got a raw 422 pattern error in the eye line).
+    kind: str = Field(default="text", pattern="^[a-z_]{1,20}$")
     options: List[str] = Field(default_factory=list, max_length=20)
     value: str = Field(default="", max_length=200)
 

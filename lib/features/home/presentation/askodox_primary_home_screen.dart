@@ -100,6 +100,7 @@ import '../data/taxonomy_repository.dart';
 import 'video_viewer_screen.dart';
 import 'video_study_panel.dart';
 import '../../guide/in_app_guide.dart';
+import '../../../core/navigation/top_route.dart';
 import '../../staff/askodox_staff_access.dart';
 import '../domain/result_board_tabs.dart';
 import 'result_board_tab_row.dart';
@@ -756,6 +757,8 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted) return;
     if (state == AppLifecycleState.paused && _voicePhase == _VoicePhase.recording) {
       unawaited(_cancelVoice());
+    } else if (state == AppLifecycleState.paused && _voicePhase == _VoicePhase.speaking) {
+      unawaited(_stopSpeaking()); // the app left the screen: the reply voice stops with it
     } else if (state == AppLifecycleState.resumed) {
       if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.speaking) {
         _voiceTimer?.cancel();
@@ -797,6 +800,25 @@ class _AskodoxPrimaryHomeScreenState
       case AskodoxGlassesPress.wait:
         break;
     }
+  }
+
+  GoRouter? _router;
+
+  /// True while Home ('/') is the page in front.
+  bool get _homeInFront {
+    final r = _router;
+    if (r == null) return true;
+    try {
+      final (_, path) = askodoxTopRoute(r);
+      return path.isEmpty || path == '/';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  void _routeMoved() {
+    if (!mounted || _homeInFront) return;
+    if (_voicePhase == _VoicePhase.speaking || _speechPaused) unawaited(_stopSpeaking());
   }
 
   Future<void> _stopSpeaking() async {
@@ -970,6 +992,15 @@ class _AskodoxPrimaryHomeScreenState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Owner phone 2026-12-09 ("the voice keeps coming"): a chat reply kept being read while he was on other pages.
+    // Leaving Home stops the reply voice; one voice at a time in the whole app.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        _router = GoRouter.of(context);
+        _router!.routerDelegate.addListener(_routeMoved);
+      } catch (_) {} // no router (widget tests)
+    });
     // A new active place (header / Profile / chat Location) refreshes the
     // latest results for it: cards and distances never stay from the old
     // place (phone finding A1).
@@ -4496,7 +4527,14 @@ class _AskodoxPrimaryHomeScreenState
     _speakingUserText = userText;
     _speechPaused = false;
     _pausedRemainder = null;
-    bool current() => mounted && turn == _speechTurn && _voicePhase == _VoicePhase.speaking;
+    final guideTurn = askodoxGuideSpeechTurn;
+    // A guide / page line that started later, or Home no longer in front, ends this reply's voice (never two voices).
+    bool current() =>
+        mounted &&
+        turn == _speechTurn &&
+        _voicePhase == _VoicePhase.speaking &&
+        guideTurn == askodoxGuideSpeechTurn &&
+        _homeInFront;
     _markReplyReady();
     if (mounted) {
       setState(() {
@@ -7335,6 +7373,7 @@ class _AskodoxPrimaryHomeScreenState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _router?.routerDelegate.removeListener(_routeMoved);
     AskodoxNetQuality.instance.state.removeListener(_onNetChanged);
     _device.setMethodCallHandler(null);
     _modeBannerTimer?.cancel();
