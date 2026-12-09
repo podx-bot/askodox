@@ -1074,29 +1074,6 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వాడినప్పుడు, కొన్నప్పుడు + - నొక్కండి. "అయిపోయింది" నొక్కితే కొనుగోలు లిస్ట్‌కి వెళ్తుంది. మీ స్వంత తక్కువ స్థాయి కూడా పెట్టవచ్చు.',
     'కొనుగోలు లిస్ట్‌ని కుటుంబానికి పంపవచ్చు. కిరాణా ఖర్చు రాస్తే ఈ నెల మొత్తం కనిపిస్తుంది. లిస్ట్ ఈ ఫోన్‌లోనే ఉంటుంది.',
   ]),
-  '/calls': _H('ASKODOX calls', 'ASKODOX కాల్స్', [
-    'Type the number of someone on ASKODOX and tap Call: an internet call, no phone bill.',
-    'Switch on "AI answers" and write what it may tell: when you cannot pick up, ASKODOX AI talks to the caller.',
-    'Recent calls are listed below. A number not on ASKODOX gets an AI link instead.',
-  ], [
-    'ASKODOX ఉన్నవాళ్ళ నంబర్ రాసి కాల్ నొక్కండి: internet కాల్, ఫోన్ బిల్ లేదు.',
-    '"AI మాట్లాడాలి" ఆన్ చేసి అది చెప్పొచ్చినవి రాయండి: మీరు ఎత్తలేకపోతే ASKODOX AI మాట్లాడుతుంది.',
-    'ఇటీవలి కాల్స్ కింద ఉంటాయి. ASKODOX లేని నంబర్‌కి AI లింక్ పంపొచ్చు.',
-  ]),
-  '/call/new': _H('Calling', 'కాల్ చేస్తోంది', [
-    'Wait while it rings. Mute, Speaker and End are at the bottom.',
-    'If they do not pick up and have AI answering on, ASKODOX AI talks to you for them.',
-  ], [
-    'రింగ్ అయ్యే వరకు ఆగండి. మ్యూట్, స్పీకర్, ముగించు కింద ఉన్నాయి.',
-    'వాళ్ళు ఎత్తకపోతే, AI ఆన్ చేసి ఉంటే ASKODOX AI వాళ్ళ తరఫున మాట్లాడుతుంది.',
-  ]),
-  '/call/:id': _H('ASKODOX call', 'ASKODOX కాల్', [
-    'Answer, decline, or let ASKODOX AI answer for you.',
-    'During the call: Mute, Speaker, End.',
-  ], [
-    'ఎత్తండి, వద్దనండి, లేదా ASKODOX AI ని ఎత్తనివ్వండి.',
-    'కాల్‌లో: మ్యూట్, స్పీకర్, ముగించు.',
-  ]),
   '/face-talk': _H('Face to face', 'ఫేస్ టు ఫేస్', [
     'Pick the other person\'s language, both agree, then put the phone between you.',
     'Each taps their own mic and speaks; ASKODOX writes it and says it again in the other language.',

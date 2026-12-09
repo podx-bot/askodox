@@ -151,8 +151,6 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("ask_links", "/ask-links", "AI links", "AI లింక్స్",
      "ask someone something without calling (confirm an order / time / visit / payment): send them an AI link; they "
      "answer in any browser and ASKODOX replies from the user's facts"),
-    ("app_calls", "/calls", "ASKODOX calls", "ASKODOX కాల్స్",
-     "call another ASKODOX user over the internet (no phone bill), or set ASKODOX AI to answer calls when busy"),
     # Owner 2026-12-03: any Bluetooth glasses / earbuds / neckband play-pause key = the ASKODOX listen button.
     ("glasses_mode", "/glasses", "Glasses Mode", "గ్లాసెస్ మోడ్",
      "smart glasses / AI glasses / Bluetooth earbuds / neckband / headset: talk to ASKODOX hands-free, press the "
@@ -262,7 +260,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links", "app_calls",
+    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
     "money_study", "agent_study", "reel_machine", "payment_mail",  # phone_os_setup out: owner 2026-12-08 23:41

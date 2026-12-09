@@ -53,9 +53,8 @@ void main() {
     expect(api.signedIn, isFalse);
   });
 
-  test('signed-in features never use the bare client (calls, face talk, ask links)', () {
+  test('signed-in features never use the bare client (face talk, ask links)', () {
     for (final path in const [
-      'lib/features/calls/calls_screens.dart',
       'lib/features/face_talk/face_talk_screen.dart',
       'lib/features/ask_links/ask_links_screen.dart',
     ]) {

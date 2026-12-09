@@ -27,7 +27,6 @@ import '../../rights/rights_help_screen.dart';
 import '../../money_study/money_study_screen.dart';
 import '../../ask_links/ask_links_screen.dart';
 import '../../face_talk/face_talk_screen.dart';
-import '../../calls/calls_screens.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
@@ -81,13 +80,6 @@ final askodoxShopFollowRoutes = <GoRoute>[
       AskodoxFaceTalkScreen(other: state.uri.queryParameters['lang'] ?? '')),
   GoRoute(path: '/ask-links', builder: (context, state) => AskodoxAskLinksScreen(
       open: state.uri.queryParameters['open'] ?? '', ask: state.uri.queryParameters['ask'] ?? '')),
-  // Owner 2026-12-01 ("Yes turn on"): ASKODOX internet calls + AI answering when busy.
-  GoRoute(path: '/calls', builder: (context, state) => AskodoxCallsScreen(to: state.uri.queryParameters['to'] ?? '')),
-  GoRoute(path: '/call/new', builder: (context, state) => AskodoxCallScreen(
-      to: state.uri.queryParameters['to'] ?? '', business: state.uri.queryParameters['business'] ?? '',
-      about: state.uri.queryParameters['about'] ?? 'shop', ref: state.uri.queryParameters['ref'] ?? '',
-      order: state.uri.queryParameters['order'] ?? '', who: state.uri.queryParameters['who'] ?? 'shop')),
-  GoRoute(path: '/call/:id', builder: (context, state) => AskodoxCallScreen(callId: state.pathParameters['id'] ?? '')),
   GoRoute(path: '/me/tell-business', builder: (context, state) => const AskodoxBusinessStoryScreen()),
   GoRoute(path: '/me/solutions', builder: (context, state) => AskodoxExplainersScreen(only: state.uri.queryParameters['card'] ?? '')),
   GoRoute(path: '/me/home', builder: (context, state) => const AskodoxHomeHubScreen()),
