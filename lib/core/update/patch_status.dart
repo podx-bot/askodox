@@ -105,14 +105,9 @@ class AskodoxPatchWatcher {
         } catch (_) {
           // auto_update may already be downloading it; read what is on the phone below.
         }
-        final next = await s.next();
-        if (next != null && next > (runningPatch ?? 0)) {
-          view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: next);
-        } else {
-          view.value = const AskodoxPatchView(AskodoxPatchStage.none);
-        }
+        await _askRestart(await s.next());
       } else if (status == 'restart') {
-        view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: await s.next());
+        await _askRestart(await s.next());
       }
     } catch (_) {
       if (view.value.stage == AskodoxPatchStage.downloading) {
@@ -121,6 +116,30 @@ class AskodoxPatchWatcher {
     } finally {
       _busy = false;
     }
+  }
+
+  /// Owner 2026-12-10: "however many times I close and open, it shows the same" -- the updater kept saying
+  /// restart for patch 2. Ask only for a patch NEWER than the one running, and at most [maxAsks] app starts for one
+  /// patch number; after that the strip stays quiet (the menu still shows the running patch).
+  static const maxAsks = 2;
+  static const askedKey = 'askodox.patch.asked.v1';
+
+  Future<void> _askRestart(int? next) async {
+    if (next == null || next <= (runningPatch ?? 0)) {
+      if (view.value.stage == AskodoxPatchStage.downloading) view.value = const AskodoxPatchView(AskodoxPatchStage.none);
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final mark = prefs.getString(askedKey) ?? '';
+    final parts = mark.split(':');
+    final times = parts.length == 2 && parts[0] == '$next' ? (int.tryParse(parts[1]) ?? 0) : 0;
+    if (times >= maxAsks) {
+      if (view.value.stage == AskodoxPatchStage.downloading) view.value = const AskodoxPatchView(AskodoxPatchStage.none);
+      return;
+    }
+    if (view.value.stage == AskodoxPatchStage.ready && view.value.patch == next) return;
+    await prefs.setString(askedKey, '$next:${times + 1}');
+    view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: next);
   }
 
   void hide() => view.value = const AskodoxPatchView(AskodoxPatchStage.none);

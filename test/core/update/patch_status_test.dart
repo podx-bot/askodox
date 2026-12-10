@@ -75,4 +75,18 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxPatchBanner')), findsNothing);
     expect(find.text('page'), findsOneWidget);
   });
+
+  test('the running patch is never asked for again, and one patch is asked at most twice', () async {
+    SharedPreferences.setMockInitialValues({askodoxPatchSeenKey: 2});
+    await w.start(_FakeSource(cur: 2, nxt: 2, status: 'restart'));
+    expect(w.view.value.stage, AskodoxPatchStage.none);
+    for (var i = 0; i < 2; i++) {
+      w.resetForTest();
+      await w.start(_FakeSource(cur: 1, nxt: 2, status: 'restart'));
+      expect(w.view.value.stage, AskodoxPatchStage.ready);
+    }
+    w.resetForTest();
+    await w.start(_FakeSource(cur: 1, nxt: 2, status: 'restart'));
+    expect(w.view.value.stage, AskodoxPatchStage.none);
+  });
 }
