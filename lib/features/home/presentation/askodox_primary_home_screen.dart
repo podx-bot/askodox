@@ -33,7 +33,7 @@ import '../domain/complaint_ask.dart';
 import '../domain/home_tile_answers.dart';
 import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
-import '../../phone_os/phone_os.dart' show askodoxStripWakeWords;
+import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording, askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxHeyAskoInChat;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
@@ -578,6 +578,7 @@ class _AskodoxPrimaryHomeScreenState
     });
     bool? started;
     try {
+      await askodoxFreeMicForRecording();
       started = await _device.invokeMethod<bool>('startVoiceRecording', <String, Object?>{
         'languageCode': te ? 'te' : 'en',
       });
@@ -6888,7 +6889,7 @@ class _AskodoxPrimaryHomeScreenState
             backgroundColor: _blue,
             minimumSize: const Size(40, 40),
             padding: EdgeInsets.zero),
-          icon: const Icon(Icons.arrow_upward_rounded, color: AskodoxLook.sheet)),
+          icon: const Icon(Icons.arrow_upward_rounded, color: AskodoxLook.inkOnLight)),
         ]),
         // ONE small, global accuracy note (instead of a warning on every
         // result): shown once results / answers are on screen.

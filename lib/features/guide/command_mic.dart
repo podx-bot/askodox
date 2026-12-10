@@ -1,3 +1,4 @@
+import '../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../../config/theme/askodox_look.dart';
 import 'dart:async';
 
@@ -74,6 +75,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
     setState(() => _phase = _Phase.listening);
     bool? started;
     try {
+      await askodoxFreeMicForRecording();
       started = await _device.invokeMethod<bool>('startVoiceRecording', {'languageCode': widget.lang});
     } catch (_) {
       started = false;

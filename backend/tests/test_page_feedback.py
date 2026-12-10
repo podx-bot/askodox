@@ -172,3 +172,22 @@ def test_claude_test_rows_keep_longer_text_never_mark_the_page_and_filter_by_kin
     rows = svc.items(kind="claude_test")
     assert len(rows) == 1 and rows[0]["kind"] == "claude_test" and len(rows[0]["text"]) > 1200
     assert len(svc.items()) == 2
+
+
+
+def test_claude_test_rows_take_more_pictures_without_eating_the_advice_quota(tmp_path):
+    from app.services import page_feedback as pf
+    svc = _svc(tmp_path)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+    for _ in range(pf.CLAUDE_TEST_MEDIA_PER_DAY // pf.CLAUDE_TEST_MEDIA_PER_ITEM):
+        if not svc:
+            break
+        row = svc.submit(USER, page="/", understood=None, text="screen broken", kind=pf.CLAUDE_TEST, consent=True)
+        for _ in range(pf.CLAUDE_TEST_MEDIA_PER_ITEM):
+            svc.add_media(USER, row["id"], kind="photo", mime="image/png", data=png)
+        if row["id"] >= 25:  # the 30-a-day row cap comes first; 25 rows x 4 already far above the old 6
+            break
+    advice = svc.submit(USER, page="/me/bills", understood=False, text="hard to read", consent=True)
+    svc.add_media(USER, advice["id"], kind="photo", mime="image/png", data=png)
+    with pytest.raises(FeedbackError):
+        svc.add_media(USER, row["id"], kind="photo", mime="image/png", data=png)

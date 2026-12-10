@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -181,8 +182,10 @@ class AskodoxClaudeTestSheet extends ConsumerStatefulWidget {
 
 class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet> {
   final _box = TextEditingController();
+  final _photos = <(String, Uint8List)>[];
   bool _sending = false;
   String _note = '';
+  String _mic = 'idle';
 
   bool get _te => widget.lang == 'te';
 
@@ -190,6 +193,28 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
   void dispose() {
     _box.dispose();
     super.dispose();
+  }
+
+  /// Owner 2026-12-10: phone screenshots sit in the gallery -- add them here so they reach Claude directly.
+  Future<void> _addPhoto() async {
+    if (_photos.length >= 3 || _sending) return;
+    XFile? file;
+    try {
+      file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1080, maxHeight: 2400, imageQuality: 70);
+    } catch (_) {
+      file = null;
+    }
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 690 * 1024) {
+      setState(() => _note = _te ? 'ఫోటో చాలా పెద్దది. వేరేది ఎంచుకోండి.' : 'That photo is too big. Pick another.');
+      return;
+    }
+    setState(() {
+      _note = '';
+      _photos.add((file!.name.isEmpty ? 'photo.jpg' : file.name, bytes));
+    });
   }
 
   Future<void> _send() async {
@@ -217,6 +242,11 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     if (id != null && picture != null) {
       ok = await api.media(id, picture, 'screen.png');
     }
+    if (id != null) {
+      for (final (name, bytes) in _photos) {
+        ok = await api.media(id, bytes, name) && ok;
+      }
+    }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (id == null) {
@@ -242,12 +272,47 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(_te ? 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.' : 'Say what is wrong and how it should be.'),
-        const SizedBox(height: 12),
-        if (widget.picture != null)
-          ClipRRect(
+        const SizedBox(height: 8),
+        Container(
+          key: const ValueKey('askodoxClaudeTestMicState'),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: _mic == 'recording' ? AskodoxLook.camRec : AskodoxLook.raised,
             borderRadius: BorderRadius.circular(12),
-            child: Image.memory(widget.picture!, height: 160, fit: BoxFit.contain),
           ),
+          child: Text(
+            switch (_mic) {
+              'recording' => _te ? '🔴 వింటున్నాం… మాట్లాడాక పక్కన ఎరుపు ■ నొక్కండి' : '🔴 Listening… tap the red ■ when done',
+              'reading' => _te ? 'మీ మాటలు రాస్తున్నాం…' : 'Writing down your words…',
+              _ => _te ? '🎤 మైక్ నొక్కి మాట్లాడండి, లేదా టైప్ చేయండి' : '🎤 Tap the mic and speak, or type',
+            },
+            style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          if (widget.picture != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(widget.picture!, height: 120, fit: BoxFit.contain),
+            )
+          else
+            Expanded(
+              child: Text(_te ? 'స్క్రీన్ ఫోటో రాలేదు — గ్యాలరీ నుంచి జోడించండి.' : 'No screen picture -- add one from the gallery.',
+                  style: const TextStyle(color: AskodoxLook.warnText)),
+            ),
+          for (final (_, bytes) in _photos) ...[
+            const SizedBox(width: 6),
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(bytes, height: 120, width: 54, fit: BoxFit.cover)),
+          ],
+        ]),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('askodoxClaudeTestGallery'),
+          onPressed: _photos.length >= 3 || _sending ? null : _addPhoto,
+          icon: const Icon(Icons.photo_library_rounded),
+          label: Text(_te ? 'గ్యాలరీ స్క్రీన్‌షాట్ జోడించు (${_photos.length}/3)' : 'Add a gallery screenshot (${_photos.length}/3)'),
+        ),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
@@ -266,6 +331,9 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
             always: true,
             autoStart: true,
             followCentre: false,
+            onPhase: (phase) {
+              if (mounted) setState(() => _mic = phase);
+            },
             onText: (words) {
               final now = _box.text.trim();
               _box.text = now.isEmpty ? words : '$now $words';

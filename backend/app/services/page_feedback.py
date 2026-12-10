@@ -28,6 +28,9 @@ PHOTO_MAX_BYTES = 700 * 1024
 VIDEO_MAX_BYTES = 8 * 1024 * 1024
 MEDIA_PER_ITEM = 3
 MEDIA_PER_DAY = 6
+# Owner / staff test rows ("Claude కి చూపించు"): screen picture + up to 3 gallery screenshots, many tests a day.
+CLAUDE_TEST_MEDIA_PER_ITEM = 4
+CLAUDE_TEST_MEDIA_PER_DAY = 80
 ITEMS_PER_DAY = 30
 CLAUDE_TEST = "claude_test"  # owner + staff test button rows (read by Claude through the staff reader)
 MEDIA_KEEP_DAYS = 90
@@ -190,15 +193,20 @@ class PageFeedback:
             raise FeedbackError("too_big", 413)
         now = self.clock()
         with closing(self._connect()) as conn:
-            row = conn.execute("SELECT user_id FROM page_feedback WHERE id=?", (feedback_id,)).fetchone()
+            row = conn.execute("SELECT user_id, kind FROM page_feedback WHERE id=?", (feedback_id,)).fetchone()
             if row is None or row["user_id"] != user:
                 raise FeedbackError("not_found", 404)
             on_item = conn.execute("SELECT COUNT(*) FROM page_feedback_media WHERE feedback_id=?",
                                    (feedback_id,)).fetchone()[0]
+            test = row["kind"] == CLAUDE_TEST
+            # Test rows and ordinary rows each have their own day count (a day of testing never blocks advice photos).
             today = conn.execute(
                 "SELECT COUNT(*) FROM page_feedback_media m JOIN page_feedback f ON f.id=m.feedback_id "
-                "WHERE f.user_id=? AND substr(m.created_at,1,10)=?", (user, now.strftime("%Y-%m-%d"))).fetchone()[0]
-            if on_item >= MEDIA_PER_ITEM or today >= MEDIA_PER_DAY:
+                "WHERE f.user_id=? AND substr(m.created_at,1,10)=? AND (f.kind=?) = ?",
+                (user, now.strftime("%Y-%m-%d"), CLAUDE_TEST, 1 if test else 0)).fetchone()[0]
+            per_item = CLAUDE_TEST_MEDIA_PER_ITEM if test else MEDIA_PER_ITEM
+            per_day = CLAUDE_TEST_MEDIA_PER_DAY if test else MEDIA_PER_DAY
+            if on_item >= per_item or today >= per_day:
                 raise FeedbackError("too_many", 429)
             cur = conn.execute("INSERT INTO page_feedback_media(feedback_id, kind, mime, data, bytes, created_at) "
                                "VALUES(?,?,?,?,?,?)", (feedback_id, kind, mime, data, len(data), now.isoformat()))
