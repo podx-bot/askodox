@@ -11480,10 +11480,10 @@
         "flutter": []
       },
       "ui": {
-        "keys": [
-          "askodoxLowestPrice-"
-        ],
-        "symbols": []
+        "keys": [],
+        "symbols": [
+          "lowestPrice"
+        ]
       }
     },
     {
