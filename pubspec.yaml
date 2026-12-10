@@ -153,3 +153,4 @@ flutter:
     - assets/mascots/
     - assets/brand/askodox_icon.png
     - assets/brand/askodox_mark.png
+    - shorebird.yaml
