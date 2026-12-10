@@ -3,9 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'askodox_fonts.dart';
 
-/// ROYAL TEAL + GOLD (owner 2026-12-09, design canvas "ASKODOX కొత్త థీమ్", option E): a deep teal page, teal cards with a
-/// soft line, ONE gold accent (buttons, links, highlights), cream letters. [sheet] = letters / icons on a strong colour
-/// (cream); a card's face is [cardA]. Before (2026-11-29, option C):  design canvas "ASKODOX కొత్త ఫ్రెష్ డిజైన్", option C): a warm cream page, white cards with a
+/// The NEW LOOK (owner 2026-11-29, design canvas "ASKODOX కొత్త ఫ్రెష్ డిజైన్", option C): a warm cream page, white cards with a
 /// thin warm line, ONE saffron accent, a deep teal for links and highlights, dark brown text, Noto Sans Telugu as the main letters and fixed-width figures for money.
 ///
 /// This file is the ONLY place the new look's colours live. A page never writes a colour of its own: it reads the
@@ -13,46 +11,46 @@ import 'askodox_fonts.dart';
 /// so the look is always on. Paper (QR posters, bills, PDFs, print) stays light: wrap it in [AskodoxPaper].
 abstract final class AskodoxLook {
   // Page: a soft light at the top fading into the page colour.
-  static const bgTop = Color(0xFF0A3D3B);
-  static const bg = Color(0xFF06302F);
+  static const bgTop = Color(0xFFFFFBF3);
+  static const bg = Color(0xFFFFF6E8);
 
   // Cards.
-  static const cardA = Color(0xFF0B4542);
-  static const cardB = Color(0xFF0D4A46);
-  static const raised = Color(0xFF125650);
-  static const line = Color(0xFF2F6457);
+  static const cardA = Color(0xFFFFFFFF);
+  static const cardB = Color(0xFFFFFBF4);
+  static const raised = Color(0xFFFFF0DA);
+  static const line = Color(0xFFEBD9BF);
 
   // The brand lockup (AskodoxBrand): the logo's deep violet, its bright arrow, and the light shade on dark surfaces.
-  static const brandInk = Color(0xFFFDF6E3);
-  static const brandViolet = Color(0xFFF0C75E);
-  static const brandLight = Color(0xFFF0C75E);
+  static const brandInk = Color(0xFF3B1E9E);
+  static const brandViolet = Color(0xFF5B2EE6);
+  static const brandLight = Color(0xFFD4BCFF);
 
   // Text.
-  static const text = Color(0xFFFDF6E3);
-  static const muted = Color(0xFFB9D3CB);
+  static const text = Color(0xFF2B1A0B);
+  static const muted = Color(0xFF6B5A47);
 
   // The one accent (buttons, chips, the number that matters) and the "all good" colour.
-  static const accent = Color(0xFFF0C75E);
-  static const onAccent = Color(0xFF2A1A00);
+  static const accent = Color(0xFFFF8A3D);
+  static const onAccent = Color(0xFF2B1200);
 
-  /// Dark ink for letters / icons on a LIGHT fill (gold, mint, sky ...). Owner 2026-12-10: white on gold was unreadable.
-  static const inkOnLight = Color(0xFF102A26);
+  /// Dark ink for letters / icons on a LIGHT fill (saffron, mint, sky ...). Owner 2026-12-10: white on a light fill was unreadable.
+  static const inkOnLight = Color(0xFF2B1A0B);
 
-  /// The ink that can be read on [fill]: dark ink on light fills, the light page ink on dark ones.
-  static Color inkOn(Color fill) => fill.computeLuminance() > 0.35 ? inkOnLight : sheet;
-  static const accentText = Color(0xFFF0C75E);
-  static const good = Color(0xFF3FD08A);
+  /// The ink that can be read on [fill]: dark ink on light fills, white on dark ones.
+  static Color inkOn(Color fill) => fill.computeLuminance() > 0.35 ? inkOnLight : const Color(0xFFFFFFFF);
+  static const accentText = Color(0xFF0F5E63);
+  static const good = Color(0xFF167A4B);
 
   /// What used to be white: a card's face, and the letters / icons on a filled button.
-  static const sheet = Color(0xFFFDF6E3);
-  static const sheet70 = Color(0xB3FDF6E3);
-  static const sheet54 = Color(0x8AFDF6E3);
+  static const sheet = cardA;
+  static const sheet70 = Color(0xB3FFFFFF);
+  static const sheet54 = Color(0x8AFFFFFF);
 
   /// A soft teal tint behind teal icons, and the "check this" (warning) card.
-  static const tealTint = Color(0xFF134E49);
-  static const warnBg = Color(0xFF4A3A12);
-  static const warnText = Color(0xFFFFE3A0);
-  static const warnStrong = Color(0xFFF0B44C);
+  static const tealTint = Color(0xFFCCFBF1);
+  static const warnBg = Color(0xFFFEF3C7);
+  static const warnText = Color(0xFF78350F);
+  static const warnStrong = Color(0xFFB45309);
 
   /// Camera screens stay dark around the live picture (cash live count, scanners).
   static const camBg = Color(0xFF1C1917);
@@ -112,7 +110,7 @@ ThemeData askodoxLookTheme() {
   const text = AskodoxLook.text;
   final scheme = ColorScheme.fromSeed(
     seedColor: AskodoxLook.accent,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
   ).copyWith(
     primary: AskodoxLook.accent,
     onPrimary: AskodoxLook.onAccent,
@@ -135,11 +133,11 @@ ThemeData askodoxLookTheme() {
   );
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: AskodoxLook.bg,
     canvasColor: AskodoxLook.bg,
-    textTheme: ThemeData(brightness: Brightness.dark).textTheme.apply(
+    textTheme: ThemeData(brightness: Brightness.light).textTheme.apply(
           fontFamily: AskodoxLook.font,
           fontFamilyFallback: askodoxFontFallback,
           bodyColor: text,
@@ -152,7 +150,7 @@ ThemeData askodoxLookTheme() {
       backgroundColor: AskodoxLook.bg,
       foregroundColor: text,
       surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
         fontFamily: AskodoxLook.font,
         fontFamilyFallback: askodoxFontFallback,
@@ -244,9 +242,9 @@ ThemeData askodoxLookTheme() {
       ),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.all(AskodoxLook.sheet),
+      thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : const Color(0xFF3E6E64),
+        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : const Color(0xFFCBB896),
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),

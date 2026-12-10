@@ -594,7 +594,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                             onTap: () => unawaited(_tapTable(t)),
                             child: Ink(
                               decoration: BoxDecoration(
-                                color: t['order'] is Map ? const Color(0xFF125650) : askodoxStepGreenSoft,
+                                color: t['order'] is Map ? const Color(0xFFF8ECDA) : askodoxStepGreenSoft,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(color: t['order'] is Map ? askodoxStepWarn : askodoxStepGreen),
                               ),

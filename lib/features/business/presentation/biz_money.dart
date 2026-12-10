@@ -154,18 +154,18 @@ class _AskodoxBizCashbookScreenState extends ConsumerState<AskodoxBizCashbookScr
       children: [
         if (_error != null) AskodoxPosError(error: _error!, onRetry: _load),
         AskodoxBizStrip(cells: [
-          (te ? 'ఆదాయం' : 'In', askodoxPaise(askodoxPosInt(d?['income_paise'])), const Color(0xFF94DCB3)),
+          (te ? 'ఆదాయం' : 'In', askodoxPaise(askodoxPosInt(d?['income_paise'])), const Color(0xFF2B8251)),
           (te ? 'ఖర్చు' : 'Out', askodoxPaise(askodoxPosInt(d?['expense_paise'])), const Color(0xFFCF2C17)),
-          (te ? 'మిగిలింది' : 'Left', askodoxPaise(askodoxPosInt(d?['balance_paise'])), const Color(0xFFF0C75E)),
+          (te ? 'మిగిలింది' : 'Left', askodoxPaise(askodoxPosInt(d?['balance_paise'])), const Color(0xFF0F5E63)),
         ]),
         const SizedBox(height: 8),
         Container(
-          decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             IconButton(tooltip: askodoxIconTip(Icons.chevron_left), key: const Key('askodoxCashPrevMonth'), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
             Expanded(
               child: Text(_monthLabel(_month, te),
-                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFF0C75E))),
+                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF0F5E63))),
             ),
             IconButton(tooltip: askodoxIconTip(Icons.chevron_right), key: const Key('askodoxCashNextMonth'), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
           ]),
@@ -217,13 +217,13 @@ class _AskodoxBizCashbookScreenState extends ConsumerState<AskodoxBizCashbookScr
                   subtitle: Text(
                       '${e['kind'] == 'income' ? (te ? 'ఆదాయం' : 'In') : (te ? 'ఖర్చు' : 'Out')} · ${askodoxCashCategory('${e['category']}', te)}',
                       style: TextStyle(
-                          color: e['kind'] == 'income' ? const Color(0xFF94DCB3) : const Color(0xFFCF2C17),
+                          color: e['kind'] == 'income' ? const Color(0xFF2B8251) : const Color(0xFFCF2C17),
                           fontWeight: FontWeight.w700)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('${e['kind'] == 'income' ? '+' : '−'}${askodoxPaise(askodoxPosInt(e['amount_paise']))}',
                         style: TextStyle(
                             fontWeight: FontWeight.w900,
-                            color: e['kind'] == 'income' ? const Color(0xFF94DCB3) : const Color(0xFFCF2C17))),
+                            color: e['kind'] == 'income' ? const Color(0xFF2B8251) : const Color(0xFFCF2C17))),
                     if (e['auto'] != true)
                       IconButton(
                         tooltip: te ? 'తీసేయి' : 'Remove',
@@ -422,7 +422,7 @@ class _AskodoxBizDuesScreenState extends ConsumerState<AskodoxBizDuesScreen> {
         if (_error != null) AskodoxPosError(error: _error!, onRetry: _load),
         AskodoxBizStrip(cells: [
           (te ? 'మొత్తం బాకీ' : 'Total due', askodoxPaise(askodoxPosInt(_data?['total_paise'])), const Color(0xFFC15315)),
-          (te ? 'ఎంత మంది' : 'People', '${people.length}', const Color(0xFFF0C75E)),
+          (te ? 'ఎంత మంది' : 'People', '${people.length}', const Color(0xFF0F5E63)),
           (te ? 'పాత బాకీ' : 'Oldest', oldest.length >= 10 ? '${oldest.substring(8, 10)}/${oldest.substring(5, 7)}' : '—',
               const Color(0xFFCF2C17)),
         ]),
@@ -440,7 +440,7 @@ class _AskodoxBizDuesScreenState extends ConsumerState<AskodoxBizDuesScreen> {
               ListTile(
                 key: Key('askodoxDuePerson-${p['name']}-${p['last4']}'),
                 leading: CircleAvatar(
-                    backgroundColor: const Color(0xFF125650),
+                    backgroundColor: const Color(0xFFF7EADA),
                     child: Text('${p['name']}'.isEmpty ? '?' : '${p['name']}'.characters.first,
                         style: const TextStyle(color: Color(0xFFC15315), fontWeight: FontWeight.w900))),
                 title: Text('${p['name']}'.isEmpty ? (te ? 'పేరు లేదు' : 'No name') : '${p['name']}',
@@ -580,7 +580,7 @@ class _AskodoxBizBillHistoryScreenState extends ConsumerState<AskodoxBizBillHist
             prefixIcon: const Icon(Icons.search),
             hintText: te ? 'బిల్ నంబర్ / ఫోన్ నంబర్' : 'Bill number / phone number',
             filled: true,
-            fillColor: AskodoxLook.cardA,
+            fillColor: AskodoxLook.sheet,
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
@@ -606,7 +606,7 @@ class _AskodoxBizBillHistoryScreenState extends ConsumerState<AskodoxBizBillHist
             padding: const EdgeInsets.fromLTRB(2, 12, 2, 4),
             child: Text(
                 '${day.key} · ${day.value.length} ${te ? 'బిల్లులు' : 'bills'} · ${askodoxPaise(day.value.where((b) => b['status'] != 'cancelled').fold<int>(0, (a, b) => a + askodoxPosInt(b['total_paise'])))}',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFCDB8A3), fontSize: 12.5)),
+                style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF4F3D2B), fontSize: 12.5)),
           ),
           Card(
             margin: EdgeInsets.zero,
@@ -621,10 +621,10 @@ class _AskodoxBizBillHistoryScreenState extends ConsumerState<AskodoxBizBillHist
                               ? Icons.menu_book_outlined
                               : ((b['modes'] as List? ?? const []).contains('cash') ? Icons.payments_outlined : Icons.phone_android),
                       color: b['status'] == 'cancelled'
-                          ? const Color(0xFFCDB8A2)
+                          ? const Color(0xFF7A5E42)
                           : askodoxPosInt(b['due_paise']) > 0
                               ? const Color(0xFFC15315)
-                              : const Color(0xFF94DCB3)),
+                              : const Color(0xFF2B8251)),
                   title: Text('${b['number']}${'${b['customer_name'] ?? ''}'.isNotEmpty ? ' · ${b['customer_name']}' : ''}',
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text([

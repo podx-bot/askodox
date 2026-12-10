@@ -23,10 +23,10 @@ String askodoxRupee(Object? paise) {
 }
 
 const askodoxWorkColours = <String, (Color, String, String)>{
-  'free': (Color(0xFF94DCA3), 'Free', 'ఖాళీ'),
+  'free': (Color(0xFF2B823E), 'Free', 'ఖాళీ'),
   'busy': (Color(0xFFCA4816), 'On a job', 'పనిలో'),
   'off': (Color(0xFFCF2A17), 'Busy / off', 'బిజీ / ఆఫ్'),
-  'unknown': (Color(0xFF4D3719), 'Not set', 'తెలియదు'),
+  'unknown': (Color(0xFFFBEAD2), 'Not set', 'తెలియదు'),
 };
 
 Future<void> _dial(String phone) async {
@@ -310,7 +310,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         key: const Key('askodoxDeliveryJobCard'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
         decoration: BoxDecoration(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -582,8 +582,8 @@ class _MyDeliveriesState extends ConsumerState<AskodoxMyDeliveriesScreen> {
                         child: FilledButton(
                           key: ValueKey('askodoxWorkStatus-$c'),
                           style: FilledButton.styleFrom(
-                              backgroundColor: colour == c ? askodoxWorkColours[c]!.$1 : const Color(0xFF06302F),
-                              foregroundColor: colour == c ? AskodoxLook.sheet : const Color(0xFFCDB8A2),
+                              backgroundColor: colour == c ? askodoxWorkColours[c]!.$1 : const Color(0xFFFFF6E8),
+                              foregroundColor: colour == c ? AskodoxLook.sheet : const Color(0xFF463626),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                           onPressed: () => _do(() => _repo.setWorkStatus(c)),
                           child: FittedBox(
@@ -599,7 +599,7 @@ class _MyDeliveriesState extends ConsumerState<AskodoxMyDeliveriesScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(te ? '3 గంటలుగా రంగు మార్చలేదు – ఇప్పుడు ఏది?' : 'No colour for 3 hours – which is it now?',
-                        style: const TextStyle(color: Color(0xFFCDB7A2))),
+                        style: const TextStyle(color: Color(0xFF594430))),
                   ),
                 for (final c in cash)
                   Padding(
@@ -630,7 +630,7 @@ class _MyDeliveriesState extends ConsumerState<AskodoxMyDeliveriesScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${job['shop']} · ${job['label']}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF92DDA3))),
+          Text('${job['shop']} · ${job['label']}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF29843E))),
           Text('${job['from']} → ${job['to']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           Text([
             if (job['km'] != null) '≈ ${(job['km'] as num).toStringAsFixed(1)} km',
@@ -662,7 +662,7 @@ class _MyDeliveriesState extends ConsumerState<AskodoxMyDeliveriesScreen> {
     final qr = _qr[id] ?? askodoxPosMap(job['request']);
     return Card(
       key: ValueKey('askodoxMyJob-$id'),
-      color: const Color(0xFF125650),
+      color: const Color(0xFFF1E9E0),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -694,7 +694,7 @@ class _MyDeliveriesState extends ConsumerState<AskodoxMyDeliveriesScreen> {
             const SizedBox(height: 10),
             Center(
               child: Container(
-                color: AskodoxLook.cardA,
+                color: Colors.white,
                 padding: const EdgeInsets.all(8),
                 child: QrImageView(key: ValueKey('askodoxMyJobQr-$id'), data: '${qr['upi_link']}', size: 200),
               ),

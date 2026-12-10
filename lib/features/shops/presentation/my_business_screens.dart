@@ -291,7 +291,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       final statusColor = switch (status) {
         'paused' => const Color(0xFFC15315),
         'closed' => const Color(0xFFCF2C17),
-        _ => const Color(0xFF94DCB3),
+        _ => const Color(0xFF2B8251),
       };
       // Owner 2026-11-18: ONE hub -- the shop card (tap: switch shop / open-pause-close / details), today's
       // numbers, three every-day buttons and the 6 groups. Every other business page opens from here.
@@ -306,7 +306,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
               children: [
                 Material(
-                  color: AskodoxLook.cardA,
+                  color: AskodoxLook.sheet,
                   borderRadius: BorderRadius.circular(16),
                   child: InkWell(
                     key: const Key('askodoxMyBusinessShop'),
@@ -361,7 +361,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(color: const Color(0xFF125650), borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(color: const Color(0xFFF7EADA), borderRadius: BorderRadius.circular(12)),
                           child: const Icon(Icons.storefront_outlined, color: Color(0xFFC15315)),
                         ),
                         const SizedBox(width: 10),
@@ -372,7 +372,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                               TextSpan(text: '● ${_statusLabel(status, te)}',
                                   style: TextStyle(color: statusColor, fontWeight: FontWeight.w800)),
                               TextSpan(text: te ? ' · ${_statusText(te)} · మార్చు' : ' · ${_statusText(te)} · change'),
-                            ]), style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A3))),
+                            ]), style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
                           ]),
                         ),
                         const Icon(Icons.expand_more),
@@ -769,7 +769,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       _Fill.place => IconButton(
           key: const Key('askodoxBusinessMapPick'),
           tooltip: te ? 'మ్యాప్‌లో ఎంచుకోండి' : 'Pick on the map',
-          icon: Icon(Icons.location_on_rounded, color: _lat.isEmpty ? null : const Color(0xFF94DCA3)),
+          icon: Icon(Icons.location_on_rounded, color: _lat.isEmpty ? null : const Color(0xFF2B823E)),
           onPressed: () => _pickPlace(box, te)),
       _ => null,
     };
@@ -1471,15 +1471,15 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
         // Owner 2026-11-19 (neat page): the total and the two actions are always in sight, no scrolling to find them.
         if (_saved == null)
           Material(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             child: Container(
               key: const Key('askodoxQuickBillSticky'),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF2F6457)))),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEBD9BF)))),
               padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(te ? 'మొత్తం' : 'Total', style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
+                    Text(te ? 'మొత్తం' : 'Total', style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
                     Text('₹${_rupees(total)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                   ]),
                 ),
@@ -1629,7 +1629,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: Material(
-                    color: (m.$1 == 'online' ? _online : _method == m.$1) && !_split ? const Color(0xFFF0C75E) : const Color(0xFF06302F),
+                    color: (m.$1 == 'online' ? _online : _method == m.$1) && !_split ? const Color(0xFF0F5E63) : const Color(0xFFFFF6E8),
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
                       key: Key('askodoxQuickBillPay-${m.$1}'),
@@ -1649,7 +1649,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                           Text(te ? m.$4 : m.$3,
                               style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  color: (m.$1 == 'online' ? _online : _method == m.$1) && !_split ? AskodoxLook.sheet : const Color(0xFFFDF6E3))),
+                                  color: (m.$1 == 'online' ? _online : _method == m.$1) && !_split ? AskodoxLook.sheet : const Color(0xFF2B1A0B))),
                         ]),
                       ),
                     ),
@@ -1661,7 +1661,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: Material(
-                  color: _split ? const Color(0xFFF0C75E) : const Color(0xFF06302F),
+                  color: _split ? const Color(0xFF0F5E63) : const Color(0xFFFFF6E8),
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     key: const Key('askodoxQuickBillSplit'),
@@ -1676,7 +1676,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         const Text('🔀', style: TextStyle(fontSize: 18)),
                         Text(te ? 'రెండూ' : 'Both',
-                            style: TextStyle(fontWeight: FontWeight.w800, color: _split ? AskodoxLook.sheet : const Color(0xFFFDF6E3))),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: _split ? AskodoxLook.sheet : const Color(0xFF2B1A0B))),
                       ]),
                     ),
                   ),
@@ -1688,7 +1688,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 4),
               child: Text(te ? 'కొంత క్యాష్, కొంత ఆన్‌లైన్ — మిగిలింది బాకీ.' : 'Part cash, part online — the rest is baaki.',
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB7A2))),
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
             ),
           if (_split)
             Row(children: [
@@ -1733,7 +1733,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                 key: const Key('askodoxQuickBillSound'),
                 margin: const EdgeInsets.only(top: 6),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFF125650), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: const Color(0xFFE1F0EA), borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
                   const Text('🔔', style: TextStyle(fontSize: 20)),
                   const SizedBox(width: 8),
@@ -1935,7 +1935,7 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
           RepaintBoundary(
             key: _billKey,
             child: AskodoxPaper(child: Container(
-              color: AskodoxLook.cardA,
+              color: Colors.white,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1945,10 +1945,10 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(_shopName.isEmpty ? 'ASKODOX' : _shopName,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF96AAD9))),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                         if (_custName.text.trim().isNotEmpty)
                           Text('${te ? 'కస్టమర్' : 'Customer'}: ${_custName.text.trim()}',
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF2F6457))),
+                              style: const TextStyle(fontSize: 13, color: Color(0xFFEBD9BF))),
                         const SizedBox(height: 8),
                         for (final line in _lines)
                           if (line.value > 0)
@@ -1958,8 +1958,8 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                                 children: [
                                   Expanded(
                                       child: Text(line.label(line.unit).isEmpty ? '—' : line.label(line.unit),
-                                          style: const TextStyle(color: Color(0xFF96AAD9)))),
-                                  Text('₹${_rupees(line.value)}', style: const TextStyle(color: Color(0xFF96AAD9))),
+                                          style: const TextStyle(color: Color(0xFF0F172A)))),
+                                  Text('₹${_rupees(line.value)}', style: const TextStyle(color: Color(0xFF0F172A))),
                                 ],
                               ),
                             ),
@@ -1969,11 +1969,11 @@ class _AskodoxQuickBillScreenState extends ConsumerState<AskodoxQuickBillScreen>
                             Expanded(
                                 child: Text(te ? 'మొత్తం' : 'Total',
                                     style: const TextStyle(
-                                        fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF96AAD9)))),
+                                        fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)))),
                             Text('₹${_rupees(total)}',
                                 key: const Key('askodoxQuickBillTotal'),
                                 style: const TextStyle(
-                                    fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF96AAD9))),
+                                    fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                           ],
                         ),
                       ],

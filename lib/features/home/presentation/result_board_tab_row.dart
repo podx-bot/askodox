@@ -28,8 +28,8 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
   final VoidCallback onExpand;
   final bool expanded;
 
-  static const _ink = Color(0xFFFDF6E3);
-  static const _accent = Color(0xFFF0C75E);
+  static const _ink = Color(0xFF2B1A0B);
+  static const _accent = Color(0xFF0F5E63);
 
   @override
   Widget build(BuildContext context) {
@@ -80,9 +80,9 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: on ? _accent : AskodoxLook.cardA,
+            color: on ? _accent : AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? _accent : const Color(0xFF2F6457)),
+            border: Border.all(color: on ? _accent : const Color(0xFFEBD9BF)),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -90,7 +90,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: on ? AskodoxLook.sheet : (count == 0 && tab != AskodoxBoardTab.all ? const Color(0xFFCDB8A2) : _ink),
+              color: on ? AskodoxLook.sheet : (count == 0 && tab != AskodoxBoardTab.all ? const Color(0xFF795D41) : _ink),
             ),
           ),
         ),

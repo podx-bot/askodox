@@ -128,7 +128,7 @@ import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
-const _ink = Color(0xFFFDF6E3);
+const _ink = Color(0xFF2B1A0B);
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
 bool askodoxSpeakTypedReplies = false;
 
@@ -154,8 +154,8 @@ String askodoxAppActionRoute(String route, String said) {
   return Uri(path: route, queryParameters: {'say': said.trim()}).toString();
 }
 
-const _muted = Color(0xFFCDB8A2);
-const _blue = Color(0xFFF0C75E);
+const _muted = Color(0xFF57432F);
+const _blue = Color(0xFF0F5E63);
 
 String askodoxAttachmentMimeType(String filename) {
   final extension = filename.toLowerCase().split('.').last;
@@ -5027,7 +5027,7 @@ class _AskodoxPrimaryHomeScreenState
         controller: _talkPortal,
         overlayChildBuilder: (_) => _talkOverlay(te),
         child: ColoredBox(
-        color: const Color(0xFF06302F),
+        color: const Color(0xFFFFF6E8),
         child: Stack(children: [
           // ONE conversational page: the active results stay above, the
           // conversation about them scrolls below, then the input -- the
@@ -5161,7 +5161,7 @@ class _AskodoxPrimaryHomeScreenState
               key: const Key('askodoxShoppingModeBanner'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w800, color: on ? const Color(0xFF94DCAF) : const Color(0xFFF0C75E))),
+              style: TextStyle(fontWeight: FontWeight.w800, color: on ? const Color(0xFF2B824C) : const Color(0xFF0F5E63))),
         ),
       ),
     );
@@ -5410,7 +5410,7 @@ class _AskodoxPrimaryHomeScreenState
                 margin: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                    color: AskodoxLook.cardA,
+                    color: AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AskodoxLook.line)),
                 child: Text(answer, maxLines: 4, overflow: TextOverflow.ellipsis,
@@ -5623,7 +5623,7 @@ class _AskodoxPrimaryHomeScreenState
                 key: const Key('askodoxHomeGreeting'),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 decoration: BoxDecoration(
-                  color: AskodoxLook.cardA,
+                  color: AskodoxLook.sheet,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(18),
                     topRight: Radius.circular(18),
@@ -5685,7 +5685,7 @@ class _AskodoxPrimaryHomeScreenState
                     borderRadius: BorderRadius.circular(12)),
                 child: const Text('DEMO',
                     style: TextStyle(
-                        color: Color(0xFFF0C75E),
+                        color: Color(0xFF0F5E63),
                         fontSize: 10,
                         fontWeight: FontWeight.w900))),
           ]),
@@ -5766,7 +5766,7 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxResultContext'),
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
-        color: Color(0xFF06302F),
+        color: Color(0xFFFFF6E8),
         border: Border(bottom: BorderSide(color: AskodoxLook.line)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -5905,7 +5905,7 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxResultPill'),
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       decoration: const BoxDecoration(
-        color: Color(0xFF06302F),
+        color: Color(0xFFFFF6E8),
         border: Border(bottom: BorderSide(color: AskodoxLook.line)),
       ),
       child: Row(children: [
@@ -6156,7 +6156,7 @@ class _AskodoxPrimaryHomeScreenState
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                    color: turn.isUser ? _blue : AskodoxLook.cardA,
+                    color: turn.isUser ? _blue : AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
                     border: turn.isUser
                         ? null
@@ -6263,7 +6263,7 @@ class _AskodoxPrimaryHomeScreenState
                           const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
                           const SizedBox(width: 8),
                           Text(te ? 'voice వస్తోంది…' : 'voice is coming…',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFF0C75E))),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
                         ]),
                       ),
                   ],
@@ -6474,7 +6474,7 @@ class _AskodoxPrimaryHomeScreenState
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                    color: AskodoxLook.cardA,
+                    color: AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: AskodoxLook.line)),
                 child: Row(children: [
@@ -6620,7 +6620,7 @@ class _AskodoxPrimaryHomeScreenState
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                    color: AskodoxLook.cardA,
+                    color: AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AskodoxLook.line)),
                 child: AskodoxRichReply(_streamingReply!,
@@ -6688,7 +6688,7 @@ class _AskodoxPrimaryHomeScreenState
       return askodoxShopTileAnswer(tile, hub, te: te);
     }
 
-    const peach = Color(0xFF4D3619), mint = Color(0xFF1A4C46), rose = Color(0xFF4D2119);
+    const peach = Color(0xFFFFD9A8), mint = Color(0xFFBFE9E4), rose = Color(0xFFFFC9C0);
     final items = <(String, String, Color, IconData, VoidCallback)>[
       if (seller) ...[
         ('askodoxHomeTile-sales', te ? 'అమ్మకం' : 'Sales', peach, Icons.storefront_outlined,
@@ -6755,7 +6755,7 @@ class _AskodoxPrimaryHomeScreenState
         ActionChip(
           key: Key('askodoxHomeAsk-$i'),
           label: Text(q, style: const TextStyle(color: _ink, fontWeight: FontWeight.w600)),
-          backgroundColor: AskodoxLook.cardA,
+          backgroundColor: AskodoxLook.sheet,
           side: const BorderSide(color: AskodoxLook.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
@@ -6773,7 +6773,7 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxChatCartBar'),
       margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-      decoration: BoxDecoration(color: const Color(0xFFF0C75E), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: const Color(0xFF0F5E63), borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -6793,7 +6793,7 @@ class _AskodoxPrimaryHomeScreenState
           key: const Key('askodoxChatCartSend'),
           onPressed: () => unawaited(cart.send()),
           style: FilledButton.styleFrom(
-              backgroundColor: AskodoxLook.cardA, foregroundColor: const Color(0xFFF0C75E), minimumSize: const Size(44, 44)),
+              backgroundColor: AskodoxLook.sheet, foregroundColor: const Color(0xFF0F5E63), minimumSize: const Size(44, 44)),
           child: Text(te ? 'ఆర్డర్ పెట్టు' : 'Place order', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ]),
@@ -6804,7 +6804,7 @@ class _AskodoxPrimaryHomeScreenState
         padding: EdgeInsets.fromLTRB(
             10, 8, 10, 8 + MediaQuery.paddingOf(context).bottom),
         decoration: const BoxDecoration(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         // Owner 2026-12-01: while a reply is spoken, its controls are small icons UNDER that reply, not a big bar.
@@ -6844,7 +6844,7 @@ class _AskodoxPrimaryHomeScreenState
           textInputAction: TextInputAction.newline,
           minLines: 1,
           maxLines: 5,
-          cursorColor: const Color(0xFFF0C75E),
+          cursorColor: const Color(0xFF0F5E63),
           style: const TextStyle(
             color: _ink, fontSize: 16, fontWeight: FontWeight.w600),
           decoration: InputDecoration(
@@ -6868,9 +6868,9 @@ class _AskodoxPrimaryHomeScreenState
                 _voicePhase == _VoicePhase.recording ? Icons.stop_circle_rounded : Icons.mic_rounded,
                 color: _voicePhase == _VoicePhase.recording ? const Color(0xFFCF1D17) : AskodoxLook.accent)))),
           hintStyle: const TextStyle(
-            color: Color(0xFFCDB8A2), fontWeight: FontWeight.w500),
+            color: Color(0xFF5F4933), fontWeight: FontWeight.w500),
           filled: true,
-          fillColor: const Color(0xFF06302F),
+          fillColor: const Color(0xFFFFF6E8),
           contentPadding:
             const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           enabledBorder: OutlineInputBorder(
@@ -6880,7 +6880,7 @@ class _AskodoxPrimaryHomeScreenState
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(26),
             borderSide: const BorderSide(
-              color: Color(0xFFF0C75E), width: 2)),
+              color: Color(0xFF0F5E63), width: 2)),
           ),
         )),
         IconButton.filled(tooltip: askodoxIconTip(Icons.arrow_upward_rounded), 
@@ -6904,7 +6904,7 @@ class _AskodoxPrimaryHomeScreenState
                 _ => 'ASKODOX can make mistakes. Check important details.',
               },
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFCDB8A2), fontSize: 10.5),
+              style: const TextStyle(color: Color(0xFF795D41), fontSize: 10.5),
             ),
           ),
       ]),
@@ -6931,7 +6931,7 @@ class _AskodoxPrimaryHomeScreenState
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(28),
           border: Border.all(color: AskodoxLook.line),
           boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 2))]),
@@ -6944,7 +6944,7 @@ class _AskodoxPrimaryHomeScreenState
           // the plain mic/speaker cue.
           child: CircleAvatar(
                   radius: 14,
-                  backgroundColor: listening ? const Color(0xFFCF1D17) : const Color(0xFFF0C75E),
+                  backgroundColor: listening ? const Color(0xFFCF1D17) : const Color(0xFF0F5E63),
                   child: Icon(
                       _voicePhase == _VoicePhase.speaking
                           ? Icons.volume_up_rounded
@@ -6998,7 +6998,7 @@ class _AskodoxPrimaryHomeScreenState
                           width: 3,
                           height: 3 + 27 * _barLevel(i),
                           decoration: BoxDecoration(
-                              color: const Color(0xFFF0C75E),
+                              color: const Color(0xFF0F5E63),
                               borderRadius: BorderRadius.circular(2)),
                         ),
                       ),
@@ -7279,7 +7279,7 @@ class _AskodoxPrimaryHomeScreenState
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
         decoration: BoxDecoration(
-            color: const Color(0xFF4D3619),
+            color: const Color(0xFFFDF3E6),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AskodoxLook.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -7295,7 +7295,7 @@ class _AskodoxPrimaryHomeScreenState
                       width: 150,
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(10)),
+                          color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(10)),
                       child: Row(children: [
                         if (attachment.isImage)
                           ClipRRect(
@@ -7403,7 +7403,7 @@ class _DemoProfileCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: const Color(0xFFFCEEDA))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -7420,7 +7420,7 @@ class _DemoProfileCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10)),
                 child: const Text('DEMO',
                     style: TextStyle(
-                        color: Color(0xFFF0C75E),
+                        color: Color(0xFF0F5E63),
                         fontSize: 9,
                         fontWeight: FontWeight.w900))),
           ]),
@@ -7455,9 +7455,9 @@ class _ListingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError ? const Color(0xFFCF2F17) : const Color(0xFF94DC9F);
+    final color = isError ? const Color(0xFFCF2F17) : const Color(0xFF2B8239);
     final background =
-        isError ? const Color(0xFF125650) : const Color(0xFF125650);
+        isError ? const Color(0xFFEEE2E0) : const Color(0xFFE1F0E8);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -7500,12 +7500,12 @@ class _RoleNotice extends StatelessWidget {
               borderRadius: BorderRadius.circular(14)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.swap_horiz_rounded,
-                size: 16, color: Color(0xFFF0C75E)),
+                size: 16, color: Color(0xFF0F5E63)),
             const SizedBox(width: 6),
             Flexible(
               child: Text(text,
                   style: const TextStyle(
-                      color: Color(0xFFF0C75E),
+                      color: Color(0xFF0F5E63),
                       fontSize: 12,
                       fontWeight: FontWeight.w800)),
             ),
@@ -7547,7 +7547,7 @@ class _RoleQuestion extends StatelessWidget {
             children: [
               Text(question,
                   style: const TextStyle(
-                      color: Color(0xFFF0C75E), fontWeight: FontWeight.w800)),
+                      color: Color(0xFF0F5E63), fontWeight: FontWeight.w800)),
               TextButton(onPressed: onSwitch, child: Text(switchLabel)),
               TextButton(onPressed: onKeep, child: Text(keepLabel)),
             ],
@@ -7655,10 +7655,10 @@ class _SupportCardState extends State<_SupportCard> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: widget.critical ? const Color(0xFF125650) : const Color(0xFF4D3619),
+          color: widget.critical ? const Color(0xFFEDE2E2) : const Color(0xFFFDF3E6),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: widget.critical ? const Color(0xFFFDF6E3) : AskodoxLook.line)),
+              color: widget.critical ? const Color(0xFFEEDBDA) : AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.support_agent_rounded, color: _blue),
@@ -7690,7 +7690,7 @@ class _SupportCardState extends State<_SupportCard> {
                 ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). సమాధానం ఇక్కడే వస్తుంది.'
                 : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). The answer comes back here.',
             key: const Key('askodoxSupportCaseCreated'),
-            style: const TextStyle(color: Color(0xFF94DC9F), fontWeight: FontWeight.w700),
+            style: const TextStyle(color: Color(0xFF2B8239), fontWeight: FontWeight.w700),
           ),
           // No live chat / call with staff (owner 2026-11-15, pani D): the team answers the ticket here.
           Wrap(spacing: 8, children: [
@@ -8131,16 +8131,16 @@ class _ChatResultsView extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
         decoration: BoxDecoration(
-            color: const Color(0xFF125650),
+            color: const Color(0xFFF7ECDA),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFF8EBD6))),
         child: Row(children: [
-          Icon(icon, size: 18, color: const Color(0xFFF1B87E)),
+          Icon(icon, size: 18, color: const Color(0xFFAE6113)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
                 style: const TextStyle(
-                    color: Color(0xFFEEBA81), fontWeight: FontWeight.w700)),
+                    color: Color(0xFFA76216), fontWeight: FontWeight.w700)),
           ),
           if (action != null) action,
         ]),
@@ -8148,17 +8148,17 @@ class _ChatResultsView extends StatelessWidget {
 }
 
 Color _kindColor(AskodoxCompareKind kind) => switch (kind) {
-      AskodoxCompareKind.local => const Color(0xFF92DDA8),
-      AskodoxCompareKind.jobs => const Color(0xFFF0C75E),
+      AskodoxCompareKind.local => const Color(0xFF298444),
+      AskodoxCompareKind.jobs => const Color(0xFF0F5E63),
       AskodoxCompareKind.deals => const Color(0xFFCF1720),
-      AskodoxCompareKind.sponsored => const Color(0xFFE3C68C),
-      AskodoxCompareKind.online => const Color(0xFFF0C75E),
-      AskodoxCompareKind.affiliate => const Color(0xFFF0C75E),
-      AskodoxCompareKind.used => const Color(0xFFEBBF84),
-      AskodoxCompareKind.surplus => const Color(0xFF93DCD1),
+      AskodoxCompareKind.sponsored => const Color(0xFF906C23),
+      AskodoxCompareKind.online => const Color(0xFF0F5E63),
+      AskodoxCompareKind.affiliate => const Color(0xFF0F5E63),
+      AskodoxCompareKind.used => const Color(0xFFA2681A),
+      AskodoxCompareKind.surplus => const Color(0xFF297F72),
       AskodoxCompareKind.videos => const Color(0xFFCF1720),
       AskodoxCompareKind.shorts => const Color(0xFFCF1759),
-      AskodoxCompareKind.news => const Color(0xFFF0C75E),
+      AskodoxCompareKind.news => const Color(0xFF0F5E63),
     };
 
 /// The compact comparison after a request: a row of kind tabs (only the
@@ -8233,7 +8233,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           onPressed: enabled ? () => _move(kind, rows.length, delta) : null,
-          icon: Icon(icon, color: enabled ? color : const Color(0xFFCDB8A2)),
+          icon: Icon(icon, color: enabled ? color : const Color(0xFF795D41)),
         );
     return Padding(
       key: ValueKey('askodoxCategoryBox-${kind.name}'),
@@ -8289,7 +8289,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: selected ? color : AskodoxLook.cardA,
+                color: selected ? color : AskodoxLook.sheet,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: selected ? color : AskodoxLook.line),
               ),
@@ -8306,7 +8306,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
-          tab('all', all, total, const Color(0xFFFDF6E3), _only == null, () => setState(() => _only = null)),
+          tab('all', all, total, const Color(0xFF2B1A0B), _only == null, () => setState(() => _only = null)),
           for (final (kind, rows) in widget.groups)
             tab(kind.name, askodoxCompareLabel(kind, widget.lang), rows.length, _kindColor(kind), _only == kind,
                 () => setState(() => _only = _only == kind ? null : kind)),
@@ -8631,7 +8631,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       margin: compact ? const EdgeInsets.only(right: 8, bottom: 8) : const EdgeInsets.only(bottom: 10),
       padding: EdgeInsets.all(compact ? 8 : 14),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(compact ? 14 : 18),
           border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -8672,7 +8672,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     Image.network(match.imageUrl!,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) =>
-                            const ColoredBox(color: Color(0xFF125650))),
+                            const ColoredBox(color: Color(0xFF2B1A0B))),
                     const Center(
                       child: Icon(Icons.play_circle_fill_rounded,
                           size: 28, color: AskodoxLook.sheet),
@@ -8697,7 +8697,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   child: Stack(fit: StackFit.expand, children: [
                     Image.network(match.imageUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF125650))),
+                        errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF2B1A0B))),
                     const Center(child: Icon(Icons.play_circle_fill_rounded, size: 24, color: AskodoxLook.sheet)),
                   ]),
                 ),
@@ -8726,9 +8726,9 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     margin: const EdgeInsets.only(bottom: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4D4119),
+                      color: const Color(0xFFF9F2DB),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFEACD85)),
+                      border: Border.all(color: const Color(0xFF906E19)),
                     ),
                     child: Text(
                         paid == 'Promoted'
@@ -8737,7 +8737,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                                 ? (te ? 'షాప్ లింక్' : 'Shop link')
                                 : (te ? 'స్పాన్సర్డ్' : 'Sponsored'),
                         style: const TextStyle(
-                            color: Color(0xFFE3C68C), fontSize: 11, fontWeight: FontWeight.w800)),
+                            color: Color(0xFF906C23), fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
                 Text(match.title,
                     maxLines: compact ? 2 : 3,
@@ -8769,8 +8769,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: match.fitStatus == 'fits'
-                              ? const Color(0xFF93DCA1)
-                              : (match.fitStatus == 'mismatch' ? const Color(0xFFCF2F17) : const Color(0xFFEBBF84)))),
+                              ? const Color(0xFF2B833C)
+                              : (match.fitStatus == 'mismatch' ? const Color(0xFFCF2F17) : const Color(0xFFA2681A)))),
                 ],
                 SizedBox(height: compact ? 4 : 8),
                 Wrap(spacing: compact ? 5 : 8, runSpacing: compact ? 4 : 6, children: [
@@ -8821,7 +8821,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
             style: TextStyle(
                 color: _orderFailed
                     ? const Color(0xFFCF2F17)
-                    : const Color(0xFF94DC9F),
+                    : const Color(0xFF2B8239),
                 fontWeight: FontWeight.w700,
                 fontSize: 13),
           ),
@@ -9109,7 +9109,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 ? Icons.near_me_rounded
                 : Icons.storefront_rounded,
           },
-          color: const Color(0xFFF0C75E)));
+          color: const Color(0xFF0F5E63)));
 
   String _sourceLabel(String source) => switch (source.toLowerCase()) {
         'online' => _te ? 'ఆన్‌లైన్' : 'Online',
@@ -9125,7 +9125,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
           ? const EdgeInsets.symmetric(horizontal: 7, vertical: 3)
           : const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-          color: const Color(0xFF06302F),
+          color: const Color(0xFFFFF6E8),
           borderRadius: BorderRadius.circular(20)),
       child: Text(text,
           style: TextStyle(

@@ -150,7 +150,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -213,7 +213,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
         if (bill != null) ...[
           const SizedBox(height: 8),
           Text('${te ? 'బిల్లు' : 'Bill'} ${bill['number'] ?? ''} ✓',
-              key: const Key('askodoxChatBillDone'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF94DCAF))),
+              key: const Key('askodoxChatBillDone'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2B824C))),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(
@@ -254,7 +254,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
           ],
           const SizedBox(height: 4),
           Text(te ? 'తర్వాతి బిల్లుకు నంబర్లు చెప్పండి / టైప్ చేయండి.' : 'Say / type the numbers for the next bill.',
-              style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
+              style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
         ],
       ]),
     );

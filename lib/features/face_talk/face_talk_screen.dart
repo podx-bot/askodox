@@ -119,7 +119,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: own ? AskodoxLook.raised : AskodoxLook.cardA,
+          color: own ? AskodoxLook.raised : AskodoxLook.sheet,
           border: Border.all(color: AskodoxLook.line),
           borderRadius: BorderRadius.circular(14),
         ),
@@ -149,7 +149,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
             ),
             if (_agreed)
               DecoratedBox(
-                decoration: const BoxDecoration(color: AskodoxLook.cardA, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: AskodoxLook.sheet, shape: BoxShape.circle),
                 child: AskodoxQuestionMic(
                   key: Key(mine ? 'askodoxFaceTalkMicMine' : 'askodoxFaceTalkMicOther'),
                   lang: lang,

@@ -351,7 +351,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               if (_pending > 0 || _rejected > 0)
                 Card(
                   key: const Key('askodoxPosQueue'),
-                  color: const Color(0xFF125650),
+                  color: const Color(0xFFF1E9E0),
                   child: ListTile(
                     leading: const Icon(Icons.cloud_off_outlined),
                     title: Text(te ? '$_pending బిల్లులు పంపాలి' : '$_pending bills waiting to send'),

@@ -27,17 +27,17 @@ class AskodoxNavSection extends ConsumerWidget {
   /// The teammate shown next to the heading (BIZZO for business, ...).
   final AskodoxMascotRole? mascot;
 
-  static const ink = Color(0xFFFDF6E3);
-  static const accent = Color(0xFFF0C75E);
+  static const ink = Color(0xFF2B1A0B);
+  static const accent = Color(0xFF0F5E63);
 
   /// Soft background + strong colour pairs; each section starts at its own colour (owner 2026-11-17: "add colours").
   static const palette = [
-    (Color(0xFF2F6457), Color(0xFFF0C75E)),
-    (Color(0xFF125650), Color(0xFF94DCB3)),
-    (Color(0xFF125650), Color(0xFFC15315)),
-    (Color(0xFF2F6457), Color(0xFFF0C75E)),
-    (Color(0xFF125650), Color(0xFFF0C75E)),
-    (Color(0xFF125650), Color(0xFFCF1754)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
+    (Color(0xFFE1F0EA), Color(0xFF2B8251)),
+    (Color(0xFFF7EADA), Color(0xFFC15315)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
+    (Color(0xFFDDF3F5), Color(0xFF0F5E63)),
+    (Color(0xFFEEE0E7), Color(0xFFCF1754)),
   ];
 
   /// The section's fixed id for the person's own layout: its key (`Key('askodoxProfileSection-x')`); none = fixed.
@@ -96,7 +96,7 @@ class AskodoxNavSection extends ConsumerWidget {
               IconButton(
                 key: ValueKey('askodoxArrange-$section'),
                 tooltip: Localizations.localeOf(context).languageCode == 'te' ? 'క్రమం / పేర్లు మార్చు' : 'Arrange / rename',
-                icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFFCDB8A2)),
+                icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF5A4530)),
                 onPressed: () => askodoxArrangeSection(context, section, title, [
                   for (final t in arrangeable) AskodoxLayoutItem(id: rowId(t)!, title: t.title, icon: t.icon),
                 ]),
@@ -117,15 +117,15 @@ class AskodoxNavSection extends ConsumerWidget {
         if (others.isNotEmpty) ...[
           if (tiles.isNotEmpty) const SizedBox(height: 10),
           Material(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: Color(0xFF2F6457)),
+              side: const BorderSide(color: Color(0xFFEBD9BF)),
             ),
             child: Column(children: [
               for (final (i, row) in others.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 60, color: Color(0xFF06302F)),
+                if (i > 0) const Divider(height: 1, indent: 60, color: Color(0xFFFFF6E8)),
                 row,
               ],
             ]),
@@ -164,7 +164,7 @@ class AskodoxNavColorTile extends ConsumerWidget {
                 Container(
                   width: 38,
                   height: 38,
-                  decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(11)),
+                  decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(11)),
                   child: Icon(row.icon, color: colors.$2, size: 21),
                 ),
                 const Spacer(),
@@ -188,7 +188,7 @@ class AskodoxNavColorTile extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(row.subtitle!,
-                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB8A3))),
+                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF4F3D2B))),
                 ),
             ]),
           ),
@@ -219,8 +219,8 @@ class AskodoxNavListRow extends ConsumerWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: const Color(0xFF2F6457), borderRadius: BorderRadius.circular(11)),
-              child: Icon(row.icon, color: const Color(0xFFF0C75E), size: 20),
+              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(11)),
+              child: Icon(row.icon, color: const Color(0xFF0F5E63), size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -233,7 +233,7 @@ class AskodoxNavListRow extends ConsumerWidget {
                     child: Text(row.subtitle!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB8A2))),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF523F2C))),
                   ),
               ]),
             ),
@@ -247,7 +247,7 @@ class AskodoxNavListRow extends ConsumerWidget {
                   child: const Padding(padding: EdgeInsets.all(4), child: AskodoxMascot(size: 24)),
                 ),
               ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFFCDB8A2)),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF795D41)),
           ]),
         ),
       ),
@@ -272,10 +272,10 @@ class AskodoxNavTile extends ConsumerWidget {
         message: row.subtitle ?? row.title,
         triggerMode: TooltipTriggerMode.longPress,
         child: Material(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFF2F6457)),
+            side: const BorderSide(color: Color(0xFFEBD9BF)),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -298,7 +298,7 @@ class AskodoxNavTile extends ConsumerWidget {
                         child: Text(row.subtitle!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB8A2))),
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF57432F))),
                       ),
                   ]),
                 ),
@@ -363,7 +363,7 @@ class AskodoxNavRow extends StatelessWidget {
         subtitle: subtitle == null
             ? null
             : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-        trailing: trailing ?? const Icon(Icons.chevron_right_rounded, color: Color(0xFFCDB8A2)),
+        trailing: trailing ?? const Icon(Icons.chevron_right_rounded, color: Color(0xFF795D41)),
         onTap: onTap,
         onLongPress: longPress(context),
       );

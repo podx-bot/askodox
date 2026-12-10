@@ -115,8 +115,8 @@ const askodoxCompanyLinks = <(String, IconData, String, String, String)>[
   ('privacy', Icons.privacy_tip_outlined, 'Privacy', 'ప్రైవసీ', 'https://askodox.com/privacy/'),
 ];
 
-const _buyerColor = Color(0xFFF0C75E);
-const _sellerColor = Color(0xFF93DDB2);
+const _buyerColor = Color(0xFF0F5E63);
+const _sellerColor = Color(0xFF2A8450);
 
 /// ☰ (owner 2026-11-22): a box that drops from the TOP, in the side's colour (purple = Buyer, green = Seller).
 /// - Buyer: the person's name, phone and address (✏ edits them);
@@ -135,7 +135,7 @@ class AskodoxHeaderSquareButton extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Material(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AskodoxLook.line)),
           child: InkWell(
@@ -216,7 +216,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Material(
-                      color: AskodoxLook.cardA,
+                      color: AskodoxLook.sheet,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: BorderSide(
@@ -238,7 +238,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                   key: const Key('askodoxHelpCard'),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                      color: AskodoxLook.cardA,
+                      color: AskodoxLook.sheet,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: AskodoxLook.line, width: 1.5)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -434,7 +434,7 @@ class AskodoxMenuBox extends ConsumerWidget {
 
     final box = Material(
         key: Key(docked ? 'askodoxMenuDocked' : 'askodoxMenuBox'),
-        color: AskodoxLook.cardA,
+        color: AskodoxLook.sheet,
         elevation: docked ? 0 : 8,
         borderRadius: docked ? null : const BorderRadius.vertical(bottom: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
@@ -869,12 +869,12 @@ class _HeaderCard extends StatelessWidget {
                     Text(l,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB8A3))),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF4F3D2B))),
                 ]),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.edit_rounded, size: 14, color: color),
                   const SizedBox(width: 4),
@@ -926,7 +926,7 @@ void askodoxShowScreenGuide(BuildContext context, {required bool te}) {
                   te
                       ? 'ప్రచురించడం, తొలగించడం, చెల్లించడం లేదా సున్నితమైన వివరాలు పంపే ముందు మీ నిర్ధారణ అడుగుతాను. OTP / కార్డ్ / ఆధార్ / PAN స్క్రీన్లలో గైడ్ ఆగుతుంది.'
                       : 'I ask before publishing, deleting, paying or sending sensitive details. The guide pauses on OTP, card, Aadhaar and PAN screens.',
-                  style: const TextStyle(color: Color(0xFFCDB7A2), fontSize: 12.5)),
+                  style: const TextStyle(color: Color(0xFF54402D), fontSize: 12.5)),
             ),
             AskodoxGuideList(te: te, onStarted: () => Navigator.of(sheet).pop()),
           ]),
@@ -989,7 +989,7 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         decoration: BoxDecoration(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1028,7 +1028,7 @@ class _MenuGroupState extends State<_MenuGroup> {
         padding: const EdgeInsets.only(bottom: 8),
         child: Container(
           decoration: BoxDecoration(
-              color: AskodoxLook.cardA,
+              color: AskodoxLook.sheet,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AskodoxLook.line, width: 1.5)),
           clipBehavior: Clip.antiAlias,
@@ -1278,7 +1278,7 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: widget.color.withValues(alpha: .45), width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

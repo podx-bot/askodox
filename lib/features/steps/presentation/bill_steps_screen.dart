@@ -53,7 +53,7 @@ class _CalcRow {
 }
 
 const _tileColors = [
-  Color(0xFF125650), Color(0xFF125650), Color(0xFF2F6457), Color(0xFF2F6457), Color(0xFF125650), Color(0xFF125650),
+  Color(0xFFDEF4E9), Color(0xFFF8ECDA), Color(0xFFEBD9BF), Color(0xFFEBD9BF), Color(0xFFEEE2E0), Color(0xFFDDF5F5),
 ];
 
 class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen> {
@@ -893,7 +893,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     return Stack(clipBehavior: Clip.none, children: [
       Positioned.fill(
         child: Material(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             key: Key('askodoxBillTile-$id'),
@@ -976,7 +976,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   Widget _otherTile(bool te) => Material(
-        color: AskodoxLook.cardA,
+        color: AskodoxLook.sheet,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           key: const Key('askodoxBillOther'),
@@ -984,11 +984,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           onTap: _other,
           child: Container(
             decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFCDB8A2), width: 1.5)),
+                borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF7A5E42), width: 1.5)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.add_rounded, size: 32, color: Color(0xFFCDB7A2)),
+              const Icon(Icons.add_rounded, size: 32, color: Color(0xFF473626)),
               const SizedBox(height: 4),
-              Text(te ? 'వేరేది' : 'Other', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFCDB7A2))),
+              Text(te ? 'వేరేది' : 'Other', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF473626))),
             ]),
           ),
         ),
@@ -1004,7 +1004,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       AskodoxStepChoice(
         key: const Key('askodoxBillPayCash'),
         icon: Icons.payments_rounded,
-        color: const Color(0xFF92DDA3),
+        color: const Color(0xFF29843E),
         title: te ? 'క్యాష్' : 'Cash',
         sub: te ? 'చేతికి డబ్బు ఇచ్చారు' : 'Paid in cash',
         selected: _said == 'cash',
@@ -1015,7 +1015,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       AskodoxStepChoice(
         key: const Key('askodoxBillPayOnline'),
         icon: Icons.qr_code_2_rounded,
-        color: const Color(0xFFF0C75E),
+        color: const Color(0xFF0F5E63),
         title: te ? 'ఆన్‌లైన్ / UPI' : 'Online / UPI',
         sub: te ? 'QR చూపిస్తాం · వచ్చినప్పుడు ఫోన్ చెప్తుంది' : 'We show the QR · the phone speaks when it lands',
         selected: _said == 'online',
@@ -1101,14 +1101,14 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             key: const Key('askodoxBillStepsSend'),
             icon: Icons.send_rounded,
             label: te ? 'WhatsApp కి' : 'WhatsApp',
-            color: const Color(0xFF92DDA3),
+            color: const Color(0xFF29843E),
             onTap: _saved == null ? null : _send),
         const SizedBox(width: 22),
         AskodoxStepRoundAction(
             key: const Key('askodoxBillStepsPrint'),
             icon: Icons.print_rounded,
             label: te ? 'ప్రింట్' : 'Print',
-            color: const Color(0xFFCDB8A2),
+            color: const Color(0xFF463626),
             onTap: _saved == null ? null : () => askodoxPrintInvoice(context, ref, _saved!, businessId: widget.businessId)),
       ]),
     ]);

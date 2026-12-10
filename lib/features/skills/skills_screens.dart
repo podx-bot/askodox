@@ -98,7 +98,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
     final te = _te;
     final said = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AskodoxLook.cardA,
+      backgroundColor: AskodoxLook.sheet,
       builder: (sheet) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
@@ -365,7 +365,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      decoration: const BoxDecoration(color: AskodoxLook.cardA, border: Border(top: BorderSide(color: AskodoxLook.line))),
+      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (_busy) const LinearProgressIndicator(minHeight: 2),
         const SizedBox(height: 6),

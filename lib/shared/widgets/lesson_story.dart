@@ -222,7 +222,7 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
             child: Text(s.caption,
                 maxLines: 5,
                 overflow: TextOverflow.ellipsis,

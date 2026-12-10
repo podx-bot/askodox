@@ -166,7 +166,7 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
     final (name, what) = askodoxPhoneCheckText(check.id, te: te);
     final steps = askodoxPhoneFixSteps(check.fix, _maker, te: te);
     final (icon, color) = switch (check.state) {
-      'ok' => (Icons.check_circle_rounded, const Color(0xFF92DDA3)),
+      'ok' => (Icons.check_circle_rounded, const Color(0xFF29843E)),
       'bad' => (Icons.error_rounded, const Color(0xFFCF3117)),
       _ => (Icons.help_rounded, const Color(0xFFC15315)),
     };

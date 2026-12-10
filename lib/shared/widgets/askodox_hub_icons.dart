@@ -7,7 +7,7 @@ import '../../core/flags/askodox_release_phase.dart';
 /// the app on 2026-12-09, second phase). Shown in the main header on every tab
 /// and in the app bars of those three screens, so people get used to them.
 class AskodoxHubIcons extends StatelessWidget {
-  const AskodoxHubIcons({super.key, this.current, this.color = const Color(0xFFFDF6E3)});
+  const AskodoxHubIcons({super.key, this.current, this.color = const Color(0xFF2B1A0B)});
 
   /// 'work' / 'talk' / 'radio' when shown on that screen (its own icon is lit).
   final String? current;
@@ -24,8 +24,8 @@ class AskodoxHubIcons extends StatelessWidget {
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
         isSelected: here,
-        style: here ? IconButton.styleFrom(backgroundColor: const Color(0xFF125650)) : null,
-        icon: Icon(glyph, size: 21, color: here ? const Color(0xFF94DCB6) : color),
+        style: here ? IconButton.styleFrom(backgroundColor: const Color(0xFFDFF3E9)) : null,
+        icon: Icon(glyph, size: 21, color: here ? const Color(0xFF2B8254) : color),
         onPressed: here ? null : () => context.push(path),
       );
     }

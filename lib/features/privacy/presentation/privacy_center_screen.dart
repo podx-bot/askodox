@@ -254,7 +254,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     final signedIn = ref.watch(authSessionProvider).user != null;
     Widget promise(String text) => ListTile(
           dense: true,
-          leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF94DC9F)),
+          leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF2B8239)),
           title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
         );
     return Scaffold(

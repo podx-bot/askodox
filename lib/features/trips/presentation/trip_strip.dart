@@ -179,7 +179,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
 
   Widget _box({required Key key, required List<Widget> children}) => Card(
         key: key,
-        color: AskodoxLook.cardA,
+        color: AskodoxLook.sheet,
         margin: const EdgeInsets.only(top: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
         child: Padding(

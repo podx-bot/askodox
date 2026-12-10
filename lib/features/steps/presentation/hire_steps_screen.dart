@@ -170,7 +170,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                     key: ValueKey('askodoxHireStepsRate-$id-$s'),
                     iconSize: 36,
                     onPressed: () => Navigator.pop(ctx, 'rate$s'),
-                    icon: const Icon(Icons.star_rounded, color: Color(0xFFF1C67E)),
+                    icon: const Icon(Icons.star_rounded, color: Color(0xFF9C6811)),
                   ),
               ]),
             ],

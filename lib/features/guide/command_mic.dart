@@ -179,7 +179,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
         final editing = _phase == _Phase.editing;
         return Card(
           key: const Key('askodoxCommandHeard'),
-          color: const Color(0xFF2F6457),
+          color: const Color(0xFFEBD9BF),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
