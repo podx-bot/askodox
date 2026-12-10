@@ -433,6 +433,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       if (!_watching() || _open || FocusManager.instance.primaryFocus != node) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
+      // Owner phone 2026-12-10: a shop-name box of a page NOT in front was spoken on the pages screen. Only a box the
+      // person can see gets help.
+      if (!askodoxBoxOnScreen(here)) return;
       final info = here.findAncestorWidgetOfExactType<AskodoxFieldGuideInfo>();
       final deco = here.findAncestorWidgetOfExactType<TextField>()?.decoration;
       final label = deco?.labelText ?? deco?.hintText ?? '';
@@ -1619,6 +1622,21 @@ String askodoxAskUnknownLine(List<String> labels, bool te) {
   return te
       ? '$names నాకు ఇంకా తెలియదు. పైన మైక్ నొక్కి చెప్పండి, ఉదా: "$names ..." -- నేనే బాక్స్‌లో పెడతా.'
       : 'I do not know $names yet. Tap the mic above and just say it -- I will put it in the box.';
+}
+
+/// True only for a box the person can see now: its tab is in front (not an offstage shell tab), its page is the
+/// top page, and it is laid out inside the screen. The eye never speaks about any other box.
+bool askodoxBoxOnScreen(BuildContext context) {
+  if (!context.mounted || !TickerMode.valuesOf(context).enabled) return false;
+  final route = ModalRoute.of(context);
+  if (route != null && !route.isCurrent) return false;
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize || box.size.isEmpty) return false;
+  final view = View.maybeOf(context);
+  if (view == null) return true;
+  final screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
+  final rect = box.localToGlobal(Offset.zero) & box.size;
+  return screen.overlaps(rect);
 }
 
 /// What the eye shows for ONE empty box (owner 2026-12-08): a plain line (what to write, how much, one example) and

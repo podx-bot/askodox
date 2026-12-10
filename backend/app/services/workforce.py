@@ -91,13 +91,13 @@ SCHEMA = [
 DEFAULT_WORK_TYPES: List[Dict[str, Any]] = [
     {"key": "delivery", "en": "Delivery", "te": "డెలివరీ", "categories": ["transport", "food", "grocery", "meat_fish",
      "veg_fruits", "dairy_bakery", "clothing", "mobile_electronics", "home_needs", "home_hardware", "jewellery",
-     "health", "beauty"], "needs": ["licence"]},
+     "health", "beauty"], "moves": True, "needs": ["licence"]},
     {"key": "car_driver", "en": "Car driver", "te": "కార్ డ్రైవర్", "categories": ["transport", "education"],
-     "needs": ["licence"]},
+     "moves": True, "needs": ["licence"]},
     {"key": "bike_taxi", "en": "Bike taxi", "te": "బైక్ టాక్సీ", "categories": ["transport"],
-     "needs": ["licence", "rc"]},
-    {"key": "carpool", "en": "Carpool", "te": "కార్‌పూల్", "categories": ["transport"], "needs": ["licence", "rc", "seats"]},
-    {"key": "parcel", "en": "Parcel / courier", "te": "పార్సిల్ / కొరియర్", "categories": ["transport"], "needs": []},
+     "moves": True, "needs": ["licence", "rc"]},
+    {"key": "carpool", "en": "Carpool", "te": "కార్‌పూల్", "categories": ["transport"], "moves": True, "needs": ["licence", "rc", "seats"]},
+    {"key": "parcel", "en": "Parcel / courier", "te": "పార్సిల్ / కొరియర్", "categories": ["transport"], "moves": True, "needs": []},
     {"key": "cook", "en": "Cook", "te": "వంటవాళ్ళు", "categories": ["food", "events"], "needs": []},
     {"key": "waiter", "en": "Waiter", "te": "వెయిటర్", "categories": ["food", "events"], "needs": []},
     {"key": "cleaner", "en": "Cleaning", "te": "క్లీనింగ్", "categories": ["food", "services", "events", "real_estate"],
@@ -171,6 +171,15 @@ def set_source(reader: Optional[Callable[[], list]], key: Any = None) -> None:
         _CACHE.update(at=0.0, value=None, key=key)
 
 
+def _place_text(data: Dict[str, Any]) -> str:
+    """Where the work is; moving work keeps both ends as "pickup → drop" (owner 2026-12-10: pin, drop, destination)."""
+    start, drop = _clean(data.get("place"), 120), _clean(data.get("drop"), 120)
+    if not drop:
+        return start
+    half = 58
+    return f"{start[:half]} → {drop[:half]}" if start else f"→ {drop[:118]}"
+
+
 def seed_defaults(resources: Any) -> int:
     """Seed the Command Center resource ``work_types`` once (never over staff edits)."""
     if resources.repo.list("work_types", include_archived=True):
@@ -211,7 +220,9 @@ def work_types() -> List[Dict[str, Any]]:
 
         by_key[key] = {"key": key, "en": str(data.get("label_en") or key), "te": str(data.get("label_te") or ""),
                        "categories": as_list(data.get("categories")), "needs": as_list(data.get("needs")),
-                       "home_entry": bool(data.get("home_entry")), "posting": bool(data.get("posting"))}
+                       "home_entry": bool(data.get("home_entry")), "posting": bool(data.get("posting")),
+                       # Moving work (from one place to another) asks pickup + drop; a staff row keeps the default.
+                       "moves": bool(data.get("moves")) or bool((by_key.get(key) or {}).get("moves"))}
     value = list(by_key.values())
     _CACHE.update(at=now, value=value)
     return value
@@ -641,7 +652,7 @@ class Workforce:
             conn.execute("INSERT INTO wf_orders (id, business_id, order_no, customer_user, work_type, details, place, at_text,"
                          " price_paise, status, independent, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (oid, business_id, no, customer, work_type, _clean(data.get("details"), 300),
-                          _clean(data.get("place"), 120), _clean(data.get("at"), 60),
+                          _place_text(data), _clean(data.get("at"), 60),
                           int(data.get("price_paise") or 0) if independent else (price_row["price_paise"] if price_row else 0),
                           "open", 1 if independent else 0, now, now))
             asked: List[str] = []

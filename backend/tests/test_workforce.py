@@ -245,3 +245,19 @@ def test_work_types_come_from_the_command_center():
         assert "painter" in wfm.types_for_category("services")
     finally:
         wfm.set_source(None)
+
+
+def test_moving_work_keeps_pickup_and_drop(env):
+    """Owner 2026-12-10 (/hire advice): pin, drop, destination -- moving work keeps both ends."""
+    from app.services.workforce import work_types
+
+    _, wf, jobs, shop, _, _, _ = env
+    _team(wf, jobs, shop, (LAXMI, "Laxmi"))
+    moves = {w["key"]: bool(w.get("moves")) for w in work_types()}
+    assert moves["delivery"] and moves["parcel"] and moves["car_driver"]
+    assert not moves["cook"] and not moves["house_help"]
+    order = wf.place(CUSTOMER, {"work_type": "delivery", "business_id": shop, "place": "Vuyyuru bus stand",
+                                "drop": "Kankipadu market"})
+    assert order["place"] == "Vuyyuru bus stand → Kankipadu market"
+    plain = wf.place(CUSTOMER, {"work_type": "delivery", "business_id": shop, "place": "Param"})
+    assert plain["place"] == "Param"

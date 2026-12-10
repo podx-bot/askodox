@@ -81,6 +81,7 @@ class OrderIn(BaseModel):
     worker: str = Field(default="", max_length=80)
     details: str = Field(default="", max_length=300)
     place: str = Field(default="", max_length=120)
+    drop: str = Field(default="", max_length=120)
     at: str = Field(default="", max_length=60)
     price_paise: int = Field(default=0, ge=0)
 
