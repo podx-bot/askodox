@@ -2895,7 +2895,9 @@ class _AskodoxPrimaryHomeScreenState
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     if (aiUsable && decision!.appAction != null && askodoxRouteShownNow(decision.appAction!.route)) {
       _appActionByTurn[userTurnIndex] = decision.appAction!;
-      if (askodoxAutoOpenAppActions && decision.shopMenu == null &&
+      // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
+      // also searches never jumps to a page by itself -- the page stays as a button under the answer.
+      if (askodoxAutoOpenAppActions && decision.shopMenu == null && !decision.transactional &&
           !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {
         final target = askodoxAppActionRoute(decision.appAction!.route, text);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -6592,9 +6594,11 @@ class _AskodoxPrimaryHomeScreenState
           // Earlier exchanges (their results + messages) scroll up...
           for (final (index, turn) in _turns.indexed)
             if (index < _currentExchangeStart) ...[
+              // Owner 2026-12-10: the answer's cards on top of its words (one swipe row), not in the middle.
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
               ..._turnHead(index, turn, te),
               // The active results are shown once, above the conversation.
-              if (index != _pinnedResultsTurn || askodoxResultsInAnswer) ..._turnResults(index, turn, te),
+              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, te),
               ..._turnFollowUps(index, turn, te),
             ],
           // ...then the CURRENT exchange: its results first, the companion
@@ -6606,9 +6610,9 @@ class _AskodoxPrimaryHomeScreenState
           _companionStage(te),
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
-              ..._turnHead(index, turn, te),
-              // Owner 2026-12-02: the answer's words first, then its cards, inside the conversation.
+              // Owner 2026-12-10 (was words first, 2026-12-02): the answer's cards on top, then its words.
               if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
+              ..._turnHead(index, turn, te),
               ..._turnFollowUps(index, turn, te),
             ],
           if (_sending && _streamingReply != null)
@@ -7928,6 +7932,36 @@ class _ChatResultsView extends StatelessWidget {
             boxes: workspace && mega,
             card: (match, kind) => _card(match, compact: !mega, kind: kind),
           )
+        // Owner 2026-12-10: inside the answer every kind (used, new, nearby ...) sits SIDE BY SIDE in ONE
+        // swipe row, each card with its kind on top -- a long column under the answer made the page boring.
+        else if (inline && results.matches.length >= 2 && results.matches.every((m) => (orderIdFor?.call(m) ?? '').isEmpty))
+          SingleChildScrollView(
+            key: const ValueKey('askodoxRail-all'),
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (segment, rows) in askodoxGroupResults(results.matches))
+                  for (final match in rows)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, bottom: 4),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(_segmentIcon(segment), size: 14, color: _muted),
+                            const SizedBox(width: 4),
+                            Text(askodoxSegmentTitle(segment, telugu: te, hasLocal: hasLocal, lang: lang),
+                                style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700)),
+                          ]),
+                        ),
+                        _card(match, compact: true),
+                      ],
+                    ),
+              ],
+            ),
+          )
         else
         for (final (segment, rows) in askodoxGroupResults(results.matches)) ...[
           _heading(askodoxSegmentTitle(segment, telugu: te, hasLocal: hasLocal, lang: lang),
@@ -8896,7 +8930,15 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 label: Text(action == ChatResultAction.watchVideo
                     ? (compact ? (te ? 'ప్లే' : 'Play') : (te ? 'వీడియో చూడండి' : 'Watch'))
                     : action == ChatResultAction.openLink
-                        ? (match.isJob ? (te ? 'తెరిచి అప్లై చేయండి' : 'Open & apply') : _l('open', 'తెరవండి', 'Open'))
+                        ? (match.isJob
+                            ? (te ? 'తెరిచి అప్లై చేయండి' : 'Open & apply')
+                            // Owner 2026-12-10: an Amazon card opened a page of many other products -- a store's
+                            // own search page says so on its button.
+                            : askodoxIsStoreSearchPage(match.destinationUrl ?? '')
+                                ? (te
+                                    ? '${askodoxStoreName(match)} లో వెతకండి'
+                                    : 'Search on ${askodoxStoreName(match)}')
+                                : _l('open', 'తెరవండి', 'Open'))
                         : (te ? 'వివరాలు చూడండి' : 'View details')),
               ),
             if (compact && widget.onCompare != null && action != ChatResultAction.watchVideo)
@@ -9130,4 +9172,22 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       child: Text(text,
           style: TextStyle(
               color: _ink, fontSize: widget.compact ? 11 : 12, fontWeight: FontWeight.w700)));
+}
+
+/// A store's own SEARCH / CATEGORY page (many products), never one product's page. Twin of the server's
+/// `universal_external_result_service.is_listing_page` -- keep the two patterns equal.
+final _storeListingPath = RegExp(
+    r'(/s\?|/s/|/search\b|/browse\b|/category\b|/categories\b|/collections?\b|/b/|/b\?|-pr\?|/pr\?|'
+    r'[?&](?:k|q|query|keyword|searchterm)=)',
+    caseSensitive: false);
+final _storeProductPath = RegExp(r'/(dp|gp/product|p|product|products|item|buy|listing|ad|ads)/', caseSensitive: false);
+
+bool askodoxIsStoreSearchPage(String url) => _storeListingPath.hasMatch(url) && !_storeProductPath.hasMatch(url);
+
+/// The store's short name for a button ("Amazon.in", "Flipkart"), else the web address's host.
+String askodoxStoreName(UniversalMatch match) {
+  final name = (match.sourceName ?? '').trim();
+  if (name.isNotEmpty) return name;
+  final host = Uri.tryParse(match.destinationUrl ?? '')?.host ?? '';
+  return host.startsWith('www.') ? host.substring(4) : (host.isEmpty ? 'store' : host);
 }
