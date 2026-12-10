@@ -1,0 +1,11 @@
+# This file is used to configure the Shorebird updater used by your app.
+# Learn more at https://docs.shorebird.dev
+# This file does not contain any sensitive information and should be checked into version control.
+
+# Your app_id is the unique identifier assigned to your app.
+# It is used to identify your app when requesting patches from Shorebird's servers.
+# It is not a secret and can be shared publicly.
+app_id: e76a33fb-2094-4fb2-9b15-fbd4deae407d
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+auto_update: true
