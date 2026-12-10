@@ -5,7 +5,8 @@ pages? Isn't it better to find the cheapest by comparing prices? Ask them the qu
 products that fit the page they want." Before this: PR #854 made inline result cards one swipe row and made store
 cards open a product page (never a store's search page).
 
-Status: DRAFT, waiting for the fresh review (rule `design-first-egm.md`). No code yet.
+Status: REVIEWED by 2 fresh reviewers (2026-12-10, `consolidated_review_report.md`); every finding is fixed below
+(section 11). No code yet.
 
 ## 1. What the person sees (the whole flow)
 
@@ -118,3 +119,47 @@ All Dart + server: ships as a Shorebird patch on the current release.
 - No scraping store pages for live prices or stock (search snippets only).
 - No affiliate links added to organic cards; no cart / checkout.
 - No price history / alerts (a later "tell me when it drops" can reuse `availability watches`).
+
+## 11. Review fixes (binding -- these override the sections above where they differ)
+
+1. **Stores live in the existing `sources` resource, no new `store_directory`.** Seed the 19 stores once as ACTIVE
+   `site_search` rows (seed-missing, staff edits kept), `sectors` = the kinds, `priority` = order. Add only: an
+   optional `product_path` field, a priority sort + cap in `universal_sources.site_hosts` (returns
+   `{src-<id>: (host, name, product_path)}`), health stays in `source_health` (keys `src-`). `PLATFORMS` (Amazon /
+   Flipkart / Meesho) stay as they are. No new nav entry.
+2. **Kind = `universal_sources.applies`** (brain category / domain / subject words vs `sectors`). Seed `sectors`
+   with generic words (electronics, camera, cctv, phone, tv, laptop, appliance, fashion, saree, ...). Nothing
+   matches = only the 3 PLATFORMS stores (as today), never all 19.
+3. **Product page check per store everywhere:** one helper `product_page(url, product_path)` used by the listing
+   drop, the retry and `classify_page`; seed paths: Myntra `/buy`, BigBasket `/pd/`, Tata CLiQ `/p-mp`, FirstCry
+   `/product-detail`, 1mg `/otc/`, Croma `/p/`, Reliance Digital `/p/`, Vijay Sales numeric id, JioMart `/p/`,
+   Snapdeal `/product/`, Ajio `/p/`, Nykaa `/p/`, Pepperfry `/product/`, Decathlon `/p/`, PharmEasy `/otc/`.
+   `_STORE_HOSTS` also reads the source hosts.
+4. **Call cap counted in ONE place inside `marketplaces()`:** 2 split queries + retries for the top-3-priority
+   stores only, hard max `compare.max_calls` 5 (registered in `SETTING_BOUNDS`). `online()` / videos unchanged
+   (their own one call each). Log `ASKODOX STORE COMPARE calls= stores= cards= searched=`. Watch Serper use a week.
+5. **Duplicates:** canonical URL (no query / `ref` / tracking) dedupe before `per_site`; two rows of one store with
+   the same product name = one.
+6. **Lowest badge only when it is safe:** only `price_kind` `selling` or `offer` (never `page_level`,
+   `starting_from`, EMI, "off"); rows under 30% of the median price of the others are dropped as accessories /
+   wrong items; needs 2+ such prices. Wording: "చూపిన వాటిలో తక్కువ ధర · పేజీ ధర" / "Lowest shown · page price".
+7. **Sort once in `universal_deals`** (before `matches` AND sections are built), so old apps, `follow_up_router`
+   and the orchestrator all see one order. Contract field on the row: `lowest_price: true` (one row) +
+   `price_kind`; parsed in `UniversalMatch`, added to the registry response keys. Staff catalog / affiliate rows
+   keep their place at the head (owner 2026-11-21: ours among the results), not in the price sort.
+8. **UI:** the existing inline rail `askodoxRail-all` keeps its per-card segment label (marketplace rows =
+   `AskodoxResultSegment.online`, label "ఆన్‌లైన్ స్టోర్లు"); no new row title. Inside the online segment the
+   server order is kept (`askodoxGroupResults` keeps order within a segment). Badge key `askodoxLowestPrice-<id>`.
+   Section order for these asks: unchanged `DEFAULT_ORDER` (local first); used `deals` only appear when the person
+   asked for used.
+9. **Questions:** the brain only (ai-decides-cards). The advisor floor runs only when the brain is down and adds
+   ONE generic `appliances` / electronics category with aliases (cctv, camera, ...) using the existing generic
+   questions; a precise ask is never held. Counter: the deal's `dynamicFields['asked']` (max 2 for one need).
+   "Just show me" chip text goes through `askodoxSearchGate` `userAskedNow`.
+10. **Honesty in info:** `info.searched` lists the stores searched; the reply never says "all stores". A store that
+    blocks or gives no product page is recorded in `source_health`, no card.
+11. **Pharmacy:** the guidance line always carries the prescription line on pharmacy rows; rows the brain flags as
+    prescription-only are dropped.
+12. **Voice:** says "page price" and the store only when 2+ priced cards exist.
+13. **Tests updated on purpose** (same PR): `test_marketplace_searches_again...` call count, fixtures that return
+    one list for every query (dedupe makes them stable).
