@@ -64,7 +64,7 @@ def test_scribe_request_shape():
     out = elevenlabs_stt.transcribe(b"abc", mime_type="audio/mp4", locale="te-IN", key="k", client=client)
     assert out["success"] and out["transcript"] == "హలో" and out["provider"] == "elevenlabs"
     assert seen["url"] == elevenlabs_stt.API_URL and seen["key"] == "k"
-    assert b"scribe_v1" in seen["body"] and b'name="language_code"' in seen["body"] and b"te\r\n" in seen["body"]
+    assert b"scribe_v2" in seen["body"] and b'name="language_code"' in seen["body"] and b"te\r\n" in seen["body"]
     assert elevenlabs_stt.transcribe(b"abc", key="")["status"] == "ELEVENLABS_NOT_CONFIGURED"
     bad = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(401)))
     assert elevenlabs_stt.transcribe(b"abc", key="k", client=bad)["success"] is False
@@ -73,3 +73,28 @@ def test_scribe_request_shape():
 def test_language_hint():
     assert elevenlabs_stt.language_hint("te-IN") == "te"
     assert elevenlabs_stt.language_hint("xx") == ""
+
+
+def test_a_refused_model_moves_on_to_the_next_and_the_reason_is_kept():
+    import httpx
+    from app.services import elevenlabs_stt
+
+    seen = []
+
+    def handler(request):
+        body = request.content.decode("latin-1")
+        model = "scribe_v2" if 'name="model_id"\r\n\r\nscribe_v2' in body else "scribe_v1"
+        seen.append(model)
+        if model == "scribe_v2":
+            return httpx.Response(400, json={"detail": {"status": "model_not_found"}})
+        return httpx.Response(200, json={"text": "namaste", "language_code": "te"})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        out = elevenlabs_stt.transcribe(b"x" * 100, locale="te", key="k", client=client)
+    assert out["success"] and out["transcript"] == "namaste"
+    assert seen[:2] == ["scribe_v2", "scribe_v1"]
+
+    with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(401, json={"detail": {
+            "status": "missing_permissions"}}))) as client:
+        out = elevenlabs_stt.transcribe(b"x" * 100, locale="te", key="k", client=client)
+    assert out["status_code"] == 401 and out["reason"] == "missing_permissions"

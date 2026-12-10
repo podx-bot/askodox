@@ -17,7 +17,8 @@ import httpx
 from app.services.elevenlabs_tts import api_key
 
 API_URL = "https://api.elevenlabs.io/v1/speech-to-text"
-DEFAULT_MODEL = "scribe_v1"
+DEFAULT_MODEL = "scribe_v2"  # 2026-12-10: scribe_v1 is deprecated; every mic turn came back an HTTP error
+OLDER_MODELS = ("scribe_v1",)
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 # App locale -> ISO 639-1 hint. Scribe detects the language itself; the hint only helps short clips.
@@ -43,30 +44,42 @@ def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str 
     secret = key if key is not None else api_key()
     if not secret:
         return {"success": False, "status": "ELEVENLABS_NOT_CONFIGURED"}
-    model = os.environ.get("ELEVENLABS_STT_MODEL", "").strip() or DEFAULT_MODEL
-    data = {"model_id": model, "tag_audio_events": "false", "diarize": "false"}
+    first = os.environ.get("ELEVENLABS_STT_MODEL", "").strip() or DEFAULT_MODEL
+    models = [first] + [m for m in (DEFAULT_MODEL, *OLDER_MODELS) if m != first]
     hint = language_hint(locale)
-    if hint:
-        data["language_code"] = hint
+    # Each try: (model, with the language hint?). A refused request (400 / 404 / 422) moves on to the next try;
+    # auth / quota / server errors stop at once (another model would fail the same way).
+    tries = [(m, bool(hint)) for m in models] + ([(models[0], False)] if hint else [])
     own = client is None
     http = client or httpx.Client()
+    response = None
+    model = models[0]
     try:
-        response = http.post(
-            API_URL,
-            headers={"xi-api-key": secret},
-            data=data,
-            files={"file": ("voice", audio_bytes, mime_type or "audio/mp4")},
-            timeout=httpx.Timeout(timeout_seconds, connect=3.0),
-        )
-    except httpx.TimeoutException:
-        return {"success": False, "status": "ELEVENLABS_STT_TIMEOUT"}
-    except Exception:
-        return {"success": False, "status": "ELEVENLABS_STT_ERROR"}
+        for model, with_hint in tries:
+            data = {"model_id": model, "tag_audio_events": "false", "diarize": "false"}
+            if with_hint:
+                data["language_code"] = hint
+            try:
+                response = http.post(
+                    API_URL,
+                    headers={"xi-api-key": secret},
+                    data=data,
+                    files={"file": ("voice.m4a", audio_bytes, mime_type or "audio/mp4")},
+                    timeout=httpx.Timeout(timeout_seconds, connect=3.0),
+                )
+            except httpx.TimeoutException:
+                return {"success": False, "status": "ELEVENLABS_STT_TIMEOUT"}
+            except Exception:
+                return {"success": False, "status": "ELEVENLABS_STT_ERROR"}
+            if response.status_code == 200 or response.status_code not in (400, 404, 422):
+                break
     finally:
         if own:
             http.close()
-    if response.status_code != 200:
-        return {"success": False, "status": "ELEVENLABS_STT_HTTP_ERROR", "status_code": response.status_code}
+    if response is None or response.status_code != 200:
+        code = getattr(response, "status_code", 0)
+        return {"success": False, "status": "ELEVENLABS_STT_HTTP_ERROR", "status_code": code,
+                "reason": _reason(response), "model": model}
     try:
         body = response.json()
     except Exception:
@@ -83,6 +96,19 @@ def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str 
         "transcription_path": f"elevenlabs_{model}",
         "model": model,
     }
+
+
+def _reason(response: Any) -> str:
+    """ElevenLabs' own short error code (e.g. model_not_found, quota_exceeded, missing_permissions) -- never the key."""
+    try:
+        detail = (response.json() or {}).get("detail")
+    except Exception:
+        return ""
+    if isinstance(detail, dict):
+        return str(detail.get("status") or detail.get("code") or "")[:60]
+    if isinstance(detail, list) and detail and isinstance(detail[0], dict):
+        return str(detail[0].get("type") or detail[0].get("msg") or "")[:60]
+    return str(detail or "")[:60]
 
 
 class ElevenLabsFirstVoice:
