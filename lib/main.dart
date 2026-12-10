@@ -38,6 +38,7 @@ import 'features/shops/domain/shop_link_install.dart';
 import 'features/vault/vault_screen.dart';
 import 'features/yield/closing_alert.dart';
 import 'core/security/app_integrity_check.dart';
+import 'core/update/patch_status.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +65,8 @@ void main() {
   askodoxAutoJoinStaffVoices = true; // owner 2026-11-20: staff phones hear their shop's payments, no setup
   // A restart scope around the ONE provider container: sign-out rebuilds the
   // app with fresh state (no data of the previous account survives in memory).
+  // owner 2026-12-10: show when a Shorebird patch is downloading / ready / in (reads only, never blocks start).
+  unawaited(AskodoxPatchWatcher.instance.start());
   runApp(const AskodoxAppRestart(child: _AnalyticsBootstrap()));
 }
 

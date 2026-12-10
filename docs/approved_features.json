@@ -11422,6 +11422,36 @@
       }
     },
     {
+      "id": "shorebird_patch_strip",
+      "name": "Patch strip: Shorebird patch downloading / ready / in",
+      "status": "approved",
+      "purpose": "Owner 2026-12-10: after a Shorebird patch he could not tell whether it arrived -- show a symbol while it downloads and when it is in.",
+      "expected_behavior": "AskodoxPatchWatcher (lib/core/update/patch_status.dart, started only in main()) reads shorebird_code_push: no Shorebird engine = nothing shown; outdated = strip 'downloading' then 'ready, close and open the app again (patch N)'; after the restart a new current patch (prefs askodox.patch.seen.v1) = 'new changes are in (patch N)' once for 10 s. AskodoxPatchBanner sits in the app builder under ConnectivityBanner; checks again on resume at most every 30 min. Reads only; never blocks start.",
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "any"
+      ],
+      "flags": {},
+      "history": [],
+      "roles": [
+        "any"
+      ],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/core/update/patch_status_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPatchBanner",
+          "askodoxPatchBannerClose"
+        ],
+        "symbols": []
+      }
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",
