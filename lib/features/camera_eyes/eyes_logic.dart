@@ -1,0 +1,481 @@
+import 'dart:math' as math;
+
+// CAMERA EYES, phase 1 (owner 2026-12-10, docs/designs/camera-eyes/design_draft.md). Pure logic, no Flutter:
+// the shop's camera phone turns DVR still pictures into numbers itself. Nothing here leaves the phone.
+//
+// HONEST LIMIT: there is no person / bird detector in phase 1. A "line" counts MOVING BLOBS that cross it -- a
+// person, a crate, a man carrying birds -- so it counts TRIPS. Birds = trips x "birds per trip" (asked once).
+
+/// Size of the grey grid a line / zone camera is compared on (finer than the night-guard grid).
+const askodoxEyesGridW = 48, askodoxEyesGridH = 32;
+
+/// A cell "changed" when its grey value moved by at least this much.
+const askodoxEyesCellDelta = 28;
+
+/// One moving thing between two pictures of the same camera: centre and size as shares of the frame (0..1).
+class AskodoxEyesBlob {
+  const AskodoxEyesBlob(this.x, this.y, this.cells, this.share);
+  final double x, y, share;
+  final int cells;
+}
+
+/// Moving blobs between two grey grids of [w] x [h] (same camera). Tiny specks (< 2 cells) and changes over most of
+/// the frame (> 85%: light switched, camera moved) are not things.
+List<AskodoxEyesBlob> askodoxEyesBlobs(List<int> before, List<int> now, int w, int h,
+    {int cellDelta = askodoxEyesCellDelta}) {
+  if (before.length != w * h || now.length != w * h) return const [];
+  final changed = List<bool>.generate(w * h, (i) => (now[i] - before[i]).abs() >= cellDelta);
+  final total = changed.where((c) => c).length;
+  if (total > 0.85 * w * h) return const [];
+  final seen = List<bool>.filled(w * h, false);
+  final out = <AskodoxEyesBlob>[];
+  for (var start = 0; start < w * h; start++) {
+    if (!changed[start] || seen[start]) continue;
+    final stack = [start];
+    seen[start] = true;
+    var n = 0;
+    var sx = 0.0, sy = 0.0;
+    while (stack.isNotEmpty) {
+      final i = stack.removeLast();
+      final x = i % w, y = i ~/ w;
+      n++;
+      sx += x;
+      sy += y;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]) {
+        final nx = x + d.$1, ny = y + d.$2;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        final j = ny * w + nx;
+        if (changed[j] && !seen[j]) {
+          seen[j] = true;
+          stack.add(j);
+        }
+      }
+    }
+    if (n < 2) continue;
+    out.add(AskodoxEyesBlob((sx / n + 0.5) / w, (sy / n + 0.5) / h, n, n / (w * h)));
+  }
+  return out;
+}
+
+/// The line the owner drew (0..1 of the frame) and which side is the shop's inside ('a' = left of p1->p2).
+class AskodoxEyesLine {
+  const AskodoxEyesLine(this.x1, this.y1, this.x2, this.y2, {this.inside = 'a'});
+  final double x1, y1, x2, y2;
+  final String inside;
+
+  double get length => math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+
+  /// Signed distance of a point from the line as a share of the frame; > 0 = side 'a' (left of p1->p2).
+  double side(double x, double y) {
+    final len = length;
+    if (len == 0) return 0;
+    return ((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / len * -1;
+  }
+
+  /// Where along the drawn segment (0..1) the move from (ax, ay) to (bx, by) meets the line, null if parallel.
+  double? at(double ax, double ay, double bx, double by) {
+    final dx = bx - ax, dy = by - ay, ex = x2 - x1, ey = y2 - y1;
+    final den = dx * ey - dy * ex;
+    if (den.abs() < 1e-9) return null;
+    final t = ((x1 - ax) * dy - (y1 - ay) * dx) / -den;
+    return -t;
+  }
+
+  Map<String, Object?> toJson() => {'line': [x1, y1, x2, y2], 'inside': inside};
+
+  static AskodoxEyesLine? from(Object? line, Object? inside) {
+    if (line is! List || line.length != 4) return null;
+    final p = [for (final v in line) v is num ? v.toDouble().clamp(0.0, 1.0) : double.nan];
+    if (p.any((v) => v.isNaN)) return null;
+    final l = AskodoxEyesLine(p[0], p[1], p[2], p[3], inside: inside == 'b' ? 'b' : 'a');
+    return l.length < 0.1 ? null : l;
+  }
+}
+
+/// A point is on a side only when it is further than this from the line (jitter at the line never counts twice).
+const askodoxEyesBand = 0.04;
+
+/// Max distance a tracked thing may move between two pictures (2 a second) and still be the same thing.
+const askodoxEyesMaxJump = 0.45;
+
+/// A track is dropped after this many pictures without it.
+const askodoxEyesDropAfter = 3;
+
+class _Track {
+  _Track(this.id, this.x, this.y);
+  final int id;
+  double x, y;
+  int unseen = 0;
+  int side = 0; // last clear side: 1 = a, -1 = b, 0 = not yet
+  double? lastX, lastY; // where it was when last on a clear side
+  bool countedIn = false, countedOut = false;
+}
+
+/// One per CAMERA (tracks never mix cameras). Feed it the blobs of each new picture; it returns crossings.
+class AskodoxEyesTracker {
+  AskodoxEyesTracker(this.line);
+  final AskodoxEyesLine line;
+  final _tracks = <_Track>[];
+  var _next = 1;
+  int ins = 0, outs = 0;
+
+  /// Returns (in, out) counted on this picture.
+  (int, int) feed(List<AskodoxEyesBlob> blobs) {
+    final free = [...blobs];
+    final matched = <_Track>{};
+    // nearest blob for each existing track, closest pairs first
+    final pairs = <(double, _Track, AskodoxEyesBlob)>[];
+    for (final t in _tracks) {
+      for (final b in free) {
+        final d = math.sqrt((t.x - b.x) * (t.x - b.x) + (t.y - b.y) * (t.y - b.y));
+        if (d <= askodoxEyesMaxJump) pairs.add((d, t, b));
+      }
+    }
+    pairs.sort((p, q) => p.$1.compareTo(q.$1));
+    final used = <AskodoxEyesBlob>{};
+    var newIn = 0, newOut = 0;
+    for (final p in pairs) {
+      if (matched.contains(p.$2) || used.contains(p.$3)) continue;
+      matched.add(p.$2);
+      used.add(p.$3);
+      final t = p.$2;
+      t.x = p.$3.x;
+      t.y = p.$3.y;
+      t.unseen = 0;
+      final c = _check(t);
+      newIn += c.$1;
+      newOut += c.$2;
+    }
+    for (final t in _tracks) {
+      if (!matched.contains(t)) t.unseen++;
+    }
+    _tracks.removeWhere((t) => t.unseen > askodoxEyesDropAfter);
+    for (final b in free) {
+      if (used.contains(b)) continue;
+      final t = _Track(_next++, b.x, b.y);
+      _check(t);
+      _tracks.add(t);
+    }
+    ins += newIn;
+    outs += newOut;
+    return (newIn, newOut);
+  }
+
+  (int, int) _check(_Track t) {
+    final d = line.side(t.x, t.y);
+    final now = d > askodoxEyesBand ? 1 : (d < -askodoxEyesBand ? -1 : 0);
+    if (now == 0) return (0, 0);
+    var ins = 0, outs = 0;
+    if (t.side != 0 && now != t.side && t.lastX != null) {
+      final along = line.at(t.lastX!, t.lastY!, t.x, t.y);
+      if (along != null && along >= -0.05 && along <= 1.05) {
+        final insideSide = line.inside == 'a' ? 1 : -1;
+        if (now == insideSide && !t.countedIn) {
+          t.countedIn = true;
+          ins = 1;
+        } else if (now != insideSide && !t.countedOut) {
+          t.countedOut = true;
+          outs = 1;
+        }
+      }
+    }
+    t.side = now;
+    t.lastX = t.x;
+    t.lastY = t.y;
+    return (ins, outs);
+  }
+}
+
+/// A box (0..1: left, top, right, bottom).
+class AskodoxEyesBox {
+  const AskodoxEyesBox(this.l, this.t, this.r, this.b);
+  final double l, t, r, b;
+  bool has(double x, double y) => x >= l && x <= r && y >= t && y <= b;
+  List<double> toJson() => [l, t, r, b];
+
+  static AskodoxEyesBox? from(Object? raw) {
+    if (raw is! List || raw.length != 4) return null;
+    final p = [for (final v in raw) v is num ? v.toDouble().clamp(0.0, 1.0) : double.nan];
+    if (p.any((v) => v.isNaN) || p[2] <= p[0] + 0.02 || p[3] <= p[1] + 0.02) return null;
+    return AskodoxEyesBox(p[0], p[1], p[2], p[3]);
+  }
+}
+
+/// How many moving things are in the zone right now.
+int askodoxEyesZoneCount(List<AskodoxEyesBlob> blobs, AskodoxEyesBox box) =>
+    blobs.where((b) => box.has(b.x, b.y)).length;
+
+// ------------------------------------------------------------------------------------------------ scale display
+
+/// The weight on a scale display read by on-phone text recognition. [decimals] = how many digits the scale shows
+/// after the point (asked once at setup); the point is put back by that count when the reader missed it
+/// ("235" with 2 decimals = 2.35). Only the first number is taken (rate / amount windows are not read). 0.05..500.
+double? askodoxScaleValue(String read, {int decimals = 2}) {
+  final cleaned = read
+      .replaceAll(RegExp(r'[oO]'), '0')
+      .replaceAll(RegExp(r'[lI|]'), '1')
+      .replaceAll(',', '.')
+      .replaceAll(RegExp(r'\s+'), '');
+  final m = RegExp(r'\d+(?:\.\d+)?').firstMatch(cleaned);
+  if (m == null) return null;
+  final text = m.group(0)!;
+  double? value;
+  if (text.contains('.')) {
+    final parts = text.split('.');
+    if (decimals > 0 && parts[1].length != decimals) return null; // a lost / extra digit: not trusted
+    value = double.tryParse(text);
+  } else {
+    final whole = int.tryParse(text);
+    if (whole == null) return null;
+    value = decimals <= 0 ? whole.toDouble() : whole / math.pow(10, decimals);
+  }
+  if (value == null || value < 0.05 || value > 500) return null;
+  return double.parse(value.toStringAsFixed(3));
+}
+
+/// One settled weighing on the scale.
+class AskodoxEyesWeighing {
+  const AskodoxEyesWeighing(this.at, this.kg, this.trips);
+  final DateTime at;
+  final double kg;
+  final int trips;
+  Map<String, Object?> toJson() => {'at': at.toIso8601String(), 'kg': kg, 'trips': trips};
+}
+
+/// Turns display reads into weighings. A weighing = the same value three reads in a row (within half a step),
+/// after the display was near 0 or changed by more than 0.5 kg, AND only while the place's line saw a crossing in
+/// the last 10 minutes (else it is a customer sale on the counter scale: ignored).
+class AskodoxEyesScale {
+  AskodoxEyesScale({this.decimals = 2});
+  final int decimals;
+  final _recent = <double>[];
+  double? _lastSettled;
+  bool _armed = true;
+  int unreadable = 0;
+  int _tripsSince = 0;
+
+  double get _step => decimals <= 0 ? 1 : 1 / math.pow(10, decimals);
+
+  void addTrips(int n) => _tripsSince += n;
+
+  /// [value] null = the display could not be read this time.
+  AskodoxEyesWeighing? feed(double? value, DateTime at, {required bool unloading}) {
+    if (value == null) {
+      unreadable++;
+      return null;
+    }
+    unreadable = 0;
+    if (value < 0.1) {
+      _armed = true;
+      _recent.clear();
+      return null;
+    }
+    if (_lastSettled != null && (value - _lastSettled!).abs() > 0.5) _armed = true;
+    _recent.add(value);
+    if (_recent.length > 3) _recent.removeAt(0);
+    if (_recent.length < 3 || !_armed) return null;
+    final tol = math.max(_step * 0.5 + 1e-9, 0.02);
+    if (_recent.any((v) => (v - _recent.last).abs() > tol)) return null;
+    _armed = false;
+    _lastSettled = value;
+    _recent.clear();
+    if (!unloading) {
+      _tripsSince = 0;
+      return null; // a sale on the counter scale
+    }
+    final w = AskodoxEyesWeighing(at, value, _tripsSince);
+    _tripsSince = 0;
+    return w;
+  }
+}
+
+/// Weighings closer than this make ONE arrival.
+const askodoxEyesArrivalGap = Duration(minutes: 15);
+
+/// One arrival (a delivery): its weighings summed.
+class AskodoxEyesArrival {
+  AskodoxEyesArrival(this.start);
+  final DateTime start;
+  DateTime last = DateTime.fromMillisecondsSinceEpoch(0);
+  double kg = 0;
+  int trips = 0, weighings = 0;
+  bool aiRead = false;
+
+  void add(AskodoxEyesWeighing w, {bool ai = false}) {
+    kg = double.parse((kg + w.kg).toStringAsFixed(3));
+    trips += w.trips;
+    weighings++;
+    last = w.at;
+    aiRead = aiRead || ai;
+  }
+
+  Map<String, Object?> toJson() => {
+        'at': start.toIso8601String(),
+        'last': last.toIso8601String(),
+        'kg': kg,
+        'trips': trips,
+        'weighings': weighings,
+        if (aiRead) 'ai': true,
+      };
+}
+
+// ------------------------------------------------------------------------------------------------ night guard
+
+/// India time (the server's clock offset applied: old phones keep wrong clocks after a dead battery).
+DateTime askodoxEyesIst(DateTime deviceNow, Duration serverOffset) =>
+    deviceNow.toUtc().add(serverOffset).add(const Duration(hours: 5, minutes: 30));
+
+/// The day a night STARTED (02:00 on the 11th belongs to the night of the 10th). [ist] is India wall time.
+String askodoxEyesNightDay(DateTime ist) {
+  final d = ist.hour < 12 ? ist.subtract(const Duration(days: 1)) : ist;
+  return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+(int, int)? _hm(String s) {
+  final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(s.trim());
+  if (m == null) return null;
+  final h = int.parse(m.group(1)!), mi = int.parse(m.group(2)!);
+  if (h > 23 || mi > 59) return null;
+  return (h, mi);
+}
+
+/// Tonight's guard window (India wall times) around [ist], from "HH:MM" to "HH:MM" (past midnight handled).
+(DateTime, DateTime)? askodoxEyesNightWindow(String from, String to, DateTime ist) {
+  final a = _hm(from), b = _hm(to);
+  if (a == null || b == null) return null;
+  final base = ist.hour < 12 ? ist.subtract(const Duration(days: 1)) : ist;
+  final start = DateTime(base.year, base.month, base.day, a.$1, a.$2);
+  var end = DateTime(base.year, base.month, base.day, b.$1, b.$2);
+  if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
+  return (start, end);
+}
+
+bool askodoxEyesInNight(String from, String to, DateTime ist) {
+  final w = askodoxEyesNightWindow(from, to, ist);
+  return w != null && !ist.isBefore(w.$1) && ist.isBefore(w.$2);
+}
+
+/// Night guard for one camera. Movement = enough cells changed in 3 of the last 4 looks. A whole-picture brightness
+/// jump (the camera's IR day / night switch, a light) is skipped; after an alert the camera is quiet 10 minutes.
+class AskodoxEyesNightGuard {
+  AskodoxEyesNightGuard({this.threshold = 0.06});
+  final double threshold;
+  List<int>? _last;
+  final _looks = <bool>[];
+  DateTime? _quietUntil;
+  int _skip = 0;
+
+  static double _mean(List<int> g) => g.isEmpty ? 0 : g.reduce((a, b) => a + b) / g.length;
+
+  /// True = raise ONE alert now. [unloadingRecently] = an unload line crossed in the last 10 minutes (a supplier
+  /// van at 4 am becomes an arrival, not an alarm).
+  bool feed(List<int> grey, DateTime at, {bool unloadingRecently = false}) {
+    final before = _last;
+    _last = grey;
+    if (before == null || before.length != grey.length) return false;
+    if ((_mean(grey) - _mean(before)).abs() > 40) {
+      _skip = 2; // IR switch: the whole picture changed brightness
+      _looks.clear();
+      return false;
+    }
+    if (_skip > 0) {
+      _skip--;
+      return false;
+    }
+    var changed = 0;
+    for (var i = 0; i < grey.length; i++) {
+      if ((grey[i] - before[i]).abs() >= 28) changed++;
+    }
+    _looks.add(changed / grey.length >= threshold);
+    if (_looks.length > 4) _looks.removeAt(0);
+    if (unloadingRecently) return false;
+    if (_quietUntil != null && at.isBefore(_quietUntil!)) return false;
+    if (_looks.where((m) => m).length >= 3) {
+      _quietUntil = at.add(const Duration(minutes: 10));
+      _looks.clear();
+      return true;
+    }
+    return false;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ owner phone
+
+/// Per-item words and a sane weight per animal (kg). Fish: no per-animal check.
+class AskodoxEyesItem {
+  const AskodoxEyesItem(this.key, this.te, this.en, this.minKg, this.maxKg);
+  final String key, te, en;
+  final double? minKg, maxKg;
+}
+
+const askodoxEyesItems = <AskodoxEyesItem>[
+  AskodoxEyesItem('chicken', 'కోళ్లు', 'birds', 1.0, 4.0),
+  AskodoxEyesItem('country_chicken', 'నాటు కోళ్లు', 'country birds', 0.8, 3.0),
+  AskodoxEyesItem('mutton', 'మేకలు / గొర్రెలు', 'goats / sheep', 8, 45),
+  AskodoxEyesItem('fish', 'చేపలు', 'fish', null, null),
+];
+
+AskodoxEyesItem askodoxEyesItem(String key) =>
+    askodoxEyesItems.firstWhere((i) => i.key == key, orElse: () => askodoxEyesItems.first);
+
+/// Learning factor of a place: median(real / camera) of the last 7 answers, kept 0.5..2.0 (1 with no answers).
+double askodoxEyesFactor(List<(int, int)> realVsCamera) {
+  final r = [
+    for (final p in realVsCamera.length > 7 ? realVsCamera.sublist(realVsCamera.length - 7) : realVsCamera)
+      if (p.$2 > 0) p.$1 / p.$2
+  ]..sort();
+  if (r.isEmpty) return 1;
+  final mid = r.length ~/ 2;
+  final med = r.length.isOdd ? r[mid] : (r[mid - 1] + r[mid]) / 2;
+  return med.clamp(0.5, 2.0);
+}
+
+/// Birds (animals) estimated for an arrival: trips x per trip x the learning factor.
+int askodoxEyesBirds(int trips, int perTrip, double factor) => (trips * perTrip * factor).round();
+
+/// Whether the average weight per animal is believable for the item (null = no check for this item).
+bool askodoxEyesSane(double kg, int count, AskodoxEyesItem item) {
+  if (item.minKg == null || item.maxKg == null) return true;
+  if (count <= 0) return false;
+  final each = kg / count;
+  return each >= item.minKg! && each <= item.maxKg!;
+}
+
+/// The arrival line the owner says yes / no / stop to. [ratePaise] = the rate of the owner's own last lot (null =
+/// no earlier lot: yes only opens the yield page, no rate is guessed).
+String askodoxEyesArrivalLine({
+  required double kg,
+  required int birds,
+  required int trips,
+  required AskodoxEyesItem item,
+  required int? ratePaise,
+  required bool sane,
+  required bool aiRead,
+  required bool te,
+}) {
+  final kgText = kg.toStringAsFixed(kg == kg.roundToDouble() ? 0 : 1);
+  final ai = aiRead ? (te ? ' (కాటా అంకె AI చదివింది)' : ' (scale read by AI)') : '';
+  final head = te
+      ? 'కాటా $kgText kg$ai, సుమారు $birds ${item.te} (కెమెరా అంచనా, $trips trips).'
+      : 'Scale $kgText kg$ai, about $birds ${item.en} (camera estimate, $trips trips).';
+  if (!sane) return te ? '$head లెక్క సరిచూడండి. Yield page తెరవనా?' : '$head Please check the count. Open the yield page?';
+  if (ratePaise == null || ratePaise <= 0) {
+    return te ? '$head Yield page లో lot రాయనా?' : '$head Write it as a lot on the yield page?';
+  }
+  final rate = (ratePaise / 100).toStringAsFixed(ratePaise % 100 == 0 ? 0 : 2);
+  return te
+      ? '$head Lot లో రాయనా? రేటు ₹$rate/kg (మీ చివరి lot నుండి)'
+      : '$head Save it as a lot? Rate ₹$rate/kg (from your last lot)';
+}
+
+/// QR the camera phone shows for pairing: askodox-eyes:1:<business>:<kid>:<key b64url>.
+String askodoxEyesQr(String businessId, String kid, String keyB64) => 'askodox-eyes:1:$businessId:$kid:$keyB64';
+
+/// (business, kid, key b64url) from a scanned pairing QR, or null.
+(String, String, String)? askodoxEyesParseQr(String text) {
+  final parts = text.trim().split(':');
+  if (parts.length != 5 || parts[0] != 'askodox-eyes' || parts[1] != '1') return null;
+  if (parts[2].isEmpty || !RegExp(r'^[0-9a-f]{16}$').hasMatch(parts[3])) return null;
+  if (!RegExp(r'^[A-Za-z0-9_\-]{43}=?$').hasMatch(parts[4])) return null;
+  return (parts[2], parts[3], parts[4]);
+}
