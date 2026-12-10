@@ -31,9 +31,9 @@ class _Web:
         if "site:" in query:
             return [
                 {"title": "Amazon.in: Buy Cotton Kurti Online at Best Prices in India",
-                 "url": "https://www.amazon.in/s?k=cotton+kurti", "snippet": "Cotton kurti for women ₹399"},
+                 "url": "https://www.amazon.in/Cotton-Kurti-Women/dp/B0KURTI001", "snippet": "Cotton kurti for women ₹399"},
                 {"title": "Cotton Kurti - Buy Cotton Kurtis Online at Best Prices | Flipkart",
-                 "url": "https://www.flipkart.com/womens-kurtas-kurtis/cotton~fabric/pr?sid=2oq", "snippet": "Cotton kurti"},
+                 "url": "https://www.flipkart.com/cotton-kurti-women/p/itmkurti01", "snippet": "Cotton kurti"},
                 {"title": "Cotton Kurti for Women - Buy Online at Best Price | Meesho",
                  "url": "https://www.meesho.com/cotton-kurti-women/pl/abc", "snippet": "Cotton kurti from ₹199"},
                 {"title": "Best 10 cotton kurti brands", "url": "https://www.amazon.in/blog/best-kurti/",

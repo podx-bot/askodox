@@ -97,9 +97,29 @@ def test_marketplace_card_opens_a_product_page_not_a_search_page():
     assert not is_listing_page("https://www.flipkart.com/acme-phone/p/itm123?pid=MOB1")
 
 
-def test_marketplace_keeps_a_listing_page_when_the_store_gave_no_product_page():
+def test_marketplace_searches_again_for_a_product_page_when_the_store_gave_only_its_search_page():
+    # Owner 2026-12-10: never a "go and search on Amazon" card -- find the product page of what was asked.
+    listing = [{"url": "https://www.amazon.in/Second-Hand-Cctv-Camera/s?k=cctv+camera", "title": "Amazon.in: Second Hand Cctv Camera", "snippet": "cctv camera price Rs 1,499"}]
+    product = [{"url": "https://www.amazon.in/CP-PLUS-Camera/dp/B0TEST5678", "title": "CP PLUS CCTV Camera", "snippet": "CCTV camera price Rs 1,499 buy"}]
+    asked = []
+
+    def search(query, limit):
+        asked.append(query)
+        return listing if len(asked) == 1 else product + listing
+    search.configured = True
+    search.last_error = False
+    service = UniversalOnlineFallbackService(search)
+    items = service.marketplaces(category="product", subject="cctv camera",
+                                 sites={"amazon": ("amazon.in", "Amazon.in")})
+    assert [item["destination_url"] for item in items] == ["https://www.amazon.in/CP-PLUS-Camera/dp/B0TEST5678"]
+    assert len(asked) == 2 and "site:amazon.in" in asked[1]
+
+
+def test_marketplace_shows_no_card_when_only_a_search_page_exists():
     rows = [{"url": "https://www.flipkart.com/search?q=gaming+phone", "title": "gaming phone - Buy Online", "snippet": "gaming phone price Rs 14,999 buy"}]
     service = UniversalOnlineFallbackService(_marketplace_rows(rows))
     items = service.marketplaces(category="product", subject="gaming phone",
                                  sites={"flipkart": ("flipkart.com", "Flipkart")})
-    assert len(items) == 1
+    assert items == []
+    assert service.filtered.get("listing_page")
+
