@@ -241,7 +241,7 @@ class _MyWorkState extends ConsumerState<AskodoxMyWorkScreen> {
               te
                   ? 'మీ కార్డ్ (పేరు, పని, ఊరు, రేటింగ్) మాత్రమే businesses కి వెళ్తుంది. ఫోన్ నంబర్ మీరు చేరిన తర్వాతే.'
                   : 'Only your card (name, work, town, rating) goes to businesses. Your number only after you join.',
-              style: const TextStyle(color: Color(0xFFCDB7A2))),
+              style: const TextStyle(color: Color(0xFF594430))),
         ),
       ];
 
@@ -269,7 +269,7 @@ class _MyWorkState extends ConsumerState<AskodoxMyWorkScreen> {
         key: const Key('askodoxWorkBadge'),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-            color: badge['has'] == true ? const Color(0xFF125650) : const Color(0xFF06302F),
+            color: badge['has'] == true ? const Color(0xFFDFF3EC) : const Color(0xFFFFF6E8),
             borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(badge['has'] == true ? (te ? '✓ స్వతంత్రుడు' : '✓ Independent') : (te ? 'స్వతంత్రుడు అవ్వాలంటే' : 'To become independent'),
@@ -333,7 +333,7 @@ class _MyWorkState extends ConsumerState<AskodoxMyWorkScreen> {
                         }),
                         child: Text(te ? 'అందింది' : 'Received'),
                       )
-                    : const Icon(Icons.check_circle_rounded, color: Color(0xFF94DCA3)))
+                    : const Icon(Icons.check_circle_rounded, color: Color(0xFF2B823E)))
                 : FilledButton(
                     key: ValueKey('askodoxWorkDone-${o['id']}'),
                     onPressed: () => _guard(context, () async {
@@ -647,7 +647,7 @@ class _TeamState extends ConsumerState<AskodoxAuthorityTeamScreen> with SingleTi
             ? 'GST లేదా Udyam నంబర్ ఉన్న businesses మాత్రమే కొత్త పని వాళ్ళను చూడగలవు. మీ సిబ్బందిని Staff పేజీలో ఫోన్ నంబర్ తో చేర్చుకోవచ్చు.'
             : 'Only businesses with a GST or Udyam number can find new workers. Add your own staff by phone on the Staff page.'),
         const SizedBox(height: 12),
-        Text(_s(data['udyam_help']), style: const TextStyle(color: Color(0xFF92DDA3))),
+        Text(_s(data['udyam_help']), style: const TextStyle(color: Color(0xFF29843E))),
       ]);
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -790,7 +790,7 @@ class _TeamState extends ConsumerState<AskodoxAuthorityTeamScreen> with SingleTi
           ),
       ]),
       Text(te ? 'Worker తనే ఒప్పుకున్న ఆర్డర్ = ఎప్పుడూ క్యాష్, worker దగ్గర.' : 'An order the worker takes himself = always cash, with him.',
-          style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
+          style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
       _section(te ? 'మీ ధరలు (కస్టమర్ కి కనిపిస్తాయి)' : 'Your prices (customers see them)'),
       for (final t in types)
         Padding(
@@ -828,7 +828,7 @@ class _TeamState extends ConsumerState<AskodoxAuthorityTeamScreen> with SingleTi
         ),
       ),
       const SizedBox(height: 12),
-      Text(_s(data['udyam_help']), style: const TextStyle(color: Color(0xFF92DDA3))),
+      Text(_s(data['udyam_help']), style: const TextStyle(color: Color(0xFF29843E))),
     ]);
   }
 }

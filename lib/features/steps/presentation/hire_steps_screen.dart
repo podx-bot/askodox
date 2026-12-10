@@ -8,6 +8,10 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../guide/box_kinds.dart' show askodoxTimeChoices;
+import '../../growth/data/growth_repository.dart' show AskodoxPlace;
+import '../../location/application/location_controller.dart' show deviceLocationGatewayProvider;
+import '../../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../../location/presentation/map_pin_picker.dart';
 import '../../../shared/widgets/icon_tips.dart';
 
@@ -32,6 +36,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
   String? _type;
   bool _booking = false;
   final _place = TextEditingController();
+  final _drop = TextEditingController();
   final _when = TextEditingController();
   final _complaint = TextEditingController();
 
@@ -47,6 +52,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
   @override
   void dispose() {
     _place.dispose();
+    _drop.dispose();
     _when.dispose();
     _complaint.dispose();
     super.dispose();
@@ -107,7 +113,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       context: context,
       builder: (d) => AlertDialog(
         title: Text(te ? '${o['name']} ద్వారా బుక్ చేయాలా?' : 'Book through ${o['name']}?'),
-        content: Text([_place.text.trim(), _when.text.trim()].where((x) => x.isNotEmpty).join(' · ')),
+        content: Text([_placeText, _when.text.trim()].where((x) => x.isNotEmpty).join(' · ')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'No')),
           FilledButton(
@@ -124,6 +130,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
         'work_type': _type,
         if (o['kind'] == 'independent') 'worker': o['worker'] else 'business_id': o['business_id'],
         'place': _place.text.trim(),
+        if (_moves) 'drop': _drop.text.trim(),
         'at': _when.text.trim(),
       });
       if (!mounted) return;
@@ -134,6 +141,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
         _options = null;
       });
       _place.clear();
+      _drop.clear();
       _when.clear();
       await _load();
     } on AskodoxPosException catch (e) {
@@ -170,7 +178,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                     key: ValueKey('askodoxHireStepsRate-$id-$s'),
                     iconSize: 36,
                     onPressed: () => Navigator.pop(ctx, 'rate$s'),
-                    icon: const Icon(Icons.star_rounded, color: Color(0xFFF1C67E)),
+                    icon: const Icon(Icons.star_rounded, color: Color(0xFF9C6811)),
                   ),
               ]),
             ],
@@ -292,47 +300,125 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     );
   }
 
+  /// Moving work (delivery, parcel, drivers) goes from one place to another: it asks pickup + drop.
+  bool get _moves {
+    for (final t in _types) {
+      if ('${t['key']}' == _type) return t['moves'] == true;
+    }
+    return false;
+  }
+
+  String get _placeText {
+    final from = _place.text.trim();
+    final to = _drop.text.trim();
+    return _moves && to.isNotEmpty ? '$from → $to' : from;
+  }
+
+  /// Owner phone 2026-12-09 / 12-10 ("pin ఏది, drop ఏది, destination ఏది"): a place is picked on the map (search
+  /// inside it) or "where I am now", never only typed.
+  Widget _placeBox(TextEditingController c, String keyName, String label, String example) {
+    final te = _te;
+    Future<void> pin({bool here = false}) async {
+      AskodoxPlace? start;
+      if (here) {
+        // The phone's position read ONCE; the app's own location is never changed.
+        try {
+          final gate = ref.read(deviceLocationGatewayProvider);
+          if (await gate.ensurePermission() == LocationPermissionStatus.granted) {
+            final p = await gate.getCurrentPosition();
+            if (p != null) start = AskodoxPlace(latitude: p.latitude, longitude: p.longitude, label: '');
+          }
+        } catch (_) {}
+        if (!mounted) return;
+      }
+      final place = await AskodoxMapPinPicker.open(context, title: label, initial: start);
+      final text = place?.label.trim() ?? '';
+      if (text.isNotEmpty && mounted) setState(() => c.text = text);
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        key: Key('askodoxHireSteps$keyName'),
+        controller: c,
+        style: const TextStyle(fontSize: 20),
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: example,
+          border: const OutlineInputBorder(),
+          suffixIcon: IconButton(
+            key: Key('askodoxHireSteps${keyName}Map'),
+            tooltip: te ? 'మ్యాప్‌లో వెతికి పిన్ పెట్టు' : 'Search the map and drop a pin',
+            icon: const Icon(Icons.map_outlined),
+            onPressed: () => pin(),
+          ),
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: Key('askodoxHireSteps${keyName}Here'),
+          onPressed: () => pin(here: true),
+          icon: const Icon(Icons.my_location_rounded, size: 18),
+          label: Text(te ? 'నేను ఇప్పుడు ఉన్న చోటు' : 'Where I am now'),
+        ),
+      ),
+    ]);
+  }
+
   Widget _whereWhen(String title, List<AskodoxStepMore> more) {
     final te = _te;
+    final moves = _moves;
+    final whenChoices = askodoxTimeChoices(DateTime.now(), te);
+    final ready = _place.text.trim().isNotEmpty && (!moves || _drop.text.trim().isNotEmpty);
     return AskodoxStepScaffold(
       key: const Key('askodoxHireSteps'),
       title: title,
       step: 2,
-      question: te ? 'ఎక్కడ, ఎప్పుడు?' : 'Where and when?',
-      hint: te ? 'ఉదా: మా ఇల్లు, రేపు ఉదయం 9' : 'e.g. my house, tomorrow 9 am',
+      question: moves
+          ? (te ? 'ఎక్కడ నుంచి, ఎక్కడికి, ఎప్పుడు?' : 'From where, to where, when?')
+          : (te ? 'ఎక్కడ, ఎప్పుడు?' : 'Where and when?'),
+      hint: te ? 'మ్యాప్ బటన్ నొక్కి వెతకండి, లేదా "ఇప్పుడు ఉన్న చోటు"' : 'Tap the map button to search, or "Where I am now"',
       onBack: () => setState(() => _step = 1),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-        TextField(
-            key: const Key('askodoxHireStepsPlace'),
-            controller: _place,
-            style: const TextStyle(fontSize: 20),
-            decoration: InputDecoration(
-                labelText: te ? 'ఎక్కడ' : 'Where',
-                border: const OutlineInputBorder(),
-                // Owner phone 2026-12-09: the place is picked with the map pin, not typed.
-                suffixIcon: IconButton(
-                  key: const Key('askodoxHireStepsMap'),
-                  tooltip: te ? 'మ్యాప్‌లో పిన్ పెట్టు' : 'Drop a pin on the map',
-                  icon: const Icon(Icons.map_outlined),
-                  onPressed: () async {
-                    final place = await AskodoxMapPinPicker.open(context, title: te ? 'ఎక్కడ' : 'Where');
-                    final label = place?.label.trim() ?? '';
-                    if (label.isNotEmpty && mounted) setState(() => _place.text = label);
-                  },
-                ))),
+        if (moves) ...[
+          _placeBox(_place, 'Place', te ? 'ఎక్కడ నుంచి (pickup)' : 'From (pickup)',
+              te ? 'ఉదా: మా షాప్, బస్ స్టాండ్ దగ్గర' : 'e.g. my shop, near the bus stand'),
+          const SizedBox(height: 4),
+          _placeBox(_drop, 'Drop', te ? 'ఎక్కడికి (drop)' : 'To (drop)',
+              te ? 'ఉదా: కస్టమర్ ఇల్లు, మార్కెట్' : "e.g. the customer's house, the market"),
+        ] else
+          _placeBox(_place, 'Place', te ? 'పని ఎక్కడ' : 'Where is the work',
+              te ? 'ఉదా: మా ఇల్లు, మా షాప్' : 'e.g. my house, my shop'),
         const SizedBox(height: 12),
+        Text(te ? 'ఎప్పుడు' : 'When', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (var i = 0; i < whenChoices.length; i++)
+            ChoiceChip(
+              key: ValueKey('askodoxHireStepsWhen-$i'),
+              label: Text(whenChoices[i]),
+              selected: _when.text == whenChoices[i],
+              onSelected: (_) => setState(() => _when.text = whenChoices[i]),
+            ),
+        ]),
+        const SizedBox(height: 10),
         TextField(
             key: const Key('askodoxHireStepsWhen'),
             controller: _when,
             style: const TextStyle(fontSize: 20),
-            decoration: InputDecoration(labelText: te ? 'ఎప్పుడు' : 'When', border: const OutlineInputBorder())),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+                labelText: te ? 'వేరే సమయం' : 'Another time',
+                hintText: te ? 'ఉదా: ఆదివారం ఉదయం 10' : 'e.g. Sunday 10 am',
+                border: const OutlineInputBorder())),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxHireStepsNext'),
         label: te ? 'ఎవరి ద్వారా? చూపించు' : 'Show who can come',
         icon: Icons.arrow_forward_rounded,
-        onPressed: _toWho,
+        onPressed: ready ? _toWho : null,
       ),
     );
   }

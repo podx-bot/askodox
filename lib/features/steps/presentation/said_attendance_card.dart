@@ -157,7 +157,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
   }
 
   BoxDecoration get _card => BoxDecoration(
-      color: AskodoxLook.cardA,
+      color: AskodoxLook.sheet,
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: AskodoxLook.line, width: 1.5));
 
@@ -170,7 +170,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
 
   ButtonStyle get _second => OutlinedButton.styleFrom(
       foregroundColor: AskodoxLook.text,
-      backgroundColor: AskodoxLook.cardA,
+      backgroundColor: AskodoxLook.sheet,
       minimumSize: const Size.fromHeight(56),
       side: const BorderSide(color: AskodoxLook.line, width: 1.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

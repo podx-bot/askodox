@@ -276,7 +276,7 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
     final eyeOn = ref.watch(askodoxEyeOnProvider);
     return Material(
       key: const Key('askodoxEyeBar'),
-      color: AskodoxLook.cardA,
+      color: AskodoxLook.sheet,
       child: Container(
         height: askodoxEyeBarHeight,
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
@@ -377,7 +377,7 @@ class AskodoxEyeLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         key: const Key('askodoxEyeLine'),
-        color: AskodoxLook.cardA,
+        color: AskodoxLook.sheet,
         elevation: 4,
         borderRadius: BorderRadius.circular(16),
         child: Container(

@@ -108,7 +108,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
       key: const Key('askodoxShopKit'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AskodoxLook.line, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -150,7 +150,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: AskodoxLook.cardA,
+            color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Row(children: [
@@ -266,7 +266,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
                 foregroundColor: AskodoxLook.text,
                 minimumSize: const Size.fromHeight(56),
                 side: const BorderSide(color: AskodoxLook.line, width: 1.5),
-                backgroundColor: AskodoxLook.cardA,
+                backgroundColor: AskodoxLook.sheet,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             onPressed: _busy ? null : _showKinds,

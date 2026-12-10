@@ -11,17 +11,17 @@ import '../../page_feedback/page_feedback.dart';
 // (3) one big button + a mic at the bottom -- and every job is done in three steps (1·2·3 bar on top, a big ✓ at the
 // end). Phone-app models: dialer keypad, camera, contacts, incoming call, call log, settings.
 
-const askodoxStepInk = Color(0xFFFDF6E3);
-const askodoxStepMuted = Color(0xFFCDB8A3);
-const askodoxStepLine = Color(0xFF2F6457);
-const askodoxStepGreen = Color(0xFF93DDB2);
+const askodoxStepInk = Color(0xFF2B1A0B);
+const askodoxStepMuted = Color(0xFF4F3D2B);
+const askodoxStepLine = Color(0xFFEBD9BF);
+const askodoxStepGreen = Color(0xFF2A8450);
 const askodoxStepGreenDark = Color(0xFF2B824F);
-const askodoxStepGreenSoft = Color(0xFF125650);
-const askodoxStepGreenTint = Color(0xFF125650);
-const askodoxStepDone = Color(0xFF94DCA8);
+const askodoxStepGreenSoft = Color(0xFFE2EFE8);
+const askodoxStepGreenTint = Color(0xFFDEEEE6);
+const askodoxStepDone = Color(0xFF2B8244);
 const askodoxStepWarn = Color(0xFFBC5415);
 const askodoxStepBad = Color(0xFFCF2F17);
-const askodoxStepInfo = Color(0xFFF0C75E);
+const askodoxStepInfo = Color(0xFF0F5E63);
 
 /// One choice in the header's "⋮" (the full old page, help ...): everything that is not the one job lives here.
 class AskodoxStepMore {
@@ -155,7 +155,7 @@ class AskodoxStepBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 220),
                 height: 5,
                 decoration: BoxDecoration(
-                    color: i <= step ? color : const Color(0xFF2F6457), borderRadius: BorderRadius.circular(3)),
+                    color: i <= step ? color : const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(3)),
               ),
             ),
             if (i < total) const SizedBox(width: 6),
@@ -230,7 +230,7 @@ class AskodoxStepBottom extends StatelessWidget {
     final child = busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: onColor ?? AskodoxLook.sheet)) : text;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      decoration: const BoxDecoration(color: AskodoxLook.cardA, border: Border(top: BorderSide(color: Color(0xFF06302F)))),
+      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
       child: Row(children: [
         if (onSpoken != null && askodoxPageMicsOn) ...[
           Container(
@@ -265,7 +265,7 @@ class AskodoxStepBottom extends StatelessWidget {
                       style: FilledButton.styleFrom(
                           backgroundColor: color,
                           foregroundColor: onColor,
-                          disabledBackgroundColor: const Color(0xFF2F6457),
+                          disabledBackgroundColor: const Color(0xFFEBD9BF),
                           shape: shape),
                       onPressed: busy ? null : onPressed,
                       child: child,
@@ -324,7 +324,7 @@ class AskodoxStepKeypad extends StatelessWidget {
           child: SizedBox(
             height: keyHeight,
             child: Material(
-              color: const Color(0xFF06302F),
+              color: const Color(0xFFFFF6E8),
               borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 key: Key('askodoxStepKey-$k'),
@@ -419,10 +419,10 @@ class AskodoxStepChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AskodoxLook.cardA,
+        color: AskodoxLook.sheet,
         borderRadius: BorderRadius.circular(22),
         elevation: selected ? 2 : 0.5,
-        shadowColor: const Color(0x22FDF6E3),
+        shadowColor: const Color(0x22000000),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
@@ -546,11 +546,11 @@ class AskodoxStepPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (kind) {
-      'warn' => (askodoxStepWarn, const Color(0xFF125650)),
-      'bad' => (askodoxStepBad, const Color(0xFF125650)),
-      'info' => (askodoxStepInfo, const Color(0xFF2F6457)),
-      'grey' => (const Color(0xFFCDB7A2), const Color(0xFF06302F)),
-      _ => (const Color(0xFF94DCAC), const Color(0xFF125650)),
+      'warn' => (askodoxStepWarn, const Color(0xFFF8ECDA)),
+      'bad' => (askodoxStepBad, const Color(0xFFEEE2E0)),
+      'info' => (askodoxStepInfo, const Color(0xFFEBD9BF)),
+      'grey' => (const Color(0xFF473626), const Color(0xFFFFF6E8)),
+      _ => (const Color(0xFF2B8248), const Color(0xFFDEF4E9)),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -614,11 +614,11 @@ class AskodoxStepPersonRow extends StatelessWidget {
   final Widget? action;
 
   static const _palette = [
-    (Color(0xFF2F6457), Color(0xFFF0C75E)),
-    (Color(0xFF125650), Color(0xFF94DCAC)),
-    (Color(0xFF125650), Color(0xFFCF2F17)),
-    (Color(0xFF125650), Color(0xFFBC5415)),
-    (Color(0xFF2F6457), Color(0xFFF0C75E)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
+    (Color(0xFFDEF4E9), Color(0xFF2B8248)),
+    (Color(0xFFEEE2E0), Color(0xFFCF2F17)),
+    (Color(0xFFF8ECDA), Color(0xFFBC5415)),
+    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
   ];
 
   @override
@@ -628,7 +628,7 @@ class AskodoxStepPersonRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: AskodoxLook.cardA,
+        color: AskodoxLook.sheet,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
         clipBehavior: Clip.antiAlias,
@@ -696,7 +696,7 @@ class AskodoxStepSearch extends StatelessWidget {
           hintText: hint,
           prefixIcon: const Icon(Icons.search_rounded),
           filled: true,
-          fillColor: const Color(0xFF06302F),
+          fillColor: const Color(0xFFFFF6E8),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -716,7 +716,7 @@ class AskodoxStepToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: const Color(0xFF06302F), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           for (final (v, label) in options)
             Expanded(
@@ -728,7 +728,7 @@ class AskodoxStepToggle extends StatelessWidget {
                   height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: v == value ? AskodoxLook.cardA : Colors.transparent,
+                    color: v == value ? AskodoxLook.sheet : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: v == value ? const [BoxShadow(color: Color(0x26000000), blurRadius: 3, offset: Offset(0, 1))] : null,
                   ),

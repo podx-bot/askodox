@@ -826,7 +826,7 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                            color: AskodoxLook.cardA,
+                            color: AskodoxLook.sheet,
                             borderRadius: BorderRadius.circular(14),
                             border: Border(left: BorderSide(color: p['level'] == 'high' ? askodoxStepBad : askodoxStepWarn, width: 6))),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

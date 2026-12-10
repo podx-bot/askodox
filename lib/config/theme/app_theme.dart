@@ -17,17 +17,17 @@ abstract final class AppTheme {
       surface: isDark ? AskodoxDesignTokens.surface : AskodoxLook.sheet,
     );
 
-    final foreground = isDark ? AskodoxLook.sheet : const Color(0xFF0B4542);
-    final muted = isDark ? const Color(0xFFB9D3CB) : const Color(0xFF252E41);
+    final foreground = isDark ? AskodoxLook.sheet : const Color(0xFFF7F9FC);
+    final muted = isDark ? const Color(0xFF4A526B) : const Color(0xFFAEB9D0);
     final cardColor = isDark ? AskodoxDesignTokens.surfaceRaised : AskodoxLook.sheet;
-    final outline = isDark ? AskodoxDesignTokens.outline : const Color(0xFFB9D3CB);
+    final outline = isDark ? AskodoxDesignTokens.outline : const Color(0xFF3E485A);
     final inputFill = isDark ? AskodoxDesignTokens.surfaceRaised : AskodoxLook.sheet;
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colors,
-      scaffoldBackgroundColor: isDark ? AskodoxDesignTokens.ink : const Color(0xFFA7B0C8),
+      scaffoldBackgroundColor: isDark ? AskodoxDesignTokens.ink : const Color(0xFF1F2432),
       textTheme: ThemeData(brightness: brightness).textTheme.apply(
             bodyColor: foreground,
             displayColor: foreground,
@@ -36,7 +36,7 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
-        backgroundColor: isDark ? Colors.transparent : AskodoxLook.cardA,
+        backgroundColor: isDark ? Colors.transparent : AskodoxLook.sheet,
         foregroundColor: foreground,
         surfaceTintColor: Colors.transparent,
       ),
@@ -53,8 +53,8 @@ abstract final class AppTheme {
         filled: true,
         fillColor: inputFill,
         hintStyle: TextStyle(fontFamilyFallback: askodoxFontFallback, color: muted),
-        prefixIconColor: isDark ? AskodoxDesignTokens.violet100 : const Color(0xFF192C4D),
-        suffixIconColor: isDark ? AskodoxDesignTokens.violet100 : const Color(0xFF192C4D),
+        prefixIconColor: isDark ? AskodoxDesignTokens.violet100 : const Color(0xFF8EB7FF),
+        suffixIconColor: isDark ? AskodoxDesignTokens.violet100 : const Color(0xFF8EB7FF),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide(color: outline),
@@ -79,7 +79,7 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: isDark ? AskodoxDesignTokens.surface : AskodoxLook.cardA,
+        backgroundColor: isDark ? AskodoxDesignTokens.surface : AskodoxLook.sheet,
         indicatorColor: isDark ? AskodoxDesignTokens.surfaceRaised : const Color(0xFF1B3424),
         labelTextStyle: WidgetStatePropertyAll(TextStyle(fontFamilyFallback: askodoxFontFallback, color: foreground)),
         iconTheme: WidgetStatePropertyAll(IconThemeData(color: foreground)),

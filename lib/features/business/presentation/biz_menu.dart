@@ -43,7 +43,7 @@ class AskodoxFoodMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (type) {
-      'veg' => const Color(0xFF94DCB3),
+      'veg' => const Color(0xFF2B8251),
       'egg' => const Color(0xFFC15315),
       'nonveg' => const Color(0xFFCF2C17),
       _ => null,
@@ -98,7 +98,7 @@ class _AskodoxBizMenuScreenState extends ConsumerState<AskodoxBizMenuScreen> {
             prefixIcon: const Icon(Icons.search),
             hintText: te ? 'ఐటమ్ పేరు / నంబర్ — అన్ని విభాగాల్లో' : 'Item name / number — all sections',
             filled: true,
-            fillColor: AskodoxLook.cardA,
+            fillColor: AskodoxLook.sheet,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             isDense: true,
           ),
@@ -180,7 +180,7 @@ class _AskodoxMenuItemRowState extends ConsumerState<AskodoxMenuItemRow> {
       onTap: () => context.push('/biz/${widget.businessId}/menu/item/${it['id']}'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF06302F)))),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFFFF6E8)))),
         child: Row(children: [
           AskodoxProductThumb(businessId: widget.businessId, productId: '${it['id']}', hasPhoto: it['has_photo'] == true),
           const SizedBox(width: 10),
@@ -192,7 +192,7 @@ class _AskodoxMenuItemRowState extends ConsumerState<AskodoxMenuItemRow> {
                   child: Text('${it['name']}',
                       style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: on ? null : const Color(0xFFCDB8A2),
+                          color: on ? null : const Color(0xFF7A5E42),
                           decoration: on ? null : TextDecoration.lineThrough)),
                 ),
               ]),
@@ -202,7 +202,7 @@ class _AskodoxMenuItemRowState extends ConsumerState<AskodoxMenuItemRow> {
                     te ? 'ఈ రోజు $sold అమ్మాం' : '$sold sold today',
                     if (!on) te ? 'ఈ రోజు లేదు' : 'off today',
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB8A3))),
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF4F3D2B))),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -260,7 +260,7 @@ class _AskodoxProductThumbState extends ConsumerState<AskodoxProductThumb> {
         child: Container(
           width: widget.size,
           height: widget.size,
-          color: const Color(0xFF125650),
+          color: const Color(0xFFF7EADA),
           child: _bytes == null
               ? const Icon(Icons.image_outlined, color: Color(0xFFC15315))
               : Image.memory(_bytes!, fit: BoxFit.cover),
@@ -484,11 +484,11 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
               ),
               const SizedBox(height: 10),
               AskodoxBizStrip(cells: [
-                (te ? 'ధర' : 'Price', askodoxPaise(askodoxPosInt(it['price_paise'])), const Color(0xFFFDF6E3)),
+                (te ? 'ధర' : 'Price', askodoxPaise(askodoxPosInt(it['price_paise'])), const Color(0xFF2B1A0B)),
                 (te ? 'ఈ రోజు' : 'Today', te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold',
-                    const Color(0xFF94DCB3)),
+                    const Color(0xFF2B8251)),
                 (te ? 'స్థితి' : 'Status', it['available'] == true ? (te ? 'ఉంది' : 'On') : (te ? 'లేదు' : 'Off'),
-                    it['available'] == true ? const Color(0xFF94DCB3) : const Color(0xFFCF2C17)),
+                    it['available'] == true ? const Color(0xFF2B8251) : const Color(0xFFCF2C17)),
               ]),
               AskodoxBizSection(te ? 'ఈ ఐటమ్ — బటన్లుగా' : 'This item'),
               AbsorbPointer(
@@ -686,7 +686,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                     child: FilledButton(
                       key: const Key('askodoxMenuSortSave'),
                       style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFF0C75E), minimumSize: const Size.fromHeight(48)),
+                          backgroundColor: const Color(0xFF0F5E63), minimumSize: const Size.fromHeight(48)),
                       onPressed: _saving ? null : _save,
                       child: Text(te ? 'సేవ్ చేయి (${rows.length})' : 'Save (${rows.length})'),
                     ),
@@ -710,7 +710,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                     te
                         ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక notification వస్తుంది. ($_seconds సె.)'
                         : 'You can do other work — a notification comes when it is ready. (${_seconds}s)',
-                    key: const Key('askodoxMenuSortWaiting'), style: const TextStyle(color: Color(0xFFCDB8A3))),
+                    key: const Key('askodoxMenuSortWaiting'), style: const TextStyle(color: Color(0xFF4F3D2B))),
                 const SizedBox(height: 10),
                 LinearProgressIndicator(value: (_seconds / 90).clamp(0.05, 0.95), minHeight: 8, borderRadius: BorderRadius.circular(4)),
               ]),

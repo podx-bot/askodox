@@ -121,7 +121,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     final steps = [for (final s in (card['steps'] as List? ?? const [])) '$s'];
     return Card(
       key: const Key('askodoxTripCard'),
-      color: AskodoxLook.cardA,
+      color: AskodoxLook.sheet,
       margin: const EdgeInsets.only(top: 8, bottom: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
       child: Padding(

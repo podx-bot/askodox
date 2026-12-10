@@ -53,7 +53,7 @@ class AskodoxSeatMap extends StatelessWidget {
                             ? AskodoxLook.line
                             : chosen.contains(seat['seat'])
                                 ? AskodoxLook.accent
-                                : AskodoxLook.cardA,
+                                : AskodoxLook.sheet,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: scheme.primary.withValues(alpha: .4)),
                       ),

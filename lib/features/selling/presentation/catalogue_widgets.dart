@@ -76,14 +76,14 @@ class AskodoxCatalogueCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.storefront_rounded, color: Color(0xFFF0C75E)),
+            const Icon(Icons.storefront_rounded, color: Color(0xFF0F5E63)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(template.name(lang), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             ),
           ]),
           Text('${template.categories.length} ${l('categories')} · ${template.itemCount} ${l('items')}',
-              style: const TextStyle(color: Color(0xFFCDB7A2))),
+              style: const TextStyle(color: Color(0xFF594430))),
           const SizedBox(height: 6),
           Text(l('pick_categories'), style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 6),
@@ -240,7 +240,7 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(fillNote!, key: const Key('askodoxCatalogueSmartFillNote'),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFFCDB8A2))),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
                 ),
               const SizedBox(height: 8),
               for (final (i, a) in specs.indexed)
@@ -251,7 +251,7 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
                     Padding(
                       padding: const EdgeInsets.only(top: 6, bottom: 6),
                       child: Text(a.group.toUpperCase(),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFCDB8A2),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF57432F),
                               letterSpacing: .6)),
                     ),
                   Text('${a.label(widget.lang)}${a.unit == null ? '' : ' (${a.unit})'}${a.required ? ' *' : ''}',
@@ -346,7 +346,7 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
                 onChanged: included ? (v) => setState(() => e.size = v ?? e.size) : null,
               )
             else
-              Text(e.size, style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
+              Text(e.size, style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
           ]),
         ),
         SizedBox(
@@ -374,14 +374,14 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
               label: Text('${e.attributes.values.where((v) => v.trim().isNotEmpty).length}'),
               child: Icon(Icons.tune_rounded,
                   color: included && e.price != null && !e.readyFor(widget.template.attributes)
-                      ? const Color(0xFFF1B97F)
+                      ? const Color(0xFFAA6013)
                       : null),
             ),
           ),
         IconButton(
           tooltip: e.photoBase64 == null ? _l('photo') : _l('photo_added'),
           icon: Icon(e.photoBase64 == null ? Icons.add_a_photo_outlined : Icons.check_circle_rounded,
-              color: e.photoBase64 == null ? null : const Color(0xFF92DDA8)),
+              color: e.photoBase64 == null ? null : const Color(0xFF298444)),
           onPressed: included ? () => _photo(e) : null,
         ),
         Switch(
@@ -405,7 +405,7 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.template.name(widget.lang), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
             Text('${chosen.length} ${_l('selected')} · ${_l('in_stock')} ⇆',
-                style: const TextStyle(color: Color(0xFFCDB7A2), fontSize: 12)),
+                style: const TextStyle(color: Color(0xFF594430), fontSize: 12)),
             const SizedBox(height: 6),
             Expanded(
               child: _reviewing
@@ -443,7 +443,7 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
                         decoration: InputDecoration(labelText: _l('shop_address')),
                       ),
                       const SizedBox(height: 6),
-                      Text(_l('no_price_note'), style: const TextStyle(fontSize: 12, color: Color(0xFFCDB7A2))),
+                      Text(_l('no_price_note'), style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
                     ]),
             ),
             if (_message != null)

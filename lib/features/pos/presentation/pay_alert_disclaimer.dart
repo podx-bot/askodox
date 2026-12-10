@@ -27,7 +27,7 @@ class AskodoxPayAlertDisclaimer extends StatelessWidget {
         key: const Key('askodoxPayAlertDisclaimer'),
         width: double.infinity,
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: const Color(0xFF06302F), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(10)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -35,7 +35,7 @@ class AskodoxPayAlertDisclaimer extends StatelessWidget {
             for (final line in askodoxPayAlertDisclaimerLines(te))
               Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: Text('• $line', style: const TextStyle(fontSize: 11.5, color: Color(0xFFCDB7A2))),
+                child: Text('• $line', style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
               ),
           ],
         ),

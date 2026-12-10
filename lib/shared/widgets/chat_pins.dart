@@ -386,9 +386,9 @@ class AskodoxChatPinStrip extends ConsumerWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: ActionChip(
                     key: ValueKey('askodoxLiveOrder-${o['id']}'),
-                    backgroundColor: const Color(0xFF125650),
+                    backgroundColor: const Color(0xFFE2EFE7),
                     avatar: Icon('${o['kind']}' == 'dine_in' ? Icons.table_restaurant_outlined : Icons.receipt_long_outlined,
-                        size: 16, color: const Color(0xFF94DCB3)),
+                        size: 16, color: const Color(0xFF2B8251)),
                     label: Text(
                         o['shop_orders'] == true
                             ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : 'Running orders (${o['count']})')

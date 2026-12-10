@@ -54,8 +54,8 @@ class _TermsBox extends StatelessWidget {
         key: const Key('askodoxAdvanceTerms'),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFF125650),
-          border: Border.all(color: const Color(0xFFF1C67E)),
+          color: const Color(0xFFF1E9E0),
+          border: Border.all(color: const Color(0xFF9C6811)),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -156,7 +156,7 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
                   if (d['enabled'] == true) ...[
                     ListTile(
                       key: const Key('askodoxAdvanceOn'),
-                      leading: const Icon(Icons.check_circle, color: Color(0xFF94DCA3)),
+                      leading: const Icon(Icons.check_circle, color: Color(0xFF2B823E)),
                       title: Text(te ? 'ఆన్‌లో ఉంది' : 'Turned on'),
                     ),
                     Row(children: [
@@ -487,7 +487,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
                                 margin: const EdgeInsets.only(top: 8),
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                    color: const Color(0xFF2F6457), borderRadius: BorderRadius.circular(8)),
+                                    color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(8)),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(_ask(e, '${shop['shop']}', te), style: const TextStyle(fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 6),

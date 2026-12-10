@@ -258,7 +258,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA,
+          color: AskodoxLook.sheet,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -281,7 +281,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: t.fromAskodox ? AskodoxLook.cardA : AskodoxLook.accentText,
+            color: t.fromAskodox ? AskodoxLook.sheet : AskodoxLook.accentText,
             borderRadius: BorderRadius.circular(18),
             border: t.fromAskodox ? Border.all(color: AskodoxLook.line) : null,
           ),
@@ -305,7 +305,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
   Widget _composer(bool te) {
     final chips = _it.chips;
     return Container(
-      color: AskodoxLook.cardA,
+      color: AskodoxLook.sheet,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (chips.isNotEmpty)
@@ -390,7 +390,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(18), border: Border.all(color: AskodoxLook.line)),
+            color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(18), border: Border.all(color: AskodoxLook.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
       );
 

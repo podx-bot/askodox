@@ -1102,7 +1102,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
             inputDecorationTheme: InputDecorationTheme(
                 filled: true,
-                fillColor: AskodoxLook.cardA,
+                fillColor: AskodoxLook.sheet,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5)),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.accentText, width: 2)))),
@@ -1218,7 +1218,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-              color: AskodoxLook.cardA,
+              color: AskodoxLook.sheet,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AskodoxLook.line, width: 1.5)),
           child: Row(children: [
@@ -1304,7 +1304,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       const SizedBox(height: 12),
       Container(
         height: 300,
-        decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFCEED9))),
+        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFCEED9))),
         child: NotificationListener<ScrollNotification>(
           onNotification: (_) {
             check();
@@ -1324,7 +1324,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       const SizedBox(height: 8),
       Text(_termsRead ? _t('termsDone') : _t('termsMore'),
-          style: TextStyle(fontSize: 12.5, color: _termsRead ? const Color(0xFF93DDB2) : const Color(0xFFCDB8A2))),
+          style: TextStyle(fontSize: 12.5, color: _termsRead ? const Color(0xFF2A8450) : const Color(0xFF57432F))),
       CheckboxListTile(
         key: const Key('askodoxTermsTick'),
         value: _termsTicked,
@@ -1394,7 +1394,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   final chosen = !_usingDeviceLanguage && language.code == _languageCode;
                   final native = askodoxNativeLanguageName[language.code] ?? language.name;
                   return Material(
-                    color: chosen ? AskodoxLook.bg : AskodoxLook.cardA,
+                    color: chosen ? AskodoxLook.bg : AskodoxLook.sheet,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                         side: BorderSide(color: chosen ? AskodoxLook.accentText : AskodoxLook.line, width: 1.5)),
@@ -1481,7 +1481,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   _ => '',
                 },
                 key: const Key('askodoxOtpChannel'),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFFCDB8A2))),
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),
           ),
         const SizedBox(height: 18),
         TextField(

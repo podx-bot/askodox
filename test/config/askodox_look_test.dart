@@ -8,9 +8,8 @@ import 'package:podx/shared/widgets/askodox_inner_theme.dart';
 void main() {
   test('the new look is the app look', () {
     expect(askodoxNewLookOn, isTrue);
-    // Owner 2026-12-09 (option E, royal teal + gold): a dark teal page; [sheet] = cream letters on strong colours.
-    expect(AppTheme.light.brightness, Brightness.dark);
-    expect(AskodoxLook.contrast(AskodoxLook.sheet, AskodoxLook.cardA), greaterThanOrEqualTo(4.5));
+    expect(AppTheme.light.brightness, Brightness.light);
+    expect(AskodoxLook.sheet, AskodoxLook.cardA);
   });
 
   testWidgets('paper stays dark on white inside the app', (tester) async {

@@ -20,6 +20,7 @@ typedef _H = AskodoxScreenHelp;
 
 /// Screens that intentionally have no guide button (with the reason).
 const askodoxScreenHelpExempt = <String, String>{
+  '/soon': 'Early Access: the page itself says what the page being built will do and asks how the person wants it',
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',
   '/catalog-video': 'finds the shop (or makes one in one yes) and opens its menu page, which has its own help',
   '/catalog-site': 'finds the shop and opens its menu page with the website link, which has its own help',
@@ -65,14 +66,6 @@ const askodoxScreenHelpExempt = <String, String>{
 };
 
 const askodoxScreenHelp = <String, AskodoxScreenHelp>{
-  // Early Access (owner 2026-12-09): a page still being built.
-  '/soon': _H('Coming soon', 'త్వరలో వస్తుంది', [
-    'This page is being built. Payment voice works today.',
-    'Tell how you want this page: speak, type, or add a photo / video.',
-  ], [
-    'ఈ పేజీ తయారవుతోంది. పేమెంట్ వాయిస్ ఈ రోజే పనిచేస్తుంది.',
-    'ఈ పేజీ మీకు ఎలా కావాలో చెప్పండి: మాటతో, టైప్‌తో, లేదా ఫొటో / వీడియోతో.',
-  ]),
   // ------------------------------------------------------------- main shell
   '/': _H('Home — ask ASKODOX', 'హోమ్ — ASKODOX ని అడగండి', [
     'Type or speak what you need (buy, sell, a service, a job, a ride).',
@@ -1363,10 +1356,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/hire': _H('Hire a worker', 'పని వాళ్ళు కావాలి', [
     'Your bookings are in one list; the big button "I need a worker" starts a new one.',
     '3 steps: what work -> where and when -> through whom (a business with its price, or an independent worker). Tap one to book.',
+    'Where: tap the map button to search a place and drop a pin, or "Where I am now". Delivery / parcel / driver work asks From (pickup) and To (drop). When: tap a day button.',
     'The worker\'s name and number come after booking. Tap a booking to rate it after the work (once) or to send a complaint.',
   ], [
     'మీ బుకింగ్స్ ఒకే list లో; పెద్ద బటన్ "పని వాళ్ళు కావాలి" కొత్తది మొదలుపెడుతుంది.',
     '3 స్టెప్స్: ఏ పని -> ఎక్కడ, ఎప్పుడు -> ఎవరి ద్వారా (ధరతో business, లేదా స్వతంత్రుడు). నొక్కితే బుక్.',
+    'ఎక్కడ: మ్యాప్ బటన్ నొక్కి చోటు వెతికి పిన్ పెట్టండి, లేదా "నేను ఇప్పుడు ఉన్న చోటు". డెలివరీ / పార్సిల్ / డ్రైవర్ పనికి ఎక్కడ నుంచి (pickup), ఎక్కడికి (drop) అడుగుతుంది. ఎప్పుడు: రోజు బటన్ నొక్కండి.',
     'బుక్ అయ్యాక పని వాళ్ళ పేరు, నంబర్ వస్తాయి. పని అయ్యాక బుకింగ్ నొక్కి రేటింగ్ (ఒక్కసారే) లేదా ఫిర్యాదు.',
   ]),
   '/pos/:id/crm': _H('Enquiries', 'ఎంక్వైరీలు', [

@@ -34,11 +34,11 @@ import '../../features/glasses/glasses_mode.dart';
 import 'askodox_brand.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
-const _navInk = Color(0xFFFDF6E3);
-const _navAccent = Color(0xFFF0C75E);
+const _navInk = Color(0xFF2B1A0B);
+const _navAccent = Color(0xFF0F5E63);
 // Buy / sell switch (owner 2026-11-21): purple = Buyer side, green = Seller side.
-const _buyerColor = Color(0xFFF0C75E);
-const _sellerColor = Color(0xFF93DDB2);
+const _buyerColor = Color(0xFF0F5E63);
+const _sellerColor = Color(0xFF2A8450);
 
 /// The customer shell. Every bottom item has ONE distinct purpose:
 /// Home (ask ASKODOX) · Explore (past conversations and saved options) ·
@@ -219,14 +219,14 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final big = askodoxScreenSizeFor(MediaQuery.sizeOf(context).width) == AskodoxScreenSize.largeTablet;
     // Header + bottom bar keep the original light look; inner pages get the redesign theme.
     return Theme(data: AppTheme.light, child: Scaffold(
-      backgroundColor: const Color(0xFF06302F),
+      backgroundColor: const Color(0xFFFFF6E8),
       // CHAT-FIRST HEADER (owner 2026-11-29, design canvas option C "Home chat"): a teal bar with ONLY the menu, the name and
       // a new chat. Location, language, notifications, Money and the buy / sell side live in the menu (header_menu.dart).
       appBar: AskodoxAppBar(
         // The wordmark below IS the logo here: no second logo tile in front of the ☰ (owner phone 2026-12-09).
         brandTile: false,
-        backgroundColor: AskodoxLook.bg,
-        foregroundColor: AskodoxLook.accent,
+        backgroundColor: AskodoxLook.accentText,
+        foregroundColor: AskodoxLook.sheet,
         elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
@@ -362,7 +362,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
       // Owner 2026-11-23: the switch touched the screen edge and "అమ్ము" was cut on curved / rounded screens -- the
       // bar keeps clear of both edges.
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(color: AskodoxLook.cardA, border: Border(top: BorderSide(color: Color(0xFF2F6457)))),
+      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFEBD9BF)))),
       child: Row(children: [
         _item('askodoxNavHome', currentBranch == 0, Icons.home_outlined, Icons.home_rounded, isTe ? 'హోమ్' : 'Home', onHome),
         // The ONE "Ask" button: one tap = speak to ASKODOX (tap again to stop

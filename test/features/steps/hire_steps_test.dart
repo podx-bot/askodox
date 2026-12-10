@@ -101,6 +101,51 @@ void main() {
     expect(find.byKey(const Key('askodoxHireStepsNew')), findsOneWidget);
   });
 
+  testWidgets('hire: moving work asks pickup + drop, day chips fill the time (owner 2026-12-10)', (tester) async {
+    final api = _Api((m, path, b) {
+      if (path == '/api/hire/work-types') {
+        return {
+          'work_types': [
+            {'key': 'parcel', 'en': 'Parcel', 'te': 'పార్సిల్', 'moves': true}
+          ]
+        };
+      }
+      if (path == '/api/hire/orders') return {'orders': <Object?>[], 'ok': true};
+      if (path == '/api/hire/options') {
+        return {
+          'options': [
+            {'kind': 'business', 'business_id': 'b1', 'name': 'Test Agency', 'price_paise': 50000}
+          ]
+        };
+      }
+      return <String, Object?>{};
+    });
+    await _pump(tester, api, const AskodoxHireStepsScreen());
+    await tester.tap(find.byKey(const ValueKey('askodoxHireStepsType-parcel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxHireStepsDrop')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxHireStepsPlaceMap')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxHireStepsPlace')), 'Test Shop');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxHireStepsNext')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('GET /api/hire/options'), isFalse, reason: 'no drop yet');
+    await tester.enterText(find.byKey(const Key('askodoxHireStepsDrop')), 'Test Market');
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxHireStepsWhen-1')));
+    await tester.tap(find.byKey(const ValueKey('askodoxHireStepsWhen-1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxHireStepsNext')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxHireStepsOption-b1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxHireStepsBookYes')));
+    await tester.pumpAndSettle();
+    final body = api.calls['POST /api/hire/orders'] as Map;
+    expect(body['place'], 'Test Shop');
+    expect(body['drop'], 'Test Market');
+    expect('${body['at']}', isNotEmpty);
+  });
+
   testWidgets('hire: a done booking is rated from its sheet', (tester) async {
     final api = _Api((m, path, b) {
       if (path == '/api/hire/work-types') return {'work_types': <Object?>[]};

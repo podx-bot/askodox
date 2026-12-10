@@ -446,7 +446,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
                       key: const Key('askodoxSelfShopCheckStepsResult'),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                          color: check['all_clear'] == true ? askodoxStepGreenSoft : const Color(0xFF125650),
+                          color: check['all_clear'] == true ? askodoxStepGreenSoft : const Color(0xFFF1E9E0),
                           borderRadius: BorderRadius.circular(12)),
                       child: Text(
                           check['all_clear'] == true
@@ -456,12 +456,12 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
                     ),
                   if (check != null) ...[
                     _section('askodoxSelfShopCheckStepsNotSeen', te ? 'ఫోటోలో కనబడలేదు — చేతితో చూడండి' : 'Not seen — check by hand',
-                        const Color(0xFF4D4219), askodoxPosList(check['not_seen']), te),
+                        const Color(0xFFF9F3DB), askodoxPosList(check['not_seen']), te),
                     _section('askodoxSelfShopCheckStepsNotBilled', te ? 'లిస్ట్‌లో లేవు (బిల్ కాలేదు)' : 'Not on the list (not billed)',
-                        const Color(0xFF2F6457), askodoxPosList(check['not_billed']), te),
+                        const Color(0xFFEADEDE), askodoxPosList(check['not_billed']), te),
                     _section('askodoxSelfShopCheckStepsCount', te ? 'ఒకటి కంటే ఎక్కువ — లెక్క చేతితో' : 'More than one — count by hand',
-                        const Color(0xFF2F6457), askodoxPosList(check['count_by_hand']), te),
-                    _section('askodoxSelfShopCheckStepsMatched', te ? 'సరిపోయాయి' : 'Matched', const Color(0xFF125650),
+                        const Color(0xFFEBD9BF), askodoxPosList(check['count_by_hand']), te),
+                    _section('askodoxSelfShopCheckStepsMatched', te ? 'సరిపోయాయి' : 'Matched', const Color(0xFFE2EFE7),
                         askodoxPosList(check['matched']), te),
                     Padding(
                       padding: const EdgeInsets.only(top: 6, bottom: 6),
