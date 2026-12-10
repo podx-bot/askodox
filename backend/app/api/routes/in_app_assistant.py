@@ -1832,6 +1832,7 @@ async def transcribe_in_app_voice(
 
     result = await run_in_threadpool(elevenlabs_stt.transcribe, audio_bytes, mime_type=mime, locale=locale)
     print(f"ASKODOX VOICE LISTEN path=elevenlabs ok={bool(result.get('success'))} status={result.get('status')} "
+          f"code={result.get('status_code', '')} reason={result.get('reason', '')} model={result.get('model', '')} "
           f"bytes={len(audio_bytes)}", flush=True)
     if not result.get("success") and elevenlabs_stt.sarvam_listening_allowed():
         svc = container.voice_assistant_service
