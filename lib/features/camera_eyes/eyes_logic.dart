@@ -468,7 +468,7 @@ String askodoxEyesArrivalLine({
       : '$head Save it as a lot? Rate ₹$rate/kg (from your last lot)';
 }
 
-/// QR the camera phone shows for pairing: askodox-eyes:1:<business>:<kid>:<key b64url>.
+/// QR the camera phone shows for pairing: `askodox-eyes:1:<business>:<kid>:<key b64url>`.
 String askodoxEyesQr(String businessId, String kid, String keyB64) => 'askodox-eyes:1:$businessId:$kid:$keyB64';
 
 /// (business, kid, key b64url) from a scanned pairing QR, or null.
