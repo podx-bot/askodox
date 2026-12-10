@@ -299,15 +299,23 @@ class UniversalSources:
         out.sort(key=lambda s: (-int(s.get("priority") or 0), str(s.get("name") or "")))
         return out
 
-    def site_hosts(self, demand: Dict[str, Any]) -> Dict[str, tuple[str, str]]:
-        """``site_search`` sources for the marketplace web-search step."""
-        sites = {}
+    def site_hosts(self, demand: Dict[str, Any]) -> Dict[str, tuple]:
+        """``site_search`` sources for the marketplace web-search step, highest priority first (``records`` sorts),
+        at most ``compare.max_stores``: {src-<id>: (host, name, product-page pattern)}."""
+        try:
+            limit = int(self.setting("compare.max_stores"))
+        except Exception:
+            limit = 6
+        sites: Dict[str, tuple] = {}
         for source in self.records():
+            if len(sites) >= max(1, limit):
+                break
             if source.get("connector") != "site_search" or applies(source, demand):
                 continue
             domain = (_list(source.get("domains")) or [""])[0].lower().removeprefix("www.")
             if domain:
-                sites[f"src-{source['id']}"] = (domain, str(source.get("name") or domain))
+                sites[f"src-{source['id']}"] = (domain, str(source.get("name") or domain),
+                                                str(source.get("product_path") or ""))
         return sites
 
     # live search ------------------------------------------------------

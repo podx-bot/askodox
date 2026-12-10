@@ -259,7 +259,8 @@ JOB_HOSTS = ("naukri.com", "indeed.com", "indeed.co.in", "shine.com", "apna.co",
 _STORE_HOSTS = ("amazon.in", "flipkart.com", "croma.com", "reliancedigital.in", "vijaysales.com",
                 "tatacliq.com", "jiomart.com", "bigbasket.com", "meesho.com", "myntra.com", "nykaa.com",
                 "urbancompany.com", "licious.in", "freshtohome.com", "swiggy.com", "zomato.com",
-                "pepperfry.com", "ikea.com/in", "decathlon.in", "samsung.com/in", "lg.com/in", "mi.com/in")
+                "pepperfry.com", "ikea.com/in", "decathlon.in", "snapdeal.com", "ajio.com", "firstcry.com", "1mg.com",
+                "pharmeasy.in", "samsung.com/in", "lg.com/in", "mi.com/in")
 _STORE_EDITORIAL_PATH = re.compile(r"(//(blog|blogs|stories|news)\.|/(blog|blogs|stories|story|article|articles|news|guides?)/)",
                                    re.IGNORECASE)
 _PRODUCT_PATH = re.compile(r"/(dp|gp/product|p|product|products|item|buy|listing|ad|ads)/", re.IGNORECASE)
@@ -644,56 +645,87 @@ class UniversalOnlineFallbackService:
             item["price_verified"] = False
         return item
 
-    def marketplaces(self, *, category: str, subject: str, sites: dict[str, tuple[str, str]],
-                     per_site: int = 2, location_text: str = "") -> list[dict[str, Any]]:
-        """Organic results from approved marketplaces (Amazon.in / Flipkart /
-        Meesho ...) through ONE legitimate web-search query restricted to
-        their sites. ``sites`` maps a platform id to (search host, display
-        name). Same filters as ``online``; nothing is invented -- a platform
-        the search engine returns nothing for simply has no row."""
+    def marketplaces(self, *, category: str, subject: str, sites: dict[str, tuple],
+                     per_site: int = 2, location_text: str = "", max_calls: int = 5) -> list[dict[str, Any]]:
+        """Organic results from approved stores (Amazon.in / Flipkart / Meesho + the ``site_search`` sources of the
+        Command Center) through legitimate web-search queries restricted to their sites. ``sites`` maps a store id
+        to (search host, display name[, product-page pattern]). Same filters as ``online``; nothing is invented --
+        a store the search engine returns nothing for simply has no row.
+
+        Store compare (owner 2026-12-10, docs/designs/store-compare): stores are asked 3 to a query (one long OR
+        query returns mostly one store), a store that gave only its search page gets one product-page retry (the
+        first 3 such stores in priority order), and ALL calls of one ask stay under ``max_calls``."""
+        from app.services.store_compare import canonical, store_product_page
+
         subject = " ".join(str(subject or "").split())
         if not subject or not sites:
             return []
         if not self._search_configured:
             self.status["marketplaces"] = STATUS_UNAVAILABLE
             return []
-        query = f"{subject} " + " OR ".join(f"site:{host}" for host, _ in sites.values())
-        rows = self._search(query, 20)
-        if getattr(self.web_search, "last_error", False) or getattr(self, "_search_failed", False):
+        calls = 0
+        keys = list(sites)
+        groups = [keys[i:i + 3] for i in range(0, len(keys), 3)][:max(1, max_calls - 1)]
+        rows: list[dict[str, Any]] = []
+        failed = 0
+        for group in groups:
+            query = f"{subject} " + " OR ".join(f"site:{sites[k][0]}" for k in group)
+            rows += self._search(query, 20)
+            calls += 1
+            if getattr(self.web_search, "last_error", False) or getattr(self, "_search_failed", False):
+                failed += 1
+        if failed == len(groups):
             self.status["marketplaces"] = failure_kind(self.web_search) or STATUS_ERROR
             return []
         taken: dict[str, int] = {}
         results: list[dict[str, Any]] = []
         self.marketplace_hits: dict[str, int] = {platform: 0 for platform in sites}
-        # Owner phone test 2026-11-28: a product card opened a store's search page, not the product. A row for ONE
-        # product comes from a product page; a search / category page is used only when that store gave no product page.
+
         def _platform_of(row: dict[str, Any]) -> str | None:
             row_host = _host(str(row.get("url") or ""))
-            return next((pid for pid, (site, _) in sites.items()
-                         if row_host == site or row_host.endswith("." + site)), None)
+            return next((pid for pid, site in sites.items()
+                         if row_host == site[0] or row_host.endswith("." + site[0])), None)
 
-        with_product = {_platform_of(row) for row in rows if _PRODUCT_PATH.search(str(row.get("url") or ""))}
-        # Owner 2026-12-10: "why tell them to open Amazon and look -- open the product page of what was asked".
-        # A store that gave ONLY its search page gets ONE more search for its product pages (max 3 stores);
-        # a store still without a product page shows no card (never a 'go and search there' card).
+        def _product(url: str, platform: str | None) -> bool:
+            path = sites[platform][2] if platform and len(sites[platform]) > 2 else ""
+            return store_product_page(url, path) or bool(_PRODUCT_PATH.search(url))
+
+        def _listing(url: str, platform: str | None) -> bool:
+            path = sites[platform][2] if platform and len(sites[platform]) > 2 else ""
+            return not store_product_page(url, path) and is_listing_page(url)
+
+        # Owner 2026-11-28 / 2026-12-10: a card opens ONE product's own page, never a store's search page ("why
+        # tell them to open Amazon and look"). A store that gave only its search page gets one more search for its
+        # product pages; a store still without a product page shows no card.
+        with_product = {_platform_of(r) for r in rows if _product(str(r.get("url") or ""), _platform_of(r))}
         listing_only = [p for p in dict.fromkeys(_platform_of(r) for r in rows
-                                                 if is_listing_page(str(r.get("url") or "")))
+                                                 if _listing(str(r.get("url") or ""), _platform_of(r)))
                         if p is not None and p not in with_product][:3]
         for platform in listing_only:
+            if calls >= max_calls:
+                break
             host = sites[platform][0]
+            calls += 1
             for extra in self._search(f"{subject} price site:{host}", 10):
                 url = str(extra.get("url") or "")
-                if _platform_of(extra) == platform and _PRODUCT_PATH.search(url) and not is_listing_page(url):
+                if _platform_of(extra) == platform and _product(url, platform) and not _listing(url, platform):
                     rows.append(extra)
                     with_product.add(platform)
-        rows = sorted(rows, key=lambda row: is_listing_page(str(row.get("url") or "")))
+        rows = sorted(rows, key=lambda row: _listing(str(row.get("url") or ""), _platform_of(row)))
+        seen_pages: set[str] = set()
+        seen_names: set[tuple[str, str]] = set()
         for row in rows:
-            host = _host(str(row.get("url") or ""))
+            url = str(row.get("url") or "")
             platform = _platform_of(row)
             if platform is None:
                 continue  # the engine ignored the site restriction for this row
-            if is_listing_page(str(row.get("url") or "")):
+            if _listing(url, platform):
                 self._drop("listing_page")
+                continue
+            page = canonical(url)
+            name = (platform, " ".join(str(row.get("title") or "").lower().split())[:80])
+            if page in seen_pages or name in seen_names:
+                self._drop("same_product")
                 continue
             self.marketplace_hits[platform] += 1
             if taken.get(platform, 0) >= per_site:
@@ -702,12 +734,17 @@ class UniversalOnlineFallbackService:
                                 location_text=location_text, kind="online")
             if item is None:
                 continue
+            seen_pages.add(page)
+            seen_names.add(name)
             item["id"] = item["match_id"] = f"marketplace-{platform}-{len(results)}"
             item["marketplace"] = platform
             item["source_name"] = sites[platform][1]
             item["routing"] = "organic"
             results.append(item)
             taken[platform] = taken.get(platform, 0) + 1
+        self.marketplace_calls = calls
+        print(f"ASKODOX STORE COMPARE calls={calls} stores={len(sites)} cards={len(results)} "
+              f"searched={','.join(sites)}", flush=True)
         self.status["marketplaces"] = STATUS_OK if results else STATUS_NO_RESULTS
         return results
 

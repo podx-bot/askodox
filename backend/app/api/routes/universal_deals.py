@@ -1645,9 +1645,20 @@ def _marketplace_and_catalog(container, demand: dict, discovery, matches: list[d
     except Exception:
         pass
     info["searched"] = sorted(sites)
+    try:
+        from app.services import platform_settings as _ps
+
+        max_calls = int(_ps.get("compare.max_calls"))
+    except Exception:
+        max_calls = 5
     rows = discovery.fallback.marketplaces(
-        category=str(demand.get("domain") or ""), subject=subject, sites=sites,
+        category=str(demand.get("domain") or ""), subject=subject, sites=sites, max_calls=max_calls,
         location_text=str(demand.get("location_text") or "")) if sites else []
+    # Store compare (owner 2026-12-10): lowest STATED page price first, sorted ONCE here so old apps, follow-ups
+    # and the sections all see one order; staff catalog rows keep their place at the head.
+    from app.services.store_compare import price_order
+
+    rows = price_order(rows)
     info["status"] = discovery.fallback.status.get("marketplaces") if sites else "already_present"
     for pid in sites:
         found = sum(1 for r in rows if r.get("marketplace") == pid)

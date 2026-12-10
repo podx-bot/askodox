@@ -122,6 +122,7 @@ class UniversalMatch {
     this.discountPercent,
     this.priceSource,
     this.priceKind,
+    this.lowestPrice = false,
     this.listPrice,
     this.offerPrice,
     this.offerCondition,
@@ -144,6 +145,9 @@ class UniversalMatch {
   /// page_level | list | selling. A conditional price (bank card / coupon /
   /// exchange) is [offerPrice] + [offerCondition], never [price].
   final String? priceKind;
+
+  /// Store compare (2026-12-10): the lowest STATED page price of 2+ stores (server `lowest_price`).
+  final bool lowestPrice;
   final double? listPrice;
   final double? offerPrice;
   final String? offerCondition;
@@ -356,6 +360,7 @@ class UniversalMatch {
           discountPercent: (json['discount_percent'] as num?)?.toInt(),
           priceSource: json['price_source']?.toString(),
           priceKind: json['price_kind']?.toString(),
+          lowestPrice: json['lowest_price'] == true,
           listPrice: (json['list_price'] as num?)?.toDouble(),
           offerPrice: (json['offer_price'] as num?)?.toDouble(),
           offerCondition: json['offer_condition']?.toString(),
@@ -401,6 +406,7 @@ class UniversalMatch {
         if (discountPercent != null) 'discount_percent': discountPercent,
         if (priceSource != null) 'price_source': priceSource,
         if (priceKind != null) 'price_kind': priceKind,
+        if (lowestPrice) 'lowest_price': true,
         if (listPrice != null) 'list_price': listPrice,
         if (offerPrice != null) 'offer_price': offerPrice,
         if (offerCondition != null) 'offer_condition': offerCondition,

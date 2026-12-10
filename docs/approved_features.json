@@ -11452,6 +11452,41 @@
       }
     },
     {
+      "id": "store_compare_price_row",
+      "name": "Store compare: many stores, product pages only, lowest page price first",
+      "status": "approved",
+      "purpose": "Owner 2026-12-10: not only Amazon / Flipkart -- ask 1-2 questions, search every fitting store, show products lowest price first, each card opening the product's own page.",
+      "expected_behavior": "store_compare.seed_missing adds 16 Indian stores as ACTIVE site_search rows of the Command Center resource sources (sectors = kinds, product_path, priority; missing hosts only). universal_sources.site_hosts returns the top compare.max_stores fitting stores (host, name, product_path). marketplaces() asks 3 stores a query, one product-page retry for up to 3 search-page-only stores, all calls <= compare.max_calls (5), keeps only product pages, dedupes by canonical URL / same title, log ASKODOX STORE COMPARE. universal_deals sorts the rows once with price_order (plain selling / offer prices first, rows under 30% of the median dropped, ONE lowest_price when 2+ plain prices). App badge askodoxLowestPrice-<id> 'Lowest shown · page price'. Brain: at most two product questions + a just-show-me chip.",
+      "api": [
+        {
+          "method": "POST",
+          "path": "/deals/discover"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "any"
+      ],
+      "flags": {},
+      "history": [],
+      "roles": [
+        "any"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_universal_external_result_service.py",
+          "tests/test_affiliate_catalog.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "lowestPrice"
+        ]
+      }
+    },
+    {
       "id": "video_item_reels",
       "name": "Shop video: every item gets its own short reel",
       "purpose": "Owner 2026-12-04 ('అన్నీ'): the items read from a shop video each keep their own ~6 s clip, so buyers see the real item as the seller showed it.",
