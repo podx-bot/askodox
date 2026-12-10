@@ -1,4 +1,5 @@
 import '../../config/theme/askodox_look.dart';
+import '../../core/update/patch_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -607,7 +608,11 @@ class AskodoxMenuBox extends ConsumerWidget {
                   id: 'about',
                   icon: Icons.info_outline_rounded,
                   title: te ? 'ASKODOX గురించి' : 'About ASKODOX',
-                  subtitle: te ? 'నిబంధనలు · ప్రైవసీ · సంప్రదించండి' : 'Terms · Privacy · Contact',
+                  // owner 2026-12-10: the patch the phone runs, so he can always check a Shorebird patch came in.
+                  subtitle: (te ? 'నిబంధనలు · ప్రైవసీ · సంప్రదించండి' : 'Terms · Privacy · Contact') +
+                      (AskodoxPatchWatcher.instance.runningPatch == null
+                          ? ''
+                          : (te ? ' · ప్యాచ్ ${AskodoxPatchWatcher.instance.runningPatch}' : ' · patch ${AskodoxPatchWatcher.instance.runningPatch}')),
                   color: AskodoxLook.text,
                   child: _grid(about, AskodoxLook.text, pick)),
               if (!signedIn) ...[
