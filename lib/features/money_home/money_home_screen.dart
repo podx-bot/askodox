@@ -1,3 +1,4 @@
+import '../../core/ui/ui_switches.dart';
 import '../../config/theme/askodox_look.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -510,9 +511,10 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     // finger (a moved grid would drop a page on the wrong neighbour).
     final editPanel = _editing ? _editBar(te, shop, layout, byId, color) : null;
     return Column(key: Key(_side ? 'askodoxSidePage' : 'askodoxMoneyHome'), children: [
-      if (_side && !_editing) _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
+      if (_side && !_editing && askodoxSideTopRowsOn)
+        _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
-      if (_side && !_editing && oneTouch != null) oneTouch,
+      if (_side && !_editing && askodoxSideTopRowsOn && oneTouch != null) oneTouch,
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
