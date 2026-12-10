@@ -935,6 +935,9 @@ EGM artifact directory: docs/designs
   relying on it — this line is updated after each merge, but git is truth.
 
 ## Non-negotiable process rules
+- RELEASES (owner 2026-12-10): Dart-only changes go to phones as a Shorebird PATCH (`shorebird.yml` mode patch on the
+  newest Shorebird release, now 1.0.0+1989); a Play .aab only when android/ / pubspec / native scripts changed. See
+  `.claude/rules/shorebird-patch.md`. The Play-release skill's .aab steps apply only to native changes.
 - API MONEY (owner 2026-11-29: Rs 10k/month Claude, Rs 4,000 of it on TEST runs; ~40 chat-quality runs in two days,
   102.5M tokens / week): chat-quality = ONE run at a time (workflow concurrency), max 100 questions and max 3 hand runs a
   day unless the owner agrees (`full_ok` = owner-yes), judge = Haiku. Never start parallel slices or a full 1500 run on
