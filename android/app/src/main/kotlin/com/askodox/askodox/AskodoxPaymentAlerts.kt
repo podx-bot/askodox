@@ -2784,6 +2784,34 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
             }
             return
         }
+        if (data["type"] == "alarm") {
+            // Camera eyes (owner 2026-12-10): movement at the shop at night. A LOUD alarm on the owner's phone (its own
+            // channel with the alarm sound, never a call), then the line is said aloud. A late copy (> 10 min) is only
+            // shown. The server caps it at 6 a night and stops after "ఈ రాత్రికి ఆపు".
+            val ctx = applicationContext
+            val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
+            val fresh = sentAt <= 0 || System.currentTimeMillis() - sentAt < 10 * 60_000L
+            try {
+                showAlarmNotification(ctx, data["title"] ?: "ASKODOX", data["text"] ?: "", data["route"], fresh)
+            } catch (_: Exception) {}
+            if (fresh && !data["text"].isNullOrBlank()) {
+                try {
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    val cfg = AskodoxPaymentAlerts.config(ctx)
+                    val language = cfg.optString("language", "te").ifEmpty { "te" }
+                    val text = data["text"] ?: ""
+                    val said = if (language == "te") text.substringBefore(" Camera eyes:") else
+                        text.substringAfter("Camera eyes: ", text)
+                    Thread.sleep(2500) // let the alarm sound first
+                    AskodoxPaymentAlerts.main.post {
+                        AskodoxPaymentAlerts.Speaker.say(ctx, said, language, cfg) { latch.countDown() }
+                    }
+                    latch.await(15, java.util.concurrent.TimeUnit.SECONDS)
+                } catch (_: Exception) {
+                }
+            }
+            return
+        }
         if (data["type"] == "paymail") {
             // Owner 2026-12-08: a bank mail reached ASKODOX. Fetched over HTTPS and matched like any SMS: it joins the
             // notification / SMS of the same payment silently, or (the first word of that payment) speaks once.
@@ -2870,6 +2898,54 @@ private fun showPaymentNotification(context: Context, eventId: String, title: St
         NotificationManagerCompat.from(context).notify("payalert", eventId.hashCode(), notification)
     } catch (_: SecurityException) {
         // notifications not allowed: the voice still plays
+    }
+}
+
+private const val ALARM_CHANNEL = "askodox_camera_alarm"
+
+/** Camera eyes night alarm: its own high-importance channel with the phone's ALARM sound (owner can mute it there). */
+private fun showAlarmNotification(context: Context, title: String, text: String, route: String?, loud: Boolean) {
+    if (text.isBlank()) return
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+    val sound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+        ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(ALARM_CHANNEL) == null) {
+        manager.createNotificationChannel(android.app.NotificationChannel(ALARM_CHANNEL, "Camera eyes night alarm",
+            android.app.NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Movement at the shop while it is closed (camera eyes)"
+            setSound(sound, android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build())
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
+        })
+    }
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+        if (!route.isNullOrBlank()) putExtra("askodox_route", route)
+    }
+    val pending = open?.let {
+        android.app.PendingIntent.getActivity(context, ("alarm" + text).hashCode(), it,
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+    val notification = androidx.core.app.NotificationCompat.Builder(context, ALARM_CHANNEL)
+        .setSmallIcon(context.applicationInfo.icon)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+        .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX)
+        .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
+        .setSilent(!loud)
+        .setAutoCancel(true)
+        .apply {
+            if (loud) setSound(sound, android.media.AudioManager.STREAM_ALARM)
+            if (pending != null) setContentIntent(pending)
+        }
+        .build()
+    try {
+        NotificationManagerCompat.from(context).notify("camalarm", text.hashCode(), notification)
+    } catch (_: SecurityException) {
+        // notifications not allowed: the voice still says it
     }
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/flags/early_access.dart';
 import '../../services/media_picker.dart';
 import '../../shared/widgets/estimate_note.dart';
 import '../vault/vault_store.dart';
@@ -278,6 +279,16 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       const SizedBox(height: 8),
       // Owner 2026-12-09: say the lot, see both forms' meat + cost; the evening check; the shop's own yield learned.
       AskodoxYieldGuideCard(key: ValueKey('askodoxYieldGuideFor-$_item'), businessId: widget.businessId, item: _item),
+      // Owner 2026-12-10: the shop's CCTV weighs + counts each delivery and brings it here as one yes / no line.
+      if (!askodoxEarlyAccessSoon('/pos/${widget.businessId}/camera-eyes'))
+        ListTile(
+          key: const ValueKey('askodoxYieldCameraEyes'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.visibility_outlined),
+          title: Text(te ? 'కెమెరా కళ్ళు: సరుకు కాటా, trips కెమెరా తో' : 'Camera eyes: weigh + count deliveries by camera'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
+        ),
       if (last == null)
         Card(
           child: Padding(

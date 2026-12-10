@@ -57,6 +57,18 @@ List<AskodoxEyesBlob> askodoxEyesBlobs(List<int> before, List<int> now, int w, i
   return out;
 }
 
+/// The camera's still background (a slow average of its pictures). Blobs are found against the BACKGROUND, not the
+/// last picture: comparing two pictures marks both where a thing was and where it is now (two blobs, the tracker
+/// would follow the empty spot). A cell that matches the background learns fast; a changed cell learns very slowly,
+/// so a parked crate becomes background in about a minute and a passing man never does.
+List<double> askodoxEyesBackground(List<double>? bg, List<int> now, {int cellDelta = askodoxEyesCellDelta}) {
+  if (bg == null || bg.length != now.length) return [for (final v in now) v.toDouble()];
+  return [
+    for (var i = 0; i < now.length; i++)
+      bg[i] + (now[i] - bg[i]) * ((now[i] - bg[i]).abs() < cellDelta ? 0.25 : 0.02)
+  ];
+}
+
 /// The line the owner drew (0..1 of the frame) and which side is the shop's inside ('a' = left of p1->p2).
 class AskodoxEyesLine {
   const AskodoxEyesLine(this.x1, this.y1, this.x2, this.y2, {this.inside = 'a'});
@@ -69,7 +81,8 @@ class AskodoxEyesLine {
   double side(double x, double y) {
     final len = length;
     if (len == 0) return 0;
-    return ((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / len * -1;
+    // picture y grows downwards, so "left of p1->p2" is where the plain cross product is negative
+    return -((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / len;
   }
 
   /// Where along the drawn segment (0..1) the move from (ax, ay) to (bx, by) meets the line, null if parallel.
@@ -77,8 +90,8 @@ class AskodoxEyesLine {
     final dx = bx - ax, dy = by - ay, ex = x2 - x1, ey = y2 - y1;
     final den = dx * ey - dy * ex;
     if (den.abs() < 1e-9) return null;
-    final t = ((x1 - ax) * dy - (y1 - ay) * dx) / -den;
-    return -t;
+    // A + s*(B-A) = P1 + t*(P2-P1)  ->  t = ((A-P1) x d) / (e x d), with e x d = -den
+    return ((ax - x1) * dy - (ay - y1) * dx) / -den;
   }
 
   Map<String, Object?> toJson() => {'line': [x1, y1, x2, y2], 'inside': inside};

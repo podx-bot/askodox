@@ -1,0 +1,348 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'eyes_logic.dart';
+
+// Camera eyes: what each phone keeps for itself. All three keys are account-scoped (cleared at sign-out, see
+// `askodoxAccountScopedKeys`). The DVR address / user / password stay in the old `askodox.shopcam.v1` key.
+
+/// {business: {key, kid}} -- the pairing key. Both the camera phone and the owner's phone keep it; never the server.
+const askodoxEyesKeyPrefs = 'askodox.eyes.key.v1';
+
+/// {business: camera-phone setup (secret, cameras, item, birds per trip, seq)}. Only on the camera phone.
+const askodoxEyesPhonePrefs = 'askodox.eyes.phone.v1';
+
+/// {business: the owner's book (cursor, arrivals with their answers, day counts, learning answers)}.
+const askodoxEyesBookPrefs = 'askodox.eyes.book.v1';
+
+Future<Map<String, Object?>> askodoxEyesRead(String prefsKey, String businessId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = jsonDecode(prefs.getString(prefsKey) ?? '{}');
+    final mine = raw is Map ? raw[businessId] : null;
+    return mine is Map ? Map<String, Object?>.from(mine) : <String, Object?>{};
+  } catch (_) {
+    return <String, Object?>{};
+  }
+}
+
+/// Saves [value] for [businessId] under [prefsKey]; null removes it.
+Future<void> askodoxEyesWrite(String prefsKey, String businessId, Map<String, Object?>? value) async {
+  final prefs = await SharedPreferences.getInstance();
+  Map<String, Object?> all;
+  try {
+    final raw = jsonDecode(prefs.getString(prefsKey) ?? '{}');
+    all = raw is Map ? Map<String, Object?>.from(raw) : <String, Object?>{};
+  } catch (_) {
+    all = <String, Object?>{};
+  }
+  if (value == null) {
+    all.remove(businessId);
+  } else {
+    all[businessId] = value;
+  }
+  await prefs.setString(prefsKey, jsonEncode(all));
+}
+
+/// One camera's job on the camera phone.
+class AskodoxEyesCam {
+  const AskodoxEyesCam({
+    required this.no,
+    this.name = '',
+    this.place = 'door',
+    this.line,
+    this.zone,
+    this.display,
+    this.decimals = 2,
+    this.night = true,
+    this.on = true,
+  });
+
+  final int no;
+  final String name, place;
+  final AskodoxEyesLine? line;
+  final AskodoxEyesBox? zone, display;
+  final int decimals;
+  final bool night, on;
+
+  String label(bool te) => name.isNotEmpty ? name : (te ? 'కెమెరా $no' : 'Camera $no');
+
+  AskodoxEyesCam copyWith({
+    String? name,
+    String? place,
+    AskodoxEyesLine? line,
+    bool clearLine = false,
+    AskodoxEyesBox? zone,
+    bool clearZone = false,
+    AskodoxEyesBox? display,
+    bool clearDisplay = false,
+    int? decimals,
+    bool? night,
+    bool? on,
+  }) =>
+      AskodoxEyesCam(
+        no: no,
+        name: name ?? this.name,
+        place: place ?? this.place,
+        line: clearLine ? null : (line ?? this.line),
+        zone: clearZone ? null : (zone ?? this.zone),
+        display: clearDisplay ? null : (display ?? this.display),
+        decimals: decimals ?? this.decimals,
+        night: night ?? this.night,
+        on: on ?? this.on,
+      );
+
+  Map<String, Object?> toJson() => {
+        'no': no,
+        'name': name,
+        'place': place,
+        if (line != null) ...line!.toJson(),
+        if (zone != null) 'zone': zone!.toJson(),
+        if (display != null) 'display': display!.toJson(),
+        'decimals': decimals,
+        'night': night,
+        'on': on,
+      };
+
+  static AskodoxEyesCam? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final no = int.tryParse('${raw['no']}');
+    if (no == null || no < 1 || no > 64) return null;
+    return AskodoxEyesCam(
+      no: no,
+      name: '${raw['name'] ?? ''}',
+      place: '${raw['place'] ?? 'door'}',
+      line: AskodoxEyesLine.from(raw['line'], raw['inside']),
+      zone: AskodoxEyesBox.from(raw['zone']),
+      display: AskodoxEyesBox.from(raw['display']),
+      decimals: (int.tryParse('${raw['decimals']}') ?? 2).clamp(0, 3),
+      night: raw['night'] != false,
+      on: raw['on'] != false,
+    );
+  }
+}
+
+/// The camera phone's setup for one shop.
+class AskodoxEyesPhone {
+  const AskodoxEyesPhone({
+    this.secret = '',
+    this.cams = const [],
+    this.item = 'chicken',
+    this.perTrip = 10,
+    this.seq = 0,
+    this.practiceDone = '',
+    this.liveCams = 2,
+  });
+
+  final String secret, item, practiceDone;
+  final List<AskodoxEyesCam> cams;
+  final int perTrip, seq, liveCams;
+
+  bool get registered => secret.isNotEmpty;
+
+  AskodoxEyesPhone copyWith({
+    String? secret,
+    List<AskodoxEyesCam>? cams,
+    String? item,
+    int? perTrip,
+    int? seq,
+    String? practiceDone,
+    int? liveCams,
+  }) =>
+      AskodoxEyesPhone(
+        secret: secret ?? this.secret,
+        cams: cams ?? this.cams,
+        item: item ?? this.item,
+        perTrip: perTrip ?? this.perTrip,
+        seq: seq ?? this.seq,
+        practiceDone: practiceDone ?? this.practiceDone,
+        liveCams: liveCams ?? this.liveCams,
+      );
+
+  Map<String, Object?> toJson() => {
+        'secret': secret,
+        'cams': [for (final c in cams) c.toJson()],
+        'item': item,
+        'per_trip': perTrip,
+        'seq': seq,
+        'practice_done': practiceDone,
+        'live_cams': liveCams,
+      };
+
+  static AskodoxEyesPhone fromJson(Map<String, Object?> raw) => AskodoxEyesPhone(
+        secret: '${raw['secret'] ?? ''}',
+        cams: [
+          for (final c in (raw['cams'] is List ? raw['cams'] as List : const []))
+            if (AskodoxEyesCam.fromJson(c) case final cam?) cam
+        ],
+        item: '${raw['item'] ?? 'chicken'}',
+        perTrip: (int.tryParse('${raw['per_trip']}') ?? 10).clamp(1, 200),
+        seq: int.tryParse('${raw['seq']}') ?? 0,
+        practiceDone: '${raw['practice_done'] ?? ''}',
+        liveCams: (int.tryParse('${raw['live_cams']}') ?? 2).clamp(1, 4),
+      );
+}
+
+// ------------------------------------------------------------------------------------------------ owner's book
+
+/// One arrival as the owner's phone keeps it. [answer]: '' (not yet), 'yes', 'no', 'stop'.
+class AskodoxEyesBookArrival {
+  const AskodoxEyesBookArrival({
+    required this.id,
+    required this.at,
+    required this.kg,
+    required this.trips,
+    required this.item,
+    required this.perTrip,
+    this.ai = false,
+    this.answer = '',
+    this.real,
+  });
+
+  final String id, at, item, answer;
+  final double kg;
+  final int trips, perTrip;
+  final bool ai;
+  final int? real;
+
+  AskodoxEyesBookArrival answered(String a, {int? real}) => AskodoxEyesBookArrival(
+      id: id, at: at, kg: kg, trips: trips, item: item, perTrip: perTrip, ai: ai, answer: a, real: real ?? this.real);
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'at': at,
+        'kg': kg,
+        'trips': trips,
+        'item': item,
+        'per_trip': perTrip,
+        if (ai) 'ai': true,
+        'answer': answer,
+        if (real != null) 'real': real,
+      };
+
+  static AskodoxEyesBookArrival? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final kg = double.tryParse('${raw['kg']}');
+    if (kg == null) return null;
+    return AskodoxEyesBookArrival(
+      id: '${raw['id'] ?? ''}',
+      at: '${raw['at'] ?? ''}',
+      kg: kg,
+      trips: int.tryParse('${raw['trips']}') ?? 0,
+      item: '${raw['item'] ?? 'chicken'}',
+      perTrip: int.tryParse('${raw['per_trip']}') ?? 10,
+      ai: raw['ai'] == true,
+      answer: '${raw['answer'] ?? ''}',
+      real: int.tryParse('${raw['real'] ?? ''}'),
+    );
+  }
+}
+
+/// The owner's book: what came from the camera phone, and the owner's answers. Kept 30 days / 200 arrivals.
+class AskodoxEyesBook {
+  AskodoxEyesBook({
+    this.cursor = 0,
+    this.lastSeq = 0,
+    List<AskodoxEyesBookArrival>? arrivals,
+    Map<String, Map<String, Object?>>? days,
+    this.arrivalsOff = false,
+    this.practice = 0,
+  })  : arrivals = arrivals ?? [],
+        days = days ?? {};
+
+  int cursor, lastSeq, practice;
+  bool arrivalsOff;
+  final List<AskodoxEyesBookArrival> arrivals;
+
+  /// {day: {cam name: {place, in, out}}} -- the latest day totals from the camera phone.
+  final Map<String, Map<String, Object?>> days;
+
+  /// The learning factor from the owner's "no, it was N" answers (real vs camera).
+  double get factor => askodoxEyesFactor([
+        for (final a in arrivals)
+          if (a.real != null && a.trips > 0) (a.real!, a.trips * a.perTrip)
+      ]);
+
+  /// Adds one opened box. Returns what it was ('arrival', 'counts', 'practice' or '').
+  String add(Map<String, Object?> box, int seq) {
+    if (seq > lastSeq) lastSeq = seq;
+    switch (box['t']) {
+      case 'arrival':
+        final kg = double.tryParse('${box['kg']}');
+        final at = '${box['at'] ?? ''}';
+        if (kg == null || at.isEmpty) return '';
+        if (arrivals.any((a) => a.id == at)) return ''; // the same arrival sent again
+        arrivals.add(AskodoxEyesBookArrival(
+          id: at,
+          at: at,
+          kg: kg,
+          trips: int.tryParse('${box['trips']}') ?? 0,
+          item: '${box['item'] ?? 'chicken'}',
+          perTrip: int.tryParse('${box['per_trip']}') ?? 10,
+          ai: box['ai'] == true,
+        ));
+        if (arrivals.length > 200) arrivals.removeRange(0, arrivals.length - 200);
+        return 'arrival';
+      case 'counts':
+        final day = '${box['day'] ?? ''}';
+        final cams = box['cams'];
+        if (day.isEmpty || cams is! Map) return '';
+        days[day] = Map<String, Object?>.from(cams);
+        final keep = days.keys.toList()..sort();
+        for (final d in keep.take(keep.length > 30 ? keep.length - 30 : 0)) {
+          days.remove(d);
+        }
+        return 'counts';
+      case 'practice':
+        practice++;
+        return 'practice';
+    }
+    return '';
+  }
+
+  /// Arrivals still waiting for the owner's yes / no / stop (newest first).
+  List<AskodoxEyesBookArrival> get waiting =>
+      arrivalsOff ? const [] : [for (final a in arrivals.reversed) if (a.answer.isEmpty) a];
+
+  void answer(String id, String a, {int? real}) {
+    final i = arrivals.indexWhere((x) => x.id == id);
+    if (i < 0) return;
+    arrivals[i] = arrivals[i].answered(a, real: real);
+    if (a == 'stop') arrivalsOff = true;
+  }
+
+  /// Door crossings (in) on [day] summed over door cameras.
+  int doorIn(String day) {
+    var n = 0;
+    for (final v in (days[day] ?? const {}).values) {
+      if (v is Map && v['place'] == 'door') n += int.tryParse('${v['in']}') ?? 0;
+    }
+    return n;
+  }
+
+  Map<String, Object?> toJson() => {
+        'cursor': cursor,
+        'last_seq': lastSeq,
+        'arrivals': [for (final a in arrivals) a.toJson()],
+        'days': days,
+        'arrivals_off': arrivalsOff,
+        'practice': practice,
+      };
+
+  static AskodoxEyesBook fromJson(Map<String, Object?> raw) => AskodoxEyesBook(
+        cursor: int.tryParse('${raw['cursor']}') ?? 0,
+        lastSeq: int.tryParse('${raw['last_seq']}') ?? 0,
+        arrivals: [
+          for (final a in (raw['arrivals'] is List ? raw['arrivals'] as List : const []))
+            if (AskodoxEyesBookArrival.fromJson(a) case final x?) x
+        ],
+        days: {
+          if (raw['days'] is Map)
+            for (final e in (raw['days'] as Map).entries)
+              if (e.value is Map) '${e.key}': Map<String, Object?>.from(e.value as Map)
+        },
+        arrivalsOff: raw['arrivals_off'] == true,
+        practice: int.tryParse('${raw['practice']}') ?? 0,
+      );
+}

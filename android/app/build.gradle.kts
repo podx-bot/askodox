@@ -96,13 +96,18 @@ flutter {
 // (~6.9 MB per phone, +14 MB in the bundle). Same classes, same answers; the plugin's bundled model is excluded here.
 // The model comes down after install (manifest meta-data com.google.mlkit.vision.DEPENDENCIES = face).
 // Guarded by backend/tests/test_android_app_size.py.
+// Camera eyes (owner 2026-12-10): the scale display is read the same way -- Google's text model from Play services,
+// not the copy inside the app (the plugin's bundled `com.google.mlkit:text-recognition` is excluded).
 configurations.all {
     exclude(group = "com.google.mlkit", module = "face-detection")
+    exclude(group = "com.google.mlkit", module = "text-recognition")
 }
 
 dependencies {
     // Live face check (attendance): the Play services face model, see above.
     implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
+    // Camera eyes: reading the scale display on the camera phone (the Play services text model, see above).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     // OTP autofill: SMS User Consent API (no READ_SMS permission).
     implementation("com.google.android.gms:play-services-auth-api-phone:18.1.0")
     // Payment alerts: AskodoxMessagingService overrides onMessageReceived(RemoteMessage) of the Flutter plugin's
