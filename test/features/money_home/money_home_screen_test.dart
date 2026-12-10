@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/features/money_home/money_home_screen.dart';
 import 'package:podx/features/money_home/side_now.dart';
@@ -50,6 +51,7 @@ final _calls = <MethodCall>[];
 
 void main() {
   setUp(() {
+    askodoxSideTopRowsOn = true; // the rows' own tests; the app keeps them off (owner 2026-12-10)
     SharedPreferences.setMockInitialValues({});
     _calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (call) async {

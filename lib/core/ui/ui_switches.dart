@@ -19,6 +19,10 @@ bool askodoxAskEverywhereOn = false;
 /// bottom of EVERY page (`lib/features/guide/eye_bar.dart`). Off = the older side Ask button.
 bool askodoxEyeBarOn = false;
 
+/// The page search box + the one-touch chip row on top of the కొను / అమ్ము side pages. Owner 2026-12-10 crossed both
+/// out on his phone (the eye bar at the bottom already finds pages and does jobs). Tests may turn it on.
+bool askodoxSideTopRowsOn = false;
+
 /// The floating "Claude కి చూపించు" test button (owner 2026-12-09): owner + staff numbers only. One press sends the
 /// ASKODOX screen, the spoken words and the last pages / errors to the page-feedback store (kind `claude_test`) so
 /// Claude can read them and fix. Never on sign-in / OTP / payment / camera pages.
