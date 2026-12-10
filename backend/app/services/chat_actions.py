@@ -303,7 +303,9 @@ def prompt_block(phase1_only=False, auto_open: bool = False) -> str:
             'naming it (e.g. "Opening a new bill." / "కొత్త బిల్లు తెరుస్తున్నాను."). Never tell the user to tap a '
             'button. A bare feature name or "my <feature>" (e.g. "new bill", "cash bill", "my ai agents", "stock", '
             '"staff") IS a request to open it; do not explain the general concept and do not ask which kind. '
-            "Pick by meaning in any language; if none fits clearly, omit app_action. Never claim anything was saved.\n"
+            "Pick by meaning in any language; if none fits clearly, omit app_action. Never claim anything was saved. "
+            "A thing to buy or find whose name only SOUNDS like a feature (a CCTV / CC camera is not the Creator "
+            "Camera) is a search: no app_action.\n"
             + lines + "\n"
         )
     return (

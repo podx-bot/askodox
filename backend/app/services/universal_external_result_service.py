@@ -673,13 +673,26 @@ class UniversalOnlineFallbackService:
                          if row_host == site or row_host.endswith("." + site)), None)
 
         with_product = {_platform_of(row) for row in rows if _PRODUCT_PATH.search(str(row.get("url") or ""))}
+        # Owner 2026-12-10: "why tell them to open Amazon and look -- open the product page of what was asked".
+        # A store that gave ONLY its search page gets ONE more search for its product pages (max 3 stores);
+        # a store still without a product page shows no card (never a 'go and search there' card).
+        listing_only = [p for p in dict.fromkeys(_platform_of(r) for r in rows
+                                                 if is_listing_page(str(r.get("url") or "")))
+                        if p is not None and p not in with_product][:3]
+        for platform in listing_only:
+            host = sites[platform][0]
+            for extra in self._search(f"{subject} price site:{host}", 10):
+                url = str(extra.get("url") or "")
+                if _platform_of(extra) == platform and _PRODUCT_PATH.search(url) and not is_listing_page(url):
+                    rows.append(extra)
+                    with_product.add(platform)
         rows = sorted(rows, key=lambda row: is_listing_page(str(row.get("url") or "")))
         for row in rows:
             host = _host(str(row.get("url") or ""))
             platform = _platform_of(row)
             if platform is None:
                 continue  # the engine ignored the site restriction for this row
-            if is_listing_page(str(row.get("url") or "")) and platform in with_product:
+            if is_listing_page(str(row.get("url") or "")):
                 self._drop("listing_page")
                 continue
             self.marketplace_hits[platform] += 1
