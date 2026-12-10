@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show exit;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -162,8 +163,8 @@ String askodoxPatchLine(AskodoxPatchView v, {required bool te}) {
       return te ? 'కొత్త మార్పులు డౌన్లోడ్ అవుతున్నాయి…' : 'New changes are downloading…';
     case AskodoxPatchStage.ready:
       return te
-          ? 'కొత్త మార్పులు వచ్చాయి$n. app మూసి మళ్ళీ తెరవండి.'
-          : 'New changes are ready$n. Close the app and open it again.';
+          ? 'కొత్త మార్పులు వచ్చాయి$n. "ఇప్పుడే మార్చు" నొక్కి, ASKODOX మళ్ళీ తెరవండి.'
+          : 'New changes are ready$n. Tap "Update now", then open ASKODOX again.';
     case AskodoxPatchStage.installed:
       return te ? 'కొత్త మార్పులు వచ్చేశాయి$n ✓' : 'New changes are in$n ✓';
     case AskodoxPatchStage.none:
@@ -246,6 +247,15 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
                       style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13),
                     ),
                   ),
+                  // Owner 2026-12-10: closing from Recents did not load patch 2 -- the payment-voice listener keeps
+                  // ASKODOX's process alive, and a patch boots only in a NEW process. This ends the process once;
+                  // Android starts the listener again by itself, the next open runs the new patch.
+                  if (v.stage == AskodoxPatchStage.ready)
+                    TextButton(
+                      key: const ValueKey('askodoxPatchRestartNow'),
+                      onPressed: askodoxPatchRestartNow,
+                      child: Text(te ? 'ఇప్పుడే మార్చు' : 'Update now'),
+                    ),
                   if (v.stage != AskodoxPatchStage.downloading)
                     IconButton(
                       key: const ValueKey('askodoxPatchBannerClose'),
@@ -264,3 +274,6 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
     );
   }
 }
+
+/// Ends ASKODOX's process so the downloaded patch boots on the next open (tests replace it).
+VoidCallback askodoxPatchRestartNow = () => exit(0);
