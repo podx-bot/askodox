@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../../../core/ui/ui_switches.dart';
 import 'askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
 
@@ -20,7 +21,7 @@ final askodoxQuestionMicTriggerProvider = StateProvider<int>((ref) => 0);
 /// start, tap again to stop; stops by itself after [maxDuration].
 class AskodoxQuestionMic extends ConsumerStatefulWidget {
   const AskodoxQuestionMic({super.key, required this.onText, this.lang = 'en',
-      this.maxDuration = const Duration(seconds: 45), this.followCentre = true, this.always = false, this.autoStart = false});
+      this.maxDuration = const Duration(seconds: 45), this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase});
 
   final ValueChanged<String> onText;
   final String lang;
@@ -35,6 +36,9 @@ class AskodoxQuestionMic extends ConsumerStatefulWidget {
 
   /// Start listening as soon as it is shown (the bubble's write page opens already listening).
   final bool autoStart;
+
+  /// Told 'recording' / 'reading' / 'idle' so a sheet can show plainly that it is listening.
+  final ValueChanged<String>? onPhase;
 
   @override
   ConsumerState<AskodoxQuestionMic> createState() => _AskodoxQuestionMicState();
@@ -106,23 +110,39 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     }
   }
 
+  void _tell(_MicPhase phase) => widget.onPhase?.call(switch (phase) {
+        _MicPhase.recording => 'recording',
+        _MicPhase.transcribing => 'reading',
+        _MicPhase.idle => 'idle',
+      });
+
   Future<void> _start() async {
     setState(() => _phase = _MicPhase.recording);
+    _tell(_MicPhase.recording);
+    var silent = false; // permission (own message) or no mic bridge at all (tests, web)
     bool? started;
     try {
+      await askodoxFreeMicForRecording();
       started = await _device.invokeMethod<bool>('startVoiceRecording', {'languageCode': widget.lang});
     } on PlatformException catch (error) {
       started = false;
       if (error.code == 'mic_denied') {
+        silent = true;
         _say('Microphone permission is off. Allow it in Settings and try again.',
             'మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.');
       }
     } catch (_) {
       started = false;
+      silent = true;
     }
     if (!mounted) return;
     if (started != true) {
       setState(() => _phase = _MicPhase.idle);
+      _tell(_MicPhase.idle);
+      if (!silent) {
+        _say('The microphone could not start. Close other apps using it and tap the mic again.',
+            'మైక్ మొదలవలేదు. మైక్ వాడుతున్న వేరే యాప్ మూసి, మైక్ మళ్లీ నొక్కండి.');
+      }
       return;
     }
     _limit = Timer(widget.maxDuration, () => unawaited(_stop()));
@@ -132,6 +152,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     _limit?.cancel();
     if (_phase != _MicPhase.recording) return;
     setState(() => _phase = _MicPhase.transcribing);
+    _tell(_MicPhase.transcribing);
     String? path;
     try {
       path = await _device.invokeMethod<String>('stopVoiceRecording');
@@ -144,6 +165,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     }
     if (!mounted) return;
     setState(() => _phase = _MicPhase.idle);
+    _tell(_MicPhase.idle);
     if (text == null || text.trim().isEmpty) {
       _say('I did not catch that. Please try again or type.', 'మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.');
       return;

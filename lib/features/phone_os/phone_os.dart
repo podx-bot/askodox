@@ -10,6 +10,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///    needs a system-only Android permission, so there the assistant gesture / power key is the way in.
 const askodoxPhoneOsChannel = MethodChannel('com.askodox.app/phone_os');
 
+bool _askodoxWakeOn = false;
+DateTime? _askodoxWakeStoppedAt;
+
+/// Owner 2026-12-10 "mic nokki matladithe record avvatledu": the "Hey Asko" ear holds the phone's mic, so a
+/// recording started while it listens catches only silence. Every mic button calls this first.
+Future<void> askodoxFreeMicForRecording() async {
+  if (_askodoxWakeOn) {
+    _askodoxWakeOn = false;
+    _askodoxWakeStoppedAt = DateTime.now();
+    try {
+      await askodoxPhoneOsChannel.invokeMethod<Object?>('wakeStop');
+    } catch (_) {}
+  }
+  final stopped = _askodoxWakeStoppedAt;
+  if (stopped == null) return;
+  // The recogniser gives the mic back a moment after it is stopped.
+  final wait = const Duration(milliseconds: 350) - DateTime.now().difference(stopped);
+  if (wait > Duration.zero) await Future<void>.delayed(wait);
+}
+
 /// Words that wake ASKODOX, as people say them (Telugu / English / Hindi letters). Removed from the front of what was
 /// heard, so "Hey Asko, రాజు కి 500 పంపు" sends only "రాజు కి 500 పంపు".
 const askodoxWakeWords = [
@@ -135,13 +155,17 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
   /// "Hey Asko" listener: true when it started (the phone has a recogniser and the mic is allowed).
   Future<bool> wakeStart(String lang) async {
     try {
-      return await _channel.invokeMethod<bool>('wakeStart', {'lang': lang}) ?? false;
+      final on = await _channel.invokeMethod<bool>('wakeStart', {'lang': lang}) ?? false;
+      _askodoxWakeOn = on;
+      return on;
     } catch (_) {
       return false;
     }
   }
 
   Future<void> wakeStop() async {
+    if (_askodoxWakeOn) _askodoxWakeStoppedAt = DateTime.now();
+    _askodoxWakeOn = false;
     try {
       await _channel.invokeMethod<Object?>('wakeStop');
     } catch (_) {}

@@ -366,7 +366,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       trailing: PopupMenuButton<String>(
         key: const Key('askodoxMoneyShopChooser'),
         tooltip: te ? 'షాప్ మార్చు' : 'Change shop',
-        icon: const Icon(Icons.swap_horiz_rounded, color: AskodoxLook.sheet),
+        icon: Icon(Icons.swap_horiz_rounded, color: AskodoxLook.inkOn(_sellerColor)),
         onSelected: (v) {
           if (v == '__add__') {
             context.push('/me/business');
@@ -438,9 +438,9 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                       child: Text(title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w900, fontSize: 15)),
+                          style: TextStyle(color: AskodoxLook.inkOn(color), fontWeight: FontWeight.w900, fontSize: 15)),
                     ),
-                    if (trailing != null) trailing else const Icon(Icons.chevron_right_rounded, color: AskodoxLook.sheet),
+                    if (trailing != null) trailing else Icon(Icons.chevron_right_rounded, color: AskodoxLook.inkOn(color)),
                   ]),
                 ),
                 Expanded(
@@ -629,7 +629,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 for (final p in hits)
                   ListTile(
                     key: ValueKey('askodoxSidePageHit-${p.id}'),
-                    leading: CircleAvatar(backgroundColor: p.color, child: Icon(p.icon, color: AskodoxLook.sheet, size: 20)),
+                    leading: CircleAvatar(backgroundColor: p.color, child: Icon(p.icon, color: AskodoxLook.inkOn(p.color), size: 20)),
                     title: Text(te ? p.te : p.en),
                     subtitle: Text(askodoxMoneySectionIds.contains(p.id) ? (te ? 'మనీ లో' : 'in Money') : (te ? 'ఈ పేజీలో' : 'on this page')),
                     onTap: () => _open(p, shop),
@@ -873,7 +873,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
             width: size,
             height: size,
             decoration: BoxDecoration(color: p.color, borderRadius: BorderRadius.circular(size * .29)),
-            child: Icon(p.icon, color: AskodoxLook.sheet, size: size / 2),
+            child: Icon(p.icon, color: AskodoxLook.inkOn(p.color), size: size / 2),
           ),
           const SizedBox(height: 5),
           Padding(
@@ -909,7 +909,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 if (byId[c] != null)
                   Container(
                     decoration: BoxDecoration(color: byId[c]!.color, borderRadius: BorderRadius.circular(5)),
-                    child: Icon(byId[c]!.icon, size: 12, color: AskodoxLook.sheet),
+                    child: Icon(byId[c]!.icon, size: 12, color: AskodoxLook.inkOn(byId[c]!.color)),
                   ),
             ],
           ),
@@ -1121,7 +1121,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(color: byId[e.page]!.color, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(byId[e.page]!.icon, color: AskodoxLook.sheet, size: 20),
+                  child: Icon(byId[e.page]!.icon, color: AskodoxLook.inkOn(byId[e.page]!.color), size: 20),
                 ),
                 title: Text(byId[e.page]!.label(te)),
                 onTap: () => Navigator.pop(sheet, e.id),
@@ -1291,7 +1291,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(color: byId[id]!.color, borderRadius: BorderRadius.circular(10)),
-                      child: Icon(byId[id]!.icon, color: AskodoxLook.sheet, size: 20),
+                      child: Icon(byId[id]!.icon, color: AskodoxLook.inkOn(byId[id]!.color), size: 20),
                     ),
                     title: Text(byId[id]!.label(te)),
                     trailing: TextButton(

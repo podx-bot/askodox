@@ -34,6 +34,12 @@ abstract final class AskodoxLook {
   // The one accent (buttons, chips, the number that matters) and the "all good" colour.
   static const accent = Color(0xFFF0C75E);
   static const onAccent = Color(0xFF2A1A00);
+
+  /// Dark ink for letters / icons on a LIGHT fill (gold, mint, sky ...). Owner 2026-12-10: white on gold was unreadable.
+  static const inkOnLight = Color(0xFF102A26);
+
+  /// The ink that can be read on [fill]: dark ink on light fills, the light page ink on dark ones.
+  static Color inkOn(Color fill) => fill.computeLuminance() > 0.35 ? inkOnLight : sheet;
   static const accentText = Color(0xFFF0C75E);
   static const good = Color(0xFF3FD08A);
 
