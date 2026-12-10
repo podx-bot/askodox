@@ -15,6 +15,7 @@ import 'core/offline/offline_models.dart';
 import 'core/providers/offline_providers.dart';
 import 'l10n_generated/app_localizations.dart';
 import 'shared/widgets/connectivity_banner.dart';
+import 'core/update/patch_status.dart';
 import 'features/test_guide/test_guide_bar.dart';
 import 'features/guide/in_app_guide.dart';
 import 'core/diagnostics/test_mode.dart';
@@ -97,7 +98,8 @@ class PodxApp extends ConsumerWidget {
           // The voice test guide card (owner 2026-12-05) floats above every screen while a test run is on.
           // The owner + staff "Claude కి చూపించు" test button floats above everything (owner 2026-12-09).
           child: AskodoxClaudeTestLayer(router: ref.watch(appRouterProvider), child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
-              child: AskodoxGuideOverlay(
+              // owner 2026-12-10: a strip says when a Shorebird patch is downloading / ready / in.
+              child: AskodoxPatchBanner(child: AskodoxGuideOverlay(
                   router: ref.watch(appRouterProvider),
                   // The guide button on every screen: one press = what to do here. Hidden for now (owner 2026-11-14).
                   // ONE Ask button on every page outside the bottom bar (owner 2026-11-26; on only in the real app).
@@ -106,7 +108,7 @@ class PodxApp extends ConsumerWidget {
                       child: askodoxGuideButtonOn
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
-                          : (child ?? const SizedBox.shrink()))))))),
+                          : (child ?? const SizedBox.shrink())))))))),
         ),
       );
       },

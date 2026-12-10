@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shorebird_code_push/shorebird_code_push.dart';
+
+/// Owner 2026-12-10: "a patch came or not, I could not tell" -- a small strip on top of every page says it:
+/// downloading -> ready (open the app again) -> the new patch number once after the restart.
+/// Shorebird downloads patches by itself on launch (shorebird.yaml auto_update); this only READS and SHOWS.
+enum AskodoxPatchStage { none, downloading, ready, installed }
+
+@immutable
+class AskodoxPatchView {
+  const AskodoxPatchView(this.stage, {this.patch});
+  final AskodoxPatchStage stage;
+  final int? patch;
+}
+
+/// The Shorebird updater behind a small seam, so tests can drive every stage.
+abstract class AskodoxPatchSource {
+  bool get available;
+  Future<int?> current();
+  Future<int?> next();
+
+  /// 'up_to_date' | 'outdated' | 'restart' | 'unavailable'
+  Future<String> check();
+  Future<void> download();
+}
+
+class AskodoxShorebirdPatchSource implements AskodoxPatchSource {
+  AskodoxShorebirdPatchSource() : _u = ShorebirdUpdater();
+  final ShorebirdUpdater _u;
+
+  @override
+  bool get available => _u.isAvailable;
+  @override
+  Future<int?> current() async => (await _u.readCurrentPatch())?.number;
+  @override
+  Future<int?> next() async => (await _u.readNextPatch())?.number;
+  @override
+  Future<String> check() async {
+    switch (await _u.checkForUpdate()) {
+      case UpdateStatus.upToDate:
+        return 'up_to_date';
+      case UpdateStatus.outdated:
+        return 'outdated';
+      case UpdateStatus.restartRequired:
+        return 'restart';
+      case UpdateStatus.unavailable:
+        return 'unavailable';
+    }
+  }
+
+  @override
+  Future<void> download() => _u.update();
+}
+
+const askodoxPatchSeenKey = 'askodox.patch.seen.v1';
+
+/// One watcher for the whole app; [start] is called only from main() (tests and builds without Shorebird stay silent).
+class AskodoxPatchWatcher {
+  AskodoxPatchWatcher._();
+  static final instance = AskodoxPatchWatcher._();
+
+  final view = ValueNotifier<AskodoxPatchView>(const AskodoxPatchView(AskodoxPatchStage.none));
+  AskodoxPatchSource? _source;
+  bool _busy = false;
+  DateTime? _lastCheck;
+
+  /// The patch this app runs now (null = no patch / not a Shorebird build).
+  int? runningPatch;
+
+  Future<void> start([AskodoxPatchSource? source]) async {
+    try {
+      _source = source ?? AskodoxShorebirdPatchSource();
+      if (!_source!.available) return;
+      runningPatch = await _source!.current();
+      final prefs = await SharedPreferences.getInstance();
+      final seen = prefs.getInt(askodoxPatchSeenKey);
+      final now = runningPatch ?? 0;
+      if (now > 0 && (seen ?? 0) < now) {
+        await prefs.setInt(askodoxPatchSeenKey, now);
+        view.value = AskodoxPatchView(AskodoxPatchStage.installed, patch: now);
+      }
+      await checkNow();
+    } catch (_) {
+      // Never let the patch strip break the app.
+    }
+  }
+
+  /// Ask the server again (app start, and when the app comes back to the front at most every 30 min).
+  Future<void> checkNow({bool force = true}) async {
+    final s = _source;
+    if (s == null || !s.available || _busy) return;
+    final at = DateTime.now();
+    if (!force && _lastCheck != null && at.difference(_lastCheck!) < const Duration(minutes: 30)) return;
+    _lastCheck = at;
+    _busy = true;
+    try {
+      final status = await s.check();
+      if (status == 'outdated') {
+        view.value = const AskodoxPatchView(AskodoxPatchStage.downloading);
+        try {
+          await s.download();
+        } catch (_) {
+          // auto_update may already be downloading it; read what is on the phone below.
+        }
+        final next = await s.next();
+        if (next != null && next > (runningPatch ?? 0)) {
+          view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: next);
+        } else {
+          view.value = const AskodoxPatchView(AskodoxPatchStage.none);
+        }
+      } else if (status == 'restart') {
+        view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: await s.next());
+      }
+    } catch (_) {
+      if (view.value.stage == AskodoxPatchStage.downloading) {
+        view.value = const AskodoxPatchView(AskodoxPatchStage.none);
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void hide() => view.value = const AskodoxPatchView(AskodoxPatchStage.none);
+
+  @visibleForTesting
+  void resetForTest() {
+    _source = null;
+    _busy = false;
+    _lastCheck = null;
+    runningPatch = null;
+    view.value = const AskodoxPatchView(AskodoxPatchStage.none);
+  }
+}
+
+/// The words of the strip, Telugu screens in Telugu, others in English.
+String askodoxPatchLine(AskodoxPatchView v, {required bool te}) {
+  final n = v.patch == null ? '' : (te ? ' (ప్యాచ్ ${v.patch})' : ' (patch ${v.patch})');
+  switch (v.stage) {
+    case AskodoxPatchStage.downloading:
+      return te ? 'కొత్త మార్పులు డౌన్లోడ్ అవుతున్నాయి…' : 'New changes are downloading…';
+    case AskodoxPatchStage.ready:
+      return te
+          ? 'కొత్త మార్పులు వచ్చాయి$n. app మూసి మళ్ళీ తెరవండి.'
+          : 'New changes are ready$n. Close the app and open it again.';
+    case AskodoxPatchStage.installed:
+      return te ? 'కొత్త మార్పులు వచ్చేశాయి$n ✓' : 'New changes are in$n ✓';
+    case AskodoxPatchStage.none:
+      return '';
+  }
+}
+
+/// A thin strip above every page while something is happening with a patch.
+class AskodoxPatchBanner extends StatefulWidget {
+  const AskodoxPatchBanner({required this.child, super.key});
+  final Widget child;
+
+  @override
+  State<AskodoxPatchBanner> createState() => _AskodoxPatchBannerState();
+}
+
+class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBindingObserver {
+  Timer? _hideInstalled;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AskodoxPatchWatcher.instance.view.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    AskodoxPatchWatcher.instance.view.removeListener(_changed);
+    _hideInstalled?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(AskodoxPatchWatcher.instance.checkNow(force: false));
+  }
+
+  void _changed() {
+    _hideInstalled?.cancel();
+    if (AskodoxPatchWatcher.instance.view.value.stage == AskodoxPatchStage.installed) {
+      _hideInstalled = Timer(const Duration(seconds: 10), AskodoxPatchWatcher.instance.hide);
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = AskodoxPatchWatcher.instance.view.value;
+    if (v.stage == AskodoxPatchStage.none) return widget.child;
+    final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
+    final scheme = Theme.of(context).colorScheme;
+    final icon = switch (v.stage) {
+      AskodoxPatchStage.downloading => Icons.downloading,
+      AskodoxPatchStage.ready => Icons.restart_alt,
+      _ => Icons.check_circle,
+    };
+    return Column(
+      children: [
+        Material(
+          key: const ValueKey('askodoxPatchBanner'),
+          color: scheme.secondaryContainer,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(
+                children: [
+                  if (v.stage == AskodoxPatchStage.downloading)
+                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  else
+                    Icon(icon, size: 20, color: scheme.onSecondaryContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      askodoxPatchLine(v, te: te),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13),
+                    ),
+                  ),
+                  if (v.stage != AskodoxPatchStage.downloading)
+                    IconButton(
+                      key: const ValueKey('askodoxPatchBannerClose'),
+                      tooltip: te ? 'మూసివేయి' : 'Close',
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: AskodoxPatchWatcher.instance.hide,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: widget.child),
+      ],
+    );
+  }
+}
