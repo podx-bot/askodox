@@ -354,6 +354,12 @@ def platform(container: Any) -> Platform:
             seed_business_kit(existing.resources) or seed_missing(existing.resources)
         except Exception:
             pass
+        try:  # store compare (owner 2026-12-10): India's online stores as site_search sources, missing hosts only
+            from app.services.store_compare import seed_missing as seed_stores
+
+            seed_stores(existing.resources)
+        except Exception:
+            pass
         try:  # work types for workers under an authority (only into an empty store)
             from app.services.workforce import seed_defaults as seed_work_types
 

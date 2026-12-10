@@ -587,6 +587,12 @@ CONVERSATION_STATE_RULES = (
     "or service, not an answer, correction or refinement of the current one); then state describes the new need only. "
     "A short message that only adds a budget, place, time, quantity, a channel or platform (online, local, a "
     "marketplace or shop name) or picks from the options already shown is NEVER a new need. "
+    # Store compare (owner 2026-12-10, docs/designs/store-compare): ask, then show every store lowest price first.
+    "For a PRODUCT to buy: ask at most TWO questions for one need in the whole talk (count the questions already "
+    "asked about it); offer 2-4 short answer chips in suggestions plus one chip meaning 'just show me' in the user's "
+    "language; after two questions, or when the user says just show / any, search_ready = true. When the options "
+    "come from several stores, the reply may name the lowest stated price and its store only as a PAGE price to check "
+    "on the page, never as the best deal and never as checked by ASKODOX. "
 )
 
 

@@ -123,3 +123,67 @@ def test_marketplace_shows_no_card_when_only_a_search_page_exists():
     assert items == []
     assert service.filtered.get("listing_page")
 
+
+
+def test_store_compare_price_order_marks_one_lowest_and_drops_accessories():
+    from app.services.store_compare import price_order
+    rows = [
+        {"id": "a", "price": 2499.0, "price_kind": "selling"},
+        {"id": "b", "price": 199.0, "price_kind": "selling"},  # a mount / cable: far under the others
+        {"id": "c", "price": 1899.0, "price_kind": "selling"},
+        {"id": "d", "price": 1500.0, "price_kind": "page_level"},  # an EMI / "off" amount: never the lowest
+        {"id": "e", "price": None},
+        {"id": "f", "price": 2199.0, "price_kind": "offer"},
+    ]
+    out = price_order(rows)
+    assert [r["id"] for r in out] == ["c", "f", "a", "d", "e"]
+    assert out[0]["lowest_price"] is True and sum(1 for r in out if r.get("lowest_price")) == 1
+
+
+def test_store_compare_needs_two_plain_prices_for_the_badge():
+    from app.services.store_compare import price_order
+    out = price_order([{"id": "a", "price": 999.0, "price_kind": "selling"}, {"id": "b", "price": None}])
+    assert not any(r.get("lowest_price") for r in out)
+
+
+def test_store_compare_asks_three_stores_a_query_and_keeps_the_call_cap():
+    asked = []
+
+    def search(query, limit):
+        asked.append(query)
+        return [{"url": "https://www.croma.com/cp-plus-2mp-camera/p/123456", "title": "CP Plus 2MP CCTV Camera",
+                 "snippet": "CCTV camera Rs 1,899 buy"},
+                {"url": "https://www.croma.com/cp-plus-2mp-camera/p/123456?ref=abc", "title": "CP Plus 2MP CCTV Camera",
+                 "snippet": "CCTV camera Rs 1,899 buy"}]
+    search.configured = True
+    search.last_error = False
+    service = UniversalOnlineFallbackService(search)
+    sites = {f"s{i}": (host, host, r"/p/\d+") for i, host in enumerate(
+        ["croma.com", "reliancedigital.in", "vijaysales.com", "tatacliq.com", "jiomart.com", "snapdeal.com"])}
+    items = service.marketplaces(category="product", subject="cctv camera", sites=sites, max_calls=5)
+    assert len(asked) <= 5 and all(q.count("site:") <= 3 for q in asked)
+    assert [i["destination_url"] for i in items] == ["https://www.croma.com/cp-plus-2mp-camera/p/123456"]
+
+
+def test_store_compare_seeds_each_store_once_and_keeps_staff_rows():
+    from app.services.store_compare import STORES, canonical, seed_missing, store_product_page
+
+    class _Repo:
+        def __init__(self):
+            self.rows = [{"data": {"domains": ["croma.com"], "name": "Staff Croma"}}]
+
+        def list(self, name, include_archived=False):
+            return self.rows
+
+    class _Res:
+        def __init__(self):
+            self.repo = _Repo()
+
+        def create(self, name, data, actor, status):
+            self.repo.rows.append({"data": data, "status": status})
+
+    res = _Res()
+    assert seed_missing(res) == len(STORES) - 1
+    assert seed_missing(res) == 0
+    assert canonical("https://www.amazon.in/x/dp/B01?ref=sr_1&tag=y") == "amazon.in/x/dp/B01"
+    assert store_product_page("https://www.myntra.com/shirts/x/123456/buy", r"/\d+/buy")

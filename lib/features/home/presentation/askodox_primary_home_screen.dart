@@ -8825,6 +8825,11 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                         '★ ${match.ratingAverage!.toStringAsFixed(1)} (${match.reviewCount})'),
                   if (distance != null) _meta(distance),
                   if (price != null) _meta(price),
+                  // Store compare (owner 2026-12-10): the server marks ONE row when 2+ stores state a plain price.
+                  if (match.lowestPrice)
+                    KeyedSubtree(
+                        key: ValueKey('askodoxLowestPrice-${match.id}'),
+                        child: _meta(te ? 'చూపిన వాటిలో తక్కువ ధర · పేజీ ధర' : 'Lowest shown · page price')),
                   if (stock != null) _meta(stock),
                   if (checked != null && !compact) _meta(checked),
                   if (match.salaryText?.trim().isNotEmpty == true)

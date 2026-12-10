@@ -845,6 +845,8 @@ _register(Resource(
         F("card_fields", "Card fields to show", "list", options=_SRC_CARD_FIELDS),
         F("auto_publish", "Feed items go live without review", "bool"),
         F("max_results", "Max results per search", "int", min=1, max=10),
+        F("product_path", "Product page pattern (site_search)", "text",
+          help="Regex part of ONE product's page on this store, e.g. /p/\\d+ -- its search pages are never shown."),
         F("notes", "Notes (terms, contact, approval reference)", "longtext"),
     ),
     actions=(
@@ -1394,6 +1396,9 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "svc.match_minutes": (5, 240, 30),
     "svc.outside_shops": (0, 1, 0),
     "video_study.max_seconds": (10, 600, 180),
+    # Store compare (owner 2026-12-10): stores searched for one product ask, web-search calls for one ask.
+    "compare.max_stores": (1, 10, 6),
+    "compare.max_calls": (1, 8, 5),
     # Automations (owner 2026-11-25 / 26): every number here, never in the app.
     "automation.habit_times": (2, 12, 3),  # same shop, same weekday, this many times = a habit
     "automation.winback_days": (3, 120, 15),  # a regular with no bill for this many days

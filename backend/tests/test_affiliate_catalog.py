@@ -322,7 +322,10 @@ def test_discovery_shows_marketplaces_organically_after_local_and_online(api):
     ids = [m["id"] for m in data["matches"]]
     online = next(i for i, m in enumerate(data["matches"]) if "fabindia" in str(m.get("destination_url")))
     assert online < ids.index(market[0]["id"])
-    assert data["marketplaces"]["found"] == {"amazon": 1, "flipkart": 1, "meesho": 1}
+    found = data["marketplaces"]["found"]
+    assert {k: found[k] for k in ("amazon", "flipkart", "meesho")} == {"amazon": 1, "flipkart": 1, "meesho": 1}
+    # Store compare (2026-12-10): fashion stores from the seeded site_search sources were searched too.
+    assert any(k.startswith("src-") for k in found)
 
     # A staff catalog product no longer suppresses the normal online search.
     _add(client, owner, title="Cotton Kurti Women", stock_status="IN_STOCK")
