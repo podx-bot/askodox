@@ -11794,15 +11794,30 @@
         }
       ],
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxCameraWorkYes",
+          "askodoxCameraWorkNo",
+          "askodoxCameraWorkStop",
+          "askodoxCameraWorkReelAsk",
+          "askodoxCameraWorkCheckKind"
+        ],
+        "symbols": [
+          "AskodoxCameraWorkScreen",
+          "askodoxCameraReelBody",
+          "askodoxCameraSaleBody",
+          "askodoxCameraReturnBody",
+          "askodoxCameraCheckLine",
+          "askodoxCameraWhoseLine"
+        ]
       },
       "flags": {},
       "tests": {
         "backend": [
           "tests/test_camera_work.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/camera_work/camera_work_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
@@ -22543,6 +22558,51 @@
       },
       "ui": {
         "keys": []
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase1"
+      ],
+      "domains": [
+        "seller",
+        "pos",
+        "farm",
+        "vehicle",
+        "home"
+      ],
+      "expected_behavior": "The phone itself finds things on a camera picture (people, cows, sheep, cars, bikes, buses, trucks, traffic lights, stop signs and the other COCO kinds, each with a box) and hears sounds (baby cry, crying, screaming, glass breaking, smoke / fire alarm, dog bark) with Google Play services' TensorFlow Lite, so the app carries no AI runtime. The two model files are fetched once from /api/app-files, checked against the sha256 pinned in the app and kept on the phone; a cut or wrong download is never used. Pictures are letterboxed (shape kept) and boxes come back in shares of the original picture. Apps without the newer native part say so and keep their motion-only camera modes.",
+      "flags": {},
+      "history": [
+        "2026-12-11 owner: \"ఫార్మింగ్స్లో పశువులు తోలేటప్పుడు, గేదెలు తోలేటప్పుడు, ప్రతి విషయంలో కౌంట్ చేసేటప్పుడు సిగ్నల్ డిటెక్ట్ చేసి స్పీడ్ వెళ్తున్నారు మీరు తగ్గించుకోండి అని చెప్పడం, చాలా విషయాల్లో మనం ఈ ఏఐ ప్లస్ కెమెరాని వాడుకుంటూ చాలా ఫీచర్స్ చేయొచ్చు\""
+      ],
+      "id": "camera_ai_engine",
+      "name": "Camera AI engine (on-phone object and sound finder)",
+      "purpose": "One on-phone engine that finds things and hears sounds, for the camera AI modes (gate count, produce count, vehicle, night guard, home alerts).",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_app_files.py",
+          "tests/test_android_app_size.py"
+        ],
+        "flutter": [
+          "test/features/camera_ai/camera_ai_engine_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "AskodoxAiVision",
+          "askodoxAiDecode",
+          "askodoxAiAnchors",
+          "askodoxAiYuvSquare",
+          "askodoxAiImageSquare"
+        ]
       }
     }
   ]
