@@ -70,7 +70,7 @@
  "lib/features/pos/presentation/collect_qr_sheet.dart": 1,
  "lib/features/pos/presentation/delivery_jobs_screens.dart": 4,
  "lib/features/pos/presentation/live_scan_screen.dart": 6,
- "lib/features/pos/presentation/money_screens.dart": 59,
+ "lib/features/pos/presentation/money_screens.dart": 52,
  "lib/features/pos/presentation/my_payment_alerts_screen.dart": 1,
  "lib/features/pos/presentation/my_phone_payments_screen.dart": 23,
  "lib/features/pos/presentation/offline_voice_card.dart": 4,

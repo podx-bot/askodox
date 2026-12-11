@@ -8459,8 +8459,8 @@
           "askodoxMoneyTotals",
           "askodoxMoneyDues",
           "askodoxMoneyMonth",
-          "askodoxDuesScreen",
-          "askodoxDueAdd",
+          "askodoxUpcomingSteps",
+          "askodoxUpcomingStepsAdd",
           "askodoxPaymentsHubMoney",
           "askodoxMineOpenMoney",
           "askodoxMineAccounts",
@@ -8491,6 +8491,10 @@
         {
           "date": "2026-11-17",
           "change": "one-page summary, footnote instead of proof labels, app over SMS for how"
+        },
+        {
+          "date": "2026-12-11",
+          "change": "old upcoming-payments page removed (tester advice 25, stage 2 group 11): askodoxDuesScreen -> askodoxUpcomingSteps, askodoxDueAdd -> askodoxUpcomingStepsAdd"
         }
       ]
     },
@@ -17313,12 +17317,17 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Due this week on top, ONE list (bills found in SMS, EMI-like payments, then my dues by date; tap = Paid / Edit / Delete, delete asks once), ONE big button adds EMI / bill / rent. Same phone-only data and voice reminders as before; the Money screen opens it too.",
+      "expected_behavior": "Due this week on top with this month's total under it (askodoxUpcomingStepsMonth), ONE list (bills found in SMS, EMI-like payments, then my dues by date; tap = Paid / Edit / Delete, delete asks once), ONE big button adds EMI / bill / rent. Same phone-only data and voice reminders as before; the Money screen opens it too. No old page (owner 2026-12-11, tester advice 25).",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 30 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): month total moved in; AskodoxDuesScreen removed",
+          "date": "2026-12-11"
         }
       ],
       "tests": {
@@ -17330,7 +17339,8 @@
       "ui": {
         "keys": [
           "askodoxUpcomingSteps",
-          "askodoxUpcomingStepsAdd"
+          "askodoxUpcomingStepsAdd",
+          "askodoxUpcomingStepsMonth"
         ],
         "symbols": [
           "AskodoxUpcomingStepsScreen"

@@ -580,13 +580,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి అడుగు ఇక్కడ కనిపిస్తుంది: అంగీకరించారు, పికప్ వస్తోంది, డబ్బు తిరిగి ఇచ్చారు.',
   ]),
   '/me/dues': _H('Coming up', 'కట్టాల్సినవి', [
-    'The number on top is what is due this week. The big button adds EMI, current bill, rent, recharge with the date; the phone says them 2 days before and on the day.',
+    'The number on top is what is due this week; under it, this month in all. The big button adds EMI, current bill, rent, recharge with the date; the phone says them 2 days before and on the day.',
     'Bills that came by SMS and payments that look like an EMI are at the top of the list — tap one to add it or say "Not this".',
-    'Tap a due: Paid, Edit or Delete (asks once). The old page is in ⋮.',
+    'Tap a due: Paid, Edit or Delete (asks once).',
   ], [
-    'పైన నంబర్ = ఈ వారం కట్టాల్సింది. పెద్ద బటన్ EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్ తేదీతో జోడిస్తుంది; గడువుకు 2 రోజుల ముందు, ఆ రోజు ఫోన్ చెప్తుంది.',
+    'పైన నంబర్ = ఈ వారం కట్టాల్సింది; దాని కింద ఈ నెల మొత్తం. పెద్ద బటన్ EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్ తేదీతో జోడిస్తుంది; గడువుకు 2 రోజుల ముందు, ఆ రోజు ఫోన్ చెప్తుంది.',
     'SMS లో వచ్చిన బిల్లులు, EMI లా ఉన్న పేమెంట్లు list పైన ఉంటాయి — నొక్కి జోడించండి లేదా "ఇది కాదు" అనండి.',
-    'ఒకదాన్ని నొక్కితే: కట్టాను, మార్చు, తొలగించు (ఒకసారి అడుగుతుంది). పాత పేజీ ⋮ లో.',
+    'ఒకదాన్ని నొక్కితే: కట్టాను, మార్చు, తొలగించు (ఒకసారి అడుగుతుంది).',
   ]),
   '/money': _H('My money', 'నా డబ్బు', [
     'Every payment, bill and account in one list: switch between your own money and each shop at the top.',

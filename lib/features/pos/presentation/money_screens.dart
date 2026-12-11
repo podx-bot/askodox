@@ -1345,226 +1345,12 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
 
 // ======================================================================== upcoming payments
 
-class AskodoxDuesScreen extends ConsumerStatefulWidget {
-  const AskodoxDuesScreen({super.key, this.phoneEvents = const [], this.items = const []});
-  final List<AskodoxJson> phoneEvents;
-  final List<AskodoxMoneyItem> items;
-
-  @override
-  ConsumerState<AskodoxDuesScreen> createState() => _AskodoxDuesScreenState();
-}
-
-class _AskodoxDuesScreenState extends ConsumerState<AskodoxDuesScreen> {
-  AskodoxMyPhoneAlerts? _mine;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(AskodoxMyPhoneAlerts.load().then((m) {
-      if (mounted) setState(() => _mine = m);
-    }));
-  }
-
-  Future<void> _save(void Function(AskodoxMyPhoneAlerts m) edit) async {
-    final m = _mine;
-    if (m == null) return;
-    edit(m);
-    await m.save();
-    try {
-      final bridge = ref.read(askodoxPaymentAlertsBridgeProvider);
-      await bridge.configurePersonal(_nativeOf(ref, m, widget.phoneEvents));
-      unawaited(bridge.checkDues());
-    } catch (_) {}
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _edit({AskodoxDue? due, String name = '', int amount = 0, DateTime? date, String repeat = 'monthly', String category = '', String dismiss = ''}) async {
-    final out = await showModalBottomSheet<AskodoxDue>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _DueSheet(due: due, name: name, amount: amount, date: date, repeat: repeat, category: category),
-    );
-    if (out == null) return;
-    await _save((m) {
-      m.dues = [for (final d in m.dues) if (d.id != out.id) d, out];
-      if (dismiss.isNotEmpty) m.dismissed = {...m.dismissed, dismiss};
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final te = askodoxPosTe(context);
-    final m = _mine;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final rows = <(AskodoxDue, DateTime?)>[for (final d in m?.dues ?? const <AskodoxDue>[]) (d, askodoxNextDue(d, now))]
-      ..sort((a, b) => (a.$2 ?? DateTime(2100)).compareTo(b.$2 ?? DateTime(2100)));
-    final week = rows.where((r) => r.$2 != null && r.$2!.difference(today).inDays <= 7).fold<int>(0, (a, r) => a + r.$1.amountPaise);
-    final month = rows.where((r) => r.$2 != null && r.$2!.month == now.month && r.$2!.year == now.year).fold<int>(0, (a, r) => a + r.$1.amountPaise);
-    final found = m == null ? const <AskodoxJson>[] : askodoxDueSuggestions(widget.phoneEvents, m.dues, m.dismissed, now);
-    final emis = m == null ? const <AskodoxMoneyItem>[] : askodoxEmiSuggestions(widget.items, m.dues, m.dismissed);
-    return Scaffold(
-      key: const Key('askodoxDuesScreen'),
-      backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AskodoxAppBar(title: Text(te ? 'రాబోయే చెల్లింపులు' : 'Upcoming payments')),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('askodoxDueAdd'),
-        onPressed: () => _edit(),
-        icon: const Icon(Icons.add),
-        label: Text(te ? 'EMI / బిల్ / అద్దె జోడించు' : 'Add EMI / bill / rent'),
-      ),
-      body: m == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
-              Row(children: [
-                Expanded(child: _box(te ? 'ఈ వారం' : 'This week', _rs(week), _amber)),
-                const SizedBox(width: 8),
-                Expanded(child: _box(te ? 'ఈ నెల మొత్తం' : 'This month', _rs(month), const Color(0xFF2B1A0B))),
-              ]),
-              for (final e in found)
-                _suggest(
-                  key: 'askodoxDueFound-${e['local_id']}',
-                  text: te
-                      ? 'కొత్తది కనిపించింది: ${e['party']} ${_rs(askodoxPosInt(e['amount_paise']))} · ${e['due_date']}'
-                      : 'Found: ${e['party']} ${_rs(askodoxPosInt(e['amount_paise']))} · due ${e['due_date']}',
-                  sub: '${e['source_label'] ?? ''}',
-                  add: () => _edit(
-                      name: '${e['party'] ?? ''}',
-                      amount: askodoxPosInt(e['amount_paise']),
-                      date: DateTime.tryParse('${e['due_date']}'),
-                      category: askodoxCategoryOf(AskodoxMoneyItem(
-                          id: '', kind: 'due', direction: 'out', amountPaise: 0, at: now, title: '${e['party'] ?? ''}')),
-                      dismiss: '${e['local_id']}'),
-                  no: () => _save((x) => x.dismissed = {...x.dismissed, '${e['local_id']}'}),
-                  te: te,
-                ),
-              for (final e in emis)
-                _suggest(
-                  key: 'askodoxDueEmi-${e.id}',
-                  text: te ? 'EMI లా ఉంది: ${e.title} ${_rs(e.amountPaise)} · ${e.at.day}/${e.at.month}' : 'Looks like an EMI: ${e.title} ${_rs(e.amountPaise)} · ${e.at.day}/${e.at.month}',
-                  sub: te ? 'ప్రతి నెల అదే రోజు అని జోడించాలా?' : 'Add as monthly on the same day?',
-                  add: () => _edit(
-                      name: e.title.isEmpty ? 'EMI' : '${e.title} EMI',
-                      amount: e.amountPaise,
-                      date: DateTime(e.at.year, e.at.month + 1, e.at.day),
-                      category: 'emi',
-                      dismiss: e.id),
-                  no: () => _save((x) => x.dismissed = {...x.dismissed, e.id}),
-                  te: te,
-                ),
-              const SizedBox(height: 8),
-              if (rows.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                      te
-                          ? 'EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్, LIC… జోడించండి. గడువుకు 2 రోజుల ముందు, ఆ రోజు వాయిస్‌తో చెప్తుంది.'
-                          : 'Add EMI, current bill, rent, recharge, insurance… It is said aloud 2 days before and on the day.',
-                      textAlign: TextAlign.center),
-                ),
-              for (final r in rows) _dueRow(te, r.$1, r.$2, today),
-            ]),
-    );
-  }
-
-  Widget _box(String label, String value, Color c) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
-        child: Column(children: [
-          Text(label, style: const TextStyle(color: Color(0xFF54402D), fontSize: 12.5)),
-          Text(value, style: TextStyle(color: c, fontSize: 21, fontWeight: FontWeight.w800)),
-        ]),
-      );
-
-  Widget _suggest({required String key, required String text, required String sub, required VoidCallback add, required VoidCallback no, required bool te}) =>
-      Container(
-        key: ValueKey(key),
-        margin: const EdgeInsets.only(top: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFF473626))),
-            ]),
-          ),
-          TextButton(onPressed: add, child: Text(te ? 'జోడించు' : 'Add')),
-          IconButton(tooltip: te ? 'వద్దు' : 'No', onPressed: no, icon: const Icon(Icons.close)),
-        ]),
-      );
-
-  Widget _dueRow(bool te, AskodoxDue d, DateTime? next, DateTime today) {
-    final left = next?.difference(today).inDays;
-    final whenText = next == null
-        ? (te ? 'అన్నీ కట్టారు ✓' : 'All paid ✓')
-        : left! < 0
-            ? (te ? '${next.day}/${next.month} · ${-left} రోజులు దాటింది' : '${next.day}/${next.month} · ${-left} days late')
-            : left == 0
-                ? (te ? 'ఈ రోజు' : 'Today')
-                : (te ? '${next.day}/${next.month} · $left రోజుల్లో' : '${next.day}/${next.month} · in $left days');
-    final color = next == null ? _green : (left! <= 2 ? _amber : const Color(0xFF473626));
-    final repeat = switch (d.repeat) {
-      'once' => te ? 'ఒక్కసారి' : 'once',
-      'quarterly' => te ? 'ప్రతి 3 నెలలకు' : 'every 3 months',
-      'yearly' => te ? 'ప్రతి సంవత్సరం' : 'yearly',
-      'monthly' => te ? 'ప్రతి నెల' : 'monthly',
-      _ => te ? 'ప్రతి ${d.repeat.substring(5)} రోజులకు' : 'every ${d.repeat.substring(5)} days',
-    };
-    return Container(
-      key: ValueKey('askodoxDue-${d.id}'),
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text([repeat, if (d.category.isNotEmpty) te ? askodoxCategoryLabel(d.category).$2 : askodoxCategoryLabel(d.category).$1].join(' · '),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
-            Text(whenText, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
-          ]),
-        ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(_rs(d.amountPaise), style: const TextStyle(fontWeight: FontWeight.w800)),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            if (next != null)
-              TextButton(
-                key: ValueKey('askodoxDuePaid-${d.id}'),
-                onPressed: () => _save((m) => m.dues = [
-                      for (final x in m.dues) x.id == d.id ? x.copyWith(paidDates: [...x.paidDates, askodoxDay(next)]) : x,
-                    ]),
-                child: Text(te ? 'కట్టాను' : 'Paid'),
-              ),
-            PopupMenuButton<String>(
-              key: ValueKey('askodoxDueMenu-${d.id}'),
-              onSelected: (v) async {
-                if (v == 'edit') {
-                  await _edit(due: d);
-                } else {
-                  await _save((m) => m.dues = [for (final x in m.dues) if (x.id != d.id) x]);
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'edit', child: Text(te ? 'మార్చు' : 'Edit')),
-                PopupMenuItem(value: 'delete', child: Text(te ? 'తొలగించు' : 'Delete')),
-              ],
-            ),
-          ]),
-        ]),
-      ]),
-    );
-  }
-}
-
 class _DueSheet extends StatefulWidget {
-  const _DueSheet({this.due, this.name = '', this.amount = 0, this.date, this.repeat = 'monthly', this.category = ''});
+  const _DueSheet({this.due, this.name = '', this.amount = 0, this.date, this.category = ''});
   final AskodoxDue? due;
   final String name;
   final int amount;
   final DateTime? date;
-  final String repeat;
   final String category;
 
   @override
@@ -1575,10 +1361,10 @@ class _DueSheetState extends State<_DueSheet> {
   late final _name = TextEditingController(text: widget.due?.name ?? widget.name);
   late final _amount = TextEditingController(
       text: (widget.due?.amountPaise ?? widget.amount) > 0 ? '${(widget.due?.amountPaise ?? widget.amount) / 100}'.replaceAll(RegExp(r'\.0$'), '') : '');
-  late final _days = TextEditingController(text: (widget.due?.repeat ?? widget.repeat).startsWith('days:') ? (widget.due?.repeat ?? widget.repeat).substring(5) : '84');
+  late final _days = TextEditingController(text: (widget.due?.repeat ?? 'monthly').startsWith('days:') ? (widget.due?.repeat ?? 'monthly').substring(5) : '84');
   late DateTime _date = widget.due?.date ?? widget.date ?? DateTime.now().add(const Duration(days: 7));
   late String _repeat = () {
-    final r = widget.due?.repeat ?? widget.repeat;
+    final r = widget.due?.repeat ?? 'monthly';
     return r.startsWith('days:') ? 'days' : r;
   }();
   late String _category = widget.due?.category ?? widget.category;
@@ -1690,8 +1476,8 @@ class _DueSheetState extends State<_DueSheet> {
 
 /// Owner 2026-11-25 (3-step design, batch 30): "Coming up" (EMI, current bill, rent ...) in 3 pieces.
 /// Top = ONE number (due this week), middle = ONE list (what SMS found, then my dues by date; tap = Paid / Edit /
-/// Delete, delete asks once), bottom = ONE big "Add EMI / bill / rent". The same phone-only data and voice reminders as
-/// [AskodoxDuesScreen], which stays in ⋮ (and at `/me/dues?full=1`).
+/// Delete, delete asks once), bottom = ONE big "Add EMI / bill / rent". Phone-only data and voice reminders; the old
+/// list page is gone (owner 2026-12-11, tester advice 25).
 class AskodoxUpcomingStepsScreen extends ConsumerStatefulWidget {
   const AskodoxUpcomingStepsScreen({super.key, this.phoneEvents = const [], this.items = const []});
   final List<AskodoxJson> phoneEvents;
@@ -1836,20 +1622,14 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
     final te = askodoxPosTe(context);
     final m = _mine;
     final title = te ? 'కట్టాల్సినవి' : 'Coming up';
-    final more = [
-      AskodoxStepMore('askodoxUpcomingStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => AskodoxDuesScreen(phoneEvents: widget.phoneEvents, items: widget.items)))
-              .then((_) => AskodoxMyPhoneAlerts.load().then((x) {
-                    if (mounted) setState(() => _mine = x);
-                  }))),
-    ];
+    const more = <AskodoxStepMore>[];
     if (m == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final rows = <(AskodoxDue, DateTime?)>[for (final d in m.dues) (d, askodoxNextDue(d, now))]
       ..sort((a, b) => (a.$2 ?? DateTime(2100)).compareTo(b.$2 ?? DateTime(2100)));
     final week = rows.where((r) => r.$2 != null && r.$2!.difference(today).inDays <= 7).fold<int>(0, (a, r) => a + r.$1.amountPaise);
+    final month = rows.where((r) => r.$2 != null && r.$2!.month == now.month && r.$2!.year == now.year).fold<int>(0, (a, r) => a + r.$1.amountPaise);
     final found = askodoxDueSuggestions(widget.phoneEvents, m.dues, m.dismissed, now);
     final emis = askodoxEmiSuggestions(widget.items, m.dues, m.dismissed);
     return AskodoxStepScaffold(
@@ -1859,6 +1639,11 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxStepBigNumber(_rs(week),
             key: const Key('askodoxUpcomingStepsWeek'), label: te ? 'ఈ వారం కట్టాల్సింది' : 'Due this week', color: week > 0 ? _amber : _green),
+        const SizedBox(height: 4),
+        Text(te ? 'ఈ నెల మొత్తం ${_rs(month)}' : 'This month in all ${_rs(month)}',
+            key: const Key('askodoxUpcomingStepsMonth'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
         const SizedBox(height: 8),
         for (final e in found)
           AskodoxStepPersonRow(
