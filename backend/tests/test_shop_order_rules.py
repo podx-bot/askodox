@@ -61,6 +61,10 @@ def test_customer_order_is_accepted_by_itself_and_declined_after_the_owners_hour
     ok = desk.place(customer, f"{QR_PREFIX}{biz}", {"items": [{"product_id": biryani}], "kind": "takeaway",
                                                     "client_txn_id": "txn-auto-0001"})
     assert ok["stage"] == "accepted" and ok["auto"] == {"action": "accept"}
+    # The chat card shows what WOULD change first (owner 2026-12-11: saved only after the owner's yes).
+    preview = desk.say_order_rules(biz, owner, "రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు", dry_run=True)
+    assert preview["dry_run"] is True and preview["would_change"] is True and preview["close_after"] == "22:00"
+    assert desk.order_rules(biz, owner)["close_after"] == "", "a preview saves nothing"
     said = desk.say_order_rules(biz, owner, "రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు")
     assert said["changed"] == ["close_after"] and "22:00" in said["reply"]
     assert desk.say_order_rules(biz, owner, "hello")["changed"] == []

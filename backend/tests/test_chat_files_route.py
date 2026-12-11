@@ -70,7 +70,7 @@ def credits(monkeypatch):
 def test_a_drawing_gets_a_button_and_the_real_photo_chip(tmp_path):
     container, request, payload = _setup(tmp_path)
     card, decision = route._with_files(request, container, _Service(json.dumps(PLAN)), None,
-                                       {"reply": "Plan below", "suggestions": ["Vastu?"]},
+                                       {"reply": "Plan below", "suggestions": ["Vastu?"], "make": "picture"},
                                        "ఇంటి ప్లాన్ బొమ్మ ఇవ్వు", "te", payload)
     assert card["primary"]["label"] == "బొమ్మ చూడు" and "drawn" not in card["primary"]
     assert decision["suggestions"][0] == "నిజమైన ఫోటోలా చూపించు"
@@ -104,7 +104,7 @@ def test_real_photo_failure_gives_back_the_use_and_a_plain_line(tmp_path, credit
 
 def test_real_photo_needs_sign_in(tmp_path, credits):
     container, request, payload = _setup(tmp_path, images=_Images(), signed_in=False)
-    _card, decision = route._with_files(request, container, _Service("x"), None, {"reply": ""},
+    _card, decision = route._with_files(request, container, _Service("x"), None, {"reply": "", "make": "real_photo"},
                                         "3d lo chupinchu", "en", payload)
     assert "sign in" in decision["reply"] and not credits
 
@@ -112,7 +112,7 @@ def test_real_photo_needs_sign_in(tmp_path, credits):
 def test_a_quotation_becomes_a_pdf(tmp_path):
     container, request, payload = _setup(tmp_path)
     doc = {"title": "Quotation", "blocks": [{"table": {"head": ["Item", "Amount"], "rows": [["Rice", "2400"]]}}]}
-    card, _ = route._with_files(request, container, _Service(json.dumps(doc)), None, {"reply": "Here"},
+    card, _ = route._with_files(request, container, _Service(json.dumps(doc)), None, {"reply": "Here", "make": "pdf"},
                                 "quotation ivvu", "en", payload)
     assert card["primary"]["label"] == "Download PDF"
 
@@ -123,7 +123,17 @@ def test_real_photo_after_a_story_makes_a_picture_per_scene(tmp_path, credits):
     payload = SimpleNamespace(history=[SimpleNamespace(role="user", text="escalator"),
                                        SimpleNamespace(role="assistant", text=story)])
     card, decision = route._with_files(request, container, _Service("photorealistic escalator motor"), None,
-                                       {"reply": "Sure."}, "3D బొమ్మలతో చూపించు", "te", payload)
+                                       {"reply": "Sure.", "make": "real_photo"}, "3D బొమ్మలతో చూపించు", "te", payload)
     assert card is None and len(decision["story_pictures"]) == 3
     assert decision["reply"].count("@@") == 3 and "/video)" in decision["reply"]
     assert [c for c in credits if c[0] == "reserve"] == [("reserve", "app-user-1", "image")] * 3
+
+
+def test_words_alone_never_make_a_file(tmp_path):
+    """Owner 2026-12-11: 'quotation' / 'plan' / 'pdf' in the words never make a file by themselves; the AI's
+    ``make`` (or a chip ASKODOX showed) does."""
+    container, request, payload = _setup(tmp_path)
+    doc = {"title": "Quotation", "blocks": [{"table": {"head": ["Item", "Amount"], "rows": [["Rice", "2400"]]}}]}
+    card, decision = route._with_files(request, container, _Service(json.dumps(doc)), None, {"reply": "Here"},
+                                       "passport ki e documents kavali? pdf lo pampala?", "en", payload)
+    assert card is None and decision["reply"] == "Here"

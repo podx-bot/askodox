@@ -1228,8 +1228,8 @@ class PosFrontDesk:
         return {**rules, "summary": describe(rules, te)}
 
     def set_order_rules(self, business_id: str, user: str, data: Dict[str, Any], said: str = "",
-                        te: bool = True) -> Dict[str, Any]:
-        """Owner / settings people only. Only the fields given change."""
+                        te: bool = True, save: bool = True) -> Dict[str, Any]:
+        """Owner / settings people only. Only the fields given change. save=False = what they WOULD be (nothing written)."""
         import re as _re
 
         from app.services.shop_order_rules import describe
@@ -1251,6 +1251,8 @@ class PosFrontDesk:
             for key in ("auto_accept", "no_delivery"):
                 if key in data:
                     rules[key] = bool(data.get(key))
+            if not save:
+                return {**rules, "said": said or rules.get("said", ""), "summary": describe(rules, te)}
             conn.execute(
                 "INSERT INTO pos_order_rules (business_id, auto_accept, close_after, open_from, min_order_paise, max_km,"
                 " no_delivery, said, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO"
@@ -1266,8 +1268,12 @@ class PosFrontDesk:
                                                      "max_km", "no_delivery")}, self._now().isoformat())
         return {**rules, "said": said or rules.get("said", ""), "summary": describe(rules, te)}
 
-    def say_order_rules(self, business_id: str, user: str, text: str, te: bool = True) -> Dict[str, Any]:
-        """The owner's chat sentence -> the rules it states; nothing heard = nothing changed (and the reply says so)."""
+    def say_order_rules(self, business_id: str, user: str, text: str, te: bool = True,
+                        dry_run: bool = False) -> Dict[str, Any]:
+        """The owner's chat sentence -> the rules it states; nothing heard = nothing changed (and the reply says so).
+
+        dry_run = the chat card shows what WOULD change and saves only after the owner's yes (`dry_run` true, nothing
+        written, `would_change` true)."""
         from app.services.shop_order_rules import parse_said
 
         got = parse_said(text)
@@ -1278,6 +1284,10 @@ class PosFrontDesk:
                                                         "'కనీసం 200', '5 km దాటితే డెలివరీ వద్దు'." if te else
                                                         "I could not find an order rule in that. e.g. 'no orders after "
                                                         "10 pm', 'minimum 200', 'no delivery beyond 5 km'.")}
+        if dry_run:
+            out = self.set_order_rules(business_id, user, got, said=text, te=te, save=False)
+            return {**out, "changed": found, "dry_run": True, "would_change": True,
+                    "reply": ("ఇలా మారుస్తాను: " if te else "I will change it to: ") + out["summary"]}
         out = self.set_order_rules(business_id, user, got, said=text, te=te)
         return {**out, "changed": found, "reply": ("సరే. " if te else "Done. ") + out["summary"]}
 

@@ -62,11 +62,13 @@ class _Resp:
 class _Http:
     """Fake Anthropic Messages API: JSON for routing calls, text for full answers."""
 
-    def __init__(self, decision=None, answer="CLAUDE GUIDE", fail=False):
+    def __init__(self, decision=None, answer="CLAUDE GUIDE", fail=False, steps=False):
         self.calls = []
         self.decision = decision or _decision()
         self.answer = answer
         self.fail = fail
+        # The planner AI's own choice (owner 2026-12-11: never a word list) -- these tests say what it decided.
+        self.plan = {"search": False, "query": "", "level": "simple", "steps": steps}
 
     def post(self, url, *, headers=None, json=None, timeout=None):
         prompt_text = svc.UniversalAIAssistantService.content_text((json or {}).get("messages", [{}])[0].get("content", ""))
@@ -75,7 +77,7 @@ class _Http:
             self.plans = getattr(self, "plans", 0) + 1
             if self.fail:
                 return _Resp({}, 529)
-            return _Resp({"content": [{"type": "text", "text": '{"search": false, "query": "", "level": "simple"}'}]})
+            return _Resp({"content": [{"type": "text", "text": __import__("json").dumps(self.plan)}]})
         self.calls.append({"url": url, "model": (json or {}).get("model"), "prompt": prompt_text,
                            "max_tokens": (json or {}).get("max_tokens")})
         if self.fail:
@@ -85,14 +87,23 @@ class _Http:
         return _Resp({"content": [{"type": "text", "text": text}]})
 
 
-def _brain(*, claude=False, decision=None, http_fail=False):
+def _brain(*, claude=False, decision=None, http_fail=False, steps=False):
     gemini = _Gemini(decision)
-    http = _Http(decision, fail=http_fail)
+    http = _Http(decision, fail=http_fail, steps=steps)
     brain = svc.UniversalAIAssistantService(
         None, api_key="g", model="m", client=SimpleNamespace(models=gemini), http_client=http,
         anthropic_api_key="sk-ant" if claude else "", anthropic_model="claude-haiku-5-5",
         anthropic_reasoning_model="claude-sonnet-5-5")
     return brain, gemini, http
+
+
+STEPS = _decision(transactional=False, action="explain_steps", domain="GENERAL", search_ready=False,
+                 search_subject=None)  # the routing AI chose how-to steps (no Claude: no planner)
+
+
+def _answer_calls(http):
+    """The answer-writing calls (the routing call beside a guide only gives its FIELDS, design 2026-12-11 §3.2)."""
+    return [c for c in http.calls if "Return ONLY the JSON object" not in c["prompt"]]
 
 
 SCREENSHOT = (APP_ATTACHMENT_ASK + "\nAttachment facts: Shows: Udyam update form\nType: SCREEN\n"
@@ -101,7 +112,7 @@ SCREENSHOT = (APP_ATTACHMENT_ASK + "\nAttachment facts: Shows: Udyam update form
 
 
 def test_wordless_screenshot_is_a_guide_not_a_shop_search():
-    brain, gemini, _ = _brain()
+    brain, gemini, _ = _brain(decision=STEPS)
     out = brain.decide(SCREENSHOT, locale="te")
     assert out["transactional"] is False
     assert out["action"] == "explain_steps"
@@ -131,7 +142,7 @@ def test_app_instruction_is_never_the_users_words():
     "पासपोर्ट के लिए कैसे अप्लाई करें",                         # Hindi
 ])
 def test_know_how_questions_get_steps_across_domains(message):
-    brain, _, _ = _brain()
+    brain, _, _ = _brain(decision=STEPS)
     out = brain.decide(message, locale="en")
     assert out["transactional"] is False, message
     assert out["action"] == "explain_steps", message
@@ -157,18 +168,19 @@ def test_buying_and_finding_people_still_search(message):
 
 
 def test_claude_is_primary_when_key_is_set():
-    brain, gemini, http = _brain(claude=True)
+    brain, gemini, http = _brain(claude=True, steps=True)
     out = brain.decide("Udyam registration ela cheyali?", locale="te")
     assert out["reply"] == "CLAUDE GUIDE"
     assert gemini.prompts == []  # Gemini never needed
-    # A plain how-to skips routing: ONE call, the reasoning model writes the guide
-    # (owner 2026-11-10: quality compulsory, and faster).
-    assert [c["model"] for c in http.calls] == ["claude-sonnet-5-5"]
+    # A plain how-to: ONE answer call, the reasoning model writes the guide (owner 2026-11-10: quality compulsory,
+    # and faster); the routing call beside it only gives its fields.
+    assert [c["model"] for c in _answer_calls(http)] == ["claude-sonnet-5-5"]
     assert all(c["url"] == "https://api.anthropic.com/v1/messages" for c in http.calls)
 
 
-def test_gemini_answers_when_claude_fails():
-    brain, gemini, http = _brain(claude=True, http_fail=True)
+def test_gemini_answers_when_claude_fails(monkeypatch):
+    monkeypatch.setattr(svc.time, "sleep", lambda _s: None)  # busy retries without the real waits
+    brain, gemini, http = _brain(claude=True, http_fail=True, decision=STEPS)
     out = brain.decide("Udyam registration ela cheyali?", locale="te")
     assert out["reply"] == "GEMINI GUIDE"
     assert gemini.prompts  # fell back
@@ -256,14 +268,29 @@ def test_advice_keeps_the_reasoning_model():
     "how do I link Aadhaar to my bank account",
     SCREENSHOT,
 ])
-def test_clear_how_to_skips_the_routing_call(message):
-    """Speed without losing quality: the routing reply was discarded for guides anyway."""
-    brain, _, http = _brain(claude=True)
+def test_clear_how_to_is_written_by_the_guide_writer(message):
+    """Speed without losing quality: the planner said steps, so the guide writer answers at once; the routing call
+    beside it is read only for its fields (make / length / cards / refusal), its reply is never used."""
+    brain, _, http = _brain(claude=True, steps=True)
     out = brain.decide(message, locale="te")
     assert out["action"] == "explain_steps" and out["mode"] == "advice"
     assert out["reply"] == "CLAUDE GUIDE"
-    assert not any("Return ONLY the JSON object" in c["prompt"] for c in http.calls)
-    assert [c["model"] for c in http.calls] == ["claude-sonnet-5-5"]
+    assert [c["model"] for c in _answer_calls(http)] == ["claude-sonnet-5-5"]
+
+
+def test_a_guide_keeps_the_routing_ais_fields():
+    fields = _decision(make="pdf", asked_length="3", suggestions=["PDF?"])
+    brain, _, http = _brain(claude=True, steps=True, decision=fields)
+    out = brain.decide("how to apply for a PAN card online", locale="en")
+    assert out["reply"] == "CLAUDE GUIDE" and out["action"] == "explain_steps"
+    assert out["make"] == "pdf" and out["asked_length"] == "3" and out["transactional"] is False
+
+
+def test_how_to_words_without_the_planners_steps_are_routed():
+    """Owner 2026-12-11: 'ela cheyali' in the words never forces a guide; the AI's routing answer stands."""
+    brain, _, http = _brain(claude=True, steps=False)
+    out = brain.decide("Udyam registration ela cheyali?", locale="te")
+    assert out["action"] == "find_local" and out["reply"] == "Sure."
 
 
 def test_buying_still_goes_through_routing():
@@ -292,10 +319,10 @@ TELUGU_UDYAM_WITH_SHOP = ("నాకు ఉదయం సర్టిఫికే
     "दुकान का GST रजिस्ट्रेशन कैसे करें",
 ])
 def test_a_shop_named_as_context_is_still_a_how_to(message):
-    brain, _, http = _brain(claude=True)
+    brain, _, http = _brain(claude=True, steps=True)
     out = brain.decide(message, locale="te")
     assert out["action"] == "explain_steps", message
-    assert [c["model"] for c in http.calls] == ["claude-sonnet-5-5"], message  # one call, no routing
+    assert [c["model"] for c in _answer_calls(http)] == ["claude-sonnet-5-5"], message  # one answer call
 
 
 @pytest.mark.parametrize("message", [
@@ -308,7 +335,7 @@ def test_a_find_or_buy_action_is_never_a_guide(message):
 
 
 def test_timing_line_reaches_the_deploy_log(capsys):
-    brain, _, _ = _brain(claude=True)
+    brain, _, _ = _brain(claude=True, steps=True)
     brain.decide("Udyam registration ela cheyali?", locale="te")
     line = capsys.readouterr().out
     assert "ASKODOX BRAIN TIMING: path=guide_fast" in line and "answer_ms=" in line

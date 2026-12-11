@@ -104,21 +104,38 @@ def with_offer(reply: str, user_text: str, locale: str = "") -> str:
     return text + "\n\n" + line
 
 
+def chip_or_yes(user_text: str, history: list[dict[str, str]] | None = None) -> bool:
+    """The person tapped the "do it fully" chip (its exact text), or said a bare yes right after the offer line --
+    answers to ASKODOX's own offer. Any other wording is the planner's to judge (``redo``), never a word rule
+    (owner 2026-12-11: "బోర్ ఎంత లోతుగా వేయాలి?" is a new question, not "deeper")."""
+    text = " ".join(str(user_text or "").split())
+    if not text:
+        return False
+    if text.casefold().rstrip(".!") in {chip.casefold() for chip in CHIPS.values()}:
+        return True
+    if not _YES.match(text):
+        return False
+    last = next((str(t.get("text") or "") for t in reversed(list(history or []))
+                 if str(t.get("role") or "").lower() != "user"), "")
+    return any(line in last for line in OFFER_LINES.values())
+
+
 def previous_question(history: list[dict[str, str]] | None) -> str:
-    """The person's last real question before this turn (never an earlier think-deeper ask)."""
+    """The person's last real question before this turn: skips only ASKODOX's own chips and bare yeses (a question
+    that merely contains "deep" / a lens word is a real question)."""
+    from app.services import explain_lens
+
+    own_chips = {c.casefold() for c in CHIPS.values()} | explain_lens.chip_texts()
     for turn in reversed(list(history or [])):
         if str(turn.get("role") or "").lower() != "user":
             continue
         text = str(turn.get("text") or "").strip()
-        if text and not asked(text) and not _YES.match(text) and not _is_lens(text):
-            return text
+        if not text or " ".join(text.split()).casefold().rstrip(".!") in own_chips or _YES.match(text):
+            continue
+        if "?" not in text and len(text.split()) <= 6 and asked(text):
+            continue  # an earlier short "think deeper" is a redo, not the question (skipped, never acted on)
+        return text
     return ""
-
-
-def _is_lens(text: str) -> bool:
-    from app.services import explain_lens
-
-    return explain_lens.lens_of(text) is not None
 
 
 def should_offer(level: str, mode: str, deep: bool) -> bool:

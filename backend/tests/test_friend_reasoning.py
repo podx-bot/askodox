@@ -34,20 +34,21 @@ CASES = [
 
 
 class _Models:
-    def __init__(self):
+    def __init__(self, action="answer"):
         self.prompts = []
+        self.action = action  # what the routing AI chose (owner 2026-12-11: the AI decides, never the words)
 
     def generate_content(self, *, model, contents, config):
         self.prompts.append(contents)
         return SimpleNamespace(text=json.dumps({
             "reply": "3 burners are enough for you.", "domain": "GENERAL", "transactional": False,
-            "action": "answer", "confidence": 0.9, "entities": {},
+            "action": self.action, "confidence": 0.9, "entities": {},
             "state": {"goal": "", "facts": {}, "flexible": [], "unknown_critical": []},
             "search_ready": False, "search_subject": "", "next_question": None}))
 
 
-def _brain():
-    models = _Models()
+def _brain(action="answer"):
+    models = _Models(action)
     return svc.UniversalAIAssistantService(None, api_key="g", model="m", client=SimpleNamespace(models=models)), models
 
 
@@ -83,7 +84,7 @@ def test_every_turn_reasons_like_a_friend(way, message):
 
 
 def test_advisory_answer_puts_the_verdict_before_the_working():
-    brain, models = _brain()
+    brain, models = _brain(action="advise")
     brain.decide("should I close my loss-making business? people will laugh", history=[])
     advisory = [p for p in models.prompts if "decision advisor for people in India" in p]
     assert advisory, "an advice question gets the advisory answer"
@@ -159,7 +160,7 @@ def test_a_how_to_answer_carries_the_friends_logic_inside_its_own_shape():
     for must in ("the length limits above still hold", "the route that fits THEM", "never stop at 'not possible'",
                  "order the steps backwards from that result", "never named, never a lecture"):
         assert must in rule, must
-    brain, models = _brain()
+    brain, models = _brain(action="explain_steps")
     brain.decide("how do I apply for Udyam registration? I run a small tiffin stall alone", history=[])
     guides = [p for p in models.prompts if svc.GUIDE_ANSWER_RULES in p]
     assert guides, "a how-to question gets the guide answer"

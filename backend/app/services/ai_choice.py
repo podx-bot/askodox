@@ -1,0 +1,176 @@
+"""What the AI itself chose for this turn -- the ONE place every chat tool asks "was this asked for?".
+
+Owner 2026-12-11 ("అవును, మొత్తం 60 మార్చండి", after tester note 24): a word in the person's message never starts an
+action, a file, a card or a reply swap by itself. The routing AI says it in its own JSON (``make``, ``asked_length``,
+``info_card``, ``unsafe``, ``chat_card``), the planner says ``redo`` / ``steps``, or the person tapped a chip
+ASKODOX showed (exact text, ``CHIP_MAKE``). Word lists may only STOP (crisis, illegal, fraud / tax evasion, a video
+-making ask sent to a search). Design: docs/designs/ai-decides-actions/design_draft.md. Rule:
+.claude/rules/ai-decides-actions.md.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+# ``make``: the person asks ASKODOX to make / hand over this thing NOW (a question ABOUT it is "").
+MAKE = ("poster", "pdf", "word", "slides", "sheet", "picture", "real_photo", "video", "story", "story_video",
+        "idea_check")
+LENGTHS = ("word", "short", "1", "2", "3", "4", "5")
+INFO_CARDS = ("income_tax", "gst", "fraud", "smart_tricks")
+UNSAFE = ("fraud", "tax_evasion")
+AGENT_KEYS = ("owner", "sales", "support", "finance", "inventory", "hr", "tax")
+
+# In-chat cards the app draws (only for apps that send this capability). Value -> what the caller needs.
+CAPABILITY = "chat_cards"
+CHAT_CARDS: dict[str, str] = {
+    "fare": "any",
+    "recharge": "assisted",
+    "partner_join": "any",
+    "delivery_capability": "any",
+    "seller_catalogue": "seller",
+    "order_rule": "seller",
+    "shop_agent": "seller",
+    "sell_listing": "signed_in",
+    "several_needs": "any",
+    "message_seller": "open_order",
+}
+
+# Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
+CHIPS = {
+    "real_photo": {"te": "నిజమైన ఫోటోలా చూపించు", "tl": "Real photo laga chupinchu", "en": "Show it as a real photo"},
+    "picture": {"te": "బొమ్మగా చూపించు", "tl": "Bomma ga chupinchu", "en": "Show it as a picture"},
+    "poster_story": {"te": "స్టేటస్ సైజులో ఇవ్వు", "tl": "Status size lo ivvu", "en": "Make it status size"},
+    "poster_a4": {"te": "ప్రింట్ (A4) సైజులో ఇవ్వు", "tl": "Print A4 size lo ivvu", "en": "Make it A4 print size"},
+}
+CHIP_MAKE: dict[str, str] = {
+    text.casefold(): ("poster" if key.startswith("poster") else key)
+    for key, texts in CHIPS.items() for text in texts.values()
+}
+
+# Action names the routing AI already uses for these things (an action without ``make`` still counts).
+_POSTER_ACTION = re.compile(r"poster|flyer|banner|pamphlet|(?:make|create|design|draw)_\w*(?:price_?list|rate_?list|"
+                            r"menu_?card|greeting|invitation|status)", re.IGNORECASE)
+_FIELDS = ("make", "asked_length", "info_card", "unsafe", "chat_card")
+
+
+def chip(key: str, typed_te: bool, te_locale: bool) -> str:
+    texts = CHIPS[key]
+    return texts["te"] if typed_te else (texts["tl"] if te_locale else texts["en"])
+
+
+def _one(value: Any, allowed: tuple[str, ...] | dict[str, str]) -> str:
+    text = str(value if value is not None else "").strip().lower().replace("-", "_").replace(" ", "_")
+    return text if text in allowed else ""
+
+
+def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[str, str]:
+    """The routing JSON's own choices, cleaned: anything unknown becomes "". ``cards`` = the chat cards this caller
+    may get (``allowed_cards``); a card outside it is dropped."""
+    data = data if isinstance(data, dict) else {}
+    length = data.get("asked_length")
+    if isinstance(length, (int, float)) and not isinstance(length, bool):
+        length = str(int(length))
+    card = _one(data.get("chat_card"), CHAT_CARDS)
+    return {
+        "make": _one(data.get("make"), MAKE),
+        "asked_length": _one(length, LENGTHS),
+        "info_card": _one(data.get("info_card"), INFO_CARDS),
+        "unsafe": _one(data.get("unsafe"), UNSAFE),
+        "chat_card": card if card and card in tuple(cards or ()) else "",
+    }
+
+
+def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
+                  assisted_on: bool = False) -> tuple[str, ...]:
+    """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
+    caps = set(capabilities or ())
+    if CAPABILITY not in caps:
+        return ()
+    seller = "seller_mode" in caps and signed_in
+    gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
+            "assisted": signed_in and assisted_on}
+    return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
+
+
+def chip_make(user_words: str) -> str:
+    """The make of a chip ASKODOX showed, when the person's whole message IS that chip's text."""
+    said = " ".join(str(user_words or "").split()).casefold()
+    return CHIP_MAKE.get(said, "")
+
+
+def chosen_make(decision: dict[str, Any] | None, user_words: str = "") -> str:
+    """What to make this turn: the AI's ``make``, else an action name the AI used for it, else a tapped chip."""
+    decision = decision or {}
+    made = _one(decision.get("make"), MAKE)
+    if made:
+        return made
+    action = str(decision.get("action") or "")
+    if action == "make_video":
+        return "video"  # the routing prompt's own action for "make a video / reel from my photos"
+    if action and _POSTER_ACTION.search(action):
+        return "poster"
+    return chip_make(user_words)
+
+
+def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
+    """The routing prompt lines for the fields above (by meaning, any language)."""
+    lines = (
+        "AI CHOOSES THE ACTION (owner rule: a word in the message never acts by itself -- YOU decide by meaning, in "
+        "any language). Also return these keys (empty string = nothing):\n"
+        "- make: what the person asks you to MAKE or HAND OVER now: poster (price board / offer / greeting / status "
+        "picture), pdf, word (a Word file), slides (a presentation file), sheet (Excel), picture (a drawing or chart), "
+        "real_photo (a photo-like picture), video (a video made from THEIR photos), story (any how / why / how-it-"
+        "works / how-to answer best SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
+        "video of the picture story you gave), idea_check (check a new business idea), else \"\". A question ABOUT "
+        "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
+        "'how do people earn from YouTube videos?'. A change asked right after you made one (colour, size, status "
+        "size, A4, again) = the same make.\n"
+        "- asked_length: the length the person FIXED for the answer: word (one word), short (briefly / in short / "
+        "only the main point), 1..5 (that many lines); else \"\".\n"
+        "- info_card: income_tax (income tax rules / slabs / ITR), gst (GST rules / rates / registration -- 'ITC "
+        "biscuits' is not GST), fraud (a scam or fraud to recognise or avoid), smart_tricks (buy vs rent, repair vs "
+        "replace, which pack is cheaper, save money on a purchase); else \"\".\n"
+        "- unsafe: fraud (they want to CARRY OUT a scam, tamper with goods or forge records) or tax_evasion (evade "
+        "tax / make false bills); else \"\". Then refuse in reply.\n"
+        "- chat_card: \"\" unless chat cards are listed further below.\n"
+    )
+    return lines + cards_block(cards)
+
+
+def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
+    """The chat-card lines for THIS caller (only the cards they may get; none for older apps), plus the lines about the
+    options on screen that only new apps send (``searched_for.options`` / ``actionable``)."""
+    cards = tuple(cards or ())
+    if not cards:
+        return ""
+    meaning = {
+        "fare": "a ride / auto / cab / parcel price or a trip between two places",
+        "recharge": "a mobile / DTH / bill recharge done through a shop",
+        "partner_join": "they want to drive or deliver with ASKODOX",
+        "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
+        "seller_catalogue": "a seller wants a ready item list for their kind of shop",
+        "order_rule": "a seller says when their shop accepts or declines orders",
+        "shop_agent": f"a seller asks one of their shop's AI agents (entities.agent = one of {', '.join(AGENT_KEYS)})",
+        "sell_listing": "they want to sell / list a thing of their own",
+        "several_needs": "one message names several DIFFERENT things to find",
+        "message_seller": "a message meant for the shop of the open order",
+    }
+    rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
+    return (
+        f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
+        "line with no prices or numbers (the card brings the facts). A chat_card wins over app_action.\n"
+        "OPTIONS ON SCREEN: 'Already searched for' may hold options (the cards the person sees, with position) and "
+        "actionable (how many can be ordered / booked / contacted). When the person asks about them (compare, cheapest, "
+        "nearest, reviews, which is better), action answer_about_options, answer from those facts only, Not verified "
+        "for anything not listed; entities.directions = \"true\" when they ask the way to one. When the person wants "
+        "ASKODOX to order / book / contact one of them, action act_on_option, entities.option = its position (1-5) or "
+        "its exact title, and entities.confirmed = \"true\" ONLY when their message answers your own question to "
+        "order / book that same option; reply one short line (the app asks yes / no). entities.only_best = \"true\" "
+        "when they want only the single best one.\n")
+
+
+def log_line(decision: dict[str, Any], plan: dict[str, Any] | None = None) -> str:
+    plan = plan or {}
+    return ("ASKODOX AI CHOSE: " + " ".join(f"{key.replace('asked_', '')}={decision.get(key) or '-'}" for key in _FIELDS)
+            + f" redo={plan.get('redo') or '-'} steps={int(bool(plan.get('steps')))}"
+            + f" action={decision.get('action') or '-'}")

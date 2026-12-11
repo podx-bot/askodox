@@ -249,7 +249,10 @@ def match(text: str) -> Optional[str]:
         return None
     best, score = None, 0
     for s in SITUATIONS:
-        hits = sum(1 for w in s["words"] if w and (re.search(rf"(?<!\w){re.escape(w)}", said) if w.isascii() else w in said))
+        # ASCII keys match whole words only ("fir" never inside "first", owner 2026-12-11); Indic keys keep the
+        # substring match (a Telugu word takes endings: పోలీసు / పోలీసులు).
+        hits = sum(1 for w in s["words"] if w and (re.search(rf"(?<!\w){re.escape(w)}(?:s|es|ed)?(?!\w)", said) if w.isascii()
+                                                   else w in said))
         if hits > score:
             best, score = s["id"], hits
     return best

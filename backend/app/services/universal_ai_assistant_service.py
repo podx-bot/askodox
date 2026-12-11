@@ -22,7 +22,7 @@ from google.genai import types
 from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
-from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
+from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, open_question, romanized_reading
 
 logger = logging.getLogger(__name__)
@@ -796,10 +796,17 @@ class _EarlyRoute:
         return self.result
 
 
+def _lens_keys() -> tuple[str, ...]:
+    from app.services import explain_lens
+
+    return explain_lens.KEYS
+
+
 PLANNER_PROMPT = (
     "You plan ONE turn of ASKODOX, an AI assistant used in India in many languages. Read the conversation and the "
     "latest message (it may include text read from a photo / screenshot the user attached) and return ONLY a JSON "
-    'object: {"search": true|false, "query": "...", "level": "simple"|"medium"|"hard"}.\n'
+    'object: {"search": true|false, "query": "...", "level": "simple"|"medium"|"hard", "redo": "", '
+    '"redo_question": "", "steps": true|false}.\n'
     "search = true when a good answer needs the live web: news or whether something really happened / is official, "
     "a new or specific product / model / app / website / service, current prices, rules, dates or availability, why "
     "a specific app or website is not working, or the user asks to search, check or verify. search = false for "
@@ -811,7 +818,16 @@ PLANNER_PROMPT = (
     "level = simple for greetings, one-line facts and short replies; medium for how-to steps, fixing an app / phone / "
     "website problem, explaining a document or screenshot, checking news, advice and comparisons; hard for multi-step "
     "problems, money / legal / tax / business decisions, or anything where a wrong answer would really hurt the user.\n"
-)
+    "redo = only when the latest message asks you to answer the PREVIOUS question AGAIN: \"deeper\" (more depth / "
+    "fully / in detail), or told another way: one of %(lenses)s (engineer level, simply, like a teacher / elder / "
+    "friend / akka ...). A NEW question that merely contains such a word is \"\" -- 'how deep should a borewell "
+    "be?', 'send full detail of my order', 'which vaccines for kids, tell me' are new questions. Else \"\".\n"
+    "redo_question = when redo is set: the exact earlier user question to answer again, copied from the "
+    "conversation. Else \"\".\n"
+    "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
+    "/ app / website problem, using a screen, or explaining a screenshot / document. false when they ask where to "
+    "buy, to find shops / people, for videos, or for advice / a decision.\n"
+).replace("%(lenses)s", ", ".join(_lens_keys()))
 
 
 # Whole-message greetings / thanks / acknowledgements in the languages ASKODOX speaks (owner 2026-11-19: skip the
@@ -858,6 +874,8 @@ def hold_line(locale: str) -> str:
 
 class UniversalAIAssistantService:
     GENERAL_MARKER = "OASAT domain=GENERAL;"
+    # Routing actions that are a search / order of real things (the AI chose to look or buy).
+    _SEARCH_ACTIONS = frozenset({"search", "search_videos", "find_local", "order", "book", "act_on_option"})
     ALLOWED_DOMAINS = {
         "GENERAL", "JOB_SEEKER", "STAFFING", "SERVICE", "PARCEL", "RIDE",
         "PRODUCT", "FOOD", "EVENT", "APPOINTMENT", "LEDGER", "UNKNOWN",
@@ -868,6 +886,9 @@ class UniversalAIAssistantService:
         "salary", "pay", "pay_basis", "duration", "shift", "context", "variant",
         "quality", "size", "model", "brand", "fulfilment", "availability", "specialist",
         "service_type", "job_type", "seats", "notes", "clarify_options",
+        # Options on screen / chat cards (owner 2026-12-11, the AI decides): which option, was it the answer to our own
+        # order question, directions asked, only the best one, which shop agent.
+        "option", "confirmed", "directions", "only_best", "agent",
     }
     # Phrases that indicate the model's reply is asking the user for their
     # location/address, in the language mixes ASKODOX users actually type in.
@@ -990,9 +1011,15 @@ class UniversalAIAssistantService:
         except Exception:
             return {}
         level = str(data.get("level") or "").strip().lower()
+        redo = str(data.get("redo") or "").strip().lower()
+        if redo not in ("deeper",) + _lens_keys():
+            redo = ""
         return {"search": bool(data.get("search")),
                 "query": " ".join(str(data.get("query") or "").split())[:200],
-                "level": level if level in ("simple", "medium", "hard") else "medium"}
+                "level": level if level in ("simple", "medium", "hard") else "medium",
+                "redo": redo,
+                "redo_question": str(data.get("redo_question") or "").strip()[:1200] if redo else "",
+                "steps": data.get("steps") is True}
 
     @staticmethod
     def content_text(content: Any) -> str:
@@ -1958,6 +1985,7 @@ class UniversalAIAssistantService:
         lessons: list[str] | None = None,
         reading: str = "",
         on_text: Any = None,
+        chat_cards: tuple[str, ...] | list[str] | None = None,
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
 
@@ -1977,24 +2005,18 @@ class UniversalAIAssistantService:
         _REQUEST.stage = getattr(on_text, "stage", None) if on_text is not None else None
         if not clean or not self.any_model:
             return None
-        # Think deeper (owner 2026-11-29): "think deeper" (the offered chip, or the same words) answers the PREVIOUS
-        # question again on the strongest model with its thinking on.
+        # Think deeper (owner 2026-11-29): the offered chip (its exact text) or a bare yes right after the offer line
+        # answers the PREVIOUS question again on the strongest model with its thinking on. Any other "deeper" / lens
+        # wording is the PLANNER's call (``redo``, below) -- never a word rule (owner 2026-12-11).
         from app.services import deep_think
         _REQUEST.deep = False
+        redone = False
         deep_question = (deep_think.previous_question(history)
-                         if deep_think.asked(self.own_words(clean), history) else "")
+                         if deep_think.chip_or_yes(self.own_words(clean), history) else "")
         if deep_question:
             _REQUEST.deep = True
+            redone = True
             clean = askodox_self.fix_spoken_name(deep_question)
-        else:
-            # Explain lens (owner 2026-12-03, chips removed 2026-12-04): a level the person ASKS for after an answer
-            # explanation re-answers THAT question through the lens; PhD alone goes to the strongest model.
-            from app.services import explain_lens
-
-            again = explain_lens.again(self.own_words(clean), history)
-            if again:
-                _REQUEST.deep = again[1]
-                clean = askodox_self.fix_spoken_name(again[0])
         clean_location = str(location or "").strip()[:300]
         ledger = advice_memory.sanitize_ledger(advice_given)
 
@@ -2013,7 +2035,7 @@ class UniversalAIAssistantService:
             "You are the semantic routing brain for ASKODOX, a natural AI assistant with optional local business actions. "
             "Understand meaning from the full conversation, not keyword matching. Return ONLY one JSON object with keys: "
             "reply, domain, transactional, action, confidence, entities, state, search_ready, next_question, search_subject, "
-            "ready_reason, new_need, advice. domain must be one of GENERAL, JOB_SEEKER, STAFFING, SERVICE, "
+            "ready_reason, new_need, advice, make, asked_length, info_card, unsafe, chat_card. domain must be one of GENERAL, JOB_SEEKER, STAFFING, SERVICE, "
             "PARCEL, RIDE, PRODUCT, FOOD, EVENT, APPOINTMENT, LEDGER, UNKNOWN. transactional is boolean. action is a short snake_case string. "
             "entities must be a JSON object containing only facts actually supplied or unambiguously inherited from the conversation. "
             "Useful entity keys include subject, category, role, skill, quantity, unit, headcount, date, time, timing, location, from, to, budget, price, salary, pay, pay_basis, duration, shift, context, variant, quality, size, model, brand, fulfilment, availability, specialist, service_type, job_type, seats, notes. "
@@ -2082,6 +2104,7 @@ class UniversalAIAssistantService:
             + reply_suggestions.prompt_block(capabilities)
             + answer_card.prompt_block(capabilities)
             + askodox_self.prompt_block()
+            + ai_choice.prompt_block()
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
@@ -2090,6 +2113,7 @@ class UniversalAIAssistantService:
             "location if the user is explicitly asking to use a different/new location than the "
             "known one. You may still copy the known location into entities.location when relevant.\n"
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
+            + ai_choice.cards_block(chat_cards)
             + advice_memory.prompt_block(ledger)
             + _reply_language_rule(locale, self.own_words(message)) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
@@ -2113,21 +2137,18 @@ class UniversalAIAssistantService:
             mark = text.index(_CACHE_MARK)
             return text.replace(_CACHE_MARK, "", 1), mark
 
-        # Fast guide path (owner 2026-11-10: quality AND speed): when the user's OWN words
-        # (or a screenshot / document) already make this a how-to and nothing asks to buy
-        # or find, the routing call's reply would be thrown away anyway -- write the guide
-        # answer directly and skip that whole model call. Quality is unchanged (same answer
-        # call); anything unclear still goes through routing.
+        # Fast guide path (owner 2026-11-10: quality AND speed): when the PLANNER says the answer is how-to steps
+        # (owner 2026-12-11: the AI decides, never a word list), the guide writer writes it directly. The routing
+        # call still runs for its FIELDS (make / length / cards / refusal) -- only its reply is not used.
         said_early = self.own_words(clean)
         facts_early = self.attachment_facts_of(clean)
-        guide_early = not self.split_app_context(clean)[2] and self.wants_guide(said_early, facts_early, "")
         # Owner 2026-11-22 (answers in 1-2 s): the routing call no longer waits for the planner (~1-1.5 s). It starts
         # now, its reply held back; the planner's "no live search, not hard" lets it through, anything else drops it
         # and routing runs again with the evidence / stronger model as before. Never when the user's own words
-        # already need a live lookup (that evidence must be in the routing prompt) or for the guide path.
+        # already need a live lookup (that evidence must be in the routing prompt).
         early: _EarlyRoute | None = None
         strong_early = _needs_strong_model(said_early, locale, capabilities)
-        if self.anthropic_api_key and not guide_early and not strong_early and not self._needs_lookup(clean):
+        if self.anthropic_api_key and not strong_early and not self._needs_lookup(clean):
             early_prompt, early_cache = routing_prompt("")
             early = _EarlyRoute(self, early_prompt, clean, clean_location, early_cache, streaming=on_text is not None)
         # Speed fix 6 (owner 2026-12-10): when the user's own words already need a live lookup, the search starts
@@ -2136,7 +2157,7 @@ class UniversalAIAssistantService:
         # The planner's answer is still checked: if it changes what to search for, the search runs again as before.
         early_look: _EarlyLook | None = None
         held = False
-        if not guide_early and early is None and self._needs_lookup(clean):
+        if early is None and self._needs_lookup(clean):
             early_spec = self._grounding_spec(clean, compact_history, None)
             if early_spec is not None and early_spec.get("phrase"):
                 early_look = _EarlyLook(self._grounding_fetch, early_spec)
@@ -2146,7 +2167,30 @@ class UniversalAIAssistantService:
                     held = True
         plan_started = time.monotonic()
         plan = self._plan(clean, compact_history)
+        if not redone and plan.get("redo"):
+            # The planner says: answer the PREVIOUS question again (deeper / told another way). Everything started
+            # on the literal words is dropped and the turn starts over on that question.
+            question = str(plan.get("redo_question") or "").strip() or deep_think.previous_question(history)
+            if plan["redo"] == "deeper":
+                redo_text, redo_deep = (question, True) if question else ("", False)
+            else:
+                from app.services import explain_lens
+
+                redo_text, redo_deep = explain_lens.redo(plan["redo"], question) or ("", False)
+            if redo_text:
+                if early is not None:
+                    early.drop()
+                    early = None
+                early_look = None
+                redone = True
+                _REQUEST.deep = redo_deep
+                clean = askodox_self.fix_spoken_name(redo_text)
+                said_early = self.own_words(clean)
+                facts_early = self.attachment_facts_of(clean)
+                runtime_block = runtime_context_block(clean, self.clock)
+                plan = self._plan(clean, compact_history)
         plan_ms = int((time.monotonic() - plan_started) * 1000)
+        guide_early = bool(plan.get("steps")) and not self.split_app_context(clean)[2]
         _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")
         if getattr(_REQUEST, "deep", False):
             plan = {**plan, "level": "hard"}
@@ -2172,7 +2216,12 @@ class UniversalAIAssistantService:
         route_ms = answer_ms = 0
         first_ms = -1
         path = "routed_early" if early is not None else "routed"
+        field_route: _EarlyRoute | None = None
         if guide_early:
+            # The routing JSON is still read for its FIELDS (design §3.2): the alive early route (its text never
+            # released), else one routing call beside the guide writer.
+            field_route = early if early is not None else _EarlyRoute(
+                self, prompt, clean, clean_location, cache_upto, streaming=False)
             t0 = time.monotonic()
             prepared_guide, _meta = self._advise(
                 said_early, compact_history, locale, clean_location, ledger, capabilities,
@@ -2182,10 +2231,15 @@ class UniversalAIAssistantService:
             answer_ms = int((time.monotonic() - t0) * 1000)
         if prepared_guide:
             path = "guide_fast"
+            fields = (field_route.take(None, timeout=3.0) if field_route is not None else None) or {}
             data = {"reply": prepared_guide, "domain": "GENERAL", "transactional": False,
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
-                    "search_ready": False, "next_question": None, "search_subject": None}
+                    "search_ready": False, "next_question": None, "search_subject": None,
+                    **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
+                                                     "corrected", "app_action", "suggestions") if key in fields}}
         else:
+            if field_route is not None and field_route is not early:
+                field_route.drop()  # no guide came: the routed path below answers as usual
             t0 = time.monotonic()
             if early is not None:
                 released_at = time.monotonic()
@@ -2226,10 +2280,13 @@ class UniversalAIAssistantService:
             # re-ask for a known location, but that instruction is probabilistic.
             # Strip any location question the model asked anyway so the user
             # never sees the re-ask regardless of the model's behaviour.
-            if clean_location:
+            if clean_location and domain not in {"RIDE", "PARCEL"}:
+                # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
             if not reply:
                 return None
+            # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
+            chose = ai_choice.read(data, chat_cards)
             # Smart Answer chips: only the brain's own words for THIS reply; any
             # path below that replaces the reply text drops them.
             chips_wanted = reply_suggestions.wanted(capabilities)
@@ -2249,18 +2306,23 @@ class UniversalAIAssistantService:
                 if named:
                     grounding, grounding_block = self._live_grounding(f"{named} {user_text}", compact_history)
                     late_evidence = grounding is not None
-                    if grounding is not None and not self.wants_advice(user_text):
+                    if grounding is not None and action != "advise":
                         again = self._decision_json(
                             prompt.replace("Current user message:", grounding_block + "Current user message:", 1),
                             clean, clean_location, cache_upto=cache_upto)
                         again_reply = str((again or {}).get("reply") or "").strip()
                         if again_reply:
-                            reply = self._strip_location_question(again_reply, locale) if clean_location else again_reply
+                            reply = (self._strip_location_question(again_reply, locale)
+                                     if clean_location and domain not in {"RIDE", "PARCEL"} else again_reply)
                             if chips_wanted:
                                 suggestions_raw = (again or {}).get("suggestions")
             mode = "commerce" if transactional else "chat"
             model_action = action  # what the routing call itself decided (action is rewritten below)
-            about_app = not about_shown and askodox_self.is_about_app(askodox_self.fix_spoken_name(said))
+            # S7 (owner 2026-12-11): the AI's own answer_app_question; ASKODOX / an ASKODOX-only feature name named
+            # only STOPS a search the AI did not choose (never a word that starts anything).
+            named_app = askodox_self.is_about_askodox(askodox_self.fix_spoken_name(said)) or app_facts.names_feature(said)
+            about_app = not about_shown and (model_action == "answer_app_question" or (
+                named_app and model_action not in self._SEARCH_ACTIONS))
             if about_app and action not in {"open_app_feature"}:
                 # Owner 2026-12-04 ("creator videos lo save chesam kada, video ekkada save avutundi" -> a web search, a
                 # picture story about phone galleries and shop cards): a question about THIS app's own feature is answered
@@ -2270,7 +2332,8 @@ class UniversalAIAssistantService:
                 action = "answer_app_question"
                 data["search_ready"] = False
                 data["search_subject"] = None
-            guide = not about_shown and not about_app and self.wants_guide(said, facts, action)
+            guide = not about_shown and not about_app and (
+                model_action in {"explain_steps", "guide", "how_to"} or bool(plan.get("steps")))
             if about_shown:
                 # A follow-up about options already on screen: answer it from
                 # those options; never a new search, never a canned reply.
@@ -2290,6 +2353,21 @@ class UniversalAIAssistantService:
                 data["search_subject"] = None
             elif about_app:
                 pass  # answered from the app's own facts above: no video / shop search, no guide, no advice rewrite
+            elif model_action == "act_on_option":
+                # The person wants ASKODOX to order / book / contact one of the options ON SCREEN (the AI read it;
+                # the app sends it, asking yes / no / stop unless they were answering our own question). No new search.
+                mode = "follow_up"
+                transactional = False
+                data["search_ready"] = False
+                data["next_question"] = None
+                data["search_subject"] = None
+            elif model_action == "answer_about_options" and isinstance(searched_for, dict) and searched_for.get("options"):
+                # A question about the options on screen (the app sent them as data): answered from them, no search.
+                mode = "follow_up"
+                transactional = False
+                data["search_ready"] = False
+                data["next_question"] = None
+                data["search_subject"] = None
             elif guide:
                 # Shown like an advice answer (installed APKs keep "advice" out of the
                 # deal flow: reply only, no cards); action explain_steps tells them apart.
@@ -2300,7 +2378,7 @@ class UniversalAIAssistantService:
                     domain = "GENERAL"
                 if prepared_guide:
                     answer = prepared_guide
-                elif model_action == "explain_steps" and not facts and len(reply) >= 80 and not self.wants_guide(said, facts, ""):
+                elif model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps"):
                     # Speed (owner 2026-11-19, 20 s turn): the routing call already wrote this explanation itself and the
                     # person's own words are not a how-to that needs the separate guide writer -- do not write it twice.
                     answer = reply
@@ -2318,7 +2396,7 @@ class UniversalAIAssistantService:
                 data["search_ready"] = False
                 data["next_question"] = None
                 data["search_subject"] = None
-            elif getattr(_REQUEST, "deep", False) or self.wants_advice(said):
+            elif getattr(_REQUEST, "deep", False) or model_action == "advise":
                 mode = "advice"
                 transactional = False
                 action = "advise"
@@ -2418,6 +2496,10 @@ class UniversalAIAssistantService:
                 and relation.confidence >= 0.7
                 and relation.relation in {"result_action", "comparison"}
                 and not relation.subject_replaced
+                # S14 (owner 2026-12-11): never over the AI's own choice to search / order / act on an option, or
+                # its own "this is a new need".
+                and model_action not in self._SEARCH_ACTIONS
+                and not model_new_need
             ):
                 # A question about the options already on screen is answered
                 # from those options -- never a fresh search.
@@ -2444,7 +2526,7 @@ class UniversalAIAssistantService:
             # verdict and no "I searched the website" claim without live
             # evidence behind it -- whatever the model wrote.
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
-            reply = answer_card.trim_to_asked_length(answer_card.tidy_layout(reply), said)
+            reply = answer_card.trim_to_length(answer_card.tidy_layout(reply), chose["asked_length"])
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
@@ -2476,6 +2558,7 @@ class UniversalAIAssistantService:
                 reply = deep_think.with_offer(reply, said, locale)
             # Where the time goes (no user text, no keys): one line per answer.
             # print, like "ASKODOX IMAGE BRAIN": the app logger's INFO lines never reach Railway.
+            print(ai_choice.log_line({**chose, "action": action}, plan), flush=True)
             print(f"ASKODOX BRAIN TIMING: path={path} action={action} level={plan.get('level', '') or '-'} "
                   f"search={int(bool(plan.get('search')))} plan_ms={plan_ms} grounding_ms={grounding_ms} "
                   f"route_ms={route_ms} answer_ms={answer_ms} first_ms={first_ms} "
@@ -2500,6 +2583,7 @@ class UniversalAIAssistantService:
                 **({"suggestions": suggestions} if suggestions else {}),
                 **({"deep": True} if deep_turn else {}),
                 **({"corrected": True} if data.get("corrected") is True else {}),
+                **{key: value for key, value in chose.items() if value},
             }
         except Exception:
             # Previously silent -- this made every AI-call failure (bad API

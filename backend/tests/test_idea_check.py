@@ -92,9 +92,13 @@ def test_route_replaces_the_reply_with_the_check_and_a_pdf(tmp_path):
                                 google_maps_service=_Maps())
     request = SimpleNamespace(base_url="http://api.example.com/", headers={})
     payload = SimpleNamespace(history=[], message="")
-    out = route._with_idea_check(request, container, _Brain(), {"reply": "generic"},
+    out = route._with_idea_check(request, container, _Brain(), {"reply": "generic", "make": "idea_check"},
                                  "Vuyyuru లో బిర్యానీ పాయింట్ పెట్టాలనుకుంటున్నా", "te", payload)
     assert out["reply"].startswith("## ఐడియా test") and "/api/in-app/files/pdf/" in out["reply"]
     assert out["suggestions"] == ["నిజమైన మనుషులతో test ఎలా?"]
     same = route._with_idea_check(request, container, _Brain(), {"reply": "hi"}, "hello", "en", payload)
     assert same == {"reply": "hi"}
+    # Owner 2026-12-11: business-start words alone never run the check; the AI's make = idea_check does.
+    words = route._with_idea_check(request, container, _Brain(), {"reply": "generic"},
+                                   "Vuyyuru లో బిర్యానీ పాయింట్ పెట్టాలనుకుంటున్నా", "te", payload)
+    assert words == {"reply": "generic"}

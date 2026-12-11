@@ -73,7 +73,7 @@ def _streaming(brain, http, lines, status=200):
 
 
 def test_a_how_to_answer_streams_piece_by_piece_and_the_final_matches():
-    brain, _, http = _brain(claude=True)
+    brain, _, http = _brain(claude=True, steps=True)
     sent = _streaming(brain, http, _sse("1. Open ", "udyamregistration.gov.in", "\n2. Login"))
     pieces = []
     out = brain.decide("Udyam registration ela cheyali?", locale="te", on_text=pieces.append)
@@ -95,7 +95,7 @@ def test_the_machine_advice_line_is_never_streamed():
 
 
 def test_a_broken_stream_is_withdrawn_and_the_fallback_answer_follows():
-    brain, gemini, http = _brain(claude=True)
+    brain, gemini, http = _brain(claude=True, steps=True)
     _streaming(brain, http, _sse("1. Open the ", error="overloaded_error"))
     pieces = []
     out = brain.decide("Udyam registration ela cheyali?", locale="te", on_text=pieces.append)
@@ -106,7 +106,7 @@ def test_a_broken_stream_is_withdrawn_and_the_fallback_answer_follows():
 
 
 def test_a_refused_stream_falls_back_without_showing_anything():
-    brain, gemini, http = _brain(claude=True)
+    brain, gemini, http = _brain(claude=True, steps=True)
     _streaming(brain, http, [], status=529)
     pieces = []
     out = brain.decide(SCREENSHOT, locale="te", on_text=pieces.append)
@@ -115,7 +115,7 @@ def test_a_refused_stream_falls_back_without_showing_anything():
 
 
 def test_without_a_listener_nothing_streams():
-    brain, _, http = _brain(claude=True)
+    brain, _, http = _brain(claude=True, steps=True)
     http.stream = lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not stream"))
     out = brain.decide("Udyam registration ela cheyali?", locale="te")
     assert out["reply"] == "CLAUDE GUIDE"

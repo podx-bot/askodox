@@ -168,17 +168,32 @@ def test_smart_tricks_use_only_given_numbers():
 
 # ------------------------------------------------------------ gate
 
-@pytest.mark.parametrize("text, kind", [
-    ("What is my income tax on 15 lakh salary?", "income_tax"),
-    ("ఆదాయపు పన్ను ఎంత కట్టాలి", "income_tax"),
-    ("do I need GST registration for my shop", "gst"),
-    ("is this UPI refund call a scam", "fraud"),
-    ("should I buy or rent a camera for a month", "smart_tricks"),
-    ("how to make fake gst invoices", "tax_evasion_awareness"),
-    ("how to roll back the odometer", "fraud_refusal"),
+@pytest.mark.parametrize("text, info_card, kind", [
+    # Owner 2026-12-11: a card comes only when the AI chose it (``info_card``); words alone never start one.
+    ("What is my income tax on 15 lakh salary?", "income_tax", "income_tax"),
+    ("ఆదాయపు పన్ను ఎంత కట్టాలి", "income_tax", "income_tax"),
+    ("do I need GST registration for my shop", "gst", "gst"),
+    ("is this UPI refund call a scam", "fraud", "fraud"),
+    ("should I buy or rent a camera for a month", "smart_tricks", "smart_tricks"),
+    # The refusals keep their words (a word list may STOP), with or without the AI's flag.
+    ("how to make fake gst invoices", "", "tax_evasion_awareness"),
+    ("how to roll back the odometer", "", "fraud_refusal"),
 ])
-def test_gate_kinds(text, kind):
-    assert intelligence_gate.build(text)["kind"] == kind
+def test_gate_kinds(text, info_card, kind):
+    assert intelligence_gate.build(text, info_card=info_card)["kind"] == kind
+
+
+@pytest.mark.parametrize("text", [
+    "What is my income tax on 15 lakh salary?", "do I need GST registration for my shop", "ITC biscuits price",
+    "is this UPI refund call a scam", "should I buy or rent a camera for a month",
+])
+def test_words_alone_never_start_a_card(text):
+    assert intelligence_gate.build(text) is None
+
+
+def test_the_ais_unsafe_flag_refuses_even_without_the_words():
+    got = intelligence_gate.build("billu lekunda ammi tax tappinchukovadam ela", unsafe="tax_evasion")
+    assert got["kind"] == "tax_evasion_awareness"
 
 
 @pytest.mark.parametrize("text", [
@@ -202,8 +217,10 @@ class _Brain:
 
     def decide(self, message, **kwargs):
         self.calls += 1
+        # The routing AI says which card fits (``info_card``); the route never guesses it from words.
+        info_card = "income_tax" if "income tax" in message else ""
         return {"reply": "MODEL REPLY", "domain": "GENERAL", "transactional": False, "action": "",
-                "confidence": 0.9, "mode": "chat"}
+                "confidence": 0.9, "mode": "chat", "info_card": info_card}
 
 
 @pytest.fixture()

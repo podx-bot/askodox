@@ -49,6 +49,8 @@ class AssistantDecision(BaseModel):
     domain: str
     transactional: bool
     action: str = ""
+    # The in-chat card the AI chose (owner 2026-12-11; only for apps that send capability chat_cards): "" = none.
+    chat_card: str = ""
     confidence: float = 0.0
     source: str = "universal_ai"
     entities: dict[str, Any] = Field(default_factory=dict)
@@ -304,6 +306,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             reading = romanized_reading.read(api_key, user_words, payload.locale)
             if reading:
                 extra["reading"] = reading
+        # Chat cards (owner 2026-12-11): only the cards THIS caller may get, only for apps that draw them.
+        cards = _chat_cards(request, payload, capabilities)
+        if cards and _accepts(service.decide, "chat_cards"):
+            extra["chat_cards"] = cards
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
         decision = service.decide(
@@ -361,7 +367,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             subject, guide_context
         )
 
-    intelligence = _intelligence(payload.message, locale)
+    intelligence = _intelligence(payload.message, locale, decision)
     override = None
     if intelligence is not None:
         from app.services.intelligence_gate import override_reply
@@ -427,6 +433,38 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                              credits=(metered or {}).get("credits"), card=card, reply_language=locale)
 
 
+def _signed_user(request: Request) -> str:
+    """The token-proven caller, or "" (never raises; no rate-limit bucket)."""
+    try:
+        from app.services.session_tokens import verify_token
+
+        container = request.app.state.container
+        header = request.headers.get("authorization") or ""
+        bearer = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        return str(verify_token(bearer, container.settings.session_token_secret) or "") if bearer else ""
+    except Exception:
+        return ""
+
+
+def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tuple[str, ...]:
+    """The in-chat cards this caller may get (design ai-decides-actions §2.3): none for older apps."""
+    from app.services import ai_choice
+
+    if ai_choice.CAPABILITY not in capabilities:
+        return ()
+    user = _signed_user(request)
+    assisted = False
+    if user:
+        try:
+            from app.api.routes.assisted_services import _flag_on, _svc
+
+            assisted = bool(_svc(request).can_use(user, _flag_on(request), os.getenv("ASKODOX_OWNER_PHONE") or ""))
+        except Exception:
+            assisted = False
+    open_order = bool((getattr(payload, "searched_for", None) or {}).get("open_order"))
+    return ai_choice.allowed_cards(capabilities, signed_in=bool(user), open_order=open_order, assisted_on=assisted)
+
+
 def _user_words(service: Any, message: str) -> str:
     """The person's own words of this turn (the app's "options already shown" context removed)."""
     try:
@@ -439,11 +477,11 @@ def _with_presentation_file(request: Request, container: Any, service: Any, card
                             user_words: str, locale: Any) -> dict | None:
     """Owner phone 2026-11-28: "make a presentation" gave a slide outline and no file. When the person asked for a
     presentation / PPT, the slides are drawn into a real .pptx and the card gets a download button."""
-    from app.services import presentation_file
+    from app.services import ai_choice, presentation_file
 
     try:
-        if not presentation_file.wanted(user_words):
-            return card
+        if ai_choice.chosen_make(decision, user_words) != "slides":
+            return card  # owner 2026-12-11: only when the AI chose it ("presentation ela ivvali?" is a question)
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
             writer = lambda prompt: service.write_text(prompt, max_tokens=3500)  # noqa: E731
@@ -470,11 +508,11 @@ def _with_presentation_file(request: Request, container: Any, service: Any, card
 def _with_sheet_file(request: Request, container: Any, service: Any, card: dict | None, decision: dict,
                      user_words: str, locale: Any) -> dict | None:
     """Owner 2026-12-01: an Excel / spreadsheet ask gets a real .xlsx (sheet_file.py) as a download button."""
-    from app.services import sheet_file
+    from app.services import ai_choice, sheet_file
 
     try:
-        if not sheet_file.wanted(user_words):
-            return card
+        if ai_choice.chosen_make(decision, user_words) != "sheet":
+            return card  # owner 2026-12-11: only when the AI chose it
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
             writer = lambda prompt: service.write_text(prompt, max_tokens=4000)  # noqa: E731
@@ -523,7 +561,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
     story -- big cartoon pictures, the part being talked about lit, one sentence under each. The same question from
     anyone shows the SAME kept story again (no new AI call). A video only when the person asks for one ("వీడియోగా
     చూపించు"), made when tapped and kept. The person never sees which AI or tool made it."""
-    from app.services import explainer
+    from app.services import ai_choice, explainer
 
     try:
         reply = explainer.split_glued(_STORY_TOKEN.sub("", str(decision.get("reply") or ""))).strip()
@@ -534,7 +572,9 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
         lang = str(decision.get("reply_language") or locale or "en")[:5]
         typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
         te = typed_te or str(locale or "").startswith("te")
-        video_asked = explainer.wants_video(user_words)
+        # Owner 2026-12-11: the AI's own choice (make = story / story_video), never a word list.
+        chosen = ai_choice.chosen_make(decision, user_words)
+        video_asked = chosen == "story_video"
         made = None
         found = _STORY_TOKEN.search(str(getattr(payload, "message", "") or ""))
         if found and (story := explainer.load_story(db, found.group(1))):
@@ -543,7 +583,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
             slides = explainer.slides_of(reply)
             made = {"token": found.group(1), "pictures": [
                 {"caption": s["caption"], "url": u} for s, u in zip(slides, story["pictures"])]}
-        elif reused := ((explainer.wants_story(user_words) or len(explainer.slides_of(reply)) >= 2)
+        elif reused := ((chosen == "story" or len(explainer.slides_of(reply)) >= 2)
                         and decision.get("action") not in _NO_STORY_ACTIONS
                         and explainer.story_for_question(db, user_words, lang)):
             # Same question as before (anyone's): the kept story, its own lines so every caption finds its picture.
@@ -560,7 +600,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
             added = False
             # Owner 2026-12-03 (cooker whistle came as text only): a how-it-works / how-to question whose answer
             # has no picture story gets one made from the answer itself (one small cheap call), then drawn.
-            if len(explainer.slides_of(reply)) < 2 and explainer.wants_story(user_words) \
+            if len(explainer.slides_of(reply)) < 2 and chosen == "story" \
                     and len(reply) >= 120 and decision.get("action") not in _NO_STORY_ACTIONS:
                 chat_stages.say("draw")
                 lines = explainer.story_from_reply(writer, user_words, reply)
@@ -584,7 +624,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
             reply = reply + "\n\n" + _story_video_link(explainer, base, made["token"], te)
         # Owner 2026-12-04: NO "engineer level / PhD / 3D ..." chips under a story ("why put chips like that at all?").
         # The answer already fits the person's own level of asking; another level only when THEY ask for it
-        # (typed or spoken "ఇంజనీర్ లెవెల్లో చెప్పు" -> explain_lens.again re-answers). The brain's own chips stay.
+        # (typed or spoken "ఇంజనీర్ లెవెల్లో చెప్పు" -> the planner's redo re-answers). The brain's own chips stay.
         return {**decision, "reply": reply, "story_pictures": made["pictures"]}
     except Exception:
         logger.exception("in_app_assistant: story pictures failed")
@@ -634,12 +674,12 @@ def _with_photo_video(request: Request, container: Any, service: Any, decision: 
     (photo_video.py). The photos come from this turn's attachment facts, else the person's last turns. Never a
     search or a deal (transactional false, no entities). One silent AI Credits 'image' use, given back when nothing
     came out. The person never sees which AI or tool made it."""
-    from app.services import photo_video
+    from app.services import ai_choice, photo_video
 
     if ((decision.get("app_action") or {}).get("key") or "") == "reel_machine":
         return decision  # a scheduled / shop-items reel = the Reel Machine page, not a one-off photo video
-    if not photo_video.asks_to_make(user_words):
-        return decision
+    if ai_choice.chosen_make(decision, user_words) != "video":
+        return decision  # owner 2026-12-11: only when the AI chose it, never on the words
     lang = photo_video.lang_of(user_words, str(locale or ""))
     lines = photo_video.LINES[lang]
     quiet = {**decision, "transactional": False, "action": "make_video", "mode": "chat", "entities": {},
@@ -753,10 +793,10 @@ def _with_idea_check(request: Request, container: Any, service: Any, decision: d
     """Owner 2026-12-03 (Founder-skill video): "I want to start X in Y" -> the idea tested with REAL local data
     (ASKODOX searches in that area, similar places nearby), a 100-buyer AI panel, the money sum, a verdict and a
     30-day launch plan, plus a PDF of it. Two Haiku calls; the answer says plainly it is an estimate."""
-    from app.services import document_file, idea_check
+    from app.services import ai_choice, document_file, idea_check
 
-    if not idea_check.wanted(user_words):
-        return decision
+    if ai_choice.chosen_make(decision, user_words) != "idea_check":
+        return decision  # owner 2026-12-11: only when the AI chose it, never on the words
     try:
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
@@ -906,9 +946,11 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
     """Owner 2026-12-03: whatever the person asks for, hand it over -- cheap first (Haiku writes, the server draws a
     PDF / Word / drawing / chart), and a photo-like picture only when they want it real (one 'image' use from their
     AI Credits, silently). The person never sees which AI or tool made it, nor what it cost."""
-    from app.services import diagram_file, document_file, poster_file, real_photo
+    from app.services import ai_choice, diagram_file, document_file, poster_file
 
     try:
+        # Owner 2026-12-11: the AI's own choice (make) or a tapped chip ASKODOX showed -- never the words.
+        chosen = ai_choice.chosen_make(decision, user_words)
         context = "\n".join(str(getattr(turn, "text", "") or "") for turn in list(payload.history or [])[-6:])
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
@@ -919,7 +961,7 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
         telugu = typed_te or te_locale
         db, base = container.settings.database_path, str(request.base_url)
 
-        if real_photo.wanted(user_words):
+        if chosen == "real_photo":
             from app.services import explainer
 
             earlier = [str(getattr(t, "text", "") or "") for t in list(payload.history or [])
@@ -929,7 +971,7 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             card, decision = _real_photo(request, container, card, decision, writer, user_words, context,
                                          "te" if telugu else "en", scenes=scenes[:3] if len(scenes) >= 2 else [])
             return card, decision
-        if poster_file.wanted(user_words, context, str(decision.get("action") or "")):
+        if chosen == "poster":
             # Owner phone test 2026-12-04: the brain promised "the poster is below" and nothing came. Any poster /
             # price board / offer / greeting / status picture is drawn here; never a promise without the picture.
             chat_stages.say("draw")
@@ -939,24 +981,28 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                 size = action.pop("format", "square")
                 card = _add_action(card, decision, action)
                 if size != "story":
-                    decision = _chip(decision, "స్టేటస్ సైజులో ఇవ్వు" if typed_te else
-                                     ("Status size lo ivvu" if te_locale else "Make it status size"))
+                    decision = _chip(decision, ai_choice.chip("poster_story", typed_te, te_locale))
                 if size != "a4":
-                    decision = _chip(decision, "ప్రింట్ (A4) సైజులో ఇవ్వు" if typed_te else
-                                     ("Print A4 size lo ivvu" if te_locale else "Make it A4 print size"))
+                    decision = _chip(decision, ai_choice.chip("poster_a4", typed_te, te_locale))
                 return card, decision
-            decision = {**decision, "reply": (
-                "క్షమించండి, పోస్టర్ ఇప్పుడు తయారు కాలేదు. ఒక్క నిమిషం తర్వాత మళ్ళీ అడగండి." if typed_te else
-                ("Sorry, poster ippudu tayaru kaaledu. Konchem sepu tarvata malli adagandi." if te_locale else
-                 "Sorry, the poster could not be made just now. Please ask again in a minute."))}
+            # The answer stays; one sorry line is ADDED (owner 2026-12-11: never swap the answer away). Only the
+            # sentences that promise the poster go (the AI chose to make it, so they name it).
+            kept = [part for part in re.split(r"(?<=[.!?।])\s+|\n+", reply)
+                    if part.strip() and not re.search(r"poster|flyer|banner|పోస్టర్|पोस्टर", part, re.I)]
+            reply = " ".join(kept)
+            sorry = ("క్షమించండి, పోస్టర్ ఇప్పుడు తయారు కాలేదు. ఒక్క నిమిషం తర్వాత మళ్ళీ అడగండి." if typed_te else
+                     ("Sorry, poster ippudu tayaru kaaledu. Konchem sepu tarvata malli adagandi." if te_locale else
+                      "Sorry, the poster could not be made just now. Please ask again in a minute."))
+            decision = {**decision, "reply": (reply.rstrip() + "\n\n" + sorry).strip(), "make_failed": True}
             return card, decision
-        if document_file.wanted(user_words):
+        if chosen in ("pdf", "word"):
             chat_stages.say("make_file")
-            action = document_file.make_file(writer, db, base, user_words, reply, context, telugu=telugu)
-            print(f"ASKODOX DOCUMENT: made={action is not None} kind={document_file.kind_of(user_words)}", flush=True)
+            ext = "docx" if chosen == "word" else "pdf"
+            action = document_file.make_file(writer, db, base, user_words, reply, context, telugu=telugu, kind=ext)
+            print(f"ASKODOX DOCUMENT: made={action is not None} kind={ext}", flush=True)
             if action is not None:
                 return _add_action(card, decision, action), decision
-        if diagram_file.wanted(user_words, context):
+        if chosen == "picture":
             chat_stages.say("draw")
             action = diagram_file.make_picture(writer, db, base, user_words, reply, context, telugu=telugu)
             print(f"ASKODOX PICTURE: drawn={action is not None}", flush=True)
@@ -964,12 +1010,10 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                 drawn = action.pop("drawn", "diagram")
                 card = _add_action(card, decision, action)
                 if drawn != "chart":
-                    decision = _chip(decision, "నిజమైన ఫోటోలా చూపించు" if typed_te else
-                                     ("Real photo laga chupinchu" if te_locale else "Show it as a real photo"))
+                    decision = _chip(decision, ai_choice.chip("real_photo", typed_te, te_locale))
                 return card, decision
         elif diagram_file.offer_picture(user_words, reply):
-            decision = _chip(decision, "బొమ్మగా చూపించు" if typed_te else
-                             ("Bomma ga chupinchu" if te_locale else "Show it as a picture"))
+            decision = _chip(decision, ai_choice.chip("picture", typed_te, te_locale))  # an offer: a tap decides
         return card, decision
     except Exception:
         logger.exception("in_app_assistant: files failed")
@@ -1140,6 +1184,19 @@ def _shop_in_conversation(request: Request, payload: "AssistantRequest", decisio
     return []
 
 
+_COMMERCE_ACTIONS = frozenset({"order", "book", "find_local", "search", "act_on_option", "order_shop"})
+
+
+def _menu_chip(name: str, te: bool) -> str:
+    return f"{name} మెనూ చూపించు" if te else f"Show {name}'s menu"
+
+
+def _menu_chip_tapped(user_words: str) -> bool:
+    """The person's whole message is our own "show <shop>'s menu" chip (a tap = their choice to buy there)."""
+    said = " ".join(str(user_words or "").split())
+    return bool(re.fullmatch(r".{1,60} మెనూ చూపించు|Show .{1,60}'s menu", said))
+
+
 def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dict) -> dict:
     """A shop that is on ASKODOX (open, with a menu) and was NAMED by the person is ordered from ASKODOX, never sent
     to Swiggy / Zomato (owner 2026-11-16). The brain's text yields to a real button that opens that shop's menu."""
@@ -1159,6 +1216,10 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
         if not shops:
             shops = _shop_in_conversation(request, payload, decision, user_words)
         te = str(payload.locale or "").lower().startswith("te")
+        # Owner 2026-12-11 (the AI decides): a shop's menu / order button REPLACES the answer only when the AI chose
+        # to buy / find / order (or the person tapped our "show its menu" chip). Otherwise the AI's answer stays.
+        commerce = bool(decision.get("transactional") or decision.get("mode") == "commerce"
+                        or str(decision.get("action") or "") in _COMMERCE_ACTIONS or _menu_chip_tapped(user_words))
         # Shopping mode switch ON in the chat (owner 2026-11-19): every turn looks in ASKODOX-registered shops first;
         # nothing there -> the normal answer, clearly labelled as from outside ASKODOX.
         shopping = "shopping_mode" in (payload.capabilities or [])
@@ -1169,9 +1230,9 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
         if not shops:
             # Not named: but when the person is asking for something to buy / order, the ASKODOX shops whose own menu
             # has it come FIRST, with their menu prices (the search for other sources goes on beside it).
-            wants = bool(decision.get("mode") == "commerce" or decision.get("transactional") or decision.get("search_ready"))
-            if not (shopping or wants):
-                return decision
+            wants = bool(commerce or decision.get("search_ready"))
+            if not wants:
+                return decision  # shopping mode too: a recipe / how-to question never gets shop menus (AI decides)
             # The place the person named ("biryani in Hyderabad"), not the phone's own location.
             place = str((decision.get("entities") or {}).get("location") or "").strip()
             if place and (place.lower() in _NEAR_WORDS or not _desk(request).in_place(user_words, place)
@@ -1210,6 +1271,13 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
                  if te else f"{shop['name']} is on ASKODOX. Tap below to see its menu and order here.")
         # Owner 2026-11-19: a question about the shop (hours / address / delivery / price ...) gets the shop's OWN data.
         facts = _desk(request).shop_answer(shop["id"], user_words, te)
+        if not commerce:
+            # Not a buy: the shop's own facts (never the AI's memory) when asked about it, and ONE chip to open its
+            # menu -- never an order button (it would open the page by itself on today's apps).
+            chip = _menu_chip(shop["name"], te)
+            kept = [c for c in (decision.get("suggestions") or []) if c != chip][:4]
+            return {**decision, **({"reply": f"{shop['name']}:\n{facts}"} if facts else {}),
+                    "suggestions": kept + [chip]}
         if facts:
             reply = f"{shop['name']}:\n{facts}"
         out = {**decision, "reply": reply, "mode": "advice", "transactional": False, "search_ready": False, "app_action": {
@@ -1317,6 +1385,8 @@ def _capture_typed_correction(container: Any, request: Request, payload: Any, de
         from app.services import answer_corrections
 
         brain_says = bool(isinstance(decision, dict) and decision.get("corrected") is True)
+        if isinstance(decision, dict) and not brain_says:
+            return  # the AI answered and read no complaint: a word ("idi kaadu" in a new question) never reports
         reported = answer_corrections.capture_typed(
             _corrections_platform(container), message=payload.message, history=list(payload.history or []),
             language=payload.locale[:10], user_ref=_user_ref(request), force=brain_says)
@@ -1682,12 +1752,15 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     return {"answer": text, "source": "ai" if text else "none"}
 
 
-def _intelligence(message: str, locale: str) -> dict[str, Any] | None:
-    """Never lets the intelligence layer break the main conversation."""
+def _intelligence(message: str, locale: str, decision: dict | None = None) -> dict[str, Any] | None:
+    """The refusal (stop words OR the AI's ``unsafe``) or the card the AI chose (``info_card``); owner 2026-12-11:
+    a word never starts a card. Never lets the intelligence layer break the main conversation."""
     try:
         from app.services.intelligence_gate import build
 
-        return build(message, locale)
+        decision = decision or {}
+        return build(message, locale, unsafe=str(decision.get("unsafe") or ""),
+                     info_card=str(decision.get("info_card") or ""))
     except Exception:
         logging.getLogger(__name__).exception("intelligence gate failed")
         return None

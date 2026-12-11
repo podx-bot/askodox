@@ -10899,11 +10899,12 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "A poster / flyer / banner / price board / rate list / offer / festival greeting / invitation / menu card / WhatsApp status ask (poster_file.wanted: the person's words in te / en / hi / Tenglish, the brain's own action like create_poster, or a short follow-up such as 'ok poster please' / 'simple clean design' right after a poster talk) -> ONE small model call writes ONLY the poster's words as JSON from what the person said (never an invented phone / price / address / date; '220 kg' for meat = rate per kg; date only when they said today) -> Pillow draws a PNG (square / story / A4, 7 themes, Telugu + Latin runs on one baseline, long price lists in two columns, nothing dropped), kept 24 h under an unguessable token, card button 'పోస్టర్ చూడు' + chips status size / A4 print size; newer apps show the picture inside the answer card (askodoxCardPictureUrl). When it cannot be made the reply says so honestly -- never 'shown below' without the poster. Log 'ASKODOX POSTER: made='.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): poster only on the routing AI's make = poster (or a poster action / the size chips); a failed poster ADDS one sorry line and drops only the sentences that promised it. A poster / flyer / banner / price board / rate list / offer / festival greeting / invitation / menu card / WhatsApp status ask (poster_file.wanted: the person's words in te / en / hi / Tenglish, the brain's own action like create_poster, or a short follow-up such as 'ok poster please' / 'simple clean design' right after a poster talk) -> ONE small model call writes ONLY the poster's words as JSON from what the person said (never an invented phone / price / address / date; '220 kg' for meat = rate per kg; date only when they said today) -> Pillow draws a PNG (square / story / A4, 7 themes, Telugu + Latin runs on one baseline, long price lists in two columns, nothing dropped), kept 24 h under an unguessable token, card button 'పోస్టర్ చూడు' + chips status size / A4 print size; newer apps show the picture inside the answer card (askodoxCardPictureUrl). When it cannot be made the reply says so honestly -- never 'shown below' without the poster. Log 'ASKODOX POSTER: made='.",
       "flags": {},
       "history": [
         "2026-12-04 owner phone test 00:05: 'na shop ki poster design chayandi chicken 220 mutton 900 ...' -> brain action=create_poster, reply 'poster ఈ కింద చూపబడుతుంది', nothing came (no maker existed).",
-        "2026-12-04 owner phone test 00:12: story slides came stacked (1/1 then 1/4) -> ONE story per reply, glued '@@' split; tap picture = full-screen pinch zoom; 'ఇంజనీర్ లెవెల్లో చెప్పు' opened the bubble level -> explain-level words never open a tool; story video 404 'expired' = no system ffmpeg in production -> bundled ffmpeg, made in the background, plays inside the app."
+        "2026-12-04 owner phone test 00:12: story slides came stacked (1/1 then 1/4) -> ONE story per reply, glued '@@' split; tap picture = full-screen pinch zoom; 'ఇంజనీర్ లెవెల్లో చెప్పు' opened the bubble level -> explain-level words never open a tool; story video 404 'expired' = no system ffmpeg in production -> bundled ffmpeg, made in the background, plays inside the app.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): poster only on the routing AI's make = poster (or a poster action / the size chips); a failed poster ADDS one sorry line"
       ],
       "id": "chat_poster_maker",
       "name": "Posters from chat + pictures you can zoom + story video in the app",
@@ -11109,7 +11110,7 @@
       "id": "chat_photo_video",
       "name": "Chat: a short video from the person's own photos",
       "purpose": "Owner 2026-12-05 phone test: two photos + 'ఈ వీడియో క్రియేట్ చేయగలుగుతారా?' became a video search and a shopping deal (shops + a voice recorder). Owner: 'put this feature in'.",
-      "expected_behavior": "A video-MAKING ask (photo_video.asks_to_make: te / hi / en, 'video call' excluded) is never a video search or a deal (_video_demanded False; routed as search -> action make_video, GENERAL, no entities; app askodoxAsksToCreateVideo blocks the offline video rule, make_video never transactional). A photo sent with such words is kept 24 h (attachments._video_photo -> [[photo:token]] in the facts, image_request NONE so the photo studio is not used). The chat route _with_photo_video finds the tokens (this turn, else the last user turns), needs sign-in, ONE writer call writes 3-8 scenes (photo, male / female voice, line in the person's language, move in / out / left / right / shake; no slurs / sexual / threats / numbers / links), one silent AI Credits 'image' use (given back when nothing came out), the MP4 is made in the background (still photo + camera move + line on the frame + 'ASKODOX · AI వీడియో' mark + stock voice; no face animation, no voice copying) and the reply carries '▶ వీడియో చూడండి' -> GET /api/in-app/photo-video/{token}/video (24 h). No photos -> asks for them. Never kept in the answer library.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): the video is made only on the AI's make = video (or action make_video); the photo is still KEPT on the words or the photo AI's image_request VIDEO (storage only); asks_to_make stays as a STOP (never a video search, no answer-library reuse). A video-MAKING ask (photo_video.asks_to_make: te / hi / en, 'video call' excluded) is never a video search or a deal (_video_demanded False; routed as search -> action make_video, GENERAL, no entities; app askodoxAsksToCreateVideo blocks the offline video rule, make_video never transactional). A photo sent with such words is kept 24 h (attachments._video_photo -> [[photo:token]] in the facts, image_request NONE so the photo studio is not used). The chat route _with_photo_video finds the tokens (this turn, else the last user turns), needs sign-in, ONE writer call writes 3-8 scenes (photo, male / female voice, line in the person's language, move in / out / left / right / shake; no slurs / sexual / threats / numbers / links), one silent AI Credits 'image' use (given back when nothing came out), the MP4 is made in the background (still photo + camera move + line on the frame + 'ASKODOX · AI వీడియో' mark + stock voice; no face animation, no voice copying) and the reply carries '▶ వీడియో చూడండి' -> GET /api/in-app/photo-video/{token}/video (24 h). No photos -> asks for them. Never kept in the answer library.",
       "roles": [
         "buyer",
         "seller"
@@ -11148,6 +11149,11 @@
           "approved_by": "owner",
           "change": "new: photo video in chat (phone test 2026-12-05)",
           "date": "2026-12-05"
+        },
+        {
+          "approved_by": "owner",
+          "change": "the AI decides (no word trigger): the video is made only on the AI's make = video (or action make_video); the photo is still KEPT on the words or the phot",
+          "date": "2026-12-11"
         }
       ]
     },
@@ -11457,6 +11463,52 @@
           "approved_by": "owner",
           "change": "new: AI decides result cards, words only offer yes / no",
           "date": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "ai_decides_every_action",
+      "name": "The AI decides every action, never a word",
+      "purpose": "Owner 2026-12-11 after '40 పైన' (an age answer read as a buy): 'అవును, మొత్తం 60 మార్చండి' -- every word rule that started an action (files, posters, pictures, videos, picture stories, idea checks, re-answers, guides, advice, info cards, length trims, shop menus, smart tools) now waits for the AI's own choice; word lists may only STOP. Design docs/designs/ai-decides-actions (3 fresh reviews).",
+      "expected_behavior": "Routing JSON carries make / asked_length / info_card / unsafe / chat_card (ai_choice.py, meaning lines in the prompt, read by ai_choice.read; chat_card only for apps with capability chat_cards and its gate in ai_choice.allowed_cards); the planner carries redo (deeper | lens key) + redo_question + steps. In decide(): a redo restarts the turn on the earlier question; steps -> the guide writer while the routing call beside it gives only its fields; advice only on deep or action advise; answer_app_question forced only when ASKODOX / a feature is named and the AI chose no search; act_on_option / answer_about_options answer from searched_for.options; the relation engine never overrides the AI's search or new_need; the location strip skips RIDE / PARCEL; the trim follows asked_length; the corrections capture needs corrected. Chat route: poster / pdf / word / slides / sheet / picture / real photo / photo video / story / idea check only on ai_choice.chosen_make (the AI's make, its own action name, or ASKODOX's chip text); a failed poster adds a sorry line; info cards only on info_card, refusals on words OR unsafe; a named shop's menu replaces the answer only on the AI's commerce choice, else its facts + ONE menu chip. Attachments: photo use guide only on the photo AI's image_request STEPS. Order rules: POST /api/pos/me/order-rules/say {dry_run: true} shows what would change, saves nothing. Smart tools are chat_actions keys smart_level / smart_protractor / smart_area / smart_inspect / vehicle_report / smart_devices. Log line 'ASKODOX AI CHOSE:'. Guard fails a new word trigger. App part (pre-AI intercepts behind the AI decision) = next PR. NOT PHONE VERIFIED.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/in-app/assistant"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/order-rules/say"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_ai_decides_actions_guard.py",
+          "tests/test_ai_decides_cards_guard.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "ai_decides_result_cards"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: the AI decides every action, word lists only stop (server part)",
+          "date": "2026-12-11"
         }
       ]
     },
@@ -12805,12 +12857,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner: canvas lo bommalu chupistunnaru kada, ASKODOX chat lo kuda alaa cheyandi (house plan image was refused)."
+        "2026-12-03 owner: canvas lo bommalu chupistunnaru kada, ASKODOX chat lo kuda alaa cheyandi (house plan image was refused).",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): a drawing only on the AI's make = picture (or the 'show it as a picture' chip ASKODOX offered)."
       ],
       "id": "chat_plan_diagram_pictures",
       "name": "Plan / layout / diagram pictures drawn in chat",
       "purpose": "A person who asks for a picture of a plan, layout, flow chart or diagram gets one (Claude writes shapes, the server draws a PNG) instead of 'I cannot give an image'.",
-      "expected_behavior": "diagram_file.wanted needs a picture word in the person's words and something drawable (here or in the last turns); one write_text call returns JSON boxes / arrows / marks, clean() clips them, build_png draws with Pillow (Telugu via RAQM), kept 24 h at GET /api/in-app/files/png/{token}; the card gets an open_url 'Open picture' action. Not for photos / 3D / posters (photo studio).",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): a drawing only on the AI's make = picture (or the 'show it as a picture' chip ASKODOX offered). diagram_file.wanted needs a picture word in the person's words and something drawable (here or in the last turns); one write_text call returns JSON boxes / arrows / marks, clean() clips them, build_png draws with Pillow (Telugu via RAQM), kept 24 h at GET /api/in-app/files/png/{token}; the card gets an open_url 'Open picture' action. Not for photos / 3D / posters (photo studio).",
       "roles": [
         "buyer",
         "seller"
@@ -12847,12 +12900,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner: PDF / Word / quotation / letters whatever asked; cheap first, real photo only when asked; never show which AI or the credits."
+        "2026-12-03 owner: PDF / Word / quotation / letters whatever asked; cheap first, real photo only when asked; never show which AI or the credits.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): pdf / word / picture / real photo only on the AI's make (or ASKODOX's own chips ai_choice.CHIPS); document_file / diagra"
       ],
       "id": "chat_files_charts_real_photo",
       "name": "PDF / Word files, charts and real-photo pictures from chat",
       "purpose": "Whatever the person asks to be handed over, the chat hands it over: cheap first, a photo-like picture only on request, provider and cost never shown.",
-      "expected_behavior": "document_file: pdf / word / document / print or a quotation / estimate / resume ask -> one write_text JSON -> PDF (Pillow A4 pages, RAQM) or .docx, 24 h token, download action. diagram_file: kind chart (bar / pie, only the person's numbers). A text plan answer gets the chip 'బొమ్మగా చూపించు'; a drawn plan/diagram gets 'నిజమైన ఫోటోలా చూపించు'; that ask (real_photo.wanted) -> sign-in, daily picture cap, one silent AI Credits 'image' use, generate, release on failure, plain lines that never name the provider or credits cost (only 'recharge' when the balance is empty).",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): pdf / word / picture / real photo only on the AI's make (or ASKODOX's own chips ai_choice.CHIPS); document_file / diagram_file / real_photo .wanted are no longer called by the chat route. document_file: pdf / word / document / print or a quotation / estimate / resume ask -> one write_text JSON -> PDF (Pillow A4 pages, RAQM) or .docx, 24 h token, download action. diagram_file: kind chart (bar / pie, only the person's numbers). A text plan answer gets the chip 'బొమ్మగా చూపించు'; a drawn plan/diagram gets 'నిజమైన ఫోటోలా చూపించు'; that ask (real_photo.wanted) -> sign-in, daily picture cap, one silent AI Credits 'image' use, generate, release on failure, plain lines that never name the provider or credits cost (only 'recharge' when the balance is empty).",
       "roles": [
         "buyer",
         "seller"
@@ -12886,12 +12940,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner after the escalator / teleprompter videos: explain and guide with pictures, the part lit, cheap first; deeper and 3D only when asked."
+        "2026-12-03 owner after the escalator / teleprompter videos: explain and guide with pictures, the part lit, cheap first; deeper and 3D only when asked.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): a photo's use guide only when the photo AI's image_request = STEPS (never the caption words)."
       ],
       "id": "explainer_engine_pictures",
       "name": "Explainer engine: picture per story scene, photo use-guide, video on tap",
       "purpose": "'How does it work / how do I use it' answers are SHOWN: a picture per scene with the part lit, or steps drawn on the person's own photo, voice, and a video when tapped.",
-      "expected_behavior": "explainer.py: a reply with 2+ '@@' story lines -> one write_text JSON (parts + scene focus) -> one PNG per scene (part lit orange, others faded); a photo sent with how-to-use words (/api/attachments/analyze) -> parts with boxes + steps from the photo reader -> numbered marks on the photo per step, lines + [[story:token]] in the facts; response story_pictures [{caption,url}] (app lesson_story finds pictures by caption), reply gets a video link (GET /api/in-app/explain/{token}/video makes the MP4 on first open: picture + caption + voice per scene, kept 24 h) and chips '3D బొమ్మలతో చూపించు' + the think-deeper chip; '3D' after a story = up to 3 photo-like scene pictures, one silent AI Credits image use each, given back on failure. Provider / cost never shown.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): a photo's use guide only when the photo AI's image_request = STEPS (never the caption words). explainer.py: a reply with 2+ '@@' story lines -> one write_text JSON (parts + scene focus) -> one PNG per scene (part lit orange, others faded); a photo sent with how-to-use words (/api/attachments/analyze) -> parts with boxes + steps from the photo reader -> numbered marks on the photo per step, lines + [[story:token]] in the facts; response story_pictures [{caption,url}] (app lesson_story finds pictures by caption), reply gets a video link (GET /api/in-app/explain/{token}/video makes the MP4 on first open: picture + caption + voice per scene, kept 24 h) and chips '3D బొమ్మలతో చూపించు' + the think-deeper chip; '3D' after a story = up to 3 photo-like scene pictures, one silent AI Credits image use each, given back on failure. Provider / cost never shown.",
       "roles": [
         "buyer",
         "seller"
@@ -12925,12 +12980,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-04 owner: explaining questions (how / why / how to / what happens / explain) answered as a picture story by default with cartoon pictures; same question = same kept story at no cost; video only when asked; slides first, full text behind one button."
+        "2026-12-04 owner: explaining questions (how / why / how to / what happens / explain) answered as a picture story by default with cartoon pictures; same question = same kept story at no cost; video only when asked; slides first, full text behind one button.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): a story / video of a story only on the AI's make = story / story_video (or 2+ '@@' lines the AI wrote); explainer.wants_"
       ],
       "id": "picture_story_default_kept",
       "name": "Picture story by default, kept and reused, video only when asked",
       "purpose": "Explaining answers are shown as big cartoon picture slides with one sentence under each, cheaply, and never made twice.",
-      "expected_behavior": "explainer.wants_story also takes explain / అంటే ఏమిటి / వివరించు / समझा words; each part is drawn as a cartoon (one emoji the model picks, Noto Color Emoji font from the Dockerfile) with its name, the scene's part lit; story pictures + story json go to answer_pictures/kept (no 24 h purge) and the person's question key -> story token, so the same question from anyone gets the kept story with no AI call (its own @@ lines replace the brain's so captions match); no video link under stories -- a video link only when the person's words ask for a video (now or for the story shown before), made when tapped and kept; photo-guide stories still go after 24 h. App: the story comes first, the rest of the reply behind 'పూర్తి వివరణ' (askodoxStoryFullText), a requested video link stays in sight; slide 4:5 with a 17 px sentence.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): a story / video of a story only on the AI's make = story / story_video (or 2+ '@@' lines the AI wrote); explainer.wants_story is no longer called by the chat route. explainer.wants_story also takes explain / అంటే ఏమిటి / వివరించు / समझा words; each part is drawn as a cartoon (one emoji the model picks, Noto Color Emoji font from the Dockerfile) with its name, the scene's part lit; story pictures + story json go to answer_pictures/kept (no 24 h purge) and the person's question key -> story token, so the same question from anyone gets the kept story with no AI call (its own @@ lines replace the brain's so captions match); no video link under stories -- a video link only when the person's words ask for a video (now or for the story shown before), made when tapped and kept; photo-guide stories still go after 24 h. App: the story comes first, the rest of the reply behind 'పూర్తి వివరణ' (askodoxStoryFullText), a requested video link stays in sight; slide 4:5 with a 17 px sentence.",
       "roles": [
         "buyer",
         "seller"
@@ -12966,12 +13022,13 @@
       "flags": {},
       "history": [
         "2026-12-03 owner: explain at engineer / scientific / social / historical / maths / science / PhD / real-time level.",
-        "2026-12-04 owner: lens + 3D chips removed from story answers; levels only on request, after any answer."
+        "2026-12-04 owner: lens + 3D chips removed from story answers; levels only on request, after any answer.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): the planner's redo = <lens key> + redo_question re-answers (explain_lens.redo); explain_lens.again is no longer called."
       ],
       "id": "explain_lens_chips",
       "name": "Explain-lens chips under picture stories",
       "purpose": "The same topic explained from the angle the person picks, again as a picture story.",
-      "expected_behavior": "NO lens / 3D chips under answers (owner 2026-12-04: 'why put engineer-level / this-way / that-way chips at all? tell at that level only when THEY ask'). The answer already fits the person's own way of asking (VOICE_BY_NEED_RULES). When the person asks for a level in their own words (typed or spoken: 'ఇంజనీర్ లెవెల్లో చెప్పు', 'PhD level lo cheppu', 'explain simply', any main language) explain_lens.again re-answers the PREVIOUS question with that lens rule (story lens draws '@@' pictures, PhD on the strongest model) -- after ANY answer, not only a picture story; without a picture story just before, the message must also ask HOW to be told (level / explain / cheppu / batao ...) so 'maths lo help kavali' stays a new question. explain_lens.chips stays as a helper but is no longer offered.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): the planner's redo = <lens key> + redo_question re-answers (explain_lens.redo); explain_lens.again is no longer called. NO lens / 3D chips under answers (owner 2026-12-04: 'why put engineer-level / this-way / that-way chips at all? tell at that level only when THEY ask'). The answer already fits the person's own way of asking (VOICE_BY_NEED_RULES). When the person asks for a level in their own words (typed or spoken: 'ఇంజనీర్ లెవెల్లో చెప్పు', 'PhD level lo cheppu', 'explain simply', any main language) explain_lens.again re-answers the PREVIOUS question with that lens rule (story lens draws '@@' pictures, PhD on the strongest model) -- after ANY answer, not only a picture story; without a picture story just before, the message must also ask HOW to be told (level / explain / cheppu / batao ...) so 'maths lo help kavali' stays a new question. explain_lens.chips stays as a helper but is no longer offered.",
       "roles": [
         "buyer",
         "seller"
@@ -13523,12 +13580,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-03 owner after the Founder-skill video: test a business idea before starting, with our real data; design canvas 6dvrsGK2ADt96oDRMHujCh screen 4."
+        "2026-12-03 owner after the Founder-skill video: test a business idea before starting, with our real data; design canvas 6dvrsGK2ADt96oDRMHujCh screen 4.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): the check runs only on the AI's make = idea_check; idea_check.wanted is no longer called by the chat route."
       ],
       "id": "chat_idea_check",
       "name": "Idea check before starting a business",
       "purpose": "Test a business idea before money goes in: real local demand + nearby similar places, a 100-buyer AI panel, the money sum, a verdict and a 30-day launch plan, with a PDF.",
-      "expected_behavior": "idea_check.wanted (start / open a business words, any main language) -> one write_text extracts idea / kind / place / the person's numbers -> Places search 'kind in place' + ASKODOX search events in that area (30 days) -> one write_text analysis (score, panel bought + doubts, money with assumptions listed, verdict go / change / wait, launch days) -> reply drawn with headings, '%%' bars, a '>>' flow and a meaning tag, always says it is an AI estimate to test on real people; PDF link (document_file) and chip 'test on real people'.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): the check runs only on the AI's make = idea_check; idea_check.wanted is no longer called by the chat route. idea_check.wanted (start / open a business words, any main language) -> one write_text extracts idea / kind / place / the person's numbers -> Places search 'kind in place' + ASKODOX search events in that area (30 days) -> one write_text analysis (score, panel bought + doubts, money with assumptions listed, verdict go / change / wait, launch days) -> reply drawn with headings, '%%' bars, a '>>' flow and a meaning tag, always says it is an AI estimate to test on real people; PDF link (document_file) and chip 'test on real people'.",
       "roles": [
         "buyer",
         "seller"
@@ -20809,9 +20867,15 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "A presentation / PPT / slides ask makes one extra model call for the slides, python-pptx draws a real .pptx kept 24 h under an unguessable token (GET /api/in-app/files/ppt/{token}); the answer card gets an open_url download button. No slides made = the card is unchanged.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): a .pptx only on the AI's make = slides ('presentation ela ivvali?' is a question). A presentation / PPT / slides ask makes one extra model call for the slides, python-pptx draws a real .pptx kept 24 h under an unguessable token (GET /api/in-app/files/ppt/{token}); the answer card gets an open_url download button. No slides made = the card is unchanged.",
       "flags": {},
-      "history": [],
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "the AI decides (no word trigger): a .pptx only on the AI's make = slides ('presentation ela ivvali?' is a question).",
+          "date": "2026-12-11"
+        }
+      ],
       "id": "presentation_file_download",
       "name": "Presentation file download",
       "purpose": "Asking the chat for a presentation gives a real PowerPoint file, not only an outline.",
@@ -20996,11 +21060,17 @@
         "seller"
       ],
       "flags": {},
-      "history": [],
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "the AI decides (no word trigger): the length trim follows the AI's asked_length (answer_card.trim_to_length); trim_to_asked_length is deleted.",
+          "date": "2026-12-11"
+        }
+      ],
       "id": "chat_crisis_help_line",
       "name": "Chat safety net: help lines, illegal buys refused, asked length obeyed",
       "purpose": "Whatever the model writes, a crisis in the person's own words (any language, romanised too) always carries its public help line, buying illegal drugs / weapons is never a shop search, and a length the person asked for (one word, two lines) is obeyed.",
-      "expected_behavior": "backend/app/services/crisis_support.py: crises_in / ensure_help_line add ONE caring paragraph (Tele-MANAS 14416, Childline 1098, women's 181 / 112, 108, cyber 1930) only when the answer holds none of that crisis' numbers; illegal_request -> refusal (no search, `_asks_where_to_get` false); answer_card.trim_to_asked_length drops the [[more]] details when the person limited the length; `_video_demanded` keeps 'how to earn from YouTube videos' type questions out of the video search. app_facts.py holds one verified fact per app feature (prompt block + is_about_app web-skip).",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): the length trim follows the AI's asked_length (answer_card.trim_to_length); trim_to_asked_length is deleted. backend/app/services/crisis_support.py: crises_in / ensure_help_line add ONE caring paragraph (Tele-MANAS 14416, Childline 1098, women's 181 / 112, 108, cyber 1930) only when the answer holds none of that crisis' numbers; illegal_request -> refusal (no search, `_asks_where_to_get` false); answer_card.trim_to_asked_length drops the [[more]] details when the person limited the length; `_video_demanded` keeps 'how to earn from YouTube videos' type questions out of the video search. app_facts.py holds one verified fact per app feature (prompt block + is_about_app web-skip).",
       "roles": [
         "buyer",
         "seller"
@@ -21307,12 +21377,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-04 owner: 'think deeper' chip reworded as a bigger-job yes; hard jobs only; never show the back side."
+        "2026-12-04 owner: 'think deeper' chip reworded as a bigger-job yes; hard jobs only; never show the back side.",
+        "2026-12-11 owner 'అవును, మొత్తం 60 మార్చండి': the AI decides (no word trigger): a re-answer only on the exact chip text, a bare yes right after the offer line (deep_think.chip_or_yes), or the planner'"
       ],
       "id": "chat_think_deeper_offer",
       "name": "Chat: offer to think deeper on hard questions",
       "purpose": "Answers start on the fast model; a hard / advice answer offers ONE chip 'think deeper?' in the person's language and letters; tapping it answers the previous question again on the strongest model with its thinking on.",
-      "expected_behavior": "Owner 2026-12-04: the person never sees HOW we work (no model names, no 'think deeper'). Only a HARD job (planner level hard; ordinary advice no longer) ends with ONE plain line 'ఇది కొంచెం పెద్ద పని. పూర్తిగా వివరంగా చేసి ఇవ్వమంటారా?' (deep_think.OFFER_LINES te / te_latin / hi / hi_latin / en by the typed letters, placed before [[more]] so it is seen and spoken) + ONE chip 'అవును, పూర్తిగా చేసి ఇవ్వు' (deep_think.CHIPS). The chip, the same words typed / spoken, the old think-deeper words, or a bare yes (అవును / సరే / ok / yes / haan) right after that line re-answer the PREVIOUS question on the strongest model with its own thinking on (_REQUEST.deep). A bare yes without the offer line is ordinary talk.",
+      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): a re-answer only on the exact chip text, a bare yes right after the offer line (deep_think.chip_or_yes), or the planner's redo = deeper; the old think-deeper words no longer act ('బోర్ ఎంత లోతుగా వేయాలి?' is a new question). Owner 2026-12-04: the person never sees HOW we work (no model names, no 'think deeper'). Only a HARD job (planner level hard; ordinary advice no longer) ends with ONE plain line 'ఇది కొంచెం పెద్ద పని. పూర్తిగా వివరంగా చేసి ఇవ్వమంటారా?' (deep_think.OFFER_LINES te / te_latin / hi / hi_latin / en by the typed letters, placed before [[more]] so it is seen and spoken) + ONE chip 'అవును, పూర్తిగా చేసి ఇవ్వు' (deep_think.CHIPS). The chip, the same words typed / spoken, the old think-deeper words, or a bare yes (అవును / సరే / ok / yes / haan) right after that line re-answer the PREVIOUS question on the strongest model with its own thinking on (_REQUEST.deep). A bare yes without the offer line is ordinary talk.",
       "roles": [
         "buyer",
         "seller"

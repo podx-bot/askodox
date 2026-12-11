@@ -515,15 +515,6 @@ _LETTER_SHAPE = re.compile(r"(?:^|\n)\s*(?:dear\s|respected\s|to,\s*$|subject\s*
                            re.IGNORECASE)
 
 
-_LIMIT_ASK = re.compile(
-    r"\b(one|1|single)[\s-]*(word|line|sentence)\b|\b(in|within)\s+(a\s+)?(few|two|three|four|2|3|4)\s+(lines?|sentences?|words?)\b"
-    r"|\b(two|three|2|3)\s+lines?\b|\bin\s+short\b|\bbriefly\b|\bin\s+a\s+word\b"
-    r"|\b(oke|okate|okka)\s+(padam|maata|mata|line)\w*|\b(rendu|moodu|konni)\s+(lines?|vakyal\w*)"
-    r"|ఒకే\s*పదం|ఒక్క\s*మాట|ఒక్క\s*పదం|ఒకే\s*మాట|రెండు\s*(లైన్|పంక్తు|వాక్య)|మూడు\s*(లైన్|పంక్తు)|కొన్ని\s*(లైన్|పంక్తు)|క్లుప్తంగా"
-    r"|एक\s*शब्द|एक\s*पंक्ति|दो\s*पंक्ति|तीन\s*पंक्ति|कुछ\s*पंक्ति|संक्षेप|थोड़े\s*में",
-    re.IGNORECASE)
-
-
 _INLINE_HEADING = re.compile(r"[ \t]+(#{2,3} )")
 _INLINE_BULLET = re.compile(r"(?<=[.!?:)])[ \t]+([-•*])[ \t]+(?=\S)")
 
@@ -543,43 +534,34 @@ def tidy_layout(text: str) -> str:
     return "\n".join(out)
 
 
-def trim_to_asked_length(reply: str, user_text: str = "") -> str:
-    """The person limited the length ("in one word", "in two lines", "briefly"): the details after [[more]] are dropped when the
-    first part already answers (chat-quality run 2026-11-28: a one-word answer came with a whole explanation). A first part that
-    only introduces the text ("Here is the letter:") keeps everything -- the text itself is in part 2."""
+def trim_to_length(reply: str, asked_length: str = "") -> str:
+    """The length the AI read from the person's words (``asked_length``: word / short / 1..5 lines; owner 2026-12-11:
+    the AI decides, never a word list): the details after [[more]] go when the first part already answers, and a
+    plain answer keeps only that many lines. "" = untouched. A first part that only introduces the text ("Here is the
+    letter:") keeps everything -- the text itself is in part 2."""
     text = str(reply or "")
-    if not _LIMIT_ASK.search(str(user_text or "")):
+    length = str(asked_length or "").strip().lower()
+    if not length:
         return text
-    if MARK not in text:
-        return _trim_plain(text, str(user_text or ""))
-    head = text.split(MARK, 1)[0].strip()
-    if len(head) >= 2 and not head.endswith((":", "：")):
-        return head
-    return text
-
-
-_N_LINES = re.compile(r"\b(two|2|three|3)\s+(lines?|sentences?)\b|\brendu\s+lines?\b|\bmoodu\s+lines?\b"
-                      r"|రెండు\s*(లైన్|పంక్తు|వాక్య)|మూడు\s*(లైన్|పంక్తు|వాక్య)|दो\s*पंक्ति|तीन\s*पंक्ति", re.IGNORECASE)
-_PLAIN_HEADING = re.compile(r"^\s*#{1,6}\s", re.MULTILINE)
-
-
-def _trim_plain(text: str, user_text: str) -> str:
-    """A plain (no card) answer to a length-limited ask: extra '## ...' sections go, and an exact "two / three lines"
-    keeps that many lines (chat-quality judged run 2026-11-29: two lines asked, four came). A lead that only introduces
-    ("Here is ...:") keeps everything -- the text itself follows."""
+    if MARK in text:
+        head = text.split(MARK, 1)[0].strip()
+        if len(head) >= 2 and not head.endswith((":", "：")):
+            return head
+        return text
     m = _PLAIN_HEADING.search(text)
     if m:
         head = text[:m.start()].strip()
         if len(head) >= 2 and not head.endswith((":", "：")):
             text = head
-    found = _N_LINES.search(user_text)
-    if found:
-        word = found.group(0).lower()
-        n = 3 if any(w in word for w in ("three", "3", "moodu", "మూడు", "तीन")) else 2
+    n = 1 if length == "word" else (int(length) if length.isdigit() else 0)
+    if n:
         lines = [ln for ln in text.splitlines() if ln.strip()]
         if len(lines) > n and not text.rstrip().endswith(":") and not lines[0].rstrip().endswith((":", "：")):
             text = "\n".join(lines[:n])
     return text
+
+
+_PLAIN_HEADING = re.compile(r"^\s*#{1,6}\s", re.MULTILINE)
 
 
 def is_written_document(reply: str, user_text: str = "") -> bool:

@@ -312,7 +312,7 @@ def read(database_path: str, token: str, ext: str) -> bytes | None:
 
 
 def make_file(writer: Any, database_path: str, base_url: str, user_text: str, reply: str, context: str = "",
-              *, telugu: bool = False) -> dict[str, str] | None:
+              *, telugu: bool = False, kind: str = "") -> dict[str, str] | None:
     """A card action {kind, label, value} that downloads the file, or None when nothing could be written."""
     if writer is None:
         return None
@@ -324,7 +324,7 @@ def make_file(writer: Any, database_path: str, base_url: str, user_text: str, re
     doc = clean(_parse(raw))
     if doc is None:
         return None
-    ext = kind_of(user_text)
+    ext = kind if kind in ("pdf", "docx") else kind_of(user_text)  # the AI's own choice first (owner 2026-12-11)
     try:
         data = build_docx(doc) if ext == "docx" else build_pdf(doc)
     except Exception:

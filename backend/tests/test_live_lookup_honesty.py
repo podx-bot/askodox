@@ -210,6 +210,7 @@ class SeqModels:
 
     def __init__(self, replies, entities=None):
         self.replies, self.entities, self.prompts = list(replies), entities or {}, []
+        self.action = "answer"
 
     def generate_content(self, *, model, contents, config):
         self.prompts.append(contents)
@@ -217,7 +218,7 @@ class SeqModels:
         if getattr(config, "response_mime_type", None) != "application/json":
             return SimpleNamespace(text=reply)
         return SimpleNamespace(text=json.dumps({
-            "reply": reply, "domain": "PRODUCT", "transactional": False, "action": "answer",
+            "reply": reply, "domain": "PRODUCT", "transactional": False, "action": self.action,
             "confidence": 0.9, "entities": self.entities}))
 
 
@@ -240,6 +241,7 @@ def test_telugu_script_voice_model_name_is_looked_up_from_the_entities_and_answe
 def test_advice_answers_get_the_evidence_and_the_honesty_rule():
     research = FakeResearch(LAUNCH)
     models = SeqModels(["first", "Should you buy it? It launched on 22 October [S1].\nADVICE_META: null"])
+    models.action = "advise"  # the routing AI chose advice (owner 2026-12-11: never the advice words)
     service = UniversalAIAssistantService(delegate=None, api_key="test", model="m",
                                           client=SimpleNamespace(models=models), research_service=research, clock=clock)
     decision = service.decide("is it worth buying the Oppo Reno 15 now?", locale="en")

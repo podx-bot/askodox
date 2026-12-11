@@ -46,7 +46,10 @@ def test_every_catalog_route_exists_in_the_app_router():
     declared = set()
     for path in lib.rglob("*.dart"):
         declared.update(re.findall(r"path: '(/[^']*)'", path.read_text(encoding="utf-8", errors="ignore")))
-    missing = [r for r in ca.routes() if r not in declared]
+    # A declared '/tools/calc/:id' covers '/tools/calc/area' (one path segment per ':name').
+    patterns = [re.compile("^" + re.sub(r":[A-Za-z_]+", "[^/]+", re.escape(d).replace(r"\:", ":")) + "$")
+                for d in declared if ":" in d]
+    missing = [r for r in ca.routes() if r not in declared and not any(p.match(r) for p in patterns)]
     assert not missing, f"chat actions point at routes the app does not have: {missing}"
 
 

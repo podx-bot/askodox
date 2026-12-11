@@ -61,11 +61,19 @@ def test_context_words_never_trigger_overrides_but_users_own_words_do():
 def test_advice_question_gets_full_reasoning_and_no_search():
     advice = ("Your goal: decide if a car-finance business is viable.\nRisks: defaults, RBI NBFC rules...\n"
               "My recommendation: start as a DSA tie-up first, because...")
-    svc, client = _svc(_decision("short", domain="GENERAL", transactional=True, action="search"), advice)
+    # Owner 2026-12-11: advice because the routing AI chose it (action "advise"), never the advice words.
+    svc, client = _svc(_decision("short", domain="GENERAL", transactional=False, action="advise"), advice)
     out = svc.decide("Should I start a car finance business in Vijayawada? What are the risks?", locale="en")
     assert out["mode"] == "advice" and out["transactional"] is False and out["action"] == "advise"
     assert out["reply"] == advice
     assert len(client.models.calls) == 2 and "decision advisor" in client.models.calls[1]
+
+
+def test_advice_words_alone_never_turn_a_search_into_advice():
+    """Owner 2026-12-11: the AI chose a search -> it stays a search, whatever advice words the message has."""
+    svc, client = _svc(_decision("Let me find options.", entities={"subject": "AC"}))
+    out = svc.decide("Which AC is suitable for me, show options under 40000", locale="en")
+    assert out["mode"] == "commerce" and out["transactional"] is True and len(client.models.calls) == 1
 
 
 def test_telugu_advice_and_capacity_question_are_advice():
@@ -90,7 +98,8 @@ def test_advice_falls_back_to_the_routing_reply_when_the_advisor_call_fails():
             self.calls.append(contents)
             if len(self.calls) > 1:
                 raise RuntimeError("down")
-            return _Resp(_decision("Here is a quick view of the risks.", transactional=False, domain="GENERAL"))
+            return _Resp(_decision("Here is a quick view of the risks.", transactional=False, domain="GENERAL",
+                                   action="advise"))
     client = _Client([])
     client.models = _Boom([])
     svc = UniversalAIAssistantService(delegate=None, api_key="k", model="m", client=client)

@@ -8,3 +8,5 @@
 - Word lists may only STOP a wrong search (crisis / illegal words, making a video, a question about videos), never start one.
 - The app's word routing (`AskodoxHomeRequestRouting`, offline video rule) runs only when the AI gave no answer.
 - Guard: `backend/tests/test_ai_decides_cards_guard.py`.
+- Every other action (files, posters, stories, videos, re-answers, guides, advice, info cards, trims): the same
+  rule, `.claude/rules/ai-decides-actions.md`.

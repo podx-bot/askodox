@@ -138,7 +138,7 @@ def test_no_promise_without_the_poster(tmp_path):
     """The model gave nothing usable: the reply never says 'shown below'; it says it could not be made."""
     container, request, payload = _setup(tmp_path)
     card, decision = route._with_files(request, container, _Service("not json"), None,
-                                       {"reply": "పోస్టర్ ఈ కింద చూపబడుతుంది.", "suggestions": []},
+                                       {"reply": "పోస్టర్ ఈ కింద చూపబడుతుంది.", "suggestions": [], "make": "poster"},
                                        "షాప్ కి పోస్టర్ తయారు చేయి", "te", payload)
     assert card is None
     assert "కింద" not in decision["reply"] and "కాలేదు" in decision["reply"]
@@ -147,6 +147,24 @@ def test_no_promise_without_the_poster(tmp_path):
 def test_the_owners_poster_in_english_letters_answers_in_english_letters(tmp_path):
     container, request, payload = _setup(tmp_path)
     _card, decision = route._with_files(request, container, _Service("not json"), None,
-                                        {"reply": "poster below", "suggestions": []},
+                                        {"reply": "poster below", "suggestions": [], "make": "poster"},
                                         "na shop ki poster cheyandi", "te", payload)
-    assert decision["reply"].startswith("Sorry, poster ippudu")
+    assert decision["reply"].startswith("Sorry, poster ippudu") and decision["make_failed"] is True
+
+
+def test_a_failed_poster_keeps_the_rest_of_the_answer(tmp_path):
+    container, request, payload = _setup(tmp_path)
+    _card, decision = route._with_files(request, container, _Service("not json"), None,
+                                        {"reply": "Chicken 220, mutton 900. The poster is below.", "suggestions": [],
+                                         "make": "poster"}, "make my rate poster", "en", payload)
+    assert decision["reply"].startswith("Chicken 220, mutton 900.") and "below" not in decision["reply"]
+    assert "could not be made" in decision["reply"]
+
+
+def test_no_poster_unless_the_ai_chose_it(tmp_path):
+    """Owner 2026-12-11: the word 'poster' / 'price list' alone never makes a poster."""
+    container, request, payload = _setup(tmp_path, ["iPhone 16 price list in India"])
+    card, decision = route._with_files(request, container, _Service(json.dumps(SHOP)), None,
+                                       {"reply": "Prices start at Rs 79,900.", "suggestions": []},
+                                       "iPhone 16 price list in India", "en", payload)
+    assert card is None and decision["reply"] == "Prices start at Rs 79,900."
