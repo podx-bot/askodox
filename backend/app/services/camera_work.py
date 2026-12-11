@@ -70,14 +70,17 @@ CLASSIFY_PROMPT = (
     "\"menu_board\" | \"bill\" | \"other\", \"top_name\": string or null, \"top_gstin\": string or null, "
     "\"top_phone\": string or null, \"to_name\": string or null, \"to_gstin\": string or null, \"to_phone\": string or "
     "null, \"bill_no\": string or null, \"bill_date\": \"YYYY-MM-DD\" or null, \"total\": number or null, "
-    "\"shows_item\": boolean, \"damage_seen\": boolean}. kind: product = ONE packet / item held up; shelf = a shelf, "
+    "\"shows_item\": boolean, \"damage_seen\": boolean, \"sure\": boolean, \"maybe\": \"product\" | \"shelf\" | "
+    "\"menu_board\" | \"bill\" | null}. kind: product = ONE packet / item held up; shelf = a shelf, "
     "rack or counter with many different packs; menu_board = a printed or hand-written menu / price list / rate board; "
     "bill = any bill, invoice, estimate, cash memo or hand-written slip with items and amounts (printed or hand-written, "
     "any Indian language or English); other = anything else. For a bill: top_* = the business printed or written at the "
     "TOP (the seller who made the bill); to_* = the name after 'To', 'Bill to', 'M/s', 'Buyer', 'Customer' or 'Name'; "
     "bill_no = the bill / invoice number as printed; bill_date: Indian bills write day first; total = the final amount. "
     "shows_item = an actual product (not only paper) is also in the photo; damage_seen = that product looks broken, "
-    "torn, leaking or spoiled. A value that is not clearly readable is null -- NEVER guess."
+    "torn, leaking or spoiled. sure = true ONLY when the kind is plain to see (blurred, cut off, mixed or 'could be "
+    "either' = false); maybe = the next most likely kind when sure is false, else null. A value that is not clearly "
+    "readable is null -- NEVER guess."
 )
 
 SALE_PROMPT = (
@@ -153,6 +156,18 @@ def matches_business(business: Dict[str, Any], name: Any, gstin: Any, phone: Any
     if len(tel) == 10 and tel == digits(business.get("phone"))[-10:]:
         return True
     return bool(_clean(name)) and _same_name(str(name), str(business.get("name") or ""))
+
+
+def strong_match(business: Dict[str, Any], read: Dict[str, Any]) -> bool:
+    """Our GSTIN or phone number is printed on the bill (top or after 'To'): whose bill it is, is not a guess."""
+    for side in ("top", "to"):
+        gst = _clean(read.get(f"{side}_gstin"), 20).upper().replace(" ", "")
+        if gst and business.get("gstin") and gst == str(business["gstin"]).upper():
+            return True
+        tel = digits(read.get(f"{side}_phone"))[-10:]
+        if len(tel) == 10 and tel == digits(business.get("phone"))[-10:]:
+            return True
+    return False
 
 
 def whose_bill(business: Dict[str, Any], read: Dict[str, Any]) -> str:
@@ -243,7 +258,11 @@ def classify(image_service: Any, images: Sequence[Tuple[bytes, str]]) -> Dict[st
             "to_gstin": _clean(raw.get("to_gstin"), 20), "to_phone": _clean(raw.get("to_phone"), 20),
             "bill_no": _clean(raw.get("bill_no"), 40), "bill_date": _date(raw.get("bill_date")),
             "total_paise": _paise(raw.get("total")), "shows_item": bool(raw.get("shows_item")),
-            "damage_seen": bool(raw.get("damage_seen"))}
+            "damage_seen": bool(raw.get("damage_seen")),
+            # Owner 2026-12-11 ("డౌట్ ఉన్నప్పుడు ... కన్ఫర్మ్ చేసుకొని ... అప్లోడ్ చేసుకోండి"): a missing answer is NOT sure.
+            "sure": raw.get("sure") is True,
+            "maybe": {"product": "product", "shelf": "shelf", "menu_board": "menu_board"}.get(
+                str(raw.get("maybe") or "").lower(), "")}
 
 
 def read_sale_bill(image_service: Any, images: Sequence[Tuple[bytes, str]], today: str = "") -> Dict[str, Any]:
@@ -350,12 +369,32 @@ class CameraWork:
                     kind = "issued_bill" if self._find_invoice(business_id, seen) else "sale_slip"
                 else:
                     out = self._card("ask_whose", business, allowed)
+                    # The guess is weak: the page offers the bill kinds as a short list (voice + chips).
+                    out["bill_kinds"] = [k for k in ("sale_slip", "supplier_bill", "issued_bill") if k in allowed]
                     out["seen"] = {k: seen.get(k) for k in ("top_name", "to_name", "bill_no", "bill_date",
                                                             "total_paise")}
                     return out
             if not kind:
                 return self._card("unclear", business, allowed)
         out = self._card(kind, business, allowed)
+        if not hint:
+            # Not sure what it is -> the page first asks "ఇది X అనుకుంటున్నాను, అవునా?" and saves nothing before that
+            # yes. A bill with our GSTIN / phone on it is sure of whose it is; a return (money goes back) also needs
+            # the bill date read, so the bill found is not only a same-numbered one.
+            sure = bool(seen.get("sure"))
+            if kind in ("supplier_bill", "sale_slip", "issued_bill"):
+                sure = sure or strong_match(business, seen)
+            if kind == "issued_bill":
+                sure = sure and bool(seen.get("bill_date"))
+            out["sure"] = sure
+            if not sure:
+                out["confirm"] = True
+                maybe = seen.get("maybe") or ""
+                if maybe and maybe != kind and maybe in allowed:
+                    out["maybe"] = maybe
+                    out["alternatives"] = [maybe] + [k for k in out["alternatives"] if k != maybe]
+        else:
+            out["sure"] = True
         out["photo_sha256"] = photo_hash(images)
         out["seen_before"] = self._seen_before(business_id, out["photo_sha256"])
         readers = readers or {}

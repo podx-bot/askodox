@@ -13,6 +13,7 @@ import '../../services/chat_attachment_service.dart';
 import '../../services/media_picker.dart';
 import '../../shared/widgets/video_viewer.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../pos/application/catalog_video_handoff.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
@@ -61,6 +62,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   String _proof = '';
   AskodoxJson? _card;
   bool _askWhat = false; // "కాదు" on the first card: "ఇది ఏమిటి?" chips
+  bool _checkKind = false; // not sure what it is: "ఇది X అనుకుంటున్నాను, అవునా?" before the card (owner 2026-12-11)
 
   // product / shelf / menu
   List<AskodoxJson> _items = const [];
@@ -140,6 +142,14 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       if (choice == 'yes') return unawaited(_makeReel(true));
       return;
     }
+    // "సప్లయర్ బిల్లు", "రిటర్న్", "షెల్ఫ్"... answers "ఇది ఏ బిల్లు / ఏమిటి?" in words.
+    if (_card != null && (_askWhat || _checkKind || _kind == 'ask_whose' || _kind == 'unclear')) {
+      final said0 = askodoxCameraKindFromWords(said);
+      if (said0.isNotEmpty && choice.isEmpty) {
+        if (_checkKind && said0 == _kind) return unawaited(_yes());
+        return unawaited(_readAgain(said0));
+      }
+    }
     if (choice == 'yes') return unawaited(_yes());
     if (choice == 'no') return _no();
     // Words like "బిల్లు", "రిటర్న్", "వీడియో" open the camera for that.
@@ -153,6 +163,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   void _stop() => setState(() {
         _card = null;
         _askWhat = false;
+        _checkKind = false;
         _askCustomer = false;
         _reelStage = '';
         _videoItems = const [];
@@ -175,7 +186,9 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       setState(() => _note = _te ? 'ఫోటో చాలా పెద్దది. ఇంకొకటి తీయండి.' : 'The photo is too large. Take another.');
       return;
     }
-    _images = [for (final p in photos) {'data': base64Encode(p.bytes), 'mime': p.mimeType}];
+    _images = [
+      for (final p in photos) {'data': base64Encode(p.bytes), 'mime': p.mimeType}
+    ];
     _proof = '${_images.first['data']}';
     await _readAgain(hint);
   }
@@ -187,9 +200,23 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     });
   }
 
+  void _say(String line) =>
+      unawaited(ref.read(askodoxAnswerSpeakerProvider)(line, _te ? 'te' : 'en').catchError((_) {}));
+
   void _openCard(AskodoxJson out) {
     _card = out;
     _askWhat = false;
+    _checkKind = out['confirm'] == true;
+    final kind = '${out['kind'] ?? ''}';
+    if (_checkKind) {
+      _say(askodoxCameraCheckLine(kind, '${out['maybe'] ?? ''}', _te));
+    } else if (kind == 'ask_whose') {
+      _say(askodoxCameraWhoseLine(_te));
+    } else if (kind == 'unclear') {
+      _say(_te
+          ? 'ఇది ఏమిటో స్పష్టంగా కనిపించలేదు. ఇంకో ఫోటో తీయండి, లేదా ఇది ఏమిటో చెప్పండి.'
+          : 'I could not tell what this is. Take another photo, or say what it is.');
+    }
     _askCustomer = false;
     _done = '';
     _note = '';
@@ -204,11 +231,18 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       final paise = askodoxPosInt(_items[i]['price_paise']);
       _price[i] = TextEditingController(text: paise > 0 ? (paise / 100).toStringAsFixed(paise % 100 == 0 ? 0 : 2) : '');
     }
-    _sale = [for (final l in askodoxPosList(read['lines'])) if (l.containsKey('slip_price_paise')) CameraSaleLine(l)];
+    _sale = [
+      for (final l in askodoxPosList(read['lines']))
+        if (l.containsKey('slip_price_paise')) CameraSaleLine(l)
+    ];
     _pay = '${read['pay_proposal'] ?? 'cash'}';
     _customerId = askodoxPosMap(read['customer_match'])['id']?.toString();
-    final ret = [for (final l in askodoxPosList(read['lines'])) if (l.containsKey('left_milli')) CameraReturnLine(l)];
-    final ticked = askodoxPosList(read['lines']).where((l) => l['tick'] == true).map((l) => askodoxPosInt(l['line_no']));
+    final ret = [
+      for (final l in askodoxPosList(read['lines']))
+        if (l.containsKey('left_milli')) CameraReturnLine(l)
+    ];
+    final ticked =
+        askodoxPosList(read['lines']).where((l) => l['tick'] == true).map((l) => askodoxPosInt(l['line_no']));
     if (ticked.isNotEmpty) {
       for (final l in ret) {
         if (!ticked.contains(l.lineNo)) l.qtyMilli = 0;
@@ -220,10 +254,12 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
 
   Future<void> _readVideo(ChatAttachment video) async {
     if (video.bytes.length > 60 * 1024 * 1024) {
-      setState(() => _note = _te ? 'వీడియో చాలా పెద్దది (3 నిమిషాల లోపు తీయండి).' : 'The video is too large (keep it under 3 minutes).');
+      setState(() => _note =
+          _te ? 'వీడియో చాలా పెద్దది (3 నిమిషాల లోపు తీయండి).' : 'The video is too large (keep it under 3 minutes).');
       return;
     }
-    await _work(_te ? 'వీడియో చూస్తున్నాను (కొంచెం సమయం పడుతుంది)...' : 'Watching the video (this takes a little while)...',
+    await _work(
+        _te ? 'వీడియో చూస్తున్నాను (కొంచెం సమయం పడుతుంది)...' : 'Watching the video (this takes a little while)...',
         () async {
       final out = await _repo.deskMenuVideo(_id, {'data': base64Encode(video.bytes), 'mime': video.mimeType});
       final items = askodoxPosList(out['items']);
@@ -247,7 +283,9 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       await job();
     } on AskodoxPosException catch (e) {
       _note = e.code == 'AI_CREDITS_LOW' || e.detail.contains('AI_CREDITS_LOW')
-          ? (_te ? 'AI క్రెడిట్స్ అయిపోయాయి. వాయిస్ లేకుండా చేయగలను.' : 'AI Credits are used up. I can make it without voice.')
+          ? (_te
+              ? 'AI క్రెడిట్స్ అయిపోయాయి. వాయిస్ లేకుండా చేయగలను.'
+              : 'AI Credits are used up. I can make it without voice.')
           : e.message(_te);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -257,6 +295,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   // ------------------------------------------------------------------ అవును / కాదు
   Future<void> _yes() async {
     if (_card == null) return;
+    if (_checkKind) return setState(() => _checkKind = false);
     switch (_kind) {
       case 'product' || 'shelf' || 'menu_board':
         return _addItems();
@@ -269,7 +308,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       case 'video':
         if (_reelStage == 'items') return _addVideoItems();
       case 'ask_whose':
-        return _readAgain('sale_slip');
+        // "Which bill?" has three answers, so a bare yes asks again instead of guessing one.
+        return _say(askodoxCameraWhoseLine(_te));
       case 'no_bill':
         if (mounted) context.push('/pos/$_id/invoices');
     }
@@ -277,6 +317,13 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
 
   void _no() {
     if (_card == null) return;
+    if (_checkKind) {
+      setState(() {
+        _checkKind = false;
+        _askWhat = true;
+      });
+      return _say(_te ? 'సరే. ఇది ఏమిటి? కింద ఉన్న వాటిలో ఒకటి చెప్పండి.' : 'OK. What is it? Say one of these.');
+    }
     setState(() {
       if (_askCustomer) {
         _askCustomer = false;
@@ -285,8 +332,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       } else if (_kind == 'issued_bill') {
         _refund = !_refund;
       } else if (_kind == 'ask_whose') {
-        _askWhat = false;
-        unawaited(_readAgain('supplier_bill'));
+        _askWhat = true; // "not any of these bills" -> the full "what is it?" list
       } else if (_kind == 'video' && _reelStage == 'items') {
         _reelStage = 'ask';
       } else {
@@ -301,13 +347,15 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       if (_skip.contains(i) || _items[i]['exists'] == true) continue;
       final paise = askodoxParsePaise(_price[i]?.text ?? '');
       if (paise == null || paise <= 0) {
-        setState(() => _note = _te ? '${_items[i]['name']} కి ధర చెప్పండి.' : 'Say the price for ${_items[i]['name']}.');
+        setState(
+            () => _note = _te ? '${_items[i]['name']} కి ధర చెప్పండి.' : 'Say the price for ${_items[i]['name']}.');
         return;
       }
       items.add({..._items[i], 'price_paise': paise});
     }
     if (items.isEmpty) {
-      setState(() => _note = _te ? 'కొత్త ఐటమ్స్ ఏమీ లేవు. అన్నీ ఇప్పటికే ఉన్నాయి.' : 'Nothing new. All are already there.');
+      setState(
+          () => _note = _te ? 'కొత్త ఐటమ్స్ ఏమీ లేవు. అన్నీ ఇప్పటికే ఉన్నాయి.' : 'Nothing new. All are already there.');
       return;
     }
     await _work(_te ? 'జోడిస్తున్నాను...' : 'Adding...', () async {
@@ -320,8 +368,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
 
   Future<void> _openSupplierBill() async {
     final read = _read;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => AskodoxPosBillPhotoScreen(businessId: _id, read: read)));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => AskodoxPosBillPhotoScreen(businessId: _id, read: read)));
     if (mounted) setState(() => _card = null);
   }
 
@@ -330,7 +378,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     final name = '${c['name'] ?? ''}'.trim();
     if (name.isEmpty) return;
     await _work(_te ? 'కస్టమర్‌ను జోడిస్తున్నాను...' : 'Adding the customer...', () async {
-      final out = await _repo.addCustomer(_id, {'name': name, if ('${c['phone'] ?? ''}'.isNotEmpty) 'phone': '${c['phone']}'});
+      final out =
+          await _repo.addCustomer(_id, {'name': name, if ('${c['phone'] ?? ''}'.isNotEmpty) 'phone': '${c['phone']}'});
       _customerId = '${askodoxPosMap(out['customer'])['id'] ?? out['id'] ?? ''}';
       if (_customerId!.isEmpty) _customerId = null;
       _askCustomer = false;
@@ -359,15 +408,20 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       setState(() {
         _askCustomer = name.isNotEmpty;
         _note = name.isEmpty
-            ? (_te ? 'ఖాతాకు కస్టమర్ పేరు కావాలి. క్యాష్ / UPI కి మార్చడానికి కాదు అనండి.' : 'Credit needs a customer. Say no to switch to cash / UPI.')
+            ? (_te
+                ? 'ఖాతాకు కస్టమర్ పేరు కావాలి. క్యాష్ / UPI కి మార్చడానికి కాదు అనండి.'
+                : 'Credit needs a customer. Say no to switch to cash / UPI.')
             : '';
       });
       return;
     }
     await _work(_te ? 'బిల్లు చేస్తున్నాను...' : 'Billing...', () async {
-      final out = await _repo.cameraWorkSale(_id, askodoxCameraSaleBody(read, _sale, _pay,
-          customerId: _pay == 'credit' ? _customerId : null,
-          photoSha: '${_card?['photo_sha256'] ?? ''}', photoB64: _proof));
+      final out = await _repo.cameraWorkSale(
+          _id,
+          askodoxCameraSaleBody(read, _sale, _pay,
+              customerId: _pay == 'credit' ? _customerId : null,
+              photoSha: '${_card?['photo_sha256'] ?? ''}',
+              photoB64: _proof));
       _card = null;
       _done = _te
           ? 'బిల్లు ${out['number'] ?? ''} అయింది: ${askodoxPaise(askodoxPosInt(out['total_paise']))} (${askodoxCameraPayWord(_pay, true)}).'
@@ -391,17 +445,26 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     }
     await _work(_te ? 'రిటర్న్ చేస్తున్నాను...' : 'Recording the return...', () async {
       final out = await _repo.cameraWorkReturn(
-          _id, askodoxCameraReturnBody(read, _ret, refund: _refund, photoSha: '${_card?['photo_sha256'] ?? ''}', photoB64: _proof));
+          _id,
+          askodoxCameraReturnBody(read, _ret,
+              refund: _refund, photoSha: '${_card?['photo_sha256'] ?? ''}', photoB64: _proof));
       final amount = askodoxPaise(askodoxPosInt(out['total_paise']).abs());
       _card = null;
       _done = out['refunded'] == true
-          ? (_te ? 'రిటర్న్ అయింది. $amount కస్టమర్‌కు వెనక్కి ఇవ్వండి.' : 'Return done. Give $amount back to the customer.')
-          : (_te ? 'రిటర్న్ అయింది. $amount కస్టమర్ బాకీలో తగ్గించాను.' : 'Return done. $amount taken off the customer\'s dues.');
+          ? (_te
+              ? 'రిటర్న్ అయింది. $amount కస్టమర్‌కు వెనక్కి ఇవ్వండి.'
+              : 'Return done. Give $amount back to the customer.')
+          : (_te
+              ? 'రిటర్న్ అయింది. $amount కస్టమర్ బాకీలో తగ్గించాను.'
+              : 'Return done. $amount taken off the customer\'s dues.');
     });
   }
 
   Future<void> _addVideoItems() async {
-    final items = [for (var i = 0; i < _videoItems.length; i++) if (!_skip.contains(i)) _videoItems[i]];
+    final items = [
+      for (var i = 0; i < _videoItems.length; i++)
+        if (!_skip.contains(i)) _videoItems[i]
+    ];
     final priced = items.where((m) => askodoxPosInt(m['price_paise']) > 0).toList();
     if (priced.isEmpty) {
       setState(() {
@@ -429,8 +492,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       return;
     }
     await _work(_te ? 'వీడియో చేస్తున్నాను...' : 'Making the video...', () async {
-      final out = await _repo.cameraWorkReel(
-          _id, askodoxCameraReelBody(withClips, voice: voice, te: _te, added: _videoAdded));
+      final out =
+          await _repo.cameraWorkReel(_id, askodoxCameraReelBody(withClips, voice: voice, te: _te, added: _videoAdded));
       _reelPath = _repo.cameraWorkReelPath(_id, '${out['token']}');
       _reelVoiced = out['voiced'] == true;
       _reelStage = 'made';
@@ -453,10 +516,13 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       final response = await (await client.getUrl(_videoUri(_reelPath))).close();
       await response.pipe(file.openWrite());
       client.close();
-      await _device.invokeMethod<bool>('shareFile',
-          {'path': file.path, 'mime': 'video/mp4', 'title': _te ? 'వీడియో షేర్' : 'Share video'});
+      await _device.invokeMethod<bool>(
+          'shareFile', {'path': file.path, 'mime': 'video/mp4', 'title': _te ? 'వీడియో షేర్' : 'Share video'});
     } catch (_) {
-      if (mounted) setState(() => _note = _te ? 'వీడియో షేర్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not share the video. Try again.');
+      if (mounted) {
+        setState(
+            () => _note = _te ? 'వీడియో షేర్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not share the video. Try again.');
+      }
     }
   }
 
@@ -504,7 +570,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     if (_done.isNotEmpty) {
       body.add(Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Text(_done, key: const ValueKey('askodoxCameraWorkDone'), style: const TextStyle(fontWeight: FontWeight.w600)),
+        child: Text(_done,
+            key: const ValueKey('askodoxCameraWorkDone'), style: const TextStyle(fontWeight: FontWeight.w600)),
       ));
     }
     if (_note.isNotEmpty) {
@@ -608,10 +675,19 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ));
     }
+    if (_checkKind && !_askWhat) {
+      children.add(Text(askodoxCameraCheckLine(_kind, '${_card?['maybe'] ?? ''}', te),
+          key: const ValueKey('askodoxCameraWorkCheckKind')));
+      children.add(_choices());
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+    }
     if (_askWhat) {
       children.add(Text(te ? 'ఇది ఏమిటి?' : 'What is this?'));
-      final alts = askodoxCameraChipKinds.where((k) =>
-          (_card?['alternatives'] is List ? (_card!['alternatives'] as List).contains(k) : true) && k != _kind);
+      // The server's order: its next guess comes first.
+      final given = _card?['alternatives'] is List
+          ? [for (final k in _card!['alternatives'] as List) '$k']
+          : askodoxCameraChipKinds;
+      final alts = given.where((k) => askodoxCameraChipKinds.contains(k) && k != _kind);
       children.add(Wrap(spacing: 8, runSpacing: 8, children: [
         for (final k in alts)
           ActionChip(
@@ -645,10 +721,32 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         children.addAll(_videoView(te));
       case 'ask_whose':
         final seen = askodoxPosMap(_card?['seen']);
-        children.add(Text(te
-            ? 'బిల్లు మీద "${seen['top_name'] ?? ''}" ఉంది. ఇది మనం అమ్మిన బిల్లా? (కాదు అంటే సప్లయర్ బిల్లుగా తీసుకుంటాను)'
-            : 'The bill says "${seen['top_name'] ?? ''}". Is it a bill we gave? (No = a supplier bill)'));
-        children.add(_choices());
+        final top = '${seen['top_name'] ?? ''}'.trim();
+        if (top.isNotEmpty) children.add(Text(te ? 'బిల్లు పైన "$top" ఉంది.' : 'The top of the bill says "$top".'));
+        children.add(Text(askodoxCameraWhoseLine(te)));
+        final billKinds = _card?['bill_kinds'] is List
+            ? [for (final k in _card!['bill_kinds'] as List) '$k']
+            : const ['sale_slip', 'supplier_bill', 'issued_bill'];
+        children.add(Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final k in billKinds)
+              ActionChip(
+                key: ValueKey('askodoxCameraWorkBillChip-$k'),
+                label: Text(askodoxCameraKindTitle(k, te)),
+                onPressed: _busy ? null : () => _readAgain(k),
+              ),
+            ActionChip(
+              key: const ValueKey('askodoxCameraWorkBillChip-other'),
+              label: Text(te ? 'బిల్లు కాదు / ఇంకేదైనా' : 'Not a bill / something else'),
+              onPressed: _busy ? null : () => setState(() => _askWhat = true),
+            ),
+          ]),
+        ));
+        children.add(TextButton(
+            key: const ValueKey('askodoxCameraWorkStop'),
+            onPressed: _busy ? null : _stop,
+            child: Text(te ? 'ఆపు' : 'Stop')));
       case 'no_bill':
         final seen = askodoxPosMap(_card?['seen']);
         children.add(Text(te
@@ -661,7 +759,9 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
             : 'Not clear. Take another photo closer, in good light, or say what it is.'));
         children.add(Wrap(spacing: 8, children: [
           FilledButton(onPressed: _busy ? null : () => _pick('camera'), child: Text(te ? 'మళ్ళీ ఫోటో' : 'Photo again')),
-          OutlinedButton(onPressed: _busy ? null : () => setState(() => _askWhat = true), child: Text(te ? 'ఇది ఏమిటో చెప్తాను' : 'I\'ll say what it is')),
+          OutlinedButton(
+              onPressed: _busy ? null : () => setState(() => _askWhat = true),
+              child: Text(te ? 'ఇది ఏమిటో చెప్తాను' : 'I\'ll say what it is')),
           TextButton(onPressed: _stop, child: Text(te ? 'ఆపు' : 'Stop')),
         ]));
     }
@@ -681,9 +781,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         Row(key: ValueKey('askodoxCameraWorkItem-$i'), children: [
           Checkbox(
             value: !_skip.contains(i) && _items[i]['exists'] != true,
-            onChanged: _items[i]['exists'] == true
-                ? null
-                : (v) => setState(() => v == true ? _skip.remove(i) : _skip.add(i)),
+            onChanged:
+                _items[i]['exists'] == true ? null : (v) => setState(() => v == true ? _skip.remove(i) : _skip.add(i)),
           ),
           Expanded(
             child: Text(_items[i]['exists'] == true
@@ -715,28 +814,43 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     final warn = Theme.of(context).colorScheme.error;
     return [
       if (read['duplicate'] != null)
-        Text(te ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}). మళ్ళీ చేయాలా?'
-            : 'This bill number was already billed (${askodoxPosMap(read['duplicate'])['number']}). Again?',
-            key: const ValueKey('askodoxCameraWorkDuplicate'), style: TextStyle(color: warn)),
+        Text(
+            te
+                ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}). మళ్ళీ చేయాలా?'
+                : 'This bill number was already billed (${askodoxPosMap(read['duplicate'])['number']}). Again?',
+            key: const ValueKey('askodoxCameraWorkDuplicate'),
+            style: TextStyle(color: warn)),
       if (read['old_date'] == true)
-        Text(te ? 'బిల్లు తేదీ ${read['bill_date']}. ఇది ఈరోజు అమ్మకంగా పడుతుంది.'
-            : 'The bill date is ${read['bill_date']}. It is billed as today\'s sale.', style: TextStyle(color: warn)),
+        Text(
+            te
+                ? 'బిల్లు తేదీ ${read['bill_date']}. ఇది ఈరోజు అమ్మకంగా పడుతుంది.'
+                : 'The bill date is ${read['bill_date']}. It is billed as today\'s sale.',
+            style: TextStyle(color: warn)),
       if (read['total_differs'] == true)
-        Text(te ? 'బిల్లు మొత్తం ${askodoxPaise(askodoxPosInt(read['total_paise']))}, లైన్ల మొత్తం ${askodoxPaise(askodoxPosInt(read['slip_sum_paise']))}. సరి చూడండి.'
-            : 'The bill says ${askodoxPaise(askodoxPosInt(read['total_paise']))} but the lines add to ${askodoxPaise(askodoxPosInt(read['slip_sum_paise']))}.',
+        Text(
+            te
+                ? 'బిల్లు మొత్తం ${askodoxPaise(askodoxPosInt(read['total_paise']))}, లైన్ల మొత్తం ${askodoxPaise(askodoxPosInt(read['slip_sum_paise']))}. సరి చూడండి.'
+                : 'The bill says ${askodoxPaise(askodoxPosInt(read['total_paise']))} but the lines add to ${askodoxPaise(askodoxPosInt(read['slip_sum_paise']))}.',
             style: TextStyle(color: warn)),
       for (var i = 0; i < _sale.length; i++) _saleLine(i, te),
       const SizedBox(height: 8),
       Text(te ? 'మొత్తం: ${askodoxPaise(total)}' : 'Total: ${askodoxPaise(total)}',
           key: const ValueKey('askodoxCameraWorkSaleTotal'), style: const TextStyle(fontWeight: FontWeight.w600)),
-      Text(te ? 'పేమెంట్: ${askodoxCameraPayWord(_pay, true)} (కాదు అంటే మారుస్తాను)' : 'Payment: ${askodoxCameraPayWord(_pay, false)} (No changes it)',
+      Text(
+          te
+              ? 'పేమెంట్: ${askodoxCameraPayWord(_pay, true)} (కాదు అంటే మారుస్తాను)'
+              : 'Payment: ${askodoxCameraPayWord(_pay, false)} (No changes it)',
           key: const ValueKey('askodoxCameraWorkPay')),
       if (_pay == 'credit' && _customerId != null)
-        Text(te ? 'కస్టమర్: ${askodoxPosMap(read['customer_match'])['name'] ?? askodoxPosMap(read['customer'])['name'] ?? ''}'
+        Text(te
+            ? 'కస్టమర్: ${askodoxPosMap(read['customer_match'])['name'] ?? askodoxPosMap(read['customer'])['name'] ?? ''}'
             : 'Customer: ${askodoxPosMap(read['customer_match'])['name'] ?? askodoxPosMap(read['customer'])['name'] ?? ''}'),
       if (_askCustomer)
-        Text(te ? '${askodoxPosMap(read['customer'])['name']} ని కస్టమర్‌గా జోడించాలా?'
-            : 'Add ${askodoxPosMap(read['customer'])['name']} as a customer?', key: const ValueKey('askodoxCameraWorkAskCustomer')),
+        Text(
+            te
+                ? '${askodoxPosMap(read['customer'])['name']} ని కస్టమర్‌గా జోడించాలా?'
+                : 'Add ${askodoxPosMap(read['customer'])['name']} as a customer?',
+            key: const ValueKey('askodoxCameraWorkAskCustomer')),
       _choices(yes: _askCustomer ? '' : (te ? 'అవును, బిల్లు చేయి' : 'Yes, bill it')),
     ];
   }
@@ -797,9 +911,13 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       builder: (c) => AlertDialog(
         title: Text(l.name),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: qty, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          TextField(
+              controller: qty,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: te ? 'ఎన్ని (${l.unit})' : 'Quantity (${l.unit})')),
-          TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          TextField(
+              controller: price,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: te ? 'ఒక్కదాని ధర ₹' : 'Price each ₹')),
         ]),
         actions: [
@@ -823,8 +941,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     final warn = Theme.of(context).colorScheme.error;
     final caution = '${read['rules_caution'] ?? ''}';
     final refundTotal = _ret.fold<int>(0, (a, l) {
-      final src = askodoxPosList(read['lines']).firstWhere((m) => askodoxPosInt(m['line_no']) == l.lineNo,
-          orElse: () => const {});
+      final src = askodoxPosList(read['lines'])
+          .firstWhere((m) => askodoxPosInt(m['line_no']) == l.lineNo, orElse: () => const {});
       return a + (askodoxPosInt(src['unit_price_paise']) * l.qtyMilli / 1000).round();
     });
     return [
@@ -835,14 +953,20 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         Text(te ? 'ఈ బిల్లులో అన్నీ ఇప్పటికే రిటర్న్ అయ్యాయి.' : 'Everything on this bill was already returned.',
             style: TextStyle(color: warn)),
       if (read['open_return'] != null)
-        Text(te ? 'ఈ బిల్లుకు ఒక రిటర్న్ రిక్వెస్ట్ ఇప్పటికే ఉంది. అవును అంటే రిటర్న్స్ పేజీ తెరుస్తాను.'
-            : 'A return request is already open for this bill. Yes opens the returns page.', style: TextStyle(color: warn)),
+        Text(
+            te
+                ? 'ఈ బిల్లుకు ఒక రిటర్న్ రిక్వెస్ట్ ఇప్పటికే ఉంది. అవును అంటే రిటర్న్స్ పేజీ తెరుస్తాను.'
+                : 'A return request is already open for this bill. Yes opens the returns page.',
+            style: TextStyle(color: warn)),
       if (caution == 'returns_off')
         Text(te ? 'షాప్ రిటర్న్ రూల్స్‌లో రిటర్న్స్ ఆఫ్‌లో ఉన్నాయి.' : 'Returns are off in the shop\'s return rules.',
             style: TextStyle(color: warn)),
       if (caution.startsWith('days:'))
-        Text(te ? 'బిల్లు ${read['days_old']} రోజుల పాతది (రూల్: ${caution.substring(5)} రోజులు).'
-            : 'The bill is ${read['days_old']} days old (rule: ${caution.substring(5)} days).', style: TextStyle(color: warn)),
+        Text(
+            te
+                ? 'బిల్లు ${read['days_old']} రోజుల పాతది (రూల్: ${caution.substring(5)} రోజులు).'
+                : 'The bill is ${read['days_old']} days old (rule: ${caution.substring(5)} days).',
+            style: TextStyle(color: warn)),
       for (final l in _ret)
         if (l.leftMilli > 0)
           Row(key: ValueKey('askodoxCameraWorkReturnLine-${l.lineNo}'), children: [
@@ -857,13 +981,16 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       const SizedBox(height: 8),
       Text(
         read['walk_in'] == true || _refund
-            ? (te ? '${askodoxPaise(refundTotal)} కస్టమర్‌కు వెనక్కి ఇస్తాం.' : 'We give ${askodoxPaise(refundTotal)} back.')
-            : (te ? '${askodoxPaise(refundTotal)} కస్టమర్ బాకీలో తగ్గిస్తాం.' : '${askodoxPaise(refundTotal)} comes off the customer\'s dues.'),
+            ? (te
+                ? '${askodoxPaise(refundTotal)} కస్టమర్‌కు వెనక్కి ఇస్తాం.'
+                : 'We give ${askodoxPaise(refundTotal)} back.')
+            : (te
+                ? '${askodoxPaise(refundTotal)} కస్టమర్ బాకీలో తగ్గిస్తాం.'
+                : '${askodoxPaise(refundTotal)} comes off the customer\'s dues.'),
         key: const ValueKey('askodoxCameraWorkRefund'),
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      if (read['walk_in'] != true)
-        Text(te ? '(కాదు అంటే మారుస్తాను)' : '(No switches it)'),
+      if (read['walk_in'] != true) Text(te ? '(కాదు అంటే మారుస్తాను)' : '(No switches it)'),
       _choices(yes: te ? 'అవును, రిటర్న్ చేయి' : 'Yes, record the return'),
     ];
   }
@@ -871,8 +998,11 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   List<Widget> _videoView(bool te) {
     if (_reelStage == 'made') {
       return [
-        Text(_reelVoiced ? (te ? 'వాయిస్‌తో వీడియో రెడీ.' : 'The video with voice is ready.')
-            : (te ? 'వీడియో రెడీ.' : 'The video is ready.'), key: const ValueKey('askodoxCameraWorkReelReady')),
+        Text(
+            _reelVoiced
+                ? (te ? 'వాయిస్‌తో వీడియో రెడీ.' : 'The video with voice is ready.')
+                : (te ? 'వీడియో రెడీ.' : 'The video is ready.'),
+            key: const ValueKey('askodoxCameraWorkReelReady')),
         const SizedBox(height: 8),
         Wrap(spacing: 8, children: [
           FilledButton.icon(
@@ -888,7 +1018,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
           ),
           TextButton(onPressed: () => setState(() => _card = null), child: Text(te ? 'అయిపోయింది' : 'Done')),
         ]),
-        Text(te ? 'ఈ వీడియో 24 గంటలు ఉంటుంది. మీరే షేర్ చేయాలి, నేను ఎక్కడా పోస్ట్ చేయను.'
+        Text(te
+            ? 'ఈ వీడియో 24 గంటలు ఉంటుంది. మీరే షేర్ చేయాలి, నేను ఎక్కడా పోస్ట్ చేయను.'
             : 'This video is kept for 24 hours. You share it yourself; I never post it.'),
       ];
     }
@@ -918,7 +1049,9 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       ];
     }
     return [
-      Text(te ? 'వీడియోలో ఇవి కనిపించాయి. క్యాటలాగ్‌లో జోడించాలా?' : 'These were in the video. Add them to the catalog?'),
+      Text(te
+          ? 'వీడియోలో ఇవి కనిపించాయి. క్యాటలాగ్‌లో జోడించాలా?'
+          : 'These were in the video. Add them to the catalog?'),
       for (var i = 0; i < _videoItems.length; i++)
         CheckboxListTile(
           key: ValueKey('askodoxCameraWorkVideoItem-$i'),

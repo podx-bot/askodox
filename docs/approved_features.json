@@ -11771,13 +11771,16 @@
           "askodoxCameraWorkYes",
           "askodoxCameraWorkNo",
           "askodoxCameraWorkStop",
-          "askodoxCameraWorkReelAsk"
+          "askodoxCameraWorkReelAsk",
+          "askodoxCameraWorkCheckKind"
         ],
         "symbols": [
           "AskodoxCameraWorkScreen",
           "askodoxCameraReelBody",
           "askodoxCameraSaleBody",
-          "askodoxCameraReturnBody"
+          "askodoxCameraReturnBody",
+          "askodoxCameraCheckLine",
+          "askodoxCameraWhoseLine"
         ]
       },
       "flags": {},
