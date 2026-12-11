@@ -80,3 +80,17 @@ def test_route_needs_sign_in_and_gives_the_use_back_when_nothing_was_counted(mon
     monkeypatch.setattr(container, "universal_image_service", _Reader(claude={}, other={}), raising=False)
     assert client.post("/api/me/photo-count/read", headers=auth, json=body).json()["read"] is False
     assert released == [user]
+
+
+def test_grades_count_each_dot_once_by_its_grade():
+    # Camera AI (owner 2026-12-11): ripe / half / raw tomatoes -- groups come from the dots, never a bare number.
+    reader = _Reader(claude={"what": "tomato", "points": [[10, 10, "ripe"], [20, 20, "Ripe"], [30, 30, "raw"],
+                                                          [40, 40, "rotten"], [50, 50]]})
+    out = photo_count.count(reader, PHOTO, "tomato", photo_count.grades_of(["ripe", "half", "raw", "ripe", "<x>"]))
+    assert out["count"] == 5
+    assert out["point_grades"] == ["ripe", "ripe", "raw", "", ""]
+    assert out["groups"] == {"ripe": 2, "half": 0, "raw": 1, "x": 0, "other": 2}
+    assert "ripe, half, raw" in reader.prompts[0]
+    plain = photo_count.count(_Reader(claude={"points": [[1, 1]]}), PHOTO, "eggs")
+    assert "groups" not in plain and "point_grades" not in plain
+    assert photo_count.grades_of("ripe") == [] and len(photo_count.grades_of([c * 2 for c in "abcdefghi"])) == 6
