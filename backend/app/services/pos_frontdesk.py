@@ -1296,6 +1296,47 @@ class PosFrontDesk:
         return self._announce(row["business_id"], order_id, row["customer_user"], json.loads(row["items_json"]),
                               row["kind"], targets, view)
 
+    def count_to_stock(self, business_id: str, user: str, product_id: str, seen: float,
+                       save: bool = False) -> Dict[str, Any]:
+        """Owner 2026-12-11 (gap 2, camera stock = online stock): a photo / camera count of an item -> its stock, so
+        buyers online see what is really on the shelf. Billed-but-not-yet-handed items are still on the shelf but
+        already off the stock, so they come off the count. save=False = the yes / no card (nothing written)."""
+        try:
+            seen_milli = int(round(float(seen) * 1000))
+        except (TypeError, ValueError):
+            raise PosError(400, "seen", "The count must be a number.")
+        if not 0 <= seen_milli <= 10_000_000:
+            raise PosError(400, "seen", "The count must be between 0 and 10000.")
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, "stock")
+            product = conn.execute("SELECT id, name, track_stock FROM pos_products WHERE id = ? AND business_id = ?",
+                                   (product_id, business_id)).fetchone()
+            if product is None:
+                raise PosError(404, "product", "Item not found.")
+            waiting = 0
+            for r in conn.execute("SELECT items_json FROM pos_desk_orders WHERE business_id = ? AND invoice_id IS NOT NULL"
+                                  " AND stage IN ('accepted', 'preparing', 'ready', 'packed')", (business_id,)):
+                for line in json.loads(r["items_json"] or "[]"):
+                    if line.get("product_id") == product_id and line.get("status") != "unavailable":
+                        waiting += int(line.get("qty_milli") or 0)
+            now_stock = self.store._stock_map(conn, business_id).get(product_id, 0) if product["track_stock"] else None
+        target = max(0, seen_milli - waiting)
+        out = {"product_id": product_id, "name": product["name"], "seen": seen_milli / 1000,
+               "billed_waiting": waiting / 1000, "stock_now": None if now_stock is None else now_stock / 1000,
+               "stock_new": target / 1000, "saved": False,
+               "reply": (f"{product['name']}: షెల్ఫ్‌లో {seen_milli / 1000:g}"
+                         + (f", బిల్ అయి ఇంకా ఇవ్వనివి {waiting / 1000:g}" if waiting else "")
+                         + f". ఆన్‌లైన్ స్టాక్ {target / 1000:g} గా పెట్టనా? అవును / కాదు / ఆపు")}
+        if not save:
+            return out
+        with self.store._tx() as conn:
+            conn.execute("UPDATE pos_products SET track_stock = 1 WHERE id = ? AND business_id = ?", (product_id, business_id))
+        self.store.stock_move(business_id, user, {"kind": "count", "product_id": product_id, "qty_milli": target,
+                                                  "reason": "camera count"})
+        shop_changed(business_id)
+        out.update(saved=True, reply=f"సరే. {product['name']} స్టాక్ {target / 1000:g}.")
+        return out
+
     def _promise_for(self, conn: sqlite3.Connection, business_id: str, kind: str, lat: Any, lng: Any,
                      items: List[Dict[str, Any]]) -> Dict[str, Any]:
         """When it reaches the buyer (delivery_promise.py); a failure never stops an order."""

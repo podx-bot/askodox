@@ -131,3 +131,15 @@ def test_delivered_at_and_return_button(env):
     mine = desk.view_mine(BUYER, order["id"])
     assert mine["stage"] == "handed" and mine["delivered_at"]
     assert mine["can_return"] is True and mine["return_invoice_id"] == mine["invoice"]["id"]
+
+
+def test_camera_count_becomes_online_stock(env):
+    desk, store, biz, oil, rice, now, pushes = env
+    card = desk.count_to_stock(biz, OWNER, rice, 12)
+    assert card["saved"] is False and card["stock_new"] == 12 and "అవును / కాదు / ఆపు" in card["reply"]
+    saved = desk.count_to_stock(biz, OWNER, rice, 12, save=True)
+    assert saved["saved"] is True
+    menu = {m["id"]: m for m in desk.resolve(f"{QR_PREFIX}{biz}", BUYER)["menu"]}
+    assert menu[rice]["available"] is True and "only_left" not in menu[rice]
+    with store._connect() as conn:
+        assert store._stock_map(conn, biz)[rice] == 12000

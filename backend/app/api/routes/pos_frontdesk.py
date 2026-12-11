@@ -1967,3 +1967,16 @@ def order_promise(business_id: str, request: Request, kind: str = "delivery", la
         lat_, lng_ = desk._pin(lat, lng)
         out = desk._promise_for(conn, business_id, kind, lat_, lng_, [])
     return delivery_promise.describe(out.get("by"), out.get("how") or "", desk._now())
+
+
+class CountToStockIn(BaseModel):
+    product_id: str = Field(min_length=3, max_length=64)
+    seen: float = Field(ge=0, le=10000)
+    save: bool = False
+
+
+@router.post("/businesses/{business_id}/stock/from-count")
+def stock_from_count(business_id: str, body: CountToStockIn, request: Request) -> dict:
+    """Owner 2026-12-11: what the camera / photo counted on the shelf becomes the online stock (after the yes)."""
+    return _call(_desk(request).count_to_stock, business_id, _user(request, "stock-count", 60), body.product_id,
+                 body.seen, body.save)
