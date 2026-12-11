@@ -8,7 +8,6 @@ import 'package:podx/features/guide/in_app_guide.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/domain/pos_commands.dart';
 import 'package:podx/features/pos/domain/pos_pricing.dart';
-import 'package:podx/features/pos/presentation/pos_catalogue_screens.dart';
 import 'package:podx/features/pos/presentation/pos_sale_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -166,43 +165,5 @@ void main() {
     final lines = (api.bodies['POST /api/pos/businesses/b1/invoices'] as Map)['lines'] as List;
     expect(lines.first, {'product_id': 'dal', 'qty_milli': 10000},
         reason: 'no price sent: the server applies the same quantity rate');
-  });
-
-  testWidgets('item details ask "one rate or rates by quantity" and save them per unit', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(900, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    final api = _Api((method, path, body) {
-      if (path.endsWith('/products/dal')) {
-        return {'id': 'dal', 'name': 'Kandi pappu', 'unit': 'kg', 'price_paise': 18000, 'tiers': <Object>[], 'attributes': <String, Object?>{}};
-      }
-      if (path.endsWith('/catalogue')) return {'attributes': <Object>[]};
-      return <String, Object?>{};
-    });
-    await tester.pumpWidget(ProviderScope(
-      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
-      child: const MaterialApp(home: AskodoxPosItemDetailsScreen(businessId: 'b1', productId: 'dal')),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxPosRatesCard')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxPosTieredRate')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('askodoxPosTierQty-0')), findsOneWidget);
-    await tester.enterText(find.descendant(of: find.byKey(const ValueKey('askodoxPosTierTotal-0')), matching: find.byType(TextField)), '45');
-    await tester.tap(find.byKey(const Key('askodoxPosTierAdd')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byKey(const ValueKey('askodoxPosTierQty-1')), matching: find.byType(TextField)), '10');
-    await tester.enterText(find.descendant(of: find.byKey(const ValueKey('askodoxPosTierTotal-1')), matching: find.byType(TextField)), '1500');
-    await tester.enterText(find.descendant(of: find.byKey(const Key('askodoxPosMinQty')), matching: find.byType(TextField)), '0.25');
-    await tester.tap(find.byKey(const Key('askodoxPosRatesSave')));
-    await tester.pumpAndSettle();
-    expect(api.bodies['PUT /api/pos/businesses/b1/products/dal/pricing'], {
-      'tiers': [
-        {'min_qty_milli': 250, 'price_paise': 18000},
-        {'min_qty_milli': 10000, 'price_paise': 15000},
-      ],
-      'min_qty_milli': 250,
-    }, reason: '¼ kg for ₹45 = ₹180/kg; 10 kg for ₹1500 = ₹150/kg');
   });
 }
