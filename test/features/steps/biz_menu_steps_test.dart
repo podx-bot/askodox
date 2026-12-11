@@ -64,6 +64,11 @@ void main() {
     expect(find.byKey(const Key('askodoxBizMenuStepsSection-Rice')), findsOneWidget);
     expect(find.byKey(const Key('askodoxBizMenuStepsSection-Drinks')), findsOneWidget);
     expect(find.byKey(const Key('askodoxBizMenuStepsAdd')), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBizMenuStepsPhoto')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBizMenuStepsSort')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBizMenuStepsFull')), findsNothing, reason: 'the old menu page is gone');
   });
 
   testWidgets('one section: its items only, out today shown', (tester) async {
