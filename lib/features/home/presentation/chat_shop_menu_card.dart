@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_reservation_sheets.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../../core/net/outbound_clicks.dart';
 import '../application/chat_shop_cart.dart';
+import 'chat_confirm_row.dart';
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
 /// person's own words), choose parcel / delivery / eat here, and send. Nothing is ordered until the person taps Send.
@@ -31,6 +32,8 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   final _cardKey = GlobalKey();
   late String _kind;
   bool _busy = false;
+  /// Owner 2026-12-11: "అంతే" was heard -- "send it?" waits for yes / no / stop.
+  bool _askSend = false;
   String? _orderId;
   String _txn = askodoxNewTxnId();
   String _group = '';
@@ -145,6 +148,8 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       kindLabel: _kindLabel(_kind),
       send: _send,
       hear: _hear,
+      confirmOpen: _askSend,
+      answer: _answerSend,
       show: () {
         final ctx = _cardKey.currentContext;
         if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250));
@@ -166,19 +171,47 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           te: widget.te);
       if (!askodoxHeardIsAboutMenu(heard)) return null;
       if (!mounted) return null;
+      final confirm = heard['confirm'] == true;
       setState(() {
         final next = askodoxApplyHeard(_qty, heard);
         _qty
           ..clear()
           ..addAll(next);
         _txn = askodoxNewTxnId();
+        // Owner 2026-12-11: "అంతే" asks "send it?" (yes / no / stop) -- the order goes only on the yes.
+        _askSend = confirm && _qty.isNotEmpty;
       });
       _publish();
-      if (heard['confirm'] == true && _qty.isNotEmpty) await _send();
+      if (_askSend) return _sendQuestion();
       return '${heard['reply'] ?? ''}'.trim().isEmpty ? null : '${heard['reply']}';
     } catch (_) {
       return null;
     }
+  }
+
+  /// The cart's "send it?" question, with the total and the shop.
+  String _sendQuestion() {
+    final shop = '${widget.card['name'] ?? ''}'.trim();
+    return widget.te
+        ? 'మొత్తం ${_rupees(_total)}${shop.isEmpty ? '' : ' -- $shop'}. పంపాలా?'
+        : 'Total ${_rupees(_total)}${shop.isEmpty ? '' : ' at $shop'}. Send it?';
+  }
+
+  /// The person's yes / no / stop to "send it?" (a tap on the row or a bare word in the chat box).
+  Future<String> _answerSend(AskodoxConfirmAnswer answer) async {
+    final te = widget.te;
+    if (mounted) setState(() => _askSend = false);
+    _publish();
+    if (answer == AskodoxConfirmAnswer.no) return te ? 'సరే. ఇంకా ఏం కావాలి?' : 'Okay. Anything else?';
+    if (answer == AskodoxConfirmAnswer.stop) return te ? 'సరే, ఆపాను. మీ లిస్ట్ అలాగే ఉంది.' : 'Okay, stopped. Your list is kept.';
+    if (_kind == 'delivery') {
+      await _send();
+      return te ? 'డెలివరీ చిరునామా కోసం ఆర్డర్ పేజీ తెరిచాను.' : 'Opened the order page for the delivery address.';
+    }
+    await _send();
+    return _orderId != null
+        ? (te ? 'ఆర్డర్ పంపాను.' : 'Order sent.')
+        : (te ? 'ఆర్డర్ పంపలేకపోయాను.' : 'Could not send the order.');
   }
 
   int _priceOf(String id) {
@@ -521,6 +554,17 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 child: Text(te ? 'మొత్తం మెనూ (+$more)' : 'Whole menu (+$more)'),
               ),
             const SizedBox(height: 4),
+            if (_askSend && count > 0)
+              AskodoxChatConfirmRow(
+                kind: 'cart',
+                lang: te ? 'te' : 'en',
+                enabled: !_busy,
+                onAnswer: (answer) async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final said = await _answerSend(answer);
+                  if (answer != AskodoxConfirmAnswer.yes) messenger.showSnackBar(SnackBar(content: Text(said)));
+                },
+              ),
             FilledButton(
               key: const Key('askodoxChatShopMenuSend'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),

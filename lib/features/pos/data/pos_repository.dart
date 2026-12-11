@@ -599,8 +599,10 @@ class AskodoxPosRepository {
   /// Join as a driver / delivery partner from the chat card (the location agreement is part of joining).
   Future<AskodoxJson> partnerApply(AskodoxJson body) => _send('POST', '/api/delivery/partners/apply', body: body);
   /// Owner's order rule said in the chat ("no orders after 10 pm") -> his shop's auto-accept rules.
-  Future<AskodoxJson> sayOrderRule(String text, {String businessId = '', required bool te}) =>
-      _send('POST', '/api/pos/me/order-rules/say', body: {'text': text, 'business_id': businessId, 'te': te});
+  /// `dryRun` (owner 2026-12-11): read the rule and say what would change, save nothing -- the owner's yes saves it.
+  Future<AskodoxJson> sayOrderRule(String text, {String businessId = '', required bool te, bool dryRun = false}) =>
+      _send('POST', '/api/pos/me/order-rules/say',
+          body: {'text': text, 'business_id': businessId, 'te': te, if (dryRun) 'dry_run': true});
   Future<AskodoxJson> overrideDeskOrder(String biz, String orderId, String action, {String reason = ''}) =>
       _send('POST', '${_b(biz)}/desk/orders/$orderId/override', body: {'action': action, 'reason': reason});
   /// The phone printed this bill (owner 2026-11-19: history flags bills never printed).
