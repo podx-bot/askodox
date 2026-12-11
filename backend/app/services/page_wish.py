@@ -50,6 +50,8 @@ Their latest words: %(said)s
 Rules:
 - ONE question at a time, following what they just said (a flow, not a form). If they asked something, answer it in
   one or two lines first.
+- If they ask what this page is or will do ("tell me about the page"), SAY it first in one or two plain lines from
+  what it will do: %(what)s -- never only "I will tell you" without telling. Then ask your next question.
 - Cover, in the order that fits: how they do this work today (notebook, paper, another app), their day around it,
   numbers in THEIR words (buying / selling price a unit, what comes out after waste, daily costs -- ranges are fine,
   never push for exact money), where money / stock / time leaks or frauds happen, what this page must do for them

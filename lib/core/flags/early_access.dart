@@ -19,6 +19,8 @@ const askodoxEarlyAccessOpen = <String>[
   // talking to us: introduction / interview, business story, advice, testing
   '/me/interview', '/me/tell-business', '/me/business', '/guide-session', '/test-guide', '/beta-feedback',
   '/privacy', '/me/ai-credits',
+  // finished learning pages (owner 2026-12-11, tester advice 26: "డబ్బు చదువు" showed 🚧 though it works)
+  '/learn/money', '/learn/agents',
 ];
 
 final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/payment-alerts(/|$)');

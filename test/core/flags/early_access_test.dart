@@ -18,7 +18,7 @@ void main() {
   test('on: payment voice, chat and basics open; other pages go to /soon; staff see everything', () {
     askodoxEarlyAccessOn = true;
     for (final open in ['/', '/me/payment-alerts', '/pos/b1/payment-alerts', '/payment-voice?shop=b1', '/money-home',
-        '/profile', '/me/interview', '/onboarding', '/soon']) {
+        '/profile', '/me/interview', '/onboarding', '/soon', '/learn/money', '/learn/agents?say=x']) {
       expect(askodoxEarlyAccessSoon(open), isFalse, reason: open);
     }
     for (final soon in ['/me/dues', '/pos/b1/dues', '/me/kitchen', '/biz/b1/school']) {
