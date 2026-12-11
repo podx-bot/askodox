@@ -243,6 +243,102 @@ void main() {
     expect(find.textContaining('Due ₹500'), findsOneWidget);
   });
 
+  testWidgets('bill (no old page): GST shop rate on typed lines, payment sound yes -> app, PDF, paper bill, change with yes / no / stop',
+      (tester) async {
+    var posts = 0;
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/desk/menu')) return {'items': []};
+      if (path == '/api/pos/businesses/b1') return {'id': 'b1', 'registration_type': 'regular'};
+      if (path.endsWith('/payment-alerts/events')) {
+        return {
+          'events': [
+            {'id': 'ev1', 'amount_paise': 50000, 'source_app': 'com.phonepe.app', 'source_label': 'PhonePe'},
+          ],
+        };
+      }
+      if (path.endsWith('/quick-bill')) {
+        posts++;
+        return posts == 1
+            ? {'id': 'inv9', 'number': 'B1/26-27/000009', 'totals': {'grand_total_paise': 50000}, 'pending_paise': 0}
+            : {
+                'id': 'inv10',
+                'number': 'B1/26-27/000010',
+                'totals': {'grand_total_paise': 50000},
+                'pending_paise': 0,
+                'revised_from': 'B1/26-27/000009',
+              };
+      }
+      if (path.endsWith('/paper')) return {'bill_kind': 'online', 'paper_lines': [], 'status': 'issued'};
+      return _common(method, path) ?? {};
+    });
+    await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
+    for (final k in ['5', '00']) {
+      await tester.tap(find.byKey(Key('askodoxStepKey-$k')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
+    await tester.pumpAndSettle();
+    // A registered shop: the typed line takes the shop's own GST rate (never a GST on / off switch).
+    expect(find.byKey(const Key('askodoxBillStepsGst')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillStepsGst-500')));
+    await tester.pump();
+    // A ₹500 payment sound came on PhonePe: one yes makes the online bill with that app.
+    expect(find.byKey(const Key('askodoxBillStepsSound')), findsOneWidget);
+    expect(find.textContaining('PhonePe'), findsWidgets);
+    await tester.tap(find.byKey(const Key('askodoxBillStepsSoundYes')));
+    await tester.pumpAndSettle();
+    var body = api.calls['POST /api/pos/businesses/b1/quick-bill']! as Map;
+    expect(body['method'], 'phonepe');
+    expect(body['rate_bp'], 500);
+    expect(body.containsKey('revise_of'), isFalse);
+    expect(find.byKey(const Key('askodoxBillSteps3')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBillStepsPdf')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxPaperBill')), 200);
+    expect(find.byKey(const Key('askodoxPaperBill')), findsOneWidget);
+
+    // Change this bill: the lines come back; a pay tap asks yes / no / stop with both totals first.
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxBillStepsEdit')), -200);
+    await tester.tap(find.byKey(const Key('askodoxBillStepsEdit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillStepsRevising')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
+    await tester.pumpAndSettle();
+    // The same sound is offered again; "no" hides it for good.
+    await tester.tap(find.byKey(const Key('askodoxBillStepsSoundNo')));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxBillStepsSound')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillReviseTotals')), findsOneWidget);
+    expect(find.textContaining('B1/26-27/000009'), findsWidgets);
+    await tester.tap(find.byKey(const Key('askodoxBillReviseNo')));
+    await tester.pumpAndSettle();
+    expect(posts, 1, reason: 'no = keep changing, nothing billed');
+    expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillReviseStop')));
+    await tester.pumpAndSettle();
+    expect(posts, 1, reason: 'stop = the old bill stays');
+    expect(find.byKey(const Key('askodoxBillSteps3')), findsOneWidget);
+    expect(find.text('Bill B1/26-27/000009 · online'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('askodoxBillStepsEdit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillStepsSound')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillReviseYes')));
+    await tester.pumpAndSettle();
+    expect(posts, 2);
+    body = api.calls['POST /api/pos/businesses/b1/quick-bill']! as Map;
+    expect(body['revise_of'], 'inv9');
+    expect(body['method'], 'cash');
+    expect(find.byKey(const Key('askodoxBillStepsRevised')), findsOneWidget);
+  });
+
   testWidgets('dues: who -> how much (keypad, quick ₹1,000) -> received; the money goes on the oldest bill first',
       (tester) async {
     final api = _Api((method, path, body) {

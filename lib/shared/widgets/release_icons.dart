@@ -7,4 +7,5 @@ const askodoxReleaseIcons = <IconData>[
   Icons.keyboard,
   Icons.shopping_cart_outlined,
   Icons.table_restaurant,
+  Icons.chat_rounded,
 ];

@@ -6248,8 +6248,8 @@
           "askodoxMenu-mybusiness",
           "askodoxMyBusinessDetails",
           "askodoxMyBusinessBill",
-          "askodoxQuickBillShowQr",
-          "askodoxQuickBillShare",
+          "askodoxBillStepsQr",
+          "askodoxBillStepsPdf",
           "askodoxBusinessProfileSave",
           "askodoxBusinessCategory",
           "askodoxComposerMic"
@@ -6270,7 +6270,8 @@
         "2026-11-14: owner approved (anyone can follow a shop, owners included; own shop blocked; counts only)",
         "2026-11-14: owner approved daily shop picture + follower feed (phone-drawn brand, one per day)",
         "2026-11-14: owner approved My business desk in Phase 1 (details, calculator bill + QR + share); full POS stays Phase 2",
-        "2026-11-14: category + sub-category dropdowns (Others = own words), mic in every box and in the chat box, Guide button hidden"
+        "2026-11-14: category + sub-category dropdowns (Others = own words), mic in every box and in the chat box, Guide button hidden",
+        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill)."
       ]
     },
     {
@@ -6386,8 +6387,8 @@
           "/me/payment-methods"
         ],
         "widget_keys": [
-          "askodoxQuickBillWhatsApp",
-          "askodoxQuickBillShare",
+          "askodoxBillStepsSend",
+          "askodoxBillStepsPdf",
           "askodoxPayMethodsShare"
         ]
       },
@@ -6399,7 +6400,8 @@
       "dependencies": [],
       "status": "approved",
       "history": [
-        "2026-11-15: owner reported 3 times that WhatsApp bill / QR share did not work"
+        "2026-11-15: owner reported 3 times that WhatsApp bill / QR share did not work",
+        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill)."
       ]
     },
     {
@@ -6807,9 +6809,9 @@
       "ui": {
         "routes": [],
         "widget_keys": [
-          "askodoxQuickBillSave",
-          "askodoxQuickBillAdvance",
-          "askodoxQuickBillSaved"
+          "askodoxBillPayCash",
+          "askodoxBillDuePaid",
+          "askodoxBillSteps3"
         ]
       },
       "flags": {},
@@ -6822,7 +6824,8 @@
       "dependencies": [],
       "status": "approved",
       "history": [
-        "2026-11-16: built (code ready)"
+        "2026-11-16: built (code ready)",
+        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill). GST rate of typed lines = askodoxBillStepsGst."
       ]
     },
     {
@@ -7071,8 +7074,8 @@
       "ui": {
         "routes": [],
         "widget_keys": [
-          "askodoxQuickBillRate-",
-          "askodoxQuickBillQty-"
+          "askodoxBillCalcRate-",
+          "askodoxBillCalcQty-"
         ]
       },
       "flags": {},
@@ -7085,7 +7088,8 @@
       "dependencies": [],
       "status": "approved",
       "history": [
-        "2026-11-16: built on the owner's request (code ready)"
+        "2026-11-16: built on the owner's request (code ready)",
+        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill). Weighed lines: tile hold = weight, calculator rows qty x rate."
       ]
     },
     {
@@ -8412,8 +8416,8 @@
           "/bills/:id"
         ],
         "keys": [
-          "askodoxQuickBillSendNumber",
-          "askodoxQuickBillPrint",
+          "askodoxBillStepsSend",
+          "askodoxBillStepsPrint",
           "askodoxOrderCodeStepsScan"
         ]
       },
@@ -8441,6 +8445,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): /bills/:id old page removed; Paid and send / remind are on the one-bill page the history rows open."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill)."
         }
       ]
     },
@@ -8862,11 +8870,12 @@
       ],
       "ui": {
         "keys": [
-          "askodoxQuickBillSplit",
-          "askodoxQuickBillEdit",
+          "askodoxBillPaySplit",
+          "askodoxBillStepsEdit",
           "askodoxPaperBill",
-          "askodoxQuickBillCashPart",
-          "askodoxQuickBillOnlinePart"
+          "askodoxBillReviseYes",
+          "askodoxBillReviseNo",
+          "askodoxBillReviseStop"
         ]
       },
       "flags": {},
@@ -8884,6 +8893,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's approval of the 14 designs (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill). Change a bill = askodoxBillStepsEdit -> yes / no / stop with both totals (askodoxBillReviseYes / No / Stop); paper bill on step 3."
         }
       ]
     },
@@ -9343,7 +9356,7 @@
       ],
       "ui": {
         "keys": [
-          "askodoxQuickBillNext",
+          "askodoxBillStepsNew",
           "askodoxInvoiceStepsNext",
           "askodoxInvoiceStepsNotPrinted"
         ]
@@ -9371,6 +9384,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): the print-pending mark moved from the removed old history page to the 3-step history row + the bill's page."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill)."
         }
       ]
     },
@@ -14089,7 +14106,6 @@
           "askodoxBillStepsSend",
           "askodoxBillStepsPrint",
           "askodoxBillStepsNew",
-          "askodoxBillStepsFull",
           "askodoxDuesSteps1",
           "askodoxDuesSteps2",
           "askodoxDuesSteps3",
@@ -14106,7 +14122,11 @@
           "askodoxDayStepsSend",
           "askodoxDayStepsNote",
           "askodoxDayStepsCredit",
-          "askodoxDayStepsExpected"
+          "askodoxDayStepsExpected",
+          "askodoxBillStepsPdf",
+          "askodoxBillStepsEdit",
+          "askodoxBillStepsSound",
+          "askodoxBillStepsGst"
         ],
         "symbols": [
           "AskodoxStepScaffold",
@@ -14156,6 +14176,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 11 (tester advice 25): day close gets the server's expected cash, credit notes and the note; AskodoxPosDayScreen removed."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill). Added: app pick, payment sound yes / no, GST of typed lines, PDF, change (revise), paper bill."
         }
       ]
     },
