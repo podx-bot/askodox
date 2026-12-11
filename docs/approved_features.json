@@ -23455,6 +23455,254 @@
       "history": [
         "2026-12-11 owner: BookMyShow-like tickets were missed; build every gap that needs no partner (QR e-ticket and gate check, shows near me, repeat shows, venue cancel rule) and keep a partner switch off until the owner says yes"
       ]
+    },
+    {
+      "id": "service_orders_pickup_drop",
+      "name": "Send work to a shop: pickup, price yes/no, work stages, photo proof, drop, warranty reminder",
+      "purpose": "Every shop that takes things in (laundry, ironing, tailoring / alteration, printing / xerox, phone, TV, AC and appliance repair, bike / car service) gets one service-order flow on the existing job card: the customer asks with a photo (or the file to print), the shop quotes, the customer says yes / no / stop, the shop moves it through pickup, work and drop with before / after photos.",
+      "expected_behavior": "POST service-requests needs a known kind and an item; printing needs a file or a photo; at most 4 photos and 5 open asks per shop; a closed shop refuses. The shop quotes a price (customers permission) with optional warranty days; the customer sees '... చేయనా? అవును / కాదు / ఆపు'; yes moves it to pickup, no to declined, stop changes nothing; the customer may cancel while asked / quoted / pickup. Laundry and ironing before-photos give a count guess the shop confirms with yes or types; without a vision helper the shop types it. Tailoring copies the customer's chosen measurement set; measurements are the customer's own and are erased with the account. Delivered with warranty days adds a due reminder (7 and 1 days before). Ask / file photos are pruned 90 days after close. No money moves through ASKODOX; the price is paid to the shop by the existing pay rules.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "services"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/service-kinds",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/service-requests",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/service-orders",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/service-orders/{job_id}/answer",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/service-photos/{photo_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}/quote",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}/photos",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}/count",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/service-photos/{photo_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/measurements",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/measurements",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/me/measurements/{mid}",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "command_center"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_service_orders.py::test_every_kind_of_work_shop_is_covered",
+          "tests/test_service_orders.py::test_repair_ask_quote_yes_pickup_photos_drop_delivered_warranty",
+          "tests/test_service_orders.py::test_no_declines_and_cancel_before_the_shop_has_it",
+          "tests/test_service_orders.py::test_laundry_count_is_a_guess_the_shop_confirms",
+          "tests/test_service_orders.py::test_printing_needs_the_file_and_keeps_it",
+          "tests/test_service_orders.py::test_tailoring_measurements_are_the_customers_own_and_erasable",
+          "tests/test_service_orders.py::test_old_photos_are_pruned_after_close",
+          "tests/test_service_orders.py::test_routes_ask_quote_answer_photos_and_measurements"
+        ],
+        "flutter": [
+          "test/features/service_orders/service_view_test.dart",
+          "test/features/service_orders/service_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxServiceItem",
+          "askodoxServiceSend",
+          "askodoxMyServiceOrders",
+          "askodoxShopServiceJob",
+          "askodoxJobQuoteSend",
+          "askodoxJobBefore",
+          "askodoxJobAfter",
+          "askodoxMeasurements",
+          "askodoxMeasureSave",
+          "askodoxShopSendWork"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: pickup -> work -> drop service orders for laundry, ironing, tailoring, printing, repairs and vehicle service, ending on yes / no / stop, ready for every similar business"
+      ]
+    },
+    {
+      "id": "shop_extras_size_compare_exchange",
+      "name": "Size charts and 'fit' returns, compare 2-3 items, old-phone exchange price, warranty reminder after purchase",
+      "purpose": "Category extras for every shop that sells clothes, footwear, mobiles, electronics, appliances or vehicles: the buyer's size from their own measurements, a side-by-side compare, an old-item exchange price from the shop, and a warranty reminder after a done order.",
+      "expected_behavior": "The shop types a size chart once (products permission; product ids limited to its own items). The buyer's size is the smallest size whose shared measures are at least theirs (inches / cm converted) and ends 'ఇదేనా? అవును / కాదు'. 'fit' is a return reason beside 'size'. Compare takes 2-3 active items of one shop and lines up their listing attributes with template labels, marking what differs. Exchange: the buyer sends the model, at least one photo and four answers (switches on, screen, body, battery); the app shows a rough range only from the shop's own price table less its cuts (low = 85% of high, whole rupees); an AI look note goes to the shop only; the shop's offer lasts 3 days and ends 'సరేనా? అవును / కాదు / ఆపు'; an expired offer is refused; the exchange is a record only and no money moves. A done desk order whose item text names a warranty (1 year, 6 months) gets one due reminder per line. EMI and courier APIs stay out.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "catalogue"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/size-charts",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/size-charts",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/businesses/{business_id}/size-charts/{chart_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shops/{business_id}/products/{product_id}/size",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/compare",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/exchange-questions",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/exchange",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/exchange",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/exchange/{rid}/answer",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/exchange",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/exchange/prices",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/businesses/{business_id}/exchange/prices/{price_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/exchange/cuts",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/exchange/{rid}/offer",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "command_center",
+        "service_orders_pickup_drop"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_shop_extras.py::test_fit_is_a_return_reason",
+          "tests/test_shop_extras.py::test_warranty_words",
+          "tests/test_shop_extras.py::test_size_chart_picks_the_buyers_size",
+          "tests/test_shop_extras.py::test_compare_two_or_three",
+          "tests/test_shop_extras.py::test_old_phone_exchange_range_offer_and_yes",
+          "tests/test_shop_extras.py::test_exchange_offer_ends",
+          "tests/test_shop_extras.py::test_warranty_reminder_after_a_done_order",
+          "tests/test_shop_extras.py::test_routes_size_compare_exchange"
+        ],
+        "flutter": [
+          "test/features/service_orders/service_view_test.dart",
+          "test/features/service_orders/service_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSizeChartAdd",
+          "askodoxSizeChartSave",
+          "askodoxBuyerSize",
+          "askodoxBuyerSizeReply",
+          "askodoxCompare",
+          "askodoxCompareGo",
+          "askodoxExchangeModel",
+          "askodoxExchangeSend",
+          "askodoxMyExchanges",
+          "askodoxShopExchange",
+          "askodoxExchangePriceSave",
+          "askodoxShopCompare"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: clothes, footwear, mobiles and accessories were missed; add size chart with fit return, compare, old-phone exchange and warranty reminder for every such shop, with no partner and no money moving"
+      ]
     }
   ]
 }

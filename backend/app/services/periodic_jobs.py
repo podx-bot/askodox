@@ -413,6 +413,16 @@ def _due_reminders(container: Any) -> Any:
     return send_due(container)
 
 
+def _service_extras(container: Any) -> Any:
+    """Owner 2026-12-11 (wave 2): warranty reminders after done app orders; job / exchange photos 90 days after close."""
+    from app.services.pos_store import PosStore
+    from app.services.shop_extras import ShopExtras
+
+    store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+    extras = ShopExtras(store)
+    return {"warranty": extras.warranty_scan(), "photos_pruned": extras.service.prune()}
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -432,4 +442,4 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("outbound_purge", 21600.0, _outbound_purge),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("due_reminders", 3600.0, _due_reminders),
-            ("escrow_release", 300.0, _escrow_release)]
+            ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras)]

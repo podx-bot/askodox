@@ -25,6 +25,11 @@ import 'step_kit.dart';
 /// "Add a booking" = what + when -> who -> ✓; ⋮ = what can be booked (rooms by day, chairs / OP by time).
 
 String _statusName(String s, bool te) => switch (s) {
+      'asked' => te ? 'అడిగారు — ధర చెప్పండి' : 'Asked -- give a price',
+      'quoted' => te ? 'ధర పంపాం' : 'Price sent',
+      'pickup' => te ? 'అవును అన్నారు — తీసుకోవాలి' : 'Said yes -- collect it',
+      'drop' => te ? 'తీసుకెళ్తున్నాం' : 'On the way',
+      'declined' => te ? 'వద్దన్నారు' : 'Said no',
       'received' => te ? 'తీసుకున్నాం' : 'Received',
       'working' => te ? 'పని జరుగుతోంది' : 'Working',
       'ready' => te ? 'రెడీ' : 'Ready',
@@ -288,6 +293,12 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
 
   Future<void> _tapJob(AskodoxJson j) async {
     final te = _te;
+    if ('${j['kind'] ?? ''}'.isNotEmpty) {
+      // Wave 2: an app service order (quote, pickup, before / after photos, count) has its own page.
+      await context.push('/biz/${widget.businessId}/jobs/${j['id']}');
+      if (mounted) await _load();
+      return;
+    }
     const next = {
       'received': ['working', 'ready'],
       'working': ['ready'],
@@ -374,6 +385,13 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
     );
   }
 
+  List<AskodoxStepMore> _more() => [
+        AskodoxStepMore('askodoxJobStepsSizes', _te ? 'సైజు చార్ట్‌లు' : 'Size charts', Icons.straighten_rounded,
+            () => context.push('/biz/${widget.businessId}/size-charts')),
+        AskodoxStepMore('askodoxJobStepsExchange', _te ? 'పాత వస్తువు మార్పిడి' : 'Old item exchange', Icons.smartphone_rounded,
+            () => context.push('/biz/${widget.businessId}/exchange')),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -383,6 +401,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
         return AskodoxStepScaffold(
           key: const Key('askodoxJobSteps1'),
           title: title,
+          more: _more(),
           step: 1,
           question: te ? 'ఏం వచ్చింది?' : 'What came in?',
           onBack: () => setState(() => _step = 0),

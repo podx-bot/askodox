@@ -1618,6 +1618,82 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'రిపేర్ / కుట్టడం / తయారు కోసం షాప్‌కి ఇచ్చినవి: టోకెన్, ఎక్కడి వరకు వచ్చింది, ఇంకా ఎంత కట్టాలి.',
   ]),
+  '/shops/:id/service': _H('Send work to the shop', 'షాపుకి పని పంపండి', [
+    'Pick the work: laundry, ironing, stitching, printing, a repair or a vehicle service.',
+    'Say what it is and add a photo (for printing, the file). For stitching, pick your measurements.',
+    'Choose: the shop collects it, or you bring it. The shop sends a price; nothing starts until you say yes.',
+  ], [
+    'ఏ పని: లాండ్రీ, ఇస్త్రీ, కుట్టు, ప్రింట్, రిపేర్ లేదా బండి సర్వీస్ ఎంచుకోండి.',
+    'ఏమిటో రాసి ఫోటో పెట్టండి (ప్రింట్ కి ఫైల్). కుట్టుకి మీ కొలతలు ఎంచుకోండి.',
+    'షాపు తీసుకెళ్ళాలా, మీరే ఇస్తారా చెప్పండి. షాపు ధర పంపుతుంది; మీరు అవును అనే వరకు పని మొదలవదు.',
+  ]),
+  '/me/service-orders': _H('My work at shops', 'నా పనులు (షాపుల్లో)', [
+    'Every piece of work you sent: token, where it is, and the price.',
+    'When a price comes, answer yes, no or stop. Before the shop has it, you can stop the work.',
+  ], [
+    'మీరు పంపిన ప్రతి పని: టోకెన్, ఎక్కడి వరకు వచ్చింది, ధర.',
+    'ధర వస్తే అవును / కాదు / ఆపు చెప్పండి. షాపుకి చేరక ముందు పని ఆపేయొచ్చు.',
+  ]),
+  '/me/measurements': _H('My measurements', 'నా కొలతలు', [
+    'Write measurements once (one per line, like chest 36) and use them for stitching and size charts.',
+    'They are yours: they go only to a shop you pick, and you can delete them any time.',
+  ], [
+    'కొలతలు ఒకసారి రాయండి (ఒక్కో లైన్‌కి ఒకటి, chest 36 లా); కుట్టుకి, సైజు చార్ట్‌కి వాడతాం.',
+    'ఇవి మీవే: మీరు ఎంచుకున్న షాపుకే వెళ్తాయి; ఎప్పుడైనా తీసేయొచ్చు.',
+  ]),
+  '/shops/:id/products/:pid/size': _H('My size', 'నా సైజు', [
+    'From your own measurements and the shop\'s size chart, ASKODOX says which size fits.',
+    'Say yes to take it, no to see the whole chart, or stop.',
+  ], [
+    'మీ కొలతలు, షాపు సైజు చార్ట్ చూసి ఏ సైజు సరిపోతుందో ASKODOX చెబుతుంది.',
+    'అవును అంటే అదే, కాదు అంటే మొత్తం చార్ట్ చూపిస్తాం, లేదా ఆపు.',
+  ]),
+  '/shops/:id/compare': _H('Compare items', 'పోల్చి చూడండి', [
+    'Tick 2 or 3 items and tap Compare.',
+    'Their specs come side by side; the lines that differ are coloured.',
+  ], [
+    '2 లేదా 3 వస్తువులు ఎంచుకుని పోల్చు నొక్కండి.',
+    'వివరాలు పక్కపక్కన వస్తాయి; తేడా ఉన్న లైన్లు రంగులో ఉంటాయి.',
+  ]),
+  '/shops/:id/exchange': _H('Exchange your old item', 'పాతది ఇచ్చి కొత్తది', [
+    'Type the model and add photos of the old phone or item.',
+    'Answer four quick questions (switches on, screen, body, battery).',
+    'You see a rough price from the shop\'s own table; the shop then sends its price for you to say yes or no.',
+  ], [
+    'మోడల్ రాసి పాత ఫోన్ / వస్తువు ఫోటోలు పెట్టండి.',
+    'నాలుగు ప్రశ్నలకు జవాబు (ఆన్ అవుతుందా, స్క్రీన్, బాడీ, బ్యాటరీ).',
+    'షాపు పట్టిక ప్రకారం సుమారు ధర కనిపిస్తుంది; తర్వాత షాపు ధర పంపుతుంది, మీరు అవును / కాదు చెప్పండి.',
+  ]),
+  '/me/exchange': _H('My exchanges', 'నా మార్పిడులు', [
+    'Your old-item exchange asks and the shops\' prices.',
+    'Answer yes, no or stop. The price is taken off your new bill at the shop; no money moves here.',
+  ], [
+    'మీ పాత వస్తువు మార్పిడి అడిగినవి, షాపుల ధరలు.',
+    'అవును / కాదు / ఆపు చెప్పండి. ఆ ధర షాపులో కొత్త బిల్లులో తగ్గిస్తారు; ఇక్కడ డబ్బు కదలదు.',
+  ]),
+  '/biz/:id/jobs/:job': _H('A service job', 'ఒక సర్వీస్ పని', [
+    'See the customer\'s photos or file, then type the price (and warranty days) and send it.',
+    'After they say yes: add a before photo when it comes in and an after photo when it is done.',
+    'Move it along: received, working, ready, drop, delivered. For laundry the before photo counts the clothes.',
+  ], [
+    'కస్టమర్ ఫోటోలు / ఫైల్ చూసి ధర (వారంటీ రోజులు) రాసి పంపండి.',
+    'అవును అన్నాక: వచ్చినప్పుడు ముందు ఫోటో, అయ్యాక తర్వాత ఫోటో పెట్టండి.',
+    'ముందుకు జరపండి: చేరింది, పని, రెడీ, తీసుకెళ్తున్నారు, ఇచ్చేశాం. లాండ్రీకి ముందు ఫోటో బట్టలు లెక్కపెడుతుంది.',
+  ]),
+  '/biz/:id/size-charts': _H('Size charts', 'సైజు చార్ట్‌లు', [
+    'Name the chart, list the measures (chest, length) and pick inches or cm.',
+    'Type one line per size: S 38 27. Buyers then see which size fits them.',
+  ], [
+    'చార్ట్ పేరు, కొలతలు (chest, length), అంగుళాలా సెం.మీ.నా ఎంచుకోండి.',
+    'ఒక్కో సైజుకి ఒక లైన్: S 38 27. కొనేవారికి ఏ సైజు సరిపోతుందో కనిపిస్తుంది.',
+  ]),
+  '/biz/:id/exchange': _H('Old item exchange', 'పాత వస్తువు మార్పిడి', [
+    'Buyers\' old phones / items with photos and answers. Type your price and send; they say yes or no.',
+    'In the price table, write what you give for a model in good shape; the app shows buyers a rough range.',
+  ], [
+    'కొనేవారి పాత ఫోన్లు / వస్తువులు ఫోటోలు, జవాబులతో. మీ ధర రాసి పంపండి; వాళ్ళు అవును / కాదు చెబుతారు.',
+    'ధరల పట్టికలో మంచి స్థితిలోని మోడల్‌కి ఎంత ఇస్తారో రాయండి; యాప్ కొనేవారికి సుమారు ధర చూపిస్తుంది.',
+  ]),
   '/me/monthly': _H('My monthly plans', 'నా నెలవారీ', [
     'Plans you pay every month (milk, tuition, gym, PG) and what is left to pay this month.',
   ], [

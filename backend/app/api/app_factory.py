@@ -437,6 +437,9 @@ def create_app() -> FastAPI:
     from app.api.routes.pos_work import router as pos_work_router
 
     app.include_router(pos_work_router)
+    from app.api.routes.service_orders import router as service_orders_router
+
+    app.include_router(service_orders_router)
     from app.api.routes.pos_delivery import router as pos_delivery_router
 
     app.include_router(pos_delivery_router)

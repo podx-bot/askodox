@@ -859,6 +859,49 @@ class AskodoxPosRepository {
   Future<AskodoxJson> updateJob(String biz, String job, AskodoxJson body) =>
       _send('PATCH', '${_b(biz)}/jobs/$job', body: body);
   Future<List<AskodoxJson>> myJobs() async => askodoxPosList((await _send('GET', '/api/pos/me/jobs'))['jobs']);
+
+  // ---- Marketplace wave 2 (owner 2026-12-11): service orders on the job card, measurements, size charts, compare,
+  // old-item exchange (service_orders.py, shop_extras.py). No money moves here.
+  Future<List<AskodoxJson>> serviceKinds() async => askodoxPosList((await _send('GET', '/api/pos/service-kinds'))['kinds']);
+  Future<AskodoxJson> askService(String biz, AskodoxJson body) =>
+      _send('POST', '/api/pos/shops/$biz/service-requests', body: body);
+  Future<List<AskodoxJson>> myServiceOrders() async =>
+      askodoxPosList((await _send('GET', '/api/pos/me/service-orders'))['orders']);
+  Future<AskodoxJson> answerService(String job, String answer) =>
+      _send('POST', '/api/pos/me/service-orders/$job/answer', body: {'answer': answer});
+  Future<AskodoxJson> myServicePhoto(String photo) => _send('GET', '/api/pos/me/service-photos/$photo');
+  Future<AskodoxJson> shopJob(String biz, String job) => _send('GET', '${_b(biz)}/jobs/$job');
+  Future<AskodoxJson> quoteJob(String biz, String job, AskodoxJson body) =>
+      _send('POST', '${_b(biz)}/jobs/$job/quote', body: body);
+  Future<AskodoxJson> jobPhoto(String biz, String job, String stage, String photo) =>
+      _send('POST', '${_b(biz)}/jobs/$job/photos', body: {'stage': stage, 'photo': photo});
+  Future<AskodoxJson> jobCount(String biz, String job, int count) =>
+      _send('POST', '${_b(biz)}/jobs/$job/count', body: {'count': count});
+  Future<AskodoxJson> shopServicePhoto(String biz, String photo) => _send('GET', '${_b(biz)}/service-photos/$photo');
+  Future<List<AskodoxJson>> myMeasurements() async =>
+      askodoxPosList((await _send('GET', '/api/pos/me/measurements'))['measurements']);
+  Future<AskodoxJson> saveMeasurement(AskodoxJson body) => _send('POST', '/api/pos/me/measurements', body: body);
+  Future<AskodoxJson> deleteMeasurement(String id) => _send('DELETE', '/api/pos/me/measurements/$id');
+  Future<List<AskodoxJson>> sizeCharts(String biz) async =>
+      askodoxPosList((await _send('GET', '${_b(biz)}/size-charts'))['charts']);
+  Future<AskodoxJson> saveSizeChart(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/size-charts', body: body);
+  Future<AskodoxJson> deleteSizeChart(String biz, String id) => _send('DELETE', '${_b(biz)}/size-charts/$id');
+  Future<AskodoxJson> buyerSize(String biz, String product, {String measurementId = ''}) =>
+      _send('GET', '/api/pos/shops/$biz/products/$product/size',
+          query: {if (measurementId.isNotEmpty) 'measurement_id': measurementId});
+  Future<AskodoxJson> compareItems(String biz, List<String> ids) =>
+      _send('POST', '/api/pos/shops/$biz/compare', body: {'product_ids': ids});
+  Future<AskodoxJson> exchangeQuestions() => _send('GET', '/api/pos/exchange-questions');
+  Future<AskodoxJson> askExchange(String biz, AskodoxJson body) => _send('POST', '/api/pos/shops/$biz/exchange', body: body);
+  Future<List<AskodoxJson>> myExchanges() async => askodoxPosList((await _send('GET', '/api/pos/me/exchange'))['exchanges']);
+  Future<AskodoxJson> answerExchange(String id, String answer) =>
+      _send('POST', '/api/pos/me/exchange/$id/answer', body: {'answer': answer});
+  Future<AskodoxJson> shopExchange(String biz) => _send('GET', '${_b(biz)}/exchange');
+  Future<AskodoxJson> saveExchangePrice(String biz, String model, int basePaise) =>
+      _send('POST', '${_b(biz)}/exchange/prices', body: {'model': model, 'base_paise': basePaise});
+  Future<AskodoxJson> deleteExchangePrice(String biz, String id) => _send('DELETE', '${_b(biz)}/exchange/prices/$id');
+  Future<AskodoxJson> offerExchange(String biz, String id, int offerPaise, {String note = ''}) =>
+      _send('POST', '${_b(biz)}/exchange/$id/offer', body: {'offer_paise': offerPaise, 'note': note});
   Future<List<AskodoxJson>> monthlyPlans(String biz) async =>
       askodoxPosList((await _send('GET', '${_b(biz)}/monthly/plans'))['plans']);
   Future<AskodoxJson> saveMonthlyPlan(String biz, AskodoxJson body) =>
