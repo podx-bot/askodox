@@ -657,5 +657,17 @@
 "{}: only expired stock is left (batch {}, expired {}). It cannot be sold.": "{0}: గడువు దాటిన స్టాక్ మాత్రమే మిగిలింది (batch {1}, గడువు {2}). అమ్మలేము.",
 "Only the owner or a manager can remind staff.": "staff కి గుర్తు చేయడం యజమాని లేదా మేనేజర్ మాత్రమే చేయగలరు.",
 "Check-in time has not passed yet.": "check-in సమయం ఇంకా దాటలేదు.",
-"Today is the shop's holiday.": "ఈ రోజు shop కి సెలవు."
+"Today is the shop's holiday.": "ఈ రోజు shop కి సెలవు.",
+"Choose how it was paid.": "ఎలా కట్టారో ఎంచుకోండి.",
+"Choose how the money goes back.": "డబ్బు ఎలా తిరిగి ఇస్తున్నారో ఎంచుకోండి.",
+"Choose the items that came back.": "తిరిగి వచ్చిన ఐటమ్స్ ఎంచుకోండి.",
+"Line {} ({}): IMEI / serial needed -- use the counter bill.": "లైన్ {0} ({1}): IMEI / సీరియల్ కావాలి -- కౌంటర్ బిల్లులో వేయండి.",
+"Line {} ({}): say the quantity and the price.": "లైన్ {0} ({1}): ఎంత, ధర చెప్పండి.",
+"Line {}: that item is not in this shop.": "లైన్ {0}: ఆ ఐటమ్ ఈ షాప్‌లో లేదు.",
+"No picture.": "ఫోటో లేదు.",
+"Only the owner sees the camera proof.": "కెమెరా రుజువు యజమానికి మాత్రమే కనిపిస్తుంది.",
+"Open the camera card again.": "కెమెరా కార్డ్ మళ్ళీ తెరవండి.",
+"Show something to the camera first.": "ముందు కెమెరాకు ఏదైనా చూపించండి.",
+"This video is not here any more. Make it again.": "ఈ వీడియో ఇప్పుడు లేదు. మళ్ళీ చేయండి.",
+"Today's camera reads for this shop are used up. Try tomorrow.": "ఈరోజు ఈ షాప్ కెమెరా చదువులు అయిపోయాయి. రేపు ప్రయత్నించండి."
 }
