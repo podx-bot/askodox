@@ -12,7 +12,7 @@ const _allowedHooks = <String, int>{
   'lib/features/business/presentation/biz_hub.dart': 1,
   'lib/features/business/presentation/biz_routes.dart': 11,
   'lib/features/pos/presentation/money_screens.dart': 1,
-  'lib/features/pos/presentation/pos_routes.dart': 24,
+  'lib/features/pos/presentation/pos_routes.dart': 23,
   'lib/features/shops/presentation/shop_follow_routes.dart': 1,
   'lib/features/steps/presentation/account_steps_screens.dart': 2,
   'lib/features/steps/presentation/bill_steps_screen.dart': 2,
@@ -26,7 +26,6 @@ const _allowedHooks = <String, int>{
   'lib/features/steps/presentation/glance_steps_screens.dart': 4,
   'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
   'lib/features/steps/presentation/items_steps_screens.dart': 3,
-  'lib/features/steps/presentation/my_work_steps_screen.dart': 3,
   'lib/features/steps/presentation/order_desk_steps_screen.dart': 2,
   'lib/features/steps/presentation/order_steps_screens.dart': 6,
   'lib/features/steps/presentation/people_steps_screens.dart': 6,
@@ -73,6 +72,8 @@ const _stage1Routes = <String>[
   // Stage 2, group 1 (bills).
   '/bills/:id',
   '/biz/:id/money/history',
+  // Stage 2, group 9b (my work).
+  '/me/work',
 ];
 
 /// The old classes removed in stage 1: none may come back.
