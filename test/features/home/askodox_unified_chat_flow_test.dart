@@ -1766,7 +1766,11 @@ void main() {
           const [UniversalMatchResult(dealId: 'rb4', matches: [a, b])]);
       await h.pump(tester);
       await h.send(tester, 'show me refurbished phones');
-      await tester.tap(find.byKey(const ValueKey('askodoxAsk-online-1-rb')));
+      // An online card asks from ⓘ details (tester 2026-12-11: no chat button on outside cards).
+      expect(find.byKey(const ValueKey('askodoxAsk-online-1-rb')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('askodoxDetails-online-1-rb')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('askodoxAskInDetails-online-1-rb')));
       await _Harness.settle(tester);
       await tester.tap(find.byKey(const Key('askodoxResultBoardMinimize')));
       await tester.pumpAndSettle();
@@ -3126,7 +3130,10 @@ void main() {
     // is in the ONE horizontal rail.
     expect(find.byKey(const ValueKey('askodoxCompareTab-all')), findsNothing);
     expect(find.byKey(const ValueKey('askodoxViewAll-local')), findsNothing);
-    expect(_askButtons(), findsNWidgets(8));
+    // Tester 2026-12-11: only ASKODOX's own four listings keep the card's chat button (talking first opens their
+    // request); outside cards (nearby shop, deals, shop link, video) ask from ⓘ details instead.
+    expect(_askButtons(), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('askodoxAsk-external-p1')), findsNothing);
     // Nearby shop not on ASKODOX: open its real map page / ask ASKODOX,
     // never a request to a seller who is not on ASKODOX.
     expect(find.byKey(const ValueKey('askodoxOpen-external-p1')), findsOneWidget);

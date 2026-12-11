@@ -37,6 +37,7 @@ import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording, askodoxSt
 import '../../phone_os/hey_asko_ear.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import '../../try_on/try_on_kind.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
 import '../../catalog/application/conversation_turn_store.dart';
@@ -634,17 +635,18 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _voicePhase = _VoicePhase.idle);
       return;
     }
-    // Chat mic: stays on until the user's Stop (no silence / no-speech auto-stop). Voice conversation: a short
-    // silence after speech ends the turn so ASKODOX answers by itself (turn-taking).
+    // Chat mic: stays on until the user's Stop (no silence / no-speech auto-stop). Voice conversation: a pause after
+    // speech ends the turn so ASKODOX answers by itself (turn-taking). Tester 2026-12-11 ("మధ్యలో ఆగిపోతుంది"): 1.8 s
+    // cut people off while they thought -- now 3 s, and 3 minutes for a long story.
     _endpointer = _talkMode
         ? AskodoxVoiceEndpointer(
-            silenceAfterSpeech: const Duration(milliseconds: 1800),
+            silenceAfterSpeech: askodoxTalkPauseEndsTurn,
             // Owner phone 2026-11-26 ("why does the mic keep opening"): after a reply the mic waits 10 s, not 25 s;
             // nobody speaking = the conversation pauses until a tap (never a loop of empty listens).
             noSpeechTimeout: askodoxTalkNoSpeechTimeout,
-            maxDuration: const Duration(minutes: 1),
+            maxDuration: askodoxPageMicMax,
           )
-        : AskodoxVoiceEndpointer.untilStop();
+        : AskodoxVoiceEndpointer.untilStop(maxDuration: askodoxPageMicMax);
     _voiceFinishing = false;
     _voiceTicks = 0;
     _voiceTimer = Timer.periodic(_voiceSampleInterval, (_) => _sampleVoice());
@@ -8704,6 +8706,9 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
   bool get _te => widget.te;
   ChatResultAction get _action => chatResultActionFor(_match);
 
+  /// An ASKODOX shop's own card: a request / connect can be sent from it (after asking about it first).
+  bool get _requestableCard => _action == ChatResultAction.connect || _action == ChatResultAction.sendRequest;
+
   String _l(String key, String telugu, String english) {
     final lang = ref.watch(askodoxReplyLanguageProvider);
     return lang == 'te' || lang == 'en' ? (_te ? telugu : english) : askodoxChatLabel(key, lang);
@@ -9085,7 +9090,10 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
           alignment: WrapAlignment.start,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if ((requestable && !showRequest) || (!requestable && widget.onAsk != null))
+            // Tester 2026-12-11 ("Chat option వల్ల use ఉందా?"): on outside cards (online, nearby shops, videos) the
+            // chat button is gone -- "ask about this" lives in ⓘ details. An ASKODOX shop's own card keeps it: talking
+            // first is what opens its Send request / Connect.
+            if (requestable && !showRequest)
               FilledButton.tonalIcon(
                 key: ValueKey('askodoxAsk-${match.id}'),
                 onPressed: widget.onAsk,
@@ -9199,19 +9207,22 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 icon: const Icon(Icons.quiz_outlined, size: 20),
                 onPressed: () => context.push('/finance/$financeId'),
               ),
-            // Photo try-on (owner 2026-11-24): an item with a photo -> see it on me / in my home.
+            // Photo try-on (owner 2026-11-24): an item with a photo -> see it on me / in my home. Tester 2026-12-11:
+            // only on things a person wears or puts in a home (it showed on a fever tablet).
             if (action != ChatResultAction.watchVideo && !match.isJob &&
                 (match.imageUrl ?? '').trim().startsWith('https://'))
-              IconButton(
-                key: ValueKey('askodoxTryOn-${match.id}'),
-                tooltip: _l('try_on', 'ట్రై చేసి చూడు', 'Try it'),
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.checkroom_rounded, size: 20),
-                onPressed: () => context.push(Uri(path: '/try-on', queryParameters: {
-                  'image': match.imageUrl!.trim(),
-                  'name': match.title,
-                }).toString()),
-              ),
+              if (askodoxTryOnMode('${match.title} ${match.subtitle ?? ''}') case final mode when mode.isNotEmpty)
+                IconButton(
+                  key: ValueKey('askodoxTryOn-${match.id}'),
+                  tooltip: _l('try_on', 'ట్రై చేసి చూడు', 'Try it'),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.checkroom_rounded, size: 20),
+                  onPressed: () => context.push(Uri(path: '/try-on', queryParameters: {
+                    'image': match.imageUrl!.trim(),
+                    'name': match.title,
+                    'mode': mode,
+                  }).toString()),
+                ),
             if (compact)
               IconButton(
                 key: ValueKey('askodoxDetails-${match.id}'),
@@ -9319,6 +9330,22 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w800)),
                   TextSpan(text: value),
                 ])),
+              ),
+            if (widget.onAsk != null && !_requestableCard)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.tonalIcon(
+                    key: ValueKey('askodoxAskInDetails-${m.id}'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onAsk!();
+                    },
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                    label: Text(te ? 'దీని గురించి అడుగు' : 'Ask about this'),
+                  ),
+                ),
               ),
             Padding(
               padding: const EdgeInsets.only(top: 8),

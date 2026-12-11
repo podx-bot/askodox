@@ -29,6 +29,33 @@ void main() {
     expect(AskodoxReelCard.from({'card': {}}), isNull);
   });
 
+  test('the card carries "now" and the concept: first items with photo and price (tester 2026-12-11)', () {
+    final card = AskodoxReelCard.from({
+      'kind': 'all_items',
+      'side': 'shop',
+      'schedule': {'every': 'once', 'date': '2026-12-11', 'time': '09:54'},
+      'lang': 'te',
+      'now': true,
+      'card': {'what': 'మా items అన్నీ (ప్రతిసారి వేరే items) తో చిన్న రీల్', 'when': 'ఇప్పుడే: 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు',
+          'how': 'ముందు మీరు చూస్తారు.', 'wish': ''},
+      'preview': {
+        'items': [
+          {'id': 'p1', 'line': 'Chicken Biryani — ₹250', 'photo': '/api/pos/shops/b1/photo/product/p1'},
+          {'id': 'p2', 'line': 'Raita — ₹30', 'photo': ''},
+        ],
+        'reason': '',
+        'flow': 'సుమారు 30 సెకన్లు: ఒక్కో item ఫోటో, దాని ధర.',
+      },
+    })!;
+    expect(card.now, isTrue);
+    expect(card.preview.map((p) => p.line), ['Chicken Biryani — ₹250', 'Raita — ₹30']);
+    expect(card.preview.first.photo, '/api/pos/shops/b1/photo/product/p1');
+    expect(card.speech(te: true), allOf(contains('Chicken Biryani'), contains('ఇప్పుడే చేస్తాను')));
+    final empty = AskodoxReelCard.from({'kind': 'offers', 'preview': {'items': [], 'reason': 'no_offers'}})!;
+    expect(empty.preview, isEmpty);
+    expect(empty.previewReason, 'no_offers');
+  });
+
   test('a reel that could not be made always says the way out', () {
     for (final reason in ['no_photos', 'no_offers', 'no_sales', 'no_my_photos', 'no_credits', 'paused_quiet', 'odd']) {
       final d = AskodoxReelDraft.from({'id': 'r1', 'status': 'empty', 'reason': reason})!;

@@ -285,6 +285,9 @@ class AskodoxPosRepository {
       timeout: Duration(seconds: act == 'no' || act == 'run' ? 60 : 20));
   Future<AskodoxJson> skillTime(String id, String at, {required bool te}) =>
       _send('POST', '/api/me/skills/$id/time', body: {'at': at, 'language': te ? 'te' : 'en'});
+  /// The person's own words -> ONE draft auto job (nothing runs before their yes). Tester 2026-12-11: example chips.
+  Future<AskodoxJson> skillDraft(String words, {required bool te}) => _send('POST', '/api/me/skills/draft',
+      body: {'words': words, 'language': te ? 'te' : 'en'}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> skillFromReady(String templateId, {required bool te}) =>
       _send('POST', '/api/me/skills/ready/$templateId', body: {'language': te ? 'te' : 'en'});
   Future<AskodoxJson> lowStockDraft(String biz, String supplierId) =>

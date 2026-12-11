@@ -362,7 +362,6 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
             key: const Key('askodoxTestGuideMic'),
             onText: _saveNote,
             lang: te ? 'te' : 'en',
-            maxDuration: const Duration(seconds: 60),
             followCentre: false,
             always: true),
         Expanded(

@@ -71,6 +71,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   Timer? _pageTimer;
   Timer? _boxTimer;
   Timer? _lineTimer;
+
+  /// Bumped by every line: an answer still waiting for its voice is never shown over a newer line.
+  int _sayTurn = 0;
   String? _eyeLine;
 
   /// The eye line's one action (owner 2026-12-08): on an empty box, "నేనే నింపుతా" fills the page for them.
@@ -353,6 +356,37 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       Duration stays = askodoxEyeLineStays}) {
     if (line.trim().isEmpty || !mounted) return;
     if (!always && !ref.read(askodoxEyeOnProvider)) return;
+    final turn = ++_sayTurn;
+    // [asked] = the answer to the person's own question: always spoken (the eye only decides what it says by itself),
+    // with the fast answer voice, and the words show when that voice starts (tester 2026-12-11: the voice came long
+    // after the words) -- at most [askodoxAnswerTextWait] later.
+    if (asked && speak) {
+      void show() {
+        if (mounted && turn == _sayTurn) {
+          _showLine(line, action: action, chips: chips, onChip: onChip, buttons: buttons, onDone: onDone, stays: stays);
+        }
+      }
+
+      unawaited(ref
+          .read(askodoxAnswerSpeakerProvider)(line, _lang())
+          .timeout(askodoxAnswerTextWait)
+          .catchError((_) {})
+          .whenComplete(show));
+      return;
+    }
+    _showLine(line, action: action, chips: chips, onChip: onChip, buttons: buttons, onDone: onDone, stays: stays);
+    if (askodoxEyeWatchOn && speak) {
+      unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
+    }
+  }
+
+  void _showLine(String line,
+      {VoidCallback? action,
+      List<String> chips = const [],
+      ValueChanged<String>? onChip,
+      List<AskodoxEyeButton> buttons = const [],
+      VoidCallback? onDone,
+      Duration stays = askodoxEyeLineStays}) {
     _lineTimer?.cancel();
     setState(() {
       _eyeLine = line;
@@ -365,10 +399,6 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _lineTimer = Timer(stays, () {
       if (mounted) _clearLine();
     });
-    // [asked] = the answer to the person's own question: always spoken (the eye only decides what it says by itself).
-    if ((askodoxEyeWatchOn || asked) && speak) {
-      unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
-    }
   }
 
   void _clearLine() {
@@ -1383,7 +1413,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     });
     if (answer.isNotEmpty) _addTurn(false, answer);
     if (answer.isNotEmpty) {
-      unawaited(ref.read(askodoxGuideSpeakerProvider)(answer, _lang).catchError((_) {}));
+      unawaited(ref.read(askodoxAnswerSpeakerProvider)(answer, _lang).catchError((_) {}));
     }
   }
 

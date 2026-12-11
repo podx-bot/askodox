@@ -135,7 +135,7 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
       route: '/meeting'),
   // Owner 2026-12-04 (Skill Engine): the skills ASKODOX made for me, on / off, plus ready skills for everyone.
-  AskodoxLaunchPage('b.skills', 'My skills', 'నా skills', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
+  AskodoxLaunchPage('b.skills', 'My auto jobs', 'నా ఆటో పనులు', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
       route: '/skills'),
   // Owner 2026-12-07: ASKODOX Mentor -- business / start / job / money advice with ONE ready setup each.
   AskodoxLaunchPage('b.mentor', 'Mentor', 'మెంటార్', Icons.school_rounded, AskodoxLook.accentText, route: '/mentor'),

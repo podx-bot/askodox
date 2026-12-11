@@ -51,7 +51,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the person runs or starts an UNUSUAL kind of business or service (not an ordinary shop) and wants ASKODOX set "
      "up for it: 'nenu drone tho polalaki mandu kotte service chestanu', 'I run a mobile car wash van', 'I do "
      "event drone shoots' -- ASKODOX makes a business kit (pages, item details, customer questions) for it"),
-    ("my_skills", "/skills", "My skills", "నా skills",
+    ("my_skills", "/skills", "My auto jobs", "నా ఆటో పనులు",
      "my skills: the skills / tools / reminders ASKODOX made for me, 'show my reminders', 'naa reminders chupinchu', "
      "'which reminders did I set', ready skills, pause / stop / remove one"),
     ("shop_suppliers", "/my-shop/suppliers", "Purchases", "కొనుగోళ్లు",
