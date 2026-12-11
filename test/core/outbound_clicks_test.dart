@@ -30,7 +30,6 @@ const _directLaunchers = {
   'lib/features/pos/presentation/pos_frontdesk_staff_screens.dart',
   'lib/features/pos/presentation/pos_payment_alerts_screen.dart',
   'lib/features/pos/presentation/shop_rating_screens.dart',
-  'lib/features/pos/presentation/workforce_screens.dart',
   'lib/features/profile/presentation/profile_screen.dart',
   'lib/features/rights/rights_help_screen.dart',
   'lib/features/school/school_screens.dart',

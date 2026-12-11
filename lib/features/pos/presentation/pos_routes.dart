@@ -20,7 +20,6 @@ import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
 import 'delivery_jobs_screens.dart';
-import 'workforce_screens.dart';
 import 'pos_home_screen.dart';
 import 'my_payment_alerts_screen.dart';
 import 'money_screens.dart';
@@ -236,9 +235,9 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => const AskodoxMyWorkStepsScreen()),
   GoRoute(
       path: '/pos/:id/team',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxAuthorityTeamScreen(businessId: state.pathParameters['id']!)
-          : AskodoxTeamStepsScreen(businessId: state.pathParameters['id']!)),
+      // Owner 2026-12-11 (tester advice 25): no old page. Orders, finding / asking workers, documents, postings and the
+      // registration live in the 3-step page.
+      builder: (context, state) => AskodoxTeamStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/me/branches',
       builder: (context, state) => const AskodoxBranchesStepsScreen()),

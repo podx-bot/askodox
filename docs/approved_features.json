@@ -12087,7 +12087,7 @@
       "id": "courier_awb_on_shop_orders",
       "name": "Shop delivery order sent by courier: courier name + AWB, customer tracks it",
       "purpose": "Owner 2026-12-04: shops that sell to far customers send parcels themselves (DTDC, India Post, RTC parcel, any courier) and give the transit / AWB number; EMI stays the shop's own deal, talked over a call.",
-      "expected_behavior": "A delivery order at 'out for delivery': the shop picks a person OR 'Sent by courier' (askodoxOrdersStepsCourier on the 3-step orders page; askodoxDeskSendCourier on the old page) -> sheet askodoxCourierPick-<name> / askodoxCourierName / askodoxCourierAwb / askodoxCourierSave -> advance with courier + awb (courier_track.courier_name normalises 'speed post' -> India Post, 'rtc' -> APSRTC Parcel, any other name kept; clean_awb 4-40 letters / digits / - / spaces, else refused). POST .../desk/orders/{id}/courier sets or fixes it later (a packed order goes out with it). The customer is pushed '<courier> కొరియర్‌లో పంపారు · AWB <n>' and the order view carries courier, awb, track_url (a web search '<courier> tracking <awb>', works for every courier); the track page shows AskodoxCourierCard (copy AWB, askodoxCourierTrack). ASKODOX books nothing and claims no live status. Offers a shop video shows (EMI, courier) go to the shop page offers / delivery fields on the owner's yes, never over the owner's own words.",
+      "expected_behavior": "A delivery order at 'out for delivery': the shop picks a person OR 'Sent by courier' (askodoxOrdersStepsCourier on the 3-step orders page) -> sheet askodoxCourierPick-<name> / askodoxCourierName / askodoxCourierAwb / askodoxCourierSave -> advance with courier + awb (courier_track.courier_name normalises 'speed post' -> India Post, 'rtc' -> APSRTC Parcel, any other name kept; clean_awb 4-40 letters / digits / - / spaces, else refused). POST .../desk/orders/{id}/courier sets or fixes it later (a packed order goes out with it). The customer is pushed '<courier> కొరియర్‌లో పంపారు · AWB <n>' and the order view carries courier, awb, track_url (a web search '<courier> tracking <awb>', works for every courier); the track page shows AskodoxCourierCard (copy AWB, askodoxCourierTrack). ASKODOX books nothing and claims no live status. Offers a shop video shows (EMI, courier) go to the shop page offers / delivery fields on the owner's yes, never over the owner's own words.",
       "roles": [
         "seller",
         "buyer"
@@ -12140,6 +12140,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 2c: the old orders desk (and its askodoxDeskSendCourier choice) went; the courier choice is askodoxOrdersStepsCourier on the 3-step page."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ]
     },
@@ -14418,7 +14422,7 @@
       ],
       "status": "approved",
       "purpose": "Owner 2026-11-22 (design artifact RGYB6de8vhoNeDwY3DBG9z, approved \"సరే ఒకసారి ఇది చేయండి\"): every second page must be understood at a glance and every job done in 3 steps -- like the phone's own apps (dialer keypad, camera, contacts, incoming call, call log, settings). Phase 1 = the four daily shop jobs.",
-      "expected_behavior": "Each page: (1) one big question / number on top, (2) big tiles or one list, (3) one big button + mic; a 1·2·3 bar; a big ✓ at the end; back = one step back; everything else in ⋮. Bill (/me/business/:id/bill): item tiles (tap = 1, tap again = more, hold = type the weight; no items = amount pad) -> cash / online / due (name + pay date) / part cash -> ✓ with WhatsApp + print; the mic fills the tiles and pre-selects the way of paying (the cashier still taps it). Dues (/biz/:id/money/dues): who -> how much (keypad, all suggested, cash | online; spread oldest bill first via bill settle amount_paise; 'bill by bill' (askodoxDuesStepsByBill, 2+ bills) marks one chosen bill paid in full: the way it came -> yes / no / stop) -> ✓ + WhatsApp receipt. Check-in (/biz/:id/staff/checkin): big round button (in / leaving from the caller's own day, attendance today `me`) -> phone lock or selfie -> ✓ time + distance. Day close (/pos/:id/day): online right? -> drawer cash keypad (should-be + difference live, asks once: final) -> ✓ sales + WhatsApp, with the server's expected vs counted cash (askodoxDayStepsExpected), credit notes when any (askodoxDayStepsCredit) and the server's note on cashier-confirmed amounts (askodoxDayStepsNote). The old full pages stay at ?full=1.",
+      "expected_behavior": "Each page: (1) one big question / number on top, (2) big tiles or one list, (3) one big button + mic; a 1·2·3 bar; a big ✓ at the end; back = one step back; everything else in ⋮. Bill (/me/business/:id/bill): item tiles (tap = 1, tap again = more, hold = type the weight; no items = amount pad) -> cash / online / due (name + pay date) / part cash -> ✓ with WhatsApp + print; the mic fills the tiles and pre-selects the way of paying (the cashier still taps it). Dues (/biz/:id/money/dues): who -> how much (keypad, all suggested, cash | online; spread oldest bill first via bill settle amount_paise; 'bill by bill' (askodoxDuesStepsByBill, 2+ bills) marks one chosen bill paid in full: the way it came -> yes / no / stop) -> ✓ + WhatsApp receipt. Check-in (/biz/:id/staff/checkin): big round button (in / leaving from the caller's own day, attendance today `me`) -> phone lock or selfie -> ✓ time + distance. Day close (/pos/:id/day): online right? -> drawer cash keypad (should-be + difference live, asks once: final) -> ✓ sales + WhatsApp, with the server's expected vs counted cash (askodoxDayStepsExpected), credit notes when any (askodoxDayStepsCredit) and the server's note on cashier-confirmed amounts (askodoxDayStepsNote). The old full pages were removed 2026-12-11 (tester advice 25); every part lives on the 3-step page.",
       "history": [
         {
           "date": "2026-11-22",
@@ -14439,6 +14443,10 @@
         {
           "pr": null,
           "change": "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill). Added: app pick, payment sound yes / no, GST of typed lines, PDF, change (revise), paper bill."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ]
     },
@@ -16130,6 +16138,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 9b of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): old /me/work page removed; now on the 3-step page: askodoxMyWork -> askodoxMyWorkSteps, AskodoxMyWorkScreen (workforce) -> AskodoxMyWorkStepsScreen; askodoxWorkSave / askodoxWorkAdult live on its change-card sheet."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 9c of tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి': old /pos/:id/team page removed; now on the 3-step page: askodoxAuthorityTeam -> askodoxTeamStepsFind1 / askodoxTeamStepsTabOrders / askodoxTeamStepsRegistration / askodoxAuthoritySave / askodoxTeamDocsCode, AskodoxAuthorityTeamScreen -> AskodoxTeamStepsScreen. Worker cards + invite (yes / no / stop), orders (assign, home work asked once, record share yes / no / stop), person sheet (checks, documents by the worker's one-time code, view only, postings, remove yes / no / stop) and the registration (⋮, 3 steps, Save waits for yes) live there. NOT PHONE VERIFIED"
         }
       ],
       "id": "workforce_authorities",
@@ -16155,12 +16167,16 @@
           "askodoxMyWorkSteps",
           "askodoxWorkSave",
           "askodoxWorkAdult",
-          "askodoxAuthorityTeam",
+          "askodoxTeamStepsFind1",
+          "askodoxTeamStepsTabOrders",
+          "askodoxTeamStepsRegistration",
+          "askodoxAuthoritySave",
+          "askodoxTeamDocsCode",
           "askodoxHireSteps"
         ],
         "symbols": [
           "AskodoxMyWorkStepsScreen",
-          "AskodoxAuthorityTeamScreen",
+          "AskodoxTeamStepsScreen",
           "AskodoxHireStepsScreen"
         ]
       }
@@ -16307,7 +16323,7 @@
     {
       "id": "work_pages_three_steps_batch1",
       "name": "Live orders, kitchen, tables, purchases in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule for work pages, batch 1 of 3 (5 + 5 + 3); old pages stay at ?full=1; delivery was already 3 steps.",
+      "purpose": "Owner 2026-11-24: 3-step rule for work pages, batch 1 of 3 (5 + 5 + 3); old pages removed 2026-12-11 (tester advice 25); delivery was already 3 steps.",
       "roles": [
         "owner",
         "staff"
@@ -16316,7 +16332,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Live orders (table requests banner on top, 'Some are not there' = per-item availability with a yes / no / stop naming the dropped items, reject with a reason, bill cash / UPI / later / part or card, balance line, Open in Maps + call, assign by picking or typing a name, '⚠ over a minute'; no old page): waiting number, new orders first, tap = accept / reject / next stage / bill (cash, UPI, later); Kitchen: new tickets number, tap = preparing / ready / served; Tables: busy count, big table tiles (KOT not sent marked), the open takeaway / delivery orders below, Takeaway button, add a table and reservations in the header menu (no old page); Purchases: what you owe suppliers, supplier list, Purchase bill button. The old pages open at ?full=1 from the header menu.",
+      "expected_behavior": "Live orders (table requests banner on top, 'Some are not there' = per-item availability with a yes / no / stop naming the dropped items, reject with a reason, bill cash / UPI / later / part or card, balance line, Open in Maps + call, assign by picking or typing a name, '⚠ over a minute'; no old page): waiting number, new orders first, tap = accept / reject / next stage / bill (cash, UPI, later); Kitchen: new tickets number, tap = preparing / ready / served; Tables: busy count, big table tiles (KOT not sent marked), the open takeaway / delivery orders below, Takeaway button, add a table and reservations in the header menu (no old page); Purchases: what you owe suppliers, supplier list, Purchase bill button. No old pages (removed 2026-12-11 (tester advice 25)).",
       "history": [
         {
           "approved_by": "owner",
@@ -16334,6 +16350,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 2c (tester advice 25): /desk/:id old page (AskodoxDeskOrdersScreen) removed after its parts moved into the 3-step live orders page."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16367,7 +16387,7 @@
     {
       "id": "work_pages_three_steps_batch2",
       "name": "Customers, enquiries, team in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule for work pages, batch 2 of 3; old pages stay at ?full=1; Today's post and Add an item were already one-subject pages.",
+      "purpose": "Owner 2026-11-24: 3-step rule for work pages, batch 2 of 3; old pages removed 2026-12-11 (tester advice 25); Today's post and Add an item were already one-subject pages.",
       "roles": [
         "owner",
         "staff"
@@ -16376,12 +16396,24 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Customers: what they owe, search, list, New customer = name -> phone -> done. Enquiries: open enquiries number + list, New enquiry button; quotations, complaints and reports in the header menu (old page; links with ?tab= still open the old page). Team: team number + people (tap = call), Find workers opens the old page. The old pages open at ?full=1.",
+      "expected_behavior": "Customers: what they owe, search, list, New customer = name -> phone -> done. Enquiries: view chips enquiries / today / quotations / complaints / reports (every old ?tab= value lands on its view, the follow-up push on Today), New enquiry button. Team: team number + people (tap = sheet: call, checks, documents by code, posting, remove), orders chip (assign, record share), Find workers in 3 steps (card -> yes / no / stop -> asked), registration in ⋮ (3 steps, Save waits for yes); no old page.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: work pages batch 2 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 9c of tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి': the team page's old page is gone; everything it did is on the 3-step team page. NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 groups 10a + 10b of tester advice 25: the enquiries / CRM old page is gone; today, quotations, complaints and reports are views on the 3-step enquiries page. NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16406,7 +16438,7 @@
     {
       "id": "work_pages_three_steps_batch3",
       "name": "Today's attendance and salary in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule for work pages, batch 3 of 3; old pages stay at ?full=1; Tasks already gives a task with one tap (chips + staff photos).",
+      "purpose": "Owner 2026-11-24: 3-step rule for work pages, batch 3 of 3; old pages removed 2026-12-11 (tester advice 25); Tasks already gives a task with one tap (chips + staff photos).",
       "roles": [
         "owner",
         "manager"
@@ -16415,7 +16447,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Attendance: here-today number, one row per person with a mark, tap = Present / Absent / Overtime (1-4 hours) / Leave, the big button is the caller's own check in / out. Salary: salaries still to give, one row per person, the big button marks the first unpaid person as given (cashbook), tap a person = their month. The old pages open at ?full=1.",
+      "expected_behavior": "Attendance: here-today number, one row per person with a mark, tap = Present / Absent / Overtime (1-4 hours) / Leave, the big button is the caller's own check in / out. Salary: salaries still to give, one row per person, the big button marks the first unpaid person as given (cashbook), tap a person = their month. No old pages (removed 2026-12-11 (tester advice 25)).",
       "history": [
         {
           "approved_by": "owner",
@@ -16425,6 +16457,10 @@
         {
           "pr": null,
           "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /biz/:id/staff/today and /biz/:id/staff/salary are the 3-step pages only (askodoxAttendanceStepsFull, askodoxSalaryStepsFull removed). Attendance rows show method, at shop / far, late, from outside, old app under the name; salary rows show days / OT / advance and any person can be marked given (askodoxSalaryPaid-<ref>)."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16506,7 +16542,7 @@
     {
       "id": "glance_pages_three_steps_batch5",
       "name": "GST summary, Purchase orders, Bill history and Sales in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule for the remaining pages, batch 5; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule for the remaining pages, batch 5; old pages removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner",
         "manager"
@@ -16515,7 +16551,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "GST: GST of the month on top, one row per rate, big button = change month. Purchase orders: orders waiting for goods on top, one row per order (tap = the order), big button = new order. Bill history: total on top + totals by way of paying, chips all / cash / online / baaki (every unpaid bill, any day) / cancelled, search, one row per bill (tap = that bill's page), big button = change day. Sales: sales on top, returns / cancelled, how it was paid, best sellers, day by day (week / month), latest bills (tap = that bill), the note, big button = change period. Purchase orders, bill history and sales have no old page; GST's opens at ?full=1 until group 5a.",
+      "expected_behavior": "GST: GST of the month on top, one row per rate, big button = change month. Purchase orders: orders waiting for goods on top, one row per order (tap = the order), big button = new order. Bill history: total on top + totals by way of paying, chips all / cash / online / baaki (every unpaid bill, any day) / cancelled, search, one row per bill (tap = that bill's page), big button = change day. Sales: sales on top, returns / cancelled, how it was paid, best sellers, day by day (week / month), latest bills (tap = that bill), the note, big button = change period. Purchase orders, bill history and sales have no old page; GST also shows B2B / B2C, HSN, cancelled bills and each rate's tax split (no old page).",
       "history": [
         {
           "approved_by": "owner",
@@ -16533,6 +16569,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 2a (tester advice 25): sales old page removed; its missing parts moved in."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16563,7 +16603,7 @@
     {
       "id": "account_pages_three_steps_batch6",
       "name": "Customer account and Supplier account in 3 steps",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 6; old pages stay at ?full=1. Money is only recorded (ASKODOX never holds it).",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 6; old pages removed 2026-12-11 (tester advice 25). Money is only recorded (ASKODOX never holds it).",
       "roles": [
         "owner",
         "manager"
@@ -16572,12 +16612,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "The account: baaki (or what you owe) on top, the month's lines, the customer's advance card (customer account), ONE big button. Money job in 3 steps: how much (keypad, 'All' chip) -> how paid (cash / UPI / bank / cheque) -> done with what is still due. Same idempotent client_txn_id on retry. The old pages open at ?full=1.",
+      "expected_behavior": "The account: baaki (or what you owe) on top, the month's lines, the customer's advance card (customer account), ONE big button. Money job in 3 steps: how much (keypad, 'All' chip) -> how paid (cash / UPI / bank / cheque) -> done with what is still due. Same idempotent client_txn_id on retry. No old pages (removed 2026-12-11 (tester advice 25)).",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 6 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16600,7 +16644,7 @@
     {
       "id": "person_report_pages_three_steps_batch7",
       "name": "One staff member's month and the Night report in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 7; old pages stay at ?full=1. Money is only recorded.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 7; old pages removed 2026-12-11 (tester advice 25). Money is only recorded.",
       "roles": [
         "owner",
         "manager"
@@ -16609,7 +16653,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Staff month: salary to give on top (days present when no salary is set), one row per day (tap = present / absent / overtime hours / leave, not on a person's own read-only month), big button = advance or bonus (how much -> saved). Night report: step 1 send every night yes / no, step 2 the time (9, 10, 11 PM, midnight, other), then done. The old pages open at ?full=1.",
+      "expected_behavior": "Staff month: salary to give on top (days present when no salary is set), one row per day (tap = present / absent / overtime hours / leave, not on a person's own read-only month), big button = advance or bonus (how much -> saved). Night report: step 1 send every night yes / no, step 2 the time (9, 10, 11 PM, midnight, other), then done. No old pages (removed 2026-12-11 (tester advice 25)).",
       "history": [
         {
           "approved_by": "owner",
@@ -16623,6 +16667,10 @@
         {
           "pr": null,
           "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /biz/:id/staff/person/:ref is the 3-step page only (askodoxPersonStepsFull removed): salary lines, salary settings (per month / per day, OT rate) on yes / no / stop, advance and holiday on day rows, OT any hours."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16650,7 +16698,7 @@
     {
       "id": "collect_page_three_steps_batch8",
       "name": "Collect by UPI in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 8; old page stays at ?full=1. Money is only recorded.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 8; old page removed 2026-12-11 (tester advice 25). Money is only recorded.",
       "roles": [
         "owner",
         "manager",
@@ -16670,6 +16718,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 11 (tester advice 25): note, change UPI, send to a number, copy link moved in; old page removed"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16794,7 +16846,7 @@
     {
       "id": "crm_complaint_customer_three_steps_batch11",
       "name": "One complaint and one customer's history in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 11; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 11; old pages removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner",
         "manager",
@@ -16814,6 +16866,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /pos/:id/crm/complaint/:cid (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16916,7 +16972,7 @@
     {
       "id": "pos_staff_page_three_steps_batch14",
       "name": "Staff (who accepts orders) in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 14; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 14; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner"
       ],
@@ -16924,7 +16980,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "People accepting orders on top, ONE list (tap = pause / accept orders / change job / remove / bring back), ONE big button adds a person (number + name -> job -> done). Order alerts and the old page (per-person ticks) are in the header menu.",
+      "expected_behavior": "People accepting orders on top, ONE list (tap = pause / accept orders / change job / remove / bring back), ONE big button adds a person (number + name -> job -> done). Order alerts are in the header menu; what each person may open (ticks) and the name are edited in the person sheet after a yes / no / stop.",
       "history": [
         {
           "approved_by": "owner",
@@ -16934,6 +16990,10 @@
         {
           "pr": null,
           "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /pos/:id/staff is the 3-step page only (askodoxPosStaffStepsFull removed): name & what they can open in the person sheet (yes / no / stop), Undo after remove, what a new person can open on the done step."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -16997,7 +17057,7 @@
     {
       "id": "desk_menu_page_three_steps_batch16",
       "name": "Menu (desk) in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 16; old page stays at ?full=1 (photos, AI sections, full edit).",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 16; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner"
       ],
@@ -17015,6 +17075,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; menu photo, shelf photo, Excel paste hint, AI sections and the item page link moved into the 3-step menu."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -17078,7 +17142,7 @@
     {
       "id": "biz_menu_pages_three_steps_batch18",
       "name": "Menu by sections in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 18 (/biz/:id/menu and one section); old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 18 (/biz/:id/menu and one section); old pages removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner"
       ],
@@ -17101,6 +17165,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 3 (tester advice 25): /biz/:id/menu old group page removed; menu photo goes to the 3-step menu's photo reader; stock & barcodes in ⋮."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -17198,7 +17266,7 @@
     {
       "id": "order_desk_page_three_steps_batch38",
       "name": "Menu & order (customer) in 3 steps",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 38; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 38; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -17216,6 +17284,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 2b (tester advice 25): old AskodoxOrderDeskScreen (?full=1) removed after its welcome visits / usual, shop rating, group chips and item stars moved in."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -17515,7 +17587,7 @@
     {
       "id": "table_order_page_three_steps_batch33",
       "name": "Table / parcel order page in 3 steps",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 33; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 33; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller"
       ],
@@ -17533,6 +17605,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 7 (tester advice 25): /pos/:id/order/:oid old page removed; 'bill only some items' moved into the 3-step page."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -17633,7 +17709,7 @@
     {
       "id": "coming_up_page_three_steps_batch30",
       "name": "Coming up (EMI / bills / rent) in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 30; old page stays at ?full=1 and in the menu.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 30; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -17652,6 +17728,10 @@
           "approved_by": "owner",
           "change": "2026-12-11 stage 2 group 11 (tester advice 25): month total moved in; AskodoxDuesScreen removed",
           "date": "2026-12-11"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -17674,7 +17754,7 @@
     {
       "id": "buyer_agent_and_bills_pages_three_steps_batch29",
       "name": "My helper and bill history (/bills/:id) in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 29; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 29; old pages removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer",
         "seller"
@@ -17697,6 +17777,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): /bills/:id old page removed (bill history rows open the one-bill page)."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {
@@ -17836,7 +17920,7 @@
     {
       "id": "my_work_page_three_steps_batch25",
       "name": "I want work page in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 25; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 25; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -17854,6 +17938,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 9b of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): old page removed; its card form is the change-card sheet (⋮ -> My card & badge -> Change card)."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 of tester advice 25 finished -- wording updated, no old ?full=1 page is left anywhere."
         }
       ],
       "tests": {

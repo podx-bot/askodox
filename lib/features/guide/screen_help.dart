@@ -1034,11 +1034,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పెద్ద బటన్ మొదటి పనిని తెరుస్తుంది.',
   ]),
   '/pos/:id/team': _H('Workers & team', 'పని వాళ్ళు & టీమ్', [
-    'The number on top is the people in your team. Tap a person to call them.',
-    'The big button finds new workers (old page). Documents, monthly posting and registration are there too.',
+    'The number on top is the people in your team. Tap a person: call, tick what you checked, see their documents with the 6-digit code they give you (view only), give a monthly posting, or remove them (yes / no / stop).',
+    'Orders: tap one to give it to a team member, or to write what you paid them (a record only, yes / no / stop).',
+    'The big button finds new workers in 3 steps: pick a card, say yes, they get the ask. Registration (GSTIN / Udyam, address, money, prices) is in ⋮.',
   ], [
-    'పైన సంఖ్య మీ టీమ్‌లో ఉన్నవాళ్ళు. ఒకరిని నొక్కితే కాల్ చేయవచ్చు.',
-    'పెద్ద బటన్ కొత్త పని వాళ్ళని వెతుకుతుంది (పాత పేజీ). పత్రాలు, నెలవారీ పోస్టింగ్, రిజిస్ట్రేషన్ కూడా అక్కడే.',
+    'పైన సంఖ్య మీ టీమ్‌లో ఉన్నవాళ్ళు. ఒకరిని నొక్కితే: కాల్, మీరు చెక్ చేసినవి టిక్, వాళ్ళు చెప్పే 6 అంకెల కోడ్‌తో పత్రాలు (చూడటానికి మాత్రమే), నెలవారీ పోస్టింగ్, లేదా తీసేయడం (అవును / కాదు / ఆపు).',
+    'ఆర్డర్లు: ఒకటి నొక్కి టీమ్‌లో ఒకరికి ఇవ్వండి, లేదా వాళ్ళకి ఇచ్చిన డబ్బు రాయండి (రికార్డ్ మాత్రమే, అవును / కాదు / ఆపు).',
+    'పెద్ద బటన్ 3 స్టెప్స్‌లో కొత్త పని వాళ్ళని వెతుకుతుంది: కార్డ్ ఎంచుకోండి, అవును అనండి, వాళ్ళకి అడుగు వెళ్తుంది. రిజిస్ట్రేషన్ (GSTIN / Udyam, అడ్రస్, డబ్బు, రేట్లు) ⋮ లో.',
   ]),
   '/brief': _H('Today', 'ఈ రోజు', [
     'At most three things that wait for you today: bills to pay, things on the home list, a usual order.',
