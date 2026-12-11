@@ -89,7 +89,7 @@
  "lib/features/pos/presentation/pos_order_review.dart": 3,
  "lib/features/pos/presentation/pos_payment_alerts_screen.dart": 30,
  "lib/features/pos/presentation/pos_payment_alerts_setup.dart": 4,
- "lib/features/pos/presentation/pos_records_screens.dart": 20,
+ "lib/features/pos/presentation/pos_records_screens.dart": 18,
  "lib/features/pos/presentation/pos_reservation_sheets.dart": 2,
  "lib/features/pos/presentation/pos_sale_screen.dart": 3,
  "lib/features/pos/presentation/pos_tiles.dart": 13,

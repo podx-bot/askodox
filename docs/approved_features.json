@@ -2870,7 +2870,7 @@
           "askodoxPosIssue",
           "askodoxPosOfflineIssued",
           "askodoxInvoiceStepsReceipt",
-          "askodoxPosGstDisclaimer",
+          "askodoxGstStepsDisclaimer",
           "askodoxPrinterSteps"
         ],
         "symbols": [
@@ -2902,6 +2902,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosReceipt -> askodoxInvoiceStepsReceipt, askodoxPosPrinterLimits -> askodoxPrinterSteps"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosGstDisclaimer -> askodoxGstStepsDisclaimer (GST page shows B2B / B2C, HSN and the CGST / SGST / IGST split itself)"
         }
       ]
     },
@@ -3158,17 +3162,24 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosSuppliers",
+          "askodoxSuppliersSteps",
           "askodoxPurchaseSteps",
           "askodoxPurchaseStepsComputed",
-          "askodoxPosPaySupplier",
+          "askodoxAccountStepsPay",
           "askodoxStockSteps",
-          "askodoxPosTrackBatches"
+          "askodoxPosTrackBatches",
+          "askodoxPosAddSupplier",
+          "askodoxPurchaseStepsAddSupplier",
+          "askodoxSupplierSave",
+          "askodoxAccountStepsReference",
+          "askodoxPosSupplierStatement"
         ],
         "symbols": [
-          "AskodoxPosSuppliersScreen",
+          "AskodoxSuppliersStepsScreen",
           "AskodoxPurchaseStepsScreen",
-          "AskodoxStockStepsScreen"
+          "AskodoxStockStepsScreen",
+          "AskodoxSupplierAccountStepsScreen",
+          "askodoxAddSupplierSheet"
         ]
       },
       "flags": {},
@@ -3197,6 +3208,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); valuation method + items without cost + batch moved into the 3-step page: askodoxPosStockReport -> askodoxStockSteps, AskodoxPosStockReportScreen -> AskodoxStockStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 5b: the old supplier pages (?full=1) are gone. One add-supplier sheet (askodoxAddSupplierSheet: name, phone, GSTIN -> State, else the State, address) on the Purchases page and purchase step 1; the supplier account lists the opening line, the purchase bills and takes a payment reference."
         }
       ]
     },
@@ -4448,7 +4463,7 @@
         "keys": [
           "askodoxCrmAddLead",
           "askodoxCrmQuote",
-          "askodoxPosCustomerCrm"
+          "askodoxAccountStepsCrm"
         ],
         "symbols": [
           "AskodoxPosCrmScreen",
@@ -4462,7 +4477,8 @@
           "tests/test_pos_crm.py"
         ],
         "flutter": [
-          "test/features/pos/pos_crm_test.dart"
+          "test/features/pos/pos_crm_test.dart",
+          "test/features/steps/account_steps_test.dart"
         ]
       },
       "dependencies": [],
@@ -4475,6 +4491,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: AskodoxCrmEntryScreen -> AskodoxShopChooserStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosCustomerCrm -> askodoxAccountStepsCrm; customer history page lists the whole timeline (askodoxCrmCustomerStepsTimeline-)"
         }
       ]
     },

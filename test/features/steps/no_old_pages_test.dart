@@ -10,17 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
   'lib/features/business/presentation/biz_routes.dart': 3,
-  'lib/features/pos/presentation/pos_routes.dart': 13,
-  'lib/features/steps/presentation/account_steps_screens.dart': 2,
-  'lib/features/steps/presentation/crm_more_steps_screens.dart': 2,
+  'lib/features/pos/presentation/pos_routes.dart': 7,
   'lib/features/steps/presentation/crm_steps_screens.dart': 2,
   'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
   'lib/features/steps/presentation/items_steps_screens.dart': 3,
-  'lib/features/steps/presentation/order_steps_screens.dart': 2,
-  'lib/features/steps/presentation/people_steps_screens.dart': 6,
+  'lib/features/steps/presentation/people_steps_screens.dart': 4,
   'lib/features/steps/presentation/person_steps_screens.dart': 2,
   'lib/features/steps/presentation/pos_staff_steps_screens.dart': 2,
-  'lib/features/steps/presentation/report_steps_screens.dart': 2,
   'lib/features/steps/presentation/staff_steps_screens.dart': 4,
 };
 
@@ -86,6 +82,14 @@ const _stage1Routes = <String>[
   '/biz/:id/bookings',
   '/biz/:id/monthly',
   '/biz/:id/jobs',
+  // Stage 2, group 5b (suppliers).
+  '/pos/:id/suppliers',
+  '/pos/:id/suppliers/:sid',
+  // Stage 2, group 5a (customers + GST).
+  '/pos/:id/customers',
+  '/pos/:id/customers/:cid',
+  '/pos/:id/crm/customer/:cid',
+  '/pos/:id/gst',
 ];
 
 /// The old classes removed in stage 1: none may come back.
@@ -142,6 +146,13 @@ const _removedClasses = <String>[
   'AskodoxBizBookingsScreen',
   'AskodoxBizJobsScreen',
   'AskodoxBizMonthlyScreen',
+  'AskodoxPosSuppliersScreen',
+  'AskodoxPosSupplierScreen',
+  // Stage 2, group 5a (customers + GST).
+  'AskodoxPosCustomersScreen',
+  'AskodoxPosCustomerScreen',
+  'AskodoxPosGstScreen',
+  'AskodoxPosCrmCustomerScreen',
 ];
 
 final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");
