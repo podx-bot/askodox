@@ -207,6 +207,14 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(true)
                     }
+                    // Camera eyes (owner 2026-12-10): the camera phone's screen stays on but dim (saves the old screen).
+                    "screenDim" -> {
+                        val attrs = window.attributes
+                        attrs.screenBrightness = if (call.argument<Boolean>("on") == true) 0.02f
+                            else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                        window.attributes = attrs
+                        result.success(true)
+                    }
                     // ASKODOX Desk (owner 2026-12-04): the shop's phone at the entrance is pinned to ASKODOX
                     // (Android screen pinning: Home / Recents stay closed until the owner's PIN unpins it).
                     // Android may show its own "app pinned" note the first time; nothing else is changed.

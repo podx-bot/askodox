@@ -40,7 +40,7 @@ SHOP_TOOLS = {
     "gst": "/pos/<id>/gst", "staff": "/pos/<id>/staff", "attendance": "/biz/<id>/staff/today",
     "split": "/biz/<id>/staff/split", "printer": "/pos/<id>/printer", "advance": "/pos/<id>/advance",
     "selfshop": "/pos/<id>/selfshop", "deskphone": "/pos/<id>/desk-phone", "returns": "/pos/<id>/returns",
-    "bargains": "/pos/<id>/bargains",
+    "bargains": "/pos/<id>/bargains", "camera-eyes": "/pos/<id>/camera-eyes",
 }
 
 MAX_FROM_ONE_INTERVIEW = 8

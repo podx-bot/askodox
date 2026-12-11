@@ -1,0 +1,136 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
+
+import 'eyes_logic.dart';
+
+// Camera eyes: everything a picture goes through ON THE CAMERA PHONE. Faces are pixelated here before the one setup
+// picture leaves the phone; scale digits are read here by ML Kit's on-phone text reader. Temp files are deleted at once.
+
+/// Grey grid ([w] x [h]) of a JPEG, or null. Uses the phone's own decoder at the small size (cheap).
+Future<List<int>?> askodoxEyesGrey(List<int> jpeg, {int w = askodoxEyesGridW, int h = askodoxEyesGridH}) async {
+  try {
+    final codec = await ui.instantiateImageCodec(Uint8List.fromList(jpeg), targetWidth: w, targetHeight: h);
+    final frame = await codec.getNextFrame();
+    final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    frame.image.dispose();
+    codec.dispose();
+    if (data == null) return null;
+    final px = data.buffer.asUint8List();
+    return [for (var i = 0; i + 3 < px.length; i += 4) (px[i] * 30 + px[i + 1] * 59 + px[i + 2] * 11) ~/ 100];
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Pixel box of a 0..1 [box] on a [w] x [h] picture, kept inside it (at least 2 x 2).
+(int, int, int, int) askodoxEyesPixelBox(AskodoxEyesBox box, int w, int h) {
+  final x = (box.l * w).floor().clamp(0, w - 2), y = (box.t * h).floor().clamp(0, h - 2);
+  final r = (box.r * w).ceil().clamp(x + 2, w), b = (box.b * h).ceil().clamp(y + 2, h);
+  return (x, y, r - x, b - y);
+}
+
+/// Pixelates the given pixel rects (x, y, w, h) of [image] in [block]-pixel squares. Changes [image].
+void askodoxEyesPixelate(img.Image image, List<(int, int, int, int)> rects, {int block = 16}) {
+  for (final (rx, ry, rw, rh) in rects) {
+    final x0 = rx.clamp(0, image.width), y0 = ry.clamp(0, image.height);
+    final x1 = (rx + rw).clamp(0, image.width), y1 = (ry + rh).clamp(0, image.height);
+    for (var by = y0; by < y1; by += block) {
+      for (var bx = x0; bx < x1; bx += block) {
+        final ex = (bx + block).clamp(0, x1), ey = (by + block).clamp(0, y1);
+        var r = 0, g = 0, b = 0, n = 0;
+        for (var y = by; y < ey; y++) {
+          for (var x = bx; x < ex; x++) {
+            final p = image.getPixel(x, y);
+            r += p.r.toInt();
+            g += p.g.toInt();
+            b += p.b.toInt();
+            n++;
+          }
+        }
+        if (n == 0) continue;
+        img.fillRect(image,
+            x1: bx, y1: by, x2: ex - 1, y2: ey - 1, color: img.ColorRgb8(r ~/ n, g ~/ n, b ~/ n), alphaBlend: false);
+      }
+    }
+  }
+}
+
+/// A smaller JPEG cut from [jpeg] at [box] (0..1), at most [maxW] wide. Null if the picture can't be read.
+Uint8List? askodoxEyesCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 480, int quality = 85}) {
+  final pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  final (x, y, w, h) = askodoxEyesPixelBox(box, pic.width, pic.height);
+  var cut = img.copyCrop(pic, x: x, y: y, width: w, height: h);
+  if (cut.width > maxW) cut = img.copyResize(cut, width: maxW, interpolation: img.Interpolation.average);
+  return img.encodeJpg(cut, quality: quality);
+}
+
+Future<File> _temp(List<int> bytes) async {
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/eyes_${DateTime.now().microsecondsSinceEpoch}.jpg');
+  await f.writeAsBytes(bytes, flush: true);
+  return f;
+}
+
+Future<void> _drop(File f) async {
+  try {
+    await f.delete();
+  } catch (_) {}
+}
+
+/// The ONE setup picture that may go to the AI: faces pixelated on this phone, at most 640 wide. Null = not safe to
+/// send (the picture could not be read, or the face check failed: then nothing leaves the phone).
+Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg) async {
+  final pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  var small = pic.width > 640 ? img.copyResize(pic, width: 640, interpolation: img.Interpolation.average) : pic;
+  final file = await _temp(img.encodeJpg(small, quality: 90));
+  final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
+  try {
+    final faces = await detector.processImage(InputImage.fromFilePath(file.path));
+    final rects = [
+      for (final f in faces)
+        (
+          (f.boundingBox.left - f.boundingBox.width * 0.3).round(),
+          (f.boundingBox.top - f.boundingBox.height * 0.4).round(),
+          (f.boundingBox.width * 1.6).round(),
+          (f.boundingBox.height * 1.8).round(),
+        )
+    ];
+    askodoxEyesPixelate(small, rects, block: 12);
+    return img.encodeJpg(small, quality: 80);
+  } catch (_) {
+    return null;
+  } finally {
+    await detector.close();
+    await _drop(file);
+  }
+}
+
+/// Reads the scale display on this phone. One recognizer for the whole run (created once, closed at stop).
+class AskodoxEyesDisplayReader {
+  final _reader = TextRecognizer(script: TextRecognitionScript.latin);
+
+  /// The weight shown in [box] of [jpeg], or null when it can't be read for sure.
+  Future<double?> read(List<int> jpeg, AskodoxEyesBox box, {int decimals = 2}) async {
+    final crop = askodoxEyesCrop(jpeg, box, maxW: 640, quality: 92);
+    if (crop == null) return null;
+    final file = await _temp(crop);
+    try {
+      final text = await _reader.processImage(InputImage.fromFilePath(file.path));
+      return askodoxScaleValue(text.text, decimals: decimals);
+    } catch (_) {
+      return null;
+    } finally {
+      await _drop(file);
+    }
+  }
+
+  Future<void> close() => _reader.close();
+}
