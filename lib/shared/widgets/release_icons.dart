@@ -6,4 +6,5 @@ import 'package:flutter/material.dart';
 const askodoxReleaseIcons = <IconData>[
   Icons.keyboard,
   Icons.shopping_cart_outlined,
+  Icons.table_restaurant,
 ];

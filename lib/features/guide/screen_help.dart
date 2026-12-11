@@ -1461,11 +1461,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మీ పాత ఆర్డర్లు ఇక్కడ కనిపిస్తాయి: నొక్కి ఫాలో చేయండి, లేదా "మళ్ళీ" నొక్కి అదే ఆర్డర్ చేయండి.',
   ]),
   '/order-desk': _H('Menu & order', 'మెనూ & ఆర్డర్', [
-    'Tap an item to add one (tap again for more; press and hold for one less or a note) — or tap the mic and say it (2 chicken biryani).',
+    'Tap an item to add one (tap again for more; press and hold for one less or a note) — or tap the mic and say it (2 chicken biryani). The chips on top show one menu group; your usual adds one with a tap.',
     'The big button moves on: choose dine in, takeaway or delivery. Delivery needs an address or a map pin.',
     'Check the total and tap Send order. You pay the shop directly; ASKODOX never holds the money.',
   ], [
-    'ఐటమ్ నొక్కితే ఒకటి చేరుతుంది (మళ్ళీ నొక్కితే ఇంకొకటి; నొక్కి పట్టుకుంటే తగ్గించు / నోట్) — లేదా మైక్ నొక్కి చెప్పండి (2 చికెన్ బిర్యానీ).',
+    'ఐటమ్ నొక్కితే ఒకటి చేరుతుంది (మళ్ళీ నొక్కితే ఇంకొకటి; నొక్కి పట్టుకుంటే తగ్గించు / నోట్) — లేదా మైక్ నొక్కి చెప్పండి (2 చికెన్ బిర్యానీ). పైన చిప్స్ ఒక్క మెనూ భాగం చూపిస్తాయి; మీ ఇష్టమైనది నొక్కితే ఒకటి చేరుతుంది.',
     'పెద్ద బటన్ ముందుకు తీసుకెళ్తుంది: ఇక్కడే తింటారా, పార్సిల్ లేదా డెలివరీనా ఎంచుకోండి. డెలివరీకి అడ్రస్ లేదా మ్యాప్ పిన్ కావాలి.',
     'మొత్తం చూసి "ఆర్డర్ పంపు" నొక్కండి. డబ్బు నేరుగా షాప్‌కే; ASKODOX డబ్బు పట్టుకోదు.',
   ]),
