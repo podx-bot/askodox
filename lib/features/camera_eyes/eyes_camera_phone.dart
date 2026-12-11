@@ -90,7 +90,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   List<int>? _standBefore;
   Timer? _standTick;
 
-  // old phones on the same Wi-Fi / hotspot as extra cameras (numbers 21..28)
+  // old phones on the same Wi-Fi / hotspot as extra cameras (numbers 21 and up)
   AskodoxEyesHelperClient? _helperClient;
   List<AskodoxEyesHelperFound> _helpersFound = const [];
   final Set<String> _helpersPicked = {};
@@ -412,7 +412,6 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     for (final f in picked) {
       final no = links.entries.where((e) => e.value.id == f.id).map((e) => e.key).firstOrNull ??
           askodoxEyesFreeHelperNo(links.keys);
-      if (no == null) break;
       if (!mounted) return;
       setState(() {
         _busy = true;
@@ -442,7 +441,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _toCams();
   }
 
-  /// One card per camera: this phone's (0), the DVR's (1..16), the old phones' (21..28).
+  /// One card per camera: this phone's (0), the DVR's (1..16), the old phones' (21 and up).
   void _toCams() {
     final old = {for (final c in _phone.cams) c.no: c};
     final nos = {..._pictures.keys, ...old.keys}.toList()..sort();
@@ -738,6 +737,21 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             return te ? '${c.label(true)}: చూస్తోంది ✓' : '${c.label(false)}: watching ✓';
           }()
     ];
+  }
+
+  /// Many old phones: space / Wi-Fi / taking-turns lines for the run card.
+  List<String> _loadLines(bool te) {
+    final sources = _runSources;
+    if (sources == null) return const [];
+    return askodoxEyesLoadLines(
+      helpers: _phone.cams.where((c) => c.on && askodoxEyesIsHelper(c.no)).length,
+      batch: askodoxEyesHelperBatch(_phone.liveCams),
+      wifiBusy: _phone.helpers.isNotEmpty && sources.wifiBusy,
+      squeezedAt: _recorder?.squeezedAt,
+      now: DateTime.now(),
+      days: _phone.recordDays,
+      te: te,
+    );
   }
 
   /// The camera phone must sit on its charger: say so when it is not.
@@ -1096,6 +1110,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   style: const TextStyle(color: AskodoxLook.muted)),
             for (final l in lines) Text('• $l', key: ValueKey('askodoxEyesToday-$l')),
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
+            for (final (i, l) in _loadLines(te).indexed)
+              Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(te ? 'Recording (ఈ ఫోన్ లో మాత్రమే):' : 'Recording (on this phone only):'),

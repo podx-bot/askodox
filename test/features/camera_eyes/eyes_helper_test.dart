@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:podx/features/camera_eyes/eyes_crypto.dart';
 import 'package:podx/features/camera_eyes/eyes_helper.dart';
 import 'package:podx/features/camera_eyes/eyes_helper_phone.dart';
@@ -10,7 +12,7 @@ import 'package:podx/features/camera_eyes/eyes_runner.dart';
 import 'package:podx/features/camera_eyes/eyes_source.dart';
 import 'package:podx/features/camera_eyes/eyes_store.dart';
 
-// Camera eyes, many phones (owner 2026-12-11): old phones on the shop Wi-Fi are cameras 21..28; the main phone
+// Camera eyes, many phones (owner 2026-12-11): old phones on the shop Wi-Fi are cameras 21 and up (no limit); the main phone
 // pairs with a tap on both phones, looks at them like DVR channels and keeps the only recording.
 
 List<int> _grid(int v) => List<int>.filled(askodoxEyesGridW * askodoxEyesGridH, v);
@@ -78,7 +80,8 @@ void main() {
     expect(askodoxEyesIsHelper(21), isTrue);
     expect(askodoxEyesIsHelper(16), isFalse);
     expect(askodoxEyesFreeHelperNo([21, 22]), 23);
-    expect(askodoxEyesFreeHelperNo([for (var n = 21; n <= 28; n++) n]), isNull);
+    expect(askodoxEyesFreeHelperNo([for (var n = 21; n <= 40; n++) n]), 41); // no 8-phone limit any more
+    expect(askodoxEyesIsHelper(41), isTrue);
     expect(const AskodoxEyesCam(no: 21).label(true), 'ఫోన్ కెమెరా 2');
     expect(const AskodoxEyesCam(no: 22).label(false), 'Phone camera 3');
     final phone = AskodoxEyesPhone(
@@ -276,5 +279,86 @@ void main() {
     expect(runner.today['Phone camera']?['in'], 1);
     expect(runner.today['Phone camera 2']?['in'], 1);
     expect(runner.today['Phone camera 3']?['in'], 1);
+  });
+
+  _manyPhones();
+}
+
+void _manyPhones() {
+  test('no limit on old phones: more than the batch take turns, so the main phone is not overloaded', () async {
+    final looks = <int, int>{};
+    final runner = AskodoxEyesRunner(
+      businessId: 'B1',
+      keyB64: askodoxEyesNewKey(),
+      nightFrom: '22:00',
+      nightTo: '06:00',
+      clock: () => DateTime(2026, 12, 11, 10),
+      phone: AskodoxEyesPhone(secret: 's', practiceDone: '2026-12-01', liveCams: 1, cams: [
+        const AskodoxEyesCam(no: 0, place: 'door', line: AskodoxEyesLine(0.05, 0.5, 0.95, 0.5, inside: 'b')),
+        for (var n = 21; n < 31; n++)
+          AskodoxEyesCam(no: n, place: 'door', line: const AskodoxEyesLine(0.05, 0.5, 0.95, 0.5, inside: 'b')),
+      ]),
+      io: AskodoxEyesRunnerIo(
+        picture: (cam, {bool sub = true}) async => null,
+        grey: (jpeg, w, h) async => null,
+        look: (cam, w, h) async {
+          looks[cam] = (looks[cam] ?? 0) + 1;
+          return null;
+        },
+        readDisplay: (jpeg, box, d) async => null,
+        crop: (jpeg, box) => null,
+        ask: (b) async => null,
+        putBox: (box, {bool news = false}) async => true,
+        alert: (n) async {},
+        alive: (f, t) async => null,
+        savePhone: (p) async {},
+      ),
+    );
+    expect(askodoxEyesHelperBatch(1), 2);
+    expect(askodoxEyesHelperBatch(3), 4);
+    await runner.tick();
+    expect(looks.keys.where((c) => c != 0), hasLength(2)); // a 2 GB phone: 2 old phones a tick
+    for (var i = 0; i < 4; i++) {
+      await runner.tick();
+    }
+    expect(looks[0], 5); // its own camera every tick
+    for (var n = 21; n < 31; n++) {
+      expect(looks[n], 1, reason: 'camera $n looked at once in 5 ticks');
+    }
+  });
+
+  test('many-phones lines: space, Wi-Fi and taking turns', () {
+    final now = DateTime(2026, 12, 11, 10);
+    expect(
+        askodoxEyesLoadLines(helpers: 3, batch: 4, wifiBusy: false, squeezedAt: null, now: now, days: 2, te: true),
+        isEmpty);
+    final lines = askodoxEyesLoadLines(
+        helpers: 10, batch: 4, wifiBusy: true, squeezedAt: now.subtract(const Duration(minutes: 5)), now: now, days: 2,
+        te: false);
+    expect(lines, hasLength(3));
+    expect(lines[0], contains('2 days of recording do not fit'));
+    expect(lines[1], contains('Wi-Fi is busy'));
+    expect(lines[2], contains('10 old phones'));
+  });
+
+  test('Wi-Fi busy: a third of the old-phone looks slow over a minute', () async {
+    var now = DateTime(2026, 12, 11, 10);
+    var slow = false;
+    final client = AskodoxEyesHelperClient(
+        client: MockClient((req) async {
+      if (slow) now = now.add(const Duration(seconds: 2));
+      return http.Response.bytes(List<int>.filled(16, 9), 200);
+    }));
+    const link = AskodoxEyesHelperLink(id: 'p1', host: '10.0.0.5:47800', token: 't');
+    final sources = AskodoxEyesSources(helpers: {21: link}, helperClient: client, clock: () => now);
+    for (var i = 0; i < 10; i++) {
+      await sources.look(21, 4, 4);
+    }
+    expect(sources.wifiBusy, isFalse);
+    slow = true;
+    for (var i = 0; i < 5; i++) {
+      await sources.look(21, 4, 4);
+    }
+    expect(sources.wifiBusy, isTrue);
   });
 }

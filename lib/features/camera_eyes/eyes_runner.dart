@@ -63,6 +63,10 @@ String _wall(DateTime t) =>
 
 String _day(DateTime ist) => _wall(ist).substring(0, 10);
 
+/// How many old phones the main phone looks at on one tick: 2 on a small (2 GB) phone, 4 otherwise. More phones
+/// than that take turns, so each one is still looked at about every second or two.
+int askodoxEyesHelperBatch(int liveCams) => liveCams <= 1 ? 2 : 4;
+
 class AskodoxEyesRunner {
   AskodoxEyesRunner({
     required this.businessId,
@@ -75,13 +79,17 @@ class AskodoxEyesRunner {
     this.onNote,
   }) : _clock = clock ?? DateTime.now {
     final day = [for (final c in phone.cams) if (c.on && (c.line != null || c.zone != null)) c];
-    // Phone cameras (this phone's own, and old phones that shrink their own picture before sending it) are cheap:
-    // every one is looked at on every tick. DVR channels are decoded here, so the phone's memory caps them.
-    bool phoneCam(AskodoxEyesCam c) => c.no == 0 || askodoxEyesIsHelper(c.no);
-    _fast = [for (final c in day) if (phoneCam(c)) _CamState(c)];
-    _live = [for (final c in day.where((c) => !phoneCam(c)).take(phone.liveCams)) _CamState(c)];
+    // This phone's own camera is looked at on every tick. Old phones shrink their own picture before sending it, so
+    // a few are cheap: up to [askodoxEyesHelperBatch] of them every tick, and when more join (no limit, owner
+    // 2026-12-11) they take turns. DVR channels are decoded here, so the phone's memory caps them.
+    _fast = [for (final c in day) if (c.no == 0) _CamState(c)];
+    _helpers = [for (final c in day) if (askodoxEyesIsHelper(c.no)) _CamState(c)];
+    _helperBatch = askodoxEyesHelperBatch(phone.liveCams);
+    _live = [
+      for (final c in day.where((c) => c.no != 0 && !askodoxEyesIsHelper(c.no)).take(phone.liveCams)) _CamState(c)
+    ];
     _night = [for (final c in phone.cams) if (c.on && c.night) _CamState(c)];
-    for (final c in [..._fast, ..._live]) {
+    for (final c in [..._fast, ..._helpers, ..._live]) {
       if (c.cam.display != null) _scale = AskodoxEyesScale(decimals: c.cam.decimals);
     }
   }
@@ -92,11 +100,12 @@ class AskodoxEyesRunner {
   final DateTime Function() _clock;
   final void Function(String te, String en)? onNote;
 
-  late final List<_CamState> _fast, _live, _night;
+  late final List<_CamState> _fast, _helpers, _live, _night;
+  late final int _helperBatch;
   AskodoxEyesScale? _scale;
   AskodoxEyesArrival? _arrival;
   Duration _offset = Duration.zero;
-  int _turn = 0, _unread = 0;
+  int _turn = 0, _helperTurn = 0, _unread = 0;
   DateTime? _lastAsk, _lastAlive, _lastCounts;
   bool _countsChanged = false, _wasNight = false, _busy = false;
   final _queue = <(String, bool)>[];
@@ -136,7 +145,12 @@ class AskodoxEyesRunner {
       }
       _wasNight = night;
       if (night) await _nightLook(now);
-      if (_fast.isNotEmpty) await Future.wait([for (final c in _fast) _dayLook(c, now)]);
+      final helpers = _helpers.length <= _helperBatch
+          ? _helpers
+          : [for (var i = 0; i < _helperBatch; i++) _helpers[(_helperTurn + i) % _helpers.length]];
+      if (_helpers.length > _helperBatch) _helperTurn = (_helperTurn + _helperBatch) % _helpers.length;
+      final quick = [..._fast, ...helpers];
+      if (quick.isNotEmpty) await Future.wait([for (final c in quick) _dayLook(c, now)]);
       if (_live.isNotEmpty) await _dayLook(_live[_turn++ % _live.length], now);
       await _closeArrival();
       await _sendCounts();
@@ -165,7 +179,7 @@ class AskodoxEyesRunner {
     return io.grey(jpeg, w, h);
   }
 
-  bool _unloadingRecently(DateTime now) => [..._fast, ..._live].any((c) =>
+  bool _unloadingRecently(DateTime now) => [..._fast, ..._helpers, ..._live].any((c) =>
       c.cam.place == 'unload' && c.lastCross != null && now.difference(c.lastCross!) < const Duration(minutes: 10));
 
   Future<void> _dayLook(_CamState c, DateTime now) async {

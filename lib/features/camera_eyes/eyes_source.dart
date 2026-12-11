@@ -11,7 +11,7 @@ import 'eyes_store.dart';
 // Camera eyes: ONE camera source for every look (owner 2026-12-11). The base is the phone's own back camera, so a
 // small shop with no CCTV gets the same trips, scale reading, yes / no / stop cards and night guard; a DVR's
 // cameras are the extra. Camera number 0 is always this phone's camera, DVR channels are 1..16, old phones on the
-// same Wi-Fi are 21..28 (eyes_helper.dart).
+// same Wi-Fi are 21 and up (eyes_helper.dart).
 // Counting looks are only in memory. The one thing written down is the main phone's own loop recording of the
 // phone cameras (eyes_recorder.dart), kept on that phone only; nothing goes to ASKODOX.
 
@@ -226,7 +226,7 @@ List<int> _colorJpeg((Uint8List, Uint8List, Uint8List, int, int, int, int, int, 
   return img.encodeJpg(pic, quality: 70);
 }
 
-/// Every look goes through here: camera 0 = this phone, 1..16 = the DVR, 21..28 = old phones on the Wi-Fi. One
+/// Every look goes through here: camera 0 = this phone, 1..16 = the DVR, 21 and up = old phones on the Wi-Fi. One
 /// place, so every camera-eyes feature works the same with a phone alone, a DVR, old phones, or all of them.
 /// It also notes, per phone camera, when its picture last MOVED (the recorder keeps more pictures then) and since
 /// when an old phone has stopped answering (off the Wi-Fi, battery dead).
@@ -278,12 +278,31 @@ class AskodoxEyesSources {
     if (cam == askodoxEyesPhoneCam) {
       g = phone?.grey(w, h);
     } else if (helpers[cam] case final link?) {
+      final t0 = _clock();
       g = _mark(cam, await _helperClient.look(link, w, h));
+      if (!offlineSince.containsKey(cam)) _note(g == null || _clock().difference(t0) > const Duration(seconds: 1));
     } else {
       return null;
     }
     if (g != null) _motion(cam, g);
     return g;
+  }
+
+  final List<(DateTime, bool)> _looks = [];
+
+  void _note(bool slow) {
+    final now = _clock();
+    _looks.add((now, slow));
+    _looks.removeWhere((e) => now.difference(e.$1) > const Duration(minutes: 1));
+  }
+
+  /// The Wi-Fi is struggling with the old phones: over the last minute at least 10 looks and a third or more of
+  /// them slow (over a second) or lost. Phones already off the Wi-Fi are not counted (they get their own line).
+  bool get wifiBusy {
+    final now = _clock();
+    final recent = [for (final e in _looks) if (now.difference(e.$1) <= const Duration(minutes: 1)) e.$2];
+    if (recent.length < 10) return false;
+    return recent.where((s) => s).length * 3 >= recent.length;
   }
 
   void _motion(int cam, List<int> g) {
