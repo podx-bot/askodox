@@ -1347,12 +1347,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'No card yet: pick the work you do, then your name, town and 18+. Businesses see your card, never your number.',
     'The big number = things waiting for your answer: work offered, your jobs, invites. The big button opens the first one.',
     'Tap a row: Take / No, Job done, Money received, Join / No, documents code or Leave. Saying No while free is a minus point.',
-    'Your card + independent badge, your documents and the old page are in ⋮.',
+    'Your card + independent badge (with "Change card": work, town, how far, day / night / Sundays, Udyam, UPI) and your documents are in ⋮.',
   ], [
     'కార్డ్ లేకపోతే: మీరు చేసే పని ఎంచుకోండి, తర్వాత పేరు, ఊరు, 18+. Businesses కి కార్డ్ మాత్రమే, నంబర్ కాదు.',
     'పెద్ద నంబర్ = మీ జవాబు కోసం ఎదురుచూస్తున్నవి: పని, మీ పనులు, ఆహ్వానాలు. పెద్ద బటన్ మొదటిది తెరుస్తుంది.',
     'వరుస నొక్కండి: వెళ్తా / కుదరదు, పని అయింది, డబ్బు అందింది, చేరుతా / వద్దు, documents కోడ్ లేదా వదిలేయి. ఖాళీగా ఉండి కుదరదంటే మైనస్ పాయింట్.',
-    'మీ కార్డ్ + స్వతంత్రుడు badge, documents, పాత పేజీ ⋮ లో ఉన్నాయి.',
+    'మీ కార్డ్ + స్వతంత్రుడు badge ("కార్డ్ మార్చు": పని, ఊరు, ఎంత దూరం, పగలు / రాత్రి / ఆదివారాలు, Udyam, UPI), documents ⋮ లో ఉన్నాయి.',
   ]),
   '/hire': _H('Hire a worker', 'పని వాళ్ళు కావాలి', [
     'Your bookings are in one list; the big button "I need a worker" starts a new one.',
