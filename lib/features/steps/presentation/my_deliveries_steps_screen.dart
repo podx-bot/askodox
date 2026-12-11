@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,7 +13,7 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 22): a delivery person's own work `/me/deliveries`. Top = my colour (free / on a
 /// job / off), middle = ONE list (the job I am on, then the ones I am asked), bottom = ONE big button (open the first job).
-/// Tap a row = directions / picked up / UPI QR / done (cash, UPI, prepaid) or my answer. Old page stays at `?full=1`.
+/// Tap a row = directions / picked up / UPI QR / done (cash, UPI, prepaid) or my answer. The old page was removed 2026-12-11.
 /// Money: the QR is the OWNER's own UPI; ASKODOX only records.
 class AskodoxMyDeliveriesStepsScreen extends ConsumerStatefulWidget {
   const AskodoxMyDeliveriesStepsScreen({super.key});
@@ -285,9 +284,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
   Widget build(BuildContext context) {
     final te = _te;
     final title = te ? 'నా డెలివరీ పని' : 'My delivery work';
-    final more = [
-      AskodoxStepMore('askodoxMyDeliveriesStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded, () => context.push('/me/deliveries?full=1')),
-    ];
+    const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final data = _data;
     if (data == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));

@@ -403,10 +403,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
     final te = _te;
     final s = _s;
     final title = te ? 'రాత్రి రిపోర్ట్' : 'Night report';
-    final more = [
-      AskodoxStepMore('askodoxNightStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/biz/${widget.businessId}/reports/settings?full=1')),
-    ];
+    const more = <AskodoxStepMore>[];
     if (_error != null && s == null) {
       return AskodoxStepScaffold(
           key: const Key('askodoxNightSteps'), title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));

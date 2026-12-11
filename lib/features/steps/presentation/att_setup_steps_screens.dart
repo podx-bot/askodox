@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../location/application/location_controller.dart' show deviceLocationGatewayProvider;
 import '../../location/domain/geo_models.dart' show GeoPoint, LocationPermissionStatus;
@@ -12,7 +11,7 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 20): how attendance works `/biz/:id/staff/setup`. Top = ONE question, middle =
 /// ONE list (tap a row = a small sheet with the big choices), bottom = ONE big button (the shop is here: sets the shop
-/// location standing in the shop; a fake-GPS fix is never taken). The old page stays at `?full=1`.
+/// location standing in the shop; a fake-GPS fix is never taken). The old page was removed 2026-12-11.
 class AskodoxAttSetupStepsScreen extends ConsumerStatefulWidget {
   const AskodoxAttSetupStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -264,10 +263,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final title = te ? 'హాజరు సెటప్' : 'Attendance setup';
-    final more = [
-      AskodoxStepMore('askodoxAttSetupStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/biz/${widget.businessId}/staff/setup?full=1')),
-    ];
+    const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final s = _s;
     if (s == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));

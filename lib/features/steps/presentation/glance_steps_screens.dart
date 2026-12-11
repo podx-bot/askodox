@@ -18,8 +18,8 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, glance pages batch 4): Baaki reminders `/pos/:id/dues`, Bills `/pos/:id/invoices`,
 /// Expiry & stock value `/pos/:id/stock-report`, Cashbook `/biz/:id/money/cashbook`, Reports `/biz/:id/reports`.
-/// One number on top, one list in the middle, ONE big button at the bottom; the rest in the header ⋮. The old pages
-/// stay at `?full=1`.
+/// One number on top, one list in the middle, ONE big button at the bottom; the rest in the header ⋮. The old pages of
+/// the stock and reports pages stay at `?full=1`; the others were removed 2026-12-11.
 
 Future<void> _sheet(BuildContext context, List<Widget> children) => showModalBottomSheet<void>(
       context: context,
@@ -221,8 +221,6 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
                       : (te ? 'ఆటోమేటిక్ WhatsApp ఆన్ చేయి' : 'Turn automatic WhatsApp on')),
               Icons.auto_mode_rounded,
               () => _setAuto(auto['on'] != true)),
-        AskodoxStepMore('askodoxDuesStepsFull', te ? 'పాత బాకీ గుర్తుల పేజీ' : 'Old reminders page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/dues?full=1')),
       ],
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -328,10 +326,7 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxInvoicesSteps'),
       title: te ? 'బిల్లులు' : 'Bills',
-      more: [
-        AskodoxStepMore('askodoxInvoicesStepsFull', te ? 'పాత బిల్లుల పేజీ' : 'Old bills page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/invoices?full=1')),
-      ],
+      more: const [],
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
@@ -636,8 +631,6 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
       more: [
         AskodoxStepMore('askodoxCashbookStepsPrev', te ? 'ముందు నెల' : 'Previous month', Icons.chevron_left, () => _shift(-1)),
         AskodoxStepMore('askodoxCashbookStepsNext', te ? 'తర్వాత నెల' : 'Next month', Icons.chevron_right, () => _shift(1)),
-        AskodoxStepMore('askodoxCashbookStepsFull', te ? 'పాత క్యాష్‌బుక్ పేజీ' : 'Old cashbook page', Icons.menu_book_rounded,
-            () => context.push('/biz/${widget.businessId}/money/cashbook?full=1')),
       ],
       body: _error != null && d == null
           ? AskodoxPosError(error: _error!, onRetry: _load)

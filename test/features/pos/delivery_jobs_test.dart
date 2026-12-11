@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,40 +100,4 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('person: colour, answer an offer, money buttons', (tester) async {
-    final api = _Api((method, path, body) {
-      if (path == '/api/me/delivery-jobs') {
-        return {
-          'status': {'colour': 'free'},
-          'offers': [
-            {'id': 'dlv_2', 'label': '#13', 'shop': 'Sai Bakery', 'from': 'Shop', 'to': 'Gudivada', 'fee_paise': 5000, 'km': 3.2},
-          ],
-          'running': [
-            {'id': 'dlv_1', 'label': '#12', 'shop': 'Sai Bakery', 'from': 'Uyyuru', 'to': 'Param', 'collect_paise': 25000,
-             'status': 'given', 'maps_url': 'https://www.google.com/maps/dir/?api=1&destination=Param'},
-          ],
-          'cash_today': [
-            {'business_id': 's1', 'paise': 50000, 'jobs': 2},
-          ],
-        };
-      }
-      return {'ok': true};
-    });
-    await _pump(tester, api, const AskodoxMyDeliveriesScreen());
-    expect(find.byKey(const Key('askodoxMyCashToday')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxWorkStatus-off')));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(api.calls['PUT /api/me/work-status'], {'colour': 'off'});
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxOfferAnswer-dlv_2-now')), 200);
-    await tester.tap(find.byKey(const ValueKey('askodoxOfferAnswer-dlv_2-now')));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(api.calls['POST /api/me/delivery-jobs/dlv_2/answer'], {'answer': 'now'});
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxMyJobDone-dlv_1-cash')), -200);
-    await tester.tap(find.byKey(const ValueKey('askodoxMyJobDone-dlv_1-cash')));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(api.calls['POST /api/me/delivery-jobs/dlv_1/step'], {'step': 'done', 'money': 'cash'});
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    unawaited(Future<void>.value());
-  });
 }
