@@ -13,7 +13,6 @@ import '../../steps/presentation/dues_steps_screen.dart';
 import 'biz_hub.dart';
 import 'biz_menu.dart';
 import 'biz_staff.dart';
-import 'biz_work.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
 import '../../memberships/memberships_screens.dart';
@@ -81,22 +80,18 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(
       path: '/biz/:id/staff/setup',
       builder: (c, s) => AskodoxAttSetupStepsScreen(businessId: s.pathParameters['id']!)),
-  // Business Kit ways 3-5 (owner 2026-11-24): before the group catch-all below.
-  // Owner 2026-11-24: the 3-step versions; the old pages stay at ?full=1 (header ⋮).
+  // Business Kit ways 3-5 (owner 2026-11-24): before the group catch-all below. The 3-step pages; their old pages were
+  // removed 2026-12-11 (tester advice 25): new bookings, bookable things, plans, members, job details live in them.
   GoRoute(path: '/biz/:id/seats', builder: (c, s) => AskodoxSeatsOwnerScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/seats/:show',
       builder: (c, s) => AskodoxSeatShowScreen(businessId: s.pathParameters['id']!, showId: s.pathParameters['show']!)),
   GoRoute(
       path: '/biz/:id/bookings',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizBookingsScreen(businessId: s.pathParameters['id']!)
-          : AskodoxBookingStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxBookingStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/jobs',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizJobsScreen(businessId: s.pathParameters['id']!)
-          : AskodoxJobStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxJobStepsScreen(businessId: s.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 3): term members + attendance for every business that sells time by the term.
   GoRoute(path: '/biz/:id/members', builder: (c, s) => AskodoxMembersScreen(businessId: s.pathParameters['id']!)),
   // Owner 2026-12-01: follow-up plans after a sale / treatment, for every business.
@@ -118,9 +113,7 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(path: '/biz/:id/school', builder: (c, s) => AskodoxSchoolScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/monthly',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizMonthlyScreen(businessId: s.pathParameters['id']!)
-          : AskodoxMonthlyStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxMonthlyStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/:group',
       builder: (c, s) => AskodoxBizGroupScreen(businessId: s.pathParameters['id']!, groupId: s.pathParameters['group']!)),

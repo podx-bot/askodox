@@ -1547,25 +1547,31 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి నెల కట్టేవి (పాలు, ట్యూషన్, జిమ్, PG), ఈ నెల ఇంకా ఎంత కట్టాలి.',
   ]),
   '/biz/:id/bookings': _H('Bookings', 'బుకింగ్స్', [
-    'The big number is today\'s bookings. Tap a booking: arrived, done, no show, cancelled, or UPI QR to collect.',
-    'New bookings and what can be booked (rooms by day, chairs / OP by time) are on the old page in the top ⋮.',
+    'Pick the day on the chips (today and the next six days). Tap a booking: arrived, done, no show, cancelled, or UPI QR.',
+    '"Add a booking" = 3 steps: what and when (the time, or nights for a room), who (name, phone, people), done.',
+    'What can be booked (rooms by day, chairs / OP by time, how many people, the price) is in the top ⋮.',
   ], [
-    'పెద్ద నంబర్ = ఈ రోజు బుకింగ్స్. బుకింగ్ నొక్కండి: వచ్చారు, అయిపోయింది, రాలేదు, రద్దు, లేదా డబ్బు కోసం UPI QR.',
-    'కొత్త బుకింగ్, బుక్ చేసేవి (రూమ్‌లు రోజుల ప్రకారం, కుర్చీలు / OP సమయం ప్రకారం) పైన ⋮ లోని పాత పేజీలో.',
+    'చిప్స్ మీద రోజు ఎంచుకోండి (ఈ రోజు, తర్వాతి ఆరు రోజులు). బుకింగ్ నొక్కండి: వచ్చారు, అయిపోయింది, రాలేదు, రద్దు, లేదా UPI QR.',
+    '"బుకింగ్ చేయి" = 3 స్టెప్స్: ఏది, ఎప్పుడు (సమయం, రూమ్ అయితే రాత్రులు), ఎవరికి (పేరు, ఫోన్, ఎంత మంది), అయింది.',
+    'బుక్ చేసేవి (రూమ్‌లు రోజుల ప్రకారం, కుర్చీలు / OP సమయం ప్రకారం, ఎంత మంది, ధర) పైన ⋮ లో.',
   ]),
   '/biz/:id/jobs': _H('Job cards', 'జాబ్ కార్డ్స్', [
-    '"New job" = 3 steps: what came in, the estimate, done (you get a token number).',
-    'Tap a job: Working / Ready / Delivered, or UPI QR to take the balance or an advance (money goes to the owner\'s UPI).',
+    'Chips: open, delivered, cancelled. "New job" = 3 steps: what came in (what to do, ready by), the estimate and any',
+    'advance, done (you get a token number). Tap a job: its details, advance and balance, Working / Ready / Delivered,',
+    'or UPI QR to take the balance (money goes to the owner\'s UPI).',
   ], [
-    '"కొత్త జాబ్" = 3 స్టెప్స్: ఏం వచ్చింది, అంచనా, అయింది (టోకెన్ నంబర్ వస్తుంది).',
-    'జాబ్ నొక్కండి: పని జరుగుతోంది / రెడీ / ఇచ్చేశాం, లేదా మిగతా డబ్బు, అడ్వాన్స్ కోసం UPI QR (డబ్బు ఓనర్ UPI కే).',
+    'చిప్స్: జరుగుతున్నవి, ఇచ్చేశాం, రద్దు. "కొత్త జాబ్" = 3 స్టెప్స్: ఏం వచ్చింది (ఏం చేయాలి, ఎప్పటికి రెడీ), అంచనా, అడ్వాన్స్',
+    'ఉంటే, అయింది (టోకెన్ నంబర్ వస్తుంది). జాబ్ నొక్కండి: వివరాలు, అడ్వాన్స్, మిగతా, పని జరుగుతోంది / రెడీ / ఇచ్చేశాం,',
+    'లేదా మిగతా డబ్బు కోసం UPI QR (డబ్బు ఓనర్ UPI కే).',
   ]),
   '/biz/:id/monthly': _H('Monthly members', 'నెలవారీ సభ్యులు', [
-    'The big number is what is still to come this month. Tap who paid, type how much, done.',
-    'New members, plans, pause or stop are on the old page in the top ⋮. UPI QR is in ⋮ on the amount step.',
+    'The big number is what is still to come this month. Tap who paid, type how much, done (UPI QR and WhatsApp reminder there).',
+    '"Add a member" = which plan (or a new plan with its monthly price), who and the pay day, done.',
+    'Tap a paid or paused member (or "Let this month go / pause") to let a month go, pause, start again or stop — each asks yes / no / stop.',
   ], [
-    'పెద్ద నంబర్ = ఈ నెల ఇంకా రావాల్సింది. ఎవరు కట్టారో నొక్కండి, ఎంతో రాయండి, అయింది.',
-    'కొత్త సభ్యులు, ప్లాన్లు, ఆపడం పైన ⋮ లోని పాత పేజీలో. UPI QR మొత్తం స్టెప్ లో ⋮ లో.',
+    'పెద్ద నంబర్ = ఈ నెల ఇంకా రావాల్సింది. ఎవరు కట్టారో నొక్కండి, ఎంతో రాయండి, అయింది (అక్కడే UPI QR, WhatsApp గుర్తు).',
+    '"సభ్యుడిని చేర్చు" = ఏ ప్లాన్ (లేదా నెల ధరతో కొత్త ప్లాన్), ఎవరు, కట్టే తేదీ, అయింది.',
+    'కట్టిన / ఆపిన సభ్యుడిని నొక్కండి (లేదా "ఈ నెల వదిలేయి / ఆపు"): నెల వదిలేయడం, ఆపడం, మళ్ళీ మొదలు, పూర్తిగా ఆపడం — ప్రతిదానికీ అవును / కాదు / ఆపు.',
   ]),
   '/shops/:id': _H('Shop page', 'షాప్ పేజీ', [
     'Photos, rating, hours, address and the shop\'s own Instagram / Facebook / YouTube links.',
