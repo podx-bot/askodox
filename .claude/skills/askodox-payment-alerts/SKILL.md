@@ -111,6 +111,15 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     (`mail_account`, `mailAccountKnown`) is a ❓ row. Never skip `bankMail` for real mail apps -- only `MAIL_PKG`
     (the server already proved the bank). Never send money words through FCM.
 
+21. On a CALL the voice is SOFT, never the blast (owner 2026-12-11: "on a call the payment sound bursts the ear").
+    `AskodoxPaymentAlerts.onCallNow` = audio mode 2..6 (SIM call, WhatsApp / any VoIP call, screening, redirect) or
+    any app playing USAGE_VOICE_COMMUNICATION (`PaymentVoicePack.onCall`, no permission needed). Then `Player` never
+    raises media to max, adds no LoudnessEnhancer, sets media to `callVolumeIndex` (the phone's call level, default
+    25 %, chips 10 / 25 / 50 in the Payment voice sheet, stored per phone as `call_volume_pct`), tune at half, beep on
+    the call's own sound. Checked for every payment AND every 0.4 s while a voice plays (a call answered mid-voice turns
+    it soft); after the call the next payment is loud again. The voice is never skipped on a call: row + notification
+    stay as before. Never bring back "max volume + boost" without checking the call first.
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.

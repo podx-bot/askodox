@@ -42,3 +42,19 @@ def test_assistant_is_an_assist_activity_and_the_launcher_is_off_until_the_perso
     main = re.search(r"<activity\b[^>]*android:name=\"\.MainActivity\".*?</activity>", text, flags=re.S).group(0)
     assert "category.HOME" not in main, "MainActivity itself is never a home screen"
     assert "BIND_VOICE_INTERACTION" not in text, "no half-built VoiceInteractionService (it needs a recognizer too)"
+
+
+def test_camera_eyes_keep_service_is_camera_type_never_exported_and_stops_with_the_task():
+    """Owner 2026-12-11 (camera phone keeps watching with the screen off): the one camera foreground service.
+    Play Console needs its foreground service declaration (+ video) at upload: it must stay camera-only, private,
+    and stop when ASKODOX is removed from recent apps."""
+    text = _no_comments(MANIFEST.read_text(encoding="utf-8"))
+    assert 'android.permission.FOREGROUND_SERVICE_CAMERA"' in text
+    svc = re.search(r"<service\b[^>]*android:name=\"\.AskodoxEyesKeepService\"[^>]*/?>", text, flags=re.S)
+    assert svc, "AskodoxEyesKeepService is declared"
+    tag = svc.group(0)
+    assert 'android:foregroundServiceType="camera"' in tag
+    assert 'android:exported="false"' in tag
+    assert 'android:stopWithTask="true"' in tag
+    services = re.findall(r'android:foregroundServiceType="([^"]+)"', text)
+    assert services.count("camera") == 1, "only the camera eyes service uses the camera type"

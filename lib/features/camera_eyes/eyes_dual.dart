@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:camera/camera.dart' show CameraController;
 import 'package:flutter/services.dart';
 
+import 'eyes_keep.dart';
 import 'eyes_source.dart';
 import 'eyes_store.dart';
 
@@ -16,6 +17,11 @@ import 'eyes_store.dart';
 //  - back only: the phone is very hot (front paused until it cools).
 // Hot or low battery moves together -> turns; back to together only after 10 cool minutes.
 // Design: docs/designs/camera-eyes-dual/design_draft.md.
+//
+// Owner 2026-12-11 (later): the person picks WHICH cameras (back / front / both); ASKODOX still picks HOW. Apps with
+// the newer native part open each side natively (10-15 pictures a second, copied 3 a second: cooler than the plugin),
+// light the back camera's flash at night (AskodoxEyesTorch) and keep watching with the screen off (eyes_keep.dart).
+// Design: docs/designs/camera-phone-keep/design_draft.md.
 
 /// Prefs (this phone only): the two lenses' ids and picture sizes seen at setup, and when together last failed.
 const askodoxEyesDualPrefs = 'askodox.eyes.dual.v1';
@@ -34,14 +40,33 @@ const askodoxEyesSettle = Duration(milliseconds: 1200);
 /// What the phone can do, from the native side. Old builds (a Dart patch on an app without the native part) have
 /// no channel: that reads as "no front camera", so nothing about the front camera is shown.
 class AskodoxEyesDualSupport {
-  const AskodoxEyesDualSupport(
-      {this.sdk = 0, this.backIds = const [], this.frontIds = const [], this.pairs = const []});
+  const AskodoxEyesDualSupport({
+    this.sdk = 0,
+    this.backIds = const [],
+    this.frontIds = const [],
+    this.pairs = const [],
+    this.flashIds = const [],
+    this.single = false,
+    this.torch = false,
+    this.keep = false,
+    this.lightSensor = false,
+  });
 
   static const none = AskodoxEyesDualSupport();
 
   final int sdk;
   final List<String> backIds, frontIds;
   final List<List<String>> pairs;
+
+  /// Cameras that have a flash light (from Android, never guessed: the plugin silently "lights" lenses without one).
+  final List<String> flashIds;
+
+  /// This app's native part can open one side alone, light the flash, keep watching with the screen off, and the
+  /// phone has a light sensor. All false on older apps: they keep today's behaviour.
+  final bool single, torch, keep, lightSensor;
+
+  /// The flash of this back lens can be lit by ASKODOX.
+  bool flashFor(String? id) => torch && id != null && flashIds.contains(id);
 
   bool get hasFront => frontIds.isNotEmpty;
 
@@ -54,11 +79,12 @@ class AskodoxEyesDualSupport {
 
   static AskodoxEyesDualSupport parse(Object? raw) {
     if (raw is! Map) return none;
-    final back = <String>[], front = <String>[];
+    final back = <String>[], front = <String>[], flash = <String>[];
     for (final c in (raw['cameras'] is List ? raw['cameras'] as List : const [])) {
       if (c is! Map) continue;
       if (c['front'] == true) front.add('${c['id']}');
       if (c['back'] == true) back.add('${c['id']}');
+      if (c['flash'] == true) flash.add('${c['id']}');
     }
     return AskodoxEyesDualSupport(
       sdk: int.tryParse('${raw['sdk']}') ?? 0,
@@ -68,6 +94,11 @@ class AskodoxEyesDualSupport {
         for (final p in (raw['pairs'] is List ? raw['pairs'] as List : const []))
           if (p is List) [for (final id in p) '$id']
       ],
+      flashIds: flash,
+      single: raw['single'] == true,
+      torch: raw['torch'] == true,
+      keep: raw['keep'] == true,
+      lightSensor: raw['light'] == true,
     );
   }
 }
@@ -82,7 +113,8 @@ Future<AskodoxEyesDualSupport> askodoxEyesDualSupport({MethodChannel channel = a
   }
 }
 
-enum AskodoxEyesDualMode { together, turns, backOnly, frontOnly }
+/// backOnly = the front is paused because the phone is very hot; backChosen = the person chose the back camera alone.
+enum AskodoxEyesDualMode { together, turns, backOnly, frontOnly, backChosen }
 
 /// 0 = fine, 1 = hot (take turns), 2 = very hot (front paused). Android's own heat level when the phone gives it
 /// (Android 10+), else the battery's temperature.
@@ -117,8 +149,10 @@ AskodoxEyesDualMode askodoxEyesDualMode({
   required AskodoxEyesDualMode current,
   required Duration inMode,
   bool lowMemory = false,
+  bool useFront = true,
 }) {
   if (!useBack) return AskodoxEyesDualMode.frontOnly;
+  if (!useFront) return AskodoxEyesDualMode.backChosen;
   final heat = askodoxEyesHeat(health);
   if (heat >= 2) return AskodoxEyesDualMode.backOnly;
   if (heat == 1 || !together || lowMemory || askodoxEyesLowBattery(health)) return AskodoxEyesDualMode.turns;
@@ -139,6 +173,10 @@ class AskodoxEyesTurns {
   bool front = false;
   DateTime? _since;
 
+  /// At night with the back light on, a front camera that saw only dark is skipped until then (one turn after it,
+  /// to look again).
+  DateTime? skipFrontUntil;
+
   /// The side that should have the camera at [now]; [busy] = is that side in the middle of something.
   bool next(DateTime now, bool Function(bool front) busy) {
     final since = _since ??= now;
@@ -147,6 +185,8 @@ class AskodoxEyesTurns {
     if (had < slot + holdMax && busy(front)) return front;
     front = !front;
     _since = now;
+    final skip = skipFrontUntil;
+    if (front && skip != null && now.isBefore(skip)) front = false;
     return front;
   }
 }
@@ -159,6 +199,9 @@ class _NativeSide implements AskodoxEyesLens {
   DateTime? openedAt;
   String? error;
 
+  /// The flash light just changed: the camera's exposure settles until then (no look counts).
+  DateTime? quietUntil;
+
   @override
   bool get ready => openedAt != null && error == null;
 
@@ -169,6 +212,8 @@ class _NativeSide implements AskodoxEyesLens {
     final at = openedAt;
     if (at == null || error != null) return null;
     if (owner._clock().difference(at) < askodoxEyesSettle) return null;
+    final q = quietUntil;
+    if (q != null && owner._clock().isBefore(q)) return null;
     try {
       final raw = await owner.channel.invokeMethod<Map>('frame', {'side': name, 'uv': uv});
       if (raw == null) return null;
@@ -231,24 +276,30 @@ class _SideLens implements AskodoxEyesLens {
   @override
   int get generation => owner._gens[front] ?? 0;
 
-  @override
-  Future<List<int>?> look(int outW, int outH) async => await _now?.look(outW, outH);
+  List<int>? _saw(List<int>? got) {
+    if (got != null) owner.lastPictureAt = owner._clock();
+    return got;
+  }
 
   @override
-  Future<List<int>?> picture({bool sub = true}) async => await _now?.picture(sub: sub);
+  Future<List<int>?> look(int outW, int outH) async => _saw(await _now?.look(outW, outH));
 
   @override
-  Future<List<int>?> colorPicture({int outW = 320}) async => await _now?.colorPicture(outW: outW);
+  Future<List<int>?> picture({bool sub = true}) async => _saw(await _now?.picture(sub: sub));
+
+  @override
+  Future<List<int>?> colorPicture({int outW = 320}) async => _saw(await _now?.colorPicture(outW: outW));
 }
 
 /// A lens id and the picture size the plugin gave for it at setup.
 typedef AskodoxEyesLensShape = ({String id, int w, int h});
 
-/// This phone's two cameras while camera eyes runs.
+/// This phone's cameras while camera eyes runs: the back, the front, or both (the person's choice).
 class AskodoxEyesDualPhone {
   AskodoxEyesDualPhone({
     required this.useBack,
     required this.support,
+    this.useFront = true,
     this.backShape,
     this.frontShape,
     this.lowMemory = false,
@@ -257,15 +308,22 @@ class AskodoxEyesDualPhone {
     this.busy,
     this.onTogetherFailed,
     this.onChange,
+    this.lightAuto,
+    this.inNight,
     this.channel = askodoxEyesDualChannel,
     AskodoxEyesPhoneCamera Function(bool front)? plugin,
     DateTime Function()? clock,
+    AskodoxEyesTorch? torch,
   })  : _plugin = plugin ??
             ((front) => AskodoxEyesPhoneCamera(lowMemory: lowMemory, front: front, settle: askodoxEyesSettle)),
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        torch = torch ?? AskodoxEyesTorch();
 
   /// Camera 0 is on (false = the front camera alone).
   final bool useBack;
+
+  /// Camera 20 is on (false = the back camera alone).
+  final bool useFront;
   final AskodoxEyesDualSupport support;
   final AskodoxEyesLensShape? backShape, frontShape;
   final bool lowMemory;
@@ -280,9 +338,18 @@ class AskodoxEyesDualPhone {
 
   /// The mode changed (for the run card).
   final void Function()? onChange;
+
+  /// The night light is set to auto on this phone (read each time: the person can change it while watching).
+  final bool Function()? lightAuto;
+
+  /// Inside the shop's night window now.
+  final bool Function()? inNight;
   final MethodChannel channel;
   final AskodoxEyesPhoneCamera Function(bool front) _plugin;
   final DateTime Function() _clock;
+
+  /// The back camera's flash at night.
+  final AskodoxEyesTorch torch;
 
   AskodoxEyesDualMode mode = AskodoxEyesDualMode.turns;
   DateTime _modeSince = DateTime.fromMillisecondsSinceEpoch(0);
@@ -290,16 +357,30 @@ class AskodoxEyesDualPhone {
   late final _NativeSide _nBack = _NativeSide(this, 'back'), _nFront = _NativeSide(this, 'front');
   late final AskodoxEyesLens back = _SideLens(this, false), front = _SideLens(this, true);
   AskodoxEyesPhoneCamera? _cam; // the plugin camera that has the turn (one at a time)
-  bool _camFront = false, _native = false, _switching = false, _failedTogether = false;
+  bool _camFront = false, _native = false, _switching = false, _failedTogether = false, _singleFailed = false;
+  final Set<String> _open = {}; // the native sides open now ('back' / 'front')
   AskodoxEyesTurns _turns = AskodoxEyesTurns();
   Timer? _tick, _minute;
-  DateTime? _noFrameSince;
+  DateTime? _noFrameSince, _lastTorchStep, _startedAt;
+  Map<String, Object?> _lastHealth = const {};
+
+  /// The last time any side of this phone gave a picture (the run card / the owner's alert when it stops).
+  DateTime? lastPictureAt;
 
   /// Why the mode is lower than together, for the run card: '' / 'hot' / 'battery'.
   String reason = '';
 
-  /// The plugin camera on screen now (for the run card's small preview); null while both run at once natively.
+  /// The plugin camera on screen now (for the run card's small preview); null while a native side runs.
   CameraController? get controller => _native || _switching ? null : _cam?.controller;
+
+  /// The back lens has a flash ASKODOX can light (with this app's native part).
+  bool get hasLight => useBack && support.flashFor(backShape?.id);
+
+  /// How long this phone has given no picture at all (zero while pictures come).
+  Duration stoppedFor() {
+    final from = lastPictureAt ?? _startedAt;
+    return from == null ? Duration.zero : _clock().difference(from);
+  }
 
   bool get _canTogether {
     final b = backShape, f = frontShape;
@@ -310,7 +391,7 @@ class AskodoxEyesDualPhone {
   }
 
   AskodoxEyesLens? _lensFor(bool front) {
-    if (_native) return front ? _nFront : _nBack;
+    if (_native) return _open.contains(front ? 'front' : 'back') ? (front ? _nFront : _nBack) : null;
     final c = _cam;
     if (c == null || _switching || _camFront != front) return null;
     return c;
@@ -318,22 +399,26 @@ class AskodoxEyesDualPhone {
 
   Future<Map<String, Object?>> _health() async {
     try {
-      return await (health?.call() ?? Future.value(const <String, Object?>{}));
+      return _lastHealth = await (health?.call() ?? Future.value(const <String, Object?>{}));
     } catch (_) {
       return const {};
     }
   }
 
+  AskodoxEyesDualMode _want(Map<String, Object?> h, AskodoxEyesDualMode current, Duration inMode) =>
+      askodoxEyesDualMode(
+          useBack: useBack,
+          useFront: useFront,
+          together: _canTogether,
+          health: h,
+          current: current,
+          inMode: inMode,
+          lowMemory: lowMemory);
+
   Future<bool> start() async {
+    _startedAt = _clock();
     final h = await _health();
-    final want = askodoxEyesDualMode(
-        useBack: useBack,
-        together: _canTogether,
-        health: h,
-        current: AskodoxEyesDualMode.together,
-        inMode: Duration.zero,
-        lowMemory: lowMemory);
-    final ok = await _apply(want, h);
+    final ok = await _apply(_want(h, AskodoxEyesDualMode.together, Duration.zero), h);
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => unawaited(tickTurns()));
     _minute ??= Timer.periodic(const Duration(minutes: 1), (_) => unawaited(minute()));
     return ok;
@@ -341,7 +426,9 @@ class AskodoxEyesDualPhone {
 
   Future<bool> _apply(AskodoxEyesDualMode want, Map<String, Object?> h) async {
     final heat = askodoxEyesHeat(h);
-    reason = want == AskodoxEyesDualMode.together || want == AskodoxEyesDualMode.frontOnly
+    reason = want == AskodoxEyesDualMode.together ||
+            want == AskodoxEyesDualMode.frontOnly ||
+            want == AskodoxEyesDualMode.backChosen
         ? ''
         : (heat > 0 ? 'hot' : (askodoxEyesLowBattery(h) ? 'battery' : ''));
     if (want == mode && (_native || _cam != null)) return true;
@@ -356,10 +443,9 @@ class AskodoxEyesDualPhone {
       }
     }
     if (want != AskodoxEyesDualMode.together) {
-      await _closeNative();
       final side = want == AskodoxEyesDualMode.frontOnly;
       _turns = AskodoxEyesTurns()..front = side;
-      ok = await _openPlugin(side);
+      ok = await _openSide(side);
     }
     if (mode != want) {
       mode = want;
@@ -369,12 +455,14 @@ class AskodoxEyesDualPhone {
     return ok;
   }
 
+  bool get _torchWanted => torch.on && (lightAuto?.call() ?? false) && hasLight;
+
   Future<bool> _openNative() async {
     final b = backShape!, f = frontShape!;
     try {
       final out = await channel.invokeMethod<Map>('open', {
         'sides': [
-          {'side': 'back', 'id': b.id, 'w': b.w, 'h': b.h},
+          {'side': 'back', 'id': b.id, 'w': b.w, 'h': b.h, 'torch': _torchWanted},
           {'side': 'front', 'id': f.id, 'w': f.w, 'h': f.h},
         ]
       });
@@ -383,12 +471,15 @@ class AskodoxEyesDualPhone {
       return false;
     }
     final now = _clock();
-    _nBack
-      ..openedAt = now
-      ..error = null;
-    _nFront
-      ..openedAt = now
-      ..error = null;
+    for (final n in [_nBack, _nFront]) {
+      n
+        ..openedAt = now
+        ..error = null
+        ..quietUntil = null;
+    }
+    _open
+      ..clear()
+      ..addAll(const ['back', 'front']);
     _gens[false] = _gens[false]! + 1;
     _gens[true] = _gens[true]! + 1;
     _native = true;
@@ -402,9 +493,62 @@ class AskodoxEyesDualPhone {
     return false;
   }
 
+  /// One side natively (newer apps), else through the camera plugin.
+  Future<bool> _openSide(bool front) async {
+    final shape = front ? frontShape : backShape;
+    if (support.single && !_singleFailed && shape != null) {
+      if (await _openNativeSingle(front, shape)) return true;
+      _singleFailed = true; // this phone's native side failed once: the plugin from now on (until watching restarts)
+    }
+    await _closeNative();
+    return _openPlugin(front);
+  }
+
+  Future<bool> _openNativeSingle(bool front, AskodoxEyesLensShape shape) async {
+    _switching = true;
+    try {
+      await _closePlugin();
+      await _closeNative();
+      final name = front ? 'front' : 'back';
+      try {
+        final out = await channel.invokeMethod<Map>('open', {
+          'sides': [
+            {'side': name, 'id': shape.id, 'w': shape.w, 'h': shape.h, if (!front) 'torch': _torchWanted},
+          ]
+        });
+        if (out?['ok'] != true) return false;
+      } catch (_) {
+        return false;
+      }
+      final side = front ? _nFront : _nBack;
+      final now = _clock();
+      side
+        ..openedAt = now
+        ..error = null
+        ..quietUntil = null;
+      _open
+        ..clear()
+        ..add(name);
+      _native = true;
+      _camFront = front;
+      _gens[front] = _gens[front]! + 1;
+      _noFrameSince = null;
+      final until = now.add(const Duration(seconds: 5));
+      while (_clock().isBefore(until)) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (await side.look(8, 6) != null) return true;
+      }
+      await _closeNative();
+      return false;
+    } finally {
+      _switching = false;
+    }
+  }
+
   Future<void> _closeNative() async {
     if (!_native) return;
     _native = false;
+    _open.clear();
     _nBack.openedAt = _nFront.openedAt = null;
     try {
       await channel.invokeMethod('close');
@@ -434,42 +578,112 @@ class AskodoxEyesDualPhone {
     await c?.stop();
   }
 
-  /// Once a second: in turns mode, give the camera to the other side when its slot is over. Public for tests.
+  /// Once a second: in turns mode, give the camera to the other side when its slot is over; every 10 s, the night
+  /// light. Public for tests.
   Future<void> tickTurns() async {
-    if (mode != AskodoxEyesDualMode.turns || _switching) return;
-    final want =
-        _turns.next(_clock(), (front) => busy?.call(front ? askodoxEyesFrontCam : askodoxEyesPhoneCam) ?? false);
-    if (want != _camFront || _cam == null) await _openPlugin(want);
+    if (_switching) return;
+    if (mode == AskodoxEyesDualMode.turns) {
+      final now = _clock();
+      final want =
+          _turns.next(now, (front) => busy?.call(front ? askodoxEyesFrontCam : askodoxEyesPhoneCam) ?? false);
+      if (want != _camFront && _camFront && torch.on) {
+        // the front's turn ended at night with the back light on: if it saw only dark, the back keeps the camera
+        // for 15 minutes, then the front gets one turn to look again
+        final m = askodoxEyesMean(await _lensFor(true)?.look(16, 12));
+        if (m != null && m < 30) _turns.skipFrontUntil = now.add(const Duration(minutes: 15));
+      }
+      if (want != _camFront || (_cam == null && !_native)) await _openSide(want);
+    }
+    await torchTick();
+  }
+
+  /// Every 10 s while the back camera is open natively: the night light. Public for tests.
+  Future<void> torchTick() async {
+    final now = _clock();
+    final last = _lastTorchStep;
+    if (last != null && now.difference(last) < const Duration(seconds: 10)) return;
+    _lastTorchStep = now;
+    if (!hasLight || !_native || !_open.contains('back') || _switching) return;
+    final mean = askodoxEyesMean(await _nBack.look(16, 12));
+    double? lux;
+    if (support.lightSensor) {
+      try {
+        lux = (await channel.invokeMethod<num>('light'))?.toDouble();
+      } catch (_) {}
+    }
+    final want = torch.step(
+      now: now,
+      auto: lightAuto?.call() ?? false,
+      mean: mean,
+      lux: lux,
+      heat: askodoxEyesHeat(_lastHealth),
+      busy: busy?.call(askodoxEyesPhoneCam) ?? false,
+      inNight: inNight?.call() ?? false,
+    );
+    if (want != null) await _setTorch(want);
+  }
+
+  Future<void> _setTorch(bool on) async {
+    var ok = false;
+    try {
+      final out = await channel.invokeMethod<Map>('torch', {'side': 'back', 'on': on});
+      ok = out?['ok'] == true;
+    } catch (_) {}
+    if (!ok) {
+      if (on) torch.closed(); // the light did not come on: count it as off
+      return;
+    }
+    // the picture's light changed: a fresh start for counting on this camera, never an alarm from the light itself
+    _gens[false] = _gens[false]! + 1;
+    _nBack.quietUntil = _clock().add(const Duration(seconds: 2));
+    onChange?.call();
+  }
+
+  /// The person turned the night light off while it was on.
+  Future<void> lightOff() async {
+    if (!torch.on) return;
+    torch.step(
+        now: _clock(), auto: false, mean: null, lux: null, heat: 0, busy: false, inNight: inNight?.call() ?? false);
+    if (_native && _open.contains('back')) await _setTorch(false);
   }
 
   /// Once a minute: heat / battery may change the mode; a side that stopped giving pictures (another app took the
-  /// camera, the app was in the background) is opened again. Public for tests.
+  /// camera, Android cut it) is opened again. Public for tests.
   Future<void> minute() async {
     final h = await _health();
-    var want = askodoxEyesDualMode(
-        useBack: useBack,
-        together: _canTogether,
-        health: h,
-        current: mode,
-        inMode: _clock().difference(_modeSince),
-        lowMemory: lowMemory);
-    if (_native && (_nBack.error != null || _nFront.error != null)) {
-      // a side errored while together (another app took the camera, the app went to the background): open
-      // together once more below; if that fails too, this phone takes turns
+    final want = _want(h, mode, _clock().difference(_modeSince));
+    final now = _clock();
+    if (_native && (_open.contains('back') && _nBack.error != null || _open.contains('front') && _nFront.error != null)) {
+      // a native side errored (another app took the camera, Android cut it): together -> turns; one side -> open it
+      // again (natively once more, then the plugin)
+      final both = _open.length == 2, side = _camFront;
       await _closeNative();
-      mode = AskodoxEyesDualMode.turns;
-      _modeSince = _clock();
+      if (both) {
+        mode = AskodoxEyesDualMode.turns;
+        _modeSince = now;
+      } else {
+        await _openSide(side);
+      }
+    } else if (_native && _open.length == 1) {
+      // a native side gives no new pictures (old frames are never used): open it again after 30 s
+      final seen = lastPictureAt ?? _startedAt ?? now;
+      if (now.difference(seen) >= const Duration(seconds: 30)) {
+        _noFrameSince ??= now;
+        if (now.difference(_noFrameSince!) >= const Duration(seconds: 30)) await _openSide(_camFront);
+      } else {
+        _noFrameSince = null;
+      }
     }
     final cam = _cam;
     if (!_native && cam != null && !cam.ready) {
       // the plugin side stopped giving pictures: open it again after 30 s
-      _noFrameSince ??= _clock();
-      if (_clock().difference(_noFrameSince!) >= const Duration(seconds: 30)) await _openPlugin(_camFront);
-    } else {
+      _noFrameSince ??= now;
+      if (now.difference(_noFrameSince!) >= const Duration(seconds: 30)) await _openPlugin(_camFront);
+    } else if (!_native) {
       _noFrameSince = null;
     }
     if (!_native && _cam == null && !_switching && want != AskodoxEyesDualMode.together) {
-      await _openPlugin(want == AskodoxEyesDualMode.frontOnly || (want == AskodoxEyesDualMode.turns && _camFront));
+      await _openSide(want == AskodoxEyesDualMode.frontOnly || (want == AskodoxEyesDualMode.turns && _camFront));
     }
     await _apply(want, h);
   }
@@ -485,6 +699,7 @@ class AskodoxEyesDualPhone {
           ? 'ఫోన్ బాగా వేడెక్కింది: ముందు కెమెరా ఆపాను, చల్లబడ్డాక మళ్ళీ'
           : 'The phone is very hot: front camera paused until it cools',
       AskodoxEyesDualMode.frontOnly => te ? 'ముందు కెమెరా మాత్రమే' : 'Front camera only',
+      AskodoxEyesDualMode.backChosen => te ? 'వెనుక కెమెరా మాత్రమే' : 'Back camera only',
     };
     final why = switch (reason) {
       'hot' when mode == AskodoxEyesDualMode.turns => te ? ' (ఫోన్ వేడిగా ఉంది)' : ' (the phone is warm)',
@@ -494,10 +709,34 @@ class AskodoxEyesDualPhone {
     return '$base$why';
   }
 
+  /// The night light's line for the run card ('' = nothing to say).
+  String lightLine(bool te) {
+    final skip = _turns.skipFrontUntil;
+    final dark = mode == AskodoxEyesDualMode.turns && skip != null && _clock().isBefore(skip);
+    if (torch.on && (lightAuto?.call() ?? false)) {
+      final l = te ? 'లైట్ వెలిగించాను (చీకటి)' : 'Light on (dark)';
+      if (!dark) return l;
+      return te
+          ? '$l. ముందు కెమెరాకి చీకట్లో ఏమీ కనబడలేదు; వెనుక కెమెరా లైట్ తో చూస్తోంది.'
+          : '$l. Dark: the front camera saw nothing; the back camera watches with the light.';
+    }
+    return switch (torch.why) {
+      'hot' => te
+          ? 'ఫోన్ బాగా వేడెక్కింది: లైట్ ఆపాను. షాప్ లో ఒక చిన్న లైట్ వేసి ఉంచండి.'
+          : 'The phone is very hot: light off. Keep one small light on in the shop.',
+      'covered' => te
+          ? 'కెమెరా మూసుకుపోయిందా? లైట్ వేసినా ఏమీ కనబడలేదు. కెమెరా ముందు ఏమీ లేకుండా చూడండి.'
+          : 'Is the camera covered? Nothing showed even with the light on. Clear the camera.',
+      'max' => te ? 'ఈ రోజు 10 గంటలు లైట్ వెలిగింది: ఆపాను.' : 'The light was on 10 hours today: off now.',
+      _ => '',
+    };
+  }
+
   Future<void> stop() async {
     _tick?.cancel();
     _minute?.cancel();
     _tick = _minute = null;
+    torch.closed();
     await _closeNative();
     await _closePlugin();
   }

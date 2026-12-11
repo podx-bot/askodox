@@ -118,6 +118,9 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
   /// Pilot finding 2026-11-26: the phone could not read / keep the choice -> say so, never show defaults as saved.
   bool _loadFailed = false;
 
+  /// Owner 2026-12-11: how soft the voice is on a call (this phone); null = not on a phone / older build.
+  int? _callLevel;
+
   /// "More" (the less used kinds + the ASKODOX lines) is folded until asked for: four lines first, not fifteen.
   bool _showMore = false;
 
@@ -141,6 +144,10 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
     } catch (_) {
       failed = true;
     }
+    int? callLevel;
+    try {
+      callLevel = await bridge.callLevel();
+    } catch (_) {}
     AskodoxMyPhoneAlerts? mine;
     if (_personal) {
       try {
@@ -150,6 +157,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
     if (!mounted) return;
     setState(() {
       _mine = mine;
+      _callLevel = callLevel;
       _loadFailed = failed;
       _on = askodoxVoiceKindsWithDefaults(saved, _allKinds, announceDebits: mine?.announceDebits ?? false);
     });
@@ -254,6 +262,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
             else ...[
               for (final k in _primaryKinds) _row(k, on[k.id] ?? true, te, language),
+              if (_callLevel != null) _callCard(te),
               if (_moreKinds.isNotEmpty || askodoxBrandVoiceKinds.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -296,6 +305,64 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Owner 2026-12-11 ("on a call the payment sound blasts in the ear"): on a SIM / WhatsApp call the voice still
+  /// comes, but softly. Already on (soft) by default; the person only picks how soft, if they want.
+  static const _callLevels = <(int, String, String)>[
+    (10, 'చాలా మెల్లగా', 'Very soft'),
+    (25, 'మెల్లగా', 'Soft'),
+    (50, 'కొంచెం గట్టిగా', 'A bit louder'),
+  ];
+
+  Future<void> _setCallLevel(int pct) async {
+    final before = _callLevel;
+    setState(() => _callLevel = pct);
+    final kept = await ref.read(askodoxPaymentAlertsBridgeProvider).setCallLevel(pct);
+    if (!mounted || kept == pct) return;
+    setState(() => _callLevel = before);
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      key: const Key('askodoxCallLevelSaveFailed'),
+      content: Text(te ? 'సేవ్ కాలేదు, మళ్ళీ ప్రయత్నించండి' : 'Not saved - please try again'),
+    ));
+  }
+
+  Widget _callCard(bool te) {
+    final level = _callLevel ?? 25;
+    return Card(
+      key: const Key('askodoxPaymentVoiceCallLevel'),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.phone_in_talk_rounded, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(te ? 'కాల్‌లో ఉన్నప్పుడు' : 'While on a call',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Text(
+              te
+                  ? 'ఫోన్ లేదా WhatsApp కాల్‌లో ఉన్నప్పుడు పేమెంట్ వాయిస్ వస్తుంది, కానీ మెల్లగా — చెవికి ఇబ్బంది లేకుండా. కాల్ అయిపోగానే మామూలుగా.'
+                  : 'On a phone or WhatsApp call the payment voice still comes, but softly. Back to normal after the call.',
+              style: const TextStyle(fontSize: 12.5)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 4, children: [
+            for (final (pct, teLabel, enLabel) in _callLevels)
+              ChoiceChip(
+                key: ValueKey('askodoxCallLevel-$pct'),
+                label: Text(te ? teLabel : enLabel),
+                selected: level == pct,
+                onSelected: (_) => _setCallLevel(pct),
+              ),
+          ]),
+        ]),
       ),
     );
   }
