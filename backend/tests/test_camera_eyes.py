@@ -221,3 +221,29 @@ def test_watch_job_is_scheduled():
     from app.services.periodic_jobs import default_jobs
 
     assert "camera_eyes_watch" in [name for name, _, _ in default_jobs()]
+
+
+def test_camera_ai_alarm_kinds_have_their_own_words_caps_and_ignore_quiet_tonight(shop):
+    # Camera AI (owner 2026-12-11): herd missing / birth / sound alarms ring even on a quiet night; own caps and gaps.
+    eyes, biz, _, clock = shop
+    push = FakePush()
+    secret = eyes.register_device(biz, OWNER, "camera-phone-token")["secret"]
+    eyes.quiet(biz, OWNER)
+    assert eyes.alert(biz, OWNER, secret, "Back door", push)["reason"] == "quiet"
+    out = eyes.alert(biz, OWNER, secret, "Pen", push, kind="birth")
+    assert out["reason"] == "sent" and out["kind"] == "birth"
+    data = push.data[-1][1]
+    assert "Pen" in data["text"] and "birth" in data["text"] and data["type"] == "alarm"
+    assert eyes.alert(biz, OWNER, secret, "Pen", push, kind="birth")["reason"] == "too_soon"
+    clock["now"] += timedelta(minutes=31)
+    assert eyes.alert(biz, OWNER, secret, "Pen", push, kind="birth")["reason"] == "sent"
+    assert eyes.alert(biz, OWNER, secret, "Gate", push, kind="herd_missing")["reason"] == "sent"
+    clock["now"] += timedelta(minutes=61)
+    assert eyes.alert(biz, OWNER, secret, "Gate", push, kind="herd_missing")["reason"] == "sent"
+    clock["now"] += timedelta(minutes=61)
+    assert eyes.alert(biz, OWNER, secret, "Gate", push, kind="herd_missing")["reason"] == "night_cap"
+    assert eyes.alert(biz, OWNER, secret, "Shop", push, kind="sound")["reason"] == "sent"
+    assert "glass" in push.data[-1][1]["text"]
+    assert eyes.alert(biz, OWNER, secret, "Shop", push, kind="nonsense")["reason"] == "quiet"  # unknown -> motion
+    kinds = {a["kind"] for a in eyes.alerts(biz, OWNER)["alerts"]}
+    assert kinds == {"birth", "herd_missing", "sound"}
