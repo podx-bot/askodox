@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
@@ -73,5 +74,79 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxCollectStepsCheckBankYes')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCollectSteps3')), findsOneWidget);
+  });
+
+  testWidgets('collect: change UPI, a note on the request, copy the link; no old page', (tester) async {
+    var method = 'pm_1';
+    final api = _Api((m, path, b) {
+      if (m == 'PUT' && path.endsWith('/collect')) {
+        method = '${(b as Map)['method_id']}';
+      }
+      if (m == 'POST' && path.endsWith('/collect/requests')) {
+        return {
+          'id': 'r1', 'status': 'pending', 'amount_paise': 25000, 'label': 'Bill 12', 'payee': 'Test Shop',
+          'upi_id': 'two@upi', 'upi_link': 'upi://pay?pa=two@upi&am=250', 'share_url': 'https://askodox.example/pay/upi/r1?t=x',
+        };
+      }
+      if (m == 'POST') return {'id': 'r1', 'status': 'confirmed', 'confirm_basis': 'shop_checked', 'amount_paise': 25000};
+      if (path.endsWith('/collect/requests')) return {'requests': []};
+      return {
+        'method': {'id': method, 'upi_id': method == 'pm_1' ? 'one@upi' : 'two@upi'},
+        'options': [
+          {'id': 'pm_1', 'upi_id': 'one@upi', 'app': 'PhonePe'},
+          {'id': 'pm_2', 'upi_id': 'two@upi', 'app': 'GPay'},
+        ],
+        'can_edit': true,
+      };
+    });
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = '${(call.arguments as Map)['text']}';
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _pump(tester, api, const AskodoxCollectStepsScreen(businessId: 'b1', pollEvery: Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('one@upi'), findsOneWidget);
+    // Change UPI: the owner's own IDs, the chosen one is saved for this shop.
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsChangeUpi')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCollectStepsUpiAdd')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsUpi-pm_2')));
+    await tester.pumpAndSettle();
+    expect(api.calls['PUT /api/pos/businesses/b1/collect'], {'method_id': 'pm_2'});
+    expect(find.text('two@upi'), findsOneWidget);
+    // A note goes with the request.
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsNote')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxCollectStepsNoteBox')), 'Bill 12');
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsNoteSave')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bill 12'), findsOneWidget);
+    for (final k in ['2', '5', '0']) {
+      await tester.tap(find.text(k).first);
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsShow')));
+    await tester.pumpAndSettle();
+    expect(api.calls['POST /api/pos/businesses/b1/collect/requests'], {'amount_paise': 25000, 'label': 'Bill 12'});
+    expect(find.byKey(const Key('askodoxCollectStepsLabel')), findsOneWidget);
+    // ⋮: send to a number, copy the link; the old page is gone.
+    await tester.tap(find.byKey(const Key('askodoxStepMore')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCollectStepsSend')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCollectStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsCopy')));
+    await tester.pumpAndSettle();
+    expect(copied, 'https://askodox.example/pay/upi/r1?t=x');
+    await tester.pump(const Duration(seconds: 5)); // the "copied" note goes away
+    await tester.pumpAndSettle();
+    // Confirmed after a bank check: the done page says how it was confirmed.
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsConfirm')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxCollectStepsCheckBankYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCollectStepsBasis')), findsOneWidget);
+    expect(find.textContaining('checked your bank app'), findsOneWidget);
   });
 }

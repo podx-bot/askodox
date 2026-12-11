@@ -20,7 +20,6 @@ import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
 import 'pos_catalogue_screens.dart';
-import 'pos_collect_screens.dart';
 import 'pos_crm_screens.dart';
 import 'pos_frontdesk_screens.dart';
 import 'pos_desk_manage_screens.dart';
@@ -234,9 +233,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/pos/:id', builder: (context, state) => AskodoxPosDashboardScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/collect',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosCollectScreen(businessId: state.pathParameters['id']!)
-          : AskodoxCollectStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxCollectStepsScreen(businessId: state.pathParameters['id']!)),
   // Delivery jobs for the shop's own people (owner plan 2026-11-24 step 1) + the person's own delivery work page.
   GoRoute(
       path: '/pos/:id/deliveries',

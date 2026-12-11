@@ -26,7 +26,6 @@ const _directLaunchers = {
   'lib/features/pos/presentation/courier_sheet.dart',
   'lib/features/pos/presentation/delivery_jobs_screens.dart',
   'lib/features/pos/presentation/pos_bills_screens.dart',
-  'lib/features/pos/presentation/pos_collect_screens.dart',
   'lib/features/pos/presentation/pos_dues_screen.dart',
   'lib/features/pos/presentation/pos_frontdesk_screens.dart',
   'lib/features/pos/presentation/pos_frontdesk_staff_screens.dart',
