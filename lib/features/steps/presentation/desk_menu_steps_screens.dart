@@ -13,21 +13,30 @@ import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
-/// (say or type them with prices -> check -> save). Menu photos, shelf photos, AI sections and the full edit (section,
-/// veg / non-veg) stay on the old page in the menu ⋮ (`?full=1`).
+/// (say or type them with prices -> check -> save).
+///
+/// Owner 2026-12-11 (tester advice 25, the old page is gone): step 1 also reads a MENU PHOTO (`?photo=1` opens it at
+/// once, from the hub's "Menu photo" tile) and a SHELF / counter photo (every pack with its own photo and MRP) into the
+/// same step-2 check; the menu ⋮ opens AI sections (`/biz/:id/menu/sort`) and an item's sheet opens its page for the
+/// section and the veg mark (`/biz/:id/menu/item/:pid`).
 ///
 /// Owner 2026-12-04: step 1 also takes ONE shop video -- every product in it comes back with its own photo, variant,
 /// condition and the price shown / said (else "Price?"); the shop's phone / area the video shows is offered after the
 /// save with one yes. [startVideo] (`?video=1`, opened by the chat): the video the person just sent in the chat is read
 /// at once, without picking it again.
 class AskodoxDeskMenuStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxDeskMenuStepsScreen({super.key, required this.businessId, this.startVideo = false, this.startSite});
+  const AskodoxDeskMenuStepsScreen(
+      {super.key, required this.businessId, this.startVideo = false, this.startSite, this.startPhoto = false});
   final String businessId;
   final bool startVideo;
+
+  /// `?photo=1`: ask for the menu photo at once.
+  final bool startPhoto;
 
   /// Owner 2026-12-04 (`?site=` from the chat): the person's words holding their website link -> read it at once.
   final String? startSite;
@@ -50,6 +59,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   bool _busy = false;
   String _saved = '';
   bool _readingVideo = false;
+  String _reading = ''; // what is being read: video / site / photo / shelf
   AskodoxJson _shop = const {};
   bool _shopAsked = false;
   // Website items (owner 2026-12-04): the link, whether it is proven the owner's, and the code to put on it.
@@ -67,6 +77,10 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     if (widget.startVideo) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_video(fromChat: true));
+      });
+    } else if (widget.startPhoto) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_photoFrom());
       });
     }
     final said = askodoxSiteLinkIn(widget.startSite ?? '');
@@ -117,6 +131,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       _step = 1;
       _busy = true;
       _readingVideo = true;
+      _reading = 'site';
       _siteUrl = url;
     });
     AskodoxJson? out;
@@ -136,6 +151,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     setState(() {
       _busy = false;
       _readingVideo = false;
+      _reading = '';
       if (items.isNotEmpty) {
         _preview = items;
         _gst = out?['gst'] == true;
@@ -145,6 +161,112 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       }
     });
     if (note.isNotEmpty) askodoxPosSnack(context, note);
+  }
+
+  /// Camera or gallery for the menu photo (the old page's two buttons, now one sheet).
+  Future<void> _photoFrom() async {
+    final te = _te;
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'మెనూ బోర్డు / రేట్ల లిస్ట్ ఫోటో' : 'Photo of the menu board / price list',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(te ? 'పేర్లు, రేట్లు అన్నీ చదివి చూపిస్తాను. మీరు చూసి సేవ్ చేసే వరకు ఏదీ సేవ్ కాదు.' : 'I read every name and price. Nothing is saved before you check.',
+                style: const TextStyle(color: askodoxStepMuted)),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+                key: const Key('askodoxDeskMenuPhotoCamera'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: () => Navigator.pop(ctx, 'camera'),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(te ? 'ఫోటో తీయి' : 'Take photo')),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+                key: const Key('askodoxDeskMenuPhotoGallery'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                onPressed: () => Navigator.pop(ctx, 'photos'),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(te ? 'గ్యాలరీ నుంచి' : 'From gallery')),
+          ]),
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    await _photo('photo', source);
+  }
+
+  /// A menu photo (names + the prices printed on it) or a SHELF / counter photo (every pack with its own photo, brand,
+  /// pack and MRP) -> the step-2 check. Nothing is saved before the owner checks it (owner 2026-11-16 / 2026-11-24).
+  Future<void> _photo(String what, String source) async {
+    final te = _te;
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
+    if (picked.isEmpty || !mounted) return;
+    if (picked.any((a) => a.bytes.length > 4400000)) {
+      askodoxPosSnack(context, te ? 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.' : 'That photo is too large. Use a smaller one.');
+      return;
+    }
+    setState(() {
+      _step = 1;
+      _busy = true;
+      _readingVideo = true;
+      _reading = what;
+    });
+    final images = [for (final a in picked.take(4)) {'data': base64Encode(a.bytes), 'mime': a.mimeType}];
+    AskodoxJson? out;
+    var note = '';
+    try {
+      out = what == 'shelf'
+          ? await _repo.deskMenuShelf(widget.businessId, images)
+          : await _repo.deskMenuPhoto(widget.businessId, images);
+    } on AskodoxPosException catch (e) {
+      note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
+          ? (te ? 'AI Credits అయిపోయాయి. ఐటమ్స్ చెప్పండి లేదా రాయండి.' : 'AI Credits are used up. Say or type the items.')
+          : e.retryable
+              ? (te
+                  ? 'మెనూ చదవడం పూర్తి కాలేదు — నెట్ బాగున్నచోట మళ్ళీ ఫోటో పంపండి, లేదా ఐటమ్స్ చెప్పండి.'
+                  : 'Could not finish reading the menu — try the photo again on a better network, or say the items.')
+              : e.message(te);
+    }
+    if (!mounted) return;
+    final items = out == null ? const <AskodoxJson>[] : askodoxPosList(out['items']);
+    if (out != null && items.isEmpty) {
+      note = what == 'shelf'
+          ? (te ? 'షెల్ఫ్ ఫోటో నుంచి ఏ ప్యాకెట్ చదవలేకపోయాను. దగ్గరగా, వెలుతురులో తీయండి.' : 'Could not read any pack. Take the photo closer, in good light.')
+          : (te ? 'ఫోటో నుంచి చదవలేకపోయాను. స్పష్టమైన ఫోటో తీయండి లేదా చెప్పండి.' : 'Could not read that photo. Take a clearer one, or say the items.');
+    }
+    setState(() {
+      _busy = false;
+      _readingVideo = false;
+      _reading = '';
+      if (items.isNotEmpty) {
+        _preview = items;
+        _gst = out?['gst'] == true;
+        _siteUrl = '';
+        _step = 2;
+      }
+    });
+    if (note.isNotEmpty) askodoxPosSnack(context, note);
+  }
+
+  /// The pack photo of a previewed item: cut out of the shelf photo, or a pack photo ASKODOX already has.
+  Widget? _previewThumb(AskodoxJson m) {
+    final own = '${m['photo_b64'] ?? ''}';
+    if (own.isNotEmpty) {
+      try {
+        return ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(base64Decode(own), width: 44, height: 44, fit: BoxFit.cover, gaplessPlayback: true));
+      } catch (_) {
+        return null;
+      }
+    }
+    final photoRef = '${m['photo'] ?? ''}';
+    return photoRef.isEmpty ? null : AskodoxMasterThumb(photoRef: photoRef);
   }
 
   /// ONE shop video -> every product in it as the step-2 list (nothing saved before the owner checks it).
@@ -171,6 +293,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       _step = 1;
       _busy = true;
       _readingVideo = true;
+      _reading = 'video';
     });
     AskodoxJson? out;
     var note = '';
@@ -196,9 +319,11 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     setState(() {
       _busy = false;
       _readingVideo = false;
+      _reading = '';
       if (items.isNotEmpty) {
         _preview = items;
         _gst = out?['gst'] == true;
+        _siteUrl = '';
         _shop = askodoxPosMap(out?['shop']);
         _shopAsked = false;
         _step = 2;
@@ -327,6 +452,12 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 child: Text(te ? 'పేరు / రేటు మార్చు' : 'Change name / price')),
             const SizedBox(height: 10),
             OutlinedButton(
+                key: Key('askodoxDeskMenuStepsMore-$id'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                onPressed: () => Navigator.pop(ctx, 'more'),
+                child: Text(te ? 'విభాగం, వెజ్ / నాన్-వెజ్, ఫోటో' : 'Section, veg / non-veg, photo')),
+            const SizedBox(height: 10),
+            OutlinedButton(
                 key: Key('askodoxDeskMenuStepsToday-$id'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                 onPressed: () => Navigator.pop(ctx, 'today'),
@@ -350,6 +481,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       await _load();
     } else if (action == 'edit') {
       await _editItem(m);
+    } else if (action == 'more') {
+      await context.push('/biz/${widget.businessId}/menu/item/$id');
+      await _load();
     } else if (action == 'remove') {
       await _do(() => _repo.updateProduct(widget.businessId, id, {'active': false}));
       await _load();
@@ -502,8 +636,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   List<AskodoxStepMore> _more() {
     final te = _te;
     return [
-      AskodoxStepMore('askodoxDeskMenuStepsFull', te ? 'ఫోటోతో, AI తో సర్దు, పూర్తి మార్పు (పాత పేజీ)' : 'Photos, AI sections, full edit (old page)', Icons.menu_book_rounded,
-          () => context.push('/desk/${widget.businessId}/menu?full=1')),
+      AskodoxStepMore('askodoxDeskMenuStepsSort', te ? 'AI తో విభాగాలు, వెజ్ / నాన్-వెజ్' : 'AI sections, veg / non-veg', Icons.auto_awesome,
+          () => context.push('/biz/${widget.businessId}/menu/sort')),
     ];
   }
 
@@ -522,6 +656,26 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         onBack: () => setState(() => _step = 0),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                  key: const Key('askodoxDeskMenuStepsPhoto'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                  onPressed: _busy ? null : () => unawaited(_photoFrom()),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: Text(te ? 'మెనూ ఫోటో' : 'Menu photo', textAlign: TextAlign.center)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                  key: const Key('askodoxDeskMenuShelf'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                  onPressed: _busy ? null : () => unawaited(_photo('shelf', 'camera')),
+                  icon: const Icon(Icons.shelves),
+                  label: Text(te ? 'షెల్ఫ్ ఫోటో' : 'Shelf photo', textAlign: TextAlign.center)),
+            ),
+          ]),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
               key: const Key('askodoxDeskMenuStepsVideo'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
@@ -540,9 +694,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
             const LinearProgressIndicator(key: Key('askodoxDeskMenuStepsVideoReading')),
             const SizedBox(height: 6),
             Text(
-                _siteUrl.isNotEmpty
-                    ? (te ? 'మీ website చదువుతున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Reading your website… this takes 1-2 minutes.')
-                    : (te ? 'వీడియో చూస్తున్నాను, మాటలు వింటున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Watching the video and listening… this takes 1-2 minutes.'),
+                switch (_reading) {
+                  'site' => te ? 'మీ website చదువుతున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Reading your website… this takes 1-2 minutes.',
+                  'photo' => te ? 'మెనూ ఫోటో చదువుతున్నాను… పేర్లు, రేట్లు.' : 'Reading the menu photo… names and prices.',
+                  'shelf' => te ? 'షెల్ఫ్ ఫోటోలో ప్యాకెట్లు చదువుతున్నాను…' : 'Reading the packs on the shelf photo…',
+                  _ => te ? 'వీడియో చూస్తున్నాను, మాటలు వింటున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Watching the video and listening… this takes 1-2 minutes.',
+                },
+                key: const Key('askodoxDeskMenuReadingText'),
                 style: const TextStyle(color: askodoxStepMuted)),
           ],
           const SizedBox(height: 12),
@@ -553,6 +711,14 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               maxLines: 8,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(border: const OutlineInputBorder(), hintText: te ? 'ఇడ్లీ 30\nదోస 50\nఈ రోజు మాత్రమే: పూరీ 40' : 'Idli 30\nDosa 50\nToday only: Puri 40')),
+          const SizedBox(height: 6),
+          // Owner 2026-11-19: bulk upload -- rows copied from Excel / Google Sheets / a CSV file are read as a table.
+          Text(
+              te
+                  ? 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.'
+                  : 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.',
+              key: const Key('askodoxDeskMenuBulkHint'),
+              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxDeskMenuStepsCheck'),
@@ -619,7 +785,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
             AskodoxStepPersonRow(
               key: Key('askodoxDeskMenuStepsPv-$i'),
               action: '${m['clip'] ?? ''}'.isEmpty
-                  ? null
+                  ? _previewThumb(m)
                   : IconButton(
                       key: Key('askodoxDeskMenuStepsClip-$i'),
                       tooltip: te ? 'ఈ ఐటమ్ వీడియో' : 'This item\'s reel',
@@ -631,7 +797,10 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 if ('${m['pack'] ?? ''}'.isNotEmpty) '${m['pack']}',
                 if (m['options'] is List && (m['options'] as List).isNotEmpty) '🎨 ${(m['options'] as List).join(', ')}',
                 if ('${m['about'] ?? ''}'.isNotEmpty) '${m['about']}',
-                if ('${m['photo_b64'] ?? ''}'.isNotEmpty) te ? 'ఫోటోతో' : 'with photo',
+                if ('${m['photo_b64'] ?? ''}'.isNotEmpty || '${m['photo'] ?? ''}'.isNotEmpty) te ? 'ఫోటోతో' : 'with photo',
+                if ('${m['brand'] ?? ''}'.isNotEmpty) '${m['brand']}',
+                if (m['price_from'] == 'mrp') te ? 'ధర = ప్యాక్ మీది MRP' : 'price = MRP on the pack',
+                if ('${m['credit'] ?? ''}'.isNotEmpty) '${m['credit']}',
                 if (m['exists'] == true) te ? 'ఇప్పటికే ఉంది — రేటు మారుతుంది' : 'already there — price updates',
                 if (m['today_only'] == true) te ? 'ఈ రోజు మాత్రమే' : 'Today only',
                 if (askodoxPosInt(m['price_paise']) <= 0 && askodoxPosInt(m['suggested_price_paise']) > 0)
