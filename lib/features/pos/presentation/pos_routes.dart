@@ -113,7 +113,7 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       builder: (context, state) => AskodoxPaymentVoiceScreen(shop: state.uri.queryParameters['shop'])),
   GoRoute(
       path: '/me/dues',
-      builder: (context, state) => AskodoxMyDuesRouteScreen(full: state.uri.queryParameters['full'] == '1')),
+      builder: (context, state) => const AskodoxMyDuesRouteScreen()),
   GoRoute(
       path: '/me/payments/phone',
       builder: (context, state) => AskodoxMyPhonePaymentsScreen(
@@ -358,12 +358,10 @@ final askodoxPosRoutes = <GoRoute>[
               businessId: state.pathParameters['id']!,
               invoiceId: state.pathParameters['iid']!,
               fresh: state.uri.queryParameters['fresh'] == '1')),
-  // Owner 2026-11-22: the 3-step day close; the old page stays at ?full=1 (its "⋮").
+  // Owner 2026-11-22: the 3-step day close; its old page was removed 2026-12-11 (tester advice 25).
   GoRoute(
       path: '/pos/:id/day',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosDayScreen(businessId: state.pathParameters['id']!)
-          : AskodoxDayStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxDayStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-22: the shop's one free public page askodox.com/s/<name> (3 steps; only the owner makes it).
   GoRoute(path: '/pos/:id/link', builder: (context, state) => AskodoxShopLinkStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-25 ("ఒక్క టచ్" leftovers): change many prices at once (3 steps), and the family shopping list.
@@ -463,9 +461,7 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => AskodoxPurchaseOrdersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/stock-report',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosStockReportScreen(businessId: state.pathParameters['id']!)
-          : AskodoxStockStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxStockStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/printer',
       builder: (context, state) => AskodoxPrinterStepsScreen(businessId: state.pathParameters['id']!)),

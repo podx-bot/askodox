@@ -239,68 +239,7 @@ class _AskodoxPosSupplierScreenState extends ConsumerState<AskodoxPosSupplierScr
   }
 }
 
-/// Batches expiring soon (or already expired) and stock value at average purchase cost.
-class AskodoxPosStockReportScreen extends ConsumerWidget {
-  const AskodoxPosStockReportScreen({super.key, required this.businessId});
-  final String businessId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final te = askodoxPosTe(context);
-    final repo = ref.read(askodoxPosRepositoryProvider);
-    return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఎక్స్‌పైరీ & స్టాక్ విలువ' : 'Expiry & stock value'), actions: [
-        IconButton(
-          key: const Key('askodoxPosSerialLookup'),
-          tooltip: te ? 'సీరియల్ / IMEI వెతుకు' : 'Find serial / IMEI',
-          onPressed: () => askodoxSerialLookup(context, ref, businessId),
-          icon: const Icon(Icons.manage_search),
-        ),
-      ]),
-      body: FutureBuilder<(AskodoxJson, AskodoxJson?)>(
-        future: () async {
-          final expiry = await repo.expiryReport(businessId, days: 60);
-          AskodoxJson? value;
-          try {
-            value = await repo.valuation(businessId);
-          } on AskodoxPosException {
-            value = null; // the role may not see reports
-          }
-          return (expiry, value);
-        }(),
-        builder: (context, snap) {
-          if (snap.hasError) return AskodoxPosError(error: snap.error!);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          final (expiry, value) = snap.data!;
-          final items = askodoxPosList(expiry['items']);
-          return ListView(key: const Key('askodoxPosStockReport'), padding: const EdgeInsets.all(12), children: [
-            Text(te ? '60 రోజుల్లో ఎక్స్‌పైర్ అయ్యేవి' : 'Expiring within 60 days', style: const TextStyle(fontWeight: FontWeight.w800)),
-            if (items.isEmpty) Text(te ? 'ఏమీ లేవు.' : 'None.'),
-            for (final i in items)
-              ListTile(
-                key: ValueKey('askodoxPosExpiry-${i['batch_no']}'),
-                dense: true,
-                leading: Icon(i['expired'] == true ? Icons.dangerous_outlined : Icons.schedule, color: i['expired'] == true ? const Color(0xFFCF2C17) : null),
-                title: Text('${i['name']} · ${te ? 'బ్యాచ్' : 'batch'} ${i['batch_no']}'),
-                subtitle: Text('${i['expiry_date']}${i['expired'] == true ? (te ? ' · ఎక్స్‌పైర్ అయింది — అమ్మకానికి రాదు' : ' · EXPIRED — cannot be sold') : ''}'),
-                trailing: Text(askodoxQty(askodoxPosInt(i['qty_milli']), '${i['unit']}')),
-              ),
-            if (value != null) ...[
-              const Divider(),
-              Text('${te ? 'స్టాక్ విలువ' : 'Stock value'}: ${askodoxPaise(askodoxPosInt(value['total_value_paise']))}',
-                  key: const Key('askodoxPosStockValue'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text('${value['method']}${askodoxPosInt(value['items_without_cost']) > 0 ? ' · ${value['items_without_cost']} ${te ? 'సరుకులకు ధర తెలియదు' : 'items without a recorded cost'}' : ''}',
-                  style: const TextStyle(fontSize: 11.5)),
-            ],
-          ]);
-        },
-      ),
-    );
-  }
-}
-
-
-/// New purchase order dialog (shared by the old page and the 3-step page). True when an order was saved.
+/// New purchase order dialog (the 3-step purchase orders page). True when an order was saved.
 Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, String businessId) async {
   final te = askodoxPosTe(context);
   final repo = ref.read(askodoxPosRepositoryProvider);
