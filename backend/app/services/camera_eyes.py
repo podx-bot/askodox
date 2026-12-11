@@ -30,6 +30,10 @@ BOX_DAYS = 7
 MAX_BOXES = 2100            # a box only when something happened; 7 days of a busy shop fits
 MAX_BOX_CHARS = 16_000
 ALERTS_A_NIGHT = 6
+# Camera AI (owner 2026-12-11): the camera phone's other alarms, each with its own cap a night-day and least gap
+# (minutes). "Quiet tonight" silences only ``motion``; a missing animal, a birth or a breaking-glass sound still rings.
+ALERT_KINDS: Dict[str, Tuple[int, int]] = {"motion": (ALERTS_A_NIGHT, 0), "herd_missing": (2, 60), "birth": (6, 30),
+                                           "sound": (10, 3)}
 ALERT_DAYS = 30
 GUESSES_A_SHOP_DAY = 24
 GUESSES_AN_ACCOUNT_DAY = 48
@@ -355,6 +359,25 @@ def alarm_text(cam_name: str, at: datetime) -> Dict[str, str]:
             "text": f"{cam} దగ్గర కదలిక, {when}. Camera eyes: movement at {cam}, {when}."}
 
 
+def kind_text(kind: str, cam_name: str, at: datetime) -> Dict[str, str]:
+    """Fixed words per alarm kind (never free text from the phone)."""
+    if kind not in ("herd_missing", "birth", "sound"):
+        return alarm_text(cam_name, at)
+    when = at.astimezone(IST).strftime("%I:%M %p").lstrip("0")
+    cam = cam_name or "కెమెరా"
+    if kind == "herd_missing":
+        return {"title": "కెమెరా కళ్ళు · పశువుల లెక్క",
+                "text": f"పశువులు అన్నీ తిరిగి రాలేదు ({cam}), {when}. "
+                        f"Camera eyes: not all the animals are back ({cam}), {when}."}
+    if kind == "birth":
+        return {"title": "కెమెరా కళ్ళు · ఈనే సమయం",
+                "text": f"{cam} దగ్గర ఒక జంతువు చాలా అశాంతిగా ఉంది, ఈనే సమయం కావచ్చు, {when}. "
+                        f"Camera eyes: an animal at {cam} is very restless, it may be close to giving birth, {when}."}
+    return {"title": "కెమెరా కళ్ళు · శబ్దం",
+            "text": f"{cam} దగ్గర అద్దం పగిలిన లేదా అలారం శబ్దం, {when}. "
+                    f"Camera eyes: glass breaking or an alarm sound at {cam}, {when}."}
+
+
 def down_text(at: datetime) -> Dict[str, str]:
     when = at.astimezone(IST).strftime("%I:%M %p").lstrip("0")
     return {"title": "కెమెరా కళ్ళు · రాత్రి కాపలా",
@@ -622,26 +645,32 @@ class CameraEyes:
         return sent
 
     def alert(self, business_id: str, user: str, secret: Optional[str], cam_name: str,
-              push: Any = None) -> Dict[str, Any]:
-        """Movement while the shop is closed, seen by the camera phone. ONE alarm, within the caps."""
+              push: Any = None, kind: str = "motion") -> Dict[str, Any]:
+        """Something the camera phone saw or heard. ONE alarm, within that kind's caps. ``motion`` = movement while
+        the shop is closed (quiet tonight stops it); camera AI adds herd_missing / birth / sound."""
         device = self._device(business_id, user, secret)
+        kind = kind if kind in ALERT_KINDS else "motion"
+        cap, gap = ALERT_KINDS[kind]
         now = _now()
         day = night_day(now)
         name = re.sub(r"\s+", " ", str(cam_name or "")).strip()[:40]
         with self._connect() as conn:
-            if conn.execute("SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND night_day = ?",
-                            (business_id, day)).fetchone():
+            if kind == "motion" and conn.execute("SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND"
+                                                 " night_day = ?", (business_id, day)).fetchone():
                 return {"sent": 0, "reason": "quiet"}
             count = conn.execute("SELECT COUNT(*) FROM camera_eye_alerts WHERE business_id = ? AND night_day = ?"
-                                 " AND kind = 'motion'", (business_id, day)).fetchone()[0]
-            if count >= ALERTS_A_NIGHT:
+                                 " AND kind = ?", (business_id, day, kind)).fetchone()[0]
+            if count >= cap:
                 return {"sent": 0, "reason": "night_cap"}
+            if gap and conn.execute("SELECT 1 FROM camera_eye_alerts WHERE business_id = ? AND kind = ? AND at > ?",
+                                    (business_id, kind, _iso(now - timedelta(minutes=gap)))).fetchone():
+                return {"sent": 0, "reason": "too_soon"}
             alert_id = uuid.uuid4().hex
             conn.execute("INSERT INTO camera_eye_alerts (id, business_id, cam_name, at, night_day, kind)"
-                         " VALUES (?, ?, ?, ?, ?, 'motion')", (alert_id, business_id, name, _iso(now), day))
+                         " VALUES (?, ?, ?, ?, ?, ?)", (alert_id, business_id, name, _iso(now), day, kind))
             conn.execute("UPDATE camera_eye_devices SET last_seen = ? WHERE business_id = ?", (_iso(now), business_id))
-        sent = self._send_alarm(business_id, push, alert_id, alarm_text(name, now), device["push_token"])
-        return {"sent": sent, "id": alert_id, "reason": "sent"}
+        sent = self._send_alarm(business_id, push, alert_id, kind_text(kind, name, now), device["push_token"])
+        return {"sent": sent, "id": alert_id, "reason": "sent", "kind": kind}
 
     def watch(self, push: Any = None) -> Dict[str, Any]:
         """Periodic: an ARMED camera phone that went quiet inside its guard hours -> ONE alarm a night; purge."""
