@@ -127,18 +127,28 @@ const askodoxTalkEchoGap = Duration(milliseconds: 700);
 /// for ~160 written characters and a long first clip; now the same short first part as talk mode).
 int askodoxFirstSpeechMax({required bool talk}) => talk ? 80 : 90;
 
+/// Speed fix 3 (owner 2026-12-10 "chala speed ga"): where the first sentence runs past this many characters, the
+/// first spoken part ends at a comma at or before it, so the voice starts on a short phrase (production: a
+/// 20-60 character part is voiced in 0.4-1.8 s, an 81-129 character part in 1-3.7 s).
+const askodoxFirstSpeechAim = 50;
+
 /// The shortest first spoken part made by a comma cut ([askodoxSpeechChunks]).
 const askodoxFirstChunkMin = 24;
+
+/// The second spoken part is kept to this length so its voice is ready when the short first part ends.
+const askodoxSecondSpeechMax = 120;
 
 /// A reply spoken in sentence-sized chunks (cut on line / sentence ends):
 /// the first words play almost at once instead of after the WHOLE reply is
 /// synthesised (production: 10 s before a long reply started), and each
 /// chunk's text is revealed while it is spoken. Offsets index [text].
 ///
-/// Owner 2026-11-25 ("chat speed chala important"; deploy log: a 100-140 character first part took 2-3 s to voice):
-/// when the FIRST sentence is longer than [firstMax], the first part ends at the last comma between
-/// [askodoxFirstChunkMin] and [firstMax] characters, so the voice starts on a short phrase. The cut is taken only once
-/// the text has run past [firstMax] with no sentence end, so a reply that is still streaming keeps the same first part.
+/// The first part ends early at a comma (never mid-phrase):
+/// - when the first sentence runs past [askodoxFirstSpeechAim], at the last comma between [askodoxFirstChunkMin] and
+///   that aim;
+/// - else, when it runs past [firstMax] (owner 2026-11-25), at the first comma after the aim and before [firstMax].
+/// Each cut is decided only from text that can no longer change while the reply streams in (the first sentence has
+/// already run past the aim / [firstMax]), so a streaming reply keeps the same first part.
 List<({int start, int end})> askodoxSpeechChunks(String text, {int firstMax = 160, int maxChars = 320}) {
   final cuts = <int>[0];
   for (final m in RegExp(r'\n+|(?<=[.!?।])\s+').allMatches(text)) {
@@ -146,19 +156,33 @@ List<({int start, int end})> askodoxSpeechChunks(String text, {int firstMax = 16
   }
   if (cuts.last != text.length) cuts.add(text.length);
   final firstEnd = cuts.length > 1 ? cuts[1] : 0;
-  if (firstEnd > firstMax) {
-    var comma = -1;
-    for (final m in RegExp(r'[,،;:]\s+|\s[-–—]\s').allMatches(text.substring(0, firstMax))) {
-      if (m.end >= askodoxFirstChunkMin) comma = m.end;
+  final aim = askodoxFirstSpeechAim < firstMax ? askodoxFirstSpeechAim : firstMax;
+  var comma = -1;
+  if (firstEnd > aim) {
+    final commas = RegExp(r'[,،;:]\s+|\s[-–—]\s')
+        .allMatches(text.substring(0, firstMax < firstEnd ? firstMax : firstEnd))
+        .map((m) => m.end)
+        .where((end) => end >= askodoxFirstChunkMin && end < firstEnd)
+        .toList();
+    final early = commas.where((end) => end <= aim);
+    if (early.isNotEmpty) {
+      comma = early.last;
+    } else if (firstEnd > firstMax) {
+      final later = commas.where((end) => end > aim);
+      if (later.isNotEmpty) comma = later.first;
     }
-    if (comma > 0) cuts.insert(1, comma);
   }
   final out = <({int start, int end})>[];
   var start = 0;
+  if (comma > 0) {
+    out.add((start: 0, end: comma));
+    start = comma;
+  }
   for (var i = 1; i < cuts.length; i++) {
     final end = cuts[i];
+    if (end <= start) continue;
     final next = i + 1 < cuts.length ? cuts[i + 1] : null;
-    final limit = out.isEmpty ? firstMax : maxChars;
+    final limit = out.isEmpty ? firstMax : (out.length == 1 ? askodoxSecondSpeechMax : maxChars);
     if (next == null || next - start > limit) {
       if (text.substring(start, end).trim().isNotEmpty) out.add((start: start, end: end));
       start = end;

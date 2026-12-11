@@ -154,6 +154,59 @@ void main() {
     expect(askodoxSpeechChunks('OK, done. Next step here.', firstMax: max).first.end, 'OK, done. Next step here.'.length);
   });
 
+  test('speed fix 3: the first part ends at an early comma, the second stays short, nothing is lost', () {
+    const text = 'Your stock report is ready, and three items are running low this week. '
+        'Rice is at two bags, oil is at five tins, and sugar is nearly out. '
+        'I can draft an order for your usual supplier. Shall I send it?';
+    for (final talk in [true, false]) {
+      final max = askodoxFirstSpeechMax(talk: talk);
+      final chunks = askodoxSpeechChunks(text, firstMax: max);
+      final first = text.substring(chunks.first.start, chunks.first.end);
+      expect(first, 'Your stock report is ready, ');
+      expect(chunks.first.end, lessThanOrEqualTo(askodoxFirstSpeechAim));
+      expect(chunks[1].end - chunks[1].start, lessThanOrEqualTo(askodoxSecondSpeechMax));
+      expect(chunks.last.end, text.length);
+      for (var i = 1; i < chunks.length; i++) {
+        expect(chunks[i].start, chunks[i - 1].end, reason: 'no gap, no overlap');
+      }
+    }
+    // A first sentence that ends before the aim is never cut at its comma (short sentences still share a part).
+    const short = 'Yes, it is ready. Next part here.';
+    expect(askodoxSpeechChunks(short, firstMax: 90).first.end, short.length);
+    // No comma before the aim: a long first sentence falls back to the first comma after it (never later than today).
+    const late = 'This first sentence has no early pause in it at all until here, then it goes on for quite a while '
+        'longer than the limit allows. Next.';
+    final lateChunks = askodoxSpeechChunks(late, firstMax: 90);
+    expect(late.substring(0, lateChunks.first.end), 'This first sentence has no early pause in it at all until here, ');
+    // No comma at all: the whole first sentence, as before.
+    const none = 'This first sentence has no pause anywhere and it keeps going on and on well past the limit set. Next.';
+    expect(askodoxSpeechChunks(none, firstMax: 90).first.end, none.indexOf('Next.'));
+  });
+
+  test('speed fix 3: a part that is ready while the reply streams in never changes later', () {
+    const texts = [
+      'Your stock report is ready, and three items are running low this week. Rice is at two bags, oil is at five '
+          'tins, and sugar is nearly out. I can draft an order for your usual supplier. Shall I send it?',
+      'మీకు లోన్ ఇస్తామని ఫోన్ చేసినవాళ్ళు నిజమైనవాళ్ళో కాదో తెలుసుకోవాలంటే, ముందుగా ఆ కంపెనీ పేరు RBI లిస్ట్‌లో '
+          'ఉందో లేదో చూడండి, ఎవరికీ OTP చెప్పకండి. రెండో విషయం. మూడో విషయం చాలా పెద్దది, దాన్ని జాగ్రత్తగా చదవండి.',
+      'OK. Sure. Here is a much longer sentence that keeps going without any pause at all for a long time now. '
+          'Then a second one, with a comma. And a third.',
+      'సరే, చూస్తాను.\nమొదటి లైన్ ఇక్కడ ఉంది, రెండో లైన్ కూడా ఉంది.\nమూడో లైన్.',
+    ];
+    for (final text in texts) {
+      for (final talk in [true, false]) {
+        final max = askodoxFirstSpeechMax(talk: talk);
+        final whole = askodoxSpeechChunks(text, firstMax: max);
+        for (var k = 1; k <= text.length; k++) {
+          final part = askodoxSpeechChunks(text.substring(0, k), firstMax: max);
+          for (var i = 0; i < part.length - 1; i++) {
+            expect(part[i], whole[i], reason: 'prefix $k part $i of "$text"');
+          }
+        }
+      }
+    }
+  });
+
   test('revealed text cuts at a word end and never shows a raw **', () {
     const markup = 'Intro. **Cockroach Party** is a protest.';
     expect(askodoxRevealPrefix(markup, 10), 'Intro. **Cockroach**');

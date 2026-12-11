@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'dart:io' show HttpClient;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 /// Main Chat reply voice via the backend (`POST /api/in-app/voice/speak`):
 /// an ElevenLabs human voice first, Sarvam Bulbul v3 when ElevenLabs is off or
@@ -17,6 +22,22 @@ class ReplySpeechService {
   );
 
   final http.Client? _client;
+
+  /// Speed fix 3: one connection pool for every reply voice, so the parts of a reply (and the next reply) reuse the
+  /// open connection instead of a new TLS handshake each (a new client per part closed its connection every time).
+  static http.Client? _sharedClient;
+  static http.Client get _shared => _sharedClient ??= newClient();
+
+  /// Makes the shared pool (tests pass a fake). An idle connection is let go after 8 s, so one left over from another
+  /// network (Wi-Fi to mobile) is rarely picked up again.
+  @visibleForTesting
+  static http.Client Function() newClient = () => IOClient(HttpClient()
+    ..idleTimeout = const Duration(seconds: 8)
+    ..connectionTimeout = const Duration(seconds: 6));
+
+  /// Forgets the shared pool (tests).
+  @visibleForTesting
+  static void resetShared() => _sharedClient = null;
 
   /// [voice]: the Profile choice (automatic | male | female). Audio is used
   /// only when the server confirms it was made with that voice.
@@ -34,38 +55,90 @@ class ReplySpeechService {
       String purpose = ''}) async {
     final clean = text.trim();
     if (clean.isEmpty) return null;
-    final client = _client ?? http.Client();
+    final body = jsonEncode({
+      'text': clean,
+      'locale': locale,
+      'voice': voice,
+      if (engine.isNotEmpty) 'engine': engine,
+      // 'guide' = a fixed page-guide line: the server records it once and plays it to everyone.
+      if (purpose.isNotEmpty) 'purpose': purpose,
+    });
+    final started = Stopwatch()..start();
+    final client = _client ?? _shared;
     try {
-      final response = await client
-          .post(
-            Uri.parse('$_baseUrl/api/in-app/voice/speak'),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'text': clean,
-              'locale': locale,
-              'voice': voice,
-              if (engine.isNotEmpty) 'engine': engine,
-              // 'guide' = a fixed page-guide line: the server records it once and plays it to everyone.
-              if (purpose.isNotEmpty) 'purpose': purpose,
-            }),
-          )
-          .timeout(timeout);
-      final model = response.headers['x-askodox-tts-model'] ?? '';
-      if (response.statusCode != 200 ||
-          !askodoxServerVoiceModel(model) ||
-          response.bodyBytes.isEmpty ||
-          (voice != 'automatic' && response.headers['x-askodox-tts-voice'] != voice)) {
+      return _read(await _post(client, body, timeout), voice);
+    } on TimeoutException {
+      // No second ask (a slow voice falls back to the phone, as before), but the next part gets a fresh pool in case
+      // this connection was the one that hung.
+      if (_client == null && identical(_sharedClient, client)) _sharedClient = newClient();
+      return null;
+    } catch (_) {
+      if (_client != null) return null;
+      // The shared connection went stale (network change, server restart): once more on a fresh pool, within the
+      // same time limit, so a dropped connection never turns the voice into the phone's own voice.
+      final left = timeout - started.elapsed;
+      if (left < const Duration(seconds: 1)) return null;
+      // Not closed: other parts may still be reading from it; its idle connections end by themselves.
+      if (identical(_sharedClient, client)) _sharedClient = newClient();
+      try {
+        return _read(await _post(_shared, body, left), voice);
+      } catch (_) {
         return null;
       }
-      final audio = response.bodyBytes;
-      askodoxAudioEngine[audio] = askodoxEngineOfModel(model);
-      return audio;
-    } catch (_) {
-      return null;
-    } finally {
-      if (_client == null) client.close();
     }
   }
+
+  Future<http.Response> _post(http.Client client, String body, Duration timeout) => client
+      .post(
+        Uri.parse('$_baseUrl/api/in-app/voice/speak'),
+        headers: const {'Content-Type': 'application/json'},
+        body: body,
+      )
+      .timeout(timeout);
+
+  Uint8List? _read(http.Response response, String voice) {
+    final model = response.headers['x-askodox-tts-model'] ?? '';
+    if (response.statusCode != 200 ||
+        !askodoxServerVoiceModel(model) ||
+        response.bodyBytes.isEmpty ||
+        (voice != 'automatic' && response.headers['x-askodox-tts-voice'] != voice)) {
+      return null;
+    }
+    final audio = response.bodyBytes;
+    askodoxAudioEngine[audio] = askodoxEngineOfModel(model);
+    return audio;
+  }
+}
+
+/// Speed fix 3: the audio of a LATER part of one reply. It is asked for at once in [guess] (the server's voice,
+/// ElevenLabs: the locked request keeps the long server wait, so a slow part is never cut short and asked twice), not
+/// after the first part is back as before, so it is ready when the first part ends. Owner 2026-11-21 "never two
+/// voices in one answer" still holds: when the first part came from another engine, this part is asked for in that
+/// engine at once and the guessed audio is dropped; if that ask fails, no audio (never a second voice).
+/// [alive]: false once the reply was stopped or replaced -- no second ask then.
+Future<Uint8List?> askodoxLaterPartAudio({
+  required Future<Uint8List?> first,
+  required Future<Uint8List?> Function(String engine) fetch,
+  String guess = 'elevenlabs',
+  bool Function()? alive,
+}) async {
+  Future<Uint8List?> ask(String engine) async {
+    try {
+      return await fetch(engine);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final guessed = ask(guess);
+  Uint8List? firstBytes;
+  try {
+    firstBytes = await first;
+  } catch (_) {}
+  final engine = firstBytes == null ? '' : (askodoxAudioEngine[firstBytes] ?? '');
+  if (engine.isEmpty || engine == guess) return guessed;
+  if (alive != null && !alive()) return null;
+  return ask(engine);
 }
 
 /// Engines the app accepts reply audio from (ElevenLabs `eleven_*`, Sarvam `bulbul*`).
