@@ -10,9 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
   'lib/features/business/presentation/biz_hub.dart': 1,
-  'lib/features/business/presentation/biz_routes.dart': 12,
+  'lib/features/business/presentation/biz_routes.dart': 11,
   'lib/features/pos/presentation/money_screens.dart': 1,
-  'lib/features/pos/presentation/pos_routes.dart': 27,
+  'lib/features/pos/presentation/pos_routes.dart': 24,
   'lib/features/shops/presentation/shop_follow_routes.dart': 1,
   'lib/features/steps/presentation/account_steps_screens.dart': 2,
   'lib/features/steps/presentation/bill_steps_screen.dart': 2,
@@ -32,13 +32,13 @@ const _allowedHooks = <String, int>{
   'lib/features/steps/presentation/people_steps_screens.dart': 6,
   'lib/features/steps/presentation/person_steps_screens.dart': 2,
   'lib/features/steps/presentation/pos_staff_steps_screens.dart': 2,
-  'lib/features/steps/presentation/report_steps_screens.dart': 9,
+  'lib/features/steps/presentation/report_steps_screens.dart': 4,
   'lib/features/steps/presentation/staff_steps_screens.dart': 4,
   'lib/features/steps/presentation/table_order_steps_screen.dart': 2,
   'lib/features/steps/presentation/work_steps_screens.dart': 6,
 };
 
-/// Stage 1: these routes always open the 3-step page; `?full=1` does nothing there.
+/// Stage 1 (and each stage-2 group as it lands): these routes always open the 3-step page; `?full=1` does nothing.
 const _stage1Routes = <String>[
   '/me/bills',
   '/me/payment-methods',
@@ -70,6 +70,9 @@ const _stage1Routes = <String>[
   '/biz/:id/reports/settings',
   '/biz/:id/staff/checkin',
   '/biz/:id/staff/setup',
+  // Stage 2, group 1 (bills).
+  '/bills/:id',
+  '/biz/:id/money/history',
 ];
 
 /// The old classes removed in stage 1: none may come back.
@@ -104,6 +107,9 @@ const _removedClasses = <String>[
   'AskodoxBizReportSettingsScreen',
   'AskodoxBizCheckInScreen',
   'AskodoxBizAttSetupScreen',
+  // Stage 2, group 1 (bills).
+  'AskodoxBillHistoryScreen',
+  'AskodoxBizBillHistoryScreen',
 ];
 
 final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");

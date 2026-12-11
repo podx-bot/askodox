@@ -1,16 +1,15 @@
-import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import 'biz_hub.dart';
 
-/// Bills & money inner pages (owner 2026-11-18): cashbook, dues, bill history -- the same page shape as the groups.
+/// Bills & money inner pages (owner 2026-11-18): the cash entry sheet and the dues old page (stage 2 of tester advice 25);
+/// the cashbook and bill history are 3-step pages now (lib/features/steps/).
 
 String askodoxCashCategory(String c, bool te) {
   const inTe = {'stock': 'సరుకులు', 'salary': 'జీతాలు', 'rent': 'అద్దె', 'power': 'కరెంట్', 'gas': 'గ్యాస్',
@@ -254,173 +253,6 @@ class _AskodoxBizDuesScreenState extends ConsumerState<AskodoxBizDuesScreen> {
                   ),
             ]),
           ),
-      ],
-    );
-  }
-}
-
-/// `/biz/:id/money/history` -- every history page has this shape: search, date chips, kind chips, groups per day.
-class AskodoxBizBillHistoryScreen extends ConsumerStatefulWidget {
-  const AskodoxBizBillHistoryScreen({super.key, required this.businessId});
-  final String businessId;
-
-  @override
-  ConsumerState<AskodoxBizBillHistoryScreen> createState() => _AskodoxBizBillHistoryScreenState();
-}
-
-class _AskodoxBizBillHistoryScreenState extends ConsumerState<AskodoxBizBillHistoryScreen> {
-  String _range = 'today';
-  String _kind = 'all';
-  String _q = '';
-  AskodoxJson? _data;
-  Object? _error;
-  Timer? _debounce;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  (String, String) _dates() {
-    final now = DateTime.now();
-    String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
-    return switch (_range) {
-      'today' => (d(now), d(now)),
-      'yesterday' => (d(now.subtract(const Duration(days: 1))), d(now.subtract(const Duration(days: 1)))),
-      'week' => (d(now.subtract(const Duration(days: 6))), d(now)),
-      _ => (d(DateTime(now.year, now.month)), d(now)),
-    };
-  }
-
-  Future<void> _load() async {
-    final (from, to) = _dates();
-    try {
-      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, q: _q);
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final te = askodoxPosTe(context);
-    final bills = askodoxPosList(_data?['bills']).where((b) {
-      final modes = (b['modes'] as List? ?? const []).map((m) => '$m').toList();
-      return switch (_kind) {
-        'cash' => modes.contains('cash'),
-        'online' => modes.any((m) => m != 'cash'),
-        'due' => askodoxPosInt(b['due_paise']) > 0,
-        'cancelled' => b['status'] == 'cancelled',
-        _ => true,
-      };
-    }).toList();
-    final days = <String, List<AskodoxJson>>{};
-    for (final b in bills) {
-      days.putIfAbsent('${b['local_date']}', () => []).add(b);
-    }
-    Widget chips(List<(String, String, String)> items, String current, ValueChanged<String> pick) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final (k, en, tel) in items)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(label: Text(te ? tel : en), selected: current == k, onSelected: (_) => pick(k)),
-              ),
-          ]),
-        );
-    return AskodoxBizScaffold(
-      key: const Key('askodoxBizBillHistory'),
-      businessId: widget.businessId,
-      tone: askodoxBizTones['money']!,
-      icon: Icons.history,
-      title: te ? 'బిల్లుల చరిత్ర' : 'Bill history',
-      trail: [te ? 'బిల్లులు & డబ్బు' : 'Bills & money', te ? 'చరిత్ర' : 'History'],
-      page: 'money',
-      onRefresh: _load,
-      askHint: te ? '"నిన్న సురేష్ బిల్లు చూపించు"' : '"Show Suresh\'s bill from yesterday"',
-      children: [
-        TextField(
-          key: const Key('askodoxBillHistorySearch'),
-          onChanged: (v) {
-            _q = v.trim();
-            _debounce?.cancel();
-            _debounce = Timer(const Duration(milliseconds: 400), _load);
-          },
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: te ? 'బిల్ నంబర్ / ఫోన్ నంబర్' : 'Bill number / phone number',
-            filled: true,
-            fillColor: AskodoxLook.sheet,
-            isDense: true,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-        const SizedBox(height: 8),
-        chips([('today', 'Today', 'ఈ రోజు'), ('yesterday', 'Yesterday', 'నిన్న'), ('week', '7 days', '7 రోజులు'), ('month', 'This month', 'ఈ నెల')],
-            _range, (k) {
-          setState(() {
-            _range = k;
-            _data = null;
-          });
-          unawaited(_load());
-        }),
-        const SizedBox(height: 6),
-        chips([('all', 'All', 'అన్నీ'), ('cash', 'Cash', 'క్యాష్'), ('online', 'Online', 'ఆన్‌లైన్'), ('due', 'Baaki', 'బాకీ'), ('cancelled', 'Cancelled', 'రద్దు')],
-            _kind, (k) => setState(() => _kind = k)),
-        if (_error != null) AskodoxPosError(error: _error!, onRetry: _load),
-        if (_data == null && _error == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-        if (_data != null && bills.isEmpty)
-          Padding(padding: const EdgeInsets.all(16), child: Text(te ? 'బిల్లులు లేవు.' : 'No bills.', textAlign: TextAlign.center)),
-        for (final day in days.entries) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 12, 2, 4),
-            child: Text(
-                '${day.key} · ${day.value.length} ${te ? 'బిల్లులు' : 'bills'} · ${askodoxPaise(day.value.where((b) => b['status'] != 'cancelled').fold<int>(0, (a, b) => a + askodoxPosInt(b['total_paise'])))}',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF4F3D2B), fontSize: 12.5)),
-          ),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(children: [
-              for (final b in day.value)
-                ListTile(
-                  key: Key('askodoxBillRow-${b['id']}'),
-                  leading: Icon(
-                      b['status'] == 'cancelled'
-                          ? Icons.block
-                          : askodoxPosInt(b['due_paise']) > 0
-                              ? Icons.menu_book_outlined
-                              : ((b['modes'] as List? ?? const []).contains('cash') ? Icons.payments_outlined : Icons.phone_android),
-                      color: b['status'] == 'cancelled'
-                          ? const Color(0xFF7A5E42)
-                          : askodoxPosInt(b['due_paise']) > 0
-                              ? const Color(0xFFC15315)
-                              : const Color(0xFF2B8251)),
-                  title: Text('${b['number']}${'${b['customer_name'] ?? ''}'.isNotEmpty ? ' · ${b['customer_name']}' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text([
-                    '${b['issued_at'] ?? ''}'.length >= 16 ? '${b['issued_at']}'.substring(11, 16) : '',
-                    if (askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : 'Due'} ${askodoxPaise(askodoxPosInt(b['due_paise']))}',
-                    if (b['status'] == 'cancelled') te ? 'రద్దు / మార్చారు' : 'cancelled / changed',
-                  ].where((x) => x.isNotEmpty).join(' · ')),
-                  trailing: Text(askodoxPaise(askodoxPosInt(b['total_paise'])), style: const TextStyle(fontWeight: FontWeight.w900)),
-                  onTap: () => context.push('/bills/${widget.businessId}'),
-                ),
-            ]),
-          ),
-        ],
       ],
     );
   }

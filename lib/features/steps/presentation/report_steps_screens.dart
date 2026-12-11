@@ -6,15 +6,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
+import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillModeLabel, askodoxBillSettleWays;
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_purchase_screens.dart' show AskodoxPosPurchaseOrderScreen, askodoxCreatePurchaseOrder;
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
-/// Bill history `/biz/:id/money/history`, Sales `/desk/:id/sales`. One number on top, one list in the middle, ONE big
-/// button at the bottom; the rest in the header ⋮. The old pages stay at
-/// `?full=1` (purchase orders' was removed 2026-12-11).
+/// Bill history `/biz/:id/money/history` + `/bills/:id`, Sales `/desk/:id/sales`. One number on top, one list in the
+/// middle, ONE big button at the bottom; the rest in the header ⋮. The old pages stay at `?full=1` until stage 2 of
+/// tester advice 25 moves their missing parts (purchase orders' was removed 2026-12-11, bill history's too).
 
 /// A bottom sheet of big choices; returns the picked key.
 Future<String?> _pick(BuildContext context, String prefix, List<(String, String)> choices) => showModalBottomSheet<String>(
@@ -257,12 +258,13 @@ class _PoState extends ConsumerState<AskodoxPurchaseOrdersStepsScreen> {
 }
 
 // ============================================================================ bill history
+/// Bill history (`/biz/:id/money/history` and `/bills/:id`, stage 2 of tester advice 25: the old history pages are
+/// gone). Top = the total of what is shown + the totals by way of paying; step 1 chips all / cash / online / baaki /
+/// cancelled ("baaki" asks the server for every unpaid bill, any date); a row opens the one-bill page, which does
+/// Paid, send / remind, print and return.
 class AskodoxBillHistoryStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxBillHistoryStepsScreen({super.key, required this.businessId, this.fullRoute});
+  const AskodoxBillHistoryStepsScreen({super.key, required this.businessId});
   final String businessId;
-
-  /// The old page ⋮ opens (default: the business history page). `/bills/:id` passes its own (pending / remind).
-  final String? fullRoute;
 
   @override
   ConsumerState<AskodoxBillHistoryStepsScreen> createState() => _BillHistoryState();
@@ -270,6 +272,7 @@ class AskodoxBillHistoryStepsScreen extends ConsumerStatefulWidget {
 
 class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
   String _range = 'today';
+  String _kind = 'all';
   String _q = '';
   AskodoxJson? _data;
   Object? _error;
@@ -303,9 +306,10 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
   }
 
   Future<void> _load() async {
-    final (from, to) = _dates();
+    final due = _kind == 'due';
+    final (from, to) = due ? ('', '') : _dates();
     try {
-      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, q: _q);
+      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: _q);
       if (mounted) {
         setState(() {
           _data = d;
@@ -324,37 +328,122 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
         _ => te ? 'ఈ రోజు' : 'Today',
       };
 
+  String _kindLabel(String k, bool te) => switch (k) {
+        'cash' => te ? 'క్యాష్' : 'Cash',
+        'online' => te ? 'ఆన్‌లైన్' : 'Online',
+        'due' => te ? 'బాకీ' : 'Baaki',
+        'cancelled' => te ? 'రద్దు' : 'Cancelled',
+        _ => te ? 'అన్నీ' : 'All',
+      };
+
   Future<void> _change() async {
     final te = _te;
     final p = await _pick(context, 'askodoxBillHistoryStepsRange', [for (final k in const ['today', 'yesterday', 'week', 'month']) (k, _label(k, te))]);
     if (p == null || !mounted || p == _range) return;
     setState(() {
       _range = p;
+      if (_kind == 'due') _kind = 'all';
       _data = null;
     });
     unawaited(_load());
+  }
+
+  void _pickKind(String k) {
+    if (k == _kind) return;
+    final reload = k == 'due' || _kind == 'due';
+    setState(() {
+      _kind = k;
+      if (reload) _data = null;
+    });
+    if (reload) unawaited(_load());
+  }
+
+  bool _shows(AskodoxJson b) {
+    final modes = (b['modes'] as List? ?? const []).map((m) => '$m').toList();
+    return switch (_kind) {
+      'cash' => b['status'] != 'cancelled' && modes.contains('cash'),
+      'online' => b['status'] != 'cancelled' && modes.any((m) => m != 'cash'),
+      'due' => askodoxPosInt(b['due_paise']) > 0,
+      'cancelled' => b['status'] == 'cancelled',
+      _ => true,
+    };
+  }
+
+  String _clock(Object? iso) {
+    final t = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    if (t == null) return '';
+    return ' ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _sub(AskodoxJson b, bool te) {
+    final issued = b['status'] != 'cancelled';
+    return [
+      '${b['number']} · ${b['local_date']}${_clock(b['issued_at'])}',
+      if (!issued) te ? 'రద్దు' : 'cancelled',
+      if (issued && askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : 'baaki'} ${askodoxStepRupees(askodoxPosInt(b['due_paise']))}',
+      if (issued && b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0) te ? 'కట్టాను అన్నారు' : 'says paid',
+      if (issued && b['printed'] == false) te ? '🖨 ప్రింట్ కాలేదు' : '🖨 not printed',
+      if (b['seen'] == true) te ? 'చూశారు' : 'seen',
+    ].join(' · ');
+  }
+
+  /// One line of totals by way of paying (only the ways used) + baaki; the server adds them up for the days shown.
+  Widget _totals(AskodoxJson totals, bool te) {
+    final parts = [
+      for (final m in askodoxBillSettleWays)
+        if (askodoxPosInt(totals[m]) > 0) '${te ? askodoxBillModeLabel(m).$2 : askodoxBillModeLabel(m).$1} ${askodoxStepRupees(askodoxPosInt(totals[m]))}',
+      if (askodoxPosInt(totals['due']) > 0) '${te ? 'బాకీ' : 'Baaki'} ${askodoxStepRupees(askodoxPosInt(totals['due']))}',
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(parts.join(' · '),
+          key: const Key('askodoxBillHistoryStepsTotals'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+    );
+  }
+
+  Future<void> _open(AskodoxJson b) async {
+    await context.push('/pos/${widget.businessId}/invoice/${b['id']}');
+    if (mounted) unawaited(_load());
   }
 
   @override
   Widget build(BuildContext context) {
     final te = _te;
     final d = _data;
-    final bills = askodoxPosList(d?['bills']);
-    final total = bills.where((b) => b['status'] != 'cancelled').fold<int>(0, (s, b) => s + askodoxPosInt(b['total_paise']));
+    final bills = askodoxPosList(d?['bills']).where(_shows).toList();
+    final total = switch (_kind) {
+      'due' => bills.fold<int>(0, (s, b) => s + askodoxPosInt(b['due_paise'])),
+      'cancelled' => bills.fold<int>(0, (s, b) => s + askodoxPosInt(b['total_paise'])),
+      _ => bills.where((b) => b['status'] != 'cancelled').fold<int>(0, (s, b) => s + askodoxPosInt(b['total_paise'])),
+    };
     return AskodoxStepScaffold(
       key: const Key('askodoxBillHistorySteps'),
       title: te ? 'బిల్లుల చరిత్ర' : 'Bill history',
-      sub: _label(_range, te),
-      more: [
-        AskodoxStepMore('askodoxBillHistoryStepsFull', te ? 'పాత చరిత్ర పేజీ (క్యాష్ / ఆన్‌లైన్ / బాకీ ఫిల్టర్)' : 'Old history page (cash / online / baaki filters)',
-            Icons.menu_book_rounded, () => context.push(widget.fullRoute ?? '/biz/${widget.businessId}/money/history?full=1')),
-      ],
+      sub: _kind == 'due' ? (te ? 'బాకీ బిల్లులు, అన్ని రోజులు' : 'Baaki bills, all days') : _label(_range, te),
       body: _error != null && d == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
-                  label: te ? '${bills.length} బిల్లులు' : '${bills.length} bills', size: 40),
+                  label: _kind == 'due'
+                      ? (te ? '${bills.length} బిల్లుల బాకీ' : 'baaki on ${bills.length} bills')
+                      : (te ? '${bills.length} బిల్లులు' : '${bills.length} bills'),
+                  color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
+                  size: 40),
+              if (d != null && _kind != 'due') _totals(askodoxPosMap(d['totals']), te),
               const SizedBox(height: 10),
+              Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+                for (final k in const ['all', 'cash', 'online', 'due', 'cancelled'])
+                  ChoiceChip(
+                    key: Key('askodoxBillHistoryStepsKind-$k'),
+                    label: Text(_kindLabel(k, te)),
+                    selected: _kind == k,
+                    onSelected: (_) => _pickKind(k),
+                  ),
+              ]),
+              const SizedBox(height: 8),
               AskodoxStepSearch(
                 controller: _search,
                 hint: te ? 'బిల్ నంబర్ / ఫోన్ నంబర్' : 'Bill number / phone number',
@@ -375,11 +464,10 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
                 AskodoxStepPersonRow(
                   key: Key('askodoxBillHistoryStepsRow-${b['id']}'),
                   name: '${'${b['customer_name'] ?? ''}'.isEmpty ? (te ? 'కస్టమర్' : 'Walk-in') : b['customer_name']}',
-                  sub: '${b['number']} · ${b['local_date']}${b['status'] == 'cancelled' ? (te ? ' · రద్దు' : ' · cancelled') : ''}'
-                      '${askodoxPosInt(b['due_paise']) > 0 ? (te ? ' · బాకీ' : ' · baaki') : ''}',
+                  sub: _sub(b, te),
                   amount: askodoxStepRupees(askodoxPosInt(b['total_paise'])),
                   amountColor: b['status'] == 'cancelled' ? askodoxStepMuted : (askodoxPosInt(b['due_paise']) > 0 ? askodoxStepWarn : askodoxStepInk),
-                  onTap: () => context.push('/bills/${widget.businessId}'),
+                  onTap: () => _open(b),
                 ),
             ]),
       bottom: AskodoxStepBottom(

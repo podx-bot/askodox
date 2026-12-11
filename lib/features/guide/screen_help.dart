@@ -352,11 +352,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '3: అయింది — డబ్బు పాత బిల్లులకు ముందు జమ; రసీదు WhatsApp కి. గుర్తులు పంపడం: కింద బటన్.',
   ]),
   '/biz/:id/money/history': _H('Bill history', 'బిల్లుల చరిత్ర', [
-    'The number on top is the total of the bills below. Search by bill or phone number; "Change day" picks the days.',
-    'Cash / online / baaki / cancelled filters are in the old page (⋮).',
+    'The number on top is the total of the bills below; under it the totals by way of paying. Chips: all, cash, online, baaki (every unpaid bill, any day), cancelled.',
+    'Search by bill or phone number; "Change day" picks the days. Tap a bill to open it: Paid, send / remind, print, return.',
   ], [
-    'పైన నంబర్ కింద ఉన్న బిల్లుల మొత్తం. బిల్ / ఫోన్ నంబర్‌తో వెతకండి; "రోజు మార్చు" తో రోజులు ఎంచుకోండి.',
-    'క్యాష్ / ఆన్‌లైన్ / బాకీ / రద్దు ఫిల్టర్లు పాత పేజీలో (⋮).',
+    'పైన నంబర్ కింద ఉన్న బిల్లుల మొత్తం; దాని కింద ఏ విధంగా వచ్చిందో మొత్తాలు. చిప్స్: అన్నీ, క్యాష్, ఆన్‌లైన్, బాకీ (ఏ రోజైనా కట్టని బిల్లులు), రద్దు.',
+    'బిల్ / ఫోన్ నంబర్‌తో వెతకండి; "రోజు మార్చు" తో రోజులు ఎంచుకోండి. బిల్లు నొక్కితే తెరుచుకుంటుంది: కట్టారు, పంపు / గుర్తు చేయి, ప్రింట్, వాపసు.',
   ]),
   '/biz/:id/reports': _H('Reports', 'రిపోర్ట్స్', [
     'The number on top is the sales of the day you chose. Problems below say what to do.',
@@ -600,11 +600,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'కట్టాక "కట్టేశాను" నొక్కితే షాప్ చూసి బిల్లు ముగిస్తుంది. కట్టినవి మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/bills/:id': _H('Bill history', 'బిల్లుల హిస్టరీ', [
-    'The number on top is the total of the bills below. Search by bill or phone number; the big button changes the days.',
-    'Pending only, Paid and Remind / send (customer\'s ASKODOX app or WhatsApp) are in the old page (⋮).',
+    'The number on top is the total of the bills below; under it the totals by way of paying. Chips: all, cash, online, baaki (every unpaid bill, any day), cancelled.',
+    'Search by bill or phone number; "Change day" picks the days. Tap a bill to open it: Paid, send / remind, print, return.',
   ], [
-    'పైన నంబర్ కింద ఉన్న బిల్లుల మొత్తం. బిల్ / ఫోన్ నంబర్‌తో వెతకండి; పెద్ద బటన్ రోజులు మారుస్తుంది.',
-    '"బాకీ మాత్రమే", "కట్టారు", "గుర్తు చేయి / పంపు" (కస్టమర్ ASKODOX యాప్ / WhatsApp) పాత పేజీలో (⋮).',
+    'పైన నంబర్ కింద ఉన్న బిల్లుల మొత్తం; దాని కింద ఏ విధంగా వచ్చిందో మొత్తాలు. చిప్స్: అన్నీ, క్యాష్, ఆన్‌లైన్, బాకీ (ఏ రోజైనా కట్టని బిల్లులు), రద్దు.',
+    'బిల్ / ఫోన్ నంబర్‌తో వెతకండి; "రోజు మార్చు" తో రోజులు ఎంచుకోండి. బిల్లు నొక్కితే తెరుచుకుంటుంది: కట్టారు, పంపు / గుర్తు చేయి, ప్రింట్, వాపసు.',
   ]),
   '/me/payments/phone': _H('My phone payments', 'నా ఫోన్ పేమెంట్లు', [
     'Switch it on, then allow notification access for ASKODOX once.',
@@ -1403,11 +1403,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పైన నంబర్ మీ బిల్లుల మొత్తం. నంబర్ / పేరుతో వెతకండి; ఒకటి నొక్కి ప్రింట్, షేర్ లేదా క్రెడిట్ నోట్.',
   ]),
   '/pos/:id/invoice/:iid': _H('Bill', 'బిల్లు', [
-    'The total is on top and the bill below. The big button is Next bill (right after billing) or Share PDF.',
-    'Print, return (credit note) and cancel are in the menu ⋮. Issued bills are never edited.',
+    'The total is on top and the bill below. The big button is Next bill (right after billing), "Paid" while the bill has baaki (pick how it came, then yes / no / stop), else Share PDF.',
+    'Send / remind to a number and "not printed yet" are under the total; print, return (credit note) and cancel are in the menu ⋮. Issued bills are never edited.',
   ], [
-    'పైన మొత్తం, కింద బిల్లు. పెద్ద బటన్: తర్వాతి బిల్లు (బిల్లు చేసిన వెంటనే) లేదా PDF షేర్.',
-    'ప్రింట్, వాపసు (క్రెడిట్ నోట్), రద్దు ⋮ మెనూలో. ఇష్యూ చేసిన బిల్లు ఎప్పుడూ మార్చబడదు.',
+    'పైన మొత్తం, కింద బిల్లు. పెద్ద బటన్: తర్వాతి బిల్లు (బిల్లు చేసిన వెంటనే), బాకీ ఉంటే "కట్టారు" (ఎలా వచ్చిందో ఎంచుకుని అవును / కాదు / ఆపు), లేకపోతే PDF షేర్.',
+    'నంబర్‌కి పంపు / గుర్తు చేయి, "ప్రింట్ కాలేదు" మొత్తం కిందే; ప్రింట్, వాపసు (క్రెడిట్ నోట్), రద్దు ⋮ మెనూలో. ఇష్యూ చేసిన బిల్లు ఎప్పుడూ మార్చబడదు.',
   ]),
   '/pos/:id/day': _H('Close the day', 'రోజు ముగింపు', [
     'Three steps. 1: is today\'s online money right? Compare with your bank app (a difference -> today\'s bills).',
