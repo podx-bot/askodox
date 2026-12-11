@@ -87,8 +87,12 @@ def verify_token(
     *,
     now: int | None = None,
     ttl_seconds: int = DEFAULT_TTL_SECONDS,
+    check_revoked: bool = True,
 ) -> str | None:
     """Return the app_user_id proven by `token`, or None if it does not check out.
+
+    check_revoked=False skips the database revocation lookup (signature + age only). Only for code that merely
+    labels a request (the AI usage meter middleware, which runs on the event loop); routes always check.
 
     Returns None (never raises) for: a blank/malformed token, a bad
     signature (including one signed with a different secret), a token
@@ -125,7 +129,7 @@ def verify_token(
         return None
     if issued_at - current > _CLOCK_SKEW_SECONDS:
         return None
-    if _revoked is not None:
+    if check_revoked and _revoked is not None:
         try:
             if _revoked(user_id, issued_at):
                 return None
