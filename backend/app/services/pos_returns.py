@@ -186,6 +186,10 @@ PHOTO_PROMPT = (
 
 REFERENCE_NOTE = ("The FIRST picture is the shop's own listing photo of the item; the others were taken by the customer. "
                   "Compare colour, design, pattern and visible size markings with that first picture. ")
+# Owner 2026-12-11: the shop's own PACKING photo (what actually left the shop) is the better reference.
+PACKING_NOTE = ("The FIRST picture is the shop's own photo of THIS parcel taken while packing it (what left the shop); "
+                "the others were taken by the customer. Compare the item, its colour, size markings and any damage "
+                "with that first picture. ")
 
 
 def read_photos(image_service: Any, photos: List[tuple], reason: str, items: List[str],
@@ -196,8 +200,9 @@ def read_photos(image_service: Any, photos: List[tuple], reason: str, items: Lis
         return clean_photo_check({})
     prompt = PHOTO_PROMPT.format(items=", ".join(items)[:200], reason=REASON_WORDS.get(reason, reason))
     if reference:
-        prompt = REFERENCE_NOTE + prompt
-        photos = [reference, *photos]
+        packing = len(reference) > 2 and reference[2] == "packing"
+        prompt = (PACKING_NOTE if packing else REFERENCE_NOTE) + prompt
+        photos = [tuple(reference[:2]), *photos]
     try:
         if getattr(image_service, "anthropic_api_key", "") and hasattr(image_service, "_analyze_claude_many"):
             return clean_photo_check(image_service._analyze_claude_many(prompt, list(photos)))
@@ -314,7 +319,7 @@ class PosReturns:
             lines = self._bill_lines(conn, invoice_id)
             rules = self.rules(conn, share["business_id"])
             names = [l["name"] for l in lines.values()]
-            verdict = decide(rules, datetime.fromisoformat(inv["issued_at"]), names, self.clock())
+            verdict = decide(rules, self._window_start(conn, inv), names, self.clock())
             return {"business_id": share["business_id"], "invoice_id": invoice_id, "number": inv["number"],
                     "shop": self.store._business_row(conn, share["business_id"])["name"],
                     "lines": [{"line_no": n, "name": l["name"], "qty_milli": l["qty_milli"], "unit": l["unit"],
@@ -396,6 +401,28 @@ class PosReturns:
             raise PosError(400, "lines", "Choose the items to return.")
         return inv, picked
 
+    def _packing_photo(self, conn, invoice_id: str) -> Optional[tuple]:
+        """The shop's own photo of this parcel at packing (pos_pack_check.py) -> (bytes, mime, "packing")."""
+        try:
+            row = conn.execute("SELECT p.data, p.mime FROM pos_desk_orders o JOIN pos_pack_checks c ON c.order_id = o.id"
+                               " JOIN pos_pack_photos p ON p.check_id = c.id WHERE o.invoice_id = ?"
+                               " ORDER BY c.created_at DESC, p.created_at LIMIT 1", (invoice_id,)).fetchone()
+        except Exception:
+            return None
+        return (bytes(row["data"]), row["mime"], "packing") if row else None
+
+    def _window_start(self, conn, inv) -> datetime:
+        """The return days count from when the buyer GOT it (the order's delivered time), else from the bill."""
+        start = datetime.fromisoformat(inv["issued_at"])
+        try:
+            row = conn.execute("SELECT delivered_at FROM pos_desk_orders WHERE invoice_id = ? AND delivered_at IS NOT NULL"
+                               " LIMIT 1", (inv["id"],)).fetchone()
+            if row and row["delivered_at"]:
+                start = max(start, datetime.fromisoformat(row["delivered_at"]))
+        except Exception:
+            pass
+        return start
+
     def _listing_photo(self, conn, invoice_id: str, picked: List[Dict[str, Any]]) -> Optional[tuple]:
         """The shop's own photo of the first returned item that has one (the 'it looked different' reference)."""
         try:
@@ -426,7 +453,8 @@ class PosReturns:
         photos = [shrink_photo(_photo_bytes(p)) for p in raw_photos]
         with self.store._connect() as conn:
             inv, picked = self._pick(conn, share, user, data)
-            reference = self._listing_photo(conn, inv["id"], picked) if photos else None
+            reference = (self._packing_photo(conn, inv["id"]) or self._listing_photo(conn, inv["id"], picked)) \
+                if photos else None
         check = {"verdict": "", "seen_te": "", "seen_en": ""}
         if photos and self.photo_reader is not None:
             names = [p["name"] for p in picked]
@@ -441,7 +469,7 @@ class PosReturns:
         with self.store._tx() as conn:
             inv, picked = self._pick(conn, share, user, data)
             rules = self.rules(conn, share["business_id"])
-            verdict = decide(rules, datetime.fromisoformat(inv["issued_at"]), [p["name"] for p in picked], now)
+            verdict = decide(rules, self._window_start(conn, inv), [p["name"] for p in picked], now)
             status, why = verdict["status"], verdict["reason"]
             # AI never declines: a photo that does not show the claimed problem only moves the yes to the owner.
             if status == "accepted" and check["verdict"] == "not_seen" and reason in PHOTO_REASONS:

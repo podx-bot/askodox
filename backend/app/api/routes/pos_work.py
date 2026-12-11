@@ -539,6 +539,84 @@ def cancel_my_ticket(ticket_id: str, request: Request) -> Dict[str, Any]:
     return _call(_seats(request).cancel_mine, _user(request, "seats", 60), ticket_id)
 
 
+# ---- Owner 2026-12-11 (BookMyShow kind of booking, no partner): gate QR check, shows near me, repeat shows,
+# the venue's cancel rule; partner inventory (chains / bus / rail) behind flag tickets.partner_inventory (OFF).
+class GateCodeIn(BaseModel):
+    code: str = Field(min_length=10, max_length=120)
+
+
+class GateConfirmIn(GateCodeIn):
+    answer: str = Field(pattern="^(yes|no|stop)$")
+
+
+class RepeatShowsIn(BaseModel):
+    unit_id: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=80)
+    times: list[str] = Field(min_length=1, max_length=8)
+    start_date: str = Field(min_length=10, max_length=10)
+    days: int = Field(default=1, ge=1, le=14)
+    prices: Dict[str, int] = Field(default_factory=dict)
+
+
+class SeatRulesIn(BaseModel):
+    cancel_hours: int = Field(ge=0, le=72)
+
+
+@router.post("/businesses/{business_id}/gate/preview")
+def gate_preview(business_id: str, body: GateCodeIn, request: Request) -> Dict[str, Any]:
+    """The venue's camera read a ticket QR: who / which seats / when, then 'లోపలికి పంపనా? అవును / కాదు / ఆపు'."""
+    return _call(_seats(request).entry_preview, business_id, _user(request, "seats-gate", 600), body.code)
+
+
+@router.post("/businesses/{business_id}/gate/confirm")
+def gate_confirm(business_id: str, body: GateConfirmIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).entry_confirm, business_id, _user(request, "seats-gate", 600), body.code,
+                 body.answer)
+
+
+@router.post("/businesses/{business_id}/shows/repeat")
+def repeat_seat_shows(business_id: str, body: RepeatShowsIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).add_shows_repeat, business_id, _user(request, "seats", 60), body.model_dump())
+
+
+@router.get("/businesses/{business_id}/seat-rules")
+def seat_rules(business_id: str, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).rules, business_id, _user(request, "seats", 240))
+
+
+@router.post("/businesses/{business_id}/seat-rules")
+def save_seat_rules(business_id: str, body: SeatRulesIn, request: Request) -> Dict[str, Any]:
+    return _call(_seats(request).set_cancel_hours, business_id, _user(request, "seats", 60), body.cancel_hours)
+
+
+def _partner_shows(request: Request, user: str, lat: float, lng: float, q: str, date: str) -> list:
+    """Partner (chain / bus / rail) shows only with the flag ON and for a tester; today only the sandbox exists."""
+    from app.api.routes.command_center import feature_enabled
+    from app.api.routes.test_runs import who_tests
+    from app.services import ticket_partners
+
+    container: Any = request.app.state.container
+    try:
+        if not feature_enabled(container, ticket_partners.FLAG):
+            return []
+        staff, is_tester = who_tests(request, user)
+        if not (staff or is_tester):
+            return []
+    except Exception:
+        return []
+    return ticket_partners.partner_shows(ticket_partners.providers(), lat, lng, q, date)
+
+
+@router.get("/shows/near")
+def shows_near(request: Request, lat: float, lng: float, q: str = "", date: str = "",
+               radius_km: float = 25.0) -> Dict[str, Any]:
+    """Open shows / trips with free seats at venues near a place, soonest first (signed in)."""
+    user = _user(request, "seats-near", 120)
+    partner = _partner_shows(request, user, lat, lng, q[:60], date[:10])
+    return _call(_seats(request).near, lat, lng, q=q[:60], date=date[:10], radius_km=radius_km,
+                 partner_shows=partner)
+
+
 # ---- Recipe stock (owner 2026-12-01): a sellable item's ingredients come out of stock with every bill.
 class RecipeLineIn(BaseModel):
     product_id: str = Field(max_length=80)
