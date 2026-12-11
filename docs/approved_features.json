@@ -2870,7 +2870,7 @@
           "askodoxPosIssue",
           "askodoxPosOfflineIssued",
           "askodoxInvoiceStepsReceipt",
-          "askodoxPosGstDisclaimer",
+          "askodoxGstStepsDisclaimer",
           "askodoxPrinterSteps"
         ],
         "symbols": [
@@ -2902,6 +2902,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosReceipt -> askodoxInvoiceStepsReceipt, askodoxPosPrinterLimits -> askodoxPrinterSteps"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosGstDisclaimer -> askodoxGstStepsDisclaimer (GST page shows B2B / B2C, HSN and the CGST / SGST / IGST split itself)"
         }
       ]
     },
@@ -4459,7 +4463,7 @@
         "keys": [
           "askodoxCrmAddLead",
           "askodoxCrmQuote",
-          "askodoxPosCustomerCrm"
+          "askodoxAccountStepsCrm"
         ],
         "symbols": [
           "AskodoxPosCrmScreen",
@@ -4473,7 +4477,8 @@
           "tests/test_pos_crm.py"
         ],
         "flutter": [
-          "test/features/pos/pos_crm_test.dart"
+          "test/features/pos/pos_crm_test.dart",
+          "test/features/steps/account_steps_test.dart"
         ]
       },
       "dependencies": [],
@@ -4486,6 +4491,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: AskodoxCrmEntryScreen -> AskodoxShopChooserStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosCustomerCrm -> askodoxAccountStepsCrm; customer history page lists the whole timeline (askodoxCrmCustomerStepsTimeline-)"
         }
       ]
     },
