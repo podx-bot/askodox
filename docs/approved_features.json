@@ -22868,6 +22868,9 @@
         "backend": [
           "tests/test_marketplace_stock_promise.py",
           "tests/test_pos_returns.py"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
         ]
       },
       "ui": {
@@ -22923,6 +22926,9 @@
         "backend": [
           "tests/test_listing_fill.py",
           "tests/test_marketplace_stock_promise.py"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
         ]
       },
       "ui": {
@@ -22984,6 +22990,9 @@
       "tests": {
         "backend": [
           "tests/test_due_reminders.py"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
         ]
       },
       "ui": {
@@ -23047,6 +23056,9 @@
         "backend": [
           "tests/test_buyer_cart_escrow.py::test_one_cart_two_shops_one_yes",
           "tests/test_buyer_cart_escrow.py::test_short_and_closed_are_said_before_the_yes"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
         ]
       },
       "ui": {
@@ -23127,6 +23139,9 @@
           "tests/test_buyer_cart_escrow.py::test_safe_pay_gates",
           "tests/test_buyer_cart_escrow.py::test_safe_pay_not_paid_lapses_and_dispute_stops",
           "tests/test_buyer_cart_escrow.py::test_razorpay_route_calls"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
         ]
       },
       "ui": {

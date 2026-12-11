@@ -15,6 +15,9 @@ import '../../money_home/money_route_screens.dart';
 import '../../steps/presentation/account_steps_screens.dart';
 import '../../steps/presentation/day_steps_screen.dart';
 import '../../steps/presentation/bulk_price_steps_screen.dart';
+import '../../steps/presentation/cart_steps_screen.dart';
+import '../../steps/presentation/due_reminders_steps_screen.dart';
+import '../../steps/presentation/listing_fill_steps_screen.dart';
 import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
@@ -109,6 +112,9 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   GoRoute(
       path: '/payment-voice',
       builder: (context, state) => AskodoxPaymentVoiceScreen(shop: state.uri.queryParameters['shop'])),
+  // Owner 2026-12-11: one cart from many shops + safe pay, due reminders from a paper photo.
+  GoRoute(path: '/cart', builder: (context, state) => const AskodoxCartStepsScreen()),
+  GoRoute(path: '/me/due-reminders', builder: (context, state) => const AskodoxDueRemindersScreen()),
   GoRoute(
       path: '/me/dues',
       builder: (context, state) => const AskodoxMyDuesRouteScreen()),
@@ -312,6 +318,9 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
           ? AskodoxPosItemsScreen(businessId: state.pathParameters['id']!)
           : AskodoxItemsStepsScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(
+      path: '/pos/:id/listing-fill',
+      builder: (context, state) => AskodoxListingFillScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/catalogue',
       builder: (context, state) => AskodoxCatalogueStepsScreen(businessId: state.pathParameters['id']!)),

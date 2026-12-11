@@ -16,12 +16,16 @@ List<AskodoxJson> askodoxPosList(Object? v) => v is List ? [for (final e in v) a
 int askodoxPosInt(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
 
 class AskodoxPosException implements Exception {
-  const AskodoxPosException(this.kind, [this.detail = '', this.code = '']);
+  const AskodoxPosException(this.kind, [this.detail = '', this.code = '', this.extra = const {}]);
 
   /// sign_in | network | not_found | permission | rejected | conflict | failed
   final String kind;
   final String detail;
   final String code;
+
+  /// The server's extra facts with the refusal (owner 2026-12-11): `left_milli` of a short item, the new `preview`
+  /// of a changed cart.
+  final AskodoxJson extra;
 
   /// Retrying later can succeed (keep the sale in the offline queue).
   bool get retryable => kind == 'network' || kind == 'failed';
@@ -60,9 +64,13 @@ class AskodoxPosRepository {
   Never _fail(ApiError<Object?> error) {
     final status = error.failure.statusCode;
     var code = '';
+    var extra = const <String, Object?>{};
     try {
       final body = jsonDecode('${error.failure.cause}');
-      if (body is Map && body['detail'] is Map) code = '${(body['detail'] as Map)['code'] ?? ''}';
+      if (body is Map && body['detail'] is Map) {
+        code = '${(body['detail'] as Map)['code'] ?? ''}';
+        extra = askodoxPosMap(body['detail']);
+      }
     } catch (_) {}
     // A refused action (not a network blip): the guide on the left offers help with it.
     if (status == 400 || status == 409 || status == 422 || status == 403) {
@@ -82,7 +90,8 @@ class AskodoxPosRepository {
           _ => 'failed',
         },
         error.failure.message ?? '',
-        code);
+        code,
+        extra);
   }
 
   Future<AskodoxJson> _send(String method, String path,
@@ -110,6 +119,49 @@ class AskodoxPosRepository {
   }
 
   String _b(String id) => '/api/pos/businesses/$id';
+
+  // ---- One cart from many shops + safe pay (buyer_cart.py / escrow.py, owner 2026-12-11).
+  Future<AskodoxJson> cartView() => _send('GET', '/api/me/cart');
+  Future<AskodoxJson> cartSet(String businessId, String productId, double qty, {String note = ''}) =>
+      _send('POST', '/api/me/cart/items', body: {'business_id': businessId, 'product_id': productId, 'qty': qty, 'note': note});
+  Future<AskodoxJson> cartClear({String businessId = ''}) =>
+      _send('DELETE', '/api/me/cart', query: {if (businessId.isNotEmpty) 'business_id': businessId});
+  Future<AskodoxJson> cartPreview(AskodoxJson body) => _send('POST', '/api/me/cart/checkout/preview', body: body);
+
+  /// The buyer's one yes; a different totals_hash = 409 `changed` with the new preview in the exception's extra.
+  Future<AskodoxJson> cartCheckout(AskodoxJson body) =>
+      _send('POST', '/api/me/cart/checkout', body: body, timeout: const Duration(seconds: 40));
+  Future<AskodoxJson> cartBasket(String basketId) => _send('GET', '/api/me/cart/baskets/$basketId');
+  Future<AskodoxJson> escrowView(String basketId) => _send('GET', '/api/me/escrow/$basketId');
+
+  /// The TEST pay sheet: yes | no | stop.
+  Future<AskodoxJson> escrowPay(String basketId, String answer) =>
+      _send('POST', '/api/me/escrow/$basketId/pay', body: {'answer': answer});
+
+  /// received | problem.
+  Future<AskodoxJson> escrowSays(String basketId, String orderId, String answer) =>
+      _send('POST', '/api/me/escrow/$basketId/says', body: {'order_id': orderId, 'answer': answer});
+
+  // ---- Due-date reminders from a paper photo (due_reminders.py, owner 2026-12-11).
+  Future<AskodoxJson> dueRead(List<AskodoxJson> images) =>
+      _send('POST', '/api/me/due/read', body: {'images': images}, timeout: const Duration(seconds: 60));
+  Future<List<AskodoxJson>> dueList() async => askodoxPosList((await _send('GET', '/api/me/due'))['reminders']);
+  Future<AskodoxJson> dueSave(AskodoxJson body) => _send('POST', '/api/me/due', body: body);
+  Future<AskodoxJson> duePaid(String id) => _send('POST', '/api/me/due/$id/paid');
+  Future<AskodoxJson> dueStop(String id) => _send('POST', '/api/me/due/$id/stop');
+  Future<AskodoxJson> dueDelete(String id) => _send('DELETE', '/api/me/due/$id');
+
+  // ---- Listing from photos, item Q&A, delivery promise, camera count -> stock (owner 2026-12-11).
+  Future<AskodoxJson> listingPreview(String id, List<AskodoxJson> images, {String said = ''}) =>
+      _send('POST', '${_b(id)}/listing/preview', body: {'images': images, 'said': said}, timeout: const Duration(seconds: 90));
+  Future<AskodoxJson> listingSave(String id, AskodoxJson draft) => _send('POST', '${_b(id)}/listing/save', body: draft);
+  Future<List<AskodoxJson>> itemQa(String businessId, String productId) async =>
+      askodoxPosList((await _send('GET', '/api/pos/order-desk/items/$businessId/$productId/qa'))['qa']);
+  Future<AskodoxJson> orderPromise(String businessId, {String kind = 'delivery', double? lat, double? lng}) =>
+      _send('GET', '/api/pos/order-desk/promise',
+          query: {'business_id': businessId, 'kind': kind, if (lat != null) 'lat': lat, if (lng != null) 'lng': lng});
+  Future<AskodoxJson> stockFromCount(String id, String productId, double seen, {bool save = false}) =>
+      _send('POST', '${_b(id)}/stock/from-count', body: {'product_id': productId, 'seen': seen, 'save': save});
 
   // ---- Bulk price change (pos_bulk_price.py, owner 2026-11-25): apply false = preview only.
   Future<AskodoxJson> bulkPrice(String id, AskodoxJson body, {bool apply = false}) =>

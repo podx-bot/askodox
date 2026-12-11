@@ -594,6 +594,20 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'SMS లో వచ్చిన బిల్లులు, EMI లా ఉన్న పేమెంట్లు list పైన ఉంటాయి — నొక్కి జోడించండి లేదా "ఇది కాదు" అనండి.',
     'ఒకదాన్ని నొక్కితే: కట్టాను, మార్చు, తొలగించు (ఒకసారి అడుగుతుంది).',
   ]),
+  '/me/due-reminders': _H('Due reminders', 'గడువు గుర్తులు', [
+    'Take a photo of a card, policy or bill; only the last 4 digits, the date and the amount are kept.',
+    'The card lists what is kept: Yes saves, No and Stop keep nothing. Each saved one has Paid (moves to the next date) and Stop.',
+  ], [
+    'కార్డ్, పాలసీ లేదా బిల్ ఫోటో తీయండి; చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాం.',
+    'ఏమి ఉంచుతామో కార్డ్ చెప్తుంది: అవును = సేవ్, కాదు / ఆపు = ఏమీ ఉంచము. ప్రతి దానిపై కట్టాను (తర్వాత తేదీకి), ఆపు.',
+  ]),
+  '/cart': _H('My cart', 'నా కార్ట్', [
+    'Items from many shops in one cart, grouped by shop with each shop\'s delivery promise. Remove takes a line out.',
+    'Check the order shows what will be ordered; Yes orders, No goes back, Stop leaves. Safe pay holds the money until you get it.',
+  ], [
+    'చాలా షాపుల ఐటమ్స్ ఒకే కార్ట్‌లో, షాప్ వారీగా, ప్రతి షాప్ ఎప్పుడు ఇస్తుందో తో. తీసేయి = ఆ వరుస తీసేస్తుంది.',
+    'ఆర్డర్ చూడు = ఏమి ఆర్డర్ అవుతుందో చూపిస్తుంది; అవును = ఆర్డర్, కాదు = వెనక్కి, ఆపు = వదిలేయి. సేఫ్ పే డబ్బును మీకు అందే దాకా ఆపుతుంది.',
+  ]),
   '/money': _H('My money', 'నా డబ్బు', [
     'Every payment, bill and account in one list: switch between your own money and each shop at the top.',
     'When a payment matches a bill, tap "Yes, join" -- nothing is joined without your tap. Tap a row to set what it was for.',
@@ -903,6 +917,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '1 సరుకుల రకం ఎంచుకోండి. 2 మీరు అమ్మేవి నొక్కండి (వేరే రకం కోసం వెనక్కి వెళ్ళినా టిక్ ఉంటుంది).',
     '3 ప్రతి దానికీ మీ ధర రాయండి (సైజు, GST ఉంటే GST %), "చేర్చు" నొక్కండి — షాప్‌లో ఇప్పటికే ఉన్నవి వదిలేస్తాం.',
     'వ్యాపార రకం (ఏ రెడీ లిస్ట్ రావాలి) ⋮ లో ఉంది. బ్రాండ్‌లు, ధరలు మేము పెట్టము.',
+  ]),
+  '/pos/:id/listing-fill': _H('Item from photos', 'ఫోటోల నుంచి ఐటమ్', [
+    'Choose photos of the pack (front, back, label); the camera is in the three-dots menu.',
+    'The card says what was filled and what is missing. Yes saves the item, No lets you try other photos, Stop leaves.',
+  ], [
+    'ప్యాక్ ముందు, వెనక, లేబుల్ ఫోటోలు ఎంచుకోండి; కెమెరా ⋮ లో ఉంది.',
+    'ఏమి నింపామో, ఏమి లేదో కార్డ్ చెప్తుంది. అవును = సేవ్, కాదు = వేరే ఫోటోలు, ఆపు = వదిలేయి.',
   ]),
   '/pos/:id/item/:pid': _H('Item details', 'సరుకు వివరాలు', [
     'The number on top = required details still missing. Tap a detail (size, colour, brand …) to pick or type it; the sheet says what to write.',
