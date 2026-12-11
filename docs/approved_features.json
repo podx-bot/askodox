@@ -8423,6 +8423,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxOrderScanCamera -> askodoxOrderCodeStepsScan"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): /bills/:id old page removed; Paid and send / remind are on the one-bill page the history rows open."
         }
       ]
     },
@@ -9292,7 +9296,8 @@
       "ui": {
         "keys": [
           "askodoxQuickBillNext",
-          "askodoxInvoiceStepsNext"
+          "askodoxInvoiceStepsNext",
+          "askodoxInvoiceStepsNotPrinted"
         ]
       },
       "flags": {},
@@ -9305,7 +9310,7 @@
       "dependencies": [],
       "status": "approved",
       "purpose": "Owner 2026-11-19: fast counters move on with one tap; rare Return / Cancel under more; bills never printed are flagged in history.",
-      "expected_behavior": "After a bill is made, Next bill opens an empty bill; history shows 'print pending' with a Print button until printed.",
+      "expected_behavior": "After a bill is made, Next bill opens an empty bill; the bill history row says 'not printed' and that bill's page shows 'Not printed yet - print' until it is printed.",
       "history": [
         {
           "date": "2026-11-19",
@@ -9314,6 +9319,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosNextBill -> askodoxInvoiceStepsNext"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): the print-pending mark moved from the removed old history page to the 3-step history row + the bill's page."
         }
       ]
     },
@@ -16236,7 +16245,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "GST: GST of the month on top, one row per rate, big button = change month. Purchase orders: orders waiting for goods on top, one row per order (tap = the order), big button = new order. Bill history: total on top, search, one row per bill, big button = change day. Sales: sales on top, how it was paid and best sellers, big button = change period. The old pages open at ?full=1.",
+      "expected_behavior": "GST: GST of the month on top, one row per rate, big button = change month. Purchase orders: orders waiting for goods on top, one row per order (tap = the order), big button = new order. Bill history: total on top + totals by way of paying, chips all / cash / online / baaki (every unpaid bill, any day) / cancelled, search, one row per bill (tap = that bill's page), big button = change day. Sales: sales on top, how it was paid and best sellers, big button = change period. The old pages open at ?full=1.",
       "history": [
         {
           "approved_by": "owner",
@@ -16246,6 +16255,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /pos/:id/invoices, /pos/:id/purchase-orders (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): bill history: the old pages (/bills/:id?full=1, /biz/:id/money/history?full=1) removed; their kind filters and totals are on the 3-step page, a row opens /pos/:id/invoice/:iid."
         }
       ],
       "tests": {
@@ -16259,7 +16272,8 @@
           "askodoxGstSteps",
           "askodoxPurchaseOrdersSteps",
           "askodoxBillHistorySteps",
-          "askodoxSalesSteps"
+          "askodoxSalesSteps",
+          "askodoxBillHistoryStepsTotals"
         ],
         "symbols": [
           "AskodoxGstStepsScreen",
@@ -16399,7 +16413,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Total on top, the bill in the middle, ONE big button (Next bill right after billing, else Share PDF). Print, PDF, text share, return (credit note), cancel are in the header menu. Returns and cancels keep the record.",
+      "expected_behavior": "Total on top, the bill in the middle, ONE big button (Next bill right after billing; 'Paid' while the bill has baaki = pick how it came, then yes / no / stop, only yes records it; else Share PDF). Under the total: the baaki line, send / remind to a number (customer's ASKODOX app or WhatsApp opened by the person), and 'not printed yet' with Print. Print, PDF, text share, return (credit note), cancel are in the header menu. Returns and cancels keep the record; money is only recorded.",
       "history": [
         {
           "approved_by": "owner",
@@ -16409,6 +16423,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): the bill history rows open this page; it gained Paid (yes / no / stop), send / remind and the not-printed mark from the removed old history pages."
         }
       ],
       "tests": {
@@ -16421,10 +16439,19 @@
         "keys": [
           "askodoxInvoiceSteps",
           "askodoxInvoiceStepsNext",
-          "askodoxInvoiceStepsShare"
+          "askodoxInvoiceStepsShare",
+          "askodoxInvoiceStepsPaid",
+          "askodoxInvoiceStepsDue",
+          "askodoxInvoiceStepsSend",
+          "askodoxInvoiceStepsNotPrinted",
+          "askodoxBillSettleYes",
+          "askodoxBillSettleNo",
+          "askodoxBillSettleStop"
         ],
         "symbols": [
-          "AskodoxInvoiceStepsScreen"
+          "AskodoxInvoiceStepsScreen",
+          "askodoxSettleBill",
+          "askodoxSendBill"
         ]
       }
     },
@@ -17302,7 +17329,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "My helper: ONE question box on top, the answer from the person's own records in the middle, ONE Ask button with the mic; it never pays, approves or messages. /bills/:id opens the same 3-piece bill history as the business page (total on top, one list, one button for the days); its old page (pending / paid / remind) stays in the menu.",
+      "expected_behavior": "My helper: ONE question box on top, the answer from the person's own records in the middle, ONE Ask button with the mic; it never pays, approves or messages. /bills/:id opens the same 3-piece bill history as the business page (total on top, one list, one button for the days); a row opens that bill (Paid / send / remind); the old page was removed 2026-12-11.",
       "history": [
         {
           "approved_by": "owner",
@@ -17312,6 +17339,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /me/agent (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): /bills/:id old page removed (bill history rows open the one-bill page)."
         }
       ],
       "tests": {

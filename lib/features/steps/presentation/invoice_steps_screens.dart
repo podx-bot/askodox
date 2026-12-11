@@ -9,6 +9,7 @@ import '../../pos/data/pos_invoice_pdf.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/escpos.dart';
 import '../../pos/domain/pos_money.dart';
+import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees, askodoxSendBill, askodoxSettleBill;
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
 import 'step_kit.dart';
@@ -16,8 +17,11 @@ import 'step_kit.dart';
 const _device = MethodChannel('com.askodox.app/device');
 
 /// Owner 2026-11-24 (3-step design, batch 9): one bill `/pos/:id/invoice/:iid`. Top = the total, middle = the bill,
-/// bottom = ONE big button (Next bill right after billing, else Share PDF). Print / text share / return / cancel are in the
-/// header menu; the old page was removed 2026-12-11. Returns and cancels keep the record (credit note), money is only recorded.
+/// bottom = ONE big button (Next bill right after billing; "Paid" while the bill has baaki; else Share PDF). Print /
+/// text share / return / cancel are in the header menu; the old page was removed 2026-12-11. Stage 2 (tester advice
+/// 25): the bill history rows open this page, so it also does what the old history page did -- the baaki line,
+/// "Paid" (way of paying + yes / no / stop), send / remind to a number, and the not-printed mark with Print.
+/// Returns and cancels keep the record (credit note), money is only recorded.
 class AskodoxInvoiceStepsScreen extends ConsumerStatefulWidget {
   const AskodoxInvoiceStepsScreen({super.key, required this.businessId, required this.invoiceId, this.fresh = false});
   final String businessId;
@@ -112,6 +116,31 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     }
   }
 
+  /// Baaki of an issued bill = what was left at billing minus the later "Paid" rows (same as the server's history).
+  int _dueOf(AskodoxJson inv) {
+    if (inv['status'] != 'issued' || inv['doc_kind'] != 'invoice') return 0;
+    final settled = askodoxPosList(inv['payments'])
+        .where((p) => p['kind'] == 'bill_settle')
+        .fold<int>(0, (s, p) => s + askodoxPosInt(p['amount_paise']));
+    final due = askodoxPosInt(inv['balance_paise']) - settled;
+    return due > 0 ? due : 0;
+  }
+
+  Future<void> _print(AskodoxJson inv) async {
+    final ok = await askodoxPrintInvoice(context, ref, inv, businessId: widget.businessId);
+    if (ok && mounted) setState(() => _inv = {...inv, 'printed_at': DateTime.now().toUtc().toIso8601String()});
+  }
+
+  Future<void> _paid(AskodoxJson inv, int due) async {
+    if (await askodoxSettleBill(context, ref, widget.businessId, inv, due)) await _load();
+  }
+
+  Future<void> _send(AskodoxJson inv) async {
+    final phone = '${askodoxPosMap(inv['customer_snapshot'])['phone'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '');
+    await askodoxSendBill(context, ref, widget.businessId, widget.invoiceId,
+        phone: phone.length >= 10 ? phone.substring(phone.length - 10) : '');
+  }
+
   void _nextBill() {
     if (context.canPop()) {
       context.pop();
@@ -146,13 +175,16 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     final isInvoice = inv['doc_kind'] == 'invoice' && issued;
     final cancelled = inv['status'] == 'cancelled';
     final total = askodoxPosInt(askodoxPosMap(inv['totals'])['grand_total_paise']);
+    final due = _dueOf(inv);
+    final canPaid = due > 0 && askodoxPosCan(business, 'collect');
+    final canSend = isInvoice && askodoxPosCan(business, 'sell');
+    final notPrinted = isInvoice && !widget.fresh && '${inv['printed_at'] ?? ''}'.isEmpty;
     return AskodoxStepScaffold(
       key: const Key('askodoxInvoiceSteps'),
       title: title,
       sub: '${inv['number'] ?? ''}',
       more: [
-        AskodoxStepMore('askodoxInvoiceStepsPrint', te ? 'ప్రింట్' : 'Print', Icons.print_outlined,
-            () => askodoxPrintInvoice(context, ref, inv, businessId: widget.businessId)),
+        AskodoxStepMore('askodoxInvoiceStepsPrint', te ? 'ప్రింట్' : 'Print', Icons.print_outlined, () => _print(inv)),
         if (!widget.fresh || !issued)
           AskodoxStepMore('askodoxInvoiceStepsPdf', 'PDF', Icons.picture_as_pdf_outlined, () => _sharePdf(inv)),
         AskodoxStepMore('askodoxInvoiceStepsText', te ? 'టెక్స్ట్‌గా షేర్' : 'Share as text', Icons.share_outlined, () async {
@@ -173,6 +205,34 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
             padding: const EdgeInsets.only(top: 6),
             child: Text('${inv['cancel_reason'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
           ),
+        if (due > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(te ? 'బాకీ ${askodoxBillRupees(due)}' : 'Baaki ${askodoxBillRupees(due)}',
+                key: const Key('askodoxInvoiceStepsDue'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w800, fontSize: 16)),
+          ),
+        if (canSend || notPrinted)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+              if (notPrinted)
+                OutlinedButton.icon(
+                  key: const Key('askodoxInvoiceStepsNotPrinted'),
+                  onPressed: () => _print(inv),
+                  icon: const Icon(Icons.print_outlined, size: 18),
+                  label: Text(te ? 'ప్రింట్ కాలేదు — ప్రింట్ చేయి' : 'Not printed yet — print'),
+                ),
+              if (canSend)
+                OutlinedButton.icon(
+                  key: const Key('askodoxInvoiceStepsSend'),
+                  onPressed: () => _send(inv),
+                  icon: const Icon(Icons.share_outlined, size: 18),
+                  label: Text(due > 0 ? (te ? 'గుర్తు చేయి / పంపు' : 'Remind / send') : (te ? 'నంబర్‌కి పంపు' : 'Send to a number')),
+                ),
+            ]),
+          ),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -190,11 +250,17 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
               label: te ? 'తర్వాతి బిల్లు' : 'Next bill',
               icon: Icons.add_circle_outline,
               onPressed: _nextBill)
-          : AskodoxStepBottom(
-              buttonKey: const Key('askodoxInvoiceStepsShare'),
-              label: te ? 'PDF షేర్ చేయి' : 'Share PDF',
-              icon: Icons.picture_as_pdf_outlined,
-              onPressed: () => _sharePdf(inv)),
+          : canPaid
+              ? AskodoxStepBottom(
+                  buttonKey: const Key('askodoxInvoiceStepsPaid'),
+                  label: te ? 'కట్టారు (${askodoxBillRupees(due)})' : 'Paid (${askodoxBillRupees(due)})',
+                  icon: Icons.payments_outlined,
+                  onPressed: () => _paid(inv, due))
+              : AskodoxStepBottom(
+                  buttonKey: const Key('askodoxInvoiceStepsShare'),
+                  label: te ? 'PDF షేర్ చేయి' : 'Share PDF',
+                  icon: Icons.picture_as_pdf_outlined,
+                  onPressed: () => _sharePdf(inv)),
     );
   }
 }
