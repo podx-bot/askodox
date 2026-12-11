@@ -149,7 +149,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('askodoxProfileEdit')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxEditGrid')), findsOneWidget, reason: 'mini boxes first');
+    expect(find.byKey(const Key('askodoxEditGrid')), findsOneWidget, reason: 'each box shown once');
+    expect(find.byKey(const ValueKey('askodoxEditMini-personal')), findsOneWidget, reason: 'no second copy of a box');
     await tester.tap(find.byKey(const ValueKey('askodoxEditMini-personal')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxEditName')), 'Lakshmi Devi');
@@ -382,6 +383,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxEditNotice')), findsOneWidget);
     final mini = find.byKey(const ValueKey('askodoxEditMini-phones'));
+    await tester.ensureVisible(mini);
+    await tester.pumpAndSettle();
     await tester.tap(mini);
     await tester.pumpAndSettle();
     expect(find.text('+91 9876543210'), findsOneWidget, reason: 'the verified number is filled in and locked');
