@@ -1419,11 +1419,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/day': _H('Close the day', 'రోజు ముగింపు', [
     'Three steps. 1: is today\'s online money right? Compare with your bank app (a difference -> today\'s bills).',
     '2: type the cash in the drawer — "should be" and the difference show live. 3: done — today\'s sales; send on WhatsApp.',
-    'Closing is final; it asks once before closing.',
+    'Closing is final; it asks once before closing. The done page also shows the expected vs counted cash and any credit notes.',
   ], [
     'మూడు స్టెప్స్. 1: ఈ రోజు ఆన్‌లైన్ డబ్బు సరేనా? బ్యాంక్ యాప్‌తో పోల్చండి (తేడా ఉంటే ఈ రోజు బిల్లులు).',
     '2: డ్రాయర్‌లో క్యాష్ టైప్ చేయండి — "ఉండాల్సింది", తేడా వెంటనే కనిపిస్తాయి. 3: అయింది — ఈ రోజు అమ్మకం; WhatsApp కి పంపండి.',
-    'ముగించిన తర్వాత మార్చలేం; ముగించే ముందు ఒకసారి అడుగుతుంది.',
+    'ముగించిన తర్వాత మార్చలేం; ముగించే ముందు ఒకసారి అడుగుతుంది. చివరి పేజీలో ఉండాల్సిన / లెక్కించిన క్యాష్, క్రెడిట్ నోట్లు కూడా కనిపిస్తాయి.',
   ]),
   '/pos/:id/link': _H('My shop link', 'నా షాప్ లింక్', [
     'Three steps. 1: choose what your free page shows — menu + prices, call, directions, your own UPI, an offer line.',

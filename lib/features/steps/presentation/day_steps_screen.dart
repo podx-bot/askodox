@@ -16,7 +16,8 @@ const _night = Color(0xFF2B1A0B);
 /// `/pos/:id/day` (owner 2026-11-22, "3 steps"): ① is today's online money right? (the bills' UPI / card total, yes /
 /// there is a difference -> the bill history) ② how much cash is in the drawer? (dialer keypad, "should be ₹X",
 /// the difference live) ③ ✓ today's sales in three blocks + send on WhatsApp. Closing is final, so step 2 asks once.
-/// A day already closed opens straight on ③. The old page stays at `?full=1`.
+/// A day already closed opens straight on ③ (with the server's expected cash, credit notes and its note). The old page
+/// is gone (owner 2026-12-11, tester advice 25).
 class AskodoxDayStepsScreen extends ConsumerStatefulWidget {
   const AskodoxDayStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -163,8 +164,6 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
     return [
       AskodoxStepMore('askodoxDayStepsHistory', te ? 'ఈ రోజు బిల్లులు' : "Today's bills", Icons.history_rounded,
           () => context.push('/biz/$id/money/history')),
-      AskodoxStepMore('askodoxDayStepsFull', te ? 'పాత రోజు ముగింపు పేజీ' : 'Old day-close page', Icons.nightlight_round,
-          () => context.push('/pos/$id/day?full=1')),
     ];
   }
 
@@ -314,7 +313,29 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         (te ? 'ఆన్‌లైన్' : 'Online', askodoxStepRupees(_online), askodoxStepInfo),
         (te ? 'పన్ను' : 'Tax', askodoxStepRupees(askodoxPosInt(d['tax_paise'])), askodoxStepWarn),
       ]),
+      if (askodoxPosInt(d['credit_notes_paise']) > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+              te
+                  ? 'క్రెడిట్ నోట్లు (వాపసు) ${askodoxStepRupees(askodoxPosInt(d['credit_notes_paise']))}'
+                  : 'Credit notes (returns) ${askodoxStepRupees(askodoxPosInt(d['credit_notes_paise']))}',
+              key: const Key('askodoxDayStepsCredit'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepWarn)),
+        ),
       const SizedBox(height: 12),
+      if (closed.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+              te
+                  ? 'ఉండాల్సిన క్యాష్ ${askodoxStepRupees(askodoxPosInt(closed['expected_cash_paise']))} · లెక్కించినది ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))}'
+                  : 'Expected cash ${askodoxStepRupees(askodoxPosInt(closed['expected_cash_paise']))} · counted ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))}',
+              key: const Key('askodoxDayStepsExpected'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: askodoxStepInk)),
+        ),
       if (closed.isNotEmpty)
         Center(
           child: AskodoxStepPill(
@@ -328,6 +349,15 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
           key: const Key('askodoxDayStepsClosed'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+      if ('${d['note'] ?? ''}'.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+              te ? 'UPI / కార్డ్ / బ్యాంక్ మొత్తాలు క్యాషియర్ నిర్ధారించినవి; బ్యాంక్ స్టేట్‌మెంట్‌తో పోల్చండి.' : '${d['note']}',
+              key: const Key('askodoxDayStepsNote'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+        ),
     ]);
   }
 }
