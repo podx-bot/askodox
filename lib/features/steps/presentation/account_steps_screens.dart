@@ -12,7 +12,9 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 6): Customer account `/pos/:id/customers/:cid` and Supplier account
 /// `/pos/:id/suppliers/:sid`. The account on one screen (balance on top, the month's lines, ONE big button); the
-/// money job is 3 steps: how much -> how paid -> done. The old pages stay at `?full=1`.
+/// money job is 3 steps: how much -> how paid (+ a reference) -> done. The supplier account also lists the supplier's
+/// purchase bills (its old page was removed 2026-12-11, tester advice 25); the customer's old page stays at `?full=1`
+/// until stage 2 group 5a.
 /// Money is only recorded (ASKODOX never holds it).
 
 class AskodoxCustomerAccountStepsScreen extends StatelessWidget {
@@ -50,6 +52,8 @@ class _AccountState extends ConsumerState<_AccountSteps> {
   int _step = 0; // 0 = the account, 1 = how much, 2 = how paid, 3 = done
   String _typed = '';
   String _method = 'cash';
+  String _reference = '';
+  List<AskodoxJson>? _bills; // the supplier's purchase bills (supplier account only)
   bool _busy = false;
   int _saved = 0;
   final String _txn = askodoxNewTxnId();
@@ -76,6 +80,10 @@ class _AccountState extends ConsumerState<_AccountSteps> {
           _error = null;
         });
       }
+      if (widget.supplier) {
+        final bills = await _repo.purchases(widget.businessId, supplierId: widget.otherId);
+        if (mounted) setState(() => _bills = bills);
+      }
     } catch (e) {
       if (mounted && _data == null) setState(() => _error = e);
     }
@@ -97,7 +105,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
     if (paise <= 0) return;
     setState(() => _busy = true);
     try {
-      final body = {'client_txn_id': '$_txn-$_saved', 'method': _method, 'amount_paise': paise, 'reference': ''};
+      final body = {'client_txn_id': '$_txn-$_saved', 'method': _method, 'amount_paise': paise, 'reference': _reference.trim()};
       if (widget.supplier) {
         await _repo.paySupplier(widget.businessId, widget.otherId, body);
       } else {
@@ -122,7 +130,8 @@ class _AccountState extends ConsumerState<_AccountSteps> {
       if (!widget.supplier)
         AskodoxStepMore('askodoxAccountStepsCrm', te ? 'కస్టమర్ చరిత్ర (CRM)' : 'Customer history (CRM)', Icons.history,
             () => context.push('/pos/$id/crm/customer/${widget.otherId}')),
-      AskodoxStepMore(
+      if (!widget.supplier)
+        AskodoxStepMore(
           'askodoxAccountStepsFull',
           te ? 'పాత ఖాతా పేజీ (షేర్, రిఫరెన్స్)' : 'Old account page (share, reference)',
           Icons.menu_book_rounded,
@@ -189,6 +198,16 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                   onTap: () => setState(() => _method = k),
                 ),
               ),
+            // UPI ref / cheque no. -- the old account page's "Reference" box.
+            TextFormField(
+              key: const Key('askodoxAccountStepsReference'),
+              initialValue: _reference,
+              maxLength: 60,
+              onChanged: (v) => _reference = v,
+              decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  labelText: te ? 'రిఫరెన్స్ (UPI నం. / చెక్ నం., అవసరమైతే)' : 'Reference (UPI ref / cheque no., if any)'),
+            ),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxAccountStepsSave'),
@@ -230,6 +249,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
             onPressed: () => setState(() {
               _step = 0;
               _typed = '';
+              _reference = '';
             }),
           ),
         );
@@ -252,6 +272,15 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                             label: sup ? (te ? 'ఇవ్వాల్సింది' : 'You owe') : (te ? 'రావాల్సిన బాకీ' : 'Baaki to collect'), size: 40),
                         const SizedBox(height: 10),
                         if (!sup) AskodoxPosCustomerAdvanceCard(businessId: widget.businessId, customerId: widget.otherId),
+                        if (d.containsKey('opening_paise'))
+                          AskodoxStepPersonRow(
+                            key: const Key('askodoxAccountStepsOpening'),
+                            name: te ? 'నెల మొదట్లో బాకీ' : 'Opening (start of the month)',
+                            sub: _ym,
+                            amount: askodoxStepRupees(askodoxPosInt(d['opening_paise'])),
+                            amountColor: askodoxStepInk,
+                            onTap: () {},
+                          ),
                         if (entries.isEmpty)
                           Padding(
                             padding: const EdgeInsets.all(24),
@@ -259,6 +288,22 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                                 key: const Key('askodoxAccountStepsNone'), textAlign: TextAlign.center),
                           ),
                         for (var i = 0; i < entries.length; i++) _row(entries[i], i, te),
+                        if (sup && (_bills ?? const []).isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Text(te ? 'కొనుగోలు బిల్లులు' : 'Purchase bills',
+                              key: const Key('askodoxPosSupplierStatement'),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                          const SizedBox(height: 6),
+                          for (final b in _bills!)
+                            AskodoxStepPersonRow(
+                              key: Key('askodoxSupplierBill-${b['id']}'),
+                              name: '${b['supplier_bill_no'] ?? ''}',
+                              sub: '${b['bill_date'] ?? ''}${b['status'] == 'cancelled' ? (te ? ' · రద్దు' : ' · cancelled') : ''}',
+                              amount: askodoxStepRupees(askodoxPosInt(b['total_paise'])),
+                              amountColor: b['status'] == 'cancelled' ? askodoxStepMuted : askodoxStepInk,
+                              onTap: () {},
+                            ),
+                        ],
                       ]),
                     ),
           bottom: AskodoxStepBottom(
