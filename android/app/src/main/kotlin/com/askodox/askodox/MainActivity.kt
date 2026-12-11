@@ -155,6 +155,8 @@ class MainActivity : FlutterActivity() {
         AskodoxPhoneOs.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Creator Camera noise filter: sound through the phone's voice path, joined under the video.
         AskodoxCleanAudio.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Camera eyes (owner 2026-12-11): back + front camera together on phones that support it.
+        AskodoxEyesDual.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
         val device = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannel)
         deviceMethods = device
@@ -1316,6 +1318,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         AskodoxGlassesButton.onDestroy()
+        AskodoxEyesDual.dispose()
         smsConsent?.stop()
         smsConsent = null
         smsChannel = null
