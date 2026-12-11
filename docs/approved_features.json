@@ -21907,7 +21907,8 @@
       "flags": {},
       "history": [
         "2026-12-11 owner: phase 2 -- whatever any camera reads (DVR, the phone's own camera, old phones) fills the app's entries, reports and alerts for every business; the owner only says yes / no / stop",
-        "2026-12-11: kg items in the plan carry their price, for the rough amount on the owner's no-bill list"
+        "2026-12-11: kg items in the plan carry their price, for the rough amount on the owner's no-bill list",
+        "2026-12-11: ONVIF IP cameras / NVRs read like DVR channels (found on the Wi-Fi, sign-in typed once on the camera phone)"
       ],
       "id": "camera_eyes_phase2",
       "name": "Camera eyes (phase 2: readings fill the shop's work)",
@@ -21920,7 +21921,11 @@
         "backend": [
           "tests/test_camera_eyes_phase2.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/camera_eyes/eyes_spots_test.dart",
+          "test/features/camera_eyes/eyes_fill_test.dart",
+          "test/features/camera_eyes/eyes_onvif_test.dart"
+        ]
       },
       "ui": {
         "keys": [],

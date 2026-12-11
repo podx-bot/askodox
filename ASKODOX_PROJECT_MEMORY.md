@@ -169,3 +169,13 @@ Owner ask (2026-12-10): make existing features faster and more automatic without
 - Fix 4 #869: chat mic uses the phone's own speech recogniser to show words live and send on Stop; old record + server read is the automatic fallback. Kill switch: `askodoxLiveMicBroken = true` (Shorebird patch) turns it off. Needs a real-phone check.
 - Fix 7 #870: bundled files 5.5 MB -> 1.3 MB. 8 Noto script families (Bengali, Gujarati, Kannada, Malayalam, Odia, Gurmukhi, Tamil, Arabic) and the companion page are served from `GET /api/app-files/{name}` (fixed allow-list) and fetched once on first use for the app / phone language; Telugu, Devanagari, Ol Chiki, Meetei Mayek stay bundled. Mascots are WebP. `test/config/app_size_guard_test.dart` budget 1500 KB. NEEDS the next .aab (older releases have no .webp mascots).
 - Open owner decisions: Play .aab handover; Railway nightly deploy window (fix 2a).
+
+## Camera eyes phase 2 — merged 2026-12-11
+Owner ask (2026-12-11): whatever any camera reads (DVR / CCTV, the phone camera, old phones, IP cameras) fills the app's entries, reports and alerts for every business; the owner only says yes / no / stop.
+- #877 server: places per business template, weighed list, sales bills from camera weighings (owner / manager yes, cash or UPI), camera table sittings, attendance reminder (never marks attendance), box hints.
+- #878 camera phone: spots per camera (scale digits, tables, chairs, drawer, counter) and the sales / open / day / wait boxes.
+- #879 owner phone: weighed-but-no-bill card, shop-not-opened card + check-in reminder, day report card, waits line.
+- #882: plan kg items carry their price, for the rough amount on the no-bill rows.
+- #880: ONVIF IP cameras / NVRs on the camera phone (found on the Wi-Fi, sign-in typed once, stops at the first wrong password).
+- Not done: camera budget priority, too-many-cameras line, cash-drawer picture count, sales line inside day close, purchases for non-meat shops, ONVIF events / PTZ.
+- Dart + backend only: Shorebird patch on 2011, no new .aab. Nothing phone verified.
