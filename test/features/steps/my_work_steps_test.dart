@@ -137,4 +137,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.keys.any((k) => k.startsWith('POST /api/me/work/orders/o1')), isTrue);
   });
+
+  // Stage 2 of tester advice 25: the old /me/work page is gone; its card form is the "change card" sheet here.
+  testWidgets('change card: distance, day / night / Sundays, Udyam and UPI are saved; 18+ is still needed', (tester) async {
+    final api = _Api((m, path, b) {
+      if (m == 'PUT' && path == '/api/me/work') return {'ok': true};
+      if (path == '/api/me/work/orders') return {'offers': <Object?>[], 'mine': <Object?>[]};
+      if (path == '/api/me/work') {
+        return {
+          'worker': {
+            'name': 'Test Worker',
+            'town': 'Vuyyuru',
+            'km': 10,
+            'free_when': ['day'],
+            'udyam': '',
+            'upi': '',
+            'work_types': [
+              {'key': 'driver', 'en': 'Driver', 'te': 'డ్రైవర్'},
+            ],
+          },
+          'work_types': [
+            {'key': 'driver', 'en': 'Driver', 'te': 'డ్రైవర్'},
+            {'key': 'cook', 'en': 'Cook', 'te': 'వంట'},
+          ],
+          'links': <Object?>[],
+          'docs': <Object?>[],
+          'postings': <Object?>[],
+          'badge': <String, Object?>{},
+        };
+      }
+      return <String, Object?>{};
+    });
+    await _pump(tester, api, const AskodoxMyWorkStepsScreen());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMyWorkStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxStepMore')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMyWorkStepsCard')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMyWorkStepsEdit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMyWorkStepsEditSheet')), findsOneWidget);
+    // The saved card fills the boxes.
+    expect(find.text('Vuyyuru'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxWorkType-cook')));
+    await tester.tap(find.byKey(const ValueKey('askodoxWorkWhen-night')));
+    await tester.tap(find.byKey(const ValueKey('askodoxWorkWhen-sundays')));
+    await tester.drag(find.byKey(const Key('askodoxWorkKm')), const Offset(200, 0));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('askodoxWorkUpi')), 'worker@upi');
+    await tester.enterText(find.byKey(const Key('askodoxWorkUdyam')), 'UDYAM-AP-01-0000001');
+    // 18+ untick = Save waits.
+    await tester.ensureVisible(find.byKey(const Key('askodoxWorkAdult')));
+    await tester.tap(find.byKey(const Key('askodoxWorkAdult')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxWorkSave')));
+    expect(tester.widget<FilledButton>(find.byKey(const Key('askodoxWorkSave'))).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('askodoxWorkAdult')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxWorkSave')));
+    await tester.pumpAndSettle();
+    final body = api.calls['PUT /api/me/work'] as Map;
+    expect(body['name'], 'Test Worker');
+    expect((body['work_types'] as List).toSet(), {'driver', 'cook'});
+    expect((body['free_when'] as List).toSet(), {'day', 'night', 'sundays'});
+    expect(body['km'] as int, greaterThan(10));
+    expect(body['upi'], 'worker@upi');
+    expect(body['udyam'], 'UDYAM-AP-01-0000001');
+    expect(body['adult'], true);
+  });
 }

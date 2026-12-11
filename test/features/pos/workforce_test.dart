@@ -7,7 +7,8 @@ import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/presentation/workforce_screens.dart';
 
-/// Owner plan 2026-11-24 steps 3-6: worker card (18+), authority finds + invites (no phone on cards), customer books.
+/// Owner plan 2026-11-24 steps 3-6: authority finds + invites (no phone on cards). The worker's own page `/me/work` is the
+/// 3-step page (test/features/steps/my_work_steps_test.dart); its old page was removed 2026-12-11 (tester advice 25).
 class _Api implements ApiClient {
   _Api(this.reply);
   final Object? Function(String method, String path, Object? body) reply;
@@ -56,56 +57,6 @@ const _types = [
 ];
 
 void main() {
-  testWidgets('worker: card needs 18+ and a work type, then the overview', (tester) async {
-    var saved = false;
-    final api = _Api((method, path, body) {
-      if (path == '/api/me/work' && method == 'PUT') {
-        saved = true;
-        return {'ok': true};
-      }
-      if (path == '/api/me/work') {
-        return saved
-            ? {
-                'worker': {'name': 'Laxmi', 'work_types': [_types.first], 'jobs': 0, 'free_when': ['day'], 'km': 10},
-                'badge': {'has': false, 'steps': {'days': false, 'jobs': false}, 'need': {'days': 90, 'jobs': 50}},
-                'links': [
-                  {'business_id': 'b1', 'name': 'Sai Travels', 'status': 'invited', 'asks': 'licence'},
-                ],
-                'docs': [],
-                'postings': [],
-                'reject_note': 'note',
-                'work_types': _types,
-              }
-            : {'worker': null, 'links': [], 'docs': [], 'postings': [], 'work_types': _types};
-      }
-      if (path == '/api/me/work/orders') return {'offers': [], 'mine': []};
-      return {'ok': true};
-    });
-    await _pump(tester, api, const AskodoxMyWorkScreen());
-    await tester.enterText(find.byKey(const Key('askodoxWorkName')), 'Laxmi');
-    await tester.tap(find.byKey(const ValueKey('askodoxWorkType-delivery')));
-    await tester.pump();
-    final save = tester.widget<FilledButton>(find.byKey(const Key('askodoxWorkSave')));
-    expect(save.onPressed, isNull, reason: '18+ is mandatory');
-    await tester.ensureVisible(find.byKey(const Key('askodoxWorkAdult')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('askodoxWorkAdult')));
-    await tester.pump();
-    await tester.ensureVisible(find.byKey(const Key('askodoxWorkSave')));
-    await tester.tap(find.byKey(const Key('askodoxWorkSave')));
-    await tester.pump(const Duration(milliseconds: 50));
-    final sent = api.calls['PUT /api/me/work'] as Map;
-    expect(sent['adult'], isTrue);
-    expect(sent['work_types'], ['delivery']);
-    expect(find.byKey(const Key('askodoxWorkCard')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('askodoxWorkJoin-b1')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('askodoxWorkJoin-b1')));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(api.calls['POST /api/me/work/links/b1'], {'accept': true});
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('authority: cards without phone numbers, invite', (tester) async {
     final api = _Api((method, path, body) {
       if (path.endsWith('/workforce/cards')) {

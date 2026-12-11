@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../location/application/location_controller.dart' show deviceLocationGatewayProvider;
@@ -17,8 +16,9 @@ import 'step_kit.dart';
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
 /// me), middle = ONE list (work offered, my jobs, site postings, invites, businesses I am in), bottom = ONE big button
-/// (open the first waiting thing). Card + badge, documents, edit and the old page live in ⋮. Old page stays at `?full=1`.
-/// Same calls as the old page; the worker's number never leaves until they join.
+/// (open the first waiting thing). Card + badge (with "change card": work, town, distance, day / night / Sundays, Udyam,
+/// UPI) and documents live in ⋮. The old page was removed 2026-12-11 (tester advice 25, stage 2): its card form is the
+/// change-card sheet here. The worker's number never leaves until they join.
 class AskodoxMyWorkStepsScreen extends ConsumerStatefulWidget {
   const AskodoxMyWorkStepsScreen({super.key});
 
@@ -302,7 +302,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: () {
                 Navigator.pop(ctx);
-                context.push('/me/work?full=1').then((_) => _load());
+                unawaited(_editCard(me));
               },
               icon: const Icon(Icons.edit_rounded),
               label: Text(te ? 'కార్డ్ మార్చు (దూరం, సమయం, UPI)' : 'Change card (distance, time, UPI)'),
@@ -311,6 +311,18 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         ),
       ),
     );
+  }
+
+  /// Change the card: the same fields the card was made with, filled from the saved card; Save = the person's yes.
+  Future<void> _editCard(AskodoxJson me) async {
+    final body = await showModalBottomSheet<AskodoxJson>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _CardEditSheet(me: me, te: _te, work: _work),
+    );
+    if (body == null || !mounted) return;
+    await _do(() => _repo.saveMyWork(body), done: _te ? '✓ కార్డ్ మార్చాం' : '✓ Card changed');
   }
 
   Future<void> _docsSheet(AskodoxJson me) async {
@@ -347,17 +359,15 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final title = te ? 'నేను పని చేస్తా' : 'I want work';
-    final old = AskodoxStepMore('askodoxMyWorkStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-        () => context.push('/me/work?full=1').then((_) => _load()));
-    if (_error != null) return AskodoxStepScaffold(title: title, more: [old], body: AskodoxPosError(error: _error!, onRetry: _load));
+    if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final me = _me;
-    if (me == null) return AskodoxStepScaffold(title: title, more: [old], body: const Center(child: CircularProgressIndicator()));
-    if (me['worker'] == null) return _setup(me, title, old);
-    return _overview(me, title, old);
+    if (me == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (me['worker'] == null) return _setup(me, title);
+    return _overview(me, title);
   }
 
   // ------------------------------------------------------------------ no card yet: 3 steps
-  Widget _setup(AskodoxJson me, String title, AskodoxStepMore old) {
+  Widget _setup(AskodoxJson me, String title) {
     final te = _te;
     if (_setupStep == 1) {
       return AskodoxStepScaffold(
@@ -366,7 +376,6 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         step: 1,
         question: te ? 'ఏ పని చేస్తారు?' : 'What work do you do?',
         hint: te ? 'ఒకటి లేదా ఎక్కువ ఎంచుకోండి' : 'Pick one or more',
-        more: [old],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           for (final t in askodoxPosList(me['work_types']))
             Padding(
@@ -397,7 +406,6 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       question: te ? 'మీ పేరు, ఊరు?' : 'Your name and town?',
       hint: te ? 'Businesses కి కార్డ్ మాత్రమే, ఫోన్ నంబర్ కాదు' : 'Businesses see your card, never your number',
       onBack: () => setState(() => _setupStep = 1),
-      more: [old],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         TextField(
             key: const Key('askodoxMyWorkStepsName'),
@@ -436,7 +444,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
   }
 
   // ------------------------------------------------------------------ with a card: number + list + one button
-  Widget _overview(AskodoxJson me, String title, AskodoxStepMore old) {
+  Widget _overview(AskodoxJson me, String title) {
     final te = _te;
     final offers = askodoxPosList(_orders['offers']);
     final mine = askodoxPosList(_orders['mine']);
@@ -453,7 +461,6 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final more = [
       AskodoxStepMore('askodoxMyWorkStepsCard', te ? 'నా కార్డ్ & badge' : 'My card & badge', Icons.badge_outlined, () => _cardSheet(me)),
       AskodoxStepMore('askodoxMyWorkStepsDocs', te ? 'నా documents' : 'My documents', Icons.folder_shared_outlined, () => _docsSheet(me)),
-      old,
     ];
     Widget head(String text) => Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 4),
@@ -546,6 +553,145 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         icon: first == null ? Icons.badge_outlined : Icons.touch_app_rounded,
         outline: first == null,
         onPressed: first ?? () => _cardSheet(me),
+      ),
+    );
+  }
+}
+
+/// The card form (moved from the removed old page): work types, name, town, how far (1-50 km), when free (day / night /
+/// Sundays), Udyam and UPI (for the independent badge), 18+. It owns its boxes; it returns the body to save, or null.
+class _CardEditSheet extends StatefulWidget {
+  const _CardEditSheet({required this.me, required this.te, required this.work});
+  final AskodoxJson me;
+  final bool te;
+  final String Function(AskodoxJson) work;
+
+  @override
+  State<_CardEditSheet> createState() => _CardEditSheetState();
+}
+
+class _CardEditSheetState extends State<_CardEditSheet> {
+  late final AskodoxJson _w = askodoxPosMap(widget.me['worker']);
+  late final _name = TextEditingController(text: '${_w['name'] ?? ''}');
+  late final _town = TextEditingController(text: '${_w['town'] ?? ''}');
+  late final _udyam = TextEditingController(text: '${_w['udyam'] ?? ''}');
+  late final _upi = TextEditingController(text: '${_w['upi'] ?? ''}');
+  late final Set<String> _types = {for (final t in askodoxPosList(_w['work_types'])) '${t['key']}'};
+  late final Set<String> _when = {for (final x in (_w['free_when'] as List?) ?? const ['day']) '$x'};
+  late double _km = ((_w['km'] as num?) ?? 10).toDouble().clamp(1, 50).toDouble();
+  bool _adult = true;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _town, _udyam, _upi]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = widget.te;
+    final ok = _adult && _types.isNotEmpty && _name.text.trim().isNotEmpty;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: SingleChildScrollView(
+          key: const Key('askodoxMyWorkStepsEditSheet'),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'నా కార్డ్ మార్చు' : 'Change my card', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 10),
+            TextField(
+                key: const Key('askodoxWorkName'),
+                controller: _name,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name', border: const OutlineInputBorder())),
+            const SizedBox(height: 10),
+            Text(te ? 'ఏ పని చేస్తారు?' : 'What work?', style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final t in askodoxPosList(widget.me['work_types']))
+                FilterChip(
+                  key: ValueKey('askodoxWorkType-${t['key']}'),
+                  selected: _types.contains('${t['key']}'),
+                  label: Text(widget.work(t)),
+                  onSelected: (on) => setState(() => on ? _types.add('${t['key']}') : _types.remove('${t['key']}')),
+                ),
+            ]),
+            const SizedBox(height: 10),
+            TextField(
+                key: const Key('askodoxWorkTown'),
+                controller: _town,
+                decoration: InputDecoration(labelText: te ? 'ఊరు / ఏరియా' : 'Town / area', border: const OutlineInputBorder())),
+            const SizedBox(height: 6),
+            Text(te ? 'ఎంత దూరం వెళ్తారు: ${_km.round()} km' : 'How far you go: ${_km.round()} km',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            Slider(
+                key: const Key('askodoxWorkKm'),
+                value: _km,
+                min: 1,
+                max: 50,
+                divisions: 49,
+                label: '${_km.round()} km',
+                onChanged: (v) => setState(() => _km = v)),
+            Wrap(spacing: 8, children: [
+              for (final w in const ['day', 'night', 'sundays'])
+                FilterChip(
+                  key: ValueKey('askodoxWorkWhen-$w'),
+                  selected: _when.contains(w),
+                  label: Text(switch (w) {
+                    'day' => te ? 'పగలు' : 'Day',
+                    'night' => te ? 'రాత్రి' : 'Night',
+                    _ => te ? 'ఆదివారాలు' : 'Sundays',
+                  }),
+                  onSelected: (on) => setState(() => on ? _when.add(w) : _when.remove(w)),
+                ),
+            ]),
+            const SizedBox(height: 10),
+            TextField(
+                key: const Key('askodoxWorkUdyam'),
+                controller: _udyam,
+                decoration: InputDecoration(
+                    labelText: te ? 'Udyam నంబర్ (ఉంటే)' : 'Udyam number (if you have one)', border: const OutlineInputBorder())),
+            const SizedBox(height: 8),
+            TextField(
+                key: const Key('askodoxWorkUpi'),
+                controller: _upi,
+                decoration: InputDecoration(
+                    labelText: te ? 'మీ UPI ID (స్వతంత్రుడు అయ్యాక)' : 'Your UPI ID (once independent)', border: const OutlineInputBorder())),
+            CheckboxListTile(
+              key: const Key('askodoxWorkAdult'),
+              contentPadding: EdgeInsets.zero,
+              value: _adult,
+              onChanged: (v) => setState(() => _adult = v == true),
+              title: Text(te ? 'నాకు 18 ఏళ్ళు నిండాయి' : 'I am 18 or older'),
+              subtitle: Text(te ? 'పిల్లలతో పని చేయించడం చట్ట విరుద్ధం' : 'Child labour is illegal'),
+            ),
+            Text(
+                te
+                    ? 'మీ కార్డ్ (పేరు, పని, ఊరు, రేటింగ్) మాత్రమే businesses కి వెళ్తుంది. ఫోన్ నంబర్ మీరు చేరిన తర్వాతే.'
+                    : 'Only your card (name, work, town, rating) goes to businesses. Your number only after you join.',
+                style: const TextStyle(color: askodoxStepMuted)),
+            const SizedBox(height: 10),
+            FilledButton(
+              key: const Key('askodoxWorkSave'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+              onPressed: ok
+                  ? () => Navigator.pop<AskodoxJson>(context, {
+                        'name': _name.text.trim(),
+                        'work_types': _types.toList(),
+                        'town': _town.text.trim(),
+                        'km': _km.round(),
+                        'free_when': _when.isEmpty ? const ['day'] : _when.toList(),
+                        'adult': _adult,
+                        'udyam': _udyam.text.trim(),
+                        'upi': _upi.text.trim(),
+                      })
+                  : null,
+              child: Text(te ? 'కార్డ్ సేవ్ చేయి' : 'Save the card'),
+            ),
+          ]),
+        ),
       ),
     );
   }

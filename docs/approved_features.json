@@ -15767,6 +15767,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxHire -> askodoxHireSteps, AskodoxHireScreen -> AskodoxHireStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 9b of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): old /me/work page removed; now on the 3-step page: askodoxMyWork -> askodoxMyWorkSteps, AskodoxMyWorkScreen (workforce) -> AskodoxMyWorkStepsScreen; askodoxWorkSave / askodoxWorkAdult live on its change-card sheet."
         }
       ],
       "id": "workforce_authorities",
@@ -15783,19 +15787,20 @@
           "tests/test_workforce.py"
         ],
         "flutter": [
-          "test/features/pos/workforce_test.dart"
+          "test/features/pos/workforce_test.dart",
+          "test/features/steps/my_work_steps_test.dart"
         ]
       },
       "ui": {
         "keys": [
-          "askodoxMyWork",
+          "askodoxMyWorkSteps",
           "askodoxWorkSave",
           "askodoxWorkAdult",
           "askodoxAuthorityTeam",
           "askodoxHireSteps"
         ],
         "symbols": [
-          "AskodoxMyWorkScreen",
+          "AskodoxMyWorkStepsScreen",
           "AskodoxAuthorityTeamScreen",
           "AskodoxHireStepsScreen"
         ]
@@ -17343,12 +17348,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "No card yet: 3 steps (what work -> name, town, 18+ -> card up). With a card: things waiting for my answer on top, ONE list (work offered, my jobs, site duty, businesses), ONE big button opens the first waiting thing. Card + badge, documents and the old page in the menu. My number never goes to a business before I join.",
+      "expected_behavior": "No card yet: 3 steps (what work -> name, town, 18+ -> card up). With a card: things waiting for my answer on top, ONE list (work offered, my jobs, site duty, businesses), ONE big button opens the first waiting thing. Card + badge (with change card: work types, name, town, how far 1-50 km, day / night / Sundays, Udyam, UPI, 18+) and documents in the menu; the old page was removed 2026-12-11. My number never goes to a business before I join.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 25 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 9b of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): old page removed; its card form is the change-card sheet (⋮ -> My card & badge -> Change card)."
         }
       ],
       "tests": {
@@ -17360,7 +17369,11 @@
       "ui": {
         "keys": [
           "askodoxMyWorkSteps",
-          "askodoxMyWorkStepsOpen"
+          "askodoxMyWorkStepsOpen",
+          "askodoxMyWorkStepsEditSheet",
+          "askodoxWorkKm",
+          "askodoxWorkUpi",
+          "askodoxWorkUdyam"
         ],
         "symbols": [
           "AskodoxMyWorkStepsScreen"
