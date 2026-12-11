@@ -4264,7 +4264,7 @@
           "tests/test_payment_methods.py"
         ],
         "flutter": [
-          "test/features/pos/pos_collect_test.dart"
+          "test/features/steps/collect_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -4275,6 +4275,10 @@
         {
           "pr": null,
           "change": "Owner command 2026-10-27 (branch claude/own-payment-methods); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 old collect page removed (tester advice 25, stage 2 group 11): its test moved to the 3-step page test"
         }
       ]
     },
@@ -8970,7 +8974,7 @@
       "ui": {
         "keys": [
           "askodoxCashbookSteps",
-          "askodoxBizDues"
+          "askodoxDuesSteps1"
         ]
       },
       "flags": {},
@@ -8994,6 +8998,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxBizCashbook -> askodoxCashbookSteps"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old dues page removed (tester advice 25, stage 2 group 11); now on the 3-step page: askodoxBizDues -> askodoxDuesSteps1 (bill by bill moved in)"
         }
       ]
     },
@@ -14044,6 +14052,7 @@
           "askodoxDuesSteps3",
           "askodoxDuesStepsGot",
           "askodoxDuesStepsReceipt",
+          "askodoxDuesStepsByBill",
           "askodoxCheckInSteps1",
           "askodoxCheckInSteps2",
           "askodoxCheckInSteps3",
@@ -14084,7 +14093,7 @@
       ],
       "status": "approved",
       "purpose": "Owner 2026-11-22 (design artifact RGYB6de8vhoNeDwY3DBG9z, approved \"సరే ఒకసారి ఇది చేయండి\"): every second page must be understood at a glance and every job done in 3 steps -- like the phone's own apps (dialer keypad, camera, contacts, incoming call, call log, settings). Phase 1 = the four daily shop jobs.",
-      "expected_behavior": "Each page: (1) one big question / number on top, (2) big tiles or one list, (3) one big button + mic; a 1·2·3 bar; a big ✓ at the end; back = one step back; everything else in ⋮. Bill (/me/business/:id/bill): item tiles (tap = 1, tap again = more, hold = type the weight; no items = amount pad) -> cash / online / due (name + pay date) / part cash -> ✓ with WhatsApp + print; the mic fills the tiles and pre-selects the way of paying (the cashier still taps it). Dues (/biz/:id/money/dues): who -> how much (keypad, all suggested, cash | online; spread oldest bill first via bill settle amount_paise) -> ✓ + WhatsApp receipt. Check-in (/biz/:id/staff/checkin): big round button (in / leaving from the caller's own day, attendance today `me`) -> phone lock or selfie -> ✓ time + distance. Day close (/pos/:id/day): online right? -> drawer cash keypad (should-be + difference live, asks once: final) -> ✓ sales + WhatsApp. The old full pages stay at ?full=1.",
+      "expected_behavior": "Each page: (1) one big question / number on top, (2) big tiles or one list, (3) one big button + mic; a 1·2·3 bar; a big ✓ at the end; back = one step back; everything else in ⋮. Bill (/me/business/:id/bill): item tiles (tap = 1, tap again = more, hold = type the weight; no items = amount pad) -> cash / online / due (name + pay date) / part cash -> ✓ with WhatsApp + print; the mic fills the tiles and pre-selects the way of paying (the cashier still taps it). Dues (/biz/:id/money/dues): who -> how much (keypad, all suggested, cash | online; spread oldest bill first via bill settle amount_paise; 'bill by bill' (askodoxDuesStepsByBill, 2+ bills) marks one chosen bill paid in full: the way it came -> yes / no / stop) -> ✓ + WhatsApp receipt. Check-in (/biz/:id/staff/checkin): big round button (in / leaving from the caller's own day, attendance today `me`) -> phone lock or selfie -> ✓ time + distance. Day close (/pos/:id/day): online right? -> drawer cash keypad (should-be + difference live, asks once: final) -> ✓ sales + WhatsApp. The old full pages stay at ?full=1.",
       "history": [
         {
           "date": "2026-11-22",
@@ -14093,6 +14102,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /biz/:id/staff/checkin (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): dues gets 'bill by bill' (one chosen bill paid, yes / no / stop); the old dues page (AskodoxBizDuesScreen) removed."
         }
       ]
     },
@@ -16233,12 +16246,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Step 1 how much (keypad) -> step 2 the shop's own UPI QR with the waiting / notification status, 'Money received' asks 'did you see it in your bank app' when no notification matched -> step 3 received (undo within 15 min, collect another). Recent requests and the old page in the menu. ASKODOX never holds the money.",
+      "expected_behavior": "Step 1 how much (keypad) + Note (bill number, askodoxCollectStepsNote) + Change UPI among the owner's own UPI IDs (askodoxCollectStepsChangeUpi, only who may change it) -> step 2 the shop's own UPI QR with the note and the waiting / notification status; ⋮ sends the pay link to a typed number by WhatsApp / SMS (askodoxCollectStepsSend) or copies it (askodoxCollectStepsCopy); 'Money received' asks 'did you see it in your bank app' when no notification matched -> step 3 received + how it was confirmed (undo within 15 min, collect another). Recent requests in the menu. No old page (owner 2026-12-11, tester advice 25). ASKODOX never holds the money.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 8 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): note, change UPI, send to a number, copy link moved in; old page removed"
         }
       ],
       "tests": {
@@ -16251,7 +16268,12 @@
         "keys": [
           "askodoxCollectSteps",
           "askodoxCollectStepsShow",
-          "askodoxCollectStepsConfirm"
+          "askodoxCollectStepsConfirm",
+          "askodoxCollectStepsNote",
+          "askodoxCollectStepsChangeUpi",
+          "askodoxCollectStepsCopy",
+          "askodoxCollectStepsSend",
+          "askodoxCollectStepsBasis"
         ],
         "symbols": [
           "AskodoxCollectStepsScreen"

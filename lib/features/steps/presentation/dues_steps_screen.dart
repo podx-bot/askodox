@@ -7,13 +7,15 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../pos/data/pos_repository.dart';
+import '../../pos/presentation/pos_bills_screens.dart' show askodoxSettleBill;
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 
 /// `/biz/:id/money/dues` (owner 2026-11-22, "3 steps"): ① who paid? (the total owed on top, contacts-style list)
 /// ② how much? (dialer keypad, "all" suggested, cash | online) ③ ✓ with a WhatsApp receipt. One payment is spread
-/// over the person's bills oldest first. The old page stays at `?full=1`; reminders live on `/pos/:id/dues`.
+/// over the person's bills oldest first; "bill by bill" marks one chosen bill paid (yes / no / stop). Reminders live
+/// on `/pos/:id/dues`. The old page is gone (owner 2026-12-11, tester advice 25).
 class AskodoxDuesStepsScreen extends ConsumerStatefulWidget {
   const AskodoxDuesStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -154,6 +156,55 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     }
   }
 
+  /// One chosen bill of this person marked paid in full: the way it came, then yes / no / stop.
+  Future<void> _byBill(AskodoxJson person) async {
+    final te = _te;
+    final bills = askodoxPosList(person['bills'])
+      ..sort((a, b) => '${a['local_date']} ${a['number']}'.compareTo('${b['local_date']} ${b['number']}'));
+    final bill = await showModalBottomSheet<AskodoxJson>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(key: const Key('askodoxDuesStepsBills'), shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+          Text(te ? 'ఏ బిల్లు కట్టారు?' : 'Which bill was paid?', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          for (final b in bills)
+            AskodoxStepPersonRow(
+              key: Key('askodoxDuesStepsBill-${b['id']}'),
+              name: '${b['number']}',
+              sub: [
+                '${b['local_date'] ?? ''}',
+                if (askodoxPosInt(b['total_paise']) > askodoxPosInt(b['due_paise']))
+                  te ? 'బిల్లు ${askodoxStepRupees(askodoxPosInt(b['total_paise']))}' : 'bill ${askodoxStepRupees(askodoxPosInt(b['total_paise']))}',
+              ].where((x) => x.isNotEmpty).join(' · '),
+              amount: askodoxStepRupees(askodoxPosInt(b['due_paise'])),
+              amountColor: askodoxStepWarn,
+              onTap: () => Navigator.pop(ctx, b),
+            ),
+        ]),
+      ),
+    );
+    if (bill == null || !mounted) return;
+    final ok = await askodoxSettleBill(context, ref, widget.businessId, bill, askodoxPosInt(bill['due_paise']));
+    if (!ok || !mounted) return;
+    await _load();
+    if (!mounted) return;
+    final again = askodoxPosList(_data?['people'])
+        .where((p) => '${p['name']}' == '${person['name']}' && '${p['last4']}' == '${person['last4']}')
+        .firstOrNull;
+    setState(() {
+      if (again == null) {
+        _person = null;
+        _typed = '';
+        _step = 1;
+      } else {
+        _person = again;
+        _typed = '${askodoxPosInt(again['due_paise']) ~/ 100}';
+        _suggested = true;
+      }
+    });
+  }
+
   void _heardName(String words) {
     final w = words.trim().replaceAll(RegExp(r'[.,!?]'), '');
     if (w.isEmpty) return;
@@ -195,8 +246,6 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     return [
       AskodoxStepMore('askodoxDuesStepsRemind', te ? 'గుర్తులు పంపు (WhatsApp)' : 'Send reminders (WhatsApp)', Icons.notifications_active_rounded,
           () => context.push('/pos/$id/dues')),
-      AskodoxStepMore('askodoxDuesStepsFull', te ? 'పాత బాకీల పేజీ (బిల్లు వారీగా)' : 'Old dues page (bill by bill)', Icons.menu_book_rounded,
-          () => context.push('/biz/$id/money/dues?full=1')),
     ];
   }
 
@@ -341,6 +390,18 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           ),
         ]),
       ),
+      if (askodoxPosList(person['bills']).length > 1)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            key: const Key('askodoxDuesStepsByBill'),
+            onPressed: () => _byBill(person),
+            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+            label: Text(te
+                ? 'బిల్లు వారీగా (${askodoxPosList(person['bills']).length})'
+                : 'Bill by bill (${askodoxPosList(person['bills']).length})'),
+          ),
+        ),
       const SizedBox(height: 10),
       AskodoxStepToggle(
         options: [('cash', te ? 'క్యాష్' : 'Cash'), ('online', te ? 'ఆన్‌లైన్' : 'Online')],
