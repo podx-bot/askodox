@@ -1337,6 +1337,10 @@ class PosStore:
             raise PosError(400, "client_txn_id", "client_txn_id (8-64 characters) is required.")
         digest = _digest({k: data.get(k) for k in ("lines", "customer_id", "payments", "place_of_supply",
                                                    "invoice_number", "device_id")})
+        if data.get("pay_full_method"):
+            # Camera eyes phase 2: "fully paid by <method>" -- the total is worked out here, so the key carries the
+            # method (a different method for the same weighing is a different sale -> 409, never a silent replay).
+            digest = _digest({"d": digest, "pay_full_method": data.get("pay_full_method")})
         with self._tx() as conn:
             role = self._require(conn, business_id, user, "sell")
             seen = conn.execute("SELECT id, payload_digest FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?",
@@ -1403,7 +1407,9 @@ class PosStore:
                     raise PosError(400, "weight", f"Line {index}: gross weight must be more than tare.")
                 qty = gross - tare
                 weight = {"gross_milli": gross, "tare_milli": tare, "net_milli": qty,
-                          "source": "scale_unverified" if weight.get("source") == "scale" else "typed",
+                          # camera eyes phase 2: a weight the shop's camera read off the scale is an ESTIMATE
+                          "source": {"scale": "scale_unverified", "camera": "camera_estimate"}.get(
+                              str(weight.get("source") or ""), "typed"),
                           "live_weight_milli": int(weight.get("live_weight_milli") or 0) or None}
             if qty <= 0 and not weight:
                 raise PosError(400, "qty", f"Line {index}: quantity must be more than zero.")
@@ -1474,6 +1480,8 @@ class PosStore:
                 raise PosError(400, "recipient", "This invoice needs the customer's " + ", ".join(missing) +
                                " (Rule 46).", missing=missing)
         payments = list(data.get("payments") or [])
+        if data.get("pay_full_method") and not payments and grand > 0:
+            payments = [{"method": str(data["pay_full_method"]), "amount_paise": grand}]
         paid = 0
         for p in payments:
             if p.get("method") not in PAY_METHODS:
