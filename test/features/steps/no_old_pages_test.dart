@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
-  'lib/features/business/presentation/biz_routes.dart': 6,
+  'lib/features/business/presentation/biz_routes.dart': 3,
   'lib/features/pos/presentation/pos_routes.dart': 7,
   'lib/features/steps/presentation/crm_steps_screens.dart': 2,
   'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
@@ -18,7 +18,6 @@ const _allowedHooks = <String, int>{
   'lib/features/steps/presentation/person_steps_screens.dart': 2,
   'lib/features/steps/presentation/pos_staff_steps_screens.dart': 2,
   'lib/features/steps/presentation/staff_steps_screens.dart': 4,
-  'lib/features/steps/presentation/work_steps_screens.dart': 6,
 };
 
 /// Stage 1 (and each stage-2 group as it lands): these routes always open the 3-step page; `?full=1` does nothing.
@@ -79,6 +78,10 @@ const _stage1Routes = <String>[
   '/desk/:id',
   // Stage 2, group 8 (quick bill).
   '/me/business/:id/bill',
+  // Stage 2, group 9a (bookings, monthly, jobs).
+  '/biz/:id/bookings',
+  '/biz/:id/monthly',
+  '/biz/:id/jobs',
   // Stage 2, group 5b (suppliers).
   '/pos/:id/suppliers',
   '/pos/:id/suppliers/:sid',
@@ -140,6 +143,9 @@ const _removedClasses = <String>[
   'AskodoxOrderDeskScreen',
   'AskodoxDeskOrdersScreen',
   'AskodoxQuickBillScreen',
+  'AskodoxBizBookingsScreen',
+  'AskodoxBizJobsScreen',
+  'AskodoxBizMonthlyScreen',
   'AskodoxPosSuppliersScreen',
   'AskodoxPosSupplierScreen',
   // Stage 2, group 5a (customers + GST).
