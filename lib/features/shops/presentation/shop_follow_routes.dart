@@ -107,8 +107,7 @@ final askodoxShopFollowRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!, openQuestions: state.uri.queryParameters['qa'] == '1')),
   GoRoute(
       path: '/me/business/:id/bill',
-      // Owner 2026-11-22: the 3-step bill (items -> how paid -> done); the full page (GST, advance, edit) at ?full=1.
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxQuickBillScreen(businessId: state.pathParameters['id']!)
-          : AskodoxBillStepsScreen(businessId: state.pathParameters['id']!)),
+      // Owner 2026-11-22: the 3-step bill (items -> how paid -> done). GST, app pick, PDF, edit and the paper bill live
+      // in it (owner 2026-12-11: no old page).
+      builder: (context, state) => AskodoxBillStepsScreen(businessId: state.pathParameters['id']!)),
 ];

@@ -105,7 +105,7 @@
  "lib/features/selling/presentation/catalogue_widgets.dart": 10,
  "lib/features/selling/presentation/my_listings_screen.dart": 3,
  "lib/features/settings/developer_diagnostics_screen.dart": 1,
- "lib/features/shops/presentation/my_business_screens.dart": 27,
+ "lib/features/shops/presentation/my_business_screens.dart": 7,
  "lib/features/shops/presentation/shop_post_screens.dart": 5,
  "lib/features/smart_tools/data/vehicle_report_pdf.dart": 1,
  "lib/features/smart_tools/presentation/extra_tools_screens.dart": 3,
