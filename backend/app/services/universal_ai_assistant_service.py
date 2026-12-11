@@ -732,6 +732,33 @@ class _HeldText:
             self.pending = []
 
 
+class _EarlyLook:
+    """A live search started beside the planner (speed fix 6). Runs in its own thread with the request's context
+    (usage meter, user), so the planner and the search overlap; `result()` waits for it."""
+
+    def __init__(self, fetch: Any, spec: dict[str, Any]) -> None:
+        import contextvars
+
+        self.spec = spec
+        self._out: tuple[dict[str, Any] | None, str] | None = None
+        self._error: BaseException | None = None
+        ctx = contextvars.copy_context()
+        self._thread = threading.Thread(target=lambda: ctx.run(self._run, fetch), daemon=True)
+        self._thread.start()
+
+    def _run(self, fetch: Any) -> None:
+        try:
+            self._out = fetch(self.spec)
+        except BaseException as error:  # noqa: BLE001 - re-raised in the caller's thread
+            self._error = error
+
+    def result(self) -> tuple[dict[str, Any] | None, str]:
+        self._thread.join()
+        if self._error is not None:
+            raise self._error
+        return self._out if self._out is not None else (None, "")
+
+
 class _EarlyRoute:
     """Owner 2026-11-22 (answers in 1-2 s): the routing call starts at once, next to the planner, instead of after it.
     Used only when the planner then says no live search and no hard level (most turns); otherwise dropped (never shown)
@@ -2096,6 +2123,20 @@ class UniversalAIAssistantService:
         if self.anthropic_api_key and not guide_early and not strong_early and not self._needs_lookup(clean):
             early_prompt, early_cache = routing_prompt("")
             early = _EarlyRoute(self, early_prompt, clean, clean_location, early_cache, streaming=on_text is not None)
+        # Speed fix 6 (owner 2026-12-10): when the user's own words already need a live lookup, the search starts
+        # NOW, beside the planner (~0.7 s), instead of after it. Only when the words name the thing to search (a
+        # model / product name): then the planner cannot change the search, so the early search is never wasted.
+        # The planner's answer is still checked: if it changes what to search for, the search runs again as before.
+        early_look: _EarlyLook | None = None
+        held = False
+        if not guide_early and early is None and self._needs_lookup(clean):
+            early_spec = self._grounding_spec(clean, compact_history, None)
+            if early_spec is not None and early_spec.get("phrase"):
+                early_look = _EarlyLook(self._grounding_fetch, early_spec)
+                hold_now = getattr(on_text, "hold", None)
+                if hold_now is not None:
+                    hold_now(hold_line(locale))
+                    held = True
         plan_started = time.monotonic()
         plan = self._plan(clean, compact_history)
         plan_ms = int((time.monotonic() - plan_started) * 1000)
@@ -2110,11 +2151,14 @@ class UniversalAIAssistantService:
             grounding, grounding_block = None, ""
         else:
             hold = getattr(on_text, "hold", None)
-            if hold is not None and not guide_early and (plan.get("search") or self._needs_lookup(clean)):
+            if hold is not None and not held and not guide_early and (plan.get("search") or self._needs_lookup(clean)):
                 # Speed (owner 2026-11-26): a live search takes 1.5-3 s before the first word; the app says one short
                 # "let me check" line at once (never part of the answer, never kept in the chat).
                 hold(hold_line(locale))
-            grounding, grounding_block = self._live_grounding(clean, compact_history, plan=plan)
+            if early_look is not None and self._grounding_spec(clean, compact_history, plan) == early_look.spec:
+                grounding, grounding_block = early_look.result()
+            else:
+                grounding, grounding_block = self._live_grounding(clean, compact_history, plan=plan)
         grounding_ms = int((time.monotonic() - started) * 1000)
         prompt, cache_upto = routing_prompt(grounding_block)
         prepared_guide = ""
@@ -2564,15 +2608,23 @@ class UniversalAIAssistantService:
         official website" ask (quick: one search), or leaks / rumours / "is it
         released" / "deep search" (deep: several angles). Returns (grounding
         summary or None when not needed, prompt block)."""
-        if message.startswith("OASAT "):
+        spec = self._grounding_spec(message, history, plan)
+        if spec is None:
             return None, ""
+        return self._grounding_fetch(spec)
+
+    def _grounding_spec(self, message: str, history: list[dict[str, str]] | None = None,
+                        plan: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        """What `_live_grounding` would search for (no network): None when no live evidence is needed."""
+        if message.startswith("OASAT "):
+            return None
         user_text, context, about_shown = self.split_app_context(message)
         if about_shown:
             # Questions about options already on screen are answered from them.
-            return None, ""
+            return None
         if askodox_self.is_about_app(askodox_self.fix_spoken_name(user_text)):
             # Owner 2026-11-20: ASKODOX is answered from its own facts (prompt), never from a web search.
-            return None, ""
+            return None
         probe = user_text
         if "The customer shared attachment" in context:
             # A photo / document the user attached can carry the model name.
@@ -2582,7 +2634,7 @@ class UniversalAIAssistantService:
         if kind is None and planned:
             kind = "quick"  # the model judged the answer needs the live web (owner 2026-11-14)
         if kind is None:
-            return None, ""
+            return None
         phrase = live_lookup.model_phrase(probe)
         if not phrase:
             # "check the official website" usually follows the turn that named
@@ -2601,6 +2653,10 @@ class UniversalAIAssistantService:
         else:
             query = grounded_search_query(user_text, self.clock)
         deep = kind == "deep" and self.deep_research_service is not None
+        return {"query": query, "phrase": phrase, "official": official, "deep": deep}
+
+    def _grounding_fetch(self, spec: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+        query, phrase, official, deep = spec["query"], spec["phrase"], spec["official"], spec["deep"]
         evidence: dict[str, Any] = {}
         try:
             if deep:
