@@ -14,8 +14,11 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 /// and every line; items the shop does not have yet are marked NEW and are added with the bill. Only what the photo
 /// did not show is asked (highlighted). Nothing is saved until "Save bill".
 class AskodoxPosBillPhotoScreen extends ConsumerStatefulWidget {
-  const AskodoxPosBillPhotoScreen({super.key, required this.businessId});
+  const AskodoxPosBillPhotoScreen({super.key, required this.businessId, this.read});
   final String businessId;
+
+  /// A bill already read by "Do it with the camera" (`/pos/:id/camera-work`): the screen opens filled, no second read.
+  final AskodoxJson? read;
 
   @override
   ConsumerState<AskodoxPosBillPhotoScreen> createState() => _AskodoxPosBillPhotoScreenState();
@@ -79,6 +82,17 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
   bool _gstBill = true; // false = a hand slip / a bill with no GST (owner 2026-11-28, design "Purchase")
 
   @override
+  void initState() {
+    super.initState();
+    final read = widget.read;
+    if (read != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _apply(read);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _supplierName.dispose();
     _billNo.dispose();
@@ -86,6 +100,31 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
       l.dispose();
     }
     super.dispose();
+  }
+
+  void _apply(AskodoxJson out) {
+    final te = askodoxPosTe(context);
+    final lines = askodoxPosList(out['lines']);
+    setState(() {
+      _removed.addAll(_lines);
+      _lines
+        ..clear()
+        ..addAll([for (final m in lines) _BillLine(m)]);
+      _read = out['read'] == true && lines.isNotEmpty;
+      _supplierId = out['supplier_id'] == null ? null : '${out['supplier_id']}';
+      _supplier = askodoxPosMap(out['supplier']);
+      _supplierName.text = '${out['supplier_name'] ?? ''}';
+      _billNo.text = '${out['bill_no'] ?? ''}';
+      _billDate = '${out['bill_date'] ?? ''}';
+      _totalPaise = out['total_paise'] is num ? (out['total_paise'] as num).round() : null;
+      _totalQtyMilli = out['total_qty_milli'] is num ? (out['total_qty_milli'] as num).round() : null;
+      _skipPrintedTotal = false;
+      if (!_read) {
+        _error = te
+            ? 'ఫోటో నుంచి బిల్లు చదవలేకపోయాను. వెలుతురులో స్పష్టంగా మళ్ళీ తీయండి, లేదా కింద చేతితో రాయండి.'
+            : 'Could not read the bill from that photo. Take it again, clear and well lit, or write it by hand below.';
+      }
+    });
   }
 
   Future<void> _photo(String source) async {
@@ -105,27 +144,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
         for (final a in picked.take(4)) {'data': base64Encode(a.bytes), 'mime': a.mimeType},
       ]);
       if (!mounted) return;
-      final lines = askodoxPosList(out['lines']);
-      setState(() {
-        _removed.addAll(_lines);
-        _lines
-          ..clear()
-          ..addAll([for (final m in lines) _BillLine(m)]);
-        _read = out['read'] == true && lines.isNotEmpty;
-        _supplierId = out['supplier_id'] == null ? null : '${out['supplier_id']}';
-        _supplier = askodoxPosMap(out['supplier']);
-        _supplierName.text = '${out['supplier_name'] ?? ''}';
-        _billNo.text = '${out['bill_no'] ?? ''}';
-        _billDate = '${out['bill_date'] ?? ''}';
-        _totalPaise = out['total_paise'] is num ? (out['total_paise'] as num).round() : null;
-        _totalQtyMilli = out['total_qty_milli'] is num ? (out['total_qty_milli'] as num).round() : null;
-        _skipPrintedTotal = false;
-        if (!_read) {
-          _error = te
-              ? 'ఫోటో నుంచి బిల్లు చదవలేకపోయాను. వెలుతురులో స్పష్టంగా మళ్ళీ తీయండి, లేదా కింద చేతితో రాయండి.'
-              : 'Could not read the bill from that photo. Take it again, clear and well lit, or write it by hand below.';
-        }
-      });
+      _apply(out);
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _error = e.message(te));
     } finally {

@@ -720,11 +720,21 @@ class CameraWork:
             raise PosError(404, "thumb", "No picture.")
         return bytes(row["thumb"])
 
-    def reel_clips(self, business_id: str, user: str, tokens: Sequence[str], product_ids: Sequence[str]) -> List[bytes]:
-        """The clips to join: draft tokens from a video just read (3-hour drafts) or saved items' own reels."""
+    def reel_clips(self, business_id: str, user: str, tokens: Sequence[str], product_ids: Sequence[str],
+                   names: Sequence[str] = ()) -> List[bytes]:
+        """The clips to join: draft tokens from a video just read (3-hour drafts), or saved items' own reels by id or by
+        name (the items were just added to the catalogue, which moves each draft to the item)."""
         out: List[bytes] = []
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "products")
+            self.store._require(conn, business_id, user, "products")  # members only, before any look-up
+            if names:
+                ids = []
+                for name in list(names)[:REEL_MAX_CLIPS]:
+                    row = conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND active = 1 AND"
+                                       " lower(name) = lower(?)", (business_id, str(name)[:80])).fetchone()
+                    if row is not None:
+                        ids.append(row["id"])
+                product_ids = list(product_ids) + ids
             for token in list(tokens)[:REEL_MAX_CLIPS]:
                 row = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
                                    (str(token)[:40], business_id)).fetchone() if self._has("pos_video_clip_drafts",

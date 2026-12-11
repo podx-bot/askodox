@@ -331,6 +331,8 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               _tile('advance', Icons.savings_outlined, '/pos/$id/advance'),
             if (askodoxPosCan(b, 'sell'))
               _tile('selfshop', Icons.qr_code_2, '/pos/$id/selfshop'),
+            if (askodoxPosCan(b, 'sell'))
+              _tile('camerawork', Icons.photo_camera_outlined, '/pos/$id/camera-work'),
           ].where((t) => askodoxPosToolAllowed(b, t.$1)).toList();
           return RefreshIndicator(
             onRefresh: () async {

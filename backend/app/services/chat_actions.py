@@ -84,6 +84,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner 2026-12-04: a phone / tablet on the entrance desk takes orders, shows the owner's UPI QR, gives a token.
     ("shop_camera_eyes", "/my-shop/camera-eyes", "Camera eyes", "కెమెరా కళ్ళు",
      "my shop CCTV / DVR counts goods unloaded, birds, people at the door, reads the scale, night guard alert"),
+    # Owner 2026-12-11: show it to the camera -> the page's work is done (items, supplier / our / customer bill, return,
+    # a shop video's best scenes as a voice video). Design: docs/designs/camera-work/design_draft.md.
+    ("shop_camera_work", "/my-shop/camera-work", "Do it with the camera", "కెమెరాతో పని",
+     "show a product, shelf, menu board, supplier bill, our own sale bill / hand slip, a bill a customer brought back "
+     "for a return, or a shop video to the camera and it is entered; best scenes made into a video with voice"),
     ("shop_desk_phone", "/my-shop/deskphone", "ASKODOX Desk", "ASKODOX డెస్క్",
      "Desk పెట్టు / entrance desk phone / kiosk / tablet at the counter where customers read the menu, talk, order, "
      "confirm and pay by UPI or cash by themselves and get a token"),
