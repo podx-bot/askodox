@@ -3,6 +3,9 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - lib/generated/**
+    - build/**
+    - android/**
+    - web/**
   errors:
     invalid_use_of_protected_member: error
 

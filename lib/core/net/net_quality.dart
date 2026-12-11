@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'server_restart.dart';
+
 /// Owner 2026-11-23 (ASKODOX Lite step 2): where 4G is weak or the net is slow the app turns to "Lite mode" by itself --
 /// the reply text comes at once and its voice plays after it has downloaded, result photos wait for a tap -- and goes
 /// back to normal by itself when the net is good again. The payment voice never depends on this (it speaks from the
@@ -83,6 +85,8 @@ class AskodoxNetQuality {
 
   /// Applies one reading (tests call this directly).
   void take(int? ms) {
+    // While the server restarts, Railway's edge can hold /health past the probe's limit: that is not "no internet".
+    if (ms == null && AskodoxServerRestart.instance.waiting.value) return;
     final next = askodoxNetAfter(state.value, _goodRun, ms);
     _goodRun = next.goodRun;
     state.value = next.state;

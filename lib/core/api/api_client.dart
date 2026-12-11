@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../net/server_restart.dart';
 import 'api_models.dart';
 
 /// The app's language for server error sentences (set in app.dart from the screen's locale). On 'te' the server's
@@ -136,6 +137,23 @@ class RestApiClient implements ApiClient {
     return _requestOnce<T>(method, path, body: body, options: options.withToken(fresh));
   }
 
+  /// How long a repeat-safe request may wait for a restarting server: about 3 of its own timeouts, 10-45 s.
+  Duration _restartBudget(Duration timeout) {
+    final three = timeout * 3;
+    if (three < const Duration(seconds: 10)) return const Duration(seconds: 10);
+    if (three > const Duration(seconds: 45)) return const Duration(seconds: 45);
+    return three;
+  }
+
+  Future<bool> _healthy() async {
+    try {
+      final r = await _http.get(baseUrl.resolve('/health')).timeout(const Duration(seconds: 5));
+      return r.statusCode >= 200 && r.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<ApiResult<T>> _requestOnce<T>(
     String method,
     String path, {
@@ -145,12 +163,46 @@ class RestApiClient implements ApiClient {
     final uri = _uri(path, options);
     var retriesUsed = 0;
     final canRetry = _canRetry(method, options);
+    final restart = AskodoxServerRestart.instance;
+    final deadline = DateTime.now().add(_restartBudget(options.timeout));
+    var timeout = options.timeout;
+    // Speed fix 2: a repeat-safe request waits (one shared /health poll) while Railway swaps server versions, then is
+    // sent again. True = sent again; false = the budget ran out.
+    Future<bool> waitForServer() async {
+      final left = deadline.difference(DateTime.now());
+      if (!canRetry || left <= Duration.zero) return false;
+      final back = await restart.untilBack(_healthy, max: left);
+      if (!back) return false;
+      final after = deadline.difference(DateTime.now());
+      if (after <= Duration.zero) return false;
+      // The resend never runs past the budget by a whole extra timeout.
+      timeout = after < const Duration(seconds: 5)
+          ? const Duration(seconds: 5)
+          : (after < options.timeout ? after : options.timeout);
+      return true;
+    }
+
     while (true) {
       try {
         final request = http.Request(method, uri)..headers.addAll(_headers(options, jsonBody: body != null));
         if (body != null) request.body = jsonEncode(body);
-        final streamed = await _http.send(request).timeout(options.timeout);
+        final streamed = await _http.send(request).timeout(timeout);
         final response = await http.Response.fromStream(streamed);
+        if (askodoxEdgeDown(response.statusCode, response.body)) {
+          restart.markDown();
+          if (await waitForServer()) continue;
+          // Not repeat-safe (it may have reached the old server) or waited long enough: plain words, not Railway's JSON.
+          final words = askodoxRestartWords(askodoxErrorLanguage);
+          return ApiError<T>(ApiFailure(
+            ApiFailureType.server,
+            message: words,
+            statusCode: response.statusCode,
+            cause: response.body,
+            headers: _responseHeaders(response),
+          ));
+        }
+        // Any real answer from the app = the server is up.
+        if (restart.waiting.value) restart.markUp();
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final Object? decoded = response.body.trim().isEmpty ? null : jsonDecode(response.body);
           return ApiSuccess<T>(decoded as T);
@@ -169,6 +221,8 @@ class RestApiClient implements ApiClient {
           headers: _responseHeaders(response),
         ));
       } on TimeoutException catch (error) {
+        // During a restart Railway's edge can hold a request ~15 s before its 502: that timeout is the restart too.
+        if (restart.waiting.value && await waitForServer()) continue;
         if (canRetry && retriesUsed < options.retryCount) {
           retriesUsed += 1;
           continue;
