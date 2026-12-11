@@ -71,4 +71,86 @@ void main() {
     expect(find.byKey(const Key('askodoxInvoiceStepsNext')), findsOneWidget);
     expect(find.byKey(const Key('askodoxInvoiceStepsReceipt')), findsOneWidget);
   });
+
+  // Stage 2 of tester advice 25: the bill history rows open this page, so it does what the old history page did.
+  AskodoxJson baakiBill(List<AskodoxJson> payments, {String? printedAt}) => {
+        'id': 'i2',
+        'number': 'T/26/000002',
+        'doc_kind': 'invoice',
+        'status': 'issued',
+        'balance_paise': 5000,
+        'printed_at': printedAt,
+        'customer_snapshot': {'name': 'Ravi', 'phone': '+91 98765 43210'},
+        'lines': [
+          {'line_no': 1, 'name': 'Rice', 'qty_milli': 1000, 'unit': 'kg', 'rate_paise': 5000, 'line_total_paise': 5000}
+        ],
+        'totals': {'grand_total_paise': 5000},
+        'payments': payments,
+      };
+
+  testWidgets('baaki bill: Paid asks the way, then yes / no / stop; only yes records it', (tester) async {
+    var settled = false;
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/settle')) {
+        settled = true;
+        return {'replayed': false, 'invoice_id': 'i2', 'due_paise': 0};
+      }
+      if (path.contains('/invoices/')) {
+        return baakiBill(settled ? [{'kind': 'bill_settle', 'amount_paise': 5000, 'method': 'cash'}] : []);
+      }
+      return {'name': 'Test Shop', 'permissions': ['collect', 'sell', 'view']};
+    });
+    await _pump(tester, api, const AskodoxInvoiceStepsScreen(businessId: 'b1', invoiceId: 'i2'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxInvoiceStepsDue')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxInvoiceStepsNotPrinted')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxInvoiceStepsSend')), findsOneWidget);
+
+    // Stop: nothing is recorded.
+    await tester.tap(find.byKey(const Key('askodoxInvoiceStepsPaid')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettle-phonepe')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettleStop')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.endsWith('/settle')), isEmpty);
+
+    // No = pick the way again; yes records the whole baaki once.
+    await tester.tap(find.byKey(const Key('askodoxInvoiceStepsPaid')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettle-phonepe')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettleNo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillSettle-cash')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillSettle-cash')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettleYes')));
+    await tester.pumpAndSettle();
+    final settle = api.calls.entries.firstWhere((e) => e.key.endsWith('/bills/i2/settle'));
+    expect((settle.value! as Map)['pay'], 'cash');
+    expect(find.byKey(const Key('askodoxInvoiceStepsDue')), findsNothing);
+    expect(find.byKey(const Key('askodoxInvoiceStepsPaid')), findsNothing);
+    expect(find.byKey(const Key('askodoxInvoiceStepsShare')), findsOneWidget);
+  });
+
+  testWidgets('send to a number fills the customer number; a printed bill shows no print mark', (tester) async {
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/send')) return {'channel': 'askodox'};
+      if (path.contains('/invoices/')) return baakiBill(const [], printedAt: '2026-12-11T10:00:00Z');
+      return {'name': 'Test Shop', 'permissions': ['sell', 'view']};
+    });
+    await _pump(tester, api, const AskodoxInvoiceStepsScreen(businessId: 'b1', invoiceId: 'i2'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxInvoiceStepsNotPrinted')), findsNothing);
+    // No "collect" permission: no Paid button, the PDF stays the big button.
+    expect(find.byKey(const Key('askodoxInvoiceStepsPaid')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxInvoiceStepsSend')));
+    await tester.pumpAndSettle();
+    expect(find.text('9876543210'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxBillSendGo')));
+    await tester.pumpAndSettle();
+    final send = api.calls.entries.firstWhere((e) => e.key.endsWith('/bills/i2/send'));
+    expect((send.value! as Map)['phone'], '9876543210');
+  });
 }

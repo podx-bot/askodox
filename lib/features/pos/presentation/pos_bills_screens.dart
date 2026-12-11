@@ -1,6 +1,3 @@
-import '../../../config/theme/askodox_look.dart';
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,11 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
-import 'pos_sale_screen.dart' show askodoxPrintInvoice;
-import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
-/// Bills after the counter (owner 2026-11-16): the shop's bill history (how each bill was paid, what is pending,
-/// remind / mark paid) and the customer's own "My bills" (pay the shop's UPI straight from the bill).
+/// Bills after the counter (owner 2026-11-16): money names, and the two jobs a bill page does after the counter --
+/// "money came for this baaki" and "send this bill to a number". The bill history and the one-bill page are 3-step
+/// pages (lib/features/steps/); the old history page was removed 2026-12-11 (tester advice 25, stage 2).
 
 String askodoxBillRupees(int paise) {
   final whole = paise ~/ 100;
@@ -34,78 +30,25 @@ String askodoxBillRupees(int paise) {
       _ => (mode, mode),
     };
 
-String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+/// The ways money can come for a bill that still has baaki (the same list the old history page had).
+const askodoxBillSettleWays = <String>['cash', 'phonepe', 'gpay', 'paytm', 'other_upi', 'card'];
 
-String _clock(Object? iso) {
-  final t = DateTime.tryParse('${iso ?? ''}')?.toLocal();
-  if (t == null) return '';
-  return '${t.day}/${t.month} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-}
-
-// =============================================================== shop: bill history
-class AskodoxBillHistoryScreen extends ConsumerStatefulWidget {
-  const AskodoxBillHistoryScreen({super.key, required this.businessId});
-  final String businessId;
-
-  @override
-  ConsumerState<AskodoxBillHistoryScreen> createState() => _AskodoxBillHistoryScreenState();
-}
-
-class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScreen> {
-  final _search = TextEditingController();
-  String _range = 'today'; // today | week | month | due
-  AskodoxJson? _data;
-  Object? _error;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final now = DateTime.now();
-    final from = switch (_range) {
-      'today' => _ymd(now),
-      'week' => _ymd(now.subtract(const Duration(days: 6))),
-      'month' => _ymd(DateTime(now.year, now.month, 1)),
-      _ => '',
-    };
-    try {
-      final out = await ref
-          .read(askodoxPosRepositoryProvider)
-          .billHistory(widget.businessId, from: from, due: _range == 'due', q: _search.text.trim());
-      if (mounted) {
-        setState(() {
-          _data = out;
-          _error = null;
-        });
-      }
-    } on AskodoxPosException catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
-
-  /// Money came for a pending bill: the cashier says how, the bill closes.
-  Future<void> _markPaid(AskodoxJson bill) async {
-    final te = askodoxPosTe(context);
-    final messenger = ScaffoldMessenger.of(context);
+/// Money came for a bill that still has [duePaise] baaki: the person picks how it came, then says yes / no / stop
+/// (no = pick the way again, stop = leave it). Only a yes records it (`billSettle`, the whole baaki). True = recorded.
+Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String businessId, AskodoxJson bill, int duePaise) async {
+  final te = askodoxPosTe(context);
+  final number = '${bill['number'] ?? ''}';
+  final rupees = askodoxBillRupees(duePaise);
+  while (true) {
+    if (!context.mounted) return false;
     final pay = await showModalBottomSheet<String>(
         context: context,
         builder: (sheet) => SafeArea(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 ListTile(
-                    title: Text(
-                        '${te ? 'బిల్లు' : 'Bill'} ${bill['number']} · ${askodoxBillRupees(askodoxPosInt(bill['due_paise']))} ${te ? 'ఎలా వచ్చింది?' : '— how did it come?'}',
+                    title: Text('${te ? 'బిల్లు' : 'Bill'} $number · $rupees ${te ? 'ఎలా వచ్చింది?' : '— how did it come?'}',
                         style: const TextStyle(fontWeight: FontWeight.w800))),
-                for (final m in const ['cash', 'phonepe', 'gpay', 'paytm', 'other_upi', 'card'])
+                for (final m in askodoxBillSettleWays)
                   ListTile(
                     key: Key('askodoxBillSettle-$m'),
                     title: Text(te ? askodoxBillModeLabel(m).$2 : askodoxBillModeLabel(m).$1),
@@ -113,243 +56,104 @@ class _AskodoxBillHistoryScreenState extends ConsumerState<AskodoxBillHistoryScr
                   ),
               ]),
             ));
-    if (pay == null) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(askodoxPosRepositoryProvider).billSettle(widget.businessId, '${bill['id']}', pay, askodoxNewTxnId());
-      messenger.showSnackBar(SnackBar(content: Text(te ? 'కట్టారు అని రాశాం ✓' : 'Marked paid ✓')));
-      await _load();
-    } on AskodoxPosException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  /// Sends the bill (again) to a number: the customer's ASKODOX app, or WhatsApp opened on that number.
-  Future<void> _send(AskodoxJson bill) async {
-    final te = askodoxPosTe(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final phone = TextEditingController();
-    final digits = await showDialog<String>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-              title: Text(te ? 'ఏ నంబర్‌కి పంపాలి?' : 'Send to which number?'),
-              content: TextField(
-                key: const Key('askodoxBillSendPhone'),
-                controller: phone,
-                autofocus: true,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                    labelText: te ? 'కస్టమర్ మొబైల్ నంబర్' : 'Customer mobile number', border: const OutlineInputBorder()),
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(te ? 'వద్దు' : 'Cancel')),
-                FilledButton(
-                    key: const Key('askodoxBillSendGo'),
-                    onPressed: () => Navigator.of(dialog).pop(phone.text.replaceAll(RegExp(r'[^0-9]'), '')),
-                    child: Text(te ? 'పంపు' : 'Send')),
-              ],
-            ));
-    phone.dispose();
-    if (digits == null) return;
-    if (digits.length < 10) {
-      messenger.showSnackBar(SnackBar(content: Text(te ? '10 అంకెల నంబర్ రాయండి.' : 'Type a 10-digit number.')));
-      return;
-    }
-    try {
-      final out = await ref.read(askodoxPosRepositoryProvider).billSend(widget.businessId, '${bill['id']}', digits);
-      if ('${out['channel']}' == 'askodox') {
-        messenger.showSnackBar(SnackBar(
-            content: Text(te ? 'కస్టమర్ ASKODOX యాప్‌లోకి వెళ్ళింది ✓' : "Sent to the customer's ASKODOX app ✓")));
-      } else {
-        final text = '${out['text'] ?? ''}';
-        final uri = Uri.parse('https://wa.me/${out['whatsapp_to']}?text=${Uri.encodeComponent(text)}');
-        final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
-        if (!ok) {
-          await Clipboard.setData(ClipboardData(text: text));
-          messenger.showSnackBar(SnackBar(
-              content: Text(te ? 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'WhatsApp did not open — message copied.')));
-        }
-      }
-      await _load();
-    } on AskodoxPosException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
-    }
-  }
-
-  /// Prints a bill the counter skipped with "Next bill"; the server marks it printed, the row loses its flag.
-  Future<void> _print(AskodoxJson bill) async {
-    final te = askodoxPosTe(context);
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      final inv = await ref.read(askodoxPosRepositoryProvider).invoice(widget.businessId, '${bill['id']}');
-      if (!mounted) return;
-      final ok = await askodoxPrintInvoice(context, ref, inv);
-      if (ok) {
-        await ref.read(askodoxPosRepositoryProvider).billPrinted(widget.businessId, '${bill['id']}');
-        await _load();
-      }
-    } on AskodoxPosException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Widget _totals(bool te, AskodoxJson totals) {
-    Widget tile(String label, int paise, {bool due = false}) => Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-              color: due ? const Color(0xFFF7EADA) : AskodoxLook.sheet,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: due ? const Color(0xFFF8E9D5) : const Color(0xFFEBD9BF))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 12, color: due ? const Color(0xFFC15315) : const Color(0xFF54402D))),
-            Text(askodoxBillRupees(paise),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: due ? const Color(0xFFC15315) : null)),
-          ]),
-        );
-    final shown = [
-      for (final m in const ['cash', 'phonepe', 'gpay', 'paytm', 'other_upi', 'card'])
-        if (askodoxPosInt(totals[m]) > 0 || m == 'cash') m,
-    ];
-    return GridView.count(
-      key: const Key('askodoxBillHistoryTotals'),
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 1.9,
-      children: [
-        for (final m in shown) tile(te ? askodoxBillModeLabel(m).$2 : askodoxBillModeLabel(m).$1, askodoxPosInt(totals[m])),
-        tile(te ? 'బాకీ' : 'Pending', askodoxPosInt(totals['due']), due: true),
-      ],
+    if (pay == null || !context.mounted) return false;
+    final way = te ? askodoxBillModeLabel(pay).$2 : askodoxBillModeLabel(pay).$1;
+    final answer = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : '$rupees came by $way for bill $number — record it?'),
+        actions: [
+          TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(te ? 'ఆపు' : 'Stop')),
+          TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(te ? 'కాదు' : 'No')),
+          FilledButton(key: const Key('askodoxBillSettleYes'), onPressed: () => Navigator.of(dialog).pop('yes'), child: Text(te ? 'అవును' : 'Yes')),
+        ],
+      ),
     );
+    if (answer == 'no') continue;
+    if (answer != 'yes' || !context.mounted) return false;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(askodoxPosRepositoryProvider).billSettle(businessId, '${bill['id']}', pay, askodoxNewTxnId());
+      messenger.showSnackBar(SnackBar(content: Text(te ? 'కట్టారు అని రాశాం ✓' : 'Marked paid ✓')));
+      return true;
+    } on AskodoxPosException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
+      return false;
+    }
+  }
+}
+
+/// Sends the bill (again) to a number: the customer's ASKODOX app, or WhatsApp opened on that number (ASKODOX sends
+/// nothing by itself). [phone] fills the box first. True = sent.
+Future<bool> askodoxSendBill(BuildContext context, WidgetRef ref, String businessId, String invoiceId, {String phone = ''}) async {
+  final te = askodoxPosTe(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final digits = await showDialog<String>(context: context, builder: (_) => _BillSendDialog(phone: phone, te: te));
+  if (digits == null) return false;
+  if (digits.length < 10) {
+    messenger.showSnackBar(SnackBar(content: Text(te ? '10 అంకెల నంబర్ రాయండి.' : 'Type a 10-digit number.')));
+    return false;
+  }
+  try {
+    final out = await ref.read(askodoxPosRepositoryProvider).billSend(businessId, invoiceId, digits);
+    if ('${out['channel']}' == 'askodox') {
+      messenger.showSnackBar(SnackBar(
+          content: Text(te ? 'కస్టమర్ ASKODOX యాప్‌లోకి వెళ్ళింది ✓' : "Sent to the customer's ASKODOX app ✓")));
+      return true;
+    }
+    final text = '${out['text'] ?? ''}';
+    final uri = Uri.parse('https://wa.me/${out['whatsapp_to']}?text=${Uri.encodeComponent(text)}');
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!ok) {
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(SnackBar(
+          content: Text(te ? 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'WhatsApp did not open — message copied.')));
+    }
+    return true;
+  } on AskodoxPosException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
+    return false;
+  }
+}
+
+/// The "which number?" box. It owns its controller, so the box is freed only after the dialog has closed.
+class _BillSendDialog extends StatefulWidget {
+  const _BillSendDialog({required this.phone, required this.te});
+  final String phone;
+  final bool te;
+
+  @override
+  State<_BillSendDialog> createState() => _BillSendDialogState();
+}
+
+class _BillSendDialogState extends State<_BillSendDialog> {
+  late final _box = TextEditingController(text: widget.phone);
+
+  @override
+  void dispose() {
+    _box.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final te = askodoxPosTe(context);
-    final data = _data;
-    final bills = askodoxPosList(data?['bills']);
-    return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లుల హిస్టరీ' : 'Bill history')),
-      body: _error != null
-          ? AskodoxPosError(error: _error!, onRetry: _load)
-          : data == null
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(padding: const EdgeInsets.all(16), children: [
-                    TextField(
-                      key: const Key('askodoxBillHistorySearch'),
-                      controller: _search,
-                      keyboardType: TextInputType.text,
-                      onSubmitted: (_) => _load(),
-                      decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          labelText: te ? 'బిల్లు నంబర్ / కస్టమర్ నంబర్' : 'Bill number / customer number',
-                          border: const OutlineInputBorder()),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 8, children: [
-                      for (final r in const [
-                        ('today', 'Today', 'ఈరోజు'),
-                        ('week', 'This week', 'ఈ వారం'),
-                        ('month', 'This month', 'ఈ నెల'),
-                        ('due', 'Pending only', 'బాకీ మాత్రమే'),
-                      ])
-                        ChoiceChip(
-                          key: Key('askodoxBillHistoryRange-${r.$1}'),
-                          label: Text(te ? r.$3 : r.$2),
-                          selected: _range == r.$1,
-                          onSelected: (_) {
-                            setState(() => _range = r.$1);
-                            unawaited(_load());
-                          },
-                        ),
-                    ]),
-                    const SizedBox(height: 10),
-                    _totals(te, askodoxPosMap(data['totals'])),
-                    const SizedBox(height: 10),
-                    if (bills.isEmpty)
-                      Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(te ? 'ఈ సమయంలో బిల్లులు లేవు.' : 'No bills in this period.', textAlign: TextAlign.center)),
-                    for (final b in bills)
-                      Card(
-                        key: ValueKey('askodoxBillRow-${b['id']}'),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Row(children: [
-                              Expanded(
-                                  child: Text('${b['number']} · ${askodoxBillRupees(askodoxPosInt(b['total_paise']))}',
-                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-                              if ('${b['status']}' != 'issued')
-                                Text(te ? 'రద్దు' : 'Cancelled', style: const TextStyle(color: Color(0xFF54402D)))
-                              else if (askodoxPosInt(b['due_paise']) > 0)
-                                Text('${te ? 'బాకీ' : 'Pending'} ${askodoxBillRupees(askodoxPosInt(b['due_paise']))}',
-                                    style: const TextStyle(color: Color(0xFFC15315), fontWeight: FontWeight.w700))
-                              else
-                                Text(
-                                    '${[for (final m in (b['modes'] as List? ?? const [])) te ? askodoxBillModeLabel('$m').$2 : askodoxBillModeLabel('$m').$1].join(' + ')} ✓',
-                                    style: const TextStyle(color: Color(0xFF2B824C), fontWeight: FontWeight.w700)),
-                            ]),
-                            const SizedBox(height: 2),
-                            Text(
-                                [
-                                  _clock(b['issued_at']),
-                                  if ('${b['customer_phone_last4']}'.isNotEmpty) '…${b['customer_phone_last4']}',
-                                  if ('${b['sent']}' == 'askodox') te ? 'ASKODOX లోకి పంపాం' : 'sent to ASKODOX',
-                                  if ('${b['sent']}' == 'whatsapp') te ? 'WhatsApp పంపాం' : 'sent on WhatsApp',
-                                  if (b['seen'] == true) te ? 'చూశారు' : 'seen',
-                                ].join(' · '),
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
-                            if ('${b['status']}' == 'issued' && b['printed'] == false)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(te ? '🖨 ప్రింట్ చేయాలి' : '🖨 Not printed yet',
-                                    key: Key('askodoxBillNotPrinted-${b['id']}'),
-                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
-                              ),
-                            if (b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                    te
-                                        ? 'కస్టమర్ "కట్టాను" అన్నారు — మీ UPI లో చూసి "కట్టారు" నొక్కండి.'
-                                        : 'The customer says they paid — check your UPI, then tap "Paid".',
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315))),
-                              ),
-                            if ('${b['status']}' == 'issued')
-                              Row(children: [
-                                if (askodoxPosInt(b['due_paise']) > 0)
-                                  TextButton(
-                                      key: Key('askodoxBillPaid-${b['id']}'),
-                                      onPressed: _busy ? null : () => _markPaid(b),
-                                      child: Text(te ? 'కట్టారు' : 'Paid')),
-                                if (b['printed'] == false)
-                                  TextButton(
-                                      key: Key('askodoxBillPrint-${b['id']}'),
-                                      onPressed: _busy ? null : () => _print(b),
-                                      child: Text(te ? 'ప్రింట్' : 'Print')),
-                                TextButton(
-                                    key: Key('askodoxBillSend-${b['id']}'),
-                                    onPressed: () => _send(b),
-                                    child: Text(askodoxPosInt(b['due_paise']) > 0
-                                        ? (te ? 'గుర్తు చేయి / పంపు' : 'Remind / send')
-                                        : (te ? 'మళ్ళీ పంపు' : 'Send again'))),
-                              ]),
-                          ]),
-                        ),
-                      ),
-                  ]),
-                ),
+    final te = widget.te;
+    return AlertDialog(
+      title: Text(te ? 'ఏ నంబర్‌కి పంపాలి?' : 'Send to which number?'),
+      content: TextField(
+        key: const Key('askodoxBillSendPhone'),
+        controller: _box,
+        autofocus: true,
+        keyboardType: TextInputType.phone,
+        decoration: InputDecoration(labelText: te ? 'కస్టమర్ మొబైల్ నంబర్' : 'Customer mobile number', border: const OutlineInputBorder()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(te ? 'వద్దు' : 'Cancel')),
+        FilledButton(
+            key: const Key('askodoxBillSendGo'),
+            onPressed: () => Navigator.of(context).pop(_box.text.replaceAll(RegExp(r'[^0-9]'), '')),
+            child: Text(te ? 'పంపు' : 'Send')),
+      ],
     );
   }
 }
-
