@@ -92,4 +92,55 @@ void main() {
     expect(body['supplier_bill_no'], 'TB-12');
     expect(((body['lines'] as List).single as Map)['cost_paise'], 4000);
   });
+
+  testWidgets('purchase bill: GST from a registered supplier, batch + expiry + printed total sent (old page removed)',
+      (tester) async {
+    final api = _Api((m, path, b) {
+      if (path == '/api/pos/businesses/b1/suppliers') {
+        return {
+          'suppliers': [
+            {'id': 's1', 'name': 'Test Pharma', 'gstin': '37AAAAA0000A1Z5', 'state_code': '37'}
+          ]
+        };
+      }
+      if (path == '/api/pos/businesses/b1/products') {
+        return {
+          'products': [
+            {'id': 'm1', 'name': 'Test strip', 'unit': 'pcs', 'rate_bp': 500, 'track_batches': true}
+          ]
+        };
+      }
+      if (path == '/api/pos/businesses/b1/purchases') return {'id': 'pu2'};
+      return {'id': 'b1', 'registration_type': 'regular', 'state_code': '37', 'permissions': ['purchases']};
+    });
+    await _pump(tester, api, const AskodoxPurchaseStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const ValueKey('askodoxPurchaseStepsSupplier-s1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxPurchaseStepsBillNo')), 'TP/889');
+    await tester.enterText(find.byKey(const Key('askodoxPurchaseStepsPrinted')), '2100');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxPurchaseStepsNext')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPurchaseStepsAddLine')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxPurchaseStepsProduct-m1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('askodoxPurchaseStepsQty-0')), '100');
+    await tester.enterText(find.byKey(const ValueKey('askodoxPurchaseStepsCost-0')), '20');
+    await tester.enterText(find.widgetWithText(TextField, 'Batch no.'), 'B1');
+    await tester.enterText(find.widgetWithText(TextField, 'Expiry (YYYY-MM-DD)'), '2027-06-30');
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxPurchaseStepsLineOk-0')));
+    await tester.tap(find.byKey(const ValueKey('askodoxPurchaseStepsLineOk-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('₹2,100.00'), findsWidgets, reason: '100 x Rs 20 + 5% GST from a registered supplier');
+    await tester.tap(find.byKey(const Key('askodoxPurchaseStepsSave')));
+    await tester.pumpAndSettle();
+    final body = api.calls['POST /api/pos/businesses/b1/purchases'] as Map;
+    expect(body['supplier_bill_no'], 'TP/889');
+    expect(body['supplier_total_paise'], 210000);
+    final line = (body['lines'] as List).single as Map;
+    expect(line['rate_bp'], 500);
+    expect(line['batch_no'], 'B1');
+    expect(line['expiry_date'], '2027-06-30');
+  });
 }

@@ -15,7 +15,7 @@ import 'step_kit.dart';
 /// List: top = how many proposals wait for approval, middle = ONE list of the agents my role may use, bottom = ONE big button
 /// (review the approvals; owner / manager only). One agent: top = the question, middle = the answer + what it can do,
 /// bottom = Ask (mic fills it). Answers come from the shop's own records; sensitive actions still wait for an owner /
-/// manager. Old pages stay at `?full=1`.
+/// manager. The old pages were removed 2026-12-11.
 class AskodoxAgentsStepsScreen extends ConsumerStatefulWidget {
   const AskodoxAgentsStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -66,7 +66,6 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
     final more = [
       AskodoxStepMore('askodoxAgentsStepsLog', te ? 'చరిత్ర' : 'History', Icons.history_rounded, () => _open('log')),
       if (owner) AskodoxStepMore('askodoxAgentsStepsSettings', te ? 'టీమ్ సెట్టింగ్స్' : 'Team settings', Icons.tune_rounded, () => _open('settings')),
-      AskodoxStepMore('askodoxAgentsStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded, () => context.push('/pos/${widget.businessId}/agents?full=1')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     if (team == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
@@ -203,10 +202,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
       title: name,
       question: te ? 'ఏం అడగాలి?' : 'What do you want to ask?',
       hint: te ? 'ఉదా: ఈరోజు ఎవరికి call చేయాలి?' : 'e.g. who should I call today?',
-      more: [
-        AskodoxStepMore('askodoxAgentStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/agents/${widget.agent}?full=1')),
-      ],
+      more: const [],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         TextField(
           key: const Key('askodoxAgentStepsQuestion'),
@@ -229,6 +225,13 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
                       ? (te ? 'AI shop records ని మాటల్లో చెప్పింది.' : 'AI re-worded your shop records.')
                       : (te ? 'Shop records నుండి నేరుగా.' : 'Straight from your shop records.'),
                   style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              // The facts the AI re-worded (moved from the old agent page, tester advice 25).
+              if (answer['answer_source'] == 'ai')
+                for (final line in (answer['facts_text'] as List? ?? const []))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('· $line', style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                  ),
             ]),
           ),
           const SizedBox(height: 10),

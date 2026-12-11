@@ -21,7 +21,7 @@ String _line(AskodoxJson item) => '${_qty(item)} × ${askodoxPaise(askodoxPosInt
 /// Owner 2026-11-25 (3-step design, batch 37): the shop's self-shopping page `/pos/:id/selfshop`.
 /// Top = ONE big number (today's entry code), middle = ONE list (the lists in the shop now, tap = exit check),
 /// bottom = ONE big button (type the customer's exit code; "Turn on" while it is off). The entrance QR poster, turning
-/// it off and the old page live in ⋮. Old page stays at `?full=1`.
+/// it off live in ⋮. The old pages were removed 2026-12-11.
 class AskodoxSelfShopOwnerStepsScreen extends ConsumerStatefulWidget {
   const AskodoxSelfShopOwnerStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -169,8 +169,6 @@ class _SelfShopOwnerStepsState extends ConsumerState<AskodoxSelfShopOwnerStepsSc
         if (enabled)
           AskodoxStepMore('askodoxSelfShopOwnerStepsOff', te ? 'సెల్ఫ్ షాపింగ్ ఆఫ్ చేయి' : 'Turn self-shopping off',
               Icons.power_settings_new_rounded, () => _toggle(false)),
-        AskodoxStepMore('askodoxSelfShopOwnerStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/selfshop?full=1')),
       ],
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -425,8 +423,6 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
               'photo': 'camera',
             }).toString());
           }),
-        AskodoxStepMore('askodoxSelfShopCheckStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/selfshop/${widget.sessionId}?full=1')),
       ],
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -738,8 +734,6 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
     final items = askodoxPosList(s?['items']);
     final status = '${s?['status'] ?? ''}';
     final live = status == 'OPEN' || status == 'CHECKOUT';
-    final old = AskodoxStepMore('askodoxShopScanStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-        () => context.push('/shop-scan?full=1'));
 
     if (_loading) {
       return AskodoxStepScaffold(
@@ -757,7 +751,6 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
         hint: te ? 'షాప్ ద్వారం దగ్గర ఉన్న QR ఫోటో తీయండి' : 'Photograph the QR at the shop entrance',
         more: [
           AskodoxStepMore('askodoxShopScanStepsType', te ? '6 అంకెల కోడ్ రాయి' : 'Type the 6-digit code', Icons.keyboard_rounded, _typeCode),
-          old,
         ],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepChoice(
@@ -795,7 +788,6 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
           AskodoxStepMore('askodoxShopScanStepsCheckoutMore', te ? 'చెకౌట్' : 'Checkout', Icons.how_to_reg_outlined,
               () => _run((repo) => repo.selfShopCheckout('${s['id']}'))),
         if (live) AskodoxStepMore('askodoxShopScanStepsCancel', te ? 'షాపింగ్ రద్దు' : 'Cancel this list', Icons.close_rounded, _cancel),
-        old,
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         if (status == 'CHECKOUT')

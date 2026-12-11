@@ -13,15 +13,15 @@ import '../../../shared/widgets/qr_poster.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../pos/data/pos_hardware.dart' show AskodoxScanException;
 import '../../pos/data/pos_repository.dart';
-import '../../pos/presentation/pos_collect_screens.dart' show askodoxQrReaderProvider;
+import '../../pos/presentation/pos_collect_screens.dart' show AskodoxPaymentOptionsNotice, askodoxQrReaderProvider;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 28): my own ways to be paid `/me/payment-methods`.
 /// Top = THE QR customers scan (default UPI), middle = ONE list of my UPI IDs / bank accounts (tap = make default /
 /// remove, asks once), bottom = ONE big button "Add QR / UPI" (QR photo, photograph QR, type UPI ID, bank account).
-/// Share / copy the QR, payment sound alerts and the old page live in ⋮. Money goes straight to the person's bank;
-/// ASKODOX never holds it. Old page stays at `?full=1`.
+/// Share / copy the QR, payment sound alerts live in ⋮. Money goes straight to the person's bank;
+/// ASKODOX never holds it. The old page was removed 2026-12-11.
 class AskodoxPaymentMethodsStepsScreen extends ConsumerStatefulWidget {
   const AskodoxPaymentMethodsStepsScreen({super.key});
 
@@ -389,8 +389,6 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
       ],
       AskodoxStepMore('askodoxPayMethodsStepsAlerts', te ? 'పేమెంట్ సౌండ్ అలర్ట్' : 'Payment sound alerts', Icons.volume_up_rounded,
           () => context.push('/me/payment-alerts')),
-      AskodoxStepMore('askodoxPayMethodsStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/me/payment-methods?full=1').then((_) => _load())),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     if (methods == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
@@ -447,6 +445,9 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
                     : 'Money goes straight to your bank. ASKODOX never holds it. Bank numbers are kept encrypted.',
                 style: const TextStyle(fontSize: 12, color: askodoxStepMuted, height: 1.4)),
           ),
+          // "Know this first" (seller view): ASKODOX only reads the payment notification -- check the bank app.
+          const SizedBox(height: 12),
+          const AskodoxPaymentOptionsNotice(),
         ]),
       ),
       bottom: AskodoxStepBottom(

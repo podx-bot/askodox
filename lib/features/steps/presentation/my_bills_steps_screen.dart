@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/qr_poster.dart';
@@ -13,7 +12,7 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 21): the customer's own bills `/me/bills`. Top = how much is left to pay, middle =
 /// ONE list of the bills (tap = pay by UPI / show the QR / "I have paid" / "I will pay on ..."), bottom = ONE big button
-/// (pay the first bill). Paid bills are in the menu ⋮; the old page stays at `?full=1`. Money goes straight to the shop's
+/// (pay the first bill). Paid bills are in the menu ⋮; the old page was removed 2026-12-11. Money goes straight to the shop's
 /// own UPI; ASKODOX never holds it.
 class AskodoxMyBillsStepsScreen extends ConsumerStatefulWidget {
   const AskodoxMyBillsStepsScreen({super.key});
@@ -208,7 +207,6 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
     final more = [
       AskodoxStepMore('askodoxMyBillsStepsView', _paidView ? (te ? 'కట్టాల్సినవి చూపు' : 'Show bills to pay') : (te ? 'కట్టినవి చూపు' : 'Show paid bills'),
           Icons.swap_horiz_rounded, () => setState(() => _paidView = !_paidView)),
-      AskodoxStepMore('askodoxMyBillsStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded, () => context.push('/me/bills?full=1')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final bills = _bills;

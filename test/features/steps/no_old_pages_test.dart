@@ -1,0 +1,165 @@
+// Tester advice 25 (owner 2026-12-11, "అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి"): the old `?full=1` pages go away in two
+// stages (design docs/designs/old-pages-removal/). Stage 1 removed the pages the 3-step page already covers; stage 2
+// moves the missing parts into the 3-step pages and then removes the rest. This test keeps a removed old page from
+// coming back, and lets the old-page hooks only SHRINK: when a stage-2 page loses its old page, lower (or delete) its
+// number below. After stage 2 the map is empty.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
+const _allowedHooks = <String, int>{
+  'lib/features/business/presentation/biz_hub.dart': 1,
+  'lib/features/business/presentation/biz_routes.dart': 12,
+  'lib/features/pos/presentation/money_screens.dart': 1,
+  'lib/features/pos/presentation/pos_routes.dart': 27,
+  'lib/features/shops/presentation/shop_follow_routes.dart': 1,
+  'lib/features/steps/presentation/account_steps_screens.dart': 2,
+  'lib/features/steps/presentation/bill_steps_screen.dart': 2,
+  'lib/features/steps/presentation/biz_menu_steps_screens.dart': 5,
+  'lib/features/steps/presentation/collect_steps_screens.dart': 2,
+  'lib/features/steps/presentation/crm_more_steps_screens.dart': 2,
+  'lib/features/steps/presentation/crm_steps_screens.dart': 2,
+  'lib/features/steps/presentation/day_steps_screen.dart': 2,
+  'lib/features/steps/presentation/desk_menu_steps_screens.dart': 2,
+  'lib/features/steps/presentation/dues_steps_screen.dart': 2,
+  'lib/features/steps/presentation/glance_steps_screens.dart': 4,
+  'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
+  'lib/features/steps/presentation/items_steps_screens.dart': 3,
+  'lib/features/steps/presentation/my_work_steps_screen.dart': 3,
+  'lib/features/steps/presentation/order_desk_steps_screen.dart': 2,
+  'lib/features/steps/presentation/order_steps_screens.dart': 6,
+  'lib/features/steps/presentation/people_steps_screens.dart': 6,
+  'lib/features/steps/presentation/person_steps_screens.dart': 2,
+  'lib/features/steps/presentation/pos_staff_steps_screens.dart': 2,
+  'lib/features/steps/presentation/report_steps_screens.dart': 9,
+  'lib/features/steps/presentation/staff_steps_screens.dart': 4,
+  'lib/features/steps/presentation/table_order_steps_screen.dart': 2,
+  'lib/features/steps/presentation/work_steps_screens.dart': 6,
+};
+
+/// Stage 1: these routes always open the 3-step page; `?full=1` does nothing there.
+const _stage1Routes = <String>[
+  '/me/bills',
+  '/me/payment-methods',
+  '/order-desk/enter',
+  '/order-desk/track/:oid',
+  '/desk/:id/settings',
+  '/desk/:id/qr',
+  '/pos',
+  '/crm',
+  '/me/deliveries',
+  '/me/branches',
+  '/hire',
+  '/pos/:id/agents',
+  '/pos/:id/agents/:agent',
+  '/me/agent',
+  '/pos/:id/crm/complaint/:cid',
+  '/pos/:id/catalogue',
+  '/pos/:id/dues',
+  '/pos/:id/invoices',
+  '/pos/:id/invoice/:iid',
+  '/pos/:id/kitchen',
+  '/pos/:id/purchase/new',
+  '/pos/:id/purchase-orders',
+  '/pos/:id/printer',
+  '/pos/:id/selfshop',
+  '/pos/:id/selfshop/:sid',
+  '/shop-scan',
+  '/biz/:id/money/cashbook',
+  '/biz/:id/reports/settings',
+  '/biz/:id/staff/checkin',
+  '/biz/:id/staff/setup',
+];
+
+/// The old classes removed in stage 1: none may come back.
+const _removedClasses = <String>[
+  'AskodoxMyBillsScreen',
+  'AskodoxMyPaymentMethodsScreen',
+  'AskodoxOrderCodeScreen',
+  'AskodoxOrderTrackScreen',
+  'AskodoxDeskSettingsScreen',
+  'AskodoxDeskQrScreen',
+  'AskodoxPosHomeScreen',
+  'AskodoxCrmEntryScreen',
+  'AskodoxMyDeliveriesScreen',
+  'AskodoxBranchesScreen',
+  'AskodoxHireScreen',
+  'AskodoxPosAgentsScreen',
+  'AskodoxPosAgentScreen',
+  'AskodoxBuyerAgentScreen',
+  'AskodoxPosCrmComplaintScreen',
+  'AskodoxPosCatalogueScreen',
+  'AskodoxPosDuesScreen',
+  'AskodoxPosInvoicesScreen',
+  'AskodoxPosInvoiceScreen',
+  'AskodoxPosPrinterScreen',
+  'AskodoxPosKitchenScreen',
+  'AskodoxPosPurchaseScreen',
+  'AskodoxPosPurchaseOrdersScreen',
+  'AskodoxPosSelfShopScreen',
+  'AskodoxPosSelfShopCheckScreen',
+  'AskodoxSelfShopScreen',
+  'AskodoxBizCashbookScreen',
+  'AskodoxBizReportSettingsScreen',
+  'AskodoxBizCheckInScreen',
+  'AskodoxBizAttSetupScreen',
+];
+
+final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");
+
+Iterable<File> _dartFiles() => Directory('lib')
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((f) => f.path.endsWith('.dart'));
+
+String _rel(File f) => f.path.replaceAll(r'\', '/');
+
+int _hooksIn(String source) {
+  var n = 0;
+  for (final line in source.split('\n')) {
+    if (line.trim().startsWith('//')) continue;
+    n += _hook.allMatches(line).length;
+  }
+  return n;
+}
+
+void main() {
+  test('old-page hooks only shrink (stage 2 lowers the numbers)', () {
+    final grown = <String>[];
+    for (final f in _dartFiles()) {
+      final path = _rel(f);
+      final n = _hooksIn(f.readAsStringSync());
+      final allowed = _allowedHooks[path] ?? 0;
+      if (n > allowed) grown.add('$path: $n old-page hooks (allowed $allowed)');
+    }
+    expect(grown, isEmpty, reason: 'A removed old page (?full=1) came back. Build it into the 3-step page instead.');
+  });
+
+  test('stage-1 routes always open the 3-step page', () {
+    final routes = [
+      for (final f in _dartFiles())
+        if (f.path.endsWith('_routes.dart') || f.path.endsWith('router.dart')) f.readAsStringSync(),
+    ].join('\n');
+    final wrong = <String>[];
+    for (final path in _stage1Routes) {
+      final at = routes.indexOf("path: '$path',");
+      expect(at, isNot(-1), reason: 'route $path not found');
+      var end = routes.indexOf('GoRoute(', at);
+      if (end == -1) end = routes.length;
+      if (routes.substring(at, end).contains("queryParameters['full']")) wrong.add(path);
+    }
+    expect(wrong, isEmpty);
+  });
+
+  test('the removed old classes stay removed', () {
+    final back = <String>[];
+    for (final f in _dartFiles()) {
+      final source = f.readAsStringSync();
+      for (final name in _removedClasses) {
+        if (RegExp('class $name\\b').hasMatch(source)) back.add('${_rel(f)}: $name');
+      }
+    }
+    expect(back, isEmpty);
+  });
+}
