@@ -74,4 +74,100 @@ void main() {
     expect(find.byKey(const Key('askodoxPosStaffSteps3')), findsOneWidget);
     expect(api.calls.keys.any((k) => k.startsWith('POST')), isTrue);
   });
+
+  // Tester advice 25 (owner 2026-12-11): the old staff page is gone; name + ticks live in the person's sheet.
+  List<Map<String, Object?>> members() => [
+        {'role': 'owner', 'label': '', 'phone_last4': '0001', 'active': true, 'accepts_orders': true},
+        {
+          'role': 'waiter',
+          'label': 'Ravi',
+          'phone_last4': '1234',
+          'active': true,
+          'accepts_orders': true,
+          'tools': ['payalerts', 'tables'],
+        },
+      ];
+
+  testWidgets('staff: name & what they can open -> no keeps the picks -> yes saves both', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET' ? {'members': members()} : {'ok': true});
+    await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRow-1234')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsCanOpen-1234'))).data, contains('Payment sound'));
+    await tester.ensureVisible(find.byKey(const Key('askodoxStaffEdit-1234')));
+    await tester.tap(find.byKey(const Key('askodoxStaffEdit-1234')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxStaffName')), 'Ravi K');
+    await tester.tap(find.byKey(const Key('askodoxStaffTool-payalerts')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxPosSaveMember')));
+    await tester.tap(find.byKey(const Key('askodoxPosSaveMember')));
+    await tester.pumpAndSettle();
+    final what = tester.widget<Text>(find.byKey(const Key('askodoxStaffEditWhat'))).data!;
+    expect(what, contains('Ravi K'));
+    expect(what, contains('Can no longer open: Payment sound'));
+    expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty);
+    // No = back to the sheet with the picks kept.
+    await tester.tap(find.byKey(const Key('askodoxStaffEditNo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ravi K'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxPosSaveMember')));
+    await tester.tap(find.byKey(const Key('askodoxPosSaveMember')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxStaffEditYes')));
+    await tester.pumpAndSettle();
+    final body = api.calls['PATCH /api/pos/businesses/b1/members/1234'] as Map;
+    expect(body['label'], 'Ravi K');
+    expect(body['tools'], ['tables']);
+  });
+
+  testWidgets('staff: stop keeps everything as it was', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET' ? {'members': members()} : {'ok': true});
+    await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRow-1234')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxStaffEdit-1234')));
+    await tester.tap(find.byKey(const Key('askodoxStaffEdit-1234')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxStaffTool-items')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxPosSaveMember')));
+    await tester.tap(find.byKey(const Key('askodoxPosSaveMember')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxStaffEditWhat'))).data, contains('Can now open: Items (menu)'));
+    await tester.tap(find.byKey(const Key('askodoxStaffEditStop')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty);
+  });
+
+  testWidgets('staff: remove asks first, then Undo brings them back', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET' ? {'members': members()} : {'ok': true});
+    await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRow-1234')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxPosStaffStepsRemove-1234')));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRemove-1234')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRemoveYes')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('DELETE /api/pos/businesses/b1/members/1234'), isTrue);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect((api.calls['PATCH /api/pos/businesses/b1/members/1234'] as Map)['role'], 'waiter');
+  });
+
+  testWidgets('staff: the done step says what the new person can open', (tester) async {
+    final api = _Api((m, path, b) => m == 'POST' ? {'ok': true} : {'members': members()});
+    await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsAdd')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxPosStaffStepsPhone')), '9000001234');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsNext1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsSave')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsDoneTools'))).data, contains('Payment sound'));
+    expect(find.byKey(const Key('askodoxPosStaffStepsDoneEdit')), findsOneWidget);
+  });
 }

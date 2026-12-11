@@ -90,4 +90,94 @@ void main() {
     expect(find.byKey(const Key('askodoxNightSteps3')), findsOneWidget);
     expect(api.calls.keys.any((k) => k.startsWith('PUT') || k.startsWith('POST')), isTrue);
   });
+
+  // Tester advice 25 (owner 2026-12-11): the old month page is gone; salary lines + settings live here.
+  Map<String, Object?> month() => {
+        'name': 'Ravi',
+        'counts': {'present': 20, 'absent': 2, 'ot_min': 90},
+        'advance_paise': 50000,
+        'pay': {'salary_kind': 'month', 'salary_paise': 1500000, 'ot_rate_paise': 10000},
+        'salary': {
+          'set': true,
+          'per_day_paise': 50000,
+          'days': 20,
+          'base_paise': 1000000,
+          'ot_hours': 1.5,
+          'ot_paise': 15000,
+          'holiday_days': 1,
+          'bonus_paise': 20000,
+          'advance_paise': 50000,
+          'net_paise': 985000,
+        },
+        'days': [
+          {'date': '2026-11-01', 'weekday': 6, 'att': {'status': 'P'}, 'advance_paise': 50000},
+          {'date': '2026-11-02', 'weekday': 0, 'att': null, 'advance_paise': 0},
+        ],
+      };
+
+  testWidgets('staff month: salary lines, advance on the day row, salary settings on yes / no / stop', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET' ? month() : {'ok': true});
+    await _pump(tester, api, const AskodoxStaffPersonStepsScreen(businessId: 'b1', staffRef: 'r1'));
+    expect(find.byKey(const Key('askodoxPersonStepsSalaryLines')), findsOneWidget);
+    expect(find.text('Shop holidays (paid)'), findsOneWidget);
+    expect(find.text('Bonus'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPersonStepsSplit'))).data, contains('OT 1.5 h'));
+    expect(find.textContaining('advance ₹500'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxStaffPaySettings')));
+    await tester.tap(find.byKey(const Key('askodoxStaffPaySettings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxStepToggle-day')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('askodoxPersonStepsPayAmount')), '600');
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayOk')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPersonStepsPayWhat'))).data, contains('₹600 / day'));
+    expect(api.calls.keys.where((k) => k.startsWith('PUT')), isEmpty);
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayNo')));
+    await tester.pumpAndSettle();
+    expect(find.text('600'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayOk')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayYes')));
+    await tester.pumpAndSettle();
+    final body = api.calls['PUT /api/pos/businesses/b1/staff/r1/pay'] as Map;
+    expect(body['salary_kind'], 'day');
+    expect(body['salary_paise'], 60000);
+    expect(body['ot_rate_paise'], 10000);
+  });
+
+  testWidgets('staff month: stop keeps the old salary; overtime takes typed hours', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET' ? month() : {'ok': true});
+    await _pump(tester, api, const AskodoxStaffPersonStepsScreen(businessId: 'b1', staffRef: 'r1'));
+    await tester.ensureVisible(find.byKey(const Key('askodoxStaffPaySettings')));
+    await tester.tap(find.byKey(const Key('askodoxStaffPaySettings')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxPersonStepsPayOt')), '150');
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayOk')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayStop')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.startsWith('PUT')), isEmpty);
+    await tester.ensureVisible(find.byKey(const Key('askodoxPersonStepsDay-2026-11-02')));
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsDay-2026-11-02')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsMark-2026-11-02-OT')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsOtOther-2026-11-02')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxPersonStepsOtHours-2026-11-02')), '1.5');
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsOtOk-2026-11-02')));
+    await tester.pumpAndSettle();
+    final mark = api.calls['POST /api/pos/businesses/b1/attendance/mark'] as Map;
+    expect(mark['status'], 'OT');
+    expect(mark['ot_min'], 90);
+  });
+
+  testWidgets('my own month: read only, no salary settings', (tester) async {
+    final api = _Api((m, path, b) => month());
+    await _pump(tester, api, const AskodoxStaffPersonStepsScreen(businessId: 'b1', staffRef: 'me'));
+    expect(find.byKey(const Key('askodoxStaffPaySettings')), findsNothing);
+    expect(find.byKey(const Key('askodoxPersonStepsMineHint')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxPersonStepsGive')), findsNothing);
+  });
 }

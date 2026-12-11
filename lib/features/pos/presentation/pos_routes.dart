@@ -28,7 +28,6 @@ import 'money_screens.dart';
 import 'my_phone_payments_screen.dart';
 import 'payments_hub_screen.dart';
 import 'pos_payment_alerts_screen.dart';
-import 'pos_records_screens.dart';
 import '../../steps/presentation/collect_steps_screens.dart';
 import '../../steps/presentation/crm_more_steps_screens.dart';
 import '../../steps/presentation/crm_steps_screens.dart';
@@ -390,11 +389,10 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/gst',
       builder: (context, state) => AskodoxGstStepsScreen(businessId: state.pathParameters['id']!)),
+  // The shop's people: names, roles and what each may open live in the 3-step page (old page removed 2026-12-11).
   GoRoute(
       path: '/pos/:id/staff',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosStaffScreen(businessId: state.pathParameters['id']!)
-          : AskodoxPosStaffStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPosStaffStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 6): buy in one form, sell in another -- the real cost of a kg, profit, day stock.
   GoRoute(path: '/weekly', builder: (context, state) => const AskodoxWeeklyReportScreen()),
   GoRoute(path: '/trend', builder: (context, state) => const AskodoxRateTrendScreen()),

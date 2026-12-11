@@ -398,12 +398,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'హాజరు వేయి, పనులు, షాప్ ఫోన్ హాజరు, జీతాలు — పెద్ద బటన్లు.',
   ]),
   '/biz/:id/staff/today': _H("Today's attendance", 'ఈ రోజు హాజరు', [
-    'The number on top is who is here today. Each row shows when they came and a mark: P, A, OT or leave.',
-    'Tap a person, then one big button: Present, Absent, Overtime (pick the hours) or Leave.',
+    'The number on top is who is here today; under it how many are absent, late and far away. Each row shows when they came and went and a mark: P, A, OT or leave.',
+    'Under each name: how it was marked (live face, shop phone, by owner), at the shop or far (with the distance), late, "from outside — your call" and "old app — no face check". These are never hidden.',
+    'Tap a person, then one big button: Present, Absent, Overtime (1-4 hours, or Other to type the hours) or Leave.',
     'The big button at the bottom is your own check in / out. Shop phone attendance and setup are in the three-dot menu.',
   ], [
-    'పైన సంఖ్య ఈ రోజు ఎంతమంది వచ్చారు. ప్రతి వరుసలో ఎప్పుడు వచ్చారు, ఒక గుర్తు: P, A, OT లేదా సెలవు.',
-    'ఒకరిని నొక్కి, ఒక పెద్ద బటన్: వచ్చారు, రాలేదు, ఎక్కువ గంటలు (గంటలు ఎంచుకోండి) లేదా సెలవు.',
+    'పైన సంఖ్య ఈ రోజు ఎంతమంది వచ్చారు; కింద ఎంతమంది రాలేదు, ఆలస్యం, దూరంగా. ప్రతి వరుసలో ఎప్పుడు వచ్చారు, వెళ్లారు, ఒక గుర్తు: P, A, OT లేదా సెలవు.',
+    'ప్రతి పేరు కింద: ఎలా వేశారు (ముఖం లైవ్, షాప్ ఫోన్, ఓనర్), షాప్ దగ్గరా దూరమా (మీటర్లతో), ఆలస్యం, "బయట నుంచి — మీరు ఒప్పుకోవాలి", "పాత యాప్ — ముఖం చెక్ లేదు". ఇవి ఎప్పుడూ దాచం.',
+    'ఒకరిని నొక్కి, ఒక పెద్ద బటన్: వచ్చారు, రాలేదు, ఎక్కువ గంటలు (1-4 గంటలు, లేదా "వేరే" నొక్కి గంటలు రాయండి) లేదా సెలవు.',
     'కింద పెద్ద బటన్ మీ హాజరు వేయడానికి. షాప్ ఫోన్ హాజరు, సెటప్ మూడు చుక్కల మెనూలో.',
   ]),
   '/biz/:id/staff/checkin': _H('Check in / out', 'హాజరు వేయి', [
@@ -421,18 +423,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోటోలు ఓనర్ / మేనేజర్‌కి మాత్రమే; 90 రోజుల తర్వాత తీసేస్తాం.',
   ]),
   '/biz/:id/staff/person/:ref': _H('One staff member', 'ఒక సిబ్బంది', [
-    'The number on top is the salary to give this month. Tap a day to change it: present, absent, overtime or leave.',
-    'The bottom button gives an advance or a bonus (1 how much, 2 saved). Salary settings and other months: ⋮.',
+    'The number on top is the salary to give this month. Below it the salary line by line: days × a day\'s pay, OT, paid shop holidays, bonus, advance, and what is left to give.',
+    '"Salary settings" (or "Set the salary"): per month or per day, the amount and the OT rate an hour; it changes only after your yes.',
+    'Tap a day to change it: present, absent, overtime (pick or type the hours) or leave. A day row also shows the advance given that day.',
+    'The bottom button gives an advance or a bonus (1 how much, 2 saved). Other months: ⋮.',
   ], [
-    'పైన నంబర్ ఈ నెల ఇవ్వాల్సిన జీతం. రోజు నొక్కి మార్చండి: వచ్చారు, రాలేదు, OT, సెలవు.',
-    'కింద బటన్‌తో అడ్వాన్స్ లేదా బోనస్ (1 ఎంత, 2 సేవ్). జీతం సెట్టింగ్, ఇతర నెలలు: ⋮.',
+    'పైన నంబర్ ఈ నెల ఇవ్వాల్సిన జీతం. కింద జీతం లెక్క: రోజులు × రోజు జీతం, OT, జీతంతో షాప్ సెలవులు, బోనస్, అడ్వాన్స్, ఇంకా ఇవ్వాల్సింది.',
+    '"జీతం సెట్టింగ్" (లేదా "జీతం పెట్టు"): నెలకా రోజుకా, ఎంత, OT గంటకు ఎంత; మీరు "అవును" అన్నాకే మారుతుంది.',
+    'రోజు నొక్కి మార్చండి: వచ్చారు, రాలేదు, OT (గంటలు ఎంచుకోండి లేదా రాయండి), సెలవు. ఆ రోజు ఇచ్చిన అడ్వాన్స్ కూడా వరుసలో కనిపిస్తుంది.',
+    'కింద బటన్‌తో అడ్వాన్స్ లేదా బోనస్ (1 ఎంత, 2 సేవ్). ఇతర నెలలు: ⋮.',
   ]),
   '/biz/:id/staff/salary': _H('Salary', 'జీతాలు', [
-    'The number on top is the salaries you still have to give this month, worked out from attendance.',
-    'The big button marks the first person as given and writes it into the cashbook as salary. Tap a person for their month.',
+    'The number on top is the salaries you still have to give this month, worked out from attendance. Each row shows days, OT hours and the advance taken.',
+    'Tap a person: "Gave ₹…" marks their salary as given and writes it into the cashbook as salary, or open their month. The big button does the same for the first person.',
+    'Salary not set yet? Tap the person and set it on their month page.',
   ], [
-    'పైన సంఖ్య ఈ నెల ఇంకా ఇవ్వాల్సిన జీతాలు, హాజరు నుంచి లెక్క.',
-    'పెద్ద బటన్ మొదటి వ్యక్తికి ఇచ్చినట్టు గుర్తించి క్యాష్‌బుక్‌లో జీతంగా రాస్తుంది. ఒకరిని నొక్కితే వారి నెల.',
+    'పైన సంఖ్య ఈ నెల ఇంకా ఇవ్వాల్సిన జీతాలు, హాజరు నుంచి లెక్క. ప్రతి వరుసలో రోజులు, OT గంటలు, తీసుకున్న అడ్వాన్స్.',
+    'ఒకరిని నొక్కండి: "₹… ఇచ్చేశాను" ఇచ్చినట్టు గుర్తించి క్యాష్‌బుక్‌లో జీతంగా రాస్తుంది, లేదా వారి నెల తెరవండి. పెద్ద బటన్ మొదటి వ్యక్తికి అదే చేస్తుంది.',
+    'జీతం పెట్టలేదా? ఆ వ్యక్తిని నొక్కి వారి నెల పేజీలో పెట్టండి.',
   ]),
   '/biz/:id/staff/split': _H('Split an order', 'ఆర్డర్ పంచు', [
     'Say or type the order. Each part shows the person who usually does it.',
@@ -1459,11 +1467,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రేటు నొక్కితే CGST / SGST / IGST. బిజినెస్ (B2B), ఇతరులు (B2C), HSN కోడ్లు, రద్దైన బిల్లులు కింద ఉన్నాయి. ఇది ఫైల్ చేసిన రిటర్న్ కాదు.',
   ]),
   '/pos/:id/staff': _H('Staff & roles', 'సిబ్బంది & పాత్రలు', [
-    'The number on top is how many people accept orders. Tap a person to pause, change their job or remove them. The big button adds a person: number, then job.',
-    'What each person may open (ticks) is on the old page in the menu ⋮.',
+    'The number on top is how many people accept orders. Tap a person to pause, let them accept orders or not, change their job or remove them (Undo brings them back).',
+    '"Name & what they can open" in the person\'s sheet: change the name and tick what they may open (payment sound is one). It is saved only after your yes.',
+    'The big button adds a person: number, then job. A new person starts with payment sound and their job\'s screen; change it from the done step or their sheet.',
+    'Order alerts (who hears each step) are in the menu ⋮.',
   ], [
-    'పైన నంబర్ ఆర్డర్లు ఒప్పుకునేవారి సంఖ్య. వ్యక్తిని నొక్కితే ఆపడం, పని మార్చడం, తీసేయడం. పెద్ద బటన్ వ్యక్తిని చేరుస్తుంది: నంబర్, తర్వాత పని.',
-    'ఎవరు ఏవి తెరవచ్చు (టిక్స్) ⋮ మెనూలోని పాత పేజీలో ఉంది.',
+    'పైన నంబర్ ఆర్డర్లు ఒప్పుకునేవారి సంఖ్య. వ్యక్తిని నొక్కితే ఆపడం, ఆర్డర్లు ఒప్పుకోవచ్చా వద్దా, పని మార్చడం, తీసేయడం ("తిరిగి తెచ్చు" తో వెనక్కి).',
+    'వ్యక్తి షీట్‌లో "పేరు & ఏవి తెరవచ్చు": పేరు మార్చి, ఏవి తెరవచ్చో టిక్ చేయండి (పేమెంట్ సౌండ్ కూడా ఒకటి). మీరు "అవును" అన్నాకే సేవ్ అవుతుంది.',
+    'పెద్ద బటన్ వ్యక్తిని చేరుస్తుంది: నంబర్, తర్వాత పని. కొత్తవాళ్లకి పేమెంట్ సౌండ్, వాళ్ల పని స్క్రీన్ మొదట; పూర్తయిన స్టెప్‌లో లేదా వారి షీట్‌లో మార్చండి.',
+    'ఆర్డర్ అలర్ట్స్ (ఏ స్టెప్ ఎవరికి) ⋮ మెనూలో.',
   ]),
   '/order-desk/enter': _H('Order at a shop / table', 'షాప్ / టేబుల్ ఆర్డర్', [
     'The big button photographs the QR on the shop or table; or search the shop by its name. The menu opens.',
