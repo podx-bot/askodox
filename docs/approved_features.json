@@ -8363,7 +8363,7 @@
           "askodoxTableSay",
           "askodoxDeskRequestsBanner",
           "askodoxDeskStepsReqAdd",
-          "askodoxItemNoteBox"
+          "askodoxOrderDeskStepsNoteBox"
         ]
       },
       "flags": {},
@@ -8385,6 +8385,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxTableRequests -> askodoxOrderTrackStepsRequests, askodoxQuickReqAdd -> askodoxDeskStepsReqAdd"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2b: the per-item note box is the 3-step order page's (askodoxOrderDeskStepsNoteBox; hold an item -> note); the old order page went."
         }
       ]
     },
@@ -8622,7 +8626,7 @@
       "api": [],
       "ui": {
         "keys": [
-          "askodoxOrderPlace",
+          "askodoxOrderDeskStepsSend",
           "askodoxOrderMenuTabs",
           "askodoxChatCartBar",
           "askodoxChatCartSend",
@@ -8650,6 +8654,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; section is changed on the item page (askodoxDeskEditGroup -> askodoxItemSection), opened from the menu item sheet."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2b (tester advice 25): the old /order-desk page went; its Place order is the 3-step Send order (askodoxOrderDeskStepsSend), the menu group chips keep askodoxOrderMenuTabs on the 3-step page."
         }
       ]
     },
@@ -8816,6 +8824,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxDeskWelcomeCard -> askodoxDeskStepsWelcome, askodoxDeskWelcomeOn -> askodoxDeskStepsWelcomeOn, askodoxDeskWelcomeSave -> askodoxDeskStepsWelcomeSave"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2b: askodoxOrderWelcome now marks the 3-step order page line 'Visit N this month · Your usual' (tap = one of the usual); the greeting text is the step-1 hint."
         }
       ]
     },
@@ -17007,12 +17019,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "/order-desk: 1 What would you like? ONE list of the shop's menu (tap = one more, hold = less / note, search by name or number, the mic is the same receptionist) -> 2 How do you want it? (dine in / takeaway / delivery; delivery asks the address or a map pin; skipped when the shop has one way) -> 3 ONE big total + the chosen items, ONE big Send order (same place call, then the order's tracking page). A cart from the chat's menu card opens the later step. A closed shop shows its message.",
+      "expected_behavior": "/order-desk: 1 What would you like? ONE list of the shop's menu (tap = one more, hold = less / note, search by name or number, the mic is the same receptionist) -> 2 How do you want it? (dine in / takeaway / delivery; delivery asks the address or a map pin; skipped when the shop has one way) -> 3 ONE big total + the chosen items, ONE big Send order (same place call, then the order's tracking page). A cart from the chat's menu card opens the later step. A closed shop shows its message. Step 1 also shows 'Visit N this month · Your usual' (tap = one of the usual), the shop's stars (tap = shop page), menu group chips and each item's stars; no old page (removed 2026-12-11).",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 38 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2b (tester advice 25): old AskodoxOrderDeskScreen (?full=1) removed after its welcome visits / usual, shop rating, group chips and item stars moved in."
         }
       ],
       "tests": {
@@ -17025,7 +17041,10 @@
         "keys": [
           "askodoxOrderDeskSteps",
           "askodoxOrderDeskStepsNext",
-          "askodoxOrderDeskStepsSend"
+          "askodoxOrderDeskStepsSend",
+          "askodoxOrderWelcome",
+          "askodoxOrderMenuTabs",
+          "askodoxOrderDeskStepsShopRow"
         ],
         "symbols": [
           "AskodoxOrderDeskStepsScreen"

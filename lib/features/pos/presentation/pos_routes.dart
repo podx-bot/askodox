@@ -21,7 +21,6 @@ import '../../steps/presentation/shop_link_steps_screen.dart';
 import 'pos_advance_screens.dart';
 import 'pos_catalogue_screens.dart';
 import 'pos_crm_screens.dart';
-import 'pos_frontdesk_screens.dart';
 import 'delivery_jobs_screens.dart';
 import 'workforce_screens.dart';
 import 'pos_frontdesk_staff_screens.dart';
@@ -142,15 +141,10 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
 final askodoxFrontDeskRoutes = <GoRoute>[
   GoRoute(
       path: '/order-desk',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxOrderDeskScreen(
-              code: state.uri.queryParameters['code'] ?? '',
-              kind: state.uri.queryParameters['kind'] ?? '',
-              cart: state.uri.queryParameters['cart'] ?? '')
-          : AskodoxOrderDeskStepsScreen(
-              code: state.uri.queryParameters['code'] ?? '',
-              kind: state.uri.queryParameters['kind'] ?? '',
-              cart: state.uri.queryParameters['cart'] ?? '')),
+      builder: (context, state) => AskodoxOrderDeskStepsScreen(
+          code: state.uri.queryParameters['code'] ?? '',
+          kind: state.uri.queryParameters['kind'] ?? '',
+          cart: state.uri.queryParameters['cart'] ?? '')),
   GoRoute(
       path: '/order-desk/enter',
       builder: (context, state) =>
