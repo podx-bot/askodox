@@ -14,6 +14,7 @@ import '../../core/flags/askodox_release_phase.dart';
 import '../../core/flags/askodox_remote_flags.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../services/reply_speech_service.dart';
+import '../../services/voice_endpointing.dart' show askodoxSpeechChunks, askodoxFirstSpeechMax;
 import '../../shared/widgets/askodox_mascot.dart';
 import 'guide_switch.dart';
 
@@ -436,6 +437,93 @@ final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text
 
 /// Bumped by every guide line; a line whose turn is old never plays.
 int askodoxGuideSpeechTurn = 0;
+
+/// Speaks an ANSWER (free words for this person, not a fixed guide line) the way Main Chat speaks: in parts, with the
+/// fast live voice, the first part short and the next part asked for while the one before plays. The returned future
+/// ends as soon as the first part STARTS (or there is no voice), so the caller shows the words together with the
+/// voice; the rest plays on by itself. A newer guide line or answer stops it.
+/// Tester 2026-12-11 ("చాట్ వచ్చేసిన తర్వాత వాయిస్ వస్తుంది లేట్ గా", every page): the page box sent the WHOLE
+/// answer to the full-quality guide voice in one piece, so the voice came many seconds after the words.
+typedef AskodoxAnswerSpeaker = Future<void> Function(String text, String language);
+
+final askodoxAnswerSpeakerProvider = Provider<AskodoxAnswerSpeaker>((ref) => (text, language) {
+      final started = Completer<void>();
+      void start() {
+        if (!started.isCompleted) started.complete();
+      }
+
+      unawaited(askodoxSpeakAnswerInParts(
+        text,
+        language,
+        start: start,
+        voiceOn: ref.read(askodoxFlagProvider('voice.sarvam_tts')),
+        voice: ref.read(appSettingsProvider).voicePreference.storageValue,
+      ).catchError((_) {}).whenComplete(start));
+      return started.future;
+    });
+
+/// The words of an answer cut where Main Chat cuts them (first part short, ends at a comma or sentence end).
+List<String> askodoxAnswerParts(String text) => [
+      for (final c in askodoxSpeechChunks(text, firstMax: askodoxFirstSpeechMax(talk: false)))
+        if (text.substring(c.start, c.end).trim().isNotEmpty) text.substring(c.start, c.end).trim(),
+    ];
+
+/// How long the first part of an answer may take: slower = no voice for this answer (the words are already shown).
+const askodoxAnswerFirstVoiceWait = Duration(seconds: 10);
+
+/// How long the words of an answer wait for their voice to start: slower = the words show alone, the voice follows.
+const askodoxAnswerTextWait = Duration(milliseconds: 2500);
+
+/// The voice for an answer, part by part ([fetch] and [play] are replaceable for tests). Every part keeps the
+/// engine of the first part (never two voices in one answer, owner 2026-11-21).
+Future<void> askodoxSpeakAnswerInParts(
+  String text,
+  String language, {
+  required VoidCallback start,
+  bool voiceOn = true,
+  String voice = 'automatic',
+  Future<Uint8List?> Function(String part, String engine)? fetch,
+  Future<bool> Function(Uint8List audio)? play,
+}) async {
+  const device = MethodChannel('com.askodox.app/device');
+  final turn = ++askodoxGuideSpeechTurn;
+  bool alive() => turn == askodoxGuideSpeechTurn;
+  try {
+    await device.invokeMethod<bool>('stopSpeaking');
+  } catch (_) {}
+  final parts = askodoxAnswerParts(text);
+  if (!voiceOn || parts.isEmpty) return;
+  final ask = fetch ??
+      (String part, String engine) => const ReplySpeechService().sarvamAudio(part,
+          locale: language,
+          voice: voice,
+          engine: engine,
+          timeout: engine.isEmpty ? askodoxAnswerFirstVoiceWait : const Duration(seconds: 20));
+  final say = play ??
+      (Uint8List audio) async =>
+          await device.invokeMethod<bool>('playReplyAudio', {'bytes': audio, 'languageCode': language}) == true;
+  Future<Uint8List?> safe(String part, String engine) async {
+    try {
+      return await ask(part, engine);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  var audio = await safe(parts.first, '');
+  if (!alive() || audio == null) return;
+  final engine = askodoxAudioEngine[audio] ?? '';
+  // The next part is asked for now, so it is ready when this one ends.
+  Future<Uint8List?>? next = parts.length > 1 ? safe(parts[1], engine) : null;
+  for (var i = 0; audio != null; i++) {
+    start();
+    askodoxTestLog('guide', detail: {'spoken': parts[i], 'engine': 'answer_part_${i + 1}'});
+    if (!await say(audio) || !alive() || next == null) return;
+    audio = await next;
+    if (!alive()) return;
+    next = i + 2 < parts.length ? safe(parts[i + 2], engine) : null;
+  }
+}
 
 /// How long a guide line waits for the ASKODOX (ElevenLabs) voice. The words are on screen at once; owner 2026-12-09:
 /// the phone's own robot voice never speaks instead, so a new line may take a little longer the first time (after

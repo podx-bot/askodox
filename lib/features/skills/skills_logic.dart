@@ -85,3 +85,13 @@ String askodoxSkillKindText(String kind, {required bool te}) => switch (kind) {
 
 /// The server's reason when a skill could not be made: the honest sentence, without the internal page marker.
 String askodoxSkillReason(String message) => message.split('|page:').first.trim();
+
+/// Examples on "నా ఆటో పనులు" (tester 2026-12-11: "ఏం button నొక్కాలో, ఈ page వల్ల ఉపయోగం ఏంటో అర్థం కాలేదు"). One tap
+/// = ASKODOX makes that auto job as a draft and shows it; nothing runs before the person's yes. (te, en)
+const askodoxAutoJobExamples = <(String, String)>[
+  ('షేర్ మార్కెట్ సెలవులకు ముందు రోజు గుర్తు చేయి', 'Remind me the day before a stock market holiday'),
+  ('రోజూ ఉదయం 8 గంటలకు బంగారం ధర చెప్పు', 'Tell me the gold rate every morning at 8'),
+  ('కరెంట్ బిల్ కట్టే తేదీకి 3 రోజుల ముందు గుర్తు చేయి', 'Remind me 3 days before the power bill is due'),
+  ('టమాటా ధర తగ్గితే ఉదయం చెప్పు', 'Tell me in the morning when tomatoes get cheaper'),
+  ('ప్రతి సోమవారం తక్కువైన స్టాక్ చెప్పు', 'Every Monday tell me which stock is running low'),
+];

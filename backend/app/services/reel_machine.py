@@ -44,8 +44,9 @@ KINDS: Dict[str, Dict[str, str]] = {
     "new_items": {"side": "shop", "te": "కొత్తగా వచ్చినవి", "en": "New arrivals", "hi": "नए आइटम"},
     "offers": {"side": "shop", "te": "ఆఫర్లు ఉన్నవి", "en": "Items on offer", "hi": "ऑफर वाले आइटम"},
     "best_sellers": {"side": "shop", "te": "ఎక్కువ అమ్ముడయ్యేవి", "en": "Best sellers", "hi": "सबसे ज़्यादा बिकने वाले"},
-    "all_items": {"side": "shop", "te": "మా items అన్నీ (వంతుల వారీగా)", "en": "All our items, in turns",
-                  "hi": "हमारे सारे आइटम, बारी-बारी"},
+    # Tester 2026-12-11: "వంతుల వారీగా" was not understood -- said plainly now.
+    "all_items": {"side": "shop", "te": "మా items అన్నీ (ప్రతిసారి వేరే items)", "en": "All our items (different ones each time)",
+                  "hi": "हमारे सारे आइटम (हर बार अलग)"},
     "my_photos": {"side": "me", "te": "నా ఫోటోలతో", "en": "From my photos", "hi": "मेरी फोटो से"},
 }
 EVERY = ("daily", "weekly", "once")
@@ -203,6 +204,38 @@ def when_words(schedule: Dict[str, Any], lang: str) -> str:
 
 # ---------- the plan card from words ----------
 
+# "Make it now" in the person's words (tester 2026-12-11: "ఇప్పుడు చేయలేరా?" became "once, today 09:00" -- a time
+# already gone, so no reel ever came).
+_NOW_WORDS = re.compile(r"ఇప్పుడు|ఇప్పుడే|వెంటనే|\bippud\w*|\bright\s+now\b|\bnow\b|\bimmediately\b|\babhi\b|"
+                        r"\bturant\b|अभी|तुरंत", re.IGNORECASE)
+NOW_LEAD_MINUTES = {"shop": 10, "me": 60}  # the 'once' time a now-plan keeps (the reel itself starts at the yes)
+
+
+def wants_now(text: Any) -> bool:
+    """The person asked for a reel right away."""
+    return bool(_NOW_WORDS.search(str(text or "")))
+
+
+_REPEAT_WORDS = re.compile(r"\b(daily|every|weekly|monday|tuesday|wednesday|thursday|friday|saturday|sunday|roju|"
+                           r"prathi)\b|ప్రతి|రోజూ|వారం|సోమవారం|మంగళవారం|బుధవారం|గురువారం|శుక్రవారం|శనివారం|"
+                           r"ఆదివారం|हर|रोज|हफ्त|सप्ताह|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार",
+                           re.IGNORECASE)
+
+
+def _repeat_said(text: Any) -> bool:
+    """The person named a repeat (every day / every Monday ...), not only 'now'."""
+    return bool(_REPEAT_WORDS.search(str(text or "")))
+
+
+def now_schedule(side: str, now: datetime) -> Dict[str, Any]:
+    """A one-time plan a few minutes from now (same India day). The yes makes the reel at once; the plan never makes a
+    second one that day (one reel per plan per day)."""
+    local = now.astimezone(IST)
+    at = local + timedelta(minutes=NOW_LEAD_MINUTES.get(side, 10))
+    if at.date() != local.date():
+        at = local.replace(hour=23, minute=59, second=0, microsecond=0)
+    return {"every": "once", "date": local.date().isoformat(), "time": at.strftime("%H:%M")}
+
 _DAY_WORDS = (
     (("monday", "mon ", "సోమ", "सोम"), 0), (("tuesday", "tue ", "మంగళ", "मंगल"), 1),
     (("wednesday", "wed ", "బుధ", "बुध"), 2), (("thursday", "thu ", "గురు", "गुरु"), 3),
@@ -253,7 +286,8 @@ fill the plan. Words: "{words}"
 Side: {side} ({side_note}). Today in India: {today} ({weekday}).
 Answer ONLY JSON: {{"kind": one of {kinds}, "every": "daily"|"weekly"|"once", "time": "HH:MM" 24-hour India time,
 "day": 0-6 (Monday=0, weekly only), "date": "YYYY-MM-DD" (once only), "lang": "te"|"en"|"hi",
-"wish": "the person's own extra wish in their words, short, or empty"}}
+"wish": "the person's own extra wish in their words, short, or empty",
+"now": true only when they want a reel made right away}}
 Rules: pick the kind that fits the words; nothing said about time -> weekly Monday 09:00; "morning" alone = 09:00,
 "evening" = 18:00, "night" = 20:00; the language = the language they spoke unless they asked another; never invent a
 wish."""
@@ -298,16 +332,40 @@ def plan_from_words(writer: Optional[Callable[..., str]], text: str, side: str, 
     schedule = clean_schedule({k: data.get(k) for k in ("every", "time", "day", "date")} if source == "model"
                               else data.get("schedule"), now.astimezone(IST).date())
     wish = re.sub(r"\s+", " ", _LINKISH.sub("", str(data.get("wish") or ""))).strip()[:160]
+    # "Now": said so, or a one-time reel whose time has already gone today (it would never be made).
+    right_now = wants_now(text) or (source == "model" and data.get("now") is True) or (
+        schedule["every"] == "once" and next_time(schedule, now) is None)
+    if right_now:
+        if schedule["every"] == "once" or not _repeat_said(text):
+            schedule = now_schedule(side, now)  # only "now" was said: one reel now, no repeat made up
+        if wants_now(wish):
+            wish = ""  # "can't you make it now?" is the timing, not a wish for the reel
     out_lang = _lang(data.get("lang") or lang)
     return {"kind": kind, "side": side, "schedule": schedule, "lang": out_lang, "wish": wish,
-            "words": str(text or "").strip()[:MAX_WORDS], "source": source,
-            "card": card_lines(kind, schedule, out_lang, wish)}
+            "words": str(text or "").strip()[:MAX_WORDS], "source": source, "now": right_now,
+            "card": card_lines(kind, schedule, out_lang, wish, now=right_now, side=side)}
 
 
-def card_lines(kind: str, schedule: Dict[str, Any], lang: str, wish: str = "", shop: str = "") -> Dict[str, str]:
+def card_lines(kind: str, schedule: Dict[str, Any], lang: str, wish: str = "", shop: str = "", *, now: bool = False,
+               side: str = "shop") -> Dict[str, str]:
     """What the plan card says (the person only says yes / no / stop)."""
     label = KINDS.get(kind, KINDS["new_items"]).get(lang) or KINDS.get(kind, KINDS["new_items"])["en"]
     when = when_words(schedule, lang)
+    if now:
+        later = "" if schedule.get("every") == "once" else f" · {when}"
+        if side == "me":
+            when = {"en": "Now: add your photos, then tap 'Make one now'", "hi": "अभी: फोटो डालें, फिर 'अभी बनाओ' दबाएँ"}.get(
+                lang, "ఇప్పుడే: మీ ఫోటోలు పెట్టి 'ఇప్పుడే చేసి చూపించు' నొక్కండి") + later
+        else:
+            when = {"en": "Right now: you can watch it here in 2-3 minutes",
+                    "hi": "अभी: 2-3 मिनट में यहीं देख सकते हैं"}.get(lang, "ఇప్పుడే: 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు") + later
+        how = {"en": "You see it first; it goes out only after your yes.",
+               "hi": "पहले आप देखेंगे; आपकी हाँ के बाद ही बाहर जाएगी।"}.get(
+            lang, "ముందు మీరు చూస్తారు; మీరు అవును అంటేనే బయటికి వెళ్తుంది.")
+        what = (f"A short reel of {label.lower()}" + (f" of {shop}" if shop else "")) if lang == "en" else (
+            f"{label} की छोटी रील" + (f" ({shop})" if shop else "")) if lang == "hi" else (
+            f"{label} తో చిన్న రీల్" + (f" ({shop})" if shop else ""))
+        return {"what": what, "when": when, "how": how, "wish": wish}
     if lang == "en":
         what = f"A short reel of {label.lower()}" + (f" of {shop}" if shop else "")
         how = "Ready by itself at that time. You see it first; it goes out only after your yes."
@@ -818,6 +876,25 @@ class ReelMachine:
     def _photo(self, conn: sqlite3.Connection, product_id: str) -> Optional[bytes]:
         row = conn.execute("SELECT image FROM pos_product_photos WHERE product_id = ?", (product_id,)).fetchone()
         return bytes(row["image"]) if row else None
+
+    def preview(self, business_id: str, kind: str, words: str, lang: str, limit: int = 3) -> Dict[str, Any]:
+        """The concept before the yes (tester 2026-12-11: "concept అయినా చూపించాలి కదా"): the first items the reel
+        would show, each with its own photo and price line, and how the reel goes. Read only: nothing is made."""
+        plan = {"business_id": business_id, "kind": kind, "words": words, "shown_ids": "[]", "last_made_at": ""}
+        with closing(self._connect()) as conn:
+            items = self._shop_items(conn, plan, self.clock())
+        shown = [{"id": i["id"], "line": item_line(i, lang),
+                  "photo": f"/api/pos/shops/{business_id}/photo/product/{i['id']}"} for i in items[:limit]]
+        if not shown:
+            reason = {"offers": "no_offers", "best_sellers": "no_sales"}.get(kind, "no_photos")
+            return {"items": [], "reason": reason, "flow": ""}
+        flow = {"en": f"About 30 seconds: each item's photo with its price, said in a voice; your shop's name on top; at "
+                      f"the end, how to order. {len(items)} items this time.",
+                "hi": f"करीब 30 सेकंड: हर आइटम की फोटो और दाम, आवाज़ में; ऊपर आपकी दुकान का नाम; आखिर में ऑर्डर कैसे करें। "
+                      f"इस बार {len(items)} आइटम।"}.get(
+            lang, f"సుమారు 30 సెకన్లు: ఒక్కో item ఫోటో, దాని ధర, వాయిస్ లో చెప్తుంది; పైన మీ షాప్ పేరు; చివర్లో ఆర్డర్ "
+                  f"ఎలా చేయాలో. ఈసారి {len(items)} items.")
+        return {"items": shown, "reason": "", "flow": flow}
 
     # ----- the clock: claim, make, push -----
 

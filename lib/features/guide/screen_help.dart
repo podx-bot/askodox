@@ -1634,14 +1634,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'షాప్ రకం, వివరణ, సమయం, చోటు, రాష్ట్రం ASKODOX నింపి ఒకే preview చూపిస్తుంది.',
     'ఏ లైన్ మార్చాలన్నా పక్కన మైక్ నొక్కి చెప్పండి, తర్వాత అవును. నింపినవి ఒక్క tap తో వెనక్కి తీసుకోవచ్చు.',
   ]),
-  '/skills': _H('My skills', 'నా skills', [
-    'Every skill ASKODOX made for you is here with its on / off switch; tap one to see what it does.',
-    'Ready skills (made for everyone) start with one tap: you see the preview and say yes.',
-    'Need something new? Tap the mic and say the job; ASKODOX makes the skill itself.',
+  '/skills': _H('My auto jobs', 'నా ఆటో పనులు', [
+    'A job you tell once, ASKODOX does by itself every day or when you ask: reminders, prices, lists.',
+    'Tap an example (or say your own job in the mic); you see what it will do and say yes, no or stop.',
+    'Every auto job has its on / off switch here; "Ready for everyone" ones start with one tap.',
   ], [
-    'ASKODOX మీ కోసం తయారు చేసిన ప్రతి skill ఇక్కడ on / off తో ఉంటుంది; ఏం చేస్తుందో చూడాలంటే దాన్ని నొక్కండి.',
-    'అందరికీ రెడీ ఉన్న skills ఒక్క tap తో మొదలవుతాయి: preview చూసి అవును చెప్పండి.',
-    'కొత్తది కావాలా? మైక్ నొక్కి పని చెప్పండి; ASKODOX తానే skill తయారు చేస్తుంది.',
+    'ఒక్కసారి చెప్పిన పని ASKODOX రోజూ లేదా మీరు అడిగినప్పుడు తనే చేస్తుంది: గుర్తు చేయడం, ధరలు చెప్పడం, లిస్టులు.',
+    'ఒక ఉదాహరణ నొక్కండి (లేదా మైక్ లో మీ పని చెప్పండి); ఏం చేస్తుందో చూసి అవును / కాదు / ఆపు చెప్పండి.',
+    'ప్రతి ఆటో పనికి ఇక్కడ on / off ఉంటుంది; "అందరికీ రెడీ" ఉన్నవి ఒక్క tap తో మొదలవుతాయి.',
   ]),
   '/skills/:id': _H('Skill', 'Skill', [
     'This is what ASKODOX made for you, step by step, from the skill itself.',

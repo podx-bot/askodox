@@ -515,11 +515,64 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           Text('🕘 ${c.when}', style: const TextStyle(fontSize: 15)),
           if (c.wish.isNotEmpty) Text('💬 ${c.wish}', style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
           const SizedBox(height: 6),
+          ..._concept(c, te),
           Text(c.how, style: const TextStyle(fontSize: 13, height: 1.4, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesNoStop(prefix: 'askodoxReelCard', on: (choice) => unawaited(_answerCard(choice))),
         ]),
       );
+
+  /// The concept before the yes (tester 2026-12-11 "concept అయినా చూపించాలి కదా"): how the reel goes and its first
+  /// items with their own photo and price; nothing to show yet = the plain reason and the page that fixes it.
+  List<Widget> _concept(AskodoxReelCard c, bool te) {
+    if (c.preview.isEmpty && c.previewReason.isEmpty) return const [];
+    if (c.preview.isEmpty) {
+      final (line, route) = askodoxReelWayOut(
+          AskodoxReelDraft(id: 'preview', planId: '', status: 'empty', reason: c.previewReason, caption: '', videoPath: ''),
+          te: te,
+          shopId: _shop);
+      return [
+        const SizedBox(height: 8),
+        Text(line, key: const Key('askodoxReelConceptEmpty'), style: const TextStyle(fontSize: 14, height: 1.4)),
+        if (route.isNotEmpty)
+          TextButton(
+            key: const Key('askodoxReelConceptFix'),
+            onPressed: () => unawaited(context.push(route)),
+            child: Text(te ? 'ఇక్కడ సరిచేయండి' : 'Fix it here'),
+          ),
+        const SizedBox(height: 4),
+      ];
+    }
+    return [
+      const SizedBox(height: 8),
+      if (c.flow.isNotEmpty) Text(c.flow, style: const TextStyle(fontSize: 14, height: 1.4)),
+      const SizedBox(height: 8),
+      Text(te ? 'మొదట వచ్చేవి:' : 'It starts with:',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
+      const SizedBox(height: 6),
+      for (final (i, item) in c.preview.indexed)
+        Padding(
+          key: Key('askodoxReelConcept-$i'),
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: item.photo.isEmpty
+                    ? const ColoredBox(color: AskodoxLook.line)
+                    : Image.network(_videoUri(item.photo).toString(),
+                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: AskodoxLook.line)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(item.line, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+          ]),
+        ),
+      const SizedBox(height: 4),
+    ];
+  }
 
   Widget _readyCard(AskodoxReelDraft d, bool te) => _box2(
         key: Key('askodoxReelReady-${d.id}'),

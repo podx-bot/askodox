@@ -5263,6 +5263,59 @@
       ]
     },
     {
+      "id": "tester_notes_19_23_mic_voice_tryon_autojobs_reels",
+      "name": "Tester notes 19-23: long mic, page voice with its words, try-on only where it fits, auto jobs explained, reels now",
+      "purpose": "Tester 2026-12-11 (notes 19-23, owner 'ok'): the mic stopped mid-sentence, the page box voice came long after its words, the try-on hanger showed on every card (even a tablet), the card's chat button had no use on outside cards, /skills was not understood, and 'make the reel now' gave a time already gone.",
+      "expected_behavior": "Page mics record until the person's Stop (safety limit 3 min, askodoxPageMicMax) and show the time spoken under the stop button; voice conversation ends a turn after a 3 s pause (was 1.8 s) and runs up to 3 min; the command mic too. A page-box ANSWER is spoken like Main Chat (askodoxAnswerSpeakerProvider: fast voice in parts, the first part short, the next asked while one plays, one voice per answer) and its words show when the voice starts (at most 2.5 s later); fixed guide lines keep the guide voice. The try-on button shows only for things worn or put in a home (askodoxTryOnMode on the card's own words, any of en / te / hi; never medicine / food / services / jobs) and opens try-on in that mode; shops' own item pages keep their kit's try-on. Outside result cards (online, nearby shops, deals, videos) have no chat button: 'ask about this' is in their ⓘ details; an ASKODOX shop's own card keeps it (talking first opens its request). /skills is 'My auto jobs / నా ఆటో పనులు' with one plain line and 5 example chips; a chip makes that auto job as a draft (POST /api/me/skills/draft) and opens its yes / no / stop preview. Auto reels: 'now' in any language (or a one-time time already gone) = one reel made at the yes, watched here in 2-3 minutes, never a second that day; the card shows the concept first (first 3 items with their own photo and price + how the reel goes, or the plain reason and the page that fixes it); 'all items' says 'different ones each time'.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxQuestionMicClock",
+          "askodoxAutoJobsIntro",
+          "askodoxReelConceptEmpty",
+          "askodoxReelConceptFix"
+        ],
+        "symbols": [
+          "askodoxPageMicMax",
+          "askodoxTalkPauseEndsTurn",
+          "askodoxAnswerSpeakerProvider",
+          "askodoxSpeakAnswerInParts",
+          "askodoxTryOnMode",
+          "askodoxAutoJobExamples"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_reel_machine_now.py"
+        ],
+        "flutter": [
+          "test/features/guide/answer_voice_test.dart",
+          "test/features/try_on/try_on_kind_test.dart",
+          "test/features/skills/auto_jobs_page_test.dart",
+          "test/features/reel_machine/reel_machine_logic_test.dart",
+          "test/features/home/askodox_unified_chat_flow_test.dart"
+        ]
+      },
+      "dependencies": [
+        "chat_status_line"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "pr": null,
+          "change": "2026-12-11 owner 'ok' on the tester notes 19-23 fix plan. NOT PHONE VERIFIED"
+        }
+      ]
+    },
+    {
       "id": "staff_own_brand_items",
       "name": "Staff Workspace: Own / Brand products (our photos, AI description, reel) vs store links (store data only)",
       "purpose": "Owner 2026-11-04: marketplace items (Meesho / Flipkart / Amazon) keep only the store's own data; own and brand-collaboration items may use our photos, AI text, reels and promotions.",

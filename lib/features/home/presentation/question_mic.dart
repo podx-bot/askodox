@@ -6,7 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../../../core/ui/ui_switches.dart';
+import '../../../services/voice_endpointing.dart' show askodoxPageMicMax;
 import 'askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
+
+/// The recording red, kept in ONE place (stop icon + the running clock).
+const _stopRed = Color(0xFFCF1D17);
 
 /// How many screens with their own question mic are showing (the video Q&A
 /// page). While one is, the centre ASKODOX mic records INTO that question
@@ -16,12 +20,19 @@ final askodoxQuestionMicTargetsProvider = StateProvider<int>((ref) => 0);
 /// Each increment toggles the visible question mic (start / stop).
 final askodoxQuestionMicTriggerProvider = StateProvider<int>((ref) => 0);
 
+/// The time shown under the stop button while recording ("0:42").
+String askodoxMicClock(Duration elapsed) {
+  final s = elapsed.inSeconds < 0 ? 0 : elapsed.inSeconds;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
 /// Records a spoken question in-app (the same native recorder + Sarvam-first
 /// transcription as Main Chat) and hands the words to [onText]. Tap to
-/// start, tap again to stop; stops by itself after [maxDuration].
+/// start, tap again to stop; stops by itself only after [maxDuration]. While it records, the time spoken so far
+/// shows under the stop button, so the person sees it is still listening.
 class AskodoxQuestionMic extends ConsumerStatefulWidget {
   const AskodoxQuestionMic({super.key, required this.onText, this.lang = 'en',
-      this.maxDuration = const Duration(seconds: 45), this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase});
+      this.maxDuration = askodoxPageMicMax, this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase});
 
   final ValueChanged<String> onText;
   final String lang;
@@ -50,6 +61,8 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
   static const _device = MethodChannel('com.askodox.app/device');
   _MicPhase _phase = _MicPhase.idle;
   Timer? _limit;
+  Timer? _tick;
+  final _clock = Stopwatch();
   late final StateController<int> _targets;
   bool _shown = true;
 
@@ -75,6 +88,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
   @override
   void dispose() {
     _limit?.cancel();
+    _tick?.cancel();
     if (_phase == _MicPhase.recording) {
       _device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null);
     }
@@ -146,10 +160,19 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
       return;
     }
     _limit = Timer(widget.maxDuration, () => unawaited(_stop()));
+    _clock
+      ..reset()
+      ..start();
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _phase == _MicPhase.recording) setState(() {});
+    });
   }
 
   Future<void> _stop() async {
     _limit?.cancel();
+    _tick?.cancel();
+    _clock.stop();
     if (_phase != _MicPhase.recording) return;
     setState(() => _phase = _MicPhase.transcribing);
     _tell(_MicPhase.transcribing);
@@ -185,7 +208,12 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
         icon: switch (_phase) {
           _MicPhase.transcribing =>
             const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-          _MicPhase.recording => const Icon(Icons.stop_circle_rounded, color: Color(0xFFCF1D17)),
+          _MicPhase.recording => Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.stop_circle_rounded, color: _stopRed, size: 20),
+              Text(askodoxMicClock(_clock.elapsed),
+                  key: const Key('askodoxQuestionMicClock'),
+                  style: const TextStyle(fontSize: 10, height: 1.1, fontWeight: FontWeight.w700, color: _stopRed)),
+            ]),
           _MicPhase.idle => const Icon(Icons.mic_rounded),
         },
       );

@@ -31,6 +31,10 @@ class AskodoxReelCard {
     required this.when,
     required this.how,
     required this.wish,
+    this.now = false,
+    this.preview = const [],
+    this.previewReason = '',
+    this.flow = '',
   });
 
   final String kind;
@@ -44,11 +48,24 @@ class AskodoxReelCard {
   final String how;
   final String wish;
 
+  /// The person asked for a reel right away (the yes makes it at once).
+  final bool now;
+
+  /// The concept before the yes (tester 2026-12-11): the first items with their own photo path and price line.
+  final List<({String line, String photo})> preview;
+
+  /// Why there is nothing to show yet (no_photos / no_offers / no_sales), '' when [preview] has items.
+  final String previewReason;
+
+  /// How the reel goes, in one plain line.
+  final String flow;
+
   static AskodoxReelCard? from(Object? raw) {
     if (raw is! Map) return null;
     final card = raw['card'] is Map ? raw['card'] as Map : const {};
     final kind = '${raw['kind'] ?? ''}';
     if (kind.isEmpty) return null;
+    final view = raw['preview'] is Map ? raw['preview'] as Map : const {};
     return AskodoxReelCard(
       kind: kind,
       side: '${raw['side'] ?? 'shop'}',
@@ -60,6 +77,13 @@ class AskodoxReelCard {
       when: '${card['when'] ?? ''}',
       how: '${card['how'] ?? ''}',
       wish: '${card['wish'] ?? ''}',
+      now: raw['now'] == true,
+      preview: [
+        for (final i in (view['items'] is List ? view['items'] as List : const []))
+          if (i is Map && '${i['line'] ?? ''}'.isNotEmpty) (line: '${i['line']}', photo: '${i['photo'] ?? ''}'),
+      ],
+      previewReason: '${view['reason'] ?? ''}',
+      flow: '${view['flow'] ?? ''}',
     );
   }
 
@@ -74,8 +98,13 @@ class AskodoxReelCard {
       };
 
   /// What the page says aloud about the card (tell, then the person says yes / no / stop).
-  String speech({required bool te}) =>
-      te ? '$what. $when. $how అవును అంటే మొదలుపెడతాను.' : '$what. $when. $how Say yes to start.';
+  String speech({required bool te}) {
+    final shown = preview.map((p) => p.line).join(', ');
+    final concept = [if (flow.isNotEmpty) flow, if (shown.isNotEmpty) (te ? 'మొదట: $shown.' : 'First: $shown.')].join(' ');
+    return te
+        ? '$what. $when. ${concept.isEmpty ? '' : '$concept '}$how అవును అంటే ${now ? 'ఇప్పుడే చేస్తాను' : 'మొదలుపెడతాను'}.'
+        : '$what. $when. ${concept.isEmpty ? '' : '$concept '}$how Say yes to ${now ? 'make it now' : 'start'}.';
+  }
 }
 
 /// One reel (draft) from the server.

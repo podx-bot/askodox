@@ -295,12 +295,13 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
   /// The chat mic listens with the phone's own recogniser and shows words while the person speaks (speed fix 4).
   /// False when the phone has no recogniser, the mic is not allowed or this build has no phone side; then the caller
   /// records the old way.
-  /// [talk] = the voice conversation (a 1.5 s pause ends the phrase); the chat mic lets the person pause to think (4 s).
+  /// [talk] = the voice conversation (a 3 s pause ends the phrase, tester 2026-12-11: 1.5 s cut people off); the chat
+  /// mic lets the person pause to think (4 s).
   Future<bool> liveStart(String lang, {bool talk = false}) async {
     _askodoxLiveOn = true;
     bool ok;
     try {
-      ok = await _channel.invokeMethod<bool>('wakeStart', {'lang': lang, 'live': true, 'silence': talk ? 1500 : 4000}) ??
+      ok = await _channel.invokeMethod<bool>('wakeStart', {'lang': lang, 'live': true, 'silence': talk ? 3000 : 4000}) ??
           false;
     } catch (_) {
       ok = false;

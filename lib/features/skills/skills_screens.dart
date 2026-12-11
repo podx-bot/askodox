@@ -36,7 +36,8 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    // After initState: the language is read from the screen, which is not ready inside initState itself.
+    unawaited(Future<void>.microtask(_load));
   }
 
   Future<void> _load() async {
@@ -144,7 +145,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(
-        title: const Text('Skill'),
+        title: Text(_te ? 'ఆటో పని' : 'Auto job'),
         actions: [
           if (skill != null)
             PopupMenuButton<String>(
@@ -375,7 +376,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
   }
 }
 
-/// నా skills (design board 4): every skill ASKODOX made for me with its on / off, plus ready skills the judge agent
+/// నా ఆటో పనులు (design board 4; was "నా skills", renamed after a tester did not understand it): every skill ASKODOX made for me with its on / off, plus ready skills the judge agent
 /// gave to everyone (one tap -> my own preview). Nothing here is typed: a new skill is asked in the Home chat.
 class AskodoxMySkillsScreen extends ConsumerStatefulWidget {
   const AskodoxMySkillsScreen({super.key});
@@ -396,7 +397,8 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    // After initState: the language is read from the screen, which is not ready inside initState itself.
+    unawaited(Future<void>.microtask(_load));
   }
 
   Future<void> _load() async {
@@ -451,12 +453,65 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
     context.go('/');
   }
 
+  /// An example chip: ASKODOX makes that auto job as a draft and opens it (yes / no / stop there).
+  Future<void> _tryExample(String words) async {
+    if (_busyId.isNotEmpty) return;
+    setState(() => _busyId = 'example:$words');
+    try {
+      final j = await _repo.skillDraft(words, te: _te);
+      if (!mounted) return;
+      await context.push('/skills/${j['id']}');
+      if (mounted) unawaited(_load());
+    } catch (e) {
+      if (!mounted) return;
+      final text = e is AskodoxPosException
+          ? askodoxSkillReason(e.message(_te))
+          : (_te ? 'ఇప్పుడు కాలేదు. మళ్ళీ నొక్కండి.' : 'Could not make it now. Tap again.');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    } finally {
+      if (mounted) setState(() => _busyId = '');
+    }
+  }
+
+  /// What this page is for, in one plain card, with examples to start from (tester 2026-12-11).
+  Widget _intro(bool te) => Container(
+        key: const Key('askodoxAutoJobsIntro'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AskodoxLook.cardA,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AskodoxLook.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            te
+                ? 'ఒక్కసారి చెప్పండి, ASKODOX రోజూ తనే చేస్తుంది: గుర్తు చేయడం, ధరలు చెప్పడం, లిస్టులు. మీరు "అవును" అంటేనే మొదలవుతుంది.'
+                : 'Say a job once and ASKODOX does it by itself every day: reminders, prices, lists. It starts only after your "yes".',
+            style: const TextStyle(fontSize: 15, height: 1.45, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 10),
+          Text(te ? 'ఉదాహరణ నొక్కి చూడండి:' : 'Tap an example to see it:',
+              style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (i, ex) in askodoxAutoJobExamples.indexed)
+              ActionChip(
+                key: Key('askodoxAutoJobExample-$i'),
+                label: _busyId == 'example:${te ? ex.$1 : ex.$2}'
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(te ? ex.$1 : ex.$2),
+                onPressed: _busyId.isEmpty ? () => unawaited(_tryExample(te ? ex.$1 : ex.$2)) : null,
+              ),
+          ]),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'నా skills' : 'My skills')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా ఆటో పనులు' : 'My auto jobs')),
       body: SafeArea(
         child: Column(children: [
           Expanded(child: _body(te)),
@@ -484,17 +539,19 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [
-          Text(te ? 'ASKODOX మీ కోసం తయారు చేసినవి' : 'Made for you by ASKODOX',
-              style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
-          const SizedBox(height: 10),
+          _intro(te),
+          const SizedBox(height: 16),
+          Text(te ? 'మీ ఆటో పనులు' : 'Your auto jobs',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.muted)),
+          const SizedBox(height: 8),
           if (skills.isEmpty)
             Padding(
               key: const Key('askodoxMySkillsEmpty'),
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
                 te
-                    ? 'ఇంకా ఏ skill లేదు. కావాల్సిన పని కింద mic లో చెప్పండి: ASKODOX తానే skill తయారు చేస్తుంది.'
-                    : 'No skill yet. Say the job in the mic below: ASKODOX makes the skill itself.',
+                    ? 'ఇంకా ఏదీ లేదు. పైన ఒక ఉదాహరణ నొక్కండి, లేదా కింద mic లో మీ పని చెప్పండి.'
+                    : 'Nothing yet. Tap an example above, or say your own job in the mic below.',
                 style: const TextStyle(fontSize: 15, height: 1.5),
               ),
             ),

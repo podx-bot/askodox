@@ -17,6 +17,7 @@ final _spoken = <String>[];
 final _asked = <String>[];
 final _quiet = [
   askodoxGuideSpeakerProvider.overrideWithValue((text, language) async => _spoken.add(text)),
+  askodoxAnswerSpeakerProvider.overrideWithValue((text, language) async => _spoken.add(text)),
   askodoxGuideAnswererProvider.overrideWithValue((q, screen, steps, guides, locale) async {
     _asked.add('$screen|$q|$locale');
     return 'Tap Add, type the name and the price.';
