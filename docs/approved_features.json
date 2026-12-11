@@ -22224,10 +22224,11 @@
         "seller",
         "pos"
       ],
-      "expected_behavior": "On a camera phone that has a front camera, setup offers it as camera 20 right after the back camera is placed (tell + show + speak; yes / no / stop), and a chip on the ready card adds it later. ASKODOX picks the mode, the owner never does: both cameras at once only where the phone itself lists that back + front pair as able to stream together (Android 11+, getConcurrentCameraIds) and both give a picture within 5 s; otherwise the two sides take turns every 30 s (held up to 60 s more while that side is unloading or weighing). A warm phone or a low battery off the charger steps down to turns, a hot phone to the back camera alone, and it goes back up only after 10 cool minutes. Together that fails is not tried again for 7 days. Camera 20 is never asked of a DVR; a reopened side starts fresh (no made-up crossing, no night alert from the jump); an old frame is never used. Recording stays on the phone; faces are blurred before the AI guess, there is no AI look where children or patients are, and shops with trial / changing rooms are told never to face them. Apps without the native part show nothing about the front camera.",
+      "expected_behavior": "On a camera phone that has a front camera, setup offers it as camera 20 right after the back camera is placed (tell + show + speak; yes / no / stop), and a chip on the ready card adds it later. The person picks which cameras watch (back / front / both, on phones whose app has the newer native part); ASKODOX picks how: both cameras at once only where the phone itself lists that back + front pair as able to stream together (Android 11+, getConcurrentCameraIds) and both give a picture within 5 s; otherwise the two sides take turns every 30 s (held up to 60 s more while that side is unloading or weighing). A warm phone or a low battery off the charger steps down to turns, a hot phone to the back camera alone, and it goes back up only after 10 cool minutes. Together that fails is not tried again for 7 days. Camera 20 is never asked of a DVR; a reopened side starts fresh (no made-up crossing, no night alert from the jump); an old frame is never used. Recording stays on the phone; faces are blurred before the AI guess, there is no AI look where children or patients are, and shops with trial / changing rooms are told never to face them. Apps without the native part show nothing about the front camera.",
       "flags": {},
       "history": [
-        "2026-12-11 owner: record from the phone's front and back cameras together when needed (\"అవును, add చేయి\")"
+        "2026-12-11 owner: record from the phone's front and back cameras together when needed (\"అవును, add చేయి\")",
+        "2026-12-11 owner: the person picks the camera they want, back only, front only or both (camera_eyes_phone_keep)"
       ],
       "id": "camera_eyes_front_back",
       "name": "Camera eyes (phone front + back camera)",
@@ -22252,6 +22253,57 @@
           "AskodoxEyesDualPhone",
           "askodoxEyesDualMode",
           "askodoxEyesFrontCam"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase1",
+        "camera_eyes_front_back"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "On the camera phone the person picks Camera: back / front / both (chips on the run card; front and both only where the phone has a front camera and the app has the newer native part). One camera opens natively (Android 6+), both follow camera_eyes_front_back. With the newer app the phone keeps watching with the screen dark or the phone locked: a camera-type foreground service with a quiet notification (Android 14 rules: started only while the page is open), a partial wake lock renewed each minute and stopped after 30 quiet minutes or when the app is cleared from recents; if Android refuses, the screen stays on dimmed and the card says so. If the phone's own camera gives no pictures for 3+ minutes the owner gets one line (at most hourly) that it is not watching and the page should be opened. A battery card asks yes / no / stop to lift Android's battery limit (only while the limit is on; no hides it for 7 days). The picture on screen can be hidden (Show picture / Hide) to save battery; hidden shows a small still every 2 s only while the page is in front. At night the back flash lights by itself (Auto / Off) only where the camera reports a flash: after a whole minute of real dark (and the room light sensor dark where there is one), never while warm, while counting, or within 5 minutes of the last change; off when hot, when the room is lit, when the picture stays black (covered; 30-minute hold), when the night window ends, and after 10 hours a day. A light change gives a fresh baseline (no alarm from it). The torch is part of the camera's own request, never a separate torch call. Phones without a flash or front camera show nothing about them.",
+      "flags": {},
+      "history": [
+        "2026-12-11 owner: \"రికార్డింగ్ ఏ కెమెరా కావాలంటే ఆ కెమెరా ఆన్ చేసుకుంటాడు ... డార్క్ అయిపోయినా అదే ఫోన్ లాక్ టైపులో అయిపోయినా కూడా రికార్డింగ్ జరుగుతూ ఉండాలి ... ఆ ఆప్షన్ కూడా పెట్టాలి ... నైట్ అయ్యగానే ఫ్లాష్ లైట్ వెలిగిద్ది\""
+      ],
+      "id": "camera_eyes_phone_keep",
+      "name": "Camera eyes (camera phone: pick camera, screen off, hide picture, night light)",
+      "purpose": "The camera phone records with the camera the person picks, keeps watching with the screen dark or locked, can hide its picture to save battery, and lights its flash by itself at night.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_android_manifest_play_policy.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_keep_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesSide-back",
+          "askodoxEyesSide-front",
+          "askodoxEyesSide-both",
+          "askodoxEyesPreview-on",
+          "askodoxEyesPreview-off",
+          "askodoxEyesLight-auto",
+          "askodoxEyesLight-off",
+          "askodoxEyesKeepLine",
+          "askodoxEyesBatteryAsk",
+          "askodoxEyesLightLine",
+          "askodoxEyesStill"
+        ],
+        "symbols": [
+          "AskodoxEyesTorch",
+          "AskodoxEyesKeep",
+          "askodoxEyesKeepPlan"
         ]
       }
     },

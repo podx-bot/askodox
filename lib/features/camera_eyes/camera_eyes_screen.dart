@@ -829,9 +829,13 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       out.add(Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(
-            te
-                ? '⚠ ${parts.first} $at నుండి Wi-Fi లో లేదు (ఛార్జింగ్ / Wi-Fi చూడండి). ఆ సమయం లెక్కలు రావు.'
-                : '⚠ ${parts.first} off the Wi-Fi since $at (check its charger / Wi-Fi). No counts for that time.',
+            parts.length > 2 && parts[2] == 'stopped'
+                ? (te
+                    ? '⚠ ${parts.first} $at నుండి చూడటం లేదు (ఆ ఫోన్ లో ASKODOX కెమెరా కళ్ళు page తెరవండి). ఆ సమయం లెక్కలు రావు.'
+                    : '⚠ ${parts.first} not watching since $at (open the ASKODOX camera eyes page on that phone). No counts for that time.')
+                : (te
+                    ? '⚠ ${parts.first} $at నుండి Wi-Fi లో లేదు (ఛార్జింగ్ / Wi-Fi చూడండి). ఆ సమయం లెక్కలు రావు.'
+                    : '⚠ ${parts.first} off the Wi-Fi since $at (check its charger / Wi-Fi). No counts for that time.'),
             key: ValueKey('askodoxEyesOffline-$o')),
       ));
     }

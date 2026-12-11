@@ -104,6 +104,29 @@ class AskodoxPaymentAlertsBridge {
     }
   }
 
+  /// Owner 2026-12-11 ("on a call the payment sound blasts in the ear"): how soft the payment voice is while THIS
+  /// phone is on a SIM / WhatsApp-type call, in % of the media volume range. null off a phone or on an older build.
+  Future<int?> callLevel() async {
+    try {
+      return await _ch.invokeMethod<int>('callLevel');
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Saves the call level on this phone; returns what the phone kept (null = not kept).
+  Future<int?> setCallLevel(int pct) async {
+    try {
+      return await _ch.invokeMethod<int>('setCallLevel', {'pct': pct});
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> setVoiceKinds(Map<String, bool> kinds, {required bool personal}) =>
       _call('setVoiceKinds', {'scope': personal ? 'personal' : 'shop', 'kinds': jsonEncode(kinds)});
 

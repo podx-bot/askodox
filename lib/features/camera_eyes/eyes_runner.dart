@@ -633,9 +633,14 @@ class AskodoxEyesRunner {
   }
 
   /// A phone camera dropped off the shop Wi-Fi (or its battery died): one line for the owner.
-  Future<void> offline(String camName, DateTime since) async {
-    await _seal({'t': 'offline', 'cam': camName, 'at': _wall(since)}, news: true);
-    onNote?.call('$camName Wi-Fi లో లేదు', '$camName is off the Wi-Fi');
+  /// [stopped] = this phone's own camera gives no pictures (Android / another app took it), not a Wi-Fi problem.
+  Future<void> offline(String camName, DateTime since, {bool stopped = false}) async {
+    await _seal({'t': 'offline', 'cam': camName, 'at': _wall(since), if (stopped) 'why': 'stopped'}, news: true);
+    if (stopped) {
+      onNote?.call('$camName చూడటం లేదు: ఈ page తెరిచి ఉంచండి', '$camName is not watching: keep this page open');
+    } else {
+      onNote?.call('$camName Wi-Fi లో లేదు', '$camName is off the Wi-Fi');
+    }
   }
 
   Future<void> _seal(Map<String, Object?> payload, {bool news = false, String? hint}) async {
