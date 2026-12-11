@@ -215,3 +215,14 @@ shows what is wrong (too dark, too bright, moving) and three tips (high up, unlo
 charger). The camera stream is only looked at in memory (latest brightness plane); nothing is recorded or saved. The
 phone camera needs the screen on (kept on, dimmed) and cannot see in the dark, so the phone-only night step asks for one
 small light.
+
+## Addendum 2026-12-11 (2): many phones, no CCTV budget
+
+Owner: "No budget for cameras. Attach the old phones on the same Wi-Fi; all the recording stays in the main phone, like CCTV."
+
+- **Old phone = one more camera.** On the old phone: Camera eyes -> "This is an old phone: one more camera". It opens its camera (same stand guide), dims the screen and runs a small server on the shop Wi-Fi (port 47800). It saves nothing itself.
+- **Finding and pairing.** The main phone looks on every network it is on (the shop Wi-Fi, or its own hotspot when there is no Wi-Fi) and lists the old phones it finds. "Add" asks each one; the person taps yes ON THE OLD PHONE too, so nobody else on the Wi-Fi can attach a phone. Both keep a token. Bluetooth is not used: too slow for pictures.
+- **Looking.** The old phone shrinks its own picture (48 x 32 grey grid, 1.5 KB) before sending, so a cheap router and a 2 GB phone keep up. Every phone camera is looked at on every tick; DVR channels stay capped by the main phone's memory. Same trips, scale reading, cards and night guard.
+- **Recording on the main phone only.** Small colour pictures: one a second while something moves, one a minute when still. Default 2 days (0 / 1 / 2 / 3 / 7), at most half the free space; the oldest hour goes first. Android's no-backup folder; never sent to ASKODOX. A playback page: camera, hour, play 1x / 4x / 16x, drag to a moment.
+- **Drops.** An old phone that stops answering is looked for again by its id (new address from the router). Off the Wi-Fi for 2 minutes: one line for the owner. The run card shows each old phone: watching / off the Wi-Fi since / not charging (battery %).
+- **Left for later.** Counting on the old phone while it is off the Wi-Fi; true video (frames are pictures, not a video file); running with the screen off.

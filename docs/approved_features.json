@@ -21667,15 +21667,16 @@
         "seller",
         "pos"
       ],
-      "expected_behavior": "The camera eyes source is the phone's own back camera (camera 0, the base for shops with no CCTV: set up by itself when no DVR is found, with a spoken + shown stand guide for dark / too bright / shaking) and / or the DVR's channels (1..16, the extra). The shop's spare phone (registered as the camera phone with its own secret) counts moving trips across a drawn line (unloading, cutting, door), reads the scale display from the main stream with fixed decimals (weighings count only while unloading), and guards the shop at night. Counts go to the owner's / managers' phones as AES-GCM sealed boxes the server cannot read, kept 7 days, read by each phone's own cursor (never deleted on read). A night movement becomes ONE alarm (own push kind the notices switch cannot mute, never on the camera phone, max 6 a night, 'quiet tonight' stops it); an armed camera phone gone quiet 15 min raises one alarm a night. Setup guess (faces blurred on the phone, ASKODOX pays, 24 a shop / 48 an account a day) and one scale crop (AI Credits, released when unread) are read and dropped. Every kind of shop has its own plan; night hours come from the owner's closing time else 22:00-06:00.",
+      "expected_behavior": "Old phones on the same Wi-Fi or the main phone's hotspot become extra cameras (21..28): found automatically, paired only after a yes on BOTH phones, looked at on every tick like the main phone's own camera; the main phone records the phone cameras on itself only (one picture a second while moving, one a minute otherwise, last 2 days by default, 0/1/2/3/7 days, oldest removed first) and plays it back; a phone camera off the Wi-Fi for 2 minutes sends the owner one line. The camera eyes source is the phone's own back camera (camera 0, the base for shops with no CCTV: set up by itself when no DVR is found, with a spoken + shown stand guide for dark / too bright / shaking) and / or the DVR's channels (1..16, the extra). The shop's spare phone (registered as the camera phone with its own secret) counts moving trips across a drawn line (unloading, cutting, door), reads the scale display from the main stream with fixed decimals (weighings count only while unloading), and guards the shop at night. Counts go to the owner's / managers' phones as AES-GCM sealed boxes the server cannot read, kept 7 days, read by each phone's own cursor (never deleted on read). A night movement becomes ONE alarm (own push kind the notices switch cannot mute, never on the camera phone, max 6 a night, 'quiet tonight' stops it); an armed camera phone gone quiet 15 min raises one alarm a night. Setup guess (faces blurred on the phone, ASKODOX pays, 24 a shop / 48 an account a day) and one scale crop (AI Credits, released when unread) are read and dropped. Every kind of shop has its own plan; night hours come from the owner's closing time else 22:00-06:00.",
       "flags": {},
       "history": [
         "2026-12-10 owner: camera eyes phase 1 (chicken shop pilot, every business kind): DVR connect, line trips, scale display, yield link, night guard",
-        "2026-12-11 owner: the phone's OWN camera is the base (no CCTV needed), DVR is the extra; same counting, scale, cards and night guard; stand guide says and shows how to place the phone"
+        "2026-12-11 owner: the phone's OWN camera is the base (no CCTV needed), DVR is the extra; same counting, scale, cards and night guard; stand guide says and shows how to place the phone",
+        "2026-12-11 owner: no budget for cameras -- old phones on the same Wi-Fi (or the main phone's hotspot; Bluetooth too slow for pictures) are extra cameras 21..28, paired with a yes on both phones; the main phone keeps the only recording (last 2 days by default, oldest overwritten, sized to free space, never sent to ASKODOX) with a playback page; owner gets a line when a phone camera drops off the Wi-Fi"
       ],
       "id": "camera_eyes_phase1",
       "name": "Camera eyes (phase 1)",
-      "purpose": "The shop's own CCTV counts unloading / cutting / door trips, reads the scale and guards the shop at night, with every picture staying on the shop's phone.",
+      "purpose": "The shop's own phone, old phones on its Wi-Fi and / or CCTV count unloading / cutting / door trips, read the scale and guard the shop at night, with every picture staying in the shop.",
       "roles": [
         "seller"
       ],
@@ -21687,7 +21688,8 @@
         "flutter": [
           "test/features/camera_eyes/eyes_logic_test.dart",
           "test/features/camera_eyes/eyes_runner_test.dart",
-          "test/features/camera_eyes/eyes_source_test.dart"
+          "test/features/camera_eyes/eyes_source_test.dart",
+          "test/features/camera_eyes/eyes_helper_test.dart"
         ]
       },
       "ui": {
@@ -21707,7 +21709,13 @@
           "askodoxEyesListen",
           "askodoxEyesArrivalsOn",
           "askodoxEyesPhoneCam",
-          "askodoxEyesUsePhone"
+          "askodoxEyesUsePhone",
+          "askodoxEyesHelpers",
+          "askodoxEyesHelperChoice",
+          "askodoxEyesHelper",
+          "askodoxEyesHelperPair",
+          "askodoxEyesRecordings",
+          "askodoxEyesRecPlay"
         ],
         "symbols": [
           "AskodoxCameraEyesScreen",
@@ -21725,7 +21733,15 @@
           "AskodoxEyesSources",
           "askodoxEyesYToGrey",
           "askodoxEyesStandHint",
-          "askodoxEyesStandLine"
+          "askodoxEyesStandLine",
+          "AskodoxEyesHelperServer",
+          "AskodoxEyesHelperClient",
+          "AskodoxEyesHelperPhone",
+          "AskodoxEyesRecorder",
+          "AskodoxEyesRecordingsScreen",
+          "askodoxEyesHelperLine",
+          "askodoxEyesRecordCap",
+          "askodoxEyesYuvToRgb"
         ]
       }
     }

@@ -11,6 +11,7 @@ import '../yield/yield_math.dart';
 import '../yield/yield_store.dart';
 import 'eyes_camera_phone.dart';
 import 'eyes_crypto.dart';
+import 'eyes_helper_phone.dart';
 import 'eyes_logic.dart';
 import 'eyes_store.dart';
 import 'eyes_widgets.dart';
@@ -47,7 +48,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
   bool _loading = true, _syncing = false;
-  String _side = ''; // 'camera' | 'owner' | '' (not chosen yet)
+  String _side = ''; // 'camera' (main shop phone) | 'helper' (an old phone = one more camera) | 'owner' | ''
   Map<String, Object?> _plan = const {};
   String _key = '';
   AskodoxEyesBook _book = AskodoxEyesBook();
@@ -77,8 +78,11 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     final phone = AskodoxEyesPhone.fromJson(await askodoxEyesRead(askodoxEyesPhonePrefs, widget.businessId));
     _key = '${(await askodoxEyesRead(askodoxEyesKeyPrefs, widget.businessId))['key'] ?? ''}';
     _book = AskodoxEyesBook.fromJson(await askodoxEyesRead(askodoxEyesBookPrefs, widget.businessId));
+    final helperPaired = await askodoxEyesHelperPaired();
     if (phone.registered) {
       _side = 'camera';
+    } else if (helperPaired) {
+      _side = 'helper';
     } else if (_key.isNotEmpty) {
       _side = 'owner';
     }
@@ -328,6 +332,18 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           te ? 'కాదు = ఈ రాత్రికి ఆపు · ఆపు = alert లు ఆపు (మళ్ళీ కింద on చేయవచ్చు)' : 'No = stop for tonight · Stop = alerts off (turn on again below)',
           style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     }
+    for (final o in _book.offline.reversed.take(3)) {
+      final parts = o.split('|');
+      final at = parts.length > 1 && parts[1].length >= 16 ? parts[1].substring(11, 16) : '';
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(
+            te
+                ? '⚠ ${parts.first} $at నుండి Wi-Fi లో లేదు (ఛార్జింగ్ / Wi-Fi చూడండి). ఆ సమయం లెక్కలు రావు.'
+                : '⚠ ${parts.first} off the Wi-Fi since $at (check its charger / Wi-Fi). No counts for that time.',
+            key: ValueKey('askodoxEyesOffline-$o')),
+      ));
+    }
     if (_book.practice > 0) {
       out.add(Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -371,6 +387,14 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           setState(() => _side = 'owner');
           unawaited(_sync());
         },
+        chips: [
+          ActionChip(
+            key: const ValueKey('askodoxEyesHelperChoice'),
+            avatar: const Icon(Icons.phone_android_rounded, size: 18),
+            label: Text(te ? 'ఇది పాత ఫోన్: ఇంకో కెమెరా' : 'This is an old phone: one more camera'),
+            onPressed: () => setState(() => _side = 'helper'),
+          ),
+        ],
       ));
       body.add(Text(
           te
@@ -379,6 +403,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     } else if (_side == 'camera') {
       body.add(AskodoxEyesCameraPhone(businessId: widget.businessId, plan: _plan));
+    } else if (_side == 'helper') {
+      body.add(AskodoxEyesHelperPhone(onStop: () => setState(() => _side = '')));
     } else {
       body.addAll(_ownerSide(te));
     }

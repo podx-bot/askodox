@@ -215,6 +215,12 @@ class MainActivity : FlutterActivity() {
                         window.attributes = attrs
                         result.success(true)
                     }
+                    // Camera eyes recording (owner 2026-12-11): kept on the main phone in the folder Android never
+                    // backs up, sized to the free space.
+                    "noBackupDir" -> result.success(noBackupFilesDir.absolutePath)
+                    "freeBytes" -> result.success(
+                        try { android.os.StatFs(filesDir.absolutePath).availableBytes } catch (e: Exception) { null }
+                    )
                     // ASKODOX Desk (owner 2026-12-04): the shop's phone at the entrance is pinned to ASKODOX
                     // (Android screen pinning: Home / Recents stay closed until the owner's PIN unpins it).
                     // Android may show its own "app pinned" note the first time; nothing else is changed.

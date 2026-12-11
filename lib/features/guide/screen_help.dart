@@ -1750,11 +1750,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
   ]),
   '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
-    'On the spare phone at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). With a DVR: yes, password once, then yes / no to each camera\'s job.',
+    'On the spare phone at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
     'Scan the QR on that phone from your own phone. Counts come to you locked; photos, video and faces stay at the shop.',
     'Each delivery comes as one line: yes saves the lot on the yield page, no teaches the count, stop hides these lines.',
   ], [
-    'షాప్ లో ఉంచే పాత ఫోన్ లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
+    'షాప్ లో ఉంచే పాత ఫోన్ లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
     'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, కాదు = లెక్క నేర్పు, ఆపు = ఈ లైన్లు ఆపు.',
   ]),

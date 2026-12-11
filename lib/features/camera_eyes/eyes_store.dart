@@ -45,6 +45,38 @@ Future<void> askodoxEyesWrite(String prefsKey, String businessId, Map<String, Ob
   await prefs.setString(prefsKey, jsonEncode(all));
 }
 
+/// Old phones on the same Wi-Fi (or this phone's hotspot) used as extra cameras get numbers 21..28 (owner
+/// 2026-12-11: "no budget for cameras -- attach the old phones"). 0 = this phone's own camera, 1..16 = DVR channels.
+const askodoxEyesHelperFirst = 21, askodoxEyesHelperLast = 28;
+
+bool askodoxEyesIsHelper(int no) => no >= askodoxEyesHelperFirst && no <= askodoxEyesHelperLast;
+
+/// The first free old-phone camera number, or null when all 8 are taken.
+int? askodoxEyesFreeHelperNo(Iterable<int> taken) {
+  for (var n = askodoxEyesHelperFirst; n <= askodoxEyesHelperLast; n++) {
+    if (!taken.contains(n)) return n;
+  }
+  return null;
+}
+
+/// How the main phone reaches one old phone: its id (kept when the Wi-Fi gives it a new address), the address
+/// it was last seen at, the pairing token (only these two phones know it) and the phone's model name.
+class AskodoxEyesHelperLink {
+  const AskodoxEyesHelperLink({required this.id, required this.host, required this.token, this.name = ''});
+  final String id, host, token, name;
+
+  AskodoxEyesHelperLink moved(String host) => AskodoxEyesHelperLink(id: id, host: host, token: token, name: name);
+
+  Map<String, Object?> toJson() => {'id': id, 'host': host, 'token': token, 'name': name};
+
+  static AskodoxEyesHelperLink? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = '${raw['id'] ?? ''}', host = '${raw['host'] ?? ''}', token = '${raw['token'] ?? ''}';
+    if (id.isEmpty || host.isEmpty || token.isEmpty) return null;
+    return AskodoxEyesHelperLink(id: id, host: host, token: token, name: '${raw['name'] ?? ''}');
+  }
+}
+
 /// One camera's job on the camera phone.
 class AskodoxEyesCam {
   const AskodoxEyesCam({
@@ -66,8 +98,14 @@ class AskodoxEyesCam {
   final int decimals;
   final bool night, on;
 
-  String label(bool te) =>
-      name.isNotEmpty ? name : (no == 0 ? (te ? 'ఫోన్ కెమెరా' : 'Phone camera') : (te ? 'కెమెరా $no' : 'Camera $no'));
+  String label(bool te) => name.isNotEmpty
+      ? name
+      : (no == 0
+          ? (te ? 'ఫోన్ కెమెరా' : 'Phone camera')
+          : askodoxEyesIsHelper(no)
+              // the main phone is phone 1, the old phones are 2, 3, ...
+              ? (te ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}' : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
+              : (te ? 'కెమెరా $no' : 'Camera $no'));
 
   AskodoxEyesCam copyWith({
     String? name,
@@ -109,7 +147,7 @@ class AskodoxEyesCam {
   static AskodoxEyesCam? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final no = int.tryParse('${raw['no']}');
-    if (no == null || no < 1 || no > 64) return null;
+    if (no == null || no < 0 || no > 64) return null; // 0 = this phone's own camera
     return AskodoxEyesCam(
       no: no,
       name: '${raw['name'] ?? ''}',
@@ -134,11 +172,19 @@ class AskodoxEyesPhone {
     this.seq = 0,
     this.practiceDone = '',
     this.liveCams = 2,
+    this.helpers = const {},
+    this.recordDays = 2,
   });
 
   final String secret, item, practiceDone;
   final List<AskodoxEyesCam> cams;
   final int perTrip, seq, liveCams;
+
+  /// Old phones paired as cameras: {camera number 21..28: link}.
+  final Map<int, AskodoxEyesHelperLink> helpers;
+
+  /// Recording on THIS phone of the phone cameras (own + old phones): days kept, 0 = off. Oldest is overwritten.
+  final int recordDays;
 
   bool get registered => secret.isNotEmpty;
 
@@ -150,6 +196,8 @@ class AskodoxEyesPhone {
     int? seq,
     String? practiceDone,
     int? liveCams,
+    Map<int, AskodoxEyesHelperLink>? helpers,
+    int? recordDays,
   }) =>
       AskodoxEyesPhone(
         secret: secret ?? this.secret,
@@ -159,6 +207,8 @@ class AskodoxEyesPhone {
         seq: seq ?? this.seq,
         practiceDone: practiceDone ?? this.practiceDone,
         liveCams: liveCams ?? this.liveCams,
+        helpers: helpers ?? this.helpers,
+        recordDays: recordDays ?? this.recordDays,
       );
 
   Map<String, Object?> toJson() => {
@@ -169,6 +219,8 @@ class AskodoxEyesPhone {
         'seq': seq,
         'practice_done': practiceDone,
         'live_cams': liveCams,
+        'helpers': {for (final e in helpers.entries) '${e.key}': e.value.toJson()},
+        'record_days': recordDays,
       };
 
   static AskodoxEyesPhone fromJson(Map<String, Object?> raw) => AskodoxEyesPhone(
@@ -182,6 +234,14 @@ class AskodoxEyesPhone {
         seq: int.tryParse('${raw['seq']}') ?? 0,
         practiceDone: '${raw['practice_done'] ?? ''}',
         liveCams: (int.tryParse('${raw['live_cams']}') ?? 2).clamp(1, 4),
+        helpers: {
+          if (raw['helpers'] is Map)
+            for (final e in (raw['helpers'] as Map).entries)
+              if ((int.tryParse('${e.key}'), AskodoxEyesHelperLink.fromJson(e.value)) case (final no?, final link?)
+                  when askodoxEyesIsHelper(no))
+                no: link
+        },
+        recordDays: (int.tryParse('${raw['record_days']}') ?? 2).clamp(0, 7),
       );
 }
 
@@ -249,10 +309,15 @@ class AskodoxEyesBook {
     Map<String, Map<String, Object?>>? days,
     this.arrivalsOff = false,
     this.practice = 0,
+    List<String>? offline,
   })  : arrivals = arrivals ?? [],
-        days = days ?? {};
+        days = days ?? {},
+        offline = offline ?? [];
 
   int cursor, lastSeq, practice;
+
+  /// "camera name|since" for a phone camera that dropped off the shop Wi-Fi (newest last, 20 kept).
+  final List<String> offline;
   bool arrivalsOff;
   final List<AskodoxEyesBookArrival> arrivals;
 
@@ -298,6 +363,12 @@ class AskodoxEyesBook {
       case 'practice':
         practice++;
         return 'practice';
+      case 'offline':
+        final line = '${box['cam'] ?? ''}|${box['at'] ?? ''}';
+        if (offline.contains(line)) return '';
+        offline.add(line);
+        if (offline.length > 20) offline.removeRange(0, offline.length - 20);
+        return 'offline';
     }
     return '';
   }
@@ -329,6 +400,7 @@ class AskodoxEyesBook {
         'days': days,
         'arrivals_off': arrivalsOff,
         'practice': practice,
+        'offline': offline,
       };
 
   static AskodoxEyesBook fromJson(Map<String, Object?> raw) => AskodoxEyesBook(
@@ -345,5 +417,6 @@ class AskodoxEyesBook {
         },
         arrivalsOff: raw['arrivals_off'] == true,
         practice: int.tryParse('${raw['practice']}') ?? 0,
+        offline: [for (final o in (raw['offline'] is List ? raw['offline'] as List : const [])) '$o'],
       );
 }
