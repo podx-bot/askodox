@@ -94,7 +94,7 @@ def test_plan_lists_tables_and_kg_items_and_guess_is_refused_where_no_guess(tmp_
     kg = store.add_product(biz, OWNER, {"name": "Chicken", "unit": "kg", "price_paise": 24000})["id"]
     store.add_product(biz, OWNER, {"name": "Eggs", "unit": "pcs", "price_paise": 700})
     out = eyes.plan(biz, OWNER)
-    assert out["products_kg"] == [{"id": kg, "name": "Chicken", "unit": "kg"}]
+    assert out["products_kg"] == [{"id": kg, "name": "Chicken", "unit": "kg", "price_paise": 24000}]
     assert out["business_day"]["day"] == "2026-12-11"
     monkeypatch.setattr(CameraEyes, "_plan", lambda self, b: {**ce.plan_for("general", ["9"], ["clinic"])})
     with pytest.raises(EyesError) as caught:
