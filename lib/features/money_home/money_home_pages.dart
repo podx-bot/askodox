@@ -121,6 +121,10 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/me/following', keyName: 'askodoxShoppingFollowing'),
   AskodoxLaunchPage('b.shopfeed', 'Shop updates', 'షాప్ అప్‌డేట్స్', Icons.newspaper_rounded, Color(0xFF0F5E63),
       route: '/me/shop-feed'),
+  // Owner 2026-12-11: a paper's due date from its photo, and one cart from many shops.
+  AskodoxLaunchPage('b.duephoto', 'Due reminders (photo)', 'గడువు గుర్తులు (ఫోటో)', Icons.alarm_add, AskodoxLook.warnStrong,
+      route: '/me/due-reminders'),
+  AskodoxLaunchPage('b.cart', 'My cart', 'నా కార్ట్', Icons.shopping_basket_outlined, AskodoxLook.accentText, route: '/cart'),
   AskodoxLaunchPage('b.apps', 'Apps that are read', 'ఏ యాప్స్ చదవాలి', Icons.apps_rounded, Color(0xFF0F5E63),
       route: '/me/payments/phone?open=apps'),
   AskodoxLaunchPage('b.language', 'Voice & language', 'భాష & వాయిస్', Icons.record_voice_over_outlined, Color(0xFF0F5E63),

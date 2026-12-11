@@ -18,6 +18,7 @@ import '../../hospital/hospital_screens.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../school/school_screens.dart';
 import '../../seats/seats_screens.dart';
+import '../../seats/ticket_steps_screens.dart';
 
 /// The business hub's pages (owner 2026-11-18): `/biz/:id` is the hub, `/biz/:id/:group` a group page.
 final askodoxBizRoutes = <GoRoute>[
@@ -79,6 +80,10 @@ final askodoxBizRoutes = <GoRoute>[
   // Business Kit ways 3-5 (owner 2026-11-24): before the group catch-all below. The 3-step pages; their old pages were
   // removed 2026-12-11 (tester advice 25): new bookings, bookable things, plans, members, job details live in them.
   GoRoute(path: '/biz/:id/seats', builder: (c, s) => AskodoxSeatsOwnerScreen(businessId: s.pathParameters['id']!)),
+  // Owner 2026-12-11: before `/biz/:id/seats/:show`, or "gate" / "repeat" would be read as a show id.
+  GoRoute(path: '/biz/:id/seats/gate', builder: (c, s) => AskodoxGateCheckStepsScreen(businessId: s.pathParameters['id']!)),
+  GoRoute(
+      path: '/biz/:id/seats/repeat', builder: (c, s) => AskodoxRepeatShowsStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/seats/:show',
       builder: (c, s) => AskodoxSeatShowScreen(businessId: s.pathParameters['id']!, showId: s.pathParameters['show']!)),

@@ -9,12 +9,14 @@ import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../location/presentation/map_pin_picker.dart';
 import '../../pos/data/pos_repository.dart';
+import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../bargain/bargain.dart';
 import '../../bargain/group_buy.dart';
+import 'marketplace_widgets.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
@@ -278,6 +280,25 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     });
   }
 
+  /// Owner 2026-12-11: put the chosen items (or one) in the ONE cart that spans shops, then open it.
+  Future<void> _toCart({String? only}) async {
+    if (_shopId.isEmpty) return;
+    final picks = {for (final e in _qty.entries) if (only == null || e.key == only) e.key: e.value};
+    if (only != null && (picks[only] ?? 0) <= 0) picks[only] = 1;
+    if (picks.isEmpty) {
+      askodoxPosSnack(context, 'ముందు ఐటమ్స్ ఎంచుకోండి (Choose items first)');
+      return;
+    }
+    try {
+      for (final e in picks.entries) {
+        await _repo.cartSet(_shopId, e.key, e.value, note: _itemNote[e.key] ?? '');
+      }
+      if (mounted) unawaited(context.push('/cart'));
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
+    }
+  }
+
   Future<void> _place() async {
     final te = _te;
     if (_qty.isEmpty) {
@@ -311,6 +332,25 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       if (mounted) context.pushReplacement('/order-desk/track/${order['id']}');
     } on AskodoxPosException catch (e) {
       if (!mounted) return;
+      final short = askodoxShortFrom(e);
+      if (short != null && short.productId.isNotEmpty) {
+        final answer = await askodoxAskYesNoStop(context, keyPrefix: 'askodoxOrderDeskShort', text: short.question());
+        if (!mounted) return;
+        if (answer == 'yes') {
+          setState(() {
+            if (short.left <= 0) {
+              _qty.remove(short.productId);
+            } else {
+              _qty[short.productId] = short.left;
+            }
+            _txn = askodoxNewTxnId();
+          });
+          await _place();
+        } else if (answer == 'stop') {
+          if (context.canPop()) context.pop();
+        }
+        return;
+      }
       if (e.code == 'address') {
         setState(() => _step = 2);
         askodoxPosSnack(context, te ? 'డెలివరీకి అడ్రస్ రాయండి (లేదా మ్యాప్‌లో పిన్ పెట్టండి).' : 'Delivery needs an address (or a map pin).');
@@ -387,6 +427,15 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                   icon: const Icon(Icons.handshake_rounded),
                   label: Text(te ? 'ధర తగ్గించగలరా? అడుగు' : 'Ask for a better price'),
                 ),
+              TextButton.icon(
+                key: Key('askodoxOrderDeskStepsCart-$id'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  unawaited(_toCart(only: id));
+                },
+                icon: const Icon(Icons.add_shopping_cart),
+                label: const Text('కార్ట్‌లో పెట్టు (Add to cart)'),
+              ),
               TextButton.icon(
                 key: Key('askodoxOrderDeskStepsGroup-$id'),
                 onPressed: () {
@@ -818,6 +867,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         if ('${biz['id'] ?? ''}'.isNotEmpty)
           AskodoxStepMore('askodoxOrderDeskStepsShop', te ? 'షాప్ పేజీ' : 'Shop page', Icons.storefront_outlined,
               () => context.push('/shops/${biz['id']}')),
+        if (_qty.isNotEmpty)
+          AskodoxStepMore('askodoxOrderDeskStepsToCart', 'ఇవి కార్ట్‌లో పెట్టు (Add to cart)', Icons.add_shopping_cart,
+              () => unawaited(_toCart())),
+        AskodoxStepMore('askodoxOrderDeskStepsMyCart', 'నా కార్ట్ (My cart)', Icons.shopping_basket_outlined,
+            () => context.push('/cart')),
       ],
       body: _step == 1 ? _stepOne(d, te) : (_step == 2 ? _stepTwo(te) : _stepThree(d, te)),
       bottom: _step == 3

@@ -1,0 +1,31 @@
+# Review B: marketplace-gaps design_draft v1 (checked at ed83e76)
+
+1. **must-fix, 3.6.** `place(..., business_id=X, source="cart")` makes a STAFF order: it checks `_floor`, sets `customer_user=""`, and never auto-decides or bills on accept. Use `place(user, business_id, payload, source="cart")` (the code is the shop id, as `ShopLinks.place_order` does). `checkout` must take kind, address, lat/lng and phone for each shop.
+2. **must-fix, 3.2.** Sales write stock only when an order is billed. So held = `stage NOT IN CLOSED AND invoice_id IS NULL`. `_auto_decide` reads raw `_stock_map`, so two orders for the last unit are both accepted: use `left` minus everything except the order's own hold. kg items: "2.5 kg left" (milli units).
+3. **must-fix, 3.1 / 3.2.** No read returns a count. `SHELF_PROMPT` folds repeats into one entry, and import rows are not stored. Add `count_seen` to the prompts (a lower bound), or have the client pass it. Write stock with `PosStore.stock_move(kind="count", qty_milli=target)`. Needs `stock` permission, `track_stock=1` first.
+4. **must-fix, 3.3.** `pos_closing_time` is a stock reminder, and there is no opening-time setting. Parse the ShopFollows profile `hours` (free text, split shifts), falling back to `shop_autosetup.HOURS`. Prep keys must be the POS `TEMPLATES` (restaurant, kirana, meat_fish, …). Use `trip_live.FALLBACK_KMPH`. `riders_free` = staff with `status_of` colour `free`.
+5. **must-fix, 3.3.** Nothing links `pos_desk_orders` to `pos_dlv_jobs` (that is the table name). Add `desk_order_id`, and say who creates the job. `track` = `track_token` + `drop_code` + `TripLive.eta(trip_key(job),"drop")`.
+6. **must-fix, 3.7.** `_bill_on_accept` makes an UNPAID invoice, so `_view` shows the shop's UPI Pay and `pos_dues_followup` chases the buyer: the buyer pays twice. Record an `escrow` payment on the invoice and hide Pay and dues. Totals can differ (offers, tax, unavailable lines): refund held minus invoice at accept.
+7. **must-fix, 3.6 / 3.7, partial failure.** Orders are placed before payment, so shops may cook and hold stock for unpaid baskets. Either hide them as `awaiting_pay` (cancelled after 15 min) or place them only once HELD, refunding any shop that refuses. Add a timeout: no accept within N hours means cancel and refund. `cancel_mine` refunds the split.
+8. **must-fix, 3.7, release.** The return window counts from `issued_at`, which is the accept time. A courier parcel can be released before it arrives. Start the clock at delivery proof (`TripLive.proved(...,"drop")`, drop code, or the buyer's "అందింది"), never the seller's tap alone. Add a buyer "సమస్య" that stops release. Define defaults (no rules 2 days, perishable 6 h).
+9. **must-fix, 3.7, Route facts to state.**
+   - `POST /v1/orders` with `transfers:[{account:"acc_…", amount, currency, on_hold:true, on_hold_until, notes}]`. Amounts are paise and the sum must be ≤ the order amount. Transfers are created only when the payment is captured, so auto-capture must be on.
+   - Release: `PATCH /v1/transfers/{id}` `{on_hold:false}`.
+   - Read: `GET /v1/payments/{id}/transfers`.
+   - `POST /v1/payments/{id}/refund` with `reverse_all:1` reverses EVERY shop's transfer, so use it only for a whole basket.
+   - One shop or a part refund: `POST /v1/transfers/{id}/reversals {amount}`, then refund that amount without `reverse_all`.
+   - Linked accounts must be activated (`GET /v2/accounts/{id}`).
+   - Webhooks: `payment.captured`, `order.paid`, `transfer.processed` / `failed`, `refund.processed`.
+   - Test mode (`rzp_test_`) supports Route: prefer it to a home-made sandbox.
+10. **must-fix, sandbox.** A fake "paid" order looks real to a shop. Restrict the sandbox to testers (like `radio.internal_testing`), stamp TEST on the desk card, and never mark an invoice paid.
+11. **must-fix, flag.** Add `payments.escrow` to `FEATURE_FLAGS` AND to `FLAG_DEFAULTS=False` (unlisted = ON).
+12. **should-fix, 3.7.** Keys live in the registry (`RazorpayGateway._auth`), not in env. Reuse `/api/payments/webhook/razorpay` and `seen_webhook`, sending events on by `notes`. There is no "shop settings" store for `escrow_account`. Add a column, set by an admin only after activation is checked.
+13. **should-fix, 3.7, owner decision.** With Route the money lands in ASKODOX's merchant account first, and the 2026-10-27 rule in `orders._online_payment` forbids that. Owner's explicit yes needed; buyer line "Razorpay దగ్గర హోల్డ్‌లో". Cost per use: about 2% gateway fee plus a Route fee per transfer. Who pays it?
+14. **should-fix, 3.1.** `clean_attributes` drops non-template keys, so merging through it (or through `set_attributes`) wipes brand / pack / mrp / about. Keep the old extra keys. The template is `PosCatalogue._template_key(business)`. It is None for restaurant / general / stationery, so use `product_base` then.
+15. **should-fix, 3.1 buyer.** `_shop_qa` returns "" when the text names an item, so item Q&A is never reached. Match `pos_item_qa` first and render it in `shop_link_pages`.
+16. **should-fix, 3.4.** `pos_pack_photos` has no order_id: join `pos_pack_checks.order_id` to `pos_desk_orders.invoice_id`. Kept only 30 days. `photo_reader` needs a `ref_kind` argument and a second `REFERENCE_NOTE`.
+17. **should-fix, 3.2.** Search reads the `seller_products.stock_status` snapshot from `pos_online`, so re-sync it on stock changes. Search shows `online_price_paise` while the cart uses the menu price. Pick one.
+18. **should-fix, 3.5.** `paper_vault` promises that nothing is stored on the server, but EMI and card rows on the server break that. Keep them on the phone, or get the owner's yes. `read_paper` may make 2 calls. The push needs "కట్టాను / ఆపు".
+19. **should-fix, yes / no / stop.** A short-stock 409 should become "3 మాత్రమే, 3 తీసుకోనా? అవును / కాదు / ఆపు". Define "కాదు" on every card. A changed basket total is re-asked on the pay sheet.
+20. **note, every business.** Cart lines need option (size / colour) and `deal_id`. Pharmacy prescription items need a prescription step; salon / repair need a booking promise. Web (`weblink-`) buyers cannot use the cart or escrow.
+21. **note.** Name the route files and their `app_factory` `include_router` lines, the `escrow_release` interval, and the `promise_by` / `promise_how` migrations.
