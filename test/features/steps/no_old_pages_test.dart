@@ -9,16 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
-  'lib/features/business/presentation/biz_hub.dart': 1,
-  'lib/features/business/presentation/biz_routes.dart': 7,
-  'lib/features/pos/presentation/pos_routes.dart': 19,
+  'lib/features/business/presentation/biz_routes.dart': 6,
+  'lib/features/pos/presentation/pos_routes.dart': 18,
   'lib/features/shops/presentation/shop_follow_routes.dart': 1,
   'lib/features/steps/presentation/account_steps_screens.dart': 2,
   'lib/features/steps/presentation/bill_steps_screen.dart': 2,
-  'lib/features/steps/presentation/biz_menu_steps_screens.dart': 3,
   'lib/features/steps/presentation/crm_more_steps_screens.dart': 2,
   'lib/features/steps/presentation/crm_steps_screens.dart': 2,
-  'lib/features/steps/presentation/desk_menu_steps_screens.dart': 2,
   'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
   'lib/features/steps/presentation/items_steps_screens.dart': 3,
   'lib/features/steps/presentation/order_desk_steps_screen.dart': 2,
@@ -78,6 +75,8 @@ const _stage1Routes = <String>[
   '/pos/:id/day',
   '/biz/:id/reports',
   '/biz/:id/reports/day',
+  '/desk/:id/menu',
+  '/biz/:id/menu',
 ];
 
 /// The old classes removed in stage 1: none may come back.
@@ -122,6 +121,9 @@ const _removedClasses = <String>[
   'AskodoxPosStockReportScreen',
   'AskodoxPosDayScreen',
   'AskodoxBizReportsScreen',
+  'AskodoxDeskMenuScreen',
+  'AskodoxBizMenuScreen',
+  'AskodoxMenuItemRow',
 ];
 
 final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");

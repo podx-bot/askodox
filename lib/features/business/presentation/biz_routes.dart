@@ -25,9 +25,7 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(path: '/biz/:id', builder: (c, s) => AskodoxBizHubScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/menu',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizMenuScreen(businessId: s.pathParameters['id']!)
-          : AskodoxBizMenuStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxBizMenuStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/menu/sort', builder: (c, s) => AskodoxBizMenuSortScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/menu/section/:name',

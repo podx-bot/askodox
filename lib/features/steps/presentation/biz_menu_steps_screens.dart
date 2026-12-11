@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../business/presentation/biz_menu.dart' show askodoxBizMenuProvider, askodoxMenuSections, askodoxSectionOf;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
@@ -12,7 +13,8 @@ String _sectionLabel(String s, bool te) => s.isEmpty ? (te ? 'విభాగం
 
 /// Owner 2026-11-24 (3-step design, batch 18): the menu by sections `/biz/:id/menu`. Top = how many items, middle = ONE
 /// list of sections (tap = open it), bottom = ONE big button (add items). Search finds an item in every section. Sort with
-/// AI, menu photos and the old page are in the menu ⋮.
+/// AI, the menu photo and stock & barcodes are in the menu ⋮; the old group page is gone (owner 2026-12-11, tester
+/// advice 25).
 class AskodoxBizMenuStepsScreen extends ConsumerStatefulWidget {
   const AskodoxBizMenuStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -38,8 +40,10 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
     final menu = ref.watch(askodoxBizMenuProvider(id));
     final more = [
       AskodoxStepMore('askodoxBizMenuStepsSort', te ? 'AI తో సర్దు' : 'Sort with AI', Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
-      AskodoxStepMore('askodoxBizMenuStepsPhoto', te ? 'మెనూ ఫోటో' : 'Menu photo', Icons.photo_camera_outlined, () => context.push('/desk/$id/menu?full=1')),
-      AskodoxStepMore('askodoxBizMenuStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded, () => context.push('/biz/$id/menu?full=1')),
+      AskodoxStepMore('askodoxBizMenuStepsPhoto', te ? 'మెనూ ఫోటో' : 'Menu photo', Icons.photo_camera_outlined, () => context.push('/desk/$id/menu?photo=1')),
+      if (askodoxRouteShownNow('/pos/$id/items'))
+        AskodoxStepMore('askodoxBizMenuStepsStock', te ? 'స్టాక్ & బార్‌కోడ్' : 'Stock & barcodes', Icons.inventory_2_outlined,
+            () => context.push('/pos/$id/items')),
     ];
     if (menu.hasError && !menu.hasValue) {
       return AskodoxStepScaffold(

@@ -8,6 +8,8 @@ import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/application/catalog_video_handoff.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/desk_menu_steps_screens.dart';
+import 'package:podx/services/chat_attachment_service.dart';
+import 'package:podx/services/media_picker.dart';
 
 /// Owner 2026-11-24: the desk menu in 3 pieces (made-up data only).
 class _Api implements ApiClient {
@@ -37,6 +39,30 @@ class _Api implements ApiClient {
   Future<ApiResult<Uri>> upload(String path,
           {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) =>
       throw UnimplementedError();
+}
+
+class _Picker implements AskodoxMediaPicker {
+  final asked = <String>[];
+  @override
+  Future<List<ChatAttachment>> pick(String source) async {
+    asked.add(source);
+    return [ChatAttachment(name: 'menu.jpg', bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]))];
+  }
+}
+
+Future<void> _pumpPicker(WidgetTester tester, _Api api, _Picker picker, Widget child) async {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+      askodoxMediaPickerProvider.overrideWithValue(picker),
+    ],
+    child: MaterialApp(home: child),
+  ));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
 }
 
 Future<void> _pump(WidgetTester tester, _Api api, Widget child) async {
@@ -192,6 +218,94 @@ void main() {
     expect(api.calls.containsKey('PATCH /api/pos/businesses/b1'), isFalse, reason: 'no shop details: nothing to change');
     final qa = api.calls['POST /api/pos/businesses/b1/desk/menu/video/qa'] as Map?;
     expect(((qa?['qa'] as List).single as Map)['answer'], 'Yes, courier all over AP');
+  });
+
+  testWidgets('menu: a menu photo (?photo=1 asks at once) and a shelf photo fill the check; AI sections in ⋮; no old page',
+      (tester) async {
+    final api = _Api((m, path, b) {
+      if (path.endsWith('/desk/menu/photo')) {
+        return {
+          'items': [
+            {'name': 'Idli', 'price_paise': 3000},
+            {'name': 'Vada', 'price_paise': 0, 'needs_price': true},
+          ],
+          'gst': false,
+        };
+      }
+      if (path.endsWith('/desk/menu/shelf')) {
+        return {
+          'items': [
+            {'name': 'Good Day 100g', 'brand': 'Britannia', 'pack': '100 g', 'price_paise': 3000, 'price_from': 'mrp',
+             'photo': 'm:8901063', 'credit': 'Photo: Open Food Facts'},
+          ],
+          'gst': true,
+        };
+      }
+      if (path.endsWith('/desk/menu/import')) return {'created': 1, 'updated': 0};
+      if (path.endsWith('/desk/menu')) {
+        return {
+          'items': [
+            {'id': 'i1', 'name': 'Biryani', 'price_paise': 18000, 'available': true},
+          ]
+        };
+      }
+      return {'ok': true};
+    });
+    final picker = _Picker();
+    await _pumpPicker(tester, api, picker, const AskodoxDeskMenuStepsScreen(businessId: 'b1', startPhoto: true));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuPhotoCamera')), findsOneWidget, reason: '?photo=1 asks for the photo at once');
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuPhotoGallery')));
+    await tester.pumpAndSettle();
+    expect(picker.asked, ['photos']);
+    final sent = api.calls['POST /api/pos/businesses/b1/desk/menu/photo'] as Map?;
+    expect((sent?['images'] as List).single['mime'], 'image/jpeg');
+    expect(find.byKey(const Key('askodoxDeskMenuSteps2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));
+    await tester.pumpAndSettle();
+    final saved = api.calls['POST /api/pos/businesses/b1/desk/menu/import'] as Map?;
+    expect((saved?['items'] as List).length, 1, reason: 'the item without a price is never saved');
+    expect(find.byKey(const Key('askodoxDeskMenuSteps3')), findsOneWidget);
+    // Shelf photo: every pack with its brand, MRP and the photo credit.
+    await _pumpPicker(tester, api, picker, const AskodoxDeskMenuStepsScreen(key: ValueKey('again'), businessId: 'b1'));
+    await tester.pump(const Duration(seconds: 6)); // the "left out" note goes
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsAdd')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuBulkHint')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuShelf')));
+    await tester.pumpAndSettle();
+    expect(picker.asked.last, 'camera');
+    expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/menu/shelf'), isTrue);
+    expect(find.textContaining('Britannia'), findsOneWidget);
+    expect(find.textContaining('MRP'), findsOneWidget);
+    expect(find.textContaining('Open Food Facts'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDeskMenuStepsGst-500')), findsOneWidget);
+  });
+
+  testWidgets('menu: the ⋮ has AI sections and no old page; an item opens its section / veg page', (tester) async {
+    final api = _Api((m, path, b) => path.endsWith('/desk/menu')
+        ? {
+            'items': [
+              {'id': 'i1', 'name': 'Biryani', 'price_paise': 18000, 'available': true},
+            ]
+          }
+        : {'ok': true});
+    await _pump(tester, api, const AskodoxDeskMenuStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsAdd')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuStepsPhoto')), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuStepsSort')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDeskMenuStepsFull')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsItem-i1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMenuStepsMore-i1')), findsOneWidget);
   });
 
   test('a menu item is saved with a price, or as "ask the price"', () {
