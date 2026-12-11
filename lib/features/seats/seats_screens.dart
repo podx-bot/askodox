@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
@@ -115,6 +118,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
           _shows = shows;
           _error = '';
         });
+        unawaited(_loadRules());
       }
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _error = e.message(_te));
@@ -228,6 +232,49 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
     }
   }
 
+  int _cancelHoursValue = 1;
+
+  Future<void> _loadRules() async {
+    try {
+      final r = await ref.read(askodoxPosRepositoryProvider).seatRules(widget.businessId);
+      if (mounted) setState(() => _cancelHoursValue = (r['cancel_hours'] as num?)?.toInt() ?? 1);
+    } catch (_) {}
+  }
+
+  /// Owner 2026-12-11: the venue's own cancel rule (0 = customers cannot cancel in the app; up to 72 hours).
+  Future<void> _cancelHours() async {
+    final te = _te;
+    final ctrl = TextEditingController(text: '$_cancelHoursValue');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(te ? 'షోకి ఎన్ని గంటల ముందు వరకు రద్దు?' : 'Cancel up to how many hours before?'),
+        content: TextField(
+          key: const Key('askodoxSeatCancelHoursField'),
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(helperText: te ? '0 నుంచి 72 (0 = యాప్‌లో రద్దు లేదు)' : '0 to 72 (0 = no cancel in the app)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          FilledButton(key: const Key('askodoxSeatCancelHoursSave'), onPressed: () => Navigator.pop(d, true),
+              child: Text(te ? 'సేవ్' : 'Save')),
+        ],
+      ),
+    );
+    final hours = int.tryParse(ctrl.text.trim());
+    ctrl.dispose();
+    if (ok != true || hours == null || !mounted) return;
+    try {
+      final r = await ref.read(askodoxPosRepositoryProvider).saveSeatRules(widget.businessId, hours);
+      if (!mounted) return;
+      setState(() => _cancelHoursValue = (r['cancel_hours'] as num?)?.toInt() ?? hours);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r['reply'] ?? ''}')));
+    } on AskodoxPosException catch (e) {
+      if (mounted) setState(() => _error = e.message(te));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -268,6 +315,33 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                       onPressed: _addShow,
                       icon: const Icon(Icons.add_rounded),
                       label: Text(te ? 'కొత్త షో / ట్రిప్' : 'New show / trip')),
+                if (_units.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                      key: const Key('askodoxSeatRepeat'),
+                      onPressed: () async {
+                        await context.push('/biz/${widget.businessId}/seats/repeat');
+                        _load();
+                      },
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(te ? 'రోజూ షోలు ఒకేసారి (వారం మొత్తం)' : 'Daily shows in one go (a whole week)')),
+                ],
+                const SizedBox(height: 18),
+                Text(te ? 'గేట్ & రద్దు' : 'Gate & cancelling', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 6),
+                FilledButton.icon(
+                    key: const Key('askodoxSeatGate'),
+                    onPressed: () => context.push('/biz/${widget.businessId}/seats/gate'),
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    label: Text(te ? 'గేట్ దగ్గర టికెట్ QR చెక్' : 'Check ticket QR at the gate')),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                    key: const Key('askodoxSeatCancelHours'),
+                    onPressed: _cancelHours,
+                    icon: const Icon(Icons.timer_outlined),
+                    label: Text(te
+                        ? 'Customer రద్దు: షోకి $_cancelHoursValue గంట(లు) ముందు వరకు'
+                        : 'Customer cancel: up to $_cancelHoursValue hour(s) before the show')),
               ]),
       ),
     );
@@ -438,7 +512,12 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'నా టికెట్లు' : 'My tickets')),
+      appBar: AskodoxAppBar(title: Text(te ? 'నా టికెట్లు' : 'My tickets'), actions: [
+        TextButton(
+            key: const Key('askodoxMyTicketsNear'),
+            onPressed: () => context.push('/shows/near'),
+            child: Text(te ? 'దగ్గర షోలు' : 'Shows near me')),
+      ]),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _tickets,
         builder: (context, snap) {
@@ -453,6 +532,15 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
                 child: ListTile(
                   title: Text('${t['title']} · ${(t['seats'] as List? ?? const []).join(', ')}'),
                   subtitle: Text('${t['when']} · ${_rupees(t['amount_paise'])} · ${t['status']}'),
+                  leading: t['status'] == 'booked' && '${t['qr'] ?? ''}'.isNotEmpty
+                      ? IconButton(
+                          key: ValueKey('askodoxTicketQr-${t['id']}'),
+                          tooltip: te ? 'గేట్ QR' : 'Gate QR',
+                          icon: const Icon(Icons.qr_code_2_rounded),
+                          onPressed: () => _showQr(context, t, te),
+                        )
+                      : null,
+                  onTap: t['status'] == 'booked' && '${t['qr'] ?? ''}'.isNotEmpty ? () => _showQr(context, t, te) : null,
                   trailing: t['status'] == 'booked'
                       ? TextButton(
                           onPressed: () async {
@@ -474,4 +562,34 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
       ),
     );
   }
+}
+
+/// Owner 2026-12-11: the buyer's e-ticket. The venue's gate scans this QR (`/biz/:id/seats/gate`); it lets in once.
+void _showQr(BuildContext context, AskodoxJson t, bool te) {
+  final code = '${t['qr']}';
+  showDialog<void>(
+    context: context,
+    builder: (d) => AlertDialog(
+      key: const Key('askodoxTicketQrDialog'),
+      title: Text('${t['title']}'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${t['when']} · ${(t['seats'] as List? ?? const []).join(', ')}',
+              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: 220,
+            height: 220,
+            child: QrImageView(data: code, size: 220, backgroundColor: Colors.white, errorCorrectionLevel: QrErrorCorrectLevel.M),
+          ),
+          const SizedBox(height: 8),
+          Text(te ? 'గేట్ దగ్గర ఈ QR చూపండి. ఒక్కసారే లోపలికి.' : 'Show this QR at the gate. It lets you in once.',
+              textAlign: TextAlign.center),
+          const SizedBox(height: 4),
+          SelectableText(code, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
+        ]),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'సరే' : 'OK'))],
+    ),
+  );
 }

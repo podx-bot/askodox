@@ -23151,6 +23151,91 @@
       "history": [
         "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes"
       ]
+    },
+    {
+      "id": "seat_tickets_gate_near_repeat",
+      "name": "Ticket QR at the gate, shows near me, repeat shows, venue cancel rule",
+      "purpose": "Movie, bus and event tickets work end to end without any partner: the buyer carries a QR e-ticket, the venue checks it at the gate, people find open shows near them across all venues, owners set a week of shows in one go and their own cancel rule.",
+      "expected_behavior": "Each booked ticket has a random entry token and shows QR 'ASKODOX-TICKET:<ticket_id>.<token>'; the gate preview (customers or sell permission of that business) shows title, seats, time and ends 'లోపలికి పంపనా? అవును / కాదు / ఆపు'; only yes marks it used, once; a used, cancelled, wrong-token or other-venue ticket is refused in Telugu; a show more than 3 h ahead or ended over 3 h ago is warned. Shows near me lists open shows with free seats within the radius (default 25 km) of pinned venues, soonest first, capped. Repeat shows makes up to 8 times a day for 1-14 days and skips existing ones (settings permission). Cancel hours per venue 0-72, default 1, used by the buyer's cancel. Partner inventory stays off (flag tickets.partner_inventory false); only a sandbox TEST provider exists, merged only for testers when the flag is on; no real partner is called.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "tickets"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/gate/preview",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/gate/confirm",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/shows/repeat",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/seat-rules",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/seat-rules",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shows/near",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "seats_tickets_engine",
+        "command_center"
+      ],
+      "flags": {
+        "tickets.partner_inventory": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_seat_tickets_more.py::test_ticket_qr_lets_in_once_only_on_yes",
+          "tests/test_seat_tickets_more.py::test_gate_refuses_wrong_token_cancelled_other_venue_and_strangers",
+          "tests/test_seat_tickets_more.py::test_gate_warns_when_the_show_is_far_away",
+          "tests/test_seat_tickets_more.py::test_repeat_shows_make_a_week_and_skip_the_ones_already_there",
+          "tests/test_seat_tickets_more.py::test_venue_cancel_rule",
+          "tests/test_seat_tickets_more.py::test_shows_near_me_across_venues",
+          "tests/test_seat_tickets_more.py::test_partner_inventory_is_off_and_sandbox_only",
+          "tests/test_seat_tickets_more.py::test_routes_gate_repeat_rules_and_near"
+        ],
+        "flutter": [
+          "test/features/seats/ticket_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxGateCheck",
+          "askodoxGateScan",
+          "askodoxRepeatShows",
+          "askodoxShowsNear",
+          "askodoxSeatGate",
+          "askodoxSeatRepeat",
+          "askodoxSeatCancelHours",
+          "askodoxMyTicketsNear"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: BookMyShow-like tickets were missed; build every gap that needs no partner (QR e-ticket and gate check, shows near me, repeat shows, venue cancel rule) and keep a partner switch off until the owner says yes"
+      ]
     }
   ]
 }

@@ -24,6 +24,7 @@ import '../../cash_count/cash_count_screen.dart';
 import '../../creator_camera/creator_camera_screen.dart';
 import '../../cash_count/note_check_screen.dart';
 import '../../seats/seats_screens.dart';
+import '../../seats/ticket_steps_screens.dart';
 import '../../rights/rights_help_screen.dart';
 import '../../money_study/money_study_screen.dart';
 import '../../ask_links/ask_links_screen.dart';
@@ -45,6 +46,7 @@ final askodoxShopFollowRoutes = <GoRoute>[
       builder: (context, state) => AskodoxSeatShowScreen(
           businessId: state.pathParameters['id']!, showId: state.pathParameters['show']!, customer: true)),
   GoRoute(path: '/me/tickets', builder: (context, state) => const AskodoxMyTicketsScreen()),
+  GoRoute(path: '/shows/near', builder: (context, state) => const AskodoxShowsNearStepsScreen()),
   GoRoute(path: '/me/bookings', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'bookings')),
   GoRoute(path: '/me/jobs', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'jobs')),
   GoRoute(path: '/me/monthly', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'monthly')),

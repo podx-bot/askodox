@@ -1534,10 +1534,19 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/tickets': _H('My tickets', 'నా టికెట్లు', [
     'Every ticket you booked: the show or trip, your seats and the price.',
-    'Cancel here up to one hour before the start; after that, ask the business.',
+    'Tap a ticket to show its QR at the gate; it lets you in once.',
+    'Cancel here until the venue\'s cancel time (usually one hour before the start); after that, ask the business.',
   ], [
     'మీరు బుక్ చేసిన ప్రతి టికెట్: షో లేదా ట్రిప్, మీ సీట్లు, ధర.',
-    'మొదలయ్యే ఒక గంట ముందు వరకు ఇక్కడే రద్దు చేయొచ్చు; ఆ తర్వాత ఆ వ్యాపారాన్ని అడగండి.',
+    'టికెట్ తాకితే గేట్ QR వస్తుంది; ఒక్కసారే లోపలికి.',
+    'వ్యాపారం పెట్టిన రద్దు సమయం వరకు (సాధారణంగా మొదలయ్యే ఒక గంట ముందు) ఇక్కడే రద్దు చేయొచ్చు; ఆ తర్వాత ఆ వ్యాపారాన్ని అడగండి.',
+  ]),
+  '/shows/near': _H('Shows near me', 'దగ్గర షోలు', [
+    'Open shows and trips with free seats near you, from every venue, soonest first.',
+    'Type a name to narrow it; pick today, tomorrow or this week. Tap one to pick seats.',
+  ], [
+    'మీ దగ్గర, అన్ని వ్యాపారాల్లో ఖాళీ సీట్లు ఉన్న షోలు / ట్రిప్పులు, ముందు వచ్చేవి ముందు.',
+    'పేరు రాసి తగ్గించండి; ఈ రోజు, రేపు లేదా ఈ వారం ఎంచుకోండి. ఒకటి తాకి సీట్లు ఎంచుకోండి.',
   ]),
   '/shops/:id/shows': _H('Shows & trips', 'షోలు & ట్రిప్పులు', [
     'This business\'s open shows or trips with free seats. Tap one to pick seats.',
@@ -1555,6 +1564,20 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'ప్రతి స్క్రీన్, బస్ లేదా హాల్ ఒక్కసారి కలపండి: వరుసలు, ఒక్కో వరుసలో సీట్లు (తరగతులు ఐచ్ఛికం).',
     'సమయం, టికెట్ ధరతో షో లేదా ట్రిప్ కలపండి. కస్టమర్లు యాప్‌లో బుక్ చేస్తారు; మీరు కౌంటర్‌లో అమ్మొచ్చు.',
+  ]),
+  '/biz/:id/seats/gate': _H('Ticket check at the gate', 'గేట్ దగ్గర టికెట్ చెక్', [
+    'Photograph the QR on the customer\'s phone. ASKODOX shows the show, seats and time.',
+    'Say yes to let them in. A used, cancelled or another venue\'s ticket is refused.',
+  ], [
+    'Customer ఫోన్‌లోని QR ఫోటో తీయండి. ASKODOX షో, సీట్లు, సమయం చూపిస్తుంది.',
+    'లోపలికి పంపాలంటే అవును అనండి. వాడేసిన, రద్దైన లేదా వేరే వ్యాపారం టికెట్ ఆపేస్తుంది.',
+  ]),
+  '/biz/:id/seats/repeat': _H('Daily shows in one go', 'రోజూ షోలు ఒకేసారి', [
+    'Pick the screen or bus, write the show and its times (like 11, 2, 6, 9) and the price.',
+    'Pick how many days; ASKODOX makes them all and skips any already there.',
+  ], [
+    'స్క్రీన్ లేదా బస్ ఎంచుకుని, షో పేరు, సమయాలు (ఉదా: 11, 2, 6, 9), ధర రాయండి.',
+    'ఎన్ని రోజులో ఎంచుకోండి; ASKODOX అన్నీ పెడుతుంది, ఇప్పటికే ఉన్నవి వదిలేస్తుంది.',
   ]),
   '/biz/:id/seats/:show': _H('Sell seats', 'సీట్లు అమ్మండి', [
     'Tap the seats the customer wants, add a name or phone if you like, then Sell.',

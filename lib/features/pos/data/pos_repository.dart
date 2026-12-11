@@ -828,6 +828,16 @@ class AskodoxPosRepository {
       _send('POST', '/api/pos/shops/$biz/shows/$show/book', body: {'seats': seats});
   Future<List<AskodoxJson>> myTickets() async => askodoxPosList((await _send('GET', '/api/pos/me/tickets'))['tickets']);
   Future<AskodoxJson> cancelMyTicket(String id) => _send('POST', '/api/pos/me/tickets/$id/cancel');
+  // Owner 2026-12-11 (BookMyShow kind of booking): gate QR check, repeat shows, cancel rule, shows near me.
+  Future<AskodoxJson> gatePreview(String biz, String code) => _send('POST', '${_b(biz)}/gate/preview', body: {'code': code});
+  Future<AskodoxJson> gateConfirm(String biz, String code, String answer) =>
+      _send('POST', '${_b(biz)}/gate/confirm', body: {'code': code, 'answer': answer});
+  Future<AskodoxJson> repeatShows(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/shows/repeat', body: body);
+  Future<AskodoxJson> seatRules(String biz) => _send('GET', '${_b(biz)}/seat-rules');
+  Future<AskodoxJson> saveSeatRules(String biz, int cancelHours) =>
+      _send('POST', '${_b(biz)}/seat-rules', body: {'cancel_hours': cancelHours});
+  Future<AskodoxJson> showsNear(double lat, double lng, {String q = '', String date = ''}) =>
+      _send('GET', '/api/pos/shows/near', query: {'lat': '$lat', 'lng': '$lng', 'q': q, 'date': date});
 
   // ---- Business Kit ways 3-5 (owner 2026-11-24): bookings, job cards, monthly members.
   Future<List<AskodoxJson>> bookItems(String biz) async =>
