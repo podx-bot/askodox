@@ -633,6 +633,10 @@ def create_app() -> FastAPI:
     from app.api.routes.shop_cameras import router as shop_cameras_router
 
     app.include_router(shop_cameras_router)
+    # Owner 2026-12-10: camera eyes -- the shop's spare phone counts / reads the scale / guards at night itself.
+    from app.api.routes.camera_eyes import router as camera_eyes_router
+
+    app.include_router(camera_eyes_router)
     from app.api.routes.shop_autosetup import router as shop_autosetup_router
 
     app.include_router(shop_autosetup_router)
