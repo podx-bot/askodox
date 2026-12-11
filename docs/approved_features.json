@@ -11775,15 +11775,27 @@
         }
       ],
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxCameraWorkYes",
+          "askodoxCameraWorkNo",
+          "askodoxCameraWorkStop",
+          "askodoxCameraWorkReelAsk"
+        ],
+        "symbols": [
+          "AskodoxCameraWorkScreen",
+          "askodoxCameraReelBody",
+          "askodoxCameraSaleBody",
+          "askodoxCameraReturnBody"
+        ]
       },
       "flags": {},
       "tests": {
         "backend": [
           "tests/test_camera_work.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/camera_work/camera_work_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
