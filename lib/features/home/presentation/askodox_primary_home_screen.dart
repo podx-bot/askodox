@@ -327,7 +327,22 @@ class _AskodoxPrimaryHomeScreenState
   bool _active = false;
   bool _sending = false;
   // The long answer while the brain is still writing it (streamed); null otherwise.
-  String? _streamingReply;
+  // Speed fix 8 (owner 2026-12-10): the growing answer, the read-aloud reveal and the mic level bars change many times a
+  // second. Each change used to redraw this whole page; now only the bubble / bars that show them redraw. A full
+  // redraw still happens when one of them appears or goes away.
+  final ValueNotifier<String?> _streamNote = ValueNotifier<String?>(null);
+  String? get _streamingReply => _streamNote.value;
+  set _streamingReply(String? value) => _streamNote.value = value;
+
+  /// Shows [value] as the growing answer: only the bubble redraws while it stays on screen.
+  void _setStreaming(String? value) {
+    if (!mounted) return;
+    if ((value == null) != (_streamNote.value == null)) {
+      setState(() => _streamNote.value = value);
+    } else {
+      _streamNote.value = value;
+    }
+  }
   int _streamingScrolledAt = 0;
   _VoicePhase _voicePhase = _VoicePhase.idle;
 
@@ -449,6 +464,7 @@ class _AskodoxPrimaryHomeScreenState
   // Live microphone levels (0..1) from the same voiceRecordingLevel samples
   // the endpointer uses -- drives the Listening waveform.
   final List<double> _voiceLevels = [];
+  final ValueNotifier<int> _voiceTick = ValueNotifier<int>(0); // a new mic sample: only the bars redraw
   static const _voiceLevelBars = 24;
 
   /// Which engine spoke the last reply: 'sarvam_bulbul_v3' or 'device'.
@@ -507,7 +523,7 @@ class _AskodoxPrimaryHomeScreenState
   /// While a long reply is spoken, its text appears as it is read: the turn
   /// and how much of its markup is shown (null = the whole reply).
   int? _revealTurn;
-  int? _revealEnd;
+  final ValueNotifier<int?> _revealNote = ValueNotifier<int?>(null);
 
   /// Lite mode: the reply whose text is shown while its voice is still downloading ("voice is coming" chip).
   int? _voiceComingTurn;
@@ -519,7 +535,7 @@ class _AskodoxPrimaryHomeScreenState
     if (_revealTurn != null && mounted) {
       setState(() {
         _revealTurn = null;
-        _revealEnd = null;
+        _revealNote.value = null;
       });
     }
   }
@@ -530,12 +546,12 @@ class _AskodoxPrimaryHomeScreenState
     final steps = ((to - from) / 6).ceil().clamp(1, 400);
     final tick = Duration(milliseconds: (duration.inMilliseconds / steps).round().clamp(25, 400));
     var i = 0;
-    setState(() => _revealEnd = from);
+    setState(() => _revealNote.value = from);
     _revealTimer = Timer.periodic(tick, (t) {
       if (!mounted || _revealTurn == null) return t.cancel();
       i++;
       final end = i >= steps ? to : from + ((to - from) * i / steps).round();
-      setState(() => _revealEnd = end);
+      _revealNote.value = end; // only the revealed bubble redraws
       if (end >= to) t.cancel();
     });
   }
@@ -647,12 +663,11 @@ class _AskodoxPrimaryHomeScreenState
       return;
     }
     _voiceTicks++;
-    setState(() {
-      // Perceptual scale so normal speech visibly moves the bars.
-      final normalized = (level! / 12000).clamp(0.0, 1.0);
-      _voiceLevels.add(normalized <= 0 ? 0 : math.sqrt(normalized));
-      if (_voiceLevels.length > _voiceLevelBars) _voiceLevels.removeAt(0);
-    });
+    // Perceptual scale so normal speech visibly moves the bars.
+    final normalized = (level / 12000).clamp(0.0, 1.0);
+    _voiceLevels.add(normalized <= 0 ? 0 : math.sqrt(normalized));
+    if (_voiceLevels.length > _voiceLevelBars) _voiceLevels.removeAt(0);
+    _voiceTick.value++;
     ref.read(askodoxCompanionVoiceProvider).setMicLevel(_voiceLevels.last);
     final decision = _endpointer?.add(level, _voiceSampleInterval * _voiceTicks) ??
         VoiceEndpointDecision.keepRecording;
@@ -4548,7 +4563,7 @@ class _AskodoxPrimaryHomeScreenState
         // with the voice looked like the answer going back. Its text stays; only the voice goes on.
         if (revealIndex >= 0 && !AskodoxNetQuality.instance.lite && !shownWhileWritten) {
           _revealTurn = revealIndex;
-          _revealEnd = skip > 0 ? chunks[skip - 1].end : (restOfFirst.isEmpty ? 0 : chunks[skip].start);
+          _revealNote.value = skip > 0 ? chunks[skip - 1].end : (restOfFirst.isEmpty ? 0 : chunks[skip].start);
         }
         _voiceComingTurn = AskodoxNetQuality.instance.lite && revealIndex >= 0 ? revealIndex : null;
       });
@@ -4788,7 +4803,7 @@ class _AskodoxPrimaryHomeScreenState
     // A spoken turn in the real app: the growing text stays hidden (the "thinking" state shows) and is revealed
     // sentence by sentence as the voice says it.
     if (askodoxSpeakTypedReplies && _streamSpeaks) return;
-    setState(() => _streamingReply = textSoFar.isEmpty ? null : textSoFar);
+    _setStreaming(textSoFar.isEmpty ? null : textSoFar);
     // Follow the growing answer without animating on every piece.
     if (textSoFar.length - _streamingScrolledAt >= 80 || _streamingScrolledAt == 0) {
       _streamingScrolledAt = textSoFar.length;
@@ -4870,7 +4885,7 @@ class _AskodoxPrimaryHomeScreenState
   void _liveOnHold(String line) {
     if (!mounted || !_sending) return;
     if (_liveText.isNotEmpty || _liveQueue.isNotEmpty) return; // the answer already started
-    if (_streamingReply == null || _streamingReply!.isEmpty) setState(() => _streamingReply = line);
+    if (_streamingReply == null || _streamingReply!.isEmpty) _setStreaming(line);
     if (!askodoxSpeakTypedReplies || !_streamSpeaks || _speechMuted || _liveHalt) return;
     if (!ref.read(askodoxFlagProvider('voice.sarvam_tts'))) return;
     _liveLanguage = askodoxSpeechLanguage(reply: line, userText: _liveUserText, uiTelugu: _te);
@@ -4995,7 +5010,7 @@ class _AskodoxPrimaryHomeScreenState
         _speakingText = item.plain;
         _speechRangeStart = 0;
         _speechQueue = const [];
-        if (mounted && _sending) setState(() => _streamingReply = item.shown);
+        if (mounted && _sending) _setStreaming(item.shown);
         lips.speechBegin(item.plain);
         _startLipSyncPolling(lips);
         _speakingEngine = 'sarvam';
@@ -5065,7 +5080,8 @@ class _AskodoxPrimaryHomeScreenState
     // ignore: deprecated_member_use
     return OverlayPortal.targetsRootOverlay(
         controller: _talkPortal,
-        overlayChildBuilder: (_) => _talkOverlay(te),
+        overlayChildBuilder: (_) => ValueListenableBuilder<int>(
+            valueListenable: _voiceTick, builder: (_, __, ___) => _talkOverlay(te)),
         child: ColoredBox(
         color: const Color(0xFFFFF6E8),
         child: Stack(children: [
@@ -6289,12 +6305,16 @@ class _AskodoxPrimaryHomeScreenState
                       turn.isUser
                           ? Text(turn.text,
                               style: const TextStyle(color: AskodoxLook.sheet, height: 1.35, fontWeight: FontWeight.w500))
-                          : AskodoxRichReply(
-                              // Being read aloud: the text appears as it is spoken.
-                              _revealTurn == index && _revealEnd != null
-                                  ? askodoxRevealPrefix(turn.text, _revealEnd!)
-                                  : turn.text,
-                              style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                          : _revealTurn == index
+                              ? ValueListenableBuilder<int?>(
+                                  valueListenable: _revealNote,
+                                  // Being read aloud: the text appears as it is spoken.
+                                  builder: (_, end, __) => AskodoxRichReply(
+                                      end != null ? askodoxRevealPrefix(turn.text, end) : turn.text,
+                                      style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                )
+                              : AskodoxRichReply(turn.text,
+                                  style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
                     if (!turn.isUser && _voiceComingTurn == index)
                       Padding(
                         key: const Key('askodoxVoiceComing'),
@@ -6665,8 +6685,11 @@ class _AskodoxPrimaryHomeScreenState
                     color: AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AskodoxLook.line)),
-                child: AskodoxRichReply(_streamingReply!,
-                    style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: _streamNote,
+                  builder: (_, text, __) => AskodoxRichReply(text ?? '',
+                      style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                ),
               ),
             )
           else if (_sending)
@@ -6851,7 +6874,7 @@ class _AskodoxPrimaryHomeScreenState
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         // Owner 2026-12-01: while a reply is spoken, its controls are small icons UNDER that reply, not a big bar.
         if (_voicePhase != _VoicePhase.idle && !(_voicePhase == _VoicePhase.speaking && _lastReplyIndex != null))
-          _voicePanel(te),
+          ValueListenableBuilder<int>(valueListenable: _voiceTick, builder: (_, __, ___) => _voicePanel(te)),
         if (_attachments.isNotEmpty) _attachmentPreview(te),
         // Owner 2026-12-08: "Hey Asko" without pressing the mic, ONLY while this chat is in front and idle.
         if (askodoxHeyAskoInChat)
@@ -7411,6 +7434,10 @@ class _AskodoxPrimaryHomeScreenState
     _modeBannerTimer?.cancel();
     askodoxShoppingMode = false;
     _lipSyncTimer?.cancel();
+    _revealTimer?.cancel();
+    _streamNote.dispose();
+    _revealNote.dispose();
+    _voiceTick.dispose();
     // (No ref use while disposing.)
     _voiceTimer?.cancel();
     _voiceTimer = null;
