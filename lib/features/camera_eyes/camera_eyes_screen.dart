@@ -5,14 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../guide/in_app_guide.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/live_scan_screen.dart';
 import '../yield/yield_math.dart';
 import '../yield/yield_store.dart';
 import 'eyes_camera_phone.dart';
 import 'eyes_crypto.dart';
+import 'eyes_fill.dart';
 import 'eyes_helper_phone.dart';
 import 'eyes_logic.dart';
+import 'eyes_spots.dart';
 import 'eyes_store.dart';
 import 'eyes_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -59,6 +62,13 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
   final Set<String> _seenAlerts = {};
   String? _askingCount;
   final Set<String> _savedLots = {};
+
+  // phase 2 fills (design section 4)
+  AskodoxEyesSalesCard? _salesCard;
+  bool _salesShowing = false, _salesBusy = false, _openBusy = false;
+  String _salesNote = '', _openNote = '', _reportNote = '';
+  AskodoxEyesOpenCard? _openCard;
+  String _startTime = '';
 
   @override
   void initState() {
@@ -139,6 +149,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     } catch (_) {
       // shown again on the next open
     }
+    await _fills();
     try {
       final a = await _repo.eyesAlerts(widget.businessId);
       _alerts = [for (final r in (a['alerts'] is List ? a['alerts'] as List : const [])) if (r is Map) Map<String, Object?>.from(r)];
@@ -154,6 +165,484 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
   }
 
   Future<void> _saveBook() => askodoxEyesWrite(askodoxEyesBookPrefs, widget.businessId, _book.toJson());
+
+  // ---------------------------------------------------------------------------------------------- phase 2 fills
+
+  /// IST wall time as a local DateTime (the camera logic builds its windows from local fields).
+  DateTime get _nowIst {
+    final u = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    return DateTime(u.year, u.month, u.day, u.hour, u.minute, u.second);
+  }
+
+  /// Today's working day (the night window splits the days; a 24-hour shop uses the date).
+  String get _today {
+    final night = _plan['night'] is Map ? _plan['night'] as Map : const {};
+    final ist = _nowIst;
+    final biz = askodoxEyesBusinessDay('${night['from'] ?? '22:00'}', '${night['to'] ?? '06:00'}', ist);
+    return biz?.day ?? askodoxYieldDayKey(ist);
+  }
+
+  Map<String, Map<String, Object?>> get _productsKg => {
+        for (final p in (_plan['products_kg'] is List ? _plan['products_kg'] as List : const []))
+          if (p is Map) '${p['id']}': Map<String, Object?>.from(p)
+      };
+
+  Map<String, (String, String)> get _placeNames => {
+        for (final p in (_plan['places'] is List ? _plan['places'] as List : const []))
+          if (p is Map) '${p['key']}': ('${p['te'] ?? p['key']}', '${p['en'] ?? p['key']}')
+      };
+
+  /// Builds the F1 sales card and the F3 check-in card from the book and the day's records.
+  Future<void> _fills() async {
+    final today = _today;
+    _book.tidySales(today);
+    _salesCard = null;
+    if (!_book.salesOff) {
+      final days = askodoxEyesSalesDays(
+          sales: _book.sales, answers: _book.salesAnswers, reported: _book.reports.keys.toSet(), today: today);
+      for (final day in days.take(3)) {
+        try {
+          final out = await _repo.eyesWeighed(widget.businessId, day);
+          final card = askodoxEyesSalesCardFor(
+            day: day,
+            sales: _book.sales,
+            lines: AskodoxEyesBillLine.list(out['lines']),
+            closed: out['closed'] == true,
+            learning: askodoxEyesSalesLearning(day, _book.scaleSince, _book.learnYes),
+          );
+          if (card == null) {
+            // camera and bills agree: nothing to ask for an earlier day (today's last rows may still come)
+            if (day != today) _book.salesAnswers[day] = 'match';
+            continue;
+          }
+          _salesCard = card;
+          break;
+        } catch (_) {
+          break; // no reports permission / no net: asked again on the next refresh
+        }
+      }
+    }
+    _openCard = null;
+    final opened = _book.opens[today];
+    if (opened != null && !_book.attendanceOff && !_book.openAnswers.containsKey(today)) {
+      try {
+        final att = await _repo.attendanceToday(widget.businessId);
+        _startTime = '${(att['settings'] as Map?)?['start_time'] ?? ''}';
+        _openCard = askodoxEyesOpenCardFor(openedWall: opened, today: att, nowIst: _nowIst);
+      } catch (_) {
+        _openCard = null; // no staff page for this role
+      }
+    }
+    await _saveBook();
+  }
+
+  Future<void> _salesAnswer(String answer, {String note = ''}) async {
+    final c = _salesCard;
+    if (c == null) return;
+    if (answer == 'stop') {
+      _book.salesOff = true;
+    } else {
+      _book.salesAnswers[c.day] = answer;
+    }
+    await _saveBook();
+    if (!mounted) return;
+    setState(() {
+      _salesCard = null;
+      _salesShowing = false;
+      _salesNote = note;
+    });
+  }
+
+  String _rowItem(AskodoxEyesBookSale s) => _book.rowItems[s.key] ?? s.productId;
+
+  /// Makes bills for [rows] (each with its item) paid by [method]; rows with no item are skipped.
+  Future<void> _bill(List<AskodoxEyesBookSale> rows, String method) async {
+    final c = _salesCard;
+    if (c == null || _salesBusy) return;
+    final ready = [for (final s in rows) if (_rowItem(s).isNotEmpty) s];
+    if (ready.isEmpty) return;
+    setState(() => _salesBusy = true);
+    var made = 0, failed = 0;
+    var closed = false;
+    try {
+      for (var i = 0; i < ready.length; i += 200) {
+        final part = ready.sublist(i, i + 200 > ready.length ? ready.length : i + 200);
+        final out = await _repo.eyesSalesBills(
+            widget.businessId, c.day, [for (final s in part) askodoxEyesBillRow(s, _rowItem(s), method)]);
+        final ok = {
+          for (final m in (out['made'] is List ? out['made'] as List : const []))
+            if (m is Map) '${m['key']}',
+          for (final k in (out['already'] is List ? out['already'] as List : const [])) '$k',
+        };
+        for (final s in part) {
+          if (ok.contains(s.key)) {
+            _book.rowAnswers[s.key] = method;
+            made++;
+          } else {
+            failed++;
+          }
+        }
+      }
+    } on AskodoxPosException catch (e) {
+      closed = e.code == 'day_closed';
+      if (!closed) _salesNote = e.message(_te);
+    } catch (_) {
+      _salesNote = _te ? 'Bills చేయలేకపోయాను. నెట్ చూడండి.' : 'Could not make the bills. Check the net.';
+    }
+    if (made > 0) {
+      _salesNote = _te
+          ? '$made ${method == 'upi' ? 'UPI' : 'cash'} bills చేశాను (కెమెరా కాటా).${failed > 0 ? ' $failed కాలేదు.' : ''}'
+          : 'Made $made ${method == 'upi' ? 'UPI' : 'cash'} bills (camera weighing).${failed > 0 ? ' $failed failed.' : ''}';
+    }
+    if (c.missing.every((s) => _book.rowAnswers.containsKey(s.key))) _book.salesAnswers[c.day] = 'yes';
+    await _saveBook();
+    if (closed) await _fills();
+    if (!mounted) return;
+    setState(() {
+      _salesBusy = false;
+      if (_book.salesAnswers[c.day] == 'yes') {
+        _salesCard = null;
+        _salesShowing = false;
+      }
+      if (closed) {
+        _salesNote = _te
+            ? 'ఈ రోజు day close అయ్యింది, ఇక bills చేయలేను.'
+            : 'This day is closed: camera weighings can no longer become bills.';
+      }
+    });
+  }
+
+  Future<void> _notSale(AskodoxEyesBookSale s) async {
+    final c = _salesCard;
+    if (c == null) return;
+    _book.rowAnswers[s.key] = 'no';
+    if (c.missing.every((x) => _book.rowAnswers.containsKey(x.key))) _book.salesAnswers[c.day] = 'yes';
+    await _saveBook();
+    if (!mounted) return;
+    setState(() {
+      if (_book.salesAnswers[c.day] == 'yes') {
+        _salesCard = null;
+        _salesShowing = false;
+      }
+    });
+  }
+
+  Future<void> _remind() async {
+    final today = _today;
+    setState(() => _openBusy = true);
+    try {
+      final out = await _repo.attendanceRemind(widget.businessId);
+      _book.openAnswers[today] = 'yes';
+      _openNote = askodoxEyesRemindLine(out, _te);
+      _openCard = null;
+    } on AskodoxPosException catch (e) {
+      _openNote = switch (e.code) {
+        'too_early' => _te ? 'ఇంకా check-in time కాలేదు.' : 'Check-in time has not passed yet.',
+        'holiday' => _te ? 'ఈ రోజు షాప్ సెలవు.' : 'Today is the shop\'s holiday.',
+        _ => e.message(_te),
+      };
+      if (e.code == 'holiday') {
+        _book.openAnswers[today] = 'holiday';
+        _openCard = null;
+      }
+    } catch (_) {
+      _openNote = _te ? 'పంపలేకపోయాను. నెట్ చూడండి.' : 'Could not send. Check the net.';
+    }
+    await _saveBook();
+    if (mounted) setState(() => _openBusy = false);
+  }
+
+  Future<void> _openAnswer(String answer) async {
+    if (answer == 'stop') {
+      _book.attendanceOff = true;
+    } else {
+      _book.openAnswers[_today] = answer;
+    }
+    await _saveBook();
+    if (mounted) setState(() => _openCard = null);
+  }
+
+  void _say(String text) {
+    if (text.isEmpty) return;
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(text, _te ? 'te' : 'en').catchError((_) {}));
+  }
+
+  Future<void> _reportAnswer(String day, String answer) async {
+    if (answer == 'stop') {
+      _book.reportsOff = true;
+    } else if (!_book.reportSeen.contains(day)) {
+      _book.reportSeen.add(day);
+      if (_book.reportSeen.length > 40) _book.reportSeen.removeRange(0, _book.reportSeen.length - 40);
+    }
+    await _saveBook();
+    if (!mounted) return;
+    setState(() => _reportNote = answer == 'no'
+        ? (_te
+            ? 'సరే. లెక్క తప్పుగా ఉంటే కెమెరా ఫోన్ లో "చోట్లు" మళ్ళీ సరిచేయండి (ఖాళీ ఫోటో మళ్ళీ తీయండి).'
+            : 'OK. If the numbers are off, fix the spots again on the camera phone (take the empty picture again).')
+        : '');
+  }
+
+  List<Widget> _fillCards(bool te) {
+    final out = <Widget>[];
+    final today = _today;
+    // F3 open + check-in
+    final oc = _openCard;
+    if (oc != null) {
+      out.add(AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesOpenCard'),
+        te: te,
+        title: te ? 'Shop తెరిచారు · check-in' : 'Shop open · check-in',
+        line: askodoxEyesOpenLine(oc, te),
+        yesLabel: te ? 'గుర్తుచేయి' : 'Remind them',
+        busy: _openBusy,
+        yes: _remind,
+        no: () => _openAnswer('no'),
+        stop: () => _openAnswer('stop'),
+      ));
+    } else if (_book.opens[today] != null) {
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+            te
+                ? 'ఈ రోజు shop ${askodoxEyesWallClock(_book.opens[today]!)} కి తెరిచారు (కెమెరా).'
+                : 'The shop opened at ${askodoxEyesWallClock(_book.opens[today]!)} today (camera).',
+            key: const ValueKey('askodoxEyesOpened')),
+      ));
+    }
+    if (_openNote.isNotEmpty) {
+      out.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(_openNote, key: const ValueKey('askodoxEyesOpenNote'))));
+    }
+    if (_book.attendanceOff) {
+      out.add(TextButton(
+        key: const ValueKey('askodoxEyesAttendanceOn'),
+        onPressed: () async {
+          _book.attendanceOff = false;
+          await _saveBook();
+          await _fills();
+          if (mounted) setState(() {});
+        },
+        child: Text(te ? 'Check-in గుర్తు cards మళ్ళీ చూపించు' : 'Show check-in cards again'),
+      ));
+    }
+
+    // F1 counter sales
+    final sc = _salesCard;
+    if (sc != null) out.add(_salesCardWidget(sc, te, today));
+    if (_salesNote.isNotEmpty) {
+      out.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(_salesNote, key: const ValueKey('askodoxEyesSalesNote'))));
+    }
+    if (_book.salesOff) {
+      out.add(TextButton(
+        key: const ValueKey('askodoxEyesSalesOn'),
+        onPressed: () async {
+          _book.salesOff = false;
+          await _saveBook();
+          await _fills();
+          if (mounted) setState(() {});
+        },
+        child: Text(te ? 'సేల్స్ కాటా cards మళ్ళీ చూపించు' : 'Show sales scale cards again'),
+      ));
+    }
+
+    // F8 waiting at the counter
+    final waits = askodoxEyesWaitTimes(_book.waits, today);
+    if (waits.isNotEmpty) {
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+            te
+                ? '⏱ Counter దగ్గర వేచి ఉన్నారు, staff చోట ఎవరూ లేరు: ${waits.join(', ')}'
+                : '⏱ People waited at the counter with nobody at the staff spot: ${waits.join(', ')}',
+            key: const ValueKey('askodoxEyesWaits')),
+      ));
+    }
+
+    // F7 the day report
+    final days = _book.reports.keys.toList()..sort((a, b) => b.compareTo(a));
+    final fresh = _book.reportsOff ? null : days.where((d) => !_book.reportSeen.contains(d)).firstOrNull;
+    if (fresh != null) {
+      final lines = askodoxEyesDayLines(_book.reports[fresh]!, te: te, names: _placeNames, startTime: _startTime);
+      out.add(AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesReportCard'),
+        te: te,
+        title: te
+            ? '${fresh == today ? 'ఈ రోజు' : askodoxEyesDayName(fresh, te)} కెమెరా report'
+            : 'Camera report · ${fresh == today ? 'today' : askodoxEyesDayName(fresh, te)}',
+        line: lines.isEmpty
+            ? (te ? 'ఈ రోజు కెమెరాకి పెద్దగా కదలిక కనబడలేదు. సరేనా?' : 'The camera saw little today. OK?')
+            : (te ? 'ఇవి కెమెరా అంచనాలు. సరిగ్గా ఉన్నాయా?' : 'These are camera estimates. Do they look right?'),
+        yesLabel: te ? 'సరే, చూశాను' : 'Right, seen',
+        yes: () => _reportAnswer(fresh, 'yes'),
+        no: () => _reportAnswer(fresh, 'no'),
+        stop: () => _reportAnswer(fresh, 'stop'),
+        chips: [
+          if (lines.isNotEmpty)
+            ActionChip(
+              key: const ValueKey('askodoxEyesReportSay'),
+              avatar: const Icon(Icons.volume_up_rounded, size: 18),
+              label: Text(te ? 'వినిపించు' : 'Read it out'),
+              onPressed: () => _say(askodoxEyesDaySay(fresh, lines, te)),
+            ),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final l in lines)
+            Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $l')),
+        ]),
+      ));
+    }
+    if (_reportNote.isNotEmpty) {
+      out.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(_reportNote, key: const ValueKey('askodoxEyesReportNote'))));
+    }
+    final past = [for (final d in days) if (d != fresh) d].take(7).toList();
+    if (past.isNotEmpty) {
+      out.add(ExpansionTile(
+        key: const ValueKey('askodoxEyesPastReports'),
+        tilePadding: EdgeInsets.zero,
+        title: Text(te ? 'గత కెమెరా reports' : 'Earlier camera reports'),
+        children: [
+          for (final d in past)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(askodoxEyesDayName(d, te)),
+              subtitle: Text(askodoxEyesDayLines(_book.reports[d]!, te: te, names: _placeNames).join('\n')),
+              trailing: IconButton(
+                tooltip: te ? 'వినిపించు' : 'Read it out',
+                icon: const Icon(Icons.volume_up_rounded),
+                onPressed: () => _say(askodoxEyesDaySay(d, askodoxEyesDayLines(_book.reports[d]!, te: te, names: _placeNames), te)),
+              ),
+            ),
+        ],
+      ));
+    }
+    if (_book.reportsOff) {
+      out.add(TextButton(
+        key: const ValueKey('askodoxEyesReportsOn'),
+        onPressed: () async {
+          _book.reportsOff = false;
+          await _saveBook();
+          if (mounted) setState(() {});
+        },
+        child: Text(te ? 'రోజు report cards మళ్ళీ చూపించు' : 'Show day report cards again'),
+      ));
+    }
+    return out;
+  }
+
+  Widget _salesCardWidget(AskodoxEyesSalesCard c, bool te, String today) {
+    final line = askodoxEyesSalesLine(c, te: te, today: today);
+    const key = ValueKey('askodoxEyesSalesCard');
+    final title = te ? 'సేల్స్ కాటా vs bills' : 'Sales scale vs bills';
+    switch (c.mode) {
+      case AskodoxEyesSalesMode.learn:
+        return AskodoxEyesAsk(
+          key: key,
+          te: te,
+          title: title,
+          line: line,
+          yes: () => _salesAnswer('ok',
+              note: te ? 'సరే ✓ ఇలా ఇంకొన్ని రోజులు సరిచూస్తాను.' : 'OK ✓ I will check like this a few more days.'),
+          no: () => _salesAnswer('notok',
+              note: te
+                  ? 'సరే, నేర్చుకుంటాను. కాటా display బాక్స్ సరిగ్గా ఉందో కెమెరా ఫోన్ లో చూడండి.'
+                  : 'OK, I will learn. Check the scale display box on the camera phone.'),
+          stop: () => _salesAnswer('stop'),
+        );
+      case AskodoxEyesSalesMode.report:
+        return AskodoxEyesAsk(
+          key: key,
+          te: te,
+          title: title,
+          line: line,
+          yesLabel: te ? 'సరే, చూశాను' : 'OK, seen',
+          yes: () => _salesAnswer('seen'),
+          stop: () => _salesAnswer('stop'),
+        );
+      case AskodoxEyesSalesMode.offer:
+        if (!_salesShowing) {
+          return AskodoxEyesAsk(
+            key: key,
+            te: te,
+            title: title,
+            line: line,
+            yesLabel: te ? 'చూపించు' : 'Show them',
+            yes: () => setState(() => _salesShowing = true),
+            no: () => _salesAnswer('no', note: te ? 'సరే, ఈ రోజు వదిలేస్తాను.' : 'OK, I will leave this day.'),
+            stop: () => _salesAnswer('stop'),
+          );
+        }
+        final products = _productsKg;
+        final open = [for (final s in c.missing) if (!_book.rowAnswers.containsKey(s.key)) s];
+        final shown = open.take(30).toList();
+        return AskodoxEyesAsk(
+          key: key,
+          te: te,
+          title: title,
+          line: te
+              ? 'Bill లేని కాటాలు ${open.length}. ప్రతి దానికి: cash bill / UPI bill / sale కాదు. (బిల్ లో "కెమెరా కాటా" అని ఉంటుంది)'
+              : '${open.length} weighings with no bill. For each: cash bill / UPI bill / not a sale. (The bill says "camera weighing")',
+          yesLabel: te ? 'అన్నీ cash bills' : 'All cash bills',
+          busy: _salesBusy,
+          yes: open.any((s) => _rowItem(s).isNotEmpty) ? () => _bill(open, 'cash') : null,
+          no: () => _salesAnswer('yes', note: te ? 'సరే, మిగతావి వదిలేశాను.' : 'OK, left the rest.'),
+          stop: () => _salesAnswer('stop'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final s in shown) _saleRow(s, products, te),
+            if (open.length > shown.length)
+              Text(te ? '+ ఇంకా ${open.length - shown.length}' : '+ ${open.length - shown.length} more',
+                  style: const TextStyle(color: AskodoxLook.muted)),
+          ]),
+        );
+    }
+  }
+
+  Widget _saleRow(AskodoxEyesBookSale s, Map<String, Map<String, Object?>> products, bool te) {
+    final pid = _rowItem(s);
+    final p = products[pid];
+    final item = p != null ? '${p['name']}' : s.productName;
+    final price = int.tryParse('${p?['price_paise'] ?? ''}');
+    return Padding(
+      key: ValueKey('askodoxEyesSaleRow-${s.key}'),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(askodoxEyesSaleRowLine(s, item: item, pricePaise: price, unit: '${p?['unit'] ?? 'kg'}')),
+        if (pid.isEmpty)
+          Wrap(spacing: 6, children: [
+            for (final e in products.entries.take(8))
+              ActionChip(
+                key: ValueKey('askodoxEyesSaleItem-${s.key}-${e.key}'),
+                label: Text('${e.value['name']}'),
+                onPressed: () async {
+                  _book.rowItems[s.key] = e.key;
+                  await _saveBook();
+                  if (mounted) setState(() {});
+                },
+              ),
+          ])
+        else
+          Wrap(spacing: 6, children: [
+            OutlinedButton(
+                key: ValueKey('askodoxEyesSaleCash-${s.key}'),
+                onPressed: _salesBusy ? null : () => _bill([s], 'cash'),
+                child: Text(te ? 'cash bill' : 'Cash bill')),
+            OutlinedButton(
+                key: ValueKey('askodoxEyesSaleUpi-${s.key}'),
+                onPressed: _salesBusy ? null : () => _bill([s], 'upi'),
+                child: Text(te ? 'UPI bill' : 'UPI bill')),
+            TextButton(
+                key: ValueKey('askodoxEyesSaleNo-${s.key}'),
+                onPressed: _salesBusy ? null : () => _notSale(s),
+                child: Text(te ? 'sale కాదు' : 'Not a sale')),
+          ]),
+      ]),
+    );
+  }
 
   Future<void> _yes(AskodoxEyesBookArrival a, int birds, int? ratePaise) async {
     final item = askodoxEyesYieldItem(a.item);
@@ -292,6 +781,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       ));
     }
 
+    out.addAll(_fillCards(te));
+
     // door vs bills
     final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
     final today = askodoxYieldDayKey(now);
@@ -362,7 +853,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       title: Text(te ? 'రాత్రి alert ఈ ఫోన్ లో' : 'Night alert on this phone'),
       subtitle: Text(te ? 'గట్టిగా మోగుతుంది, call కాదు. రాత్రికి 6 సార్లు మించదు.' : 'Rings loud, not a call. Never more than 6 a night.'),
     ));
-    if (_book.arrivals.isEmpty && door == 0 && _alerts.isEmpty) {
+    if (_book.arrivals.isEmpty && door == 0 && _alerts.isEmpty && _book.sales.isEmpty && _book.reports.isEmpty &&
+        _book.opens.isEmpty) {
       out.add(Text(te ? 'ఇంకా కెమెరా ఫోన్ నుండి లెక్క రాలేదు.' : 'No counts from the camera phone yet.',
           key: const ValueKey('askodoxEyesEmpty')));
     }

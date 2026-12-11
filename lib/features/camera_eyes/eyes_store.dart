@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'eyes_logic.dart';
+import 'eyes_fill.dart';
 import 'eyes_spots.dart';
 
 // Camera eyes: what each phone keeps for itself. All three keys are account-scoped (cleared at sign-out, see
@@ -401,9 +402,31 @@ class AskodoxEyesBook {
     this.arrivalsOff = false,
     this.practice = 0,
     List<String>? offline,
+    List<AskodoxEyesBookSale>? sales,
+    Map<String, String>? salesAnswers,
+    Map<String, String>? rowAnswers,
+    Map<String, String>? rowItems,
+    this.salesOff = false,
+    this.scaleSince = '',
+    Map<String, String>? opens,
+    Map<String, String>? openAnswers,
+    this.attendanceOff = false,
+    Map<String, Map<String, Object?>>? reports,
+    List<String>? reportSeen,
+    this.reportsOff = false,
+    List<String>? waits,
   })  : arrivals = arrivals ?? [],
         days = days ?? {},
-        offline = offline ?? [];
+        offline = offline ?? [],
+        sales = sales ?? [],
+        salesAnswers = salesAnswers ?? {},
+        rowAnswers = rowAnswers ?? {},
+        rowItems = rowItems ?? {},
+        opens = opens ?? {},
+        openAnswers = openAnswers ?? {},
+        reports = reports ?? {},
+        reportSeen = reportSeen ?? [],
+        waits = waits ?? [];
 
   int cursor, lastSeq, practice;
 
@@ -415,13 +438,62 @@ class AskodoxEyesBook {
   /// {day: {cam name: {place, in, out}}} -- the latest day totals from the camera phone.
   final Map<String, Map<String, Object?>> days;
 
+  /// Phase 2 F1: the sales-scale weighings (kept until their day is answered, at most 3000), the owner's answer per
+  /// day ('ok' / 'notok' in the learning week, 'yes' / 'no' / 'stop' after it), each row's answer ('cash' / 'upi' /
+  /// 'no') and the item picked for a row whose scale had none.
+  final List<AskodoxEyesBookSale> sales;
+  final Map<String, String> salesAnswers, rowAnswers, rowItems;
+  bool salesOff;
+
+  /// The first day a sales scale was seen (the learning week starts here).
+  String scaleSince;
+
+  /// F3: {day: wall time the shop opened}, the owner's answer per day, and "check-in cards off".
+  final Map<String, String> opens, openAnswers;
+  bool attendanceOff;
+
+  /// F7: {day: the camera phone's day report}, kept 30 days; days already seen; report cards off.
+  final Map<String, Map<String, Object?>> reports;
+  final List<String> reportSeen;
+  bool reportsOff;
+
+  /// F8: wall times somebody waited at the counter with nobody at the staff spot (newest last, 20 kept).
+  final List<String> waits;
+
+  /// Learning-week days the owner said the camera was right.
+  int get learnYes => salesAnswers.values.where((a) => a == 'ok').length;
+
+  static void _keep30<T>(Map<String, T> m) {
+    final keys = m.keys.toList()..sort();
+    for (final d in keys.take(keys.length > 30 ? keys.length - 30 : 0)) {
+      m.remove(d);
+    }
+  }
+
+  /// Sales rows of [day] are no longer needed once the day is answered and every shown row too (or 8 days passed).
+  void tidySales(String today) {
+    final t = DateTime.tryParse(today);
+    sales.removeWhere((s) {
+      final d = DateTime.tryParse(s.day);
+      if (t != null && d != null && t.difference(d).inDays > 8) return true;
+      return false;
+    });
+    if (sales.length > 3000) sales.removeRange(0, sales.length - 3000);
+    final live = {for (final s in sales) s.key};
+    rowAnswers.removeWhere((k, _) => !live.contains(k));
+    rowItems.removeWhere((k, _) => !live.contains(k));
+    _keep30(salesAnswers);
+    _keep30(openAnswers);
+  }
+
   /// The learning factor from the owner's "no, it was N" answers (real vs camera).
   double get factor => askodoxEyesFactor([
         for (final a in arrivals)
           if (a.real != null && a.trips > 0) (a.real!, a.trips * a.perTrip)
       ]);
 
-  /// Adds one opened box. Returns what it was ('arrival', 'counts', 'practice' or '').
+  /// Adds one opened box. Returns what it was ('arrival', 'counts', 'practice', 'offline', 'sales', 'open', 'day',
+  /// 'wait' or '').
   String add(Map<String, Object?> box, int seq) {
     if (seq > lastSeq) lastSeq = seq;
     switch (box['t']) {
@@ -460,6 +532,39 @@ class AskodoxEyesBook {
         offline.add(line);
         if (offline.length > 20) offline.removeRange(0, offline.length - 20);
         return 'offline';
+      case 'sales':
+        final rows = askodoxEyesSalesFromBox(box);
+        if (rows.isEmpty) return '';
+        final have = {for (final s in sales) s.key};
+        var added = 0;
+        for (final r in rows) {
+          if (have.add(r.key)) {
+            sales.add(r);
+            added++;
+          }
+        }
+        if (scaleSince.isEmpty || rows.first.day.compareTo(scaleSince) < 0) scaleSince = rows.first.day;
+        if (sales.length > 3000) sales.removeRange(0, sales.length - 3000);
+        return added > 0 ? 'sales' : '';
+      case 'open':
+        final day = '${box['day'] ?? ''}';
+        final at = '${box['at'] ?? ''}';
+        if (day.length != 10 || at.length < 16 || opens.containsKey(day)) return '';
+        opens[day] = at;
+        _keep30(opens);
+        return 'open';
+      case 'day':
+        final day = '${box['day'] ?? ''}';
+        if (day.length != 10 || DateTime.tryParse(day) == null) return '';
+        reports[day] = Map<String, Object?>.from(box);
+        _keep30(reports);
+        return 'day';
+      case 'wait':
+        final at = '${box['at'] ?? ''}';
+        if (at.length < 16 || waits.contains(at)) return '';
+        waits.add(at);
+        if (waits.length > 20) waits.removeRange(0, waits.length - 20);
+        return 'wait';
     }
     return '';
   }
@@ -492,6 +597,24 @@ class AskodoxEyesBook {
         'arrivals_off': arrivalsOff,
         'practice': practice,
         'offline': offline,
+        'sales': [for (final x in sales) x.toJson()],
+        'sales_answers': salesAnswers,
+        'row_answers': rowAnswers,
+        'row_items': rowItems,
+        'sales_off': salesOff,
+        'scale_since': scaleSince,
+        'opens': opens,
+        'open_answers': openAnswers,
+        'attendance_off': attendanceOff,
+        'reports': reports,
+        'report_seen': reportSeen,
+        'reports_off': reportsOff,
+        'waits': waits,
+      };
+
+  static Map<String, String> _strings(Object? raw) => {
+        if (raw is Map)
+          for (final e in raw.entries) '${e.key}': '${e.value}'
       };
 
   static AskodoxEyesBook fromJson(Map<String, Object?> raw) => AskodoxEyesBook(
@@ -509,5 +632,25 @@ class AskodoxEyesBook {
         arrivalsOff: raw['arrivals_off'] == true,
         practice: int.tryParse('${raw['practice']}') ?? 0,
         offline: [for (final o in (raw['offline'] is List ? raw['offline'] as List : const [])) '$o'],
+        sales: [
+          for (final x in (raw['sales'] is List ? raw['sales'] as List : const []))
+            if (AskodoxEyesBookSale.fromJson(x) case final s?) s
+        ],
+        salesAnswers: _strings(raw['sales_answers']),
+        rowAnswers: _strings(raw['row_answers']),
+        rowItems: _strings(raw['row_items']),
+        salesOff: raw['sales_off'] == true,
+        scaleSince: '${raw['scale_since'] ?? ''}',
+        opens: _strings(raw['opens']),
+        openAnswers: _strings(raw['open_answers']),
+        attendanceOff: raw['attendance_off'] == true,
+        reports: {
+          if (raw['reports'] is Map)
+            for (final e in (raw['reports'] as Map).entries)
+              if (e.value is Map) '${e.key}': Map<String, Object?>.from(e.value as Map)
+        },
+        reportSeen: [for (final o in (raw['report_seen'] is List ? raw['report_seen'] as List : const [])) '$o'],
+        reportsOff: raw['reports_off'] == true,
+        waits: [for (final o in (raw['waits'] is List ? raw['waits'] as List : const [])) '$o'],
       );
 }
