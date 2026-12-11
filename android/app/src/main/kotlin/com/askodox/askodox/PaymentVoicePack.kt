@@ -208,6 +208,32 @@ object PaymentVoicePack {
      */
     fun sayAgainAfterFailure(playedMs: Long, expectedMs: Long): Boolean = playedMs < 700L
 
+    // ------------------------------------------------------------------ On a call (owner 2026-12-11)
+
+    /**
+     * Owner 2026-12-11 ("on a call the payment sound blasts in the ear"): is the person on a call? [mode] is
+     * AudioManager.getMode(): 2 IN_CALL (SIM call), 3 IN_COMMUNICATION (WhatsApp / Meet / any VoIP call),
+     * 4 CALL_SCREENING, 5 CALL_REDIRECT, 6 COMMUNICATION_REDIRECT. [voiceCallPlaying] = some app is playing
+     * call audio right now (USAGE_VOICE_COMMUNICATION), which catches VoIP apps that never set the mode.
+     * A ringing phone (1) is not a call yet: the voice turns soft the moment it is answered.
+     */
+    fun onCall(mode: Int, voiceCallPlaying: Boolean): Boolean = mode in 2..6 || voiceCallPlaying
+
+    /** The soft levels the person picks for calls (% of the phone's media volume range); 25 = the default. */
+    val CALL_LEVELS = listOf(10, 25, 50)
+    const val CALL_LEVEL_DEFAULT = 25
+
+    /**
+     * Media volume step to use while the person is on a call: [pct] % of [max] (at least 1 step, so the payment is
+     * still heard), never louder than the person's own level [own] -- a phone already set low stays low. A phone set
+     * to 0 still gets the soft level (a payment is never silent, owner 2026-11-15).
+     */
+    fun callVolumeIndex(max: Int, own: Int, pct: Int): Int {
+        if (max <= 0) return 0
+        val soft = Math.round(max * pct.coerceIn(5, 100) / 100f).coerceIn(1, max)
+        return if (own in 1 until soft) own else soft
+    }
+
     // ------------------------------------------------------------------ MP3 parts (owner 2026-11-24)
 
     /** Bytes of one MPEG audio frame header at [i], with its length and samples; null when no valid Layer III frame. */

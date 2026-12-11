@@ -841,6 +841,17 @@ fun voicePackChecks() {
         println((if (cond) "ok   " else "FAIL ") + name)
     }
     val P = PaymentVoicePack
+    // Owner 2026-12-11: on a call (SIM or WhatsApp-type) the payment voice is soft, never the full blast.
+    ok("on call: SIM call", P.onCall(2, false))
+    ok("on call: WhatsApp / VoIP call", P.onCall(3, false))
+    ok("on call: VoIP app that only plays call audio", P.onCall(0, true))
+    ok("on call: screening / redirect modes", P.onCall(4, false) && P.onCall(5, false) && P.onCall(6, false))
+    ok("not on call: normal / ringing", !P.onCall(0, false) && !P.onCall(1, false))
+    ok("call volume: 25% of 15 steps = 4", P.callVolumeIndex(15, 15, 25) == 4)
+    ok("call volume: never louder than the person's own level", P.callVolumeIndex(15, 2, 25) == 2)
+    ok("call volume: a muted phone still hears it softly", P.callVolumeIndex(15, 0, 25) == 4)
+    ok("call volume: at least one step", P.callVolumeIndex(7, 7, 10) == 1)
+    ok("call volume: no stream = 0", P.callVolumeIndex(0, 0, 25) == 0)
     // Owner 2026-11-26: the customer line says "free for YOU too" (any person, not only a shop owner).
     ok("customer line te = for you", P.customerPart("te") == "ఈ సౌండ్ ఆస్కోడాక్స్ ది. మీకు కూడా ఫ్రీ.")
     ok("customer line en = for you", P.customerPart("en") == "This voice is from Askodox. Free for you too.")
