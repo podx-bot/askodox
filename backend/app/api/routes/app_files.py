@@ -6,6 +6,8 @@ app falls back to the phone's own font / the light companion when a fetch fails:
 * ``NotoSans<Script>-Regular.ttf`` / ``-Bold.ttf`` -- letters for the 8 scripts beyond Telugu, Devanagari, Ol Chiki and Meetei Mayek
   (SIL Open Font License, ``OFL.txt`` beside them).
 * ``companion-engine.html`` -- the Human HD companion page (three.js + three-vrm).
+* ``askodox-detect-v1.tflite`` / ``askodox-sound-v1.tflite`` -- the Camera AI object finder and sound finder (Google's
+  EfficientDet-Lite0 and YAMNet, Apache 2.0, ``camera-ai-models-NOTICE.txt``); the app checks their sha256.
 
 Public, read-only, fixed list: a name outside the list is a 404, so nothing else on disk can be reached.
 """
@@ -26,11 +28,17 @@ DOWNLOADED_FONT_FAMILIES = (
     "NotoSansGurmukhi", "NotoSansTamil", "NotoSansArabic",
 )
 
-_TYPES = {".ttf": "font/ttf", ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
+_TYPES = {".ttf": "font/ttf", ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+          ".tflite": "application/octet-stream"}
+
+# Camera AI models (owner 2026-12-11, docs/designs/camera-ai-modes). A new model gets a NEW name (-v2), never the same
+# name with other bytes: phones keep the file and check it against the sha256 in the app.
+CAMERA_AI_MODELS = ("askodox-detect-v1.tflite", "askodox-sound-v1.tflite")
 
 ALLOWED = frozenset(
     [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES for weight in ("Regular", "Bold")]
     + ["companion-engine.html", "OFL.txt"]
+    + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
 )
 
 
