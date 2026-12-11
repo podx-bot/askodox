@@ -202,7 +202,7 @@ class _Marks extends CustomPainter {
       final tp = TextPainter(
           text: TextSpan(
               text: '${i + 1}',
-              style: TextStyle(color: Colors.white, backgroundColor: c, fontSize: 14, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: AskodoxLook.camText, backgroundColor: c, fontSize: 14, fontWeight: FontWeight.w700)),
           textDirection: TextDirection.ltr)
         ..layout();
       tp.paint(canvas, at(s.box.l, s.box.t) + const Offset(3, 2));
