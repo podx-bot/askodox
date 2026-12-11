@@ -10,6 +10,7 @@ import '../../pos/domain/pos_tax.dart';
 import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import 'supplier_sheet.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 35): record a supplier's bill `/pos/:id/purchase/new`.
 /// 1 which supplier? (or the bill photo, which fills everything by itself) -> 2 the bill number (+ the printed total to
@@ -329,7 +330,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
         if (suppliers.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(te ? 'ఇంకా సప్లయర్లు లేరు — ⋮ లో "సప్లయర్లు" లో చేర్చండి.' : 'No suppliers yet — add one from "Suppliers" in ⋮.'),
+            child: Text(te ? 'ఇంకా సప్లయర్లు లేరు — కింద "కొత్త సప్లయర్" నొక్కండి.' : 'No suppliers yet — tap "New supplier" below.'),
           ),
         for (final s in suppliers)
           AskodoxStepPersonRow(
@@ -343,6 +344,26 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
               _step = 2;
             }),
           ),
+        // The same add-supplier sheet as the Purchases page: the new supplier is picked at once.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('askodoxPurchaseStepsAddSupplier'),
+            onPressed: () async {
+              final made = await askodoxAddSupplierSheet(context, ref, widget.businessId);
+              if (made == null || !mounted) return;
+              await _load();
+              if (mounted) {
+                setState(() {
+                  _supplierId = '${made['id']}';
+                  _step = 2;
+                });
+              }
+            },
+            icon: const Icon(Icons.person_add_alt),
+            label: Text(te ? 'కొత్త సప్లయర్' : 'New supplier'),
+          ),
+        ),
       ]),
     );
   }
