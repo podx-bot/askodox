@@ -86,6 +86,50 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
   int _tax(AskodoxJson r) =>
       askodoxPosInt(r['cgst_paise']) + askodoxPosInt(r['sgst_paise']) + askodoxPosInt(r['igst_paise']) + askodoxPosInt(r['cess_paise']);
 
+  /// One row's tax split (CGST / SGST-UTGST / IGST / Cess), as the old GST page showed it under every row.
+  Future<void> _split(String label, AskodoxJson r) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Padding(
+            key: const Key('askodoxGstStepsSplitSheet'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              const SizedBox(height: 8),
+              for (final (k, name) in const [
+                ('taxable_paise', 'Taxable'),
+                ('cgst_paise', 'CGST'),
+                ('sgst_paise', 'SGST / UTGST'),
+                ('igst_paise', 'IGST'),
+                ('cess_paise', 'Cess'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Text(askodoxStepRupees(askodoxPosInt(r[k])), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _taxRow(String key, String name, String sub, AskodoxJson r) => AskodoxStepPersonRow(
+        key: Key(key),
+        name: name,
+        sub: sub,
+        amount: askodoxStepRupees(_tax(r)),
+        amountColor: askodoxStepInk,
+        onTap: () => unawaited(_split(name, r)),
+      );
+
+  Widget _head(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 4),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+      );
+
   Future<void> _change() async {
     final now = DateTime.now();
     final months = [for (var i = 0; i < 6; i++) _ym(DateTime(now.year, now.month - i))];
@@ -109,10 +153,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
       key: const Key('askodoxGstSteps'),
       title: te ? 'GST సారాంశం' : 'GST summary',
       sub: _month,
-      more: [
-        AskodoxStepMore('askodoxGstStepsFull', te ? 'పాత GST పేజీ (HSN, B2B / B2C)' : 'Old GST page (HSN, B2B / B2C)', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/gst?full=1')),
-      ],
+      more: const [],
       body: _error != null && r == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : r == null
@@ -136,18 +177,33 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                             key: const Key('askodoxGstStepsNone'), textAlign: TextAlign.center),
                       ),
                     for (var i = 0; i < rows.length; i++)
-                      AskodoxStepPersonRow(
-                        key: Key('askodoxGstStepsRow-$i'),
-                        name: '${askodoxRate(askodoxPosInt(rows[i]['rate_bp']))} · ${rows[i]['category']}',
-                        sub: '${te ? 'విలువ' : 'Taxable'} ${askodoxStepRupees(askodoxPosInt(rows[i]['taxable_paise']))}',
-                        amount: askodoxStepRupees(_tax(rows[i])),
-                        amountColor: askodoxStepInk,
-                        onTap: () {},
+                      _taxRow('askodoxGstStepsRow-$i', '${askodoxRate(askodoxPosInt(rows[i]['rate_bp']))} · ${rows[i]['category']}',
+                          '${te ? 'విలువ' : 'Taxable'} ${askodoxStepRupees(askodoxPosInt(rows[i]['taxable_paise']))}', rows[i]),
+                    // B2B (customers with a GSTIN) vs B2C, then the HSN table -- the parts of the old GST page.
+                    if (rows.isNotEmpty) ...[
+                      _head(te ? 'B2B / B2C (GSTIN ఉన్నవాళ్ళు / లేనివాళ్ళు)' : 'B2B / B2C (with / without a GSTIN)'),
+                      for (final (k, name) in const [('b2b', 'B2B'), ('b2c', 'B2C')])
+                        _taxRow('askodoxGstStepsKind-$k', name,
+                            '${te ? 'విలువ' : 'Taxable'} ${askodoxStepRupees(askodoxPosInt(askodoxPosMap(r[k])['taxable_paise']))}',
+                            askodoxPosMap(r[k])),
+                    ],
+                    if (askodoxPosList(r['hsn']).isNotEmpty) ...[
+                      _head('HSN / SAC'),
+                      for (final (i, h) in askodoxPosList(r['hsn']).indexed)
+                        _taxRow('askodoxGstStepsHsn-$i', '${h['hsn_sac']}',
+                            '${askodoxQty(askodoxPosInt(h['qty_milli']), '${h['unit']}')} · ${te ? 'విలువ' : 'Taxable'} ${askodoxStepRupees(askodoxPosInt(h['taxable_paise']))}',
+                            h),
+                    ],
+                    if (askodoxPosInt(r['cancelled_count']) > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text('${te ? 'రద్దైన బిల్లులు' : 'Cancelled bills'}: ${r['cancelled_count']}',
+                            key: const Key('askodoxGstStepsCancelled'), style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     if ('${r['disclaimer'] ?? ''}'.isNotEmpty && '${r['disclaimer']}' != 'null')
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text('${r['disclaimer']}',
+                        child: Text('${(te ? r['disclaimer_te'] : null) ?? r['disclaimer']}',
                             key: const Key('askodoxGstStepsDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
                       ),
                   ]),

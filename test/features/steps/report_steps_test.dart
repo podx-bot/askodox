@@ -70,6 +70,32 @@ void main() {
     expect(find.byType(OutlinedButton), findsWidgets);
   });
 
+  testWidgets('GST (no old page): B2B / B2C, HSN, cancelled bills, and the tax split of a row', (tester) async {
+    final api = _Api((m, path, b) => {
+          'by_rate': [
+            {'rate_bp': 1800, 'category': 'regular', 'taxable_paise': 100000, 'cgst_paise': 9000, 'sgst_paise': 9000, 'igst_paise': 0, 'cess_paise': 0},
+          ],
+          'b2b': {'taxable_paise': 60000, 'cgst_paise': 5400, 'sgst_paise': 5400, 'igst_paise': 0, 'cess_paise': 0},
+          'b2c': {'taxable_paise': 40000, 'cgst_paise': 3600, 'sgst_paise': 3600, 'igst_paise': 0, 'cess_paise': 0},
+          'hsn': [
+            {'hsn_sac': '0207', 'unit': 'kg', 'qty_milli': 2000, 'taxable_paise': 100000, 'cgst_paise': 9000, 'sgst_paise': 9000, 'igst_paise': 0, 'cess_paise': 0},
+          ],
+          'cancelled_count': 1,
+          'disclaimer': 'Not a return',
+        });
+    await _pump(tester, api, const AskodoxGstStepsScreen(businessId: 'b1'));
+    expect(find.byKey(const Key('askodoxGstStepsKind-b2b')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxGstStepsKind-b2c')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxGstStepsHsn-0')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxGstStepsCancelled')), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxGstStepsRow-0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxGstStepsSplitSheet')), findsOneWidget);
+    expect(find.text('CGST'), findsOneWidget);
+    expect(find.text('₹90'), findsWidgets);
+  });
+
   testWidgets('purchase orders: waiting number and rows', (tester) async {
     final api = _Api((m, path, b) => {
           'orders': [

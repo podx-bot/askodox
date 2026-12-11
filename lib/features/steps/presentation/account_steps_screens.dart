@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,10 +13,12 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 6): Customer account `/pos/:id/customers/:cid` and Supplier account
 /// `/pos/:id/suppliers/:sid`. The account on one screen (balance on top, the month's lines, ONE big button); the
-/// money job is 3 steps: how much -> how paid (+ a reference) -> done. The supplier account also lists the supplier's
-/// purchase bills (its old page was removed 2026-12-11, tester advice 25); the customer's old page stays at `?full=1`
-/// until stage 2 group 5a.
+/// money job is 3 steps: how much -> how paid (+ a reference) -> done. The month starts with the opening line; the
+/// supplier account lists the supplier's purchase bills, the customer account shares the month's statement (the old
+/// pages were removed 2026-12-11, tester advice 25).
 /// Money is only recorded (ASKODOX never holds it).
+
+const _device = MethodChannel('com.askodox.app/device');
 
 class AskodoxCustomerAccountStepsScreen extends StatelessWidget {
   const AskodoxCustomerAccountStepsScreen({super.key, required this.businessId, required this.customerId});
@@ -130,13 +133,26 @@ class _AccountState extends ConsumerState<_AccountSteps> {
       if (!widget.supplier)
         AskodoxStepMore('askodoxAccountStepsCrm', te ? 'కస్టమర్ చరిత్ర (CRM)' : 'Customer history (CRM)', Icons.history,
             () => context.push('/pos/$id/crm/customer/${widget.otherId}')),
-      if (!widget.supplier)
-        AskodoxStepMore(
-          'askodoxAccountStepsFull',
-          te ? 'పాత ఖాతా పేజీ (షేర్, రిఫరెన్స్)' : 'Old account page (share, reference)',
-          Icons.menu_book_rounded,
-          () => context.push('/pos/$id/${widget.supplier ? 'suppliers' : 'customers'}/${widget.otherId}?full=1')),
+      if (!widget.supplier && _data != null)
+        AskodoxStepMore('askodoxAccountStepsShare', te ? 'స్టేట్‌మెంట్ షేర్ చేయి' : 'Share the statement', Icons.share_outlined,
+            () => unawaited(_share(_data!))),
     ];
+  }
+
+  /// The month's statement as text into the phone's share sheet (WhatsApp ...), as the old account page did.
+  Future<void> _share(AskodoxJson st) async {
+    final lines = <String>[
+      '${askodoxPosMap(st['customer'])['name']} — ${st['month'] ?? _ym}',
+      'Opening: ${askodoxStepRupees(askodoxPosInt(st['opening_paise']))}',
+      for (final e in askodoxPosList(st['entries']))
+        '${e['local_date']} ${e['kind'] ?? ''} ${e['note'] ?? ''}  '
+            '${askodoxPosInt(e['debit_paise']) > 0 ? '+${askodoxStepRupees(askodoxPosInt(e['debit_paise']))}' : '-${askodoxStepRupees(askodoxPosInt(e['credit_paise']))}'}'
+            '  = ${askodoxStepRupees(askodoxPosInt(e['balance_paise']))}',
+      'Closing balance: ${askodoxStepRupees(askodoxPosInt(st['closing_paise']))}',
+    ];
+    try {
+      await _device.invokeMethod<bool>('shareText', <String, Object?>{'text': lines.join('\n'), 'title': 'Statement'});
+    } catch (_) {}
   }
 
   @override

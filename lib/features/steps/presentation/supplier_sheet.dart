@@ -5,9 +5,9 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 
-/// The States most suppliers are in (GST state codes), for a supplier without a GSTIN. With a GSTIN the server reads
-/// the State from its first two digits (`pos_purchases.add_supplier`), so this row is not shown then.
-const _supplierStates = <(String, String, String)>[
+/// The States most suppliers / business customers are in (GST state codes), for one without a GSTIN. With a GSTIN the
+/// server reads the State from its first two digits (`add_supplier` / `add_customer`), so the row is not shown then.
+const askodoxGstStateChoices = <(String, String, String)>[
   ('37', 'ఆంధ్రప్రదేశ్', 'Andhra Pradesh'),
   ('36', 'తెలంగాణ', 'Telangana'),
   ('29', 'కర్ణాటక', 'Karnataka'),
@@ -68,7 +68,7 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
-                for (final (code, tel, en) in _supplierStates)
+                for (final (code, tel, en) in askodoxGstStateChoices)
                   ChoiceChip(
                     key: Key('askodoxSupplierState-$code'),
                     visualDensity: VisualDensity.compact,
