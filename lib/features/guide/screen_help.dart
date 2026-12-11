@@ -1870,23 +1870,23 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/suppliers': _H('Purchases', 'కొనుగోళ్లు', [
     'The number on top is what you owe suppliers. Tap a supplier for bills and payments.',
-    'The big button records a purchase bill. New supplier is in the three-dot menu (old page).',
+    'The big button records a purchase bill. "New supplier" adds one: name, phone, GSTIN (the State comes from it) or the State.',
   ], [
     'పైన సంఖ్య సప్లయర్లకు మీరు ఇవ్వాల్సింది. సప్లయర్ నొక్కితే బిల్లులు, చెల్లింపులు.',
-    'పెద్ద బటన్ కొనుగోలు బిల్లు నమోదు చేస్తుంది. కొత్త సప్లయర్ మూడు చుక్కల మెనూలో (పాత పేజీ).',
+    'పెద్ద బటన్ కొనుగోలు బిల్లు నమోదు చేస్తుంది. "కొత్త సప్లయర్" తో చేర్చండి: పేరు, ఫోన్, GSTIN (రాష్ట్రం దాని నుండే) లేదా రాష్ట్రం.',
   ]),
   '/pos/:id/suppliers/:sid': _H('Supplier', 'సప్లయర్', [
     'The number on top is what you owe this supplier, with the month\'s lines. Paid them? Tap "Paid": 1 how much, 2 how paid, 3 done.',
-    'Other months and the purchase bills list: ⋮ (old page).',
+    'The month starts with the opening line; the supplier\'s purchase bills are listed below. Other months: ⋮. A UPI ref / cheque no. can go with a payment.',
   ], [
     'పైన నంబర్ ఈ సప్లయర్‌కి ఇవ్వాల్సింది, ఈ నెల వరుసలతో. చెల్లించారా? "చెల్లించాం" నొక్కండి: 1 ఎంత, 2 ఎలా, 3 అయింది.',
-    'ఇతర నెలలు, కొనుగోలు బిల్లుల జాబితా: ⋮ (పాత పేజీ).',
+    'నెల మొదటి బాకీ పైన, సప్లయర్ కొనుగోలు బిల్లులు కింద. ఇతర నెలలు: ⋮. చెల్లింపుతో UPI నం. / చెక్ నం. రాయవచ్చు.',
   ]),
   '/pos/:id/purchase/new': _H('Record a purchase bill', 'కొనుగోలు బిల్లు నమోదు', [
-    '1 Pick the supplier (or photograph the bill — everything fills by itself). 2 The bill number, and the printed total to check.',
+    '1 Pick the supplier, or "New supplier" (or photograph the bill — everything fills by itself). 2 The bill number, and the printed total to check.',
     '3 Add each item that came: tap a line for quantity, cost before GST, GST %, pack, batch / expiry or serials. The number on top checks against the printed total.',
   ], [
-    '1 సప్లయర్ ఎంచుకోండి (లేదా బిల్లు ఫోటో — అన్నీ దానంతట అదే నిండుతాయి). 2 బిల్లు నంబర్, సరిచూడటానికి బిల్లుపై మొత్తం.',
+    '1 సప్లయర్ ఎంచుకోండి, లేదా "కొత్త సప్లయర్" (లేదా బిల్లు ఫోటో — అన్నీ దానంతట అదే నిండుతాయి). 2 బిల్లు నంబర్, సరిచూడటానికి బిల్లుపై మొత్తం.',
     '3 వచ్చిన ప్రతి సరుకు చేర్చండి: లైన్ నొక్కి పరిమాణం, GST ముందు ధర, GST %, ప్యాక్, బ్యాచ్ / ఎక్స్‌పైరీ, సీరియల్స్. పైన నంబర్ బిల్లు మొత్తంతో సరిచూస్తుంది.',
   ]),
   '/pos/:id/purchase-orders': _H('Purchase orders', 'కొనుగోలు ఆర్డర్లు', [

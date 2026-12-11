@@ -29,7 +29,6 @@ import 'money_screens.dart';
 import 'my_phone_payments_screen.dart';
 import 'payments_hub_screen.dart';
 import 'pos_payment_alerts_screen.dart';
-import 'pos_purchase_screens.dart';
 import 'pos_records_screens.dart';
 import '../../steps/presentation/collect_steps_screens.dart';
 import '../../steps/presentation/crm_more_steps_screens.dart';
@@ -431,14 +430,11 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => AskodoxKitchenStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/suppliers',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosSuppliersScreen(businessId: state.pathParameters['id']!)
-          : AskodoxSuppliersStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxSuppliersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/suppliers/:sid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosSupplierScreen(businessId: state.pathParameters['id']!, supplierId: state.pathParameters['sid']!)
-          : AskodoxSupplierAccountStepsScreen(businessId: state.pathParameters['id']!, supplierId: state.pathParameters['sid']!)),
+      builder: (context, state) =>
+          AskodoxSupplierAccountStepsScreen(businessId: state.pathParameters['id']!, supplierId: state.pathParameters['sid']!)),
   GoRoute(
       path: '/pos/:id/purchase/new',
       builder: (context, state) => AskodoxPurchaseStepsScreen(businessId: state.pathParameters['id']!)),

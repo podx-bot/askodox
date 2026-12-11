@@ -80,6 +80,51 @@ void main() {
     expect(api.calls.keys.any((k) => k.startsWith('POST')), isTrue);
   });
 
+  testWidgets('supplier (no old page): opening line, the purchase bills, and a payment reference', (tester) async {
+    final api = _Api((m, path, b) {
+      if (m == 'POST') return {'ok': true};
+      if (path.endsWith('/purchases')) {
+        return {
+          'purchases': [
+            {'id': 'pb1', 'supplier_bill_no': 'RT-101', 'bill_date': '2026-11-20', 'total_paise': 150000, 'status': 'recorded'},
+            {'id': 'pb2', 'supplier_bill_no': 'RT-099', 'bill_date': '2026-11-02', 'total_paise': 40000, 'status': 'cancelled'},
+          ],
+        };
+      }
+      return {
+        'supplier': {'name': 'Ravi Traders'},
+        'opening_paise': 20000,
+        'closing_paise': 170000,
+        'entries': [
+          {'local_date': '2026-11-20', 'note': 'Bill RT-101', 'owed_paise': 150000, 'paid_paise': 0},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxSupplierAccountStepsScreen(businessId: 'b1', supplierId: 's1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAccountStepsOpening')), findsOneWidget);
+    expect(find.text('₹200'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxSupplierBill-pb2')), 200);
+    expect(find.byKey(const Key('askodoxSupplierBill-pb1')), findsOneWidget);
+    expect(find.textContaining('cancelled'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAccountStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsPay')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxStepQuick-1700')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsToMethod')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsMethod-cheque')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('askodoxAccountStepsReference')), 'CHQ 556677');
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsSave')));
+    await tester.pumpAndSettle();
+    final body = api.calls['POST /api/pos/businesses/b1/suppliers/s1/payments']! as Map;
+    expect(body['method'], 'cheque');
+    expect(body['reference'], 'CHQ 556677');
+    expect(body['amount_paise'], 170000);
+  });
+
   testWidgets('customer: baaki on top and the received button', (tester) async {
     final api = _Api((m, path, b) {
       if (path.contains('advance')) return {'balance_paise': 0, 'entries': [], 'pending': []};

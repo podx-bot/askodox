@@ -93,6 +93,32 @@ void main() {
     expect(((body['lines'] as List).single as Map)['cost_paise'], 4000);
   });
 
+  testWidgets('purchase bill step 1: "New supplier" adds one and picks it at once', (tester) async {
+    var list = <Map<String, Object?>>[];
+    final api = _Api((m, path, b) {
+      if (path == '/api/pos/businesses/b1/suppliers') {
+        if (m == 'POST') {
+          list = [
+            {'id': 's9', 'name': (b! as Map)['name'], 'gstin': null, 'state_code': '37'},
+          ];
+          return list.first;
+        }
+        return {'suppliers': list};
+      }
+      if (path == '/api/pos/businesses/b1/products') return {'products': []};
+      return {'id': 'b1', 'state_code': '37', 'permissions': ['purchase']};
+    });
+    await _pump(tester, api, const AskodoxPurchaseStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPurchaseStepsAddSupplier')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxSupplierName')), 'New Rice Mill');
+    await tester.tap(find.byKey(const Key('askodoxSupplierSave')));
+    await tester.pumpAndSettle();
+    expect(api.calls['POST /api/pos/businesses/b1/suppliers'], {'name': 'New Rice Mill', 'phone': ''});
+    expect(find.byKey(const Key('askodoxPurchaseStepsBillNo')), findsOneWidget, reason: 'the new supplier is picked: step 2');
+  });
+
   testWidgets('purchase bill: GST from a registered supplier, batch + expiry + printed total sent (old page removed)',
       (tester) async {
     final api = _Api((m, path, b) {
