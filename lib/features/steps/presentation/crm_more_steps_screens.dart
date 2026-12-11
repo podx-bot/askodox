@@ -216,8 +216,6 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
           final id = await askodoxCrmAddComplaintDialog(context, ref, widget.businessId, customerId: widget.customerId, customerName: '${c['name']}');
           if (id != null && mounted) await _load();
         }),
-        AskodoxStepMore('askodoxCrmCustomerStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/crm/customer/${widget.customerId}?full=1')),
       ],
       body: RefreshIndicator(
         onRefresh: _load,
@@ -257,6 +255,17 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
               sub: askodoxCrmComplaintLabel('${k['status']}', te),
               amount: '',
               onTap: () => context.push('/pos/${widget.businessId}/crm/complaint/${k['id']}'),
+            ),
+          // Everything that happened with this customer, newest first (the old page's timeline).
+          if (askodoxPosList(d['timeline']).isNotEmpty) _head(te ? 'జరిగినవి' : 'Timeline'),
+          for (final (i, t) in askodoxPosList(d['timeline']).take(40).indexed)
+            AskodoxStepPersonRow(
+              key: Key('askodoxCrmCustomerStepsTimeline-$i'),
+              name: '${t['text']}',
+              sub: '${askodoxCrmWhen(t['at'])} · ${t['kind']}',
+              amount: '',
+              amountColor: askodoxStepInk,
+              onTap: () {},
             ),
         ]),
       ),

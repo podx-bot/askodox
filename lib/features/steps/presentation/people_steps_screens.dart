@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_crm_screens.dart' show askodoxCrmAddLeadDialo
 import '../../pos/presentation/pos_records_screens.dart' show AskodoxCustomerSuggestions;
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import 'supplier_sheet.dart' show askodoxGstStateChoices;
 
 /// Owner 2026-11-24 (3-step design, work pages batch 2): Customer list `/pos/:id/customers`, Enquiries
 /// `/pos/:id/crm`, Workers & team `/pos/:id/team`. One number on top, one list in the middle, ONE big button at the
@@ -36,6 +37,14 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
   final _phone = TextEditingController();
   bool _busy = false;
   String _made = '';
+
+  /// "Business customer?" on step 2 (old customers page removed 2026-12-11): GSTIN (B2B bills), else the State,
+  /// address and a credit limit.
+  bool _business = false;
+  String _gstin = '';
+  String _state = '';
+  String _address = '';
+  String _limit = '';
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -72,6 +81,11 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
         _name.clear();
         _phone.clear();
         _made = '';
+        _business = false;
+        _gstin = '';
+        _state = '';
+        _address = '';
+        _limit = '';
         _step = 1;
       });
 
@@ -82,8 +96,10 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
       await _repo.addCustomer(widget.businessId, {
         'name': _name.text.trim(),
         'phone': askodoxTenDigits(_phone.text),
-        'address': '',
-        'credit_limit_paise': 0,
+        'address': _business ? _address.trim() : '',
+        'credit_limit_paise': _business ? (askodoxParsePaise(_limit.trim().isEmpty ? '0' : _limit) ?? 0) : 0,
+        if (_business && _gstin.trim().isNotEmpty) 'gstin': _gstin.trim().toUpperCase(),
+        if (_business && _gstin.trim().isEmpty && _state.isNotEmpty) 'state_code': _state,
       });
       if (!mounted) return;
       setState(() {
@@ -98,10 +114,63 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
     }
   }
 
-  List<AskodoxStepMore> _more() => [
-        AskodoxStepMore('askodoxCustomersStepsFull', _te ? 'పాత కస్టమర్ల పేజీ (GSTIN, చిరునామా, బాకీ పరిమితి)' : 'Old customers page (GSTIN, address, credit limit)',
-            Icons.menu_book_rounded, () => context.push('/pos/${widget.businessId}/customers?full=1')),
-      ];
+  List<AskodoxStepMore> _more() => const [];
+
+  Widget _businessPart(bool te) {
+    if (!_business) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          key: const Key('askodoxCustomersStepsBusiness'),
+          onPressed: () => setState(() => _business = true),
+          child: Text(te ? 'వ్యాపార కస్టమరా? (GSTIN, చిరునామా, బాకీ పరిమితి)' : 'Business customer? (GSTIN, address, credit limit)'),
+        ),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextFormField(
+        key: const Key('askodoxCustomersStepsGstin'),
+        initialValue: _gstin,
+        maxLength: 15,
+        textCapitalization: TextCapitalization.characters,
+        onChanged: (v) => setState(() => _gstin = v),
+        decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            labelText: te ? 'GSTIN (B2B బిల్లు — రాష్ట్రం దాని నుండే)' : 'GSTIN (B2B bills — the State comes from it)'),
+      ),
+      if (_gstin.trim().isEmpty) ...[
+        Text(te ? 'కస్టమర్ రాష్ట్రం (GSTIN లేకపోతే)' : "Customer's State (when no GSTIN)",
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+        const SizedBox(height: 4),
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          for (final (code, tel, en) in askodoxGstStateChoices)
+            ChoiceChip(
+              key: Key('askodoxCustomersStepsState-$code'),
+              visualDensity: VisualDensity.compact,
+              label: Text(te ? tel : en),
+              selected: _state == code,
+              onSelected: (on) => setState(() => _state = on ? code : ''),
+            ),
+        ]),
+        const SizedBox(height: 10),
+      ],
+      TextFormField(
+        key: const Key('askodoxCustomersStepsAddress'),
+        initialValue: _address,
+        maxLength: 240,
+        onChanged: (v) => _address = v,
+        decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'చిరునామా' : 'Address'),
+      ),
+      TextFormField(
+        key: const Key('askodoxCustomersStepsLimit'),
+        initialValue: _limit,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (v) => _limit = v,
+        decoration: InputDecoration(
+            border: const OutlineInputBorder(), labelText: te ? 'బాకీ పరిమితి ₹ (అవసరమైతే)' : 'Credit limit ₹ (if you like)'),
+      ),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +218,8 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               decoration: InputDecoration(hintText: te ? 'ఐచ్ఛికం' : 'Optional', border: const OutlineInputBorder()),
             ),
+            const SizedBox(height: 10),
+            _businessPart(te),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxCustomersStepsSave'),
