@@ -121,7 +121,25 @@ class InAppAssistantDecision {
     this.suggestions = const <String>[],
     this.card,
     this.replyLanguage = '',
+    this.chatCard = '',
   });
+
+  /// The in-chat card the AI chose for this turn (owner 2026-12-11, design ai-decides-actions §2.3): fare, recharge,
+  /// partner_join, delivery_capability, seller_catalogue, order_rule, shop_agent, sell_listing, several_needs,
+  /// message_seller; '' = none. Only apps that send capability `chat_cards` get one.
+  final String chatCard;
+
+  /// The AI answered this turn (owner 2026-12-11): only then do its own fields decide what happens; words never do.
+  bool get aiDecided => (source == 'universal_ai' || source == 'library') && reply.trim().isNotEmpty;
+
+  /// No AI answer this turn (no decision, `fallback`, an empty reply): the app's old word rules answer (offline case).
+  bool get aiSilent => !aiDecided && !isSafetyReply;
+
+  /// A safety or out-of-credits line: shown as the answer, nothing acts on it.
+  bool get isSafetyReply => (source == 'safety' || source == 'credits') && reply.trim().isNotEmpty;
+
+  /// An entity the AI set to the word "true" (`confirmed`, `directions`, `only_best`).
+  bool entityTrue(String key) => (entityText(key) ?? '').toLowerCase() == 'true';
 
   /// One-screen answer card (backend answer_card.py, owner 2026-11-24); null for older backends / no card.
   final AskodoxAnswerCard? card;
@@ -233,7 +251,8 @@ class InAppAssistantDecision {
   /// the user's own words asked. Null otherwise and from older backends.
   final Map<String, Object?>? intelligence;
 
-  bool get usable => source == 'universal_ai' && reply.trim().isNotEmpty;
+  /// A real AI answer (a kept answer-library answer counts too: it was the AI's answer to the same question).
+  bool get usable => aiDecided;
 
   factory InAppAssistantDecision.fromJson(Map<String, dynamic> json) {
     // Explainer engine: the pictures of this answer's story slides (lesson_story.dart finds them by caption).
@@ -294,6 +313,7 @@ class InAppAssistantDecision {
       suggestions: names(json['suggestions']).take(5).toList(growable: false),
       card: AskodoxAnswerCard.fromJson(json['card']),
       replyLanguage: json['reply_language'] is String ? (json['reply_language'] as String).trim() : '',
+      chatCard: json['chat_card'] is String ? (json['chat_card'] as String).trim().toLowerCase() : '',
     );
   }
 
@@ -422,7 +442,7 @@ class InAppAssistantService {
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.
         // 'suggestions' = this build draws tap chips under the reply.
-        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', 'answer_card', if (askodoxLanguageLocked) 'lang_lock'],
+        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', 'answer_card', 'chat_cards', if (askodoxLanguageLocked) 'lang_lock'],
       };
 
   /// The same decision as [decide], but a long answer (how-to guide / advice) is shown

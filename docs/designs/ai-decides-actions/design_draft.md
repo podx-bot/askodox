@@ -321,7 +321,8 @@ with a new icon is refused.
    - fix the prompt if an AI field is missed, before the app PR.
 2. **App PR (Dart only)**:
    - §4, the app guard, and the CLAUDE.md lines;
-   - Shorebird patch on 1.0.0+2011 from main;
+   - Shorebird patch on the newest release from main (1.0.0+2012 once it shipped; 2011 phones get it from a branch
+     cut at the 2011 commit, see CLAUDE.md);
    - cherry-pick onto `claude/patch-1990-p4` for 1.0.0+1990 (check that `askodoxChatConfirm` uses no new icon on
      that base).
 3. **Test churn** (fixed in the same PRs):
@@ -374,3 +375,10 @@ App:
 - The S11-S13 honest offers.
 - The free core before the AI.
 - Photo keeping on words (storage only).
+- The shop's own order screens (entrance kiosk `/pos/:id/desk-phone`, order desk `/order-desk`, staff counter
+  `/desk/:id`) still place the order on a heard "అంతే" (built: 2026-12-11). Reason: the person is already on an
+  order screen whose cart and total are in front of them, saying "that's all" there is the yes itself, and the kiosk's
+  own pay step (QR / cash) follows. The chat is different: there the menu card may be one card among many, so it asks
+  "పంపాలా?" with the yes / no / stop row first (A-cart).
+- "show me" (`askodoxWantsResultsNow`) after the AI already chose a search but sent no `search_ready`: it settles only
+  "search now or ask one more detail", never starts a search (owner 2026-12-07 guard `show_now_guard_test.dart`).

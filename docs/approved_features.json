@@ -11470,7 +11470,7 @@
       "id": "ai_decides_every_action",
       "name": "The AI decides every action, never a word",
       "purpose": "Owner 2026-12-11 after '40 పైన' (an age answer read as a buy): 'అవును, మొత్తం 60 మార్చండి' -- every word rule that started an action (files, posters, pictures, videos, picture stories, idea checks, re-answers, guides, advice, info cards, length trims, shop menus, smart tools) now waits for the AI's own choice; word lists may only STOP. Design docs/designs/ai-decides-actions (3 fresh reviews).",
-      "expected_behavior": "Routing JSON carries make / asked_length / info_card / unsafe / chat_card (ai_choice.py, meaning lines in the prompt, read by ai_choice.read; chat_card only for apps with capability chat_cards and its gate in ai_choice.allowed_cards); the planner carries redo (deeper | lens key) + redo_question + steps. In decide(): a redo restarts the turn on the earlier question; steps -> the guide writer while the routing call beside it gives only its fields; advice only on deep or action advise; answer_app_question forced only when ASKODOX / a feature is named and the AI chose no search; act_on_option / answer_about_options answer from searched_for.options; the relation engine never overrides the AI's search or new_need; the location strip skips RIDE / PARCEL; the trim follows asked_length; the corrections capture needs corrected. Chat route: poster / pdf / word / slides / sheet / picture / real photo / photo video / story / idea check only on ai_choice.chosen_make (the AI's make, its own action name, or ASKODOX's chip text); a failed poster adds a sorry line; info cards only on info_card, refusals on words OR unsafe; a named shop's menu replaces the answer only on the AI's commerce choice, else its facts + ONE menu chip. Attachments: photo use guide only on the photo AI's image_request STEPS. Order rules: POST /api/pos/me/order-rules/say {dry_run: true} shows what would change, saves nothing. Smart tools are chat_actions keys smart_level / smart_protractor / smart_area / smart_inspect / vehicle_report / smart_devices. Log line 'ASKODOX AI CHOSE:'. Guard fails a new word trigger. App part (pre-AI intercepts behind the AI decision) = next PR. NOT PHONE VERIFIED.",
+      "expected_behavior": "Routing JSON carries make / asked_length / info_card / unsafe / chat_card (ai_choice.py, meaning lines in the prompt, read by ai_choice.read; chat_card only for apps with capability chat_cards and its gate in ai_choice.allowed_cards); the planner carries redo (deeper | lens key) + redo_question + steps. In decide(): a redo restarts the turn on the earlier question; steps -> the guide writer while the routing call beside it gives only its fields; advice only on deep or action advise; answer_app_question forced only when ASKODOX / a feature is named and the AI chose no search; act_on_option / answer_about_options answer from searched_for.options; the relation engine never overrides the AI's search or new_need; the location strip skips RIDE / PARCEL; the trim follows asked_length; the corrections capture needs corrected. Chat route: poster / pdf / word / slides / sheet / picture / real photo / photo video / story / idea check only on ai_choice.chosen_make (the AI's make, its own action name, or ASKODOX's chip text); a failed poster adds a sorry line; info cards only on info_card, refusals on words OR unsafe; a named shop's menu replaces the answer only on the AI's commerce choice, else its facts + ONE menu chip. Attachments: photo use guide only on the photo AI's image_request STEPS. Order rules: POST /api/pos/me/order-rules/say {dry_run: true} shows what would change, saves nothing. Smart tools are chat_actions keys smart_level / smart_protractor / smart_area / smart_inspect / vehicle_report / smart_devices. Log line 'ASKODOX AI CHOSE:'. Guard fails a new word trigger. APP: before the AI only the A-list runs (number bill, calc, seller business talk, the fare card's own question, a bare yes / no / stop to ASKODOX's own row, the shop cart, a photo draft's price, the catalogue offer's answer, the clarification answer); the app sends capability chat_cards and searched_for {actionable, options (<= 5 rows), open_order}; after the AI: chat_card -> that card (fare / recharge / partner_join / delivery_capability / seller_catalogue / order_rule dry run / shop_agent / sell_listing / several_needs), act_on_option -> the MATCHED option with a yes / no / stop row (AskodoxChatConfirmRow, askodoxChatConfirm-<kind>-yes|no|stop) unless entities.confirmed, answer_about_options -> the AI's answer, no search (+ askodoxChatDirections), message_seller -> ONE chip askodoxRelayToShop; only_best from the AI; a sell listing and a chat menu 'అంతే' wait for the yes; the AI silent -> today's word rules (_wordTurnWhenAiSilent). App guard test/features/home/ai_decides_actions_guard_test.dart. NOT PHONE VERIFIED.",
       "roles": [
         "buyer",
         "seller"
@@ -11489,8 +11489,15 @@
         }
       ],
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxRelayToShop",
+          "askodoxChatDirections"
+        ],
+        "symbols": [
+          "AskodoxChatConfirmRow",
+          "askodoxBareConfirmAnswer",
+          "askodoxConfirmWords"
+        ]
       },
       "flags": {},
       "tests": {
@@ -11498,7 +11505,11 @@
           "tests/test_ai_decides_actions_guard.py",
           "tests/test_ai_decides_cards_guard.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/home/ai_decides_actions_guard_test.dart",
+          "test/features/home/chat_menu_confirm_test.dart",
+          "test/features/home/askodox_unified_chat_flow_test.dart"
+        ]
       },
       "dependencies": [
         "ai_decides_result_cards"
@@ -11508,6 +11519,11 @@
         {
           "approved_by": "owner",
           "change": "new: the AI decides every action, word lists only stop (server part)",
+          "date": "2026-12-11"
+        },
+        {
+          "approved_by": "owner",
+          "change": "app part: pre-AI word intercepts move behind the AI decision; confirm rows for options / listing / chat menu send",
           "date": "2026-12-11"
         }
       ]

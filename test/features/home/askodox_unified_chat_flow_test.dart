@@ -24,6 +24,8 @@ import 'package:podx/features/growth/data/growth_repository.dart';
 import 'package:podx/features/growth/data/partner_tracking.dart';
 import 'package:podx/features/growth/data/benefits.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
+import 'package:podx/features/home/presentation/fare_card.dart';
+import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/location/application/location_controller.dart';
 import 'package:podx/features/location/domain/geo_models.dart';
 import 'package:podx/features/home/data/askodox_video_service.dart';
@@ -517,6 +519,37 @@ class _FakeProfile implements AskodoxUserProfileRepository {
   Future<AskodoxUserProfile?> setPhoto(Uint8List? jpeg) async => stored;
 }
 
+/// The shop / mobility server for the chat cards (made-up answers only).
+class _PosApi implements ApiClient {
+  _PosApi(this.answers);
+  final Map<String, Object> answers;
+  final calls = <String>[];
+
+  Future<ApiResult<T>> _go<T>(String method, String path) async {
+    calls.add('$method $path');
+    return ApiSuccess((answers[path] ?? const <String, Object?>{}) as T);
+  }
+
+  @override
+  Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) => _go('GET', path);
+  @override
+  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _go('POST', path);
+  @override
+  Future<ApiResult<T>> put<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _go('PUT', path);
+  @override
+  Future<ApiResult<T>> patch<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _go('PATCH', path);
+  @override
+  Future<ApiResult<T>> delete<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _go('DELETE', path);
+  @override
+  Future<ApiResult<Uri>> upload(String path,
+          {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      throw UnimplementedError();
+}
+
 // -------------------------------------------------------------- harness --
 
 class _Harness {
@@ -558,6 +591,9 @@ class _Harness {
 
   /// Category tree stand-in (GET /api/taxonomy/resolve); unmatched by default.
   final taxonomy = _FakeTaxonomy();
+
+  /// Shop / mobility server stand-in (fare card, order rules ...); the app's real repository when null.
+  AskodoxPosRepository? pos;
 
   /// Optional theme (the proof render adds a Telugu fallback font).
   ThemeData? theme;
@@ -638,6 +674,7 @@ class _Harness {
         if (api != null) apiClientProvider.overrideWithValue(api!),
         if (videoAsk != null) askodoxVideoServiceProvider.overrideWithValue(videoAsk!),
         askodoxTaxonomyRepositoryProvider.overrideWithValue(taxonomy),
+        if (pos != null) askodoxPosRepositoryProvider.overrideWithValue(pos!),
         greetingRepositoryProvider.overrideWithValue(GreetingRepository(_GreetingApi(signoffs))),
         askodoxVideoEmbedBuilderProvider.overrideWithValue((uri) {
           embeddedVideos.add(uri);
@@ -1001,7 +1038,7 @@ void main() {
       expect(scope(tester).read(askodoxRoleProvider).active, AskodoxUserRole.seller, reason: 'never Seller -> Buyer');
       expect(find.textContaining('→ Buyer'), findsNothing);
       expect(h.matches.deals, isEmpty, reason: 'no buyer search, no online shopping cards');
-      expect(h.assistant.requests, isEmpty, reason: 'handled as the seller task, not a new AI search');
+      expect(h.assistant.requests, hasLength(1), reason: 'the AI is asked first; silent -> the catalogue words');
       expect(h.catalogue.requested, ['grocery']);
       expect(find.byKey(const ValueKey('askodoxCatalogueCard-grocery')), findsOneWidget);
       expect(find.textContaining('ready-made Grocery (kirana) catalogue'), findsOneWidget);
@@ -1046,6 +1083,9 @@ void main() {
       final h = _Harness(matches: _FakeMatchRepository([]));
       await h.pump(tester);
       await h.send(tester, 'I need a ready-made catalogue for my shop, grocery');
+      // Owner 2026-12-11: the catalogue is OFFERED; the side switches only on the person's yes.
+      expect(scope(tester).read(askodoxRoleProvider).active, AskodoxUserRole.buyer);
+      await h.send(tester, 'yes');
       expect(scope(tester).read(askodoxRoleProvider).active, AskodoxUserRole.seller);
       expect(find.textContaining('Buyer → Seller'), findsOneWidget);
       expect(h.matches.deals, isEmpty);
@@ -1190,33 +1230,50 @@ void main() {
 
   group('follow-up router over shown results', () {
     testWidgets('"Compare the best 3" compares the shown results; no new search, no canned video reply', (tester) async {
+      // Owner 2026-12-11 (ai-decides-actions): a question about the options on screen is the AI's choice
+      // (`answer_about_options`), answered from those options; AI silent -> the old follow-up router answers.
       final h = _Harness(
         matches: _FakeMatchRepository([
           const UniversalMatchResult(dealId: '82', matches: [_registeredTv, _registeredTv2]),
         ]),
-        assistant: _Assistant((message) => message.toLowerCase().contains('show me')
-            ? {'reply': 'Checking real sellers.', 'domain': 'PRODUCT', 'transactional': true,
+        assistant: _Assistant((message) {
+          final m = message.toLowerCase();
+          if (m.contains('show me')) {
+            return {'reply': 'Checking real sellers.', 'domain': 'PRODUCT', 'transactional': true,
                'action': 'search_products', 'confidence': 0.9, 'source': 'universal_ai', 'mode': 'commerce',
-               'entities': {'subject': 'office chair', 'budget': '30000'}}
-            : {'reply': 'Sure -- looking for real videos and reviews.', 'domain': 'PRODUCT', 'transactional': true,
-               'action': 'search_videos', 'confidence': 0.9, 'source': 'universal_ai'}),
+               'entities': {'subject': 'office chair', 'budget': '30000'}};
+          }
+          if (m.contains('compare')) {
+            return {'reply': 'Comparing the 2 options shown: the first is cheaper, the second has battery backup.',
+               'domain': 'PRODUCT', 'transactional': false, 'action': 'answer_about_options', 'confidence': 0.9,
+               'source': 'universal_ai', 'mode': 'follow_up'};
+          }
+          if (m.contains('directions')) {
+            return {'reply': 'It is in Vijayawada.', 'domain': 'PRODUCT', 'transactional': false,
+               'action': 'answer_about_options', 'confidence': 0.9, 'source': 'universal_ai', 'mode': 'follow_up',
+               'entities': {'directions': 'true', 'option': '1'}};
+          }
+          return null; // AI silent
+        }),
       );
       await h.pump(tester);
       await h.send(tester, 'show me office chair options under 30000');
       final searches = h.matches.deals.length;
       expect(searches, greaterThan(0));
-      final asked = h.assistant.requests.length;
+      expect(h.assistant.requests.last['searched_for'], isNull, reason: 'nothing was on screen before this search');
       await h.send(tester, 'Compare the best 3');
       expect(find.textContaining('Comparing the 2 options shown'), findsOneWidget);
-      expect(find.textContaining('Rating: Not verified'), findsWidgets);
-      expect(find.textContaining('looking for real videos and reviews'), findsNothing);
       expect(h.matches.deals.length, searches, reason: 'no new search for a follow-up');
-      expect(h.assistant.requests.length, asked, reason: 'answered from the shown results');
+      final onScreen = h.assistant.requests.last['searched_for'] as Map;
+      expect(onScreen['actionable'], 2, reason: 'the AI is told how many options it can act on');
+      expect([for (final o in onScreen['options'] as List) (o as Map)['title']],
+          [_registeredTv.title, _registeredTv2.title]);
+      // AI silent: the old router still answers from the shown results.
       await h.send(tester, 'which is the cheapest?');
       expect(find.textContaining('By stated price (lowest first)'), findsOneWidget);
-      // Directions for a shown shop: Maps (or an honest fallback), never a search.
+      // Directions the AI chose: a Directions button under its answer, never a search.
       await h.send(tester, 'give me directions to that shop');
-      expect(find.textContaining(RegExp(r'directions to|Could not open Google Maps')), findsWidgets);
+      expect(find.byKey(const Key('askodoxChatDirections')), findsOneWidget);
       expect(h.matches.deals.length, searches);
     });
   });
@@ -1269,6 +1326,12 @@ void main() {
             facts: {'item': 'iron beeruva', 'budget': '30000-40000', 'size': 'large', 'doors': '2',
                 'use': 'clothes + locker + shelves', 'brand': 'Godrej', 'delivery': 'home delivery'},
             flexible: ['brand']),
+        // The shown options are on screen: the AI answers ABOUT them (owner 2026-12-11: the AI decides).
+        {
+          ...brain('రెండింటిలో లాకర్ ఉన్న స్టోర్ B బీరువా మీ వాడకానికి బాగుంటుంది.', ready: false,
+              transactional: false, mode: 'chat'),
+          'action': 'answer_about_options',
+        },
       ];
       return _Harness(
         matches: _FakeMatchRepository(results ?? [const UniversalMatchResult(dealId: 'alm1', matches: [almirah, almirah2])]),
@@ -1785,8 +1848,13 @@ void main() {
     });
 
     testWidgets('"the best one" shows ONE actionable result, not a wall of cards', (tester) async {
-      final h = harness([search('home nursing')],
-          const [UniversalMatchResult(dealId: 'rb5', matches: [nurse, a, b])]);
+      // The AI says the person wants only its best pick (owner 2026-12-11: the AI decides, not the words).
+      final h = harness([
+        {
+          ...search('home nursing'),
+          'entities': {'subject': 'home nursing', 'only_best': 'true'},
+        }
+      ], const [UniversalMatchResult(dealId: 'rb5', matches: [nurse, a, b])]);
       await h.pump(tester);
       await h.send(tester, 'just tell me the best one for home nursing');
       expect(cards(), findsOneWidget);
@@ -1973,6 +2041,13 @@ void main() {
                   'reply': 'Checking split ACs for you.', 'domain': 'PRODUCT', 'transactional': true,
                   'action': 'search_products', 'confidence': 0.95, 'source': 'universal_ai', 'mode': 'commerce',
                   'entities': {'subject': 'split AC', 'location': 'Vijayawada', ...entities}};
+            // The shown cards are on screen: the AI answers ABOUT them (it decides, not the word "cheapest").
+            if (m.contains('cheapest')) {
+              return {
+                'reply': 'Of the ACs shown, the Lloyd one has the lowest stated price.', 'domain': 'PRODUCT',
+                'transactional': false, 'action': 'answer_about_options', 'confidence': 0.9,
+                'source': 'universal_ai', 'mode': 'chat', 'entities': {'subject': 'AC'}};
+            }
             if (m.contains('lg')) return search({'budget': '30000', 'brand': 'LG'});
             if (m.contains('30000')) return search({'budget': '30000'});
             if (m.contains('150 sq ft')) return search({'budget': '40000', 'size': '150 sq ft'});
@@ -2222,7 +2297,8 @@ void main() {
       final searches = h.matches.deals.length;
       await h.send(tester, 'శుభరాత్రి');
       expect(find.text('శుభరాత్రి! మళ్లీ కలుద్దాం.'), findsOneWidget);
-      expect(h.assistant.requests.length, before, reason: 'template answered; no AI turn');
+      // Owner 2026-12-11: the AI is asked first; it gave nothing here, so the localized template answered.
+      expect(h.assistant.requests.length, before + 1, reason: 'one AI turn (silent), then the template');
       expect(h.matches.deals.length, searches, reason: 'a goodbye never searches');
     });
 
@@ -2233,7 +2309,8 @@ void main() {
       ]));
       await h.pump(tester);
       await h.send(tester, 'thanks, bye');
-      expect(h.assistant.requests.last['message'] as String, contains('ending the conversation'));
+      // The AI gets the person's own words (no word hint added by the app) and writes the goodbye itself.
+      expect(h.assistant.requests.last['message'], 'thanks, bye');
       expect(h.matches.deals, isEmpty);
     });
   });
@@ -2700,6 +2777,8 @@ void main() {
               'action': 'clarify_need',
               'confidence': 0.8,
               'source': 'universal_ai',
+              // The AI wants results as soon as the kind is known ("show me" is its call, not the word).
+              'search_ready': true,
               'entities': {
                 'subject': 'amplifier',
                 'category': 'audio equipment',
@@ -3142,8 +3221,10 @@ void main() {
     // A comparison question stays in the conversation (no new search) ...
     await h.send(tester, 'Which one is better, new or used?');
     expect(h.matches.deals, hasLength(1));
-    expect(h.assistant.requests.last['message'], contains('Options already shown to the user'));
-    expect(h.assistant.requests.last['message'], contains('43 inch TV, 2 years used'));
+    // Owner 2026-12-11: the options on screen travel as facts (searched_for), the AI decides what to do with them.
+    expect(h.assistant.requests.last['message'], 'Which one is better, new or used?');
+    final shown = h.assistant.requests.last['searched_for'] as Map;
+    expect([for (final o in shown['options'] as List) (o as Map)['title']], contains('43 inch TV, 2 years used'));
   });
 
   testWidgets('support is not pushed in normal chat; offered after the AI tried, and at once for payment problems',
@@ -3420,10 +3501,10 @@ void main() {
       expect(reply.trim().endsWith('?'), isTrue, reason: 'the requirement asks its next question');
     });
 
-    testWidgets('a seller-only question before any request rides along with Send request, with the requirement',
+    testWidgets('AI silent: a seller-only question before any request rides along with Send request',
         (tester) async {
-      final h = await withTvResults(tester, later: (_) => advisory('It is listed from Vijayawada.',
-          entities: const {}));
+      // Owner 2026-12-11: the word rule is the AI-down case only; with the AI answering it decides.
+      final h = await withTvResults(tester, later: (_) => null);
       await h.send(tester, 'Is it in stock and is delivery free?');
       expect(find.textContaining('only be confirmed by the seller'), findsOneWidget);
       await tester.ensureVisible(find.text('Send request').first);
@@ -3437,9 +3518,13 @@ void main() {
       expect(find.text('Request sent — waiting for the seller/provider'), findsOneWidget);
     });
 
-    testWidgets('with a request open, stock and price questions go to the seller through ASKODOX, not the AI',
+    testWidgets('with a request open, the AI offers to send stock and price questions to the seller (one tap)',
         (tester) async {
-      final h = await withTvResults(tester, later: (_) => advisory('ok', entities: const {}));
+      // Owner 2026-12-11: the AI chose "a message for the shop of the open order"; ONE chip sends it.
+      final h = await withTvResults(tester, later: (_) => {
+            ...advisory('Only the shop can say that. Shall I send it to them?', entities: const {}),
+            'chat_card': 'message_seller',
+          });
       await tester.ensureVisible(find.byKey(const ValueKey('askodoxAsk-42')));
       await tester.tap(find.byKey(const ValueKey('askodoxAsk-42')));
       await _Harness.settle(tester);
@@ -3448,11 +3533,20 @@ void main() {
       await _Harness.settle(tester);
       final aiCalls = h.assistant.requests.length;
 
-      await h.send(tester, 'Can they do ₹24,000?');
-      await h.send(tester, 'Is it in stock?');
+      Future<void> sendToShop(String words) async {
+        await h.send(tester, words);
+        expect(h.lifecycle.calls.where((c) => c.contains(words.contains('24') ? '24000' : 'stock')), isEmpty,
+            reason: 'nothing goes to the shop before the tap');
+        await tester.ensureVisible(find.byKey(const Key('askodoxRelayToShop')));
+        await tester.tap(find.byKey(const Key('askodoxRelayToShop')));
+        await _Harness.settle(tester);
+      }
+
+      await sendToShop('Can they do ₹24,000?');
+      await sendToShop('Is it in stock?');
 
       expect(h.lifecycle.calls, ['OFFER:24000', 'QUESTION:Is it in stock?']);
-      expect(h.assistant.requests.length, aiCalls, reason: 'ASKODOX did not guess seller-only facts');
+      expect(h.assistant.requests.length, aiCalls + 2, reason: 'the AI decided each time');
       for (final text in ['price proposal to the seller', 'Only the seller can confirm this']) {
         await tester.scrollUntilVisible(find.textContaining(text), 300, scrollable: find.byType(Scrollable).first);
         expect(find.textContaining(text), findsOneWidget);
@@ -4554,10 +4648,16 @@ void main() {
       await _Harness.settle(tester);
       await h.send(tester, '50 kg fresh tomatoes at 30 rupees per kg');
       await tester.pumpAndSettle();
-      for (var i = 0; i < 4 && h.listings.listed.isEmpty; i++) {
+      final yes = find.byKey(const Key('askodoxChatConfirm-listing-yes'));
+      for (var i = 0; i < 4 && yes.evaluate().isEmpty; i++) {
         await h.send(tester, 'Vuyyuru');
         await tester.pumpAndSettle();
       }
+      // Owner 2026-12-11 (design §4.1 C6): the listing is put up only on the seller's yes.
+      expect(h.listings.listed, isEmpty, reason: 'nothing is listed before the yes');
+      await tester.ensureVisible(yes);
+      await tester.tap(yes);
+      await _Harness.settle(tester);
       expect(h.listings.listed, isNotEmpty, reason: 'a seller offering goods is still listed');
     });
 
@@ -5943,6 +6043,134 @@ void main() {
       await _Harness.settle(tester);
       expect(find.byKey(const Key('askodoxCompanionStage')), findsNothing);
       expect(find.textContaining('Wipe the blades'), findsWidgets);
+    });
+  });
+
+  // Owner 2026-12-11 ("అవును, మొత్తం 60 మార్చండి", design docs/designs/ai-decides-actions §5): a word never acts while
+  // the AI answers -- only the AI's own choice (its action, chat_card, entities) or a tap on ASKODOX's own row does.
+  group('the AI decides every action (owner 2026-12-11)', () {
+    Map<String, Object?> ai(String reply,
+            {String action = 'chat',
+            bool transactional = false,
+            Map<String, Object?> entities = const {},
+            String? card,
+            String source = 'universal_ai',
+            bool? ready,
+            String domain = 'GENERAL'}) =>
+        {
+          'reply': reply, 'domain': domain, 'transactional': transactional, 'action': action, 'confidence': 0.9,
+          'source': source, 'mode': transactional ? 'commerce' : 'chat', 'entities': entities,
+          if (card != null) 'chat_card': card,
+          if (ready != null) 'search_ready': ready,
+        };
+    Map<String, Object?> tvSearch() => ai('Here are 43 inch TVs near you.',
+        action: 'search_products', transactional: true, domain: 'PRODUCT', ready: true,
+        entities: {'subject': '43 inch TV'});
+    _Harness tvHarness(Map<String, Object?>? Function(String message) later) => _Harness(
+          matches: _FakeMatchRepository(
+              [const UniversalMatchResult(dealId: '910', matches: [_registeredTv, _registeredTv2])]),
+          assistant: _Assistant((message) => message.startsWith('I want a 43') ? tvSearch() : later(message)),
+        );
+
+    testWidgets('"40 పైన" after the AI\'s own age question refines nothing and searches nothing', (tester) async {
+      final h = _Harness(
+        matches: _FakeMatchRepository([const UniversalMatchResult(dealId: 'tv', matches: [_registeredTv])]),
+        assistant: _Assistant((message) => switch (message) {
+              'నాకు ఒక TV కావాలి' => ai('సరే. ఏ సైజు కావాలి?', action: 'ask_details', transactional: true,
+                  domain: 'PRODUCT', ready: false, entities: {'subject': 'TV'}),
+              'నాకు ఎంత ఇన్సూరెన్స్ కావాలి?' => ai('చెప్తాను. మీ వయసు ఎంత?'),
+              _ => ai('40 పైబడిన వారికి ఆదాయానికి 10 రెట్లు టర్మ్ కవర్ సరిపోతుంది.'),
+            }),
+      );
+      await h.pump(tester);
+      await h.send(tester, 'నాకు ఒక TV కావాలి');
+      await h.send(tester, 'నాకు ఎంత ఇన్సూరెన్స్ కావాలి?');
+      await h.send(tester, '40 పైన');
+      expect(h.matches.deals, isEmpty, reason: 'a short answer to the AI\'s other question never searches');
+      final deal = ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)))
+          .read(universalDealControllerProvider)
+          .deal;
+      expect('${deal?.dynamicFields.values.join(' ')} ${deal?.price ?? ''}', isNot(contains('40')),
+          reason: 'the age is not written into the TV request');
+      expect(find.textContaining('టర్మ్ కవర్'), findsOneWidget, reason: 'the AI answers the age question');
+    });
+
+    testWidgets('"ok" after results with an AI answer never orders', (tester) async {
+      final h = tvHarness((_) => ai('Great. Tell me if you want to compare them.', action: 'answer'));
+      await h.pump(tester);
+      await h.send(tester, 'I want a 43 inch TV');
+      expect(h.matches.deals, hasLength(1));
+      await h.send(tester, 'ok');
+      expect(h.orders.placed, isEmpty, reason: 'the word "ok" is not an order');
+      expect(find.byKey(const Key('askodoxChatConfirm-option-yes')), findsNothing);
+    });
+
+    testWidgets('act_on_option: a yes / no / stop row first; "confirmed" orders the MATCHED option at once',
+        (tester) async {
+      final h = tvHarness((message) => message.contains('second')
+          ? ai('Sure.', action: 'act_on_option', entities: {'option': '2'})
+          : ai('Done.', action: 'act_on_option', entities: {'option': '1', 'confirmed': 'true'}));
+      await h.pump(tester);
+      await h.send(tester, 'I want a 43 inch TV');
+      await h.send(tester, 'order the second one');
+      expect(h.orders.placed, isEmpty, reason: 'nothing is sent before the yes');
+      final no = find.byKey(const Key('askodoxChatConfirm-option-no'));
+      await tester.ensureVisible(no);
+      await tester.tap(no);
+      await _Harness.settle(tester);
+      expect(h.orders.placed, isEmpty, reason: 'no = nothing sent');
+
+      await h.send(tester, 'order the second one');
+      final yes = find.byKey(const Key('askodoxChatConfirm-option-yes'));
+      await tester.ensureVisible(yes.last);
+      await tester.tap(yes.last);
+      await _Harness.settle(tester);
+      expect(h.orders.placed, [_registeredTv2.id], reason: 'the option the AI named, never "the first"');
+
+      await h.send(tester, 'yes send it to the first one');
+      expect(h.orders.placed.last, _registeredTv.id, reason: 'the person already said yes: sent at once');
+    });
+
+    testWidgets('a fare card only when the AI chose it; the card shows the server\'s own words', (tester) async {
+      final api = _PosApi({
+        '/api/mobility/estimate': {
+          'reply': 'ఆటో సుమారు ₹180 (అంచనా).',
+          'card': {
+            'from': 'Vuyyuru', 'to': 'Vijayawada', 'km': 10,
+            'rows': [
+              {'vehicle': 'auto', 'label': 'ఆటో', 'fair': 180, 'medium': 235, 'high': 360, 'minimum': 90},
+            ],
+          },
+        },
+      });
+      final h = _Harness(
+        matches: _FakeMatchRepository([StateError('no search')]),
+        assistant: _Assistant((message) => message.startsWith('auto 15')
+            ? ai('15 rupees is the minimum auto fare in some towns.')
+            : ai('Let me check.', card: 'fare')),
+      )..pos = AskodoxPosRepository(api, authToken: 't');
+      await h.pump(tester);
+      await h.send(tester, 'auto 15 rupees');
+      expect(api.calls.where((c) => c.contains('/api/mobility/estimate')), isEmpty,
+          reason: 'the words "auto ... rupees" alone open no card');
+      expect(find.byType(AskodoxFareCard), findsNothing);
+      await h.send(tester, 'Vuyyuru nunchi Vijayawada ki auto entha');
+      expect(api.calls.where((c) => c.contains('/api/mobility/estimate')), hasLength(1));
+      expect(find.byType(AskodoxFareCard), findsOneWidget);
+      expect(find.textContaining('ఆటో సుమారు ₹180'), findsWidgets);
+    });
+
+    testWidgets('a safety reply is shown as it is, nothing acts', (tester) async {
+      const line = 'మీరు ఒంటరిగా లేరు. ఇప్పుడే Tele-MANAS 14416 కి కాల్ చేయండి.';
+      final h = _Harness(
+        matches: _FakeMatchRepository([StateError('no search')]),
+        assistant: _Assistant((_) => ai(line, source: 'safety')),
+      );
+      await h.pump(tester);
+      await h.send(tester, 'nenu ika bathakalani ledu');
+      expect(find.textContaining('Tele-MANAS 14416'), findsOneWidget);
+      expect(h.matches.deals, isEmpty);
+      expect(h.orders.placed, isEmpty);
     });
   });
 }
