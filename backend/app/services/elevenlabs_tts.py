@@ -170,7 +170,28 @@ class ElevenLabsTTS:
         # volume, so a name / amount spoken once is instant for every phone and after a restart (no second charge).
         self.cache_dir = cache_dir
         self._lock = threading.Lock()
+        self._shared: Optional[httpx.Client] = None
         self._model_rest_until = 0.0  # monotonic time until which the configured model is skipped (it was refused)
+
+    def _http(self) -> httpx.Client:
+        """Speed fix 3 (owner 2026-12-10 "chala speed ga"): one keep-alive connection pool to ElevenLabs per process.
+        Before, every cold line opened (and closed) a new client, so each paid DNS + TCP + TLS again before the voice
+        could start. httpx's Client is safe to share between threads. A client passed in (tests) is used as is."""
+        if self._client is not None:
+            return self._client
+        with self._lock:
+            if self._shared is None or self._shared.is_closed:
+                # 20 s idle: under the usual upstream idle cut-off, so a kept connection is rarely already closed.
+                self._shared = httpx.Client(limits=httpx.Limits(max_connections=32, max_keepalive_connections=8,
+                                                                keepalive_expiry=20.0))
+            return self._shared
+
+    def close(self) -> None:
+        """Closes the pool this object made (a one-off ElevenLabsTTS, e.g. a product video's voice)."""
+        with self._lock:
+            shared, self._shared = self._shared, None
+        if shared is not None:
+            shared.close()
 
     @property
     def configured(self) -> bool:
@@ -256,22 +277,30 @@ class ElevenLabsTTS:
         if cached is not None:
             return self._ok(cached, language, voice_id, cache_hit=True, elapsed_ms=0, model=model)
         started = time.perf_counter()
-        client = self._client or httpx.Client()
+        client = self._http()
+        wait = timeout_seconds or self.timeout_seconds
+        request = dict(
+            params={"output_format": OUTPUT_FORMAT},
+            headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+            json={"text": spoken, "model_id": model},
+        )
         try:
-            response = client.post(
-                API_URL.format(voice_id=voice_id),
-                params={"output_format": OUTPUT_FORMAT},
-                headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
-                json={"text": spoken, "model_id": model},
-                timeout=httpx.Timeout(timeout_seconds or self.timeout_seconds, connect=3.0),
-            )
+            try:
+                response = client.post(API_URL.format(voice_id=voice_id), **request,
+                                       timeout=httpx.Timeout(wait, connect=3.0, pool=2.0))
+            except httpx.RemoteProtocolError as dropped:
+                # A kept-alive connection ElevenLabs had already closed ("Server disconnected without sending a
+                # response"): nothing was made or charged, so ask once more on a new connection, in the time left.
+                # A body cut off part way was already made (and paid): not asked again.
+                left = wait - (time.perf_counter() - started)
+                if "without sending a response" not in str(dropped).lower() or left < 1.0:
+                    raise
+                response = client.post(API_URL.format(voice_id=voice_id), **request,
+                                       timeout=httpx.Timeout(left, connect=3.0, pool=2.0))
         except httpx.TimeoutException:
             return {"success": False, "status": "ELEVENLABS_TIMEOUT"}
         except Exception as error:  # network / DNS
             return {"success": False, "status": "ELEVENLABS_ERROR", "error_type": type(error).__name__}
-        finally:
-            if self._client is None:
-                client.close()
         status_code = int(getattr(response, "status_code", 0) or 0)
         if status_code != 200:
             kind = {401: "AUTH_FAILED", 402: "QUOTA_EXHAUSTED", 429: "RATE_LIMITED"}.get(status_code, f"HTTP_{status_code}")
