@@ -104,46 +104,6 @@ flutter:
         - asset: assets/fonts/noto/NotoSansDevanagari-Regular.ttf
         - asset: assets/fonts/noto/NotoSansDevanagari-Bold.ttf
           weight: 700
-    - family: NotoSansBengali
-      fonts:
-        - asset: assets/fonts/noto/NotoSansBengali-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansBengali-Bold.ttf
-          weight: 700
-    - family: NotoSansGujarati
-      fonts:
-        - asset: assets/fonts/noto/NotoSansGujarati-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansGujarati-Bold.ttf
-          weight: 700
-    - family: NotoSansKannada
-      fonts:
-        - asset: assets/fonts/noto/NotoSansKannada-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansKannada-Bold.ttf
-          weight: 700
-    - family: NotoSansMalayalam
-      fonts:
-        - asset: assets/fonts/noto/NotoSansMalayalam-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansMalayalam-Bold.ttf
-          weight: 700
-    - family: NotoSansOriya
-      fonts:
-        - asset: assets/fonts/noto/NotoSansOriya-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansOriya-Bold.ttf
-          weight: 700
-    - family: NotoSansGurmukhi
-      fonts:
-        - asset: assets/fonts/noto/NotoSansGurmukhi-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansGurmukhi-Bold.ttf
-          weight: 700
-    - family: NotoSansTamil
-      fonts:
-        - asset: assets/fonts/noto/NotoSansTamil-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansTamil-Bold.ttf
-          weight: 700
-    - family: NotoSansArabic
-      fonts:
-        - asset: assets/fonts/noto/NotoSansArabic-Regular.ttf
-        - asset: assets/fonts/noto/NotoSansArabic-Bold.ttf
-          weight: 700
     - family: NotoSansOlChiki
       fonts:
         - asset: assets/fonts/noto/NotoSansOlChiki-Regular.ttf
@@ -157,7 +117,6 @@ flutter:
   generate: true
   assets:
     - assets/mock/catalog.json
-    - assets/companion/engine.html
     - assets/companion/human2d/
     - assets/mascots/
     - assets/brand/askodox_icon.png

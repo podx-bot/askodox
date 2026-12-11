@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/localization/askodox_language_catalog.dart';
+import '../../config/theme/askodox_font_loader.dart';
 
 enum VoicePreference { automatic, male, female }
 
@@ -93,6 +94,8 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       voicePreference: state.voicePreference,
     );
     unawaited(_persistLocale(normalizedCode));
+    // Speed fix 7: the new language's letters, fetched once if they are not inside the app.
+    unawaited(AskodoxFontLoader.instance.ensureForLanguage(normalizedCode));
   }
 
   Future<void> _persistLocale(String languageCode) async {

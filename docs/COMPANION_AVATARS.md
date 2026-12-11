@@ -29,7 +29,7 @@ other languages use the chat labels.
 ## Human HD (beta) -- a real VRM human
 Profile > Your companion > "Human HD (beta)": a VRM model rendered by
 three.js 0.169 + @pixiv/three-vrm 3.5.5 inside Android's system WebView
-(`assets/companion/engine.html`, ~700 KB; `companion_vrm_view.dart`). Same
+(fetched from `/api/app-files/companion-engine.html` since 2026-12-11, file in `backend/app/assets/app_files/`, ~700 KB; `companion_vrm_view.dart`). Same
 mood / lip-sync / mic signals as every companion (newer states map to the
 engine's closest body language). The light human rig shows while it loads
 and takes over for the session on an engine error, a 25 s load timeout or

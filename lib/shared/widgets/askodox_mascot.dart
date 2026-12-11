@@ -27,8 +27,8 @@ class AskodoxMascot extends StatefulWidget {
   final bool circle;
 
   static String assetFor(AskodoxMascotRole role, AskodoxMascotMood mood) => role == AskodoxMascotRole.asko
-      ? (mood == AskodoxMascotMood.happy ? 'assets/mascots/asko.png' : 'assets/mascots/${mood.name}.png')
-      : 'assets/mascots/${role.name}.png';
+      ? (mood == AskodoxMascotMood.happy ? 'assets/mascots/asko.webp' : 'assets/mascots/${mood.name}.webp')
+      : 'assets/mascots/${role.name}.webp';
 
   @override
   State<AskodoxMascot> createState() => _AskodoxMascotState();
