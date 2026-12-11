@@ -9,7 +9,8 @@
   once); only then give a Play bundle link. Later Dart fixes patch that new release.
 - Phones take a patch on the next app restart (close and open the app twice to be sure).
 - A patch is the WHOLE Dart code of the branch it is built from. When main holds a native change the release lacks
-  (2026-12-11: #858 camera eyes), build patches from the patch branch named in CLAUDE.md (`claude/patch-1990-p4`):
+  (2026-12-11: #858 camera eyes), build patches from the patch branch named in CLAUDE.md (one per release: 2012 `claude/patch-2012-p2`, 2011
+  `claude/patch-2011-p3`, 1990 `claude/patch-1990-p4`):
   cherry-pick each Dart-only merge onto it. Never patch from a different base: the earlier patches' changes vanish.
 - A patch cannot change the tree-shaken icon font: keep every icon the release draws reachable, add no new icon and no
   framework widget that draws one (CheckedPopupMenuItem = Icons.done, ExpansionTile, Dropdown ...). Shorebird refuses
