@@ -1,4 +1,3 @@
-import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,12 +13,13 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
 import '../../pos/presentation/pos_purchase_screens.dart' show askodoxSerialLookup;
 import '../domain/step_logic.dart';
+import 'report_details.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, glance pages batch 4): Baaki reminders `/pos/:id/dues`, Bills `/pos/:id/invoices`,
 /// Expiry & stock value `/pos/:id/stock-report`, Cashbook `/biz/:id/money/cashbook`, Reports `/biz/:id/reports`.
-/// One number on top, one list in the middle, ONE big button at the bottom; the rest in the header ⋮. The old pages of
-/// the stock and reports pages stay at `?full=1`; the others were removed 2026-12-11.
+/// One number on top, one list in the middle, ONE big button at the bottom; the rest in the header ⋮. Their old pages
+/// were removed 2026-12-11 (tester advice 25); the full report lives in `report_details.dart`.
 
 Future<void> _sheet(BuildContext context, List<Widget> children) => showModalBottomSheet<void>(
       context: context,
@@ -808,8 +808,6 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
       more: [
         if (r != null && !_range)
           AskodoxStepMore('askodoxReportsStepsListen', te ? 'వినండి' : 'Listen', Icons.volume_up_rounded, () => unawaited(_listen(r))),
-        AskodoxStepMore('askodoxReportsStepsFull', te ? 'పూర్తి రిపోర్ట్ (పాత పేజీ)' : 'Full report (old page)', Icons.menu_book_rounded,
-            () => context.push('/biz/${widget.businessId}/reports?full=1')),
         AskodoxStepMore('askodoxReportsStepsNight', te ? 'రాత్రి రిపోర్ట్' : 'Night report', Icons.nightlight_round,
             () => context.push('/biz/${widget.businessId}/reports/settings')),
       ],
@@ -823,27 +821,15 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
                     AskodoxStepBigNumber(askodoxStepRupees(total),
                         label: te ? 'అమ్మకం · $bills బిల్లులు' : 'Sales · $bills bills', size: 40),
                     const SizedBox(height: 10),
+                    if (_range) AskodoxReportRangeLine(r: r, te: te) else AskodoxReportFace(r: r, te: te, onListen: () => unawaited(_listen(r))),
+                    const SizedBox(height: 10),
                     if (!_range && problems.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(te ? 'సమస్యలు లేవు ✓' : 'No problems ✓',
                             key: const Key('askodoxReportsStepsNone'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
                       ),
-                    for (final p in problems)
-                      Container(
-                        key: Key('askodoxReportsStepsProblem-${p['key']}'),
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                            color: AskodoxLook.sheet,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border(left: BorderSide(color: p['level'] == 'high' ? askodoxStepBad : askodoxStepWarn, width: 6))),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${te ? p['text_te'] : p['text_en']}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                          const SizedBox(height: 4),
-                          Text('💡 ${te ? p['do_te'] : p['do_en']}'),
-                        ]),
-                      ),
+                    for (final p in problems) AskodoxReportProblem(businessId: widget.businessId, p: p, te: te),
                     if (_range && tops.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
@@ -859,6 +845,7 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
                         amountColor: askodoxStepDone,
                         onTap: () {},
                       ),
+                    AskodoxReportParts(parts: _range ? askodoxReportRangeParts(r, te) : askodoxReportDayParts(r, te), te: te),
                   ]),
                 ),
       bottom: AskodoxStepBottom(

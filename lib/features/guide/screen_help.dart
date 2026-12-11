@@ -367,18 +367,20 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'బిల్ / ఫోన్ నంబర్‌తో వెతకండి; "రోజు మార్చు" తో రోజులు ఎంచుకోండి. బిల్లు నొక్కితే తెరుచుకుంటుంది: కట్టారు, పంపు / గుర్తు చేయి, ప్రింట్, వాపసు.',
   ]),
   '/biz/:id/reports': _H('Reports', 'రిపోర్ట్స్', [
-    'The number on top is the sales of the day you chose. Problems below say what to do.',
-    'Tap "Change day" for today, yesterday, 7 or 30 days. ⋮ has Listen and the full report with bars.',
+    'The number on top is the sales of the day you chose; the face says how the day went, Listen reads it out.',
+    'Problems say why and what to do; "Go there" opens the page that fixes it. Below: money, busy hours, items, customers, staff — tap one for its bars.',
+    'Tap "Change day" for today, yesterday, 7 or 30 days. ⋮ has the night report.',
   ], [
-    'పైన నంబర్ మీరు ఎంచుకున్న రోజు అమ్మకం. కింద సమస్యలు, ఏం చేయాలో ఉంటాయి.',
-    '"రోజు మార్చు" నొక్కి ఈ రోజు, నిన్న, 7 లేదా 30 రోజులు ఎంచుకోండి. ⋮ లో వినండి, బార్లతో పూర్తి రిపోర్ట్.',
+    'పైన నంబర్ మీరు ఎంచుకున్న రోజు అమ్మకం; ముఖం రోజు ఎలా ఉందో చెబుతుంది, "వినండి" చదివి వినిపిస్తుంది.',
+    'సమస్యలకు కారణం, ఏం చేయాలో ఉంటాయి; "అక్కడికి వెళ్ళు" సరిచేసే పేజీ తెరుస్తుంది. కింద డబ్బు, రద్దీ టైం, ఐటమ్స్, కస్టమర్లు, సిబ్బంది — ఒకటి నొక్కితే బార్లు కనిపిస్తాయి.',
+    '"రోజు మార్చు" నొక్కి ఈ రోజు, నిన్న, 7 లేదా 30 రోజులు ఎంచుకోండి. ⋮ లో రాత్రి రిపోర్ట్.',
   ]),
   '/biz/:id/reports/day': _H('Day report', 'రోజు రిపోర్ట్', [
-    'The report of that day (from the night notification): the sales on top, then the problems with what to do.',
-    'The three-dots menu has Listen and the full old report.',
+    'The report of that day (from the night notification): the face and sales on top, then the problems with what to do.',
+    'Below are the parts of the full report: tap one for its bars. Listen reads the day out.',
   ], [
-    'ఆ రోజు రిపోర్ట్ (రాత్రి నోటిఫికేషన్ నుంచి): పైన అమ్మకం, తర్వాత సమస్యలు, ఏం చేయాలో.',
-    'మూడు చుక్కల మెనూలో వినండి, పూర్తి పాత రిపోర్ట్ ఉన్నాయి.',
+    'ఆ రోజు రిపోర్ట్ (రాత్రి నోటిఫికేషన్ నుంచి): పైన ముఖం, అమ్మకం, తర్వాత సమస్యలు, ఏం చేయాలో.',
+    'కింద పూర్తి రిపోర్ట్ భాగాలు: ఒకటి నొక్కితే బార్లు కనిపిస్తాయి. "వినండి" ఆ రోజును చదివి వినిపిస్తుంది.',
   ]),
   '/biz/:id/reports/settings': _H('Night report', 'రాత్రి రిపోర్ట్', [
     'Two steps. 1: send the report every night? Yes or no. 2: choose the time.',
