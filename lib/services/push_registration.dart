@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_models.dart';
+import '../core/net/shop_changes_watch.dart';
 import '../core/providers/backend_providers.dart';
 import '../features/notifications/application/askodox_notifications.dart';
 
@@ -226,7 +227,9 @@ class AskodoxPushRegistration {
         _subs
           ..add(backend.tokenRefresh.listen((t) => _register(t)))
           ..add(backend.foregroundMessages.listen((m) {
-            if (_firstTime(m)) showForeground(m);
+            if (!_firstTime(m)) return;
+            AskodoxShopWatch.pushed(m.route); // a new order / table request: that shop's open pages reload now
+            showForeground(m);
           }))
           ..add(backend.openedMessages.listen((m) {
             if (_firstTime(m) && m.route != null && m.route!.startsWith('/')) _opened.add(m.route!);

@@ -17,6 +17,7 @@ import 'package:podx/core/flags/askodox_release_phase.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/config/environment.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/core/ui/ui_switches.dart' show askodoxCompanionInChatOn;
 import 'package:podx/features/deal_brain/application/universal_deal_controller.dart';
 import 'package:podx/features/deal_brain/domain/universal_deal.dart';
 import 'package:podx/features/growth/data/growth_repository.dart';
@@ -69,10 +70,14 @@ class _FakeMatchRepository implements UniversalMatchRepository {
 
   final List<Map<String, Object?>?> traces = [];
 
+  /// Holds the search open (the status line test reads the line while it runs).
+  Completer<void>? hold;
+
   @override
   Future<UniversalMatchResult> createAndMatch(UniversalDeal deal, {Map<String, Object?>? trace}) async {
     traces.add(trace);
     deals.add(deal);
+    if (hold != null) await hold!.future;
     final next = responses.length > 1 ? responses.removeAt(0) : responses.first;
     if (next is UniversalMatchResult) return next;
     throw next;
@@ -287,6 +292,31 @@ class _Assistant {
           }
           return http.Response(jsonEncode(decision), 200,
               headers: {'content-type': 'application/json; charset=utf-8'});
+        }),
+      );
+}
+
+/// The streamed answer (`/assistant/stream`): first a real step the server names (`stage`), then the answer only
+/// after [release] -- the status line test reads the line in between.
+class _StagedAssistant extends _Assistant {
+  _StagedAssistant(this.stage, Map<String, Object?>? Function(String message) decide) : super(decide);
+  final String stage;
+  final release = Completer<void>();
+
+  @override
+  InAppAssistantService service() => InAppAssistantService(
+        client: MockClient.streaming((request, body) async {
+          if (!request.url.path.endsWith('/stream')) return http.StreamedResponse(const Stream.empty(), 503);
+          final out = StreamController<List<int>>();
+          Future<void> write() async {
+            out.add(utf8.encode('${jsonEncode({'type': 'stage', 'stage': stage})}\n'));
+            await release.future;
+            out.add(utf8.encode('${jsonEncode({'type': 'final', 'decision': decide!('')})}\n'));
+            await out.close();
+          }
+
+          unawaited(write());
+          return http.StreamedResponse(out.stream, 200, headers: {'content-type': 'application/x-ndjson'});
         }),
       );
 }
@@ -5809,6 +5839,104 @@ void main() {
     container.read(askodoxInAppFloatProvider.notifier).setEnabled(true);
     await tester.tap(find.byKey(const Key('askodoxFloatingCompanion')));
     await shot('06_floating_companion');
+  });
+
+  // Owner 2026-12-10 (design docs/designs/chat-status-line): one thin line says what is REALLY happening, like
+  // Claude's "Searching the web…"; the companion figure leaves the chat (one switch).
+  group('status line', () {
+    Map<String, Object?> answer(String _) => {
+          'reply': 'Wipe the blades with a damp cloth.',
+          'domain': 'GENERAL',
+          'transactional': false,
+          'confidence': 0.9,
+          'source': 'universal_ai',
+        };
+    Finder statusText(String text) =>
+        find.descendant(of: find.byKey(const Key('askodoxChatStatus')), matching: find.text(text));
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+      await _Harness.settle(tester);
+    }
+
+    Future<void> wait(WidgetTester tester, Duration d) async {
+      for (var spent = Duration.zero; spent < d; spent += const Duration(milliseconds: 250)) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    testWidgets('"Understanding…" while the answer is on the way, nothing once it came', (tester) async {
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), assistant: _Assistant(answer));
+      h.assistant.hold = Completer<void>();
+      await h.pump(tester);
+      expect(find.byKey(const Key('askodoxChatStatus')), findsNothing, reason: 'nothing runs: no line');
+
+      await type(tester, 'how do I clean a ceiling fan');
+      expect(find.byKey(const ValueKey('askodoxChatStatus-understand')), findsOneWidget);
+      expect(statusText('Understanding…'), findsOneWidget);
+
+      h.assistant.hold!.complete();
+      await _Harness.settle(tester);
+      expect(find.byKey(const Key('askodoxChatStatus')), findsNothing);
+      expect(find.textContaining('Wipe the blades'), findsWidgets);
+    });
+
+    testWidgets('a step the server names takes the line; a long step adds "still working"', (tester) async {
+      final assistant = _StagedAssistant('web', answer);
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), assistant: assistant);
+      await h.pump(tester);
+
+      await type(tester, 'is the bank open on the second Saturday');
+      expect(find.byKey(const ValueKey('askodoxChatStatus-web')), findsOneWidget);
+      expect(statusText('Checking the internet…'), findsOneWidget);
+
+      await wait(tester, const Duration(seconds: 9));
+      expect(statusText('Checking the internet… · still working'), findsOneWidget,
+          reason: 'never a promised time, only that work goes on');
+
+      assistant.release.complete();
+      await _Harness.settle(tester);
+      expect(find.byKey(const Key('askodoxChatStatus')), findsNothing);
+    });
+
+    testWidgets('a search says what it looks for', (tester) async {
+      final matches = _FakeMatchRepository([
+        const UniversalMatchResult(dealId: '501', matches: [_localMatch]),
+      ]);
+      final h = _Harness(matches: matches);
+      matches.hold = Completer<void>();
+      await h.pump(tester);
+
+      await type(tester, 'I want to buy a mixer grinder in Vijayawada');
+      expect(find.byKey(const ValueKey('askodoxChatStatus-search')), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byKey(const Key('askodoxChatStatus')), matching: find.textContaining('Searching for')),
+          findsOneWidget);
+
+      matches.hold!.complete();
+      await _Harness.settle(tester);
+      expect(find.byKey(const ValueKey('askodoxChatStatus-search')), findsNothing);
+    });
+
+    testWidgets('companion switch off: no figure in the chat, the status line still says the step', (tester) async {
+      askodoxCompanionInChatOn = false;
+      addTearDown(() => askodoxCompanionInChatOn = true);
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), assistant: _Assistant(answer));
+      h.assistant.hold = Completer<void>();
+      await h.pump(tester);
+      expect(find.byKey(const Key('askodoxCompanionStage')), findsNothing);
+      expect(find.byKey(const Key('askodoxHomeOrb')), findsNothing);
+
+      await type(tester, 'how do I clean a ceiling fan');
+      expect(find.byKey(const Key('askodoxCompanionStage')), findsNothing);
+      expect(find.byKey(const ValueKey('askodoxChatStatus-understand')), findsOneWidget);
+
+      h.assistant.hold!.complete();
+      await _Harness.settle(tester);
+      expect(find.byKey(const Key('askodoxCompanionStage')), findsNothing);
+      expect(find.textContaining('Wipe the blades'), findsWidgets);
+    });
   });
 }
 

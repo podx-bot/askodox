@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, law_library, money_library, romanized_reading
+from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -1437,6 +1437,7 @@ class UniversalAIAssistantService:
         gaps, reasoning, numbers, risks, alternatives, recommendation, why,
         next steps. Returns ("", None) when no model answered; otherwise the
         answer and the concern it raised (one-time advice memory)."""
+        chat_stages.send(getattr(_REQUEST, "stage", None), "think")  # the long writer really starts now
         prompt = ((GUIDE_ANSWER_RULES + GUIDE_FRIEND_RULES if guide else (
             "You are ASKODOX's decision advisor for people in India. The user wants ADVICE / a DECISION, not a "
             "list of shops. Think like an experienced, honest advisor.\n"
@@ -1942,6 +1943,8 @@ class UniversalAIAssistantService:
         satisfied and must not ask the user for it again.
         """
         clean = askodox_self.fix_spoken_name(str(message or "").strip())
+        # Status line (owner 2026-12-10): read the stage callback ONCE here -- on_text is wrapped again below.
+        _REQUEST.stage = getattr(on_text, "stage", None) if on_text is not None else None
         if not clean or not self.any_model:
             return None
         # Think deeper (owner 2026-11-29): "think deeper" (the offered chip, or the same words) answers the PREVIOUS
@@ -2602,6 +2605,8 @@ class UniversalAIAssistantService:
             query = grounded_search_query(user_text, self.clock)
         deep = kind == "deep" and self.deep_research_service is not None
         evidence: dict[str, Any] = {}
+        if deep or self.research_service is not None:
+            chat_stages.send(getattr(_REQUEST, "stage", None), "web")  # a real web search starts now
         try:
             if deep:
                 base = phrase or query
