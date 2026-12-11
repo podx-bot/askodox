@@ -12,7 +12,6 @@ import '../../steps/presentation/work_steps_screens.dart';
 import '../../steps/presentation/dues_steps_screen.dart';
 import 'biz_hub.dart';
 import 'biz_menu.dart';
-import 'biz_money.dart';
 import 'biz_reports.dart';
 import 'biz_staff.dart';
 import 'biz_work.dart';
@@ -42,13 +41,10 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(
       path: '/biz/:id/money/cashbook',
       builder: (c, s) => AskodoxCashbookStepsScreen(businessId: s.pathParameters['id']!)),
-  // Owner 2026-11-22: dues and check-in are 3-step pages; the dues old page stays at ?full=1 (its "⋮"), check-in's was
-  // removed 2026-12-11 (tester advice 25).
+  // Owner 2026-11-22: dues and check-in are 3-step pages; their old pages were removed 2026-12-11 (tester advice 25).
   GoRoute(
       path: '/biz/:id/money/dues',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizDuesScreen(businessId: s.pathParameters['id']!)
-          : AskodoxDuesStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxDuesStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/money/history',
       builder: (c, s) => AskodoxBillHistoryStepsScreen(businessId: s.pathParameters['id']!)),
