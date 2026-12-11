@@ -184,6 +184,7 @@ class ReelIn(BaseModel):
     voice: bool = True
     lang: str = Field(default="te", pattern="^(te|en)$")
     gender: str = Field(default="female", pattern="^(female|male)$")
+    by_name: bool = False  # the items were just added: find each one's saved reel by its name
 
 
 @router.post("/businesses/{business_id}/camera-work/reel")
@@ -198,7 +199,8 @@ def camera_reel(business_id: str, body: ReelIn, request: Request) -> dict:
     user = _user(request, "camera-reel", 6)
     camera = _camera(request)
     clips = _call(camera.reel_clips, business_id, user, [i.clip for i in body.items if i.clip],
-                  [i.product_id for i in body.items if i.product_id and not i.clip])
+                  [i.product_id for i in body.items if i.product_id and not i.clip],
+                  [i.name for i in body.items if body.by_name and i.name])
     if not clips:
         raise HTTPException(status_code=400, detail={"code": "clips", "message": "These scenes are not here any more."
                                                                                 " Read the video again."})
