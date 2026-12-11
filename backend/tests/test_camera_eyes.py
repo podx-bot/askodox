@@ -54,10 +54,10 @@ def shop(tmp_path, monkeypatch):
 def test_every_template_has_its_own_plan_and_unknown_is_general():
     assert set(TEMPLATES) <= set(ce.PLANS)
     meat = ce.plan_for("meat_fish")
-    assert [p["key"] for p in meat["places"]] == ["unload", "cut", "door", "night"]
+    assert [p["key"] for p in meat["places"]] == ["unload", "counter_scale", "cut", "door", "staff", "drawer", "night"]
     assert meat["places"][0]["pieces"] == ["line", "display"]
     assert ce.plan_for("petrol")["kind"] == "general"
-    assert any(not p["ready"] for p in meat["pieces"]), "dwell is shown as soon, never pretended"
+    assert any(not p["ready"] for p in meat["pieces"]), "person counting is shown as soon, never pretended"
 
 
 def test_plan_has_night_hours_from_closing_time_or_default(shop):

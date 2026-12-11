@@ -654,5 +654,8 @@
 "{} must be between {} and {}.": "{0}, {1} నుంచి {2} మధ్య ఉండాలి.",
 "{} must look like 22:00 (or be empty).": "{0} 22:00 లా ఉండాలి (లేదా ఖాళీ).",
 "{} takes at most {}.": "{0} గరిష్టంగా {1} తీసుకుంటుంది.",
-"{}: only expired stock is left (batch {}, expired {}). It cannot be sold.": "{0}: గడువు దాటిన స్టాక్ మాత్రమే మిగిలింది (batch {1}, గడువు {2}). అమ్మలేము."
+"{}: only expired stock is left (batch {}, expired {}). It cannot be sold.": "{0}: గడువు దాటిన స్టాక్ మాత్రమే మిగిలింది (batch {1}, గడువు {2}). అమ్మలేము.",
+"Only the owner or a manager can remind staff.": "staff కి గుర్తు చేయడం యజమాని లేదా మేనేజర్ మాత్రమే చేయగలరు.",
+"Check-in time has not passed yet.": "check-in సమయం ఇంకా దాటలేదు.",
+"Today is the shop's holiday.": "ఈ రోజు shop కి సెలవు."
 }

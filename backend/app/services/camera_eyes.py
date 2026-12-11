@@ -38,6 +38,21 @@ DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
 READERS = ("owner", "manager")
+# phase 2 (design docs/designs/camera-eyes-2/)
+SALES_ROWS = 200            # camera weighings turned into bills in one call
+TABLE_CALLS_A_DAY = 60      # sat / left calls a table a day from the camera phone
+TABLE_ORDERS_DAYS = 14      # the camera sits a table only in a shop that took a table order in this many days
+TABLE_FREE_AFTER_TURN_MIN = 15
+WEIGH_BEFORE_MIN = 2        # a bill line matches a weighing from 2 min before ...
+WEIGH_AFTER_MIN = 30        # ... to 30 min after it
+HINTS = {
+    "arrival": ("కెమెరా కళ్ళు: సరుకు వచ్చింది", "Camera eyes: stock arrived"),
+    "practice": ("కెమెరా కళ్ళు: practice లెక్క వచ్చింది", "Camera eyes: practice count ready"),
+    "offline": ("కెమెరా కళ్ళు: DVR కనబడలేదు", "Camera eyes: the DVR went out of sight"),
+    "day_report": ("కెమెరా కళ్ళు: ఈ రోజు report సిద్ధం", "Camera eyes: today's report is ready"),
+    "counter_wait": ("కెమెరా కళ్ళు: counter దగ్గర వేచి ఉన్నారు", "Camera eyes: people are waiting at the counter"),
+}
+DAY_HINTS = ("day_report",)
 
 # ------------------------------------------------------------------------------------------------ pieces + plans
 PIECES: Tuple[Dict[str, Any], ...] = (
@@ -47,35 +62,72 @@ PIECES: Tuple[Dict[str, Any], ...] = (
     {"key": "motion", "ready": True, "te": "రాత్రి కదలిక", "en": "Night movement"},
     {"key": "ask", "ready": True, "te": "సందేహం ఉంటే AI కి ఒక ఫోటో", "en": "One doubt picture to the AI"},
     {"key": "fill", "ready": True, "te": "rack నిండిందా (ఇప్పటికే ఉంది)", "en": "Rack fullness (already there)"},
-    {"key": "dwell", "ready": False, "te": "ఎంతసేపు నిలబడ్డారు (త్వరలో)", "en": "How long someone waits (soon)"},
+    # Phase 2 (owner 2026-12-11): a spot's own empty picture -> busy / free, how long (design camera-eyes-2 R3).
+    {"key": "dwell", "ready": True, "te": "ఎంతసేపు ఉన్నారు", "en": "How long a spot is busy"},
+    {"key": "occupy", "ready": True, "te": "చోటు ఖాళీనా, నిండిందా", "en": "Is a spot free or taken"},
+    {"key": "people", "ready": False, "te": "ఒక్కొక్కరిని లెక్కపెట్టడం (త్వరలో)", "en": "Counting each person (soon)"},
 )
 
 PLACES: Dict[str, Dict[str, Any]] = {
     "unload_meat": {"key": "unload", "pieces": ["line", "display"], "te": "కాటా + బండి దించే చోటు",
                     "en": "Scale + unloading spot",
-                    "what_te": "ఎన్ని trips దించారు, కాటా అంకె", "what_en": "Trips unloaded and the scale number"},
+                    "what_te": "ఎన్ని trips దించారు, కాటా అంకె", "what_en": "Trips unloaded and the scale number",
+                    "fills_te": "సరుకు వచ్చింది -> yield / purchase card", "fills_en": "Arrivals -> yield / purchase card"},
     "unload": {"key": "unload", "pieces": ["line"], "te": "సరుకు దించే చోటు", "en": "Unloading spot",
-               "what_te": "బస్తాలు / బాక్సులు ఎన్ని trips", "what_en": "Trips of sacks / boxes"},
+               "what_te": "బస్తాలు / బాక్సులు ఎన్ని trips", "what_en": "Trips of sacks / boxes",
+               "fills_te": "సరుకు వచ్చింది -> purchase రాయనా?", "fills_en": "Arrivals -> write the purchase?"},
     "cut": {"key": "cut", "pieces": ["line"], "te": "కోసే చోటు", "en": "Cutting spot",
-            "what_te": "కోసే చోటుకి ఎన్ని trips", "what_en": "Trips to the cutting spot"},
+            "what_te": "కోసే చోటుకి ఎన్ని trips", "what_en": "Trips to the cutting spot",
+            "fills_te": "రోజు report లో trips", "fills_en": "Trips in the day report"},
     "door": {"key": "door", "pieces": ["line"], "te": "లోపలికి వచ్చే దారి", "en": "Door",
-             "what_te": "లోపలికి / బయటకి ఎంతమంది (సుమారు)", "what_en": "About how many came in / went out"},
-    "counter": {"key": "counter", "pieces": ["zone"], "te": "billing counter", "en": "Billing counter",
-                "what_te": "counter దగ్గర ఎంతమంది వేచి ఉన్నారు", "what_en": "How many wait at the counter"},
+             "what_te": "లోపలికి / బయటకి ఎంతమంది (సుమారు)", "what_en": "About how many came in / went out",
+             "fills_te": "shop తెరిచిన సమయం, వచ్చినవాళ్లు vs bills", "fills_en": "Opening time, visitors vs bills"},
+    "counter": {"key": "counter", "pieces": ["zone", "dwell"], "te": "billing counter", "en": "Billing counter",
+                "what_te": "counter దగ్గర ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait at the counter, how long",
+                "fills_te": "వేచి ఉంటే చెబుతుంది, రోజు report", "fills_en": "Tells when people wait; day report"},
+    "counter_scale": {"key": "counter_scale", "pieces": ["display", "dwell"], "te": "అమ్మే కాటా", "en": "Selling scale",
+                      "what_te": "అమ్మిన ప్రతి కాటా (kg)", "what_en": "Every weighing sold (kg)",
+                      "fills_te": "bill లో లేని కాటాలు -> bills చేయనా?", "fills_en": "Weighings with no bill -> make bills?"},
     "kitchen": {"key": "kitchen", "pieces": ["motion"], "te": "వంటగది", "en": "Kitchen",
-                "what_te": "shop మూసిన తర్వాత కదలిక", "what_en": "Movement after closing"},
+                "what_te": "shop మూసిన తర్వాత కదలిక", "what_en": "Movement after closing",
+                "fills_te": "రాత్రి కాపలా", "fills_en": "Night guard"},
     "night": {"key": "night", "pieces": ["motion"], "te": "రాత్రి కాపలా", "en": "Night guard",
-              "what_te": "shop మూసిన తర్వాత కదలిక వస్తే alert", "what_en": "Alert on movement after closing"},
+              "what_te": "shop మూసిన తర్వాత కదలిక వస్తే alert", "what_en": "Alert on movement after closing",
+              "fills_te": "రాత్రి alarm", "fills_en": "Night alarm"},
+    "staff": {"key": "staff", "pieces": ["dwell"], "te": "పని చేసే చోటు", "en": "Staff spot", "opt_in": True,
+              "what_te": "ఆ చోటు ఎంతసేపు ఖాళీగా ఉంది (shop లెక్క మాత్రమే)", "what_en": "How long the spot was empty (shop number only)",
+              "fills_te": "counter దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when the counter waits"},
+    "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "cash drawer", "en": "Cash drawer", "opt_in": True,
+               "what_te": "drawer ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
+               "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
+    "queue": {"key": "queue", "pieces": ["dwell", "zone"], "te": "వేచి ఉండే చోటు", "en": "Waiting area",
+              "what_te": "ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait and for how long",
+              "fills_te": "రోజు report: సగటు వేచి ఉన్న సమయం", "fills_en": "Day report: average wait"},
+    "table": {"key": "table", "pieces": ["occupy", "dwell"], "te": "టేబుల్స్", "en": "Tables", "many": True,
+              "what_te": "ఏ టేబుల్ నిండింది, ఎంతసేపు", "what_en": "Which table is taken, for how long",
+              "fills_te": "కూర్చున్నారు / వెళ్ళిపోయారు table watch లో (మీ అవును తర్వాత)",
+              "fills_en": "Sat / left in table watch (after your yes)"},
+    "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "chairs", "en": "Chairs", "many": True,
+              "what_te": "ఏ chair ఎంతసేపు busy", "what_en": "How long each chair is busy",
+              "fills_te": "రోజు report: chair busy గంటలు", "fills_en": "Day report: chair busy hours"},
+    "bay": {"key": "bay", "pieces": ["occupy", "dwell"], "te": "పని చేసే bays", "en": "Work bays", "many": True,
+            "what_te": "ఏ bay లో బండి ఉంది, ఎంతసేపు", "what_en": "Which bay has a vehicle, for how long",
+            "fills_te": "రోజు report: bay busy గంటలు", "fills_en": "Day report: bay busy hours"},
+    "floor": {"key": "floor", "pieces": ["zone", "dwell"], "te": "హాల్ / floor", "en": "Hall / floor",
+              "what_te": "ఒకేసారి ఎక్కువమంది ఎప్పుడు", "what_en": "When the most people were in",
+              "fills_te": "రోజు report: busy గంటలు", "fills_en": "Day report: busy hours"},
 }
 
 # Every pos_store.TEMPLATES key has its own row (a test checks); an unknown kind gets "general".
 PLANS: Dict[str, Dict[str, Any]] = {
-    "meat_fish": {"places": ["unload_meat", "cut", "door", "night"], "night_on": True},
-    "kirana": {"places": ["unload", "door", "counter", "night"], "night_on": True},
+    "meat_fish": {"places": ["unload_meat", "counter_scale", "cut", "door", "night"], "night_on": True,
+                  "scale_on": True},
+    "kirana": {"places": ["unload", "door", "counter", "counter_scale", "night"], "night_on": True},
     "supermarket": {"places": ["unload", "door", "counter", "night"], "night_on": True},
-    "wholesale": {"places": ["unload", "door", "counter", "night"], "night_on": True},
-    "vegetables": {"places": ["unload", "door", "counter", "night"], "night_on": False},
-    "bakery": {"places": ["unload", "door", "counter", "night"], "night_on": True},
+    "wholesale": {"places": ["unload", "door", "counter", "counter_scale", "night"], "night_on": True, "scale_max_kg": 500},
+    "vegetables": {"places": ["unload", "door", "counter", "counter_scale", "night"], "night_on": False,
+                   "scale_on": True},
+    "bakery": {"places": ["unload", "door", "counter", "counter_scale", "night"], "night_on": True},
     "hardware": {"places": ["unload", "door", "counter", "night"], "night_on": True},
     "stationery": {"places": ["unload", "door", "counter", "night"], "night_on": False},
     "restaurant": {"places": ["door", "counter", "kitchen", "night"], "night_on": True},
@@ -87,6 +139,15 @@ PLANS: Dict[str, Dict[str, Any]] = {
     "repair": {"places": ["door", "counter", "night"], "night_on": False},
     "general": {"places": ["door", "counter", "night"], "night_on": False},
 }
+SCALE_MAX_KG = 50
+# Places a business's ways of working add (business_kit FLOWS), on top of its kind's row. Categories that hold
+# children, patients or private rooms never get the AI setup guess (boxes are drawn by hand) -- design section 0.
+NO_GUESS_CATEGORIES = ("health", "education")
+NO_GUESS_FLOWS = ("7", "9")
+PRIVATE_SUBS = ("spa_massage", "tattoo_piercing", "hotel_lodge", "resort_homestay", "guest_house_service_apartment",
+                "pg_hostel")
+CHAIR_CATEGORIES = ("beauty", "health")
+BAY_CATEGORIES = ("vehicles",)
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS camera_eye_devices (business_id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL,"
@@ -106,6 +167,9 @@ SCHEMA = (
     " guesses INTEGER NOT NULL DEFAULT 0, asks INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (business_id, day))",
     "CREATE TABLE IF NOT EXISTS camera_eye_account_usage (who TEXT NOT NULL, day TEXT NOT NULL,"
     " guesses INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day))",
+    # phase 2: how often the camera phone moved a table's state today (a flickering spot cannot flood table watch)
+    "CREATE TABLE IF NOT EXISTS camera_eye_table_calls (business_id TEXT NOT NULL, table_id TEXT NOT NULL,"
+    " day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (business_id, table_id, day))",
 )
 
 GUESS_PROMPT = """You are looking at ONE still picture from a shop's CCTV camera (faces are blurred on purpose).
@@ -153,28 +217,95 @@ def _hhmm(value: Any) -> Optional[str]:
 
 
 def guard_window(start: str, end: str, at: datetime) -> Tuple[datetime, datetime]:
-    """Tonight's guard window around ``at`` as two moments (start may be today or yesterday; end after start)."""
+    """Tonight's guard window around ``at`` as two moments (start may be today or yesterday; end after start).
+    A FROM time before 12:00 is a closing after midnight (a late hotel closing at 01:30): it belongs to the morning
+    AFTER the night's date (phase 2 fix; before, 01:30 was read as 01:30 of the night's own date)."""
     local = at.astimezone(IST)
     sh, sm = (int(x) for x in start.split(":"))
     eh, em = (int(x) for x in end.split(":"))
     base = datetime.fromisoformat(night_day(local)).replace(tzinfo=IST)
     begin = base.replace(hour=sh, minute=sm)
-    finish = base.replace(hour=eh, minute=em)
+    if sh < 12:
+        begin += timedelta(days=1)
+    finish = begin.replace(hour=eh, minute=em)
     if finish <= begin:
         finish += timedelta(days=1)  # past midnight (the usual case)
     return begin, finish
 
 
-def plan_for(kind: str) -> Dict[str, Any]:
+def business_day(start: str, end: str, at: datetime) -> Dict[str, str]:
+    """The shop's working day around ``at``: from the end of last night's guard to the start of tonight's, so a hotel
+    that closes at 01:30 keeps its after-midnight sales on the day they belong to."""
+    begin, finish = guard_window(start, end, at)
+    if at.astimezone(IST) >= finish:
+        # in the morning the window around ``at`` is the night that just ENDED: the day's own night is the next one
+        begin, _ = guard_window(start, end, begin + timedelta(hours=25))
+    _, last_end = guard_window(start, end, begin - timedelta(hours=25))
+    return {"from": _iso(last_end), "to": _iso(begin), "day": last_end.date().isoformat()}
+
+
+def _place(ref: str, plan: Dict[str, Any], *, default_on: Optional[bool] = None) -> Dict[str, Any]:
+    p = PLACES[ref]
+    if default_on is None:
+        if p["key"] == "night":
+            default_on = bool(plan.get("night_on"))
+        elif p["key"] == "counter_scale":
+            default_on = bool(plan.get("scale_on"))  # packed goods are common: kirana / bakery say yes themselves
+        else:
+            default_on = not p.get("opt_in")
+    return {"key": p["key"], "te": p["te"], "en": p["en"], "pieces": list(p["pieces"]),
+            "what_te": p["what_te"], "what_en": p["what_en"], "fills_te": p["fills_te"], "fills_en": p["fills_en"],
+            "opt_in": bool(p.get("opt_in")), "many": bool(p.get("many")),
+            # phase 1 field (the app reads it for the night row)
+            "night_default": bool(plan["night_on"]) if p["key"] == "night" else False,
+            "default_on": bool(default_on)}
+
+
+def plan_for(kind: str, flows: Iterable[str] = (), subs: Iterable[str] = (), has_weighed: bool = False) -> Dict[str, Any]:
+    """What each camera can do in this business: its kind's row + what its ways of working (kit flows) add.
+    ``subs`` are the shop's kit sub-categories (first = main), ``has_weighed`` = it sells an item by kg / g."""
+    from app.services import business_kit
+
     plan = PLANS.get(kind) or PLANS["general"]
-    places = []
-    for ref in plan["places"]:
-        p = PLACES[ref]
-        places.append({"key": p["key"], "te": p["te"], "en": p["en"], "pieces": list(p["pieces"]),
-                       "what_te": p["what_te"], "what_en": p["what_en"],
-                       "night_default": bool(plan["night_on"]) if p["key"] == "night" else False})
+    flows = {str(f) for f in flows or ()}
+    sub_rows = [r for r in (business_kit.sub(k) for k in subs or ()) if r]
+    cats = {str(r.get("parent") or "") for r in sub_rows}
+    sub_keys = {r["key"] for r in sub_rows}
+    refs: List[str] = list(plan["places"])
+
+    def add(*names: str) -> None:
+        for name in names:
+            if name not in refs and not (name == "unload" and "unload_meat" in refs):
+                refs.insert(len(refs) - 1 if refs and refs[-1] == "night" else len(refs), name)
+
+    if "1" in flows:
+        add("counter")
+    if has_weighed and "counter_scale" not in refs:
+        add("counter_scale")
+    if "2" in flows:
+        add("table", "kitchen")
+    if "3" in flows and cats & set(CHAIR_CATEGORIES) and not sub_keys & set(PRIVATE_SUBS):
+        add("chair")
+    if "4" in flows and cats & set(BAY_CATEGORIES):
+        add("bay")
+    if "5" in flows and "fitness" in cats:
+        add("floor")
+    if "6" in flows:
+        add("door", "counter")
+    if "7" in flows:
+        add("floor")
+    if "8" in flows:
+        add("floor", "queue")
+    if "9" in flows:
+        add("queue")
+    add("staff", "drawer")
+    no_guess = bool(flows & set(NO_GUESS_FLOWS) or cats & set(NO_GUESS_CATEGORIES))
+    private = bool(plan.get("private_rooms") or "9" in flows or sub_keys & set(PRIVATE_SUBS)
+                   or ("3" in flows and "beauty" in cats))
+    places = [_place(ref, plan) for ref in refs]
     return {"kind": kind if kind in PLANS else "general", "places": places,
-            "private_rooms": bool(plan.get("private_rooms")),
+            "private_rooms": private, "no_guess": no_guess,
+            "scale_max_kg": int(plan.get("scale_max_kg") or SCALE_MAX_KG),
             "pieces": [dict(p) for p in PIECES]}
 
 
@@ -266,15 +397,27 @@ class CameraEyes:
             raise EyesError(403, "device", "This phone is not the shop's camera phone.")
         return row
 
-    def _kind(self, business_id: str) -> str:
+    def _shape(self, business_id: str) -> Dict[str, Any]:
+        """The business's kind + kit flows + kit sub-categories + whether it sells by kg / g (decides the places)."""
         with self.store._connect() as conn:
             row = self.store._business_row(conn, business_id)
             try:
                 kit = self.store._kit(conn, business_id, row["template"] or "")
-                kind = str(kit.get("kind") or "")
             except Exception:
-                kind = ""
-        return kind if kind in PLANS else (row["template"] if row["template"] in PLANS else "general")
+                kit = {}
+            weighed = conn.execute("SELECT 1 FROM pos_products WHERE business_id = ? AND active = 1 AND unit IN ('kg', 'g')"
+                                   " LIMIT 1", (business_id,)).fetchone() is not None
+        kind = str(kit.get("kind") or "")
+        kind = kind if kind in PLANS else (row["template"] if row["template"] in PLANS else "general")
+        return {"kind": kind, "flows": list(kit.get("flows") or []), "subs": list(kit.get("subs") or []),
+                "weighed": weighed}
+
+    def _kind(self, business_id: str) -> str:
+        return self._shape(business_id)["kind"]
+
+    def _plan(self, business_id: str) -> Dict[str, Any]:
+        shape = self._shape(business_id)
+        return plan_for(shape["kind"], shape["flows"], shape["subs"], shape["weighed"])
 
     def _night_hours(self, business_id: str) -> Dict[str, str]:
         start, source = None, "default"
@@ -290,14 +433,22 @@ class CameraEyes:
     # ---------------------------------------------------------------------------------------------- plan
     def plan(self, business_id: str, user: str) -> Dict[str, Any]:
         self._reader(business_id, user)
-        out = plan_for(self._kind(business_id))
+        out = self._plan(business_id)
         out["night"] = self._night_hours(business_id)
+        out["business_day"] = business_day(out["night"]["from"], out["night"]["to"], _now())
         out["server_time"] = _iso(_now())
         with self._connect() as conn:
             dev = conn.execute("SELECT created_at, last_seen, guard_from, guard_to FROM camera_eye_devices"
                                " WHERE business_id = ?", (business_id,)).fetchone()
         out["device"] = dict(dev) if dev else None
         out["listening"] = self._listens(business_id, user)
+        with self.store._connect() as conn:
+            out["tables"] = [{"id": r["id"], "name": r["name"]} for r in conn.execute(
+                "SELECT id, name FROM pos_tables WHERE business_id = ? AND active = 1 ORDER BY area, name LIMIT 200",
+                (business_id,))] if _has(conn, "pos_tables") else []
+            out["products_kg"] = [{"id": r["id"], "name": r["name"], "unit": r["unit"]} for r in conn.execute(
+                "SELECT id, name, unit FROM pos_products WHERE business_id = ? AND active = 1 AND unit IN ('kg', 'g')"
+                " ORDER BY name LIMIT 100", (business_id,))]
         return out
 
     # ---------------------------------------------------------------------------------------------- device
@@ -344,7 +495,7 @@ class CameraEyes:
 
     # ---------------------------------------------------------------------------------------------- relay
     def relay_put(self, business_id: str, user: str, secret: Optional[str], box: str,
-                  push: Any = None, news: bool = False) -> Dict[str, Any]:
+                  push: Any = None, news: bool = False, hint: Optional[str] = None) -> Dict[str, Any]:
         """Keep ONE sealed box (the server cannot open it). ``news`` = it holds an arrival or night event: the
         readers get at most one tray line an hour."""
         self._device(business_id, user, secret)
@@ -363,13 +514,21 @@ class CameraEyes:
                 conn.execute("DELETE FROM camera_eye_relay WHERE id IN (SELECT id FROM camera_eye_relay WHERE"
                              " business_id = ? ORDER BY id LIMIT ?)", (business_id, extra))
             conn.execute("UPDATE camera_eye_devices SET last_seen = ? WHERE business_id = ?", (_iso(now), business_id))
-        if news and push is not None:
-            hour = now.astimezone(IST).strftime("%Y%m%d%H")
+        hint = hint if hint in HINTS else None
+        if (news or hint) and push is not None:
+            # A hint picks fixed words and its own once-a-day / once-an-hour key; the box itself stays sealed.
+            if hint:
+                te, en = HINTS[hint]
+                stamp = now.astimezone(IST).strftime("%Y%m%d" if hint in DAY_HINTS else "%Y%m%d%H")
+                title, body, key = "కెమెరా కళ్ళు", f"{te}. {en}.", f"camera_eyes:{hint}:{business_id}:{stamp}"
+            else:
+                hour = now.astimezone(IST).strftime("%Y%m%d%H")
+                title, body = "కెమెరా కళ్ళు", "కొత్త లెక్క వచ్చింది. Camera eyes: new counts."
+                key = f"camera_eyes:box:{business_id}:{hour}"
             for reader in self._readers(business_id):
                 try:
-                    push.notify_async(reader, title="కెమెరా కళ్ళు", body="కొత్త లెక్క వచ్చింది. Camera eyes: new counts.",
-                                      route=f"/pos/{business_id}/camera-eyes",
-                                      event_key=f"camera_eyes:box:{business_id}:{hour}")
+                    push.notify_async(reader, title=title, body=body, route=f"/pos/{business_id}/camera-eyes",
+                                      event_key=key)
                 except Exception:
                     pass
         return {"id": box_id, "server_time": _iso(now)}
@@ -514,10 +673,172 @@ class CameraEyes:
             boxes = conn.execute("DELETE FROM camera_eye_relay WHERE expires_at <= ?", (_iso(now),)).rowcount
             cut = (now - timedelta(days=ALERT_DAYS)).date().isoformat()
             alerts = conn.execute("DELETE FROM camera_eye_alerts WHERE night_day < ?", (cut,)).rowcount
+            conn.execute("DELETE FROM camera_eye_table_calls WHERE day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_quiet WHERE night_day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_usage WHERE day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_account_usage WHERE day < ?", (cut,))
         return {"boxes": boxes, "alerts": alerts}
+
+    # ---------------------------------------------------------------------------------------------- phase 2: sales
+    def _day_bounds(self, business_id: str, day: str) -> Tuple[str, str]:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day or "")):
+            raise EyesError(400, "day", "Day must be YYYY-MM-DD.")
+        return day, (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat()
+
+    def weighed(self, business_id: str, user: str, day: str) -> Dict[str, Any]:
+        """That day's weighed bill lines, for the owner phone to match against the camera's sales weighings
+        (design F1). Cancelled bills come too (marked): their weighing happened, so it is not "missing a bill"."""
+        self._reader(business_id, user)
+        self._role(business_id, user, "reports")
+        start, _ = self._day_bounds(business_id, day)
+        lines: List[Dict[str, Any]] = []
+        with self.store._connect() as conn:
+            closed = conn.execute("SELECT 1 FROM pos_day_close WHERE business_id = ? AND local_date = ?",
+                                  (business_id, start)).fetchone() is not None
+            rows = conn.execute(
+                "SELECT i.issued_at, i.status, i.client_txn_id, l.product_id, l.unit, l.qty_milli, l.weight"
+                " FROM pos_invoices i JOIN pos_invoice_lines l ON l.invoice_id = i.id WHERE i.business_id = ?"
+                " AND i.local_date = ? AND i.doc_kind = 'invoice' ORDER BY i.issued_at LIMIT 5000",
+                (business_id, start)).fetchall()
+        for r in rows:
+            grams = _grams(r["unit"], r["qty_milli"], r["weight"])
+            if grams is None:
+                continue
+            lines.append({"at": r["issued_at"], "kg": round(grams / 1000, 3), "product_id": r["product_id"] or "",
+                          "cancelled": r["status"] == "cancelled", "txn": r["client_txn_id"] or ""})
+        return {"day": start, "closed": closed, "lines": lines}
+
+    def sales_bills(self, business_id: str, user: str, day: str, rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+        """Bills for camera weighings the owner / manager said yes to, row by row with the way it was paid (design F1).
+        Each bill: the item's own price and tax (the store works the total out), the weighing's own time (an offline
+        bill, so hours and the day stay right), weight marked "camera estimate", fully paid by the chosen method."""
+        self._reader(business_id, user)
+        self._role(business_id, user, "sell")
+        start, _ = self._day_bounds(business_id, day)
+        if not rows or len(rows) > SALES_ROWS:
+            raise EyesError(400, "rows", f"Send 1-{SALES_ROWS} weighings.")
+        with self.store._connect() as conn:
+            if conn.execute("SELECT 1 FROM pos_day_close WHERE business_id = ? AND local_date = ?",
+                            (business_id, start)).fetchone():
+                raise EyesError(409, "day_closed", "This day is closed. Camera weighings can no longer become bills.")
+        made, already, failed = [], [], []
+        for row in rows:
+            key = re.sub(r"[^A-Za-z0-9_-]", "", str(row.get("key") or ""))[:40]
+            if len(key) < 4:
+                failed.append({"key": key, "reason": "key"})
+                continue
+            method = str(row.get("method") or "")
+            if method not in ("cash", "upi"):
+                failed.append({"key": key, "reason": "method"})
+                continue
+            try:
+                kg = float(row.get("kg"))
+            except (TypeError, ValueError):
+                failed.append({"key": key, "reason": "kg"})
+                continue
+            if not (0.005 <= kg <= 1000):
+                failed.append({"key": key, "reason": "kg"})
+                continue
+            at = self._clean_weigh_time(row.get("at"), start)
+            if at is None:
+                failed.append({"key": key, "reason": "at"})
+                continue
+            with self.store._connect() as conn:
+                product = conn.execute("SELECT id, unit FROM pos_products WHERE id = ? AND business_id = ? AND active = 1",
+                                       (str(row.get("product_id") or ""), business_id)).fetchone()
+            if product is None or product["unit"] not in ("kg", "g"):
+                failed.append({"key": key, "reason": "product"})
+                continue
+            grams = int(round(kg * 1000))
+            gross = grams if product["unit"] == "kg" else grams * 1000
+            data = {"client_txn_id": f"eyes-{key}", "offline": True, "issued_at": at,
+                    "lines": [{"product_id": product["id"], "qty_milli": gross,
+                               "weight": {"gross_milli": gross, "tare_milli": 0, "source": "camera"}}],
+                    "pay_full_method": method, "notes": "కెమెరా కాటా (camera estimate)"}
+            try:
+                out = self.store.create_invoice(business_id, user, data)
+            except Exception as error:  # PosError and friends: one row never stops the rest
+                code = getattr(error, "code", "error")
+                if code == "client_txn_id":
+                    already.append(key)
+                else:
+                    failed.append({"key": key, "reason": str(code)[:40]})
+                continue
+            if out.get("replayed"):
+                already.append(key)
+            else:
+                made.append({"key": key, "invoice_id": out.get("id"), "number": out.get("number")})
+        return {"made": made, "already": already, "failed": failed}
+
+    @staticmethod
+    def _clean_weigh_time(value: Any, day: str) -> Optional[str]:
+        try:
+            at = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=IST)
+        local = at.astimezone(IST)
+        now = _now()
+        if local > now or local < now - timedelta(days=6):
+            return None
+        if local.date().isoformat() != day:
+            return None
+        return local.isoformat(timespec="seconds")
+
+    # ---------------------------------------------------------------------------------------------- phase 2: tables
+    def _table_call(self, business_id: str, user: str, secret: Optional[str], table_id: str) -> None:
+        self._device(business_id, user, secret)
+        now = _now()
+        day = now.date().isoformat()
+        with self.store._connect() as conn:
+            if not self.store.is_open(business_id):
+                raise EyesError(409, "closed", "The business is not open.")
+            if not _has(conn, "pos_tables") or conn.execute(
+                    "SELECT 1 FROM pos_tables WHERE id = ? AND business_id = ? AND active = 1",
+                    (table_id, business_id)).fetchone() is None:
+                raise EyesError(404, "table", "Table not found.")
+            since = (now - timedelta(days=TABLE_ORDERS_DAYS)).isoformat()
+            orders = (_has(conn, "pos_orders") and conn.execute(
+                "SELECT 1 FROM pos_orders WHERE business_id = ? AND table_id IS NOT NULL AND table_id != ''"
+                " AND created_at > ? LIMIT 1", (business_id, since)).fetchone() is not None) or (
+                _has(conn, "pos_desk_orders") and conn.execute(
+                    "SELECT 1 FROM pos_desk_orders WHERE business_id = ? AND table_id IS NOT NULL AND table_id != ''"
+                    " AND placed_at > ? LIMIT 1", (business_id, since)).fetchone() is not None)
+            if not orders:
+                raise EyesError(409, "no_table_orders", "This shop takes no table orders yet.")
+        night = self._night_hours(business_id)
+        begin, finish = guard_window(night["from"], night["to"], now)
+        if begin <= now < finish:
+            raise EyesError(409, "night", "The shop is closed for the night.")
+        with self._connect() as conn:
+            conn.execute("INSERT OR IGNORE INTO camera_eye_table_calls (business_id, table_id, day) VALUES (?, ?, ?)",
+                         (business_id, table_id, day))
+            n = conn.execute("SELECT n FROM camera_eye_table_calls WHERE business_id = ? AND table_id = ? AND day = ?",
+                             (business_id, table_id, day)).fetchone()[0]
+            if n >= TABLE_CALLS_A_DAY:
+                raise EyesError(429, "daily_cap", "Today's limit for this table is reached.")
+            conn.execute("UPDATE camera_eye_table_calls SET n = n + 1 WHERE business_id = ? AND table_id = ? AND day = ?",
+                         (business_id, table_id, day))
+
+    def _watch(self) -> Any:
+        from app.services.pos_table_watch import PosTableWatch
+
+        return PosTableWatch(self.store, clock=_now)
+
+    def table_sat(self, business_id: str, user: str, secret: Optional[str], table_id: str) -> Dict[str, Any]:
+        """The camera saw a free table become busy (the owner turned this on at setup): a sitting with source
+        ``cam`` -- never within 15 minutes of the table's last turn (people leaving / cleaning)."""
+        self._table_call(business_id, user, secret, table_id)
+        changed = self._watch().sat(business_id, table_id, source="cam",
+                                    quiet_minutes=TABLE_FREE_AFTER_TURN_MIN)
+        return {"changed": bool(changed)}
+
+    def table_left(self, business_id: str, user: str, secret: Optional[str], table_id: str) -> Dict[str, Any]:
+        """The camera saw a table it had marked busy become free again with no order: ends ONLY a ``cam`` sitting
+        (a customer's QR sitting is never ended by the camera)."""
+        self._table_call(business_id, user, secret, table_id)
+        return {"changed": bool(self._watch().cam_left(business_id, table_id))}
 
     # ---------------------------------------------------------------------------------------------- pictures
     def _use(self, business_id: str, user: str, what: str) -> None:
@@ -550,7 +871,10 @@ class CameraEyes:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""
         self._role(business_id, user, "reports")
         self._picture(picture)
-        plan = plan_for(self._kind(business_id))
+        plan = self._plan(business_id)
+        if plan["no_guess"]:
+            # children / patients / private rooms: boxes are drawn by hand, no picture goes to an AI (design 0)
+            raise EyesError(403, "no_guess", "In this business the camera boxes are placed by hand.")
         keys = [p["key"] for p in plan["places"]]
         if images is None:
             return clean_guess({}, keys)
@@ -577,6 +901,31 @@ class CameraEyes:
         except Exception:
             payload = {}
         return {"kg": clean_kg(_json(payload))}
+
+
+def _has(conn: sqlite3.Connection, table: str) -> bool:
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone() is not None
+
+
+def _grams(unit: Any, qty_milli: Any, weight: Any) -> Optional[int]:
+    """Grams on a bill line: kg / g units, or any line that carries a weight (gross - tare in the line's unit)."""
+    unit = str(unit or "")
+    try:
+        qty = int(qty_milli or 0)
+    except (TypeError, ValueError):
+        return None
+    if unit == "kg":
+        return qty
+    if unit == "g":
+        return qty // 1000
+    if weight:
+        try:
+            w = json.loads(weight) if isinstance(weight, str) else dict(weight)
+            net = int(w.get("net_milli") or 0)
+        except (TypeError, ValueError):
+            return None
+        return net if net > 0 else None
+    return None
 
 
 def _json(payload: Any) -> Any:

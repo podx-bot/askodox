@@ -150,12 +150,17 @@ def _distance_m(a_lat: float, a_lng: float, b_lat: float, b_lng: float) -> int:
 
 
 # Owner 2026-11-23: strict attendance settings (all ON by default) + the shop pin kept with them.
+REMIND_KEEP_DAYS = 30
+
 MIGRATIONS = (
     "ALTER TABLE pos_att_settings ADD COLUMN require_location INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE pos_att_settings ADD COLUMN require_live_face INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE pos_att_settings ADD COLUMN outside_needs_ok INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE pos_att_settings ADD COLUMN pin_lat REAL",
     "ALTER TABLE pos_att_settings ADD COLUMN pin_lng REAL",
+    # Camera eyes phase 2 (owner 2026-12-11): "remind the ones not checked in" -- at most once a person a day.
+    "CREATE TABLE IF NOT EXISTS pos_att_reminders (business_id TEXT NOT NULL, phone_key TEXT NOT NULL,"
+    " day TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (business_id, phone_key, day))",
 )
 
 STRICT_KEYS = ("require_location", "require_live_face", "outside_needs_ok")
@@ -481,6 +486,61 @@ class PosAttendance:
                            sum(1 for p in people if p["today"] and p["today"]["status"] == "leave"),
                            "late": sum(1 for p in people if p["today"] and p["today"]["late_min"] > 0),
                            "far": sum(1 for p in people if p["today"] and p["today"]["far"])}}
+
+    def remind(self, business_id: str, user: str, opened_at: str = "") -> Dict[str, Any]:
+        """Owner / manager said yes to "remind the ones not checked in?" (camera eyes phase 2, F3). One push to each
+        active staff member with the app and no attendance row today, at most once a person a day, only after the
+        start time + grace and never on the shop's holiday. It NEVER marks attendance: each person still checks in
+        themselves. People with no app are listed by name for the boss to tell."""
+        now = self.clock()
+        day = now.strftime("%Y-%m-%d")
+        sent, already, no_app = [], [], []
+        with self.store._connect() as conn:
+            role = self.store._require(conn, business_id, user, "view")
+            if role not in ("owner", "manager"):
+                raise PosError(403, "permission", "Only the owner or a manager can remind staff.", role=role)
+            st = self.settings(conn, business_id)
+            start = datetime.strptime(f"{day} {st['start_time']}", "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+            if now < start + timedelta(minutes=int(st["grace_min"] or 0)):
+                raise PosError(409, "too_early", "Check-in time has not passed yet.")
+            if conn.execute("SELECT 1 FROM pos_att_holidays WHERE business_id = ? AND local_date = ?",
+                            (business_id, day)).fetchone():
+                raise PosError(409, "holiday", "Today is the shop's holiday.")
+            keys = {c[1] for c in conn.execute("PRAGMA table_info(pos_members)").fetchall()}
+            paused = " AND COALESCE(paused, 0) = 0" if "paused" in keys else ""
+            members = conn.execute("SELECT phone_key, app_user_id, label, role FROM pos_members WHERE business_id = ?"
+                                   " AND active = 1 AND role NOT IN ('owner', 'delivery')" + paused +
+                                   " ORDER BY created_at", (business_id,)).fetchall()
+            marked = {r["phone_key"] for r in conn.execute(
+                "SELECT phone_key FROM pos_attendance WHERE business_id = ? AND local_date = ?", (business_id, day))}
+            todo = []
+            for m in members:
+                if m["phone_key"] in marked:
+                    continue
+                name = m["label"] or ("…" + m["phone_key"][-4:])
+                if not m["app_user_id"]:
+                    no_app.append(name)
+                    continue
+                if conn.execute("SELECT 1 FROM pos_att_reminders WHERE business_id = ? AND phone_key = ? AND day = ?",
+                                (business_id, m["phone_key"], day)).fetchone():
+                    already.append(name)
+                    continue
+                todo.append((m, name))
+            for m, name in todo:
+                conn.execute("INSERT OR IGNORE INTO pos_att_reminders (business_id, phone_key, day, at) VALUES (?, ?, ?, ?)",
+                             (business_id, m["phone_key"], day, now.isoformat()))
+                sent.append(name)
+            cut = (now - timedelta(days=REMIND_KEEP_DAYS)).strftime("%Y-%m-%d")
+            conn.execute("DELETE FROM pos_att_reminders WHERE business_id = ? AND day < ?", (business_id, cut))
+        if self.notify:
+            for m, _ in todo:
+                try:
+                    self.notify(m["app_user_id"], "Check-in గుర్తు",
+                                "Shop తెరిచారు. మీ check-in చేయండి. The shop is open: please check in.",
+                                f"/biz/{business_id}/staff/checkin", f"att_remind:{business_id}:{day}:{m['phone_key']}")
+                except Exception:
+                    pass  # a push problem never stops the others
+        return {"sent": len(sent), "sent_to": sent, "already": already, "no_app": no_app}
 
     def photo(self, business_id: str, user: str, attendance_id: str) -> tuple:
         with self.store._connect() as conn:
