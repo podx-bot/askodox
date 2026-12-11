@@ -141,4 +141,106 @@ void main() {
     expect((api.calls['POST /api/pos/businesses/b1/attendance/mark'] as Map)['ref'], '3210');
     expect(find.byKey(const Key('askodoxSaidAttDone')), findsOneWidget);
   });
+
+  // Tester advice 25 (owner 2026-12-11): the old attendance and salary pages are gone.
+  testWidgets('attendance: method, far / at shop, late, from outside and old app are shown under the name', (tester) async {
+    final api = _Api((method, path, body) => method == 'POST'
+        ? {'ok': true}
+        : {
+            'counts': {'present': 2, 'absent': 1, 'late': 1, 'far': 1},
+            'people': [
+              {
+                'ref': 'r1',
+                'name': 'Ravi',
+                'role': 'cashier',
+                'today': {
+                  'status': 'P',
+                  'in_at': '2026-11-24T04:00:00Z',
+                  'method': 'face_live',
+                  'distance_m': 450,
+                  'far': true,
+                  'late_min': 12,
+                  'note': 'outside old_app',
+                },
+              },
+              {
+                'ref': 'r2',
+                'name': 'Sita',
+                'role': 'cook',
+                'today': {'status': 'P', 'in_at': '2026-11-24T03:30:00Z', 'method': 'kiosk_live', 'distance_m': 20, 'far': false},
+              },
+              {'ref': 'r3', 'name': 'Kiran', 'role': 'waiter', 'today': null},
+            ],
+          });
+    await _pump(tester, api, const AskodoxAttendanceStepsScreen(businessId: 'b1'));
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxAttendanceStepsCounts'))).data, 'Absent 1 · Late 1 · Far away 1');
+    expect(find.byKey(const Key('askodoxAttTodayOutside-r1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAttTodayOldApp-r1')), findsOneWidget);
+    expect(find.text('Far from the shop · 450 m'), findsOneWidget);
+    expect(find.text('Live face ✓'), findsOneWidget);
+    expect(find.text('Late 12 min'), findsOneWidget);
+    expect(find.text('At the shop · 20 m'), findsOneWidget);
+    expect(find.text('Shop phone · live face ✓'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAttendanceStepsMarks-r3')), findsNothing);
+    expect(find.byKey(const Key('askodoxAttTodayOutside-r2')), findsNothing);
+  });
+
+  testWidgets('attendance: overtime takes typed hours', (tester) async {
+    final api = _Api((method, path, body) => method == 'POST'
+        ? {'ok': true}
+        : {
+            'counts': {'present': 0},
+            'people': [
+              {'ref': 'r2', 'name': 'Sita', 'role': 'cook', 'today': null},
+            ],
+          });
+    await _pump(tester, api, const AskodoxAttendanceStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxAttendanceStepsRow-r2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAttStepsMark-r2-OT')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAttStepsOtOther-r2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxAttStepsOtHours-r2')), '2.5');
+    await tester.tap(find.byKey(const Key('askodoxAttStepsOtOk-r2')));
+    await tester.pumpAndSettle();
+    final mark = api.calls['POST /api/pos/businesses/b1/attendance/mark'] as Map;
+    expect(mark['status'], 'OT');
+    expect(mark['ot_min'], 150);
+  });
+
+  testWidgets('salary: rows show days / OT / advance; any person can be marked given', (tester) async {
+    final api = _Api((method, path, body) => method == 'POST'
+        ? {'ok': true}
+        : {
+            'month': '2026-11',
+            'people': [
+              {
+                'ref': 'r1',
+                'name': 'Ravi',
+                'paid': null,
+                'salary': {'set': true, 'net_paise': 1200000, 'days': 25, 'ot_hours': 2.0, 'advance_paise': 50000},
+              },
+              {
+                'ref': 'r2',
+                'name': 'Sita',
+                'paid': null,
+                'salary': {'set': true, 'net_paise': 900000, 'days': 26, 'ot_hours': 0, 'advance_paise': 0},
+              },
+            ],
+          });
+    await _pump(tester, api, const AskodoxSalaryStepsScreen(businessId: 'b1'));
+    expect(find.text('25 days · OT 2.0 h · advance ₹500.00'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSalaryStepsCashbookLine')), findsOneWidget);
+    // Sita is not first in the list, but her salary can be marked given from her row.
+    await tester.tap(find.byKey(const Key('askodoxSalaryStepsRow-r2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSalaryStepsMonth-r2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSalaryPaid-r2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxSalaryStepsConfirm')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('POST /api/pos/businesses/b1/staff/r2/salary/2026-11/paid'), isTrue);
+    expect(api.calls.containsKey('POST /api/pos/businesses/b1/staff/r1/salary/2026-11/paid'), isFalse);
+  });
 }
