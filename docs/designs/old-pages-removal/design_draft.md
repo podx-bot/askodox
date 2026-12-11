@@ -1,4 +1,4 @@
-# Old pages removal -- design draft
+# Old pages removal -- design draft (v2, after 3 fresh reviews: `consolidated_review_report.md`)
 
 Owner: tester advice 25 ("remove the old ?full=1 pages") + "అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి" (2026-12-11).
 Brief: `concepts_brief.md`. Code map used: the route table below (made from the code on 2026-12-11, main 175322e).
@@ -13,8 +13,8 @@ SP = `lib/features/steps/presentation/`, MB = `lib/features/shops/presentation/m
   route's 3-step page. The query is ignored, never an error.
 - No work a person can do today disappears. A feature leaves an old page only in the same PR that gives it a home on
   the 3-step page (same API call, same result, the person's yes / no / stop where it changes money or people).
-- Dart only. Every PR ships as Shorebird patches (2012 from main, 2011 from `claude/patch-2011-p3`, 1990 from
-  `claude/patch-1990-p4`). No Kotlin, manifest, pubspec or backend change, except where §6 says.
+- Dart only. Every PR ships as Shorebird patches (2012 from main, 2011 from `claude/patch-2011-p3`; 1990 from
+  `claude/patch-1990-p4` only when §7 allows). No Kotlin, manifest, pubspec or backend change.
 
 ## 2. How `?full=1` is wired today
 
@@ -43,37 +43,37 @@ page" item goes, the old class goes.
 | route | 3-step class | old class removed |
 |---|---|---|
 | /me/bills | MyBillsSteps | AskodoxMyBillsScreen (O/pos_bills_screens) |
-| /me/dues | UpcomingSteps | AskodoxDuesScreen (O/money_screens; `_DueSheet` stays, Upcoming uses it) |
-| /me/payment-methods | PaymentMethodsSteps | AskodoxMyPaymentMethodsScreen (O/pos_collect_screens) |
-| /order-desk | OrderDeskSteps | AskodoxOrderDeskScreen (O/pos_frontdesk_screens) |
-| /order-desk/enter | OrderCodeSteps | AskodoxOrderCodeScreen |
+| /me/payment-methods | PaymentMethodsSteps (+ the seller notice `AskodoxPaymentOptionsNotice`, key `askodoxPayOptionsNotice`, first) | AskodoxMyPaymentMethodsScreen (O/pos_collect_screens) |
+| /order-desk/enter | OrderCodeSteps (+ a finished past order row opens its track page; "Again" stays) | AskodoxOrderCodeScreen |
 | /order-desk/track/:oid | OrderTrackSteps | AskodoxOrderTrackScreen |
 | /desk/:id/settings | DeskSettingsSteps | AskodoxDeskSettingsScreen (O/pos_desk_manage_screens) |
 | /desk/:id/qr | DeskQrSteps | AskodoxDeskQrScreen (O/pos_frontdesk_staff_screens) |
-| /pos | ShopChooserSteps | AskodoxPosHomeScreen + PosHomeScreen (O/pos_home_screen) |
+| /pos | ShopChooserSteps | AskodoxPosHomeScreen (O/pos_home_screen) |
 | /crm | ShopChooserSteps | AskodoxCrmEntryScreen (O/pos_crm_screens) |
 | /me/deliveries | MyDeliveriesSteps | AskodoxMyDeliveriesScreen (O/delivery_jobs_screens) |
 | /me/branches | BranchesSteps | AskodoxBranchesScreen (O/branches_screen, whole file) |
 | /hire | HireSteps | AskodoxHireScreen (O/workforce_screens) |
 | /pos/:id/agents, /agents/:agent, /me/agent | AgentsSteps, AgentSteps, BuyerAgentSteps | O/pos_agent_screens classes |
-| /pos/:id/crm/lead/:lid, /complaint/:cid, /customer/:cid | CrmLeadSteps, CrmComplaintSteps, CrmCustomerSteps | O/pos_crm_screens classes |
+| /pos/:id/crm/complaint/:cid | CrmComplaintSteps | AskodoxPosCrmComplaintScreen (O/pos_crm_screens) |
 | /pos/:id/catalogue | CatalogueSteps | AskodoxPosCatalogueScreen (O/pos_catalogue_screens) |
 | /pos/:id/dues | DuesRemindersSteps | AskodoxPosDuesScreen (O/pos_dues_screen) |
 | /pos/:id/invoices, /invoice/:iid | InvoicesSteps, InvoiceSteps | O/pos_records_screens classes |
-| /pos/:id/day | DaySteps | AskodoxPosDayScreen |
 | /pos/:id/printer | PrinterSteps | AskodoxPosPrinterScreen |
 | /pos/:id/kitchen | KitchenSteps | AskodoxPosKitchenScreen (O/pos_restaurant_screens) |
-| /pos/:id/purchase/new, /stock-report, /purchase-orders | PurchaseSteps, StockSteps, PurchaseOrdersSteps | O/pos_purchase_screens classes |
+| /pos/:id/purchase/new, /purchase-orders | PurchaseSteps, PurchaseOrdersSteps | O/pos_purchase_screens classes |
 | /pos/:id/selfshop, /selfshop/:sid, /shop-scan | SelfShop steps | O/pos_selfshop_screens (whole file) |
-| /biz/:id/menu | BizMenuSteps | AskodoxBizMenuScreen (B/biz_menu) |
 | /biz/:id/money/cashbook | CashbookSteps | AskodoxBizCashbookScreen (B/biz_money) |
 | /biz/:id/reports/settings | ReportSettingsSteps | AskodoxBizReportSettingsScreen (B/biz_reports) |
-| /biz/:id/staff/checkin, /salary, /setup | CheckInSteps, SalarySteps, AttSetupSteps | B/biz_staff classes |
-| /biz/:id/jobs | JobSteps | AskodoxBizJobsScreen (B/biz_work) |
+| /biz/:id/staff/checkin, /setup | CheckInSteps, AttSetupSteps | B/biz_staff classes |
 
-Before deleting each old class the builder re-reads the old page next to its 3-step page and checks the
-"covered" call again: every API method the old class calls must be called by the 3-step page (or by a page it opens).
-A method found only in the old class moves that route to stage 2 instead (never deleted in stage 1).
+Moved to stage 2 by the review (a real gap each): `/order-desk`, `/me/dues`, `/pos/:id/crm/lead/:lid`,
+`/pos/:id/crm/customer/:cid`, `/pos/:id/day`, `/pos/:id/stock-report`, `/biz/:id/menu`, `/biz/:id/staff/salary`,
+`/biz/:id/jobs`.
+
+"Covered" is checked three ways before an old class is deleted: (1) every API method AND its arguments / tabs the old
+class sends are sent by the 3-step page or a page it opens; (2) every widget key of the old class that the registry
+lists has a twin on the 3-step page (§3.4); (3) every user-visible line or action without an API call (notices, QR
+camera, notes, welcome lines) is on the 3-step page. Anything that fails moves the route to stage 2.
 
 ### 3.2 Kept in stage 1 on purpose
 
@@ -91,73 +91,115 @@ A method found only in the old class moves that route to stage 2 instead (never 
   `askodoxSerialLookup`; biz_menu providers / item / sort screens / marks; `askodoxCashCategory`,
   `AskodoxCashEntrySheet`; biz_staff staff / kiosk / tasks screens, `askodoxAttTodayProvider`, `AskodoxStaffFace`;
   biz_work `AskodoxShopBookScreen` and `AskodoxMyWorkScreen(kind:)` (= `/me/bookings|jobs|monthly`, not the
-  workforce one). The analyzer decides: a private helper used only by a removed class goes with it.
+  workforce one). `askodoxAgentActionLabel` is used only by a test: it goes with that test case. The analyzer decides:
+  a private helper used only by a removed class goes with it.
 - `fullRoute:` on `AskodoxShopChooserStepsScreen`: removed with its ⋮ item; the test passes no `fullRoute`.
 
 ### 3.3 Icons (Shorebird)
 
-A patch cannot change the icon font. A script lists every `Icons.x` in the removed code; each one no longer used in
-`lib/` after the change goes into ONE list `askodoxReleaseIcons` (`lib/shared/widgets/release_icons.dart`, const)
-that `icon_tips.dart` reaches (`for (final i in askodoxReleaseIcons) i: ('', '')` = no tip, same as before). The
-list says: delete after the next Play release. If `shorebird patch` still says "assets changed", the run log names
-nothing, so the builder re-runs the script against the release commit and adds what it missed.
+A patch cannot change the icon font. The set of `Icons.x` names in `lib/` at the RELEASE commit of the branch
+(2012 = 2d4e57f, 2011 = 4b0f0e0) minus the set after the change = icons that may vanish; each goes into ONE const list
+`askodoxReleaseIcons` (`lib/shared/widgets/release_icons.dart`) that `icon_tips.dart` reaches FIRST in `_tips`
+(`for (final i in askodoxReleaseIcons) i: ('', '')` = no tip; a real tip later in the map wins). Review count for
+stage 1: `dangerous_outlined`, `keyboard`, `shopping_cart_outlined`, `table_restaurant`. The list is made per branch
+(never cherry-picked: an icon the release lacks is an ADDED glyph and is refused too) and says: delete after the next
+Play release. If a patch is still refused ("assets changed"), the builder compares the release .aab's
+`MaterialIcons-Regular.otf` with a build's (fontTools) and adds the missing code points.
 
 ### 3.4 Registry, tests, help texts
 
-- `docs/approved_features.json`: a widget key / symbol that lived only on a removed old class is taken off its
-  feature's `ui` list, with a history line "old page removed (tester advice 25, owner 2026-12-11), the 3-step page at
-  the same route does it". A feature whose whole purpose was the old page is set `deprecated` with
-  `approved_by` owner, the date, and `migration` = the 3-step page. No feature id is deleted.
-- Tests that pump an old class: the old-page test goes; each behaviour it checked must already be checked on the
-  3-step page (else a 3-step test is added in the same PR). Registry `tests` entries pointing at a removed test are
-  repointed.
-- `screen_help.dart` entries that mention the old page are rewritten for the 3-step page (te + en). The skill
-  `askodox-three-step-page` ("keep the old page at ?full=1") and CLAUDE.md are updated: no old page from now on.
-- A guard test `test/features/steps/no_old_pages_test.dart`: after stage 1 it lists the routes still allowed to read
-  `full` (stage 2 set); after stage 2 the list is empty and any `queryParameters['full']` or "Old page" ⋮ item in
-  `lib/` fails.
+- `docs/approved_features.json`: every widget key / symbol (incl. old class names in `ui.symbols`) that lived only on
+  a removed old class is REPLACED by its twin on the 3-step page (same job), with a history line "old page removed
+  (tester advice 25, owner 2026-12-11); key -> twin". A key with no twin = a gap: its route moves to stage 2. Nothing
+  is deprecated (a deprecated feature stops running its tests). The `*StepsFull` keys of the ⋮ items are replaced by
+  another key of the same 3-step page. Every `expected_behavior` text that says the old page "stays at ?full=1" is
+  rewritten when its route's old page goes. No feature id is deleted.
+- Tests: an old-page test CASE goes; the file stays when the registry lists it or it holds other cases (mixed files:
+  pos_catalogue, branches, delivery_jobs, pos_restaurant, pos_printer_links, workforce, pos_collect, pos_crm). Before
+  a case goes, its behaviour must be checked on the 3-step page (new 3-step tests in stage 1: QR-photo save on
+  payment methods, the seller notice). Registry `tests` refs to a removed case are repointed.
+- `screen_help.dart`: every entry of a route whose old page goes is rewritten for the 3-step page (te + en) --
+  stage 1: cashbook, desk settings, printer, deliveries and the others in §3.1.
+- The skill `askodox-three-step-page` is a synced claude.ai plugin (not in the repo): the owner changes its "keep the
+  old page at ?full=1" line there; CLAUDE.md says it now.
+- A guard test `test/features/steps/no_old_pages_test.dart` scans `lib/` for `queryParameters['full']`, `full=1`,
+  `fullRoute` and `StepsFull` keys: after stage 1 only the stage-2 routes may have them (listed in the test); after
+  stage 2 none.
+- Raw colour guard: deleting code only lowers counts; lower the baseline numbers of the files that shrank.
 
 ## 4. Stage 2 -- gap features move, then the old pages go
 
 One PR per group below (smaller PRs, each one shipped as a patch). In each, the feature is added to the 3-step page
 first, the old page goes in the same PR. Where possible the moved control keeps the OLD widget key (registry and
-tests keep working). Money or people changes keep a yes / no / stop.
+tests keep working). Rules for every group: money or people changes keep a yes / no / stop; NO new icon or
+icon-drawing widget (ExpansionTile, CheckedPopupMenuItem, Dropdown...) the release lacks -- copy the old page's icons;
+the old permission checks stay (`askodoxPosCan` ...); daily jobs go on the page body (row -> sheet, a chip on step 1),
+only rare ones in ⋮; gated by kit + permission so every kind of business sees only what fits (veg mark and tables only
+for food shops). These pages speak Telugu / English only today (`askodoxPosTe`): not a regression, said honestly.
 
-1. **Bills** (`/bills/:id`, `/biz/:id/money/history`): row tap opens a bill sheet (fixes the loop bug) with Paid
-   (cash / UPI = `billSettle`), Send to a number (`billSend`), Print (+ not-printed mark, `billPrinted`), Remind;
-   filter chips cash / online / baaki / cancelled + totals line on step 1.
-2. **Live orders + desk** (`/desk/:id`, `/desk/:id/sales`): table request banner (`deskRequests` /
-   `deskRequestDone`, key `askodoxDeskRequestsBanner`), Card pay, Open in Maps, "waiting over a minute", balance line,
-   assign by typed name (`deskAssign`); sales = day-by-day list + latest bills.
-3. **Desk menu** (`/desk/:id/menu`): menu from photo (`deskMenuPhoto`), shelf photo (`deskMenuShelf`), AI sections
-   (`menuSort` / `menuSortApply`), veg / non-veg / egg mark, section edit / delete; `biz_hub` `menu.photo` and
-   `askodoxBizMenuStepsPhoto` point at it.
-4. **Items** (`/pos/:id/items`, `/pos/:id/item/:pid`): stock adjust (purchase + / qty / reason), pack units
-   (`setPack`), per-item offer, online channel, online price (`setOnlinePrice`), rates by quantity, photo, units.
-5. **Customers / suppliers / GST** (`/pos/:id/customers`, `/customers/:cid`, `/suppliers`, `/suppliers/:sid`,
-   `/pos/:id/gst`): GSTIN / address / credit limit on add, share statement, payment reference, opening / closing
-   lines, supplier's purchase bills, add supplier (`addSupplier`), HSN table + B2B / B2C.
-6. **Staff** (`/pos/:id/staff`, `/biz/:id/staff/person/:ref`, `/biz/:id/staff/today`): per-person "what they can
-   open" ticks + order-alert ring; salary settings; location / late details.
-7. **Tables** (`/pos/:id/tables`, `/pos/:id/order/:oid`): add table, reservations (`askodoxShowShopReservations`),
-   open orders list, bill only some items.
-8. **Quick bill** (`/me/business/:id/bill`): GST for a registered shop (rate from the item, never guessed), typed
-   advance, revise a saved bill (`revise_of`), bill paper photo (`billPaper`), payment-sound match
-   (`paymentEvents`).
-9. **Work** (`/biz/:id/bookings`, `/biz/:id/monthly`, `/me/work`, `/pos/:id/team`): new booking + things, add member;
-   my-work card edit (distance, hours, UPI); the whole team page (worker cards, orders, Cash / UPI / Both, invite /
-   remove, postings, assign order, record share, documents code, checks).
-10. **CRM** (`/pos/:id/crm` + `?tab=`, `/crm/leads` + `?stage=`): Today (follow-ups + close, pipeline), lead filters
-    (mine / open / all), quotations + status, complaints + add, reports; `?tab=followups` opens the follow-ups step,
-    `?stage=` filters the leads step (older pushes keep working, no backend change).
-11. **Small ones**: collect (choose UPI, note, copy link), biz menu section, biz dues bill by bill, full report.
+1. **Bills** (`/bills/:id`, `/biz/:id/money/history`): a row tap opens the existing invoice page
+   `/pos/:id/invoice/:iid` (fixes the loop on BOTH routes; print / PDF / share / return / cancel are already there);
+   that page gains Paid (all settle methods: cash, UPI, card, PhonePe, GPay, Paytm = `billSettle`, yes / no / stop),
+   Send to a number (`billSend`, = Remind), and its Print marks `billPrinted` (+ not-printed mark on the list). Step 1:
+   chips cash / online / baaki / cancelled + totals; "baaki" = the server filter `billHistory(due: true)` (all dates).
+2. **Orders** (`/order-desk`, `/desk/:id`, `/desk/:id/sales`): customer order page = welcome "Visit N this month ·
+   Your usual", group chips, rating line. Shop live orders = accept with per-item availability (`deskConfirm`
+   `decisions`; yes / no / stop naming the dropped items), part payment when billing, table request banner on the page
+   body (`deskRequests` / `deskRequestDone`, key `askodoxDeskRequestsBanner`), Card pay, Open in Maps, "waiting over a
+   minute", balance line, assign by typed name inside the person sheet (`deskAssign`); sales = day-by-day list, latest
+   bills, returns / cancelled lines.
+3. **Desk menu** (`/desk/:id/menu`): only menu photo (`deskMenuPhoto`) + shelf photo (`deskMenuShelf`) move: two chips
+   on step 1 next to video / website feeding the same step-2 preview, `?photo=1` opens it (for `biz_hub` `menu.photo`
+   and `askodoxBizMenuStepsPhoto`). AI sections link to `/biz/:id/menu/sort`, veg mark / section change link to
+   `/biz/:id/menu/item/:pid` (they exist; never rebuilt). Also `/biz/:id/menu` group tiles + counts.
+4a. **Items: stock + packs** (`/pos/:id/items`, `/pos/:id/item/:pid`): rows on the item page open sheets -- stock + / -
+   (purchase / wastage / counted, reason), pack units (`setPack`); the page handles the old `'units'` return itself.
+4b. **Items: prices** : online price (`setOnlinePrice`), per-item offer, online channel, photo, rates by quantity
+   (reuse `AskodoxPosRatesCard`); prices customers see = yes / no / stop + the settings permission.
+5a. **Customers + GST** (`/pos/:id/customers`, `/customers/:cid`, `/crm/customer/:cid`, `/pos/:id/gst`): "Business
+   customer?" on add step 2 (GSTIN, state, address, credit limit), share statement, payment reference, opening /
+   closing lines, customer timeline; HSN table + B2B / B2C.
+5b. **Suppliers** (`/pos/:id/suppliers`, `/suppliers/:sid`): ONE add-supplier sheet (`addSupplier`, GSTIN + state
+   kept: purchase GST reads them), also offered on purchase step 1 (replaces the "⋮ -> old page" hint); the
+   supplier's purchase bills.
+6. **Staff** (`/pos/:id/staff`, `/biz/:id/staff/person/:ref`, `/biz/:id/staff/today`, `/biz/:id/staff/salary`):
+   per-person "what they can open" ticks + name edit in the person sheet (yes / no / stop: payment sound is one);
+   salary settings (per month / per day, OT rate); salary advance / OT lines; attendance markers (from outside, old app
+   -- no face check, far / at shop) + in / out times + method on the row's sub line, never hidden (attendance rule).
+   (The order-alert ring is already on the 3-step page.)
+7. **Tables** (`/pos/:id/tables`, `/pos/:id/order/:oid`): add a table by name, reservations
+   (`askodoxShowShopReservations`, ⋮), open takeaway / delivery orders on step 1, bill some items (choose mode). Food
+   shops only.
+8. **Quick bill** (`/me/business/:id/bill`, shop free core: no credits): GST follows the shop's `registration_type`
+   by itself (never a toggle), UPI-app pick, PDF / share on step 3, revise a saved bill (`revise_of`: new bill + same-day
+   cancel; yes / no / stop with old and new totals), bill paper photo (`billPaper`), payment-sound "₹X heard -- this
+   one?" yes / no (`paymentEvents`). (Typed advance is already "Paid anything now?".) Replaces `askodoxBillStepsFull`
+   in the registry's `three_step_pages`.
+9a. **Bookings, monthly, jobs** (`/biz/:id/bookings`, `/biz/:id/monthly`, `/biz/:id/jobs`): new booking + things;
+   monthly plans (`saveMonthlyPlan` / `monthlyPlans`) before add member; let a month go (`payMonthly` waive, yes / no /
+   stop); pause / start / stop a member (`monthlyMemberStatus`); jobs: details, advance, ready-by on add, open /
+   delivered / cancelled tabs, advance + balance on the card.
+9b. **My work** (`/me/work`): card edit (distance, Day / Night / Sunday hours, UPI).
+9c. **Team** (`/pos/:id/team`, maybe two PRs): worker cards, orders, registration (GSTIN, Udyam, address, agency,
+   Cash / UPI / Both, prices per work type), invite / remove (yes / no / stop), postings, assign order, record share,
+   documents code, checks; "Find workers" and the person sheet stop pointing at the old page.
+10a. **CRM today + leads** (`/pos/:id/crm` + `?tab=`, `/crm/leads` + `?stage=`, `/crm/lead/:lid`): every old `?tab=`
+    value (today, leads, quotations, complaints, reports, the push's `followups`, unknown) maps to a view; the push
+    lands straight on the follow-ups (+ close); pipeline; leads filters mine / open / all; `?stage=` filters; the lead
+    page sets ANY stage (reopen / move back) and lists its quotations.
+10b. **CRM quotations, complaints, reports**: quotations + status (yes / no / stop), complaints + add without a
+    customer, reports.
+11. **Small ones**: collect (choose UPI, note, copy link); biz section; biz dues "settle one chosen bill" (yes / no /
+    stop); full report incl. `/biz/:id/reports/day?date=` (night push); `/me/dues` month total; stock-report valuation
+    method + items-without-cost line; `/pos/:id/day` credit notes line, the SERVER's expected cash, the note.
 
-After group 11 the guard list of §3.4 is empty, every old class and file is gone, and tester advice 25 is marked
+After the last group the guard list of §3.4 is empty, every old class and file is gone, and tester advice 25 is marked
 `done` (one push) -- only then.
 
 ## 5. What the owner and people see
 
-- Stage 1: the ⋮ "Old page" line is gone on about 40 pages; those pages look and work the same.
+- Stage 1: the ⋮ "Old page" line is gone on about 30 pages; those pages look and work the same (payment methods
+  gains the seller notice, a past order on the order-code page opens again).
 - Stage 2: the remaining pages gain the missing buttons, then lose their "Old page" line.
 - A person who had an old page pinned / bookmarked lands on the 3-step page at the same place.
 
@@ -174,9 +216,11 @@ After group 11 the guard list of §3.4 is empty, every old class and file is gon
 - A "covered" call that was wrong -> a feature lost. Mitigation: the per-class API-method check in §3.1, fresh
   reviewers, and anything doubtful waits for stage 2.
 - Patch refused for icons -> §3.3.
-- Cherry-picking big deletions onto the 2011 / 1990 patch branches can conflict where those branches' old files
-  differ; the builder resolves by taking main's version of the touched files only when the branch has no other change
-  in them, else redoes the removal on the branch by hand and runs analyze + the touched tests there.
+- Patch branches: `claude/patch-2011-p3` has no lib difference from main in the touched folders (clean cherry-pick;
+  `docs/approved_features.json` gets the same edits on its own copy). `claude/patch-1990-p4` differs in 45 lib files:
+  never take main's file there (imports 1990 lacks). 1990 is OPTIONAL: patched only when the removal is redone on that
+  branch by hand and analyze + tests pass (`flutter-ci.yml` dispatched on it); else 1990 phones keep their old pages
+  until they install the Play release. Always pass `release_version` for 2011 / 1990 patches.
 
 ## 8. Goldfish questions
 
