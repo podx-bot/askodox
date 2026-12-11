@@ -10,7 +10,7 @@ import 'eyes_store.dart';
 
 // Camera eyes, MANY PHONES (owner 2026-12-11): no budget for CCTV, so old phones become the cameras. Every old phone
 // on the same Wi-Fi (or on the main phone's hotspot when the shop has no Wi-Fi) runs a tiny camera server; the MAIN
-// phone finds them, pairs with a tap on BOTH phones, and looks at each one like a DVR channel (numbers 21..28).
+// phone finds them, pairs with a tap on BOTH phones, and looks at each one like a DVR channel (numbers 21 and up).
 // Only the shop's own Wi-Fi carries the pictures: nothing goes to ASKODOX. Bluetooth is too slow for pictures, so
 // it is not used.
 // The old phone shrinks its own picture before sending (a 48 x 32 grey grid is 1.5 KB), so even a 2 GB phone and a
@@ -280,4 +280,42 @@ class AskodoxEyesHelperClient {
   }
 
   void close() => _c.close();
+}
+
+/// Lines for the main phone's run card when many old phones are on (owner 2026-12-11: no limit on phones, so say
+/// when the space, the Wi-Fi or the main phone is stretched). [helpers] = old phones switched on, [batch] = how many
+/// the main phone looks at on one tick, [squeezedAt] = when the recording last ran out of space before [days].
+List<String> askodoxEyesLoadLines({
+  required int helpers,
+  required int batch,
+  required bool wifiBusy,
+  required DateTime? squeezedAt,
+  required DateTime now,
+  required int days,
+  required bool te,
+}) {
+  final out = <String>[];
+  if (squeezedAt != null && now.difference(squeezedAt) < const Duration(hours: 1)) {
+    out.add(te
+        ? 'ఫోన్ లో స్థలం సరిపోవట్లేదు: $days రోజుల recording మొత్తం ఉండట్లేదు, పాత గంటలు ముందే పోతున్నాయి. '
+            'రోజులు తగ్గించండి లేదా ఈ ఫోన్ లో స్థలం ఖాళీ చేయండి.'
+        : 'Not enough space on this phone: $days days of recording do not fit, the oldest hours go early. '
+            'Choose fewer days or free some space on this phone.');
+  }
+  if (wifiBusy) {
+    out.add(te
+        ? 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల picture ఆలస్యంగా వస్తోంది. Router ని ఫోన్లకు దగ్గరగా పెట్టండి, '
+            'లేదా కొన్ని ఫోన్లు తీసేయండి.'
+        : 'The Wi-Fi is busy with many phones: some pictures come late. Move the router closer to the phones, '
+            'or take a few phones off.');
+  }
+  if (helpers > batch) {
+    final secs = ((helpers + batch - 1) ~/ batch * 0.6).toStringAsFixed(1);
+    out.add(te
+        ? '$helpers పాత ఫోన్లు: ఒకేసారి $batch చూస్తోంది, మిగతావి వంతులవారీగా (ఒక్కో ఫోన్ ని $secs సెకన్లకు ఒకసారి). '
+            'తలుపు దగ్గర లెక్క తప్పుతుంటే ఫోన్లు తగ్గించండి.'
+        : '$helpers old phones: $batch looked at at once, the rest take turns (each about every $secs s). '
+            'If the door count misses people, use fewer phones.');
+  }
+  return out;
 }

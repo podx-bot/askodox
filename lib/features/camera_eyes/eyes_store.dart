@@ -45,18 +45,23 @@ Future<void> askodoxEyesWrite(String prefsKey, String businessId, Map<String, Ob
   await prefs.setString(prefsKey, jsonEncode(all));
 }
 
-/// Old phones on the same Wi-Fi (or this phone's hotspot) used as extra cameras get numbers 21..28 (owner
-/// 2026-12-11: "no budget for cameras -- attach the old phones"). 0 = this phone's own camera, 1..16 = DVR channels.
-const askodoxEyesHelperFirst = 21, askodoxEyesHelperLast = 28;
+/// Old phones on the same Wi-Fi (or this phone's hotspot) used as extra cameras get numbers from 21 up (owner
+/// 2026-12-11: "no budget for cameras -- attach the old phones"; no limit on how many, "as many as the Wi-Fi
+/// carries"). 0 = this phone's own camera, 1..16 = DVR channels.
+const askodoxEyesHelperFirst = 21;
 
-bool askodoxEyesIsHelper(int no) => no >= askodoxEyesHelperFirst && no <= askodoxEyesHelperLast;
+/// The highest camera number kept in a saved setup (a /24 Wi-Fi has at most 254 phones on it).
+const askodoxEyesCamMax = askodoxEyesHelperFirst + 254;
 
-/// The first free old-phone camera number, or null when all 8 are taken.
-int? askodoxEyesFreeHelperNo(Iterable<int> taken) {
-  for (var n = askodoxEyesHelperFirst; n <= askodoxEyesHelperLast; n++) {
-    if (!taken.contains(n)) return n;
+bool askodoxEyesIsHelper(int no) => no >= askodoxEyesHelperFirst && no <= askodoxEyesCamMax;
+
+/// The first free old-phone camera number.
+int askodoxEyesFreeHelperNo(Iterable<int> taken) {
+  var n = askodoxEyesHelperFirst;
+  while (taken.contains(n)) {
+    n++;
   }
-  return null;
+  return n;
 }
 
 /// How the main phone reaches one old phone: its id (kept when the Wi-Fi gives it a new address), the address
@@ -147,7 +152,7 @@ class AskodoxEyesCam {
   static AskodoxEyesCam? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final no = int.tryParse('${raw['no']}');
-    if (no == null || no < 0 || no > 64) return null; // 0 = this phone's own camera
+    if (no == null || no < 0 || no > askodoxEyesCamMax) return null; // 0 = this phone's own camera
     return AskodoxEyesCam(
       no: no,
       name: '${raw['name'] ?? ''}',
@@ -180,7 +185,7 @@ class AskodoxEyesPhone {
   final List<AskodoxEyesCam> cams;
   final int perTrip, seq, liveCams;
 
-  /// Old phones paired as cameras: {camera number 21..28: link}.
+  /// Old phones paired as cameras: {camera number 21 and up: link}.
   final Map<int, AskodoxEyesHelperLink> helpers;
 
   /// Recording on THIS phone of the phone cameras (own + old phones): days kept, 0 = off. Oldest is overwritten.

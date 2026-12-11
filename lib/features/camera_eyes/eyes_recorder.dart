@@ -75,6 +75,10 @@ class AskodoxEyesRecorder {
   DateTime? _lastTrim;
   int? _used;
   bool _busy = false;
+
+  /// When recordings last had to be cut short (oldest hours deleted inside [keepDays] because the space cap was
+  /// reached). Null when every chosen day still fits.
+  DateTime? squeezedAt;
   Timer? _timer;
 
   void start() {
@@ -92,20 +96,29 @@ class AskodoxEyesRecorder {
     _busy = true;
     try {
       final now = _clock();
+      final due = <int>[];
       for (final cam in cams) {
         final m = motionAt(cam);
         final moving = m != null && now.difference(m) < const Duration(seconds: 5);
         final last = _last[cam];
-        final due = last == null || now.difference(last) >= (moving ? const Duration(seconds: 1) : const Duration(minutes: 1));
-        if (!due) continue;
-        _last[cam] = now;
-        final pic = await picture(cam);
-        if (pic == null) continue;
-        final f = File('${dir.path}/$cam/${askodoxEyesRecDay(now)}/${_two(now.hour)}/'
-            '${_two(now.hour)}${_two(now.minute)}${_two(now.second)}.jpg');
-        await f.parent.create(recursive: true);
-        await f.writeAsBytes(pic, flush: false);
-        _used = (_used ?? await usedBytes()) + pic.length;
+        if (last == null || now.difference(last) >= (moving ? const Duration(seconds: 1) : const Duration(minutes: 1))) {
+          _last[cam] = now;
+          due.add(cam);
+        }
+      }
+      // Many old phones (no limit): fetch four pictures at a time, so one slow phone does not hold up the rest.
+      for (var i = 0; i < due.length; i += 4) {
+        final batch = due.sublist(i, (i + 4).clamp(0, due.length));
+        final pics = await Future.wait([for (final cam in batch) picture(cam)]);
+        for (var j = 0; j < batch.length; j++) {
+          final pic = pics[j];
+          if (pic == null) continue;
+          final f = File('${dir.path}/${batch[j]}/${askodoxEyesRecDay(now)}/${_two(now.hour)}/'
+              '${_two(now.hour)}${_two(now.minute)}${_two(now.second)}.jpg');
+          await f.parent.create(recursive: true);
+          await f.writeAsBytes(pic, flush: false);
+          _used = (_used ?? await usedBytes()) + pic.length;
+        }
       }
       if (_lastTrim == null || now.difference(_lastTrim!) >= const Duration(minutes: 10) || (_used ?? 0) > capBytes) {
         _lastTrim = now;
@@ -151,6 +164,7 @@ class AskodoxEyesRecorder {
     hours.sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, d) in hours) {
       if (used <= capBytes) break;
+      squeezedAt = today; // space ran out before [keepDays]: the owner sees a line on the main phone
       var n = 0;
       await for (final f in d.list(recursive: true)) {
         if (f is File) n += await f.length();
