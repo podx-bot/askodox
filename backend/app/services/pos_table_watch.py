@@ -1,6 +1,9 @@
 """Table watch (owner 2026-11-27, phase 5): who is sitting, for how long, and which table nobody has gone to yet.
 
-QR ONLY -- no camera. The signal is the table's own QR: a customer opening the menu from it = someone sat down.
+The signal is the table's own QR: a customer opening the menu from it = someone sat down. Camera eyes phase 2
+(owner 2026-12-11, docs/designs/camera-eyes-2/): when the owner says yes at the camera setup, the shop's camera phone
+can also start a sitting (``source = 'cam'``: a free table spot became busy) and end ONLY the sittings it started
+(``cam_left``); a customer's QR sitting (``source = 'qr'``) is never ended by the camera.
 From there the table's state comes from records that already exist:
 
 * ``seated``   -- sat down, no order yet (a staff member tapped "I am there", or under UNSEEN_MINUTES)
@@ -49,6 +52,9 @@ SCHEMA = [
     " state TEXT NOT NULL DEFAULT 'waiting', table_id TEXT NOT NULL DEFAULT '', called_at TEXT, done_at TEXT)",
     "CREATE INDEX IF NOT EXISTS idx_pos_table_waitlist ON pos_table_waitlist(business_id, state, added_at)",
 ]
+MIGRATIONS = [
+    "ALTER TABLE pos_table_sits ADD COLUMN source TEXT NOT NULL DEFAULT 'qr'",
+]
 
 UNSEEN_MINUTES = 5          # sat this long with nobody at the table -> the staff are told
 SIT_HOURS = 3               # a sitting with no order after this long is over (they left)
@@ -87,6 +93,11 @@ class PosTableWatch:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            for statement in MIGRATIONS:
+                try:
+                    conn.execute(statement)
+                except sqlite3.OperationalError:
+                    pass  # the column is already there
 
     # ------------------------------------------------------------------ helpers
     def _floor(self, conn: sqlite3.Connection, business_id: str, user: str) -> str:
@@ -202,9 +213,11 @@ class PosTableWatch:
         return len(found)
 
     # ------------------------------------------------------------------ the customer sat down
-    def sat(self, business_id: str, table_id: str) -> bool:
-        """The table's QR was opened. A new sitting starts only on a table with no open order and no live sitting,
-        so a second person at the same table, or the same person opening the menu again, changes nothing."""
+    def sat(self, business_id: str, table_id: str, *, source: str = "qr", quiet_minutes: int = 0) -> bool:
+        """The table's QR was opened (or, with ``source='cam'``, the shop's camera saw the table taken). A new sitting
+        starts only on a table with no open order and no live sitting, so a second person at the same table, or the
+        same person opening the menu again, changes nothing. ``quiet_minutes``: no new sitting that soon after the
+        table's last finished turn (people getting up / cleaning look like people sitting to a camera)."""
         now = self.clock()
         with self.store._tx() as conn:
             table = conn.execute("SELECT 1 FROM pos_tables WHERE id = ? AND business_id = ? AND active = 1",
@@ -213,8 +226,28 @@ class PosTableWatch:
                 return False
             if self._order_state(conn, business_id, table_id) is not None or self._sit(conn, business_id, table_id, now):
                 return False
-            conn.execute("INSERT INTO pos_table_sits (id, business_id, table_id, sat_at) VALUES (?, ?, ?, ?)",
-                         (_id("sit"), business_id, table_id, now.isoformat()))
+            if quiet_minutes and conn.execute(
+                    "SELECT 1 FROM pos_table_turns WHERE business_id = ? AND table_id = ? AND ended_at > ? LIMIT 1",
+                    (business_id, table_id, (now - timedelta(minutes=quiet_minutes)).isoformat())).fetchone():
+                return False
+            conn.execute("INSERT INTO pos_table_sits (id, business_id, table_id, sat_at, source) VALUES (?, ?, ?, ?, ?)",
+                         (_id("sit"), business_id, table_id, now.isoformat(), "cam" if source == "cam" else "qr"))
+        return True
+
+    def cam_left(self, business_id: str, table_id: str) -> bool:
+        """The camera saw a table it had marked taken become free with no order: that ``cam`` sitting ends and a turn
+        ``cam:<sit>`` with no order is written. A QR sitting, or a table with an order, is left alone."""
+        now = self.clock()
+        with self.store._tx() as conn:
+            sit = self._sit(conn, business_id, table_id, now)
+            if sit is None or (sit["source"] if "source" in sit.keys() else "qr") != "cam":
+                return False
+            if self._order_state(conn, business_id, table_id) is not None:
+                return False
+            conn.execute("UPDATE pos_table_sits SET ended_at = ? WHERE id = ?", (now.isoformat(), sit["id"]))
+            conn.execute("INSERT OR IGNORE INTO pos_table_turns (id, business_id, table_id, source, sat_at, ended_at, ordered,"
+                         " needs_clean) VALUES (?, ?, ?, ?, ?, ?, 0, 0)",
+                         (_id("turn"), business_id, table_id, "cam:" + sit["id"], sit["sat_at"], now.isoformat()))
         return True
 
     # ------------------------------------------------------------------ the floor view
@@ -436,7 +469,10 @@ class PosTableWatch:
         busy = max(hours.items(), key=lambda kv: (kv[1], -kv[0])) if ordered else (None, 0)
         waited = [_between(w["added_at"], w["called_at"]) for w in waits if w["called_at"]]
         return {"days": days, "from": start_local.date().isoformat(), "turns": len(ordered), "avg_sit_minutes": _avg(sit_minutes),
-                "avg_clean_minutes": _avg(clean_minutes), "left_without_order": sum(1 for t in turns if not t["ordered"]),
+                "avg_clean_minutes": _avg(clean_minutes),
+                "left_without_order": sum(1 for t in turns if not t["ordered"] and not str(t["source"]).startswith("cam:")),
+                # camera eyes phase 2: a table the camera saw taken and free again with no order, counted apart
+                "camera_left": sum(1 for t in turns if not t["ordered"] and str(t["source"]).startswith("cam:")),
                 "busiest_hour": busy[0] if busy[1] else None,
                 "hours": [{"hour": h, "turns": n} for h, n in hours.items()], "tables": tables,
                 "waitlist": {"added": len(waits), "seated": sum(1 for w in waits if w["state"] == "seated"),

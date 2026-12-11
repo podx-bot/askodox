@@ -8,7 +8,7 @@ from __future__ import annotations
 import base64
 import binascii
 import uuid
-from typing import Any, Optional
+from typing import Any, List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -68,6 +68,21 @@ class AliveIn(BaseModel):
 class BoxIn(BaseModel):
     box: str = Field(max_length=16_000)
     news: bool = False
+    # phase 2: which fixed tray words this box asks for (the box itself stays sealed)
+    hint: Optional[Literal["arrival", "practice", "offline", "day_report", "counter_wait"]] = None
+
+
+class SaleRowIn(BaseModel):
+    key: str = Field(min_length=4, max_length=40)
+    at: str = Field(max_length=40)
+    kg: float = Field(gt=0, le=1000)
+    product_id: str = Field(max_length=40)
+    method: Literal["cash", "upi"]
+
+
+class SalesBillsIn(BaseModel):
+    day: str = Field(max_length=10)
+    rows: List[SaleRowIn] = Field(min_length=1, max_length=200)
 
 
 class AlertIn(BaseModel):
@@ -102,7 +117,7 @@ def alive(business_id: str, body: AliveIn, request: Request) -> dict:
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/relay")
 def relay_put(business_id: str, body: BoxIn, request: Request) -> dict:
     return _run(_service(request).relay_put, business_id, _user(request), _secret(request), body.box,
-                _push(request), body.news)
+                _push(request), body.news, body.hint)
 
 
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/relay")
@@ -113,6 +128,31 @@ def relay_get(business_id: str, request: Request, after: int = 0, limit: int = 2
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/alert")
 def alert(business_id: str, body: AlertIn, request: Request) -> dict:
     return _run(_service(request).alert, business_id, _user(request), _secret(request), body.cam_name, _push(request))
+
+
+@router.get("/api/pos/businesses/{business_id}/camera-eyes/weighed")
+def weighed(business_id: str, request: Request, day: str = "") -> dict:
+    """Phase 2 F1: that day's weighed bill lines, matched on the owner phone against the camera's sales weighings."""
+    return _run(_service(request).weighed, business_id, _user(request), day[:10])
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/sales-bills")
+def sales_bills(business_id: str, body: SalesBillsIn, request: Request) -> dict:
+    """Phase 2 F1: bills for the camera weighings the owner / manager said yes to, each with its way of payment."""
+    return _run(_service(request).sales_bills, business_id, _user(request), body.day,
+                [r.model_dump() for r in body.rows])
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/table/{table_id}/sat")
+def table_sat(business_id: str, table_id: str, request: Request) -> dict:
+    """Phase 2 F5 (camera phone, opt-in at setup): a free table spot became busy."""
+    return _run(_service(request).table_sat, business_id, _user(request), _secret(request), table_id[:40])
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/table/{table_id}/left")
+def table_left(business_id: str, table_id: str, request: Request) -> dict:
+    """Phase 2 F5: a table the camera had marked taken is free again with no order (ends only camera sittings)."""
+    return _run(_service(request).table_left, business_id, _user(request), _secret(request), table_id[:40])
 
 
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/alerts")

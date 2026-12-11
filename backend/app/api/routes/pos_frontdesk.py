@@ -1676,6 +1676,12 @@ def attendance_check(business_id: str, body: CheckIn, request: Request) -> dict:
                  outside=body.outside)
 
 
+@router.post("/businesses/{business_id}/attendance/remind")
+def attendance_remind(business_id: str, request: Request) -> dict:
+    """Camera eyes phase 2: the owner / manager said yes to "remind the ones not checked in" (never marks anyone)."""
+    return _call(_att(request).remind, business_id, _user(request, "att-mark", 30))
+
+
 @router.post("/businesses/{business_id}/attendance/mark")
 def attendance_mark(business_id: str, body: MarkIn, request: Request) -> dict:
     return _call(_att(request).mark, business_id, _user(request, "att-mark", 120), body.ref, body.date, body.status,
