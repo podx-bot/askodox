@@ -36,7 +36,16 @@ class _Fake {
   var pictures = 0;
   AskodoxEyesPhone? saved;
 
+  bool? animal; // camera AI's answer before a night alarm (null = no AI)
+  int asked = 0;
+
   AskodoxEyesRunnerIo io() => AskodoxEyesRunnerIo(
+        holdBack: animal == null
+            ? null
+            : (cam) async {
+                asked++;
+                return animal!;
+              },
         picture: (cam, {bool sub = true}) async {
           pictures++;
           return [1, 2, 3];
@@ -129,6 +138,35 @@ void main() {
             for (final b in fake.boxes) (await askodoxEyesOpen(b, keyB64: key, businessId: 'B1')).payload!['t']
           ];
           expect(kinds.where((t) => t == 'practice'), hasLength(1));
+        } else {
+          expect(fake.alerts, ['Back door']);
+        }
+      }
+    });
+    test('camera AI: only a cat / dog in good light holds the night alarm back; otherwise it rings', () async {
+      for (final animal in [true, false]) {
+        final fake = _Fake()..animal = animal;
+        var now = DateTime.utc(2026, 12, 10, 18, 0); // 23:30 IST
+        final phone = AskodoxEyesPhone(
+          secret: 's',
+          practiceDone: '2026-12-01',
+          cams: const [AskodoxEyesCam(no: 4, name: 'Back door', place: 'night')],
+        );
+        final notes = <String>[];
+        final runner = AskodoxEyesRunner(
+            businessId: 'B1', phone: phone, keyB64: key, nightFrom: '22:00', nightTo: '06:00', io: fake.io(),
+            clock: () => now, onNote: (te, en) => notes.add(en));
+        final still = List<int>.filled(24 * 16, 60);
+        final moving = [for (var i = 0; i < 24 * 16; i++) i % 10 == 0 ? 200 : 60];
+        fake.grids.addAll([still, moving, still, moving, still, moving]);
+        for (var i = 0; i < 6; i++) {
+          await runner.tick();
+          now = now.add(const Duration(seconds: 6));
+        }
+        expect(fake.asked, greaterThan(0));
+        if (animal) {
+          expect(fake.alerts, isEmpty);
+          expect(notes.any((n) => n.contains('held back')), isTrue);
         } else {
           expect(fake.alerts, ['Back door']);
         }

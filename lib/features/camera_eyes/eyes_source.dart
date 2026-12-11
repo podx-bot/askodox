@@ -101,7 +101,11 @@ AskodoxEyesStand askodoxEyesStandHint(List<int> now, List<int>? before) {
 /// enough to count, read a scale and guard) and makes a small JPEG only when a look needs one: grey for the AI's
 /// setup guess and the scale reader, colour for the main phone's recording.
 class AskodoxEyesPhoneCamera implements AskodoxEyesLens {
-  AskodoxEyesPhoneCamera({this.lowMemory = false, this.front = false, this.settle = Duration.zero});
+  AskodoxEyesPhoneCamera(
+      {this.lowMemory = false,
+      this.front = false,
+      this.settle = Duration.zero,
+      this.minGap = const Duration(milliseconds: 250)});
 
   /// 2 GB phones: a smaller picture keeps the app from being closed.
   final bool lowMemory;
@@ -112,6 +116,10 @@ class AskodoxEyesPhoneCamera implements AskodoxEyesLens {
   /// After opening, looks wait this long past the first frame (the light is still settling: taking turns between
   /// the two sides reopens the camera every few seconds, and that first second would look like movement).
   final Duration settle;
+
+  /// The least time between two kept frames: 250 ms for camera eyes (4 a second is plenty); the camera AI page
+  /// asks for 120 ms on a road or a skipping rope (owner 2026-12-11, design camera-ai-modes 7).
+  final Duration minGap;
   CameraController? _controller;
   Uint8List? _y, _u, _v;
   int _w = 0, _h = 0, _stride = 0, _rotate = 0, _uvStride = 0, _uvStep = 1;
@@ -171,7 +179,7 @@ class AskodoxEyesPhoneCamera implements AskodoxEyesLens {
 
   void _onFrame(CameraImage frame) {
     final now = DateTime.now();
-    if (now.difference(_last).inMilliseconds < 250) return; // 4 frames a second is plenty
+    if (now.difference(_last) < minGap) return;
     _last = now;
     _firstAt ??= now;
     final plane = frame.planes.first;
@@ -187,6 +195,14 @@ class AskodoxEyesPhoneCamera implements AskodoxEyesLens {
     } else {
       _u = _v = null;
     }
+  }
+
+  /// The latest colour frame exactly as the camera gave it (camera AI turns it into its own square), or null while
+  /// off, settling, stale, or grey only. The planes are this frame's own copies.
+  ({Uint8List y, Uint8List u, Uint8List v, int w, int h, int stride, int uvStride, int uvStep, int rotate})? get raw {
+    final y = _y, u = _u, v = _v;
+    if (y == null || u == null || v == null || !_fresh) return null;
+    return (y: y, u: u, v: v, w: _w, h: _h, stride: _stride, uvStride: _uvStride, uvStep: _uvStep, rotate: _rotate);
   }
 
   /// Waits up to [wait] for the first frame (just after start).

@@ -49,6 +49,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera-ai': 'finds the shop and opens that tool page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -1287,6 +1288,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఎరుపు లేదా నారింజ లైన్: "ఆ page తెరువు" నొక్కి, మీ ఫోన్ కి bold లో చెప్పింది చేయండి. వెనక్కి వస్తే అదే ఆకుపచ్చ అవుతుంది.',
     'ఇంకా సమస్య ఉందా? "report పంపు" నొక్కితే ఫోన్ కంపెనీ పేరు, app వెర్షన్, ఈ లైన్లు మాత్రమే వెళ్తాయి. మీరు "పంపు" నొక్కితేనే.',
   ]),
+  '/me/camera-ai': _H('Camera AI', 'కెమెరా AI', [
+    'Pick one job and tap Yes: count at the gate, ripe / raw count, while driving, baby / elder at home, birth watch or exercise. Everything runs on this phone; no photo, video or sound is sent.',
+    'Answer the yes / no cards (what to count, which vehicle and limit, which sounds), point the phone and tap Start. Keep the page open; it slows down when the phone is hot or the battery is low.',
+    'Alerts are spoken and, for home and farm, sent to your other phones and to phones you paired with the 6-digit code. They are only an aid, not a guarantee: the driver stays responsible, and in an emergency call 112.',
+  ], [
+    'ఒక పని ఎంచుకుని అవును నొక్కండి: గేటు దగ్గర లెక్క, పండినవి / పచ్చివి, బండి నడిపేటప్పుడు, ఇంట్లో పాప / పెద్దవాళ్ళు, పశువు ఈనే సమయం, వ్యాయామం. అంతా ఈ ఫోన్‌లోనే; ఫోటో, వీడియో, శబ్దం ఎక్కడికీ వెళ్ళవు.',
+    'అవును / కాదు కార్డులకు జవాబు ఇవ్వండి (ఏమి లెక్కించాలి, ఏ బండి, హద్దు, ఏ శబ్దాలు), ఫోన్ పెట్టి మొదలుపెట్టు నొక్కండి. పేజీ తెరిచే ఉంచండి; ఫోన్ వేడైతే, బ్యాటరీ తక్కువైతే నెమ్మదిస్తుంది.',
+    'అలర్ట్‌లు వాయిస్‌లో చెబుతుంది; ఇల్లు, పొలం అలర్ట్‌లు మీ వేరే ఫోన్లకి, 6 అంకెల కోడ్‌తో జత చేసిన ఫోన్లకి వెళ్తాయి. ఇది సహాయం మాత్రమే, గ్యారంటీ కాదు: బండి నడిపేవారే బాధ్యులు, అత్యవసరమైతే 112 కి కాల్ చేయండి.',
+  ]),
   '/me/creator-camera': _H('Creator Camera', 'క్రియేటర్ కెమెరా', [
     'Stand the phone somewhere steady and step back. The voice says where to stand and if the light is low.',
     'Tap Record. If you leave the frame the recording pauses by itself and goes on when you are back; that part is not in the video.',
@@ -1773,6 +1783,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్యాకెట్, షెల్ఫ్, మెనూ బోర్డు, సప్లయర్ బిల్లు, మన బిల్లు / చిట్టీ, లేదా కస్టమర్ తెచ్చిన బిల్లు కెమెరాకు చూపించండి. వెలుతురు తక్కువైతే దగ్గరగా తీయండి.',
     'ఏం కనిపించిందో, ఏం చేస్తానో ASKODOX చెబుతుంది: ఐటమ్స్ జోడించడం, కొనుగోలు బిల్లు నింపడం, అమ్మకం బిల్లు, రిటర్న్. అవును = చేస్తుంది, కాదు = మారుస్తుంది, ఆపు = వదిలేస్తుంది.',
     'షాప్ వీడియో చూపిస్తే ఐటమ్స్ తీసి, వాయిస్‌తో వీడియో / వాయిస్ లేకుండా / వద్దు అని అడుగుతుంది. వీడియో మీరే షేర్ చేయాలి.',
+  ]),
+  '/pos/:id/camera-ai': _H('Camera AI', 'కెమెరా AI', [
+    'Pick one job and tap Yes: count at the gate, ripe / raw count, while driving, baby / elder at home, birth watch, exercise, or the night guard (in camera eyes). Everything runs on this phone; no photo, video or sound is sent.',
+    'Answer the yes / no cards (what to count, which vehicle and limit, which sounds), point the phone and tap Start. Keep the page open; it slows down when the phone is hot or the battery is low.',
+    'Alerts are spoken and, for home and farm, sent to your other phones and to phones you paired with the 6-digit code. They are only an aid, not a guarantee: the driver stays responsible, and in an emergency call 112.',
+  ], [
+    'ఒక పని ఎంచుకుని అవును నొక్కండి: గేటు దగ్గర లెక్క, పండినవి / పచ్చివి, బండి నడిపేటప్పుడు, ఇంట్లో పాప / పెద్దవాళ్ళు, పశువు ఈనే సమయం, వ్యాయామం, రాత్రి కాపలా (కెమెరా కళ్ళలో). అంతా ఈ ఫోన్‌లోనే; ఫోటో, వీడియో, శబ్దం ఎక్కడికీ వెళ్ళవు.',
+    'అవును / కాదు కార్డులకు జవాబు ఇవ్వండి (ఏమి లెక్కించాలి, ఏ బండి, హద్దు, ఏ శబ్దాలు), ఫోన్ పెట్టి మొదలుపెట్టు నొక్కండి. పేజీ తెరిచే ఉంచండి; ఫోన్ వేడైతే, బ్యాటరీ తక్కువైతే నెమ్మదిస్తుంది.',
+    'అలర్ట్‌లు వాయిస్‌లో చెబుతుంది; ఇల్లు, పొలం అలర్ట్‌లు మీ వేరే ఫోన్లకి, 6 అంకెల కోడ్‌తో జత చేసిన ఫోన్లకి వెళ్తాయి. ఇది సహాయం మాత్రమే, గ్యారంటీ కాదు: బండి నడిపేవారే బాధ్యులు, అత్యవసరమైతే 112 కి కాల్ చేయండి.',
   ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
     'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',

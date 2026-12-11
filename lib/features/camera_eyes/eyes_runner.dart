@@ -27,7 +27,13 @@ class AskodoxEyesRunnerIo {
     this.look,
     this.table,
     this.generation,
+    this.holdBack,
   });
+
+  /// Camera AI (owner 2026-12-11, design camera-ai-modes 7): just before a night alarm rings, a few looks with the
+  /// on-phone AI. True = in good light it saw only a cat / dog / bird, no person: this alarm is held back. Null /
+  /// false / any failure = the alarm rings exactly as before.
+  final Future<bool> Function(int cam)? holdBack;
 
   /// How many times a phone camera has been (re)opened (taking turns between back and front): when it changes,
   /// the runner forgets that camera's tracks and night baseline. Null / 0 for cameras that never reopen.
@@ -622,6 +628,15 @@ class AskodoxEyesRunner {
       if (grey == null) continue;
       _fresh(c);
       if (!c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now))) continue;
+      var animal = false;
+      try {
+        animal = await io.holdBack?.call(c.cam.no) ?? false;
+      } catch (_) {}
+      if (animal) {
+        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm ఆపాను',
+            'Only an animal at ${c.cam.label(false)} (cat / dog / bird), alarm held back');
+        continue;
+      }
       if (practiceNight) {
         // First night is practice: the owner sees what WOULD have rung, nothing rings.
         await _seal({'t': 'practice', 'at': _wall(now), 'cam': c.cam.label(true)}, news: true);

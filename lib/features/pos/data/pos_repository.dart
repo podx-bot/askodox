@@ -845,6 +845,17 @@ class AskodoxPosRepository {
   /// Count ANY thing from a photo (owner 2026-12-01): {data, mime, what} -> {count, what, points 0-1000, hints}.
   Future<AskodoxJson> photoCountRead(AskodoxJson photo) =>
       _send('POST', '/api/me/photo-count/read', body: photo, timeout: const Duration(seconds: 60));
+  /// Camera AI (owner 2026-12-11): pair a listening phone, and tell it a fixed alert kind (no picture, no sound).
+  Future<AskodoxJson> cameraAiPairStart() => _send('POST', '/api/camera-ai/pair/start');
+  Future<AskodoxJson> cameraAiPairJoin(String code) => _send('POST', '/api/camera-ai/pair/join', body: {'code': code});
+  Future<AskodoxJson> cameraAiListeners() => _send('GET', '/api/camera-ai/listeners');
+  Future<AskodoxJson> cameraAiApprove(String listener, bool yes) =>
+      _send('POST', '/api/camera-ai/listeners/${Uri.encodeComponent(listener)}/approve', body: {'yes': yes});
+  Future<AskodoxJson> cameraAiRemove(String other) =>
+      _send('DELETE', '/api/camera-ai/listeners/${Uri.encodeComponent(other)}');
+  Future<AskodoxJson> cameraAiAlert(String kind, String lang, {String pushToken = ''}) => _send(
+      'POST', '/api/camera-ai/alert', body: {'kind': kind, 'lang': lang, if (pushToken.isNotEmpty) 'push_token': pushToken});
+  Future<AskodoxJson> cameraAiAlerts() => _send('GET', '/api/camera-ai/alerts');
   Future<AskodoxJson> cashCountRead(AskodoxJson photo) =>
       _send('POST', '/api/me/cash-count/read', body: photo, timeout: const Duration(seconds: 60));
   /// Cash count from a video of notes counted by hand (owner 2026-12-02): approximate total + range. Long: frames read.

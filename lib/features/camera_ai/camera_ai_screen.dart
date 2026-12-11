@@ -1,0 +1,1052 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:camera/camera.dart' show CameraPreview;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../services/push_registration.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
+import '../camera_eyes/eyes_dual.dart' show askodoxEyesHeat, askodoxEyesLowBattery;
+import '../camera_eyes/eyes_source.dart';
+import '../pos/data/pos_repository.dart';
+import 'ai_detect.dart';
+import 'ai_frames.dart';
+import 'ai_jobs.dart';
+import 'ai_runner.dart';
+import 'ai_vision.dart';
+import 'ai_voice.dart';
+
+const _device = MethodChannel('com.askodox.app/device');
+
+/// The jobs a page offers: the Me side (anyone: farm, road, home, exercise) or a shop (all, with the night guard).
+List<AskodoxAiJob> askodoxCameraAiJobs({required bool shop}) => [
+      AskodoxAiJob.gate,
+      AskodoxAiJob.produce,
+      AskodoxAiJob.vehicle,
+      AskodoxAiJob.home,
+      AskodoxAiJob.birth,
+      if (shop) AskodoxAiJob.night,
+      AskodoxAiJob.exercise,
+    ];
+
+/// Name and one line per job (te / en).
+(String, String) askodoxCameraAiJobName(AskodoxAiJob job, bool te) => switch (job) {
+      AskodoxAiJob.gate => te
+          ? ('గేటు దగ్గర లెక్క', 'పశువులు, గొర్రెలు, కోళ్ళు, మనుషులు, బండ్లు: ఎన్ని వెళ్ళాయి, ఎన్ని వచ్చాయి')
+          : ('Count at the gate', 'Cattle, sheep, birds, people, vehicles: how many went out, how many came back'),
+      AskodoxAiJob.produce => te
+          ? ('పండినవి / పచ్చివి లెక్క', 'టమోటా, మామిడి, అరటి, మిర్చి, నిమ్మ: రంగు చూసి గ్రేడ్ వారీగా సుమారు లెక్క')
+          : ('Ripe / raw count', 'Tomato, mango, banana, chilli, lemon: a rough count per grade by colour'),
+      AskodoxAiJob.vehicle => te
+          ? ('బండి నడిపేటప్పుడు', 'స్పీడ్ ఎక్కువైతే, ముందు బండి దగ్గరైతే, రెడ్ సిగ్నల్, నిద్ర వస్తే చెబుతుంది')
+          : ('While driving', 'Says when you go too fast, the vehicle ahead is close, a red signal, or you look sleepy'),
+      AskodoxAiJob.home => te
+          ? ('ఇంట్లో పాప / పెద్దవాళ్ళు', 'పాప ఏడుపు, పడిపోవడం, అరుపు, పొగ అలారం: మీ వేరే ఫోన్‌కి చెబుతుంది')
+          : ('Baby / elder at home', 'Baby crying, a fall, a scream, a smoke alarm: tells your other phone'),
+      AskodoxAiJob.birth => te
+          ? ('పశువు ఈనే సమయం', 'షెడ్‌లో పశువు అశాంతిగా ఉంటే, పడుకుని లేవకపోతే చెబుతుంది')
+          : ('Animal close to giving birth', 'Says when an animal in the shed is very restless or lies flat'),
+      AskodoxAiJob.night => te
+          ? ('రాత్రి కాపలా', 'కెమెరా కళ్ళలో: పిల్లి / కుక్క వస్తే alarm మోగదు, మనిషి వస్తే మోగుతుంది')
+          : ('Night guard', 'In camera eyes: a cat or dog no longer rings the alarm, a person still does'),
+      AskodoxAiJob.exercise => te
+          ? ('వ్యాయామం లెక్క', 'స్కిప్పింగ్, గుంజీలు, జంపింగ్ జాక్స్: ఎన్నిసార్లు చేశారో లెక్కిస్తుంది')
+          : ('Exercise count', 'Skipping, squats, jumping jacks: counts how many you did'),
+    };
+
+/// The jobs in the order the person's words point to (chat "?job=vehicle", or a word such as "బండి").
+List<AskodoxAiJob> askodoxCameraAiOrder(List<AskodoxAiJob> jobs, String hint) {
+  final h = hint.toLowerCase();
+  int score(AskodoxAiJob j) {
+    if (h.isEmpty) return 0;
+    if (h == j.name) return 3;
+    final words = switch (j) {
+      AskodoxAiJob.gate => ['count', 'gate', 'cattle', 'buffalo', 'లెక్క', 'పశువ', 'గేదె', 'గొర్రె', 'కోళ్ళ'],
+      AskodoxAiJob.produce => ['tomato', 'ripe', 'grade', 'sort', 'టమోటా', 'పండిన', 'మామిడి'],
+      AskodoxAiJob.vehicle => ['speed', 'drive', 'signal', 'bike', 'car', 'స్పీడ్', 'బండి', 'సిగ్నల్', 'నిద్ర'],
+      AskodoxAiJob.home => ['baby', 'fall', 'elder', 'cry', 'పాప', 'పడిపో', 'ఏడుపు'],
+      AskodoxAiJob.birth => ['birth', 'calving', 'ఈనే', 'ఈత'],
+      AskodoxAiJob.night => ['night', 'thief', 'రాత్రి', 'దొంగ'],
+      AskodoxAiJob.exercise => ['exercise', 'skip', 'squat', 'వ్యాయామ', 'స్కిప్'],
+    };
+    return words.any(h.contains) ? 2 : 0;
+  }
+
+  final list = [...jobs];
+  list.sort((a, b) => score(b).compareTo(score(a)));
+  return list;
+}
+
+/// Gate / line count groups the page offers (keys of askodoxAiTargets).
+(String, String) askodoxCameraAiTargetName(String key) => switch (key) {
+      'cattle' => ('ఆవులు / గేదెలు', 'Cows / buffaloes'),
+      'goats_sheep' => ('మేకలు / గొర్రెలు', 'Goats / sheep'),
+      'horses' => ('గుర్రాలు', 'Horses'),
+      'birds' => ('కోళ్ళు / పక్షులు', 'Hens / birds'),
+      'dogs' => ('కుక్కలు', 'Dogs'),
+      'people' => ('మనుషులు', 'People'),
+      'vehicles' => ('బండ్లు', 'Vehicles'),
+      'bottles' => ('సీసాలు', 'Bottles'),
+      _ => (key, key),
+    };
+
+(String, String) askodoxCameraAiCropName(String key) => switch (key) {
+      'tomato' => ('టమోటా', 'Tomato'),
+      'mango' => ('మామిడి', 'Mango'),
+      'banana' => ('అరటి', 'Banana'),
+      'chilli' => ('మిర్చి', 'Chilli'),
+      'lemon' => ('నిమ్మ', 'Lemon'),
+      _ => (key, key),
+    };
+
+(String, String) askodoxCameraAiGradeName(String grade) => switch (grade) {
+      'ripe' => ('పండినవి', 'Ripe'),
+      'half' => ('సగం పండినవి', 'Half ripe'),
+      'raw' => ('పచ్చివి', 'Raw'),
+      'spoiled' => ('పాడైనవి', 'Spoiled'),
+      _ => (grade, grade),
+    };
+
+(String, String) askodoxCameraAiVehicleName(AskodoxAiVehicle v) => switch (v) {
+      AskodoxAiVehicle.bike => ('బైక్', 'Bike'),
+      AskodoxAiVehicle.car => ('కారు', 'Car'),
+      AskodoxAiVehicle.auto => ('ఆటో', 'Auto'),
+      AskodoxAiVehicle.tractor => ('ట్రాక్టర్', 'Tractor'),
+      AskodoxAiVehicle.lorry => ('లారీ', 'Lorry'),
+    };
+
+(String, String) askodoxCameraAiSoundName(AskodoxAiHomeSound s) => switch (s) {
+      AskodoxAiHomeSound.babyCry => ('పాప ఏడుపు', 'Baby crying'),
+      AskodoxAiHomeSound.scream => ('అరుపు', 'Scream'),
+      AskodoxAiHomeSound.smokeAlarm => ('పొగ / ఫైర్ అలారం', 'Smoke / fire alarm'),
+      AskodoxAiHomeSound.glass => ('అద్దం పగలడం', 'Glass breaking'),
+    };
+
+/// The words of an alert kind a listening phone got (same words as the server's push).
+(String, String) askodoxCameraAiKindName(String kind) => switch (kind) {
+      'baby_cry' => ('పాప ఏడుస్తోంది', 'The baby is crying'),
+      'fall' => ('ఎవరో పడిపోయినట్టు ఉంది, జవాబు రాలేదు', 'Someone may have fallen and did not answer'),
+      'scream' => ('అరుపు వినిపించింది', 'A scream was heard'),
+      'smoke_alarm' => ('పొగ / ఫైర్ అలారం మోగుతోంది', 'A smoke or fire alarm is ringing'),
+      'glass' => ('అద్దం పగిలిన శబ్దం', 'Glass breaking was heard'),
+      'herd_missing' => ('పశువులు అన్నీ తిరిగి రాలేదు', 'Not all the animals are back'),
+      'birth' => ('ఒక పశువు ఈనే సమయం కావచ్చు', 'An animal may be close to giving birth'),
+      _ => (kind, kind),
+    };
+
+/// Why the AI is not ready, in one line.
+String askodoxCameraAiProblemText(AskodoxAiProblem p, bool te) => switch (p) {
+      AskodoxAiProblem.oldApp => te
+          ? 'AI కళ్ళు కొత్త యాప్ వెర్షన్ లో వస్తాయి. Play Store లో అప్‌డేట్ చేయండి.'
+          : 'AI eyes come with the new app version. Please update from the Play Store.',
+      AskodoxAiProblem.noRuntime => te
+          ? 'ఈ ఫోన్‌లో Google Play services AI లేదు / పాతది. Play services అప్‌డేట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.'
+          : 'This phone\'s Google Play services has no AI runtime yet. Try again after it updates.',
+      AskodoxAiProblem.noFile || AskodoxAiProblem.download => te
+          ? 'AI ఫైల్ డౌన్‌లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి (ఒక్కసారి మాత్రమే).'
+          : 'Could not download the AI file. Check the internet and tap again (only once).',
+      AskodoxAiProblem.load => te ? 'AI ఈ ఫోన్‌లో తెరుచుకోలేదు.' : 'The AI could not open on this phone.',
+      AskodoxAiProblem.permission =>
+        te ? 'మైక్ అనుమతి ఇవ్వలేదు. శబ్దాలు వినాలంటే అనుమతి ఇవ్వండి.' : 'No microphone permission. Allow it to hear sounds.',
+      AskodoxAiProblem.noMic => te ? 'మైక్ తెరుచుకోలేదు.' : 'Could not open the microphone.',
+      AskodoxAiProblem.micBusy =>
+        te ? 'మైక్ వేరే యాప్ / కాల్ వాడుతోంది.' : 'Another app or a call is using the microphone.',
+    };
+
+/// CAMERA AI / కెమెరా AI (owner 2026-12-11): the phone's camera + on-phone AI does one job while this page is open:
+/// counts at a gate, sorts produce by colour, watches the road or the driver, listens and looks at home, watches a
+/// pen for a birth, counts exercise. The person only says yes / no / stop; numbers are on the screen, the voice
+/// says fixed lines. Every aid job says it is only an aid. Design: docs/designs/camera-ai-modes/design_draft.md.
+class AskodoxCameraAiScreen extends ConsumerStatefulWidget {
+  const AskodoxCameraAiScreen({super.key, this.businessId, this.job = ''});
+
+  /// Null on the Me side (`/me/camera-ai`).
+  final String? businessId;
+
+  /// The chat's hint ("vehicle", or the person's own words): that job is asked first.
+  final String job;
+
+  @override
+  ConsumerState<AskodoxCameraAiScreen> createState() => _AskodoxCameraAiScreenState();
+}
+
+class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> with WidgetsBindingObserver {
+  AskodoxAiJob? _job; // the job being set up / running
+  bool _running = false, _busy = false;
+  String _note = '';
+
+  // setup answers (yes / no cards, nothing typed)
+  String _target = 'cattle', _crop = 'tomato';
+  AskodoxAiVehicle _vehicle = AskodoxAiVehicle.bike;
+  int? _limit;
+  bool _limitAsked = false, _driver = false, _carry = false, _fall = true;
+  final _sounds = <AskodoxAiHomeSound>{AskodoxAiHomeSound.babyCry, AskodoxAiHomeSound.smokeAlarm};
+
+  // running
+  AskodoxAiRunner? _runner;
+  AskodoxEyesPhoneCamera? _camera;
+  AskodoxAiVoice? _voice;
+  StreamSubscription<Position>? _gps;
+  StreamSubscription<AccelerometerEvent>? _accel;
+  Timer? _health, _herd, _ask;
+  int _backOff = 1;
+  TextRecognizer? _reader;
+  FaceDetector? _faces;
+  String _pushToken = '';
+
+  // pairing + alerts
+  List<AskodoxJson> _alerts = const [];
+  AskodoxJson _links = const {};
+  String _code = '', _qr = '';
+  DateTime? _codeUntil;
+  final _joinCode = TextEditingController();
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+  String get _lang {
+    final code = Localizations.localeOf(context).languageCode;
+    return code == 'te' || code == 'hi' ? code : 'en';
+  }
+
+  AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+  AskodoxAiVision get _vision => AskodoxAiVision.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_loadPairs()));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_stop(say: false));
+    _joinCode.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // v1 runs only with the page in front (design 7): leaving it stops the job and says so on return.
+    if (state == AppLifecycleState.paused && _running) {
+      unawaited(_stop(say: false));
+      if (mounted) {
+        setState(() => _note = _te
+            ? 'పేజీ మూసేశారు, పని ఆపాను. మళ్ళీ మొదలుపెట్టండి.'
+            : 'The page was left, so the job stopped. Start it again.');
+      }
+    }
+  }
+
+  Future<void> _loadPairs() async {
+    try {
+      final a = await _repo.cameraAiAlerts();
+      final l = await _repo.cameraAiListeners();
+      if (!mounted) return;
+      setState(() {
+        _alerts = askodoxPosList(a['alerts']);
+        _links = l;
+      });
+    } catch (_) {}
+  }
+
+  AskodoxAiSettings get _settings => AskodoxAiSettings(
+        job: _job ?? AskodoxAiJob.gate,
+        target: _target,
+        crop: _crop,
+        vehicle: _vehicle,
+        limit: _limit,
+        driver: _driver,
+        homeSounds: {..._sounds},
+        homeFall: _fall,
+      );
+
+  // ------------------------------------------------------------------------------------------------ start / stop
+
+  Future<void> _start() async {
+    final job = _job;
+    if (job == null || _busy) return;
+    if (job == AskodoxAiJob.night) {
+      final id = widget.businessId;
+      if (id != null) context.push('/pos/$id/camera-eyes');
+      return;
+    }
+    final s = _settings;
+    setState(() {
+      _busy = true;
+      _note = _te ? 'సిద్ధం చేస్తున్నాను...' : 'Getting ready...';
+    });
+    try {
+      if (s.detects) {
+        if (!await _vision.hasFile(AskodoxAiKind.detect) && mounted) {
+          setState(() => _note = _te
+              ? 'AI ఫైల్ ఒక్కసారి డౌన్‌లోడ్ అవుతోంది (${askodoxAiModels[AskodoxAiKind.detect]!.megabytes} MB)...'
+              : 'Downloading the AI file once (${askodoxAiModels[AskodoxAiKind.detect]!.megabytes} MB)...');
+        }
+        final p = await _vision.ready(AskodoxAiKind.detect);
+        if (p != null) return _fail(askodoxCameraAiProblemText(p, _te));
+      }
+      if (s.listens) {
+        final p = await _vision.ready(AskodoxAiKind.sound) ?? await _vision.listenStart();
+        if (p != null) return _fail(askodoxCameraAiProblemText(p, _te));
+      }
+      final needsCamera = job != AskodoxAiJob.home || s.homeFall;
+      if (needsCamera) {
+        final cam = _camera = AskodoxEyesPhoneCamera(front: s.driver, minGap: askodoxAiLookGap(job));
+        if (!await cam.start() || !await cam.firstFrame()) {
+          return _fail(_te
+              ? 'కెమెరా తెరవలేకపోయాను. కెమెరా అనుమతి చూడండి, వేరే యాప్ వాడుతుంటే మూసేయండి.'
+              : 'Could not open the camera. Check the permission and close any other app using it.');
+        }
+      }
+      try {
+        _pushToken = await ref.read(askodoxPushBackendProvider).token() ?? '';
+      } catch (_) {}
+      final voice = _voice = AskodoxAiVoice(lang: _lang);
+      unawaited(voice.prefetch(askodoxAiJobLines(s)));
+      final runner = _runner = AskodoxAiRunner(settings: s, vision: _vision, frame: _frame, onAlert: _onAlert);
+      runner.addListener(_changed);
+      _running = true;
+      _note = '';
+      await _screen(true);
+      unawaited(_loop(runner, job));
+      if (s.listens) unawaited(_listenLoop(runner));
+      if (job == AskodoxAiJob.vehicle) await _startVehicle(runner, s);
+      if (job == AskodoxAiJob.home) _startHome(runner);
+      if (job == AskodoxAiJob.gate) _herdTimer(runner);
+      _health = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_checkHealth(job)));
+      unawaited(_checkHealth(job));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _fail(String why) {
+    unawaited(_stop(say: false));
+    if (mounted) setState(() => _note = why);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  Future<AskodoxAiSquare?> _frame() async {
+    final raw = _camera?.raw;
+    if (raw == null) return null;
+    return compute(
+        askodoxAiYuvSquare,
+        AskodoxAiYuv(raw.y, raw.u, raw.v, raw.w, raw.h, raw.stride, raw.uvStride, raw.uvStep,
+            rotate: raw.rotate, mirror: _camera?.front ?? false));
+  }
+
+  Future<void> _loop(AskodoxAiRunner runner, AskodoxAiJob job) async {
+    final gap = askodoxAiLookGap(job);
+    while (_running && identical(runner, _runner)) {
+      if (_backOff == 0) {
+        await Future<void>.delayed(const Duration(seconds: 5));
+        continue;
+      }
+      final started = DateTime.now();
+      if (_settings.driver && job == AskodoxAiJob.vehicle) {
+        await _lookAtDriver(runner);
+      } else {
+        await runner.look();
+      }
+      final spent = DateTime.now().difference(started);
+      final wait = gap * _backOff - spent;
+      await Future<void>.delayed(wait.isNegative ? const Duration(milliseconds: 30) : wait);
+    }
+  }
+
+  Future<void> _listenLoop(AskodoxAiRunner runner) async {
+    while (_running && identical(runner, _runner)) {
+      await runner.listen();
+      await Future<void>.delayed(const Duration(milliseconds: 960));
+    }
+  }
+
+  Future<void> _checkHealth(AskodoxAiJob job) async {
+    try {
+      final h = Map<String, Object?>.from(await _device.invokeMethod<Map>('deviceHealth') ?? const {});
+      final b = askodoxAiBackOff(heat: askodoxEyesHeat(h), lowBattery: askodoxEyesLowBattery(h), job: job);
+      if (b != _backOff && mounted) setState(() => _backOff = b);
+    } catch (_) {}
+  }
+
+  Future<void> _screen(bool on) async {
+    try {
+      await _device.invokeMethod('keepScreenOn', {'on': on});
+      await _device.invokeMethod('screenDim', {'on': on});
+    } catch (_) {}
+  }
+
+  Future<void> _stop({bool say = true}) async {
+    final was = _running;
+    _running = false;
+    _runner?.removeListener(_changed);
+    _runner = null;
+    for (final t in [_health, _herd, _ask]) {
+      t?.cancel();
+    }
+    _health = _herd = _ask = null;
+    await _gps?.cancel();
+    await _accel?.cancel();
+    _gps = null;
+    _accel = null;
+    final cam = _camera;
+    _camera = null;
+    await cam?.stop();
+    if (_settings.listens) await _vision.listenStop();
+    await _reader?.close();
+    await _faces?.close();
+    _reader = null;
+    _faces = null;
+    if (was) await _screen(false);
+    if (say && mounted) setState(() {});
+  }
+
+  // ------------------------------------------------------------------------------------------------ alerts
+
+  void _onAlert(AskodoxAiAlert a) {
+    unawaited(_voice?.say(a.line));
+    final kind = a.kind;
+    if (kind != null) unawaited(_send(kind));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _send(String kind) async {
+    try {
+      await _repo.cameraAiAlert(kind, _lang, pushToken: _pushToken);
+    } catch (_) {}
+  }
+
+  /// Gate: at the usual back-by time (19:00 until 3 days are known) the herd is checked once.
+  void _herdTimer(AskodoxAiRunner runner) {
+    if (!const {'cattle', 'goats_sheep', 'horses', 'birds'}.contains(_target)) return;
+    final now = DateTime.now();
+    final by = askodoxAiBackBy(const []);
+    var at = DateTime(now.year, now.month, now.day, by ~/ 60, by % 60);
+    if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
+    _herd = Timer(at.difference(now), () {
+      if (identical(runner, _runner)) runner.checkHerd();
+    });
+  }
+
+  // ------------------------------------------------------------------------------------------------ vehicle
+
+  Future<void> _startVehicle(AskodoxAiRunner runner, AskodoxAiSettings s) async {
+    try {
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(() => _note = _te
+              ? 'లొకేషన్ అనుమతి లేదు: స్పీడ్ చూడలేను. మిగతావి పనిచేస్తాయి.'
+              : 'No location permission: speed is off. The rest works.');
+        }
+      } else {
+        _gps = Geolocator.getPositionStream(
+                locationSettings: const LocationSettings(accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 0))
+            .listen((pos) {
+          if (!identical(runner, _runner)) return;
+          runner.gps(math.max(0, pos.speed) * 3.6, pos.latitude, pos.longitude);
+        });
+      }
+    } catch (_) {}
+    if (s.driver) {
+      _faces = FaceDetector(options: FaceDetectorOptions(enableClassification: true, performanceMode: FaceDetectorMode.fast));
+    } else {
+      _reader = TextRecognizer(script: TextRecognitionScript.latin);
+      _ask = Timer.periodic(const Duration(milliseconds: 1500), (_) => unawaited(_readBoard(runner)));
+    }
+  }
+
+  bool _boardBusy = false;
+
+  /// Speed-limit boards: text on the right half of the road picture, and red around it.
+  Future<void> _readBoard(AskodoxAiRunner runner) async {
+    final reader = _reader, cam = _camera;
+    if (_boardBusy || reader == null || cam == null || _backOff == 0) return;
+    _boardBusy = true;
+    File? file;
+    try {
+      final jpeg = await cam.colorPicture(outW: 480);
+      final square = await _frame();
+      if (jpeg == null || square == null) return;
+      file = await _temp(jpeg);
+      final text = await reader.processImage(InputImage.fromFilePath(file.path));
+      final pic = img.decodeJpg(Uint8List.fromList(jpeg));
+      if (pic == null) return;
+      for (final block in text.blocks) {
+        final r = block.boundingBox;
+        if (r.center.dx < pic.width / 2) continue; // boards stand on the side of the road
+        final pad = math.max(r.width, r.height) * 0.6;
+        final thing = AskodoxAiThing('board', 1, ((r.left - pad) / pic.width).clamp(0, 1),
+            ((r.top - pad) / pic.height).clamp(0, 1), ((r.right + pad) / pic.width).clamp(0, 1),
+            ((r.bottom + pad) / pic.height).clamp(0, 1));
+        runner.boardRead(block.text, askodoxAiRedShare(square, thing));
+      }
+    } catch (_) {
+    } finally {
+      _boardBusy = false;
+      if (file != null) unawaited(_drop(file));
+    }
+  }
+
+  Future<void> _lookAtDriver(AskodoxAiRunner runner) async {
+    final faces = _faces, cam = _camera;
+    if (faces == null || cam == null) return;
+    File? file;
+    try {
+      final jpeg = await cam.colorPicture(outW: 480);
+      if (jpeg == null) return;
+      file = await _temp(jpeg);
+      final found = await faces.processImage(InputImage.fromFilePath(file.path));
+      if (found.isEmpty) {
+        runner.face();
+      } else {
+        found.sort((a, b) => (b.boundingBox.width).compareTo(a.boundingBox.width));
+        final f = found.first;
+        runner.face(leftOpen: f.leftEyeOpenProbability, rightOpen: f.rightEyeOpenProbability, headX: f.headEulerAngleX);
+      }
+    } catch (_) {
+    } finally {
+      if (file != null) unawaited(_drop(file));
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------------ home
+
+  void _startHome(AskodoxAiRunner runner) {
+    _ask = Timer.periodic(const Duration(seconds: 5), (_) => runner.checkFall());
+    if (_carry) {
+      _accel = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen((e) {
+        if (!identical(runner, _runner)) return;
+        runner.accel(math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z) / 9.81);
+      });
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------------ pairing
+
+  Future<void> _pairStart() async {
+    try {
+      final out = await _repo.cameraAiPairStart();
+      if (!mounted) return;
+      setState(() {
+        _code = '${out['code'] ?? ''}';
+        _qr = '${out['qr'] ?? ''}';
+        _codeUntil = DateTime.now().add(Duration(seconds: int.tryParse('${out['expires_in']}') ?? 600));
+      });
+    } on AskodoxPosException catch (e) {
+      if (mounted) setState(() => _note = e.message(_te));
+    }
+  }
+
+  Future<void> _pairJoin() async {
+    final code = _joinCode.text.replaceAll(RegExp(r'\D'), '');
+    if (code.length != 6) return;
+    try {
+      final out = await _repo.cameraAiPairJoin(code);
+      if (!mounted) return;
+      _joinCode.clear();
+      setState(() => _note = '${out['state']}' == 'on'
+          ? (_te ? 'జత అయ్యింది. ఆ ఫోన్ అలర్ట్‌లు ఇక్కడికి వస్తాయి.' : 'Paired. That phone\'s alerts come here.')
+          : (_te ? 'ఆ ఫోన్ వాళ్ళు అవును అనగానే అలర్ట్‌లు వస్తాయి.' : 'Alerts start once that phone says yes.'));
+      await _loadPairs();
+    } on AskodoxPosException catch (e) {
+      if (mounted) setState(() => _note = e.message(_te));
+    }
+  }
+
+  Future<void> _approve(String listener, bool yes) async {
+    try {
+      await _repo.cameraAiApprove(listener, yes);
+      await _loadPairs();
+    } catch (_) {}
+  }
+
+  Future<void> _remove(String other) async {
+    try {
+      await _repo.cameraAiRemove(other);
+      await _loadPairs();
+    } catch (_) {}
+  }
+
+  // ------------------------------------------------------------------------------------------------ build
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    return Scaffold(
+      appBar: AskodoxAppBar(title: Text(te ? 'కెమెరా AI' : 'Camera AI')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_note.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(_note, key: const Key('askodoxCameraAiNote'), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            if (_running) ..._runningView(te) else if (_job != null) ..._setupView(te) else ..._pickView(te),
+            if (!_running) ..._alertsView(te),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _pickView(bool te) {
+    final jobs = askodoxCameraAiOrder(askodoxCameraAiJobs(shop: widget.businessId != null), widget.job);
+    return [
+      Text(te ? 'ఏ పని చేయాలి?' : 'Which job?', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 4),
+      Text(te
+          ? 'అంతా ఈ ఫోన్‌లోనే జరుగుతుంది. ఫోటో, వీడియో, శబ్దం ఎక్కడికీ వెళ్ళవు.'
+          : 'Everything runs on this phone. No photo, video or sound leaves it.'),
+      const SizedBox(height: 12),
+      for (final j in jobs)
+        Card(
+          child: ListTile(
+            key: Key('askodoxCameraAiJob-${j.name}'),
+            title: Text(askodoxCameraAiJobName(j, te).$1, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(askodoxCameraAiJobName(j, te).$2),
+            trailing: FilledButton(
+              onPressed: () => setState(() {
+                _job = j;
+                _note = '';
+              }),
+              child: Text(te ? 'అవును' : 'Yes'),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Widget _chips<T>(List<T> values, T selected, String Function(T) name, void Function(T) pick) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final v in values)
+            ChoiceChip(label: Text(name(v)), selected: v == selected, onSelected: (_) => setState(() => pick(v))),
+        ],
+      );
+
+  List<Widget> _setupView(bool te) {
+    final job = _job!;
+    final (title, line) = askodoxCameraAiJobName(job, te);
+    final aid = askodoxAiAidLine(job, _lang);
+    return [
+      Text(title, style: Theme.of(context).textTheme.titleLarge),
+      Text(line),
+      const SizedBox(height: 12),
+      if (aid != null)
+        Container(
+          key: const Key('askodoxCameraAiAid'),
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(12)),
+          child: Text(aid, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      ...switch (job) {
+        AskodoxAiJob.gate => [
+            Text(te ? 'ఏమి లెక్కించాలి?' : 'What to count?'),
+            const SizedBox(height: 8),
+            _chips<String>(askodoxAiTargets.keys.toList(), _target, (k) => te ? askodoxCameraAiTargetName(k).$1 : askodoxCameraAiTargetName(k).$2,
+                (k) => _target = k),
+            const SizedBox(height: 8),
+            Text(te
+                ? 'గేటు / దారి కనిపించేలా ఫోన్ పెట్టండి. నడిచే దారి చూసి లెక్క లైన్ నేనే పెడతాను. గుంపుగా వస్తే లెక్క తక్కువ రావచ్చు.'
+                : 'Point the phone at the gate or path. I put the counting line across the path myself. A bunch together may count low.'),
+          ],
+        AskodoxAiJob.produce => [
+            Text(te ? 'ఏ పంట?' : 'Which crop?'),
+            const SizedBox(height: 8),
+            _chips<String>(askodoxAiCrops.keys.toList(), _crop, (k) => te ? askodoxCameraAiCropName(k).$1 : askodoxCameraAiCropName(k).$2,
+                (k) => _crop = k),
+            const SizedBox(height: 8),
+            Text(te
+                ? 'కుప్పని పైనుంచి చూపించండి. రంగుతో సుమారు లెక్క (ఒకదానిపై ఒకటి ఉంటే తక్కువ వస్తుంది).'
+                : 'Show the heap from above. A rough count by colour (stacked ones count low).'),
+          ],
+        AskodoxAiJob.vehicle => [
+            Text(te ? 'ఏ బండి?' : 'Which vehicle?'),
+            const SizedBox(height: 8),
+            _chips<AskodoxAiVehicle>(AskodoxAiVehicle.values, _vehicle,
+                (v) => te ? askodoxCameraAiVehicleName(v).$1 : askodoxCameraAiVehicleName(v).$2, (v) {
+              _vehicle = v;
+              _limit = null;
+              _limitAsked = false;
+            }),
+            const SizedBox(height: 12),
+            _limitCard(te),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              key: const Key('askodoxCameraAiDriver'),
+              value: _driver,
+              onChanged: (v) => setState(() => _driver = v),
+              title: Text(te ? 'నా ముఖం చూసి నిద్ర చెప్పు (ముందు కెమెరా)' : 'Watch my eyes for sleep (front camera)'),
+              subtitle: Text(te
+                  ? 'ఫోన్ రెండూ ఒకేసారి చేయలేదు: ఆన్ చేస్తే రోడ్డు చూడటం ఆఫ్. స్పీడ్ చెప్పడం మాత్రం ఉంటుంది.'
+                  : 'The phone can\'t do both: on = the road watch is off. The speed line still works.'),
+            ),
+            Text(te ? 'బైక్ మీద: Bluetooth / హెల్మెట్ ఇయర్‌ఫోన్ కలపండి.' : 'On a bike: connect Bluetooth / helmet earphones.'),
+          ],
+        AskodoxAiJob.home => [
+            Text(te ? 'ఏ శబ్దాలు వినాలి?' : 'Which sounds?'),
+            for (final s in AskodoxAiHomeSound.values)
+              CheckboxListTile(
+                value: _sounds.contains(s),
+                onChanged: (v) => setState(() => v == true ? _sounds.add(s) : _sounds.remove(s)),
+                title: Text(te ? askodoxCameraAiSoundName(s).$1 : askodoxCameraAiSoundName(s).$2),
+              ),
+            SwitchListTile(
+              value: _fall,
+              onChanged: (v) => setState(() => _fall = v),
+              title: Text(te ? 'కెమెరాతో పడిపోవడం చూడు' : 'Watch for a fall with the camera'),
+            ),
+            SwitchListTile(
+              value: _carry,
+              onChanged: (v) => setState(() => _carry = v),
+              title: Text(te ? 'ఈ ఫోన్ జేబులో పెట్టుకుని తిరుగుతారు' : 'I carry this phone in a pocket'),
+              subtitle: Text(te ? 'ఫోన్ కింద పడి కదలకపోతే అడుగుతుంది (పేజీ తెరిచి ఉంటేనే).' : 'Asks if the phone falls and lies still (page open only).'),
+            ),
+          ],
+        AskodoxAiJob.birth => [
+            Text(te
+                ? 'షెడ్ కనిపించేలా ఫోన్ పెట్టండి, ఛార్జర్ పెట్టండి. మొదటి 2 గంటలు మీ పశువుల మామూలు కదలిక నేర్చుకుంటాను.'
+                : 'Point the phone at the shed and plug in the charger. The first 2 hours I learn your animals\' usual moves.'),
+          ],
+        AskodoxAiJob.exercise => [
+            Text(te ? 'మీరు పూర్తిగా కనిపించేలా ఫోన్ కింద పెట్టండి.' : 'Stand the phone so your whole body shows.'),
+          ],
+        AskodoxAiJob.night => [
+            Text(te
+                ? 'రాత్రి కాపలా కెమెరా కళ్ళ పేజీలో ఉంది. AI ఫైల్ ఉంటే పిల్లి / కుక్క / పక్షికి alarm మోగదు; మనిషి, చీకటి, అనుమానం ఉంటే మోగుతుంది.'
+                : 'The night guard lives on the camera eyes page. With the AI file, a cat / dog / bird no longer rings; a person, darkness or any doubt still rings.'),
+          ],
+      },
+      if (job == AskodoxAiJob.home || job == AskodoxAiJob.birth || job == AskodoxAiJob.gate) ..._pairView(te),
+      const SizedBox(height: 16),
+      Text(te
+          ? 'ఈ పేజీ తెరిచే ఉంచండి, స్క్రీన్ తక్కువ వెలుగులో ఉంటుంది.'
+          : 'Keep this page open; the screen stays dim.'),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: FilledButton(
+            key: const Key('askodoxCameraAiStart'),
+            onPressed: _busy || (job == AskodoxAiJob.vehicle && !_limitAsked) ? null : _start,
+            child: Text(job == AskodoxAiJob.night ? (te ? 'కెమెరా కళ్ళు తెరువు' : 'Open camera eyes') : (te ? 'మొదలుపెట్టు' : 'Start')),
+          ),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          onPressed: () => setState(() => _job = null),
+          child: Text(te ? 'వద్దు' : 'No'),
+        ),
+      ]),
+    ];
+  }
+
+  /// "బైక్: 60 సరేనా?" -- yes keeps it, no moves it by 10 (a default limit is the person's own, design 7).
+  Widget _limitCard(bool te) {
+    final v = _limit ?? askodoxAiDefaultLimit(_vehicle);
+    final name = te ? askodoxCameraAiVehicleName(_vehicle).$1 : askodoxCameraAiVehicleName(_vehicle).$2;
+    return Card(
+      key: const Key('askodoxCameraAiLimit'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(te ? '$name: మీ హద్దు $v km/h సరేనా?' : '$name: is your limit $v km/h OK?',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(te
+              ? 'బోర్డు మీద లిమిట్ చదివితే అదే వాడతాను.'
+              : 'When I read a limit board, I use that instead.'),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            FilledButton(
+              key: const Key('askodoxCameraAiLimitYes'),
+              onPressed: () => setState(() {
+                _limit = v;
+                _limitAsked = true;
+              }),
+              child: Text(_limitAsked ? (te ? 'సరే ✓' : 'OK ✓') : (te ? 'అవును' : 'Yes')),
+            ),
+            OutlinedButton(
+              onPressed: () => setState(() {
+                _limit = math.max(20, v - 10);
+                _limitAsked = false;
+              }),
+              child: Text(te ? 'తగ్గించు' : 'Lower'),
+            ),
+            OutlinedButton(
+              onPressed: () => setState(() {
+                _limit = math.min(120, v + 10);
+                _limitAsked = false;
+              }),
+              child: Text(te ? 'పెంచు' : 'Higher'),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  List<Widget> _pairView(bool te) {
+    final listeners = askodoxPosList(_links['listeners']);
+    final live = _codeUntil != null && DateTime.now().isBefore(_codeUntil!);
+    return [
+      const SizedBox(height: 16),
+      Text(te ? 'అలర్ట్ వేరే ఫోన్‌కి కూడా పంపాలా?' : 'Send alerts to another phone too?',
+          style: const TextStyle(fontWeight: FontWeight.w700)),
+      Text(te
+          ? 'మీ అకౌంట్ ఉన్న ఫోన్లకి ఎప్పుడూ వస్తాయి. ఇంకొకరికి: ఈ కోడ్ వాళ్ళ ASKODOX లో టైప్ చేయమనండి, మీరు అవును అనాలి.'
+          : 'Phones on your account always get them. For someone else: they type this code in their ASKODOX, and you say yes.'),
+      const SizedBox(height: 8),
+      if (live && _code.isNotEmpty)
+        Row(children: [
+          QrImageView(data: _qr, size: 96),
+          const SizedBox(width: 12),
+          Text(_code, key: const Key('askodoxCameraAiCode'), style: Theme.of(context).textTheme.headlineSmall),
+        ])
+      else
+        OutlinedButton(
+          key: const Key('askodoxCameraAiPair'),
+          onPressed: _pairStart,
+          child: Text(te ? 'కోడ్ చూపించు (10 నిమిషాలు)' : 'Show a code (10 minutes)'),
+        ),
+      for (final l in listeners)
+        ListTile(
+          dense: true,
+          title: Text('${l['who']}'),
+          subtitle: Text('${l['state']}' == 'on' ? (te ? 'వింటోంది' : 'Listening') : (te ? 'మీ అవును కోసం' : 'Waiting for your yes')),
+          trailing: Wrap(children: [
+            if ('${l['state']}' != 'on')
+              TextButton(onPressed: () => _approve('${l['id']}', true), child: Text(te ? 'అవును' : 'Yes')),
+            TextButton(onPressed: () => _remove('${l['id']}'), child: Text(te ? 'తీసేయి' : 'Remove')),
+          ]),
+        ),
+    ];
+  }
+
+  List<Widget> _alertsView(bool te) {
+    final watching = askodoxPosList(_links['watching']);
+    return [
+      const Divider(height: 32),
+      Text(te ? 'వేరే ఫోన్ అలర్ట్‌లు ఇక్కడ వినాలా?' : 'Listen to another phone\'s alerts here?',
+          style: const TextStyle(fontWeight: FontWeight.w700)),
+      Row(children: [
+        Expanded(
+          child: TextField(
+            key: const Key('askodoxCameraAiJoinCode'),
+            controller: _joinCode,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            decoration: InputDecoration(hintText: te ? 'ఆ ఫోన్‌లోని 6 అంకెల కోడ్' : 'The 6-digit code on that phone'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(onPressed: _pairJoin, child: Text(te ? 'జత చేయి' : 'Pair')),
+      ]),
+      for (final w in watching)
+        ListTile(
+          dense: true,
+          title: Text('${w['who']}'),
+          subtitle: Text('${w['state']}' == 'on' ? (te ? 'వింటున్నాను' : 'Listening') : (te ? 'వాళ్ళ అవును కోసం' : 'Waiting for their yes')),
+          trailing: TextButton(onPressed: () => _remove('${w['id']}'), child: Text(te ? 'ఆపు' : 'Stop')),
+        ),
+      if (_alerts.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(te ? 'ఇటీవలి అలర్ట్‌లు' : 'Recent alerts', style: const TextStyle(fontWeight: FontWeight.w700)),
+        for (final a in _alerts.take(20))
+          ListTile(
+            dense: true,
+            key: const Key('askodoxCameraAiAlertRow'),
+            leading: const Icon(Icons.notifications_active_outlined),
+            title: Text(te ? askodoxCameraAiKindName('${a['kind']}').$1 : askodoxCameraAiKindName('${a['kind']}').$2),
+            subtitle: Text('${a['mine'] == true ? (te ? 'ఈ అకౌంట్' : 'This account') : a['who']} · ${_when('${a['at']}')}'),
+          ),
+      ],
+    ];
+  }
+
+  String _when(String iso) {
+    final t = DateTime.tryParse(iso)?.toLocal();
+    if (t == null) return iso;
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '${t.day}/${t.month} $h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  List<Widget> _runningView(bool te) {
+    final r = _runner!;
+    final job = r.settings.job;
+    final cam = _camera?.controller;
+    final rate = r.rate.perSecond;
+    return [
+      if (cam != null && cam.value.isInitialized)
+        AspectRatio(
+          aspectRatio: 3 / 4,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(fit: StackFit.expand, children: [
+              CameraPreview(cam),
+              CustomPaint(painter: _BoxesPainter(r.things, r.gate?.line, r.spots)),
+            ]),
+          ),
+        ),
+      const SizedBox(height: 8),
+      Text(
+        _backOff == 0
+            ? (te ? 'ఫోన్ చాలా వేడిగా ఉంది, కాసేపు ఆగాను' : 'The phone is very hot, paused for a while')
+            : '${te ? 'సెకనుకి' : 'Looks a second:'} ${rate.toStringAsFixed(1)}${te ? ' చూపులు' : ''}'
+                '${_backOff > 1 ? (te ? ' (వేడి / బ్యాటరీ తక్కువ: నెమ్మదిగా)' : ' (warm / low battery: slower)') : ''}',
+        key: const Key('askodoxCameraAiRate'),
+      ),
+      const SizedBox(height: 8),
+      ..._numbers(r, te),
+      if (r.lastAlert != null)
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(12)),
+          child: Text(askodoxAiLine(r.lastAlert!.line, _lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+        ),
+      if (job == AskodoxAiJob.home && r.lastAlert?.line == AskodoxAiLine.areYouOk)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: FilledButton(
+            key: const Key('askodoxCameraAiOk'),
+            onPressed: r.answeredOk,
+            child: Text(te ? 'నేను బాగున్నాను' : 'I\'m OK'),
+          ),
+        ),
+      const SizedBox(height: 12),
+      Row(children: [
+        if (job == AskodoxAiJob.gate)
+          Expanded(
+            child: OutlinedButton(onPressed: r.resetCounts, child: Text(te ? 'లెక్క 0 నుంచి' : 'Count from 0')),
+          ),
+        if (job == AskodoxAiJob.gate) const SizedBox(width: 8),
+        Expanded(
+          child: FilledButton(
+            key: const Key('askodoxCameraAiStop'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => unawaited(_stop()),
+            child: Text(te ? 'ఆపు' : 'Stop'),
+          ),
+        ),
+      ]),
+    ];
+  }
+
+  List<Widget> _numbers(AskodoxAiRunner r, bool te) {
+    TextStyle big = Theme.of(context).textTheme.headlineSmall ?? const TextStyle(fontSize: 24);
+    switch (r.settings.job) {
+      case AskodoxAiJob.gate:
+        if (r.gate == null) {
+          return [
+            Text(te
+                ? 'దారి చూస్తున్నాను... కొన్ని కదిలాక లెక్క లైన్ పెడతాను.'
+                : 'Watching the path... the counting line comes after a few move.')
+          ];
+        }
+        final missing = askodoxAiMissing(r.out, r.back);
+        return [
+          Text('${te ? 'వెళ్ళినవి' : 'Went out'}: ${r.out}   ${te ? 'వచ్చినవి' : 'Came back'}: ${r.back}',
+              key: const Key('askodoxCameraAiCounts'), style: big),
+          if (missing > 0) Text(te ? 'ఇంకా రావాల్సినవి: $missing' : 'Still out: $missing'),
+          if (r.gate!.crowded) Text(askodoxAiLine(AskodoxAiLine.crowded, _lang)),
+        ];
+      case AskodoxAiJob.produce:
+        return [
+          for (final e in r.produce.entries)
+            Text('${te ? askodoxCameraAiGradeName(e.key).$1 : askodoxCameraAiGradeName(e.key).$2}: ${te ? 'సుమారు' : 'about'} ${e.value}',
+                style: big),
+          if (r.produce.isEmpty) Text(te ? 'కుప్ప కనిపించట్లేదు' : 'No heap seen yet'),
+        ];
+      case AskodoxAiJob.vehicle:
+        if (r.settings.driver) {
+          return [Text(te ? 'మీ కళ్ళు చూస్తున్నాను' : 'Watching your eyes', style: big)];
+        }
+        return [
+          Text('${r.kmh.round()} km/h', style: big),
+          Text(r.limitFromBoard
+              ? '${te ? 'బోర్డు మీద లిమిట్' : 'Board limit'}: ${r.limitNow}'
+              : '${te ? 'మీరు పెట్టిన హద్దు' : 'Your limit'}: ${r.limitNow}'),
+          if (r.road.ttc != null) Text('${te ? 'ముందు బండి' : 'Ahead'}: ${r.road.ttc!.toStringAsFixed(1)} s'),
+          Text('${r.trip.km.toStringAsFixed(1)} km'),
+        ];
+      case AskodoxAiJob.home:
+        return [
+          Text(te ? 'వింటున్నాను, చూస్తున్నాను' : 'Listening and watching', style: big),
+        ];
+      case AskodoxAiJob.birth:
+        final t = r.now;
+        return [
+          Text(r.pen.learning(t)
+              ? (te ? 'మామూలు కదలిక నేర్చుకుంటున్నాను (2 గంటలు)' : 'Learning the usual moves (2 hours)')
+              : (te ? 'చూస్తున్నాను' : 'Watching'), style: big),
+          Text('${te ? '10 నిమిషాల్లో కదలికలు' : 'Moves in 10 minutes'}: ${r.pen.eventsNow(t)}'),
+        ];
+      case AskodoxAiJob.exercise:
+        return [Text('${r.reps.count}', key: const Key('askodoxCameraAiReps'), style: big.copyWith(fontSize: 64))];
+      case AskodoxAiJob.night:
+        return const [];
+    }
+  }
+}
+
+Future<File> _temp(List<int> bytes) async {
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/askodox_ai_${DateTime.now().microsecondsSinceEpoch}.jpg');
+  return f.writeAsBytes(bytes, flush: true);
+}
+
+Future<void> _drop(File f) async {
+  try {
+    await f.delete();
+  } catch (_) {}
+}
+
+class _BoxesPainter extends CustomPainter {
+  _BoxesPainter(this.things, this.line, this.spots);
+  final List<AskodoxAiThing> things;
+  final dynamic line;
+  final List<AskodoxAiSpot> spots;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFF22C55E);
+    for (final t in things) {
+      canvas.drawRect(Rect.fromLTRB(t.l * size.width, t.t * size.height, t.r * size.width, t.b * size.height), box);
+    }
+    final l = line;
+    if (l != null) {
+      canvas.drawLine(Offset(l.x1 * size.width, l.y1 * size.height), Offset(l.x2 * size.width, l.y2 * size.height),
+          Paint()
+            ..strokeWidth = 4
+            ..color = const Color(0xFFFF8A3D));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BoxesPainter old) => true;
+}

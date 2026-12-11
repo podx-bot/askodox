@@ -168,6 +168,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "కెమెరా కళ్ళు: ఫోటో, వీడియో దాచం; లాక్ చేసిన లెక్కలు 7 రోజులు, రాత్రి alert సమయాలు 30 రోజులు."},
     {"id": "camera_work", "days": 90, "en": "Do it with the camera: photos are read, not kept; a small picture of each bill staff save with the camera is kept 90 days for the owner; a made video 24 hours.",
      "te": "కెమెరాతో పని: ఫోటోలు చదువుతాం, దాచం; స్టాఫ్ కెమెరాతో సేవ్ చేసిన బిల్లు చిన్న ఫోటో యజమాని కోసం 90 రోజులు; చేసిన వీడియో 24 గంటలు."},
+    {"id": "camera_ai", "days": 30, "en": "Camera AI: pictures and sounds stay on the phone, nothing is sent; only an alert's kind and time (and which phones you paired) are kept, alerts 30 days.",
+     "te": "కెమెరా AI: ఫోటోలు, శబ్దాలు ఫోన్‌లోనే ఉంటాయి, ఎక్కడికీ పంపం; అలర్ట్ రకం, సమయం (మీరు జత చేసిన ఫోన్లు) మాత్రమే, అలర్ట్‌లు 30 రోజులు."},
     {"id": "outbound_taps", "days": 90, "en": "Taps on links to other sites (Amazon, Flipkart, insurance and others): the site's name, the kind of item, the search (never one with numbers, ids or health / money-trouble words), a coded app id (never your name or number) and your town; 90 days, then only day totals without any id or search for 400 days.",
      "te": "బయటి sites links నొక్కినప్పుడు (Amazon, Flipkart, insurance మొదలైనవి): site పేరు, వస్తువు రకం, మీరు వెతికిన మాట (నంబర్లు, ID లు, ఆరోగ్యం / అప్పు మాటలు ఉంటే దాచం), coded app id (మీ పేరు / నంబర్ కాదు), మీ ఊరు; 90 రోజులు, తర్వాత id, search లేని రోజువారీ మొత్తాలు మాత్రమే 400 రోజులు."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},

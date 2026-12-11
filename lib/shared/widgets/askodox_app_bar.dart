@@ -37,6 +37,8 @@ class AskodoxAppBar extends AppBar {
 final List<RegExp> askodoxNoBrandRoutes = [
   RegExp(r'^/biz/[^/]+/(staff|op)/(kiosk|checkin)'),
   RegExp(r'^/me/creator-camera'),
+  RegExp(r'^/me/camera-ai'),
+  RegExp(r'^/pos/[^/]+/camera-ai'),
   RegExp(r'^/pos/[^/]+/camera-study'),
   RegExp(r'^/shop-scan'),
   RegExp(r'^/devices/live'),

@@ -72,6 +72,7 @@ import '../../table_watch/table_watch_screen.dart';
 import '../../table_watch/table_report_screen.dart';
 import '../../camera_eyes/camera_eyes_screen.dart';
 import '../../camera_work/camera_work_screen.dart';
+import '../../camera_ai/camera_ai_screen.dart';
 import '../../yield/live_stock.dart';
 import '../../yield/stock_setup.dart';
 import '../../yield/rate_trend.dart';
@@ -228,6 +229,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-work', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-work', query: state.uri.query)),
+  GoRoute(path: '/my-shop/camera-ai', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-ai', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
   GoRoute(
@@ -430,6 +432,11 @@ final askodoxPosRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           showLog: state.uri.queryParameters['log'] == '1',
           fromChat: state.uri.queryParameters['video'] == '1')),
+  // Owner 2026-12-11: camera + on-phone AI jobs (gate count, ripe / raw, road, home, birth, exercise).
+  GoRoute(
+      path: '/pos/:id/camera-ai',
+      builder: (context, state) =>
+          AskodoxCameraAiScreen(businessId: state.pathParameters['id']!, job: state.uri.queryParameters['job'] ?? '')),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),

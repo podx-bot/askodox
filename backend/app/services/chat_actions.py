@@ -91,6 +91,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_camera_work", "/my-shop/camera-work", "Do it with the camera", "కెమెరాతో పని",
      "show a product, shelf, menu board, supplier bill, our own sale bill / hand slip, a bill a customer brought back "
      "for a return, or a shop video to the camera and it is entered; best scenes made into a video with voice"),
+    # Owner 2026-12-11: camera + on-phone AI jobs for the shop (line / gate count, ripe / raw, night guard holds back
+    # cats and dogs). Design: docs/designs/camera-ai-modes/design_draft.md.
+    ("shop_camera_ai", "/my-shop/camera-ai", "Camera AI", "కెమెరా AI",
+     "count people / customers / goods / animals passing a line or gate with the phone camera, ripe / raw tomato or "
+     "mango count by colour, night guard that no longer rings for a cat or dog"),
     ("shop_desk_phone", "/my-shop/deskphone", "ASKODOX Desk", "ASKODOX డెస్క్",
      "Desk పెట్టు / entrance desk phone / kiosk / tablet at the counter where customers read the menu, talk, order, "
      "confirm and pay by UPI or cash by themselves and get a token"),
@@ -180,6 +185,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Camera cash counting was REMOVED (owner 2026-12-07: slower than counting by hand; keep only if faster than a
     # counting machine). The chat never sends anyone to it.
     # Owner 2026-12-03: record a video / reel with a frame guide -- no motor tripod needed.
+    # Owner 2026-12-11: Camera AI for everyone, on the phone (no shop needed).
+    ("camera_ai", "/me/camera-ai", "Camera AI", "కెమెరా AI",
+     "count cattle / buffaloes / sheep / hens at the farm gate and say which did not come back, ripe / raw tomato count, "
+     "while driving say slow down / red signal / vehicle close ahead / sleepy, baby crying or elder fell alert to my "
+     "other phone, animal close to giving birth, exercise / skipping count"),
     ("creator_camera", "/me/creator-camera", "Creator Camera", "క్రియేటర్ కెమెరా",
      "record a video / reel / vlog / product video by myself, selfie or back camera, am I in the frame, tripod that "
      "follows me: the phone tells where to stand, pauses when you leave the frame and goes on when you are back, "
@@ -291,7 +301,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links",
+    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "camera_ai", "rights_help", "photo_count", "face_talk", "ask_links",
     "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",

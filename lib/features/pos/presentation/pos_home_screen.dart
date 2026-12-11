@@ -280,6 +280,8 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               _tile('selfshop', Icons.qr_code_2, '/pos/$id/selfshop'),
             if (askodoxPosCan(b, 'sell'))
               _tile('camerawork', Icons.photo_camera_outlined, '/pos/$id/camera-work'),
+            if (askodoxPosCan(b, 'sell'))
+              _tile('cameraai', Icons.center_focus_strong_outlined, '/pos/$id/camera-ai'),
           ].where((t) => askodoxPosToolAllowed(b, t.$1)).toList();
           return RefreshIndicator(
             onRefresh: () async {

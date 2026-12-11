@@ -31,6 +31,8 @@ import 'eyes_spots.dart';
 import 'eyes_store.dart';
 import 'eyes_vision.dart';
 import 'eyes_widgets.dart';
+import '../camera_ai/ai_runner.dart' show AskodoxAiNightCheck;
+import '../camera_ai/ai_vision.dart' show AskodoxAiVision;
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -160,6 +162,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   final Map<int, Map<String, Object?>> _helperHealth = {};
   DateTime? _lastHealth;
   AskodoxEyesDisplayReader? _reader;
+  AskodoxAiNightCheck? _nightCheck; // camera AI: a cat / dog at night holds the alarm back (design camera-ai-modes 7)
   Timer? _refresh;
   String _runNote = '';
 
@@ -1361,6 +1364,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           }
         },
         savePhone: _savePhone,
+        holdBack: (cam) => (_nightCheck ??= AskodoxAiNightCheck(vision: AskodoxAiVision.instance))
+            .holdBack(() => sources.picture(cam, sub: true)),
       ),
       onNote: (te, en) {
         if (mounted) setState(() => _runNote = _te ? te : en);
