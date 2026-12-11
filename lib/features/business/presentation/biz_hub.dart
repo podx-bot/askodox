@@ -132,7 +132,7 @@ String askodoxBizRoute(String id, String page) => switch (page) {
       'money.day' => '/pos/$id/day',
       'money.purchases' => '/pos/$id/suppliers',
       'menu.add' || 'menu.today' => '/desk/$id/menu',
-      'menu.photo' => '/desk/$id/menu?full=1',
+      'menu.photo' => '/desk/$id/menu?photo=1',
       'menu.sort' => '/biz/$id/menu/sort',
       'menu.stock' => '/pos/$id/items',
       'staff.add' || 'staff.people' => askodoxRouteShownNow('/pos') ? '/pos/$id/staff' : '/desk/$id/settings',

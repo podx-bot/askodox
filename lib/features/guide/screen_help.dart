@@ -456,10 +456,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/biz/:id/menu': _H('Menu & items', 'మెనూ & ఐటమ్స్', [
     'The number on top is how many items you have. Tap a section to see its items; search finds an item by name or number in every section.',
-    'The big button adds items. Sort with AI, menu photo and the old page are in the three-dots menu.',
+    'The big button adds items. Sort with AI, menu photo and stock & barcodes are in the three-dots menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ ఐటమ్స్. విభాగం నొక్కితే దాని ఐటమ్స్; వెతుకుడు అన్ని విభాగాల్లో పేరు / నంబర్‌తో వెతుకుతుంది.',
-    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది. AI తో సర్దు, మెనూ ఫోటో, పాత పేజీ మూడు చుక్కల మెనూలో ఉన్నాయి.',
+    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది. AI తో సర్దు, మెనూ ఫోటో, స్టాక్ & బార్‌కోడ్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/biz/:id/menu/sort': _H('Sort with AI', 'AI తో సర్దు', [
     'AI reads the item names in parts at the same time — it can take a minute or two.',
@@ -1585,13 +1585,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'కొత్త ఆర్డర్ కౌంటర్ బిల్లు తెరుస్తుంది; మెనూ, అమ్మకాలు, QR, అలర్ట్స్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/desk/:id/menu': _H('Menu', 'మెనూ', [
-    'The number on top is how many items are on your menu. Tap an item: finished for today (comes back tomorrow), today only, change name or price, remove.',
-    'The big button adds items: say or type them with prices (Idli 30), check the list, then Save. Nothing is saved before you check.',
-    'Menu photos, shelf photos, AI sections and the full edit are in the old page, in the three-dots menu.',
+    'The number on top is how many items are on your menu. Tap an item: finished for today (comes back tomorrow), today only, change name or price, section / veg mark / photo, remove.',
+    'The big button adds items: say or type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save. Nothing is saved before you check.',
+    'AI sections and veg / non-veg are in the three-dots menu.',
   ], [
-    'పైన ఉన్న సంఖ్య మీ మెనూలో ఎన్ని ఐటమ్స్ ఉన్నాయో. ఐటమ్ నొక్కండి: ఈ రోజు అయిపోయింది (రేపు మళ్ళీ వస్తుంది), ఈ రోజు మాత్రమే, పేరు / రేటు మార్చు, తీసేయి.',
-    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో చెప్పండి లేదా రాయండి (ఇడ్లీ 30), లిస్ట్ చూసి Save. చూసే వరకు ఏదీ సేవ్ కాదు.',
-    'మెనూ ఫోటోలు, షెల్ఫ్ ఫోటోలు, AI తో విభాగాలు, పూర్తి మార్పు పాత పేజీలో, మూడు చుక్కల మెనూలో ఉన్నాయి.',
+    'పైన ఉన్న సంఖ్య మీ మెనూలో ఎన్ని ఐటమ్స్ ఉన్నాయో. ఐటమ్ నొక్కండి: ఈ రోజు అయిపోయింది (రేపు మళ్ళీ వస్తుంది), ఈ రోజు మాత్రమే, పేరు / రేటు మార్చు, విభాగం / వెజ్ గుర్తు / ఫోటో, తీసేయి.',
+    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో చెప్పండి లేదా రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save. చూసే వరకు ఏదీ సేవ్ కాదు.',
+    'AI తో విభాగాలు, వెజ్ / నాన్-వెజ్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [
     'Four steps of an order (new, kitchen, ready, delivery): tap one and choose who is told. Nobody chosen = the people of that role.',

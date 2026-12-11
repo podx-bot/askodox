@@ -171,12 +171,11 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           : AskodoxOrdersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/desk/:id/menu',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxDeskMenuScreen(businessId: state.pathParameters['id']!)
-          : AskodoxDeskMenuStepsScreen(
-              businessId: state.pathParameters['id']!,
-              startVideo: state.uri.queryParameters['video'] == '1',
-              startSite: state.uri.queryParameters['site'])),
+      builder: (context, state) => AskodoxDeskMenuStepsScreen(
+          businessId: state.pathParameters['id']!,
+          startVideo: state.uri.queryParameters['video'] == '1',
+          startPhoto: state.uri.queryParameters['photo'] == '1',
+          startSite: state.uri.queryParameters['site'])),
   GoRoute(
       path: '/desk/:id/settings',
       builder: (context, state) => AskodoxDeskSettingsStepsScreen(businessId: state.pathParameters['id']!)),
