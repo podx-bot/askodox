@@ -19,7 +19,6 @@ import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
-import 'pos_crm_screens.dart';
 import 'delivery_jobs_screens.dart';
 import 'workforce_screens.dart';
 import 'pos_home_screen.dart';
@@ -271,21 +270,19 @@ final askodoxPosRoutes = <GoRoute>[
               jumpIfOne: true)),
   GoRoute(
       path: '/pos/:id/crm',
-      // A link with ?tab= (complaints, quotations ...) still opens the old tabbed page.
-      builder: (context, state) => state.uri.queryParameters['full'] == '1' || (state.uri.queryParameters['tab'] ?? '').isNotEmpty
-          ? AskodoxPosCrmScreen(businessId: state.pathParameters['id']!, initialTab: state.uri.queryParameters['tab'] ?? '')
-          : AskodoxEnquiriesStepsScreen(businessId: state.pathParameters['id']!)),
+      // The whole CRM is the 3-step page (owner 2026-12-11: no old page). ?tab= picks its view: today / followups (the
+      // follow-up push), quotations, complaints, reports; anything else = the enquiries list.
+      builder: (context, state) => AskodoxEnquiriesStepsScreen(
+          businessId: state.pathParameters['id']!, view: state.uri.queryParameters['tab'] ?? '')),
   GoRoute(
       path: '/pos/:id/crm/leads',
-      // A stage filter (?stage=) or ?full=1 keeps the old filtered list; plain = the 3-piece Enquiries page.
-      builder: (context, state) => state.uri.queryParameters['full'] == '1' || (state.uri.queryParameters['stage'] ?? '').isNotEmpty
-          ? AskodoxPosCrmLeadsScreen(businessId: state.pathParameters['id']!, stage: state.uri.queryParameters['stage'] ?? '')
-          : AskodoxEnquiriesStepsScreen(businessId: state.pathParameters['id']!)),
+      // The enquiries list; ?stage= filters it (a pipeline row, a stage link).
+      builder: (context, state) => AskodoxEnquiriesStepsScreen(
+          businessId: state.pathParameters['id']!, view: 'leads', stage: state.uri.queryParameters['stage'] ?? '')),
   GoRoute(
       path: '/pos/:id/crm/lead/:lid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosCrmLeadScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)
-          : AskodoxCrmLeadStepsScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)),
+      builder: (context, state) =>
+          AskodoxCrmLeadStepsScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)),
   GoRoute(
       path: '/pos/:id/crm/complaint/:cid',
       builder: (context, state) => AskodoxCrmComplaintStepsScreen(businessId: state.pathParameters['id']!, complaintId: state.pathParameters['cid']!)),
