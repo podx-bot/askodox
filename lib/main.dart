@@ -21,6 +21,7 @@ import 'features/analytics/application/analytics_providers.dart';
 import 'features/analytics/domain/analytics_models.dart';
 import 'core/startup/startup_hint.dart';
 import 'core/net/net_quality.dart';
+import 'core/net/shop_changes_watch.dart';
 import 'features/guide_session/guide_reminders.dart';
 import 'shared/widgets/chat_pins.dart' show askodoxLiveOrderChip;
 import 'features/home/presentation/askodox_primary_home_screen.dart' show askodoxSpeakTypedReplies, askodoxReplyFollowsInput;
@@ -100,6 +101,8 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
     // Owner 2026-11-23 (ASKODOX Lite step 2): watch the net; slow / none -> Lite mode by itself.
     final netBase = ref.read(appConfigProvider).apiBaseUrl;
     if (netBase != null && netBase.hasScheme) AskodoxNetQuality.instance.start(askodoxHealthProbe(netBase));
+    // Speed fix 5 (owner 2026-12-10): open shop pages refresh the moment the shop changes.
+    if (netBase != null && netBase.hasScheme) AskodoxShopWatch.live = true;
     Future.microtask(() async {
       await ref.read(authSessionProvider.notifier).restore();
       await ref.read(analyticsServiceProvider).record(
