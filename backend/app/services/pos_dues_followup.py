@@ -63,6 +63,15 @@ MIGRATIONS = [
 ]
 
 
+def _safe_pay(conn: sqlite3.Connection, invoice_id: str) -> bool:
+    """Owner 2026-12-11: a bill of an order paid through the safe-pay partner is never chased as a due."""
+    try:
+        return conn.execute("SELECT 1 FROM pos_desk_orders WHERE invoice_id = ? AND pay_choice = 'escrow'",
+                            (invoice_id,)).fetchone() is not None
+    except sqlite3.OperationalError:
+        return False
+
+
 def _rupees(paise: int) -> str:
     return f"₹{paise // 100}" if paise % 100 == 0 else f"₹{paise / 100:.2f}"
 
@@ -245,7 +254,7 @@ class PosDuesFollowup:
                 " ORDER BY issued_at DESC LIMIT 600", (business_id,)).fetchall()
             for inv in invoices:
                 due = self.bills._due(conn, inv)
-                if due <= 0:
+                if due <= 0 or _safe_pay(conn, inv["id"]):
                     continue
                 row = conn.execute("SELECT * FROM pos_due_followups WHERE invoice_id = ?", (inv["id"],)).fetchone()
                 date = self._pay_date(inv, row)
@@ -288,7 +297,7 @@ class PosDuesFollowup:
             self.store._require(conn, business_id, user, "sell")
             for inv in conn.execute("SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND"
                                     " balance_paise > 0 ORDER BY issued_at DESC LIMIT 600", (business_id,)).fetchall():
-                if self.bills._due(conn, inv) <= 0:
+                if self.bills._due(conn, inv) <= 0 or _safe_pay(conn, inv["id"]):
                     continue
                 row = conn.execute("SELECT * FROM pos_due_followups WHERE invoice_id = ?", (inv["id"],)).fetchone()
                 left = self._days_left(self._pay_date(inv, row))
@@ -323,7 +332,7 @@ class PosDuesFollowup:
         for inv in invoices:
             with self.store._tx() as conn:
                 due = self.bills._due(conn, inv)
-                if due <= 0:
+                if due <= 0 or _safe_pay(conn, inv["id"]):
                     continue
                 biz = self.store._business_row(conn, inv["business_id"])
                 row = self._row(conn, inv["id"], inv["business_id"])

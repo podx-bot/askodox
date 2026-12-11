@@ -398,6 +398,21 @@ def _camera_eyes_watch(container: Any) -> Any:
     return watch_tick(container)
 
 
+def _escrow_release(container: Any) -> Any:
+    """Owner 2026-12-11: safe-pay money goes to the shop after delivery proof + the return window; refunds of
+    refused / cancelled orders; unpaid baskets lapse."""
+    from app.api.routes.buyer_cart import run_release
+
+    return run_release(container)
+
+
+def _due_reminders(container: Any) -> Any:
+    """Owner 2026-12-11: policy / bill / RC due dates -> the person's push on the marked days (9 AM India or later)."""
+    from app.api.routes.due_reminders import send_due
+
+    return send_due(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -415,4 +430,6 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("paymail_purge", 3600.0, _paymail_purge),
             ("page_feedback_purge", 21600.0, _page_feedback_purge),
             ("outbound_purge", 21600.0, _outbound_purge),
-            ("camera_eyes_watch", 300.0, _camera_eyes_watch)]
+            ("camera_eyes_watch", 300.0, _camera_eyes_watch),
+            ("due_reminders", 3600.0, _due_reminders),
+            ("escrow_release", 300.0, _escrow_release)]
