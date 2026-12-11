@@ -165,6 +165,130 @@ void main() {
     expect(find.byKey(const Key('askodoxReportsStepsTop-Tea')), findsOneWidget);
   });
 
+  testWidgets('reports: the full report is in the 3-step page (face, why + go there, parts in sheets); no old page',
+      (tester) async {
+    final api = _Api((m, path, b) => path.contains('range')
+        ? {
+            'total_paise': 900000,
+            'bills': 30,
+            'avg_day_paise': 128571,
+            'best_day': {'date': '2026-11-20', 'paise': 200000},
+            'items_top': [
+              {'name': 'Tea', 'paise': 100000},
+            ],
+            'series': [
+              {'date': '2026-11-19', 'paise': 100000},
+              {'date': '2026-11-20', 'paise': 200000},
+            ],
+            'weekdays': [
+              {'weekday': 4, 'avg_paise': 200000},
+            ],
+            'expense_by_category': {'rent': 50000},
+            'expense_paise': 50000,
+          }
+        : {
+            'mood': 'bad',
+            'sales': {'paise': 250000, 'bills': 12, 'avg_bill_paise': 20833, 'change_pct': -20, 'last_week_paise': 312500},
+            'say_en': 'Sales 2500',
+            'say_te': 'అమ్మకం 2500',
+            'problems': [
+              {
+                'key': 'p1',
+                'level': 'high',
+                'page': 'money.dues',
+                'text_en': 'Dues are high',
+                'text_te': 'బాకీ ఎక్కువ',
+                'why_en': 'Ravi owes 3 bills',
+                'why_te': 'రవి 3 బిల్లులు',
+                'do_en': 'Remind',
+                'do_te': 'గుర్తు చేయండి',
+              },
+            ],
+            'money': {'cash_paise': 150000, 'online_paise': 100000, 'expense_paise': 20000, 'left_paise': 230000},
+            'items': {
+              'top': [
+                {'name': 'Tea', 'qty': 40, 'paise': 40000},
+              ],
+              'not_selling': [
+                {'name': 'Cake'},
+              ],
+            },
+            'hours': [
+              {'hour': 9, 'bills': 2},
+              {'hour': 10, 'bills': 7},
+            ],
+            'peak_hour': 10,
+            'orders': {'count': 3, 'calls': 1},
+            'customers': {
+              'new': 2,
+              'returning': 3,
+              'walk_in': 7,
+              'top': [
+                {'name': 'Ravi', 'paise': 50000, 'new': false},
+              ],
+            },
+            'staff': {
+              'present': 2,
+              'late': 1,
+              'absent': 0,
+              'tasks': 4,
+              'tasks_done': 3,
+              'by_person': [
+                {'name': 'Owner', 'bills': 8, 'paise': 180000},
+              ],
+            },
+          });
+    await _pump(tester, api, const AskodoxReportsStepsScreen(businessId: 'b1'));
+    expect(find.byKey(const Key('askodoxReportFace')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxReportListen')), findsOneWidget);
+    expect(find.textContaining('20% less'), findsOneWidget);
+    expect(find.text('Why: Ravi owes 3 bills'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxReportsStepsGo-p1')), findsOneWidget);
+    for (final part in const ['money', 'hours', 'items', 'orders', 'customers', 'staff']) {
+      await tester.scrollUntilVisible(find.byKey(Key('askodoxReportsStepsPart-$part')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.byKey(Key('askodoxReportsStepsPart-$part')), findsOneWidget);
+    }
+    await tester.ensureVisible(find.byKey(const Key('askodoxReportsStepsPart-items')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxReportsStepsPart-items')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxReportsStepsSheet-items')), findsOneWidget);
+    expect(find.text('Cake'), findsOneWidget);
+    await tester.tapAt(const Offset(180, 40));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxReportsStepsPart-staff')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxReportsStepsPart-staff')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owner · 8'), findsOneWidget);
+    await tester.tapAt(const Offset(180, 40));
+    await tester.pumpAndSettle();
+    // No old page in the ⋮ menu.
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxReportsStepsFull')), findsNothing);
+    expect(find.byKey(const Key('askodoxReportsStepsNight')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    // 7 days: per day + best day, the parts of a range.
+    await tester.tap(find.byKey(const Key('askodoxReportsStepsChange')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxReportsStepsPeriod-7')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxReportsStepsBest')), findsOneWidget);
+    expect(find.textContaining('Best day 2026-11-20'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxReportsStepsPart-spent')), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('askodoxReportsStepsPart-days')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxReportsStepsPart-days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxReportsStepsPart-days')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxReportsStepsDays')), findsOneWidget);
+    expect(find.text('Fri'), findsOneWidget);
+  });
+
   testWidgets('reports: one given day (night report link) shows that date', (tester) async {
     final api = _Api((m, path, b) => {
           'sales': {'paise': 120000, 'bills': 5},
