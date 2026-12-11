@@ -12,6 +12,8 @@ import 'pos_reservation_sheets.dart';
 import 'pos_sale_screen.dart' show AskodoxPosPaymentSheet, askodoxDefaultUpi;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/net/shop_changes_watch.dart';
+import '../../../core/providers/backend_providers.dart';
 
 /// Floor view: tables with their open orders; takeaway / delivery orders below.
 class AskodoxPosTablesScreen extends ConsumerStatefulWidget {
@@ -509,6 +511,7 @@ class _AskodoxPosKitchenScreenState extends ConsumerState<AskodoxPosKitchenScree
   List<AskodoxJson>? _kots;
   String? _error;
   Timer? _timer;
+  late final AskodoxShopWatch _watch;
   late final AskodoxPosRepository _repo;
 
   @override
@@ -516,12 +519,21 @@ class _AskodoxPosKitchenScreenState extends ConsumerState<AskodoxPosKitchenScree
     super.initState();
     _repo = ref.read(askodoxPosRepositoryProvider);
     _load();
-    _timer = Timer.periodic(widget.refreshEvery, (_) => _load());
+    // Speed fix 5: the server says the moment this shop changes; the timer is then only a safety load.
+    _watch = AskodoxShopWatch(
+        businessId: widget.businessId,
+        ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
+        onChange: _load)
+      ..start();
+    _timer = Timer.periodic(widget.refreshEvery, (_) {
+      if (_watch.pollDue()) _load();
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _watch.stop();
     super.dispose();
   }
 

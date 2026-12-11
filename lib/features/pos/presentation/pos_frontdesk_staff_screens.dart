@@ -18,6 +18,8 @@ import 'pos_common.dart';
 import 'pos_frontdesk_screens.dart' show askodoxTableAskIcon;
 import '../../../shared/widgets/qr_poster.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/net/shop_changes_watch.dart';
+import '../../../core/providers/backend_providers.dart';
 
 /// Front desk, shop side (owner 2026-11-15): ONE orders desk for table / shop-QR / counter / reception orders,
 /// the spoken menu, and the QR page. Cooks accept + move the stages, a cashier bills; every rule is the server's.
@@ -58,6 +60,7 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
   AskodoxJson? _data;
   Object? _error;
   Timer? _timer;
+  late final AskodoxShopWatch _watch;
   bool _busy = false;
   List<AskodoxJson> _asks = const [];
 
@@ -65,12 +68,21 @@ class _AskodoxDeskOrdersScreenState extends ConsumerState<AskodoxDeskOrdersScree
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 6), (_) => unawaited(_load()));
+    // Speed fix 5: the server says the moment this shop changes; the timer is then only a safety load.
+    _watch = AskodoxShopWatch(
+        businessId: widget.businessId,
+        ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
+        onChange: _load)
+      ..start();
+    _timer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (_watch.pollDue()) unawaited(_load());
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _watch.stop();
     super.dispose();
   }
 

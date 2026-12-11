@@ -36,6 +36,7 @@ from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services.pos_store import PERMISSIONS, ROLES, PosError, PosStore
+from app.services.shop_changes import bump as shop_changed
 
 
 def _razorpay_signup_url() -> str:
@@ -1241,6 +1242,7 @@ class PosPaymentAlerts:
                          " WHERE id = ?", (event_id, self._now().isoformat(), row["id"]))
             self._tell_both(conn, business_id, row["id"])
             self._service_money_seen(conn, row["id"])
+            shop_changed(business_id)  # the desk / collect page waiting on this money moves on now (speed fix 5)
 
     def _service_money_seen(self, conn: sqlite3.Connection, request_id: str) -> None:
         """A recharge / bill request (assisted_services, ref_key svc:<id>): the shop card shows the money came."""

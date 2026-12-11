@@ -361,33 +361,17 @@ class UniversalImageService:
                     flush=True,
                 )
 
-        if self.openai_api_key:
-            try:
-                payload = self._analyze_openai(prompt, image_bytes, mime_type)
-                if keep(payload, f"openai model={self.openai_model}"):
+        # Speed fix 9 (owner 2026-12-10, "photo read 13-25 s"): the order stays Claude, OpenAI, Gemini, but OpenAI no
+        # longer holds the photo up. Railway logs showed OpenAI taking 6-20 s (often timing out at 20 s) while Gemini
+        # answered in 2-3 s. OpenAI now gets a head start of OPENAI_HEAD_START_S; if it has no good read by then,
+        # Gemini starts beside it and the FIRST good read wins. A fast OpenAI answer still means Gemini is never asked.
+        lanes = self._race_lanes(prompt, image_bytes, mime_type, exact_text=self._wants_exact_text(caption))
+        try:
+            for payload, label in lanes:
+                if keep(payload, label):
                     return payload
-            except Exception as error:
-                print(
-                    f"ASKODOX IMAGE BRAIN: provider=openai model={self.openai_model} status=failed "
-                    f"error={type(error).__name__}: {error}",
-                    flush=True,
-                )
-
-        if self.client is not None:
-            for index, model in enumerate(self.GEMINI_IMAGE_MODELS):
-                try:
-                    # Owner 2026-11-22 (photo turn: 5.6-6.8 s before the answer even started): the first read runs
-                    # without thinking -- it only reads what the photo shows; the answer's reasoning is Claude's. A
-                    # weak read still goes to the next model WITH thinking (below), so quality never drops.
-                    payload = self._analyze_gemini(model, prompt, image_bytes, mime_type, fast=index == 0)
-                    if keep(payload, f"gemini model={model}"):
-                        return payload
-                except Exception as error:
-                    print(
-                        f"ASKODOX IMAGE BRAIN: provider=gemini model={model} status=failed "
-                        f"error={type(error).__name__}: {error}",
-                        flush=True,
-                    )
+        finally:
+            lanes.close()
 
         if best and str(best.get("subject") or "").strip():
             print(f"ASKODOX IMAGE BRAIN: status=best_effort confidence={best_confidence:.2f}", flush=True)
@@ -477,7 +461,8 @@ class UniversalImageService:
         )
         return self._parse_json(str(getattr(response, "text", "") or ""))
 
-    def _analyze_openai(self, prompt: str, image_bytes: bytes, mime_type: str) -> Dict[str, Any]:
+    def _analyze_openai(self, prompt: str, image_bytes: bytes, mime_type: str,
+                        timeout: float | None = None) -> Dict[str, Any]:
         encoded = base64.b64encode(image_bytes).decode("ascii")
         data_url = f"data:{mime_type};base64,{encoded}"
         response = self.http.post(
@@ -493,6 +478,7 @@ class UniversalImageService:
                     ],
                 }],
             },
+            **({"timeout": timeout} if timeout else {}),
         )
         response.raise_for_status()
         return self._parse_json(self._openai_output_text(response.json()))
@@ -522,6 +508,89 @@ class UniversalImageService:
         ).strip()
         payload = self._parse_json(text)
         return payload if isinstance(payload, dict) else {}
+
+    OPENAI_HEAD_START_S = 4.0
+    OPENAI_RACE_TIMEOUT_S = 12.0
+    _EXACT_TEXT = re.compile(r"read every|printed field|exactly|aadhaar|aadhar|pan card|kyc|licen[cs]e|passport|"
+                             r"\bbill\b|invoice|receipt|document|statement|ఆధార్|బిల్లు|రసీదు", re.IGNORECASE)
+    _TEXT_DOMAINS = {"DOCUMENT", "SCREEN"}
+
+    @classmethod
+    def _wants_exact_text(cls, caption: str | None) -> bool:
+        return bool(caption) and bool(cls._EXACT_TEXT.search(str(caption)))
+
+    def _race_lanes(self, prompt: str, image_bytes: bytes, mime_type: str, exact_text: bool = False):
+        """Yields (payload, label) from OpenAI and Gemini as they arrive: OpenAI first, Gemini once OpenAI has had
+        its head start (or failed). The caller stops at the first acceptable read; lanes still running are left to
+        finish on their own (their answers are dropped).
+
+        Text-heavy reads keep the old order in full (review 2026-12-11): when the caption asks for exact text (ID,
+        bill, document) Gemini waits for OpenAI to finish, and a Gemini read of a DOCUMENT / SCREEN is held back while
+        OpenAI is still reading, so OpenAI's high-detail read still wins there when it is good."""
+        import concurrent.futures as cf
+        import contextvars
+
+        if not self.openai_api_key and self.client is None:
+            return
+
+        def openai_lane() -> list:
+            try:
+                payload = self._analyze_openai(prompt, image_bytes, mime_type,
+                                               timeout=None if exact_text else self.OPENAI_RACE_TIMEOUT_S)
+                return [(payload, f"openai model={self.openai_model}")]
+            except Exception as error:
+                print(f"ASKODOX IMAGE BRAIN: provider=openai model={self.openai_model} status=failed "
+                      f"error={type(error).__name__}: {error}", flush=True)
+                return []
+
+        def gemini_lane() -> list:
+            out: list = []
+            for index, model in enumerate(self.GEMINI_IMAGE_MODELS):
+                try:
+                    # Owner 2026-11-22: the first read runs without thinking -- it only reads what the photo shows; a
+                    # weak read still goes to the next model WITH thinking, so quality never drops.
+                    payload = self._analyze_gemini(model, prompt, image_bytes, mime_type, fast=index == 0)
+                    out.append((payload, f"gemini model={model}"))
+                    if self._acceptable(payload):
+                        break
+                except Exception as error:
+                    print(f"ASKODOX IMAGE BRAIN: provider=gemini model={model} status=failed "
+                          f"error={type(error).__name__}: {error}", flush=True)
+            return out
+
+        pool = cf.ThreadPoolExecutor(max_workers=2, thread_name_prefix="image-brain")
+        try:
+            def start(lane):
+                return pool.submit(contextvars.copy_context().run, lane)
+
+            pending: dict = {}
+            held: list = []  # Gemini text reads waiting for OpenAI
+            if self.openai_api_key:
+                openai = start(openai_lane)
+                pending[openai] = "openai"
+                head = None if exact_text or self.client is None else self.OPENAI_HEAD_START_S
+                done, _ = cf.wait([openai], timeout=head)
+                if done:
+                    pending.pop(openai)
+                    for row in openai.result():
+                        yield row
+            if self.client is not None:
+                pending[start(gemini_lane)] = "gemini"
+            while pending:
+                done, _ = cf.wait(list(pending), return_when=cf.FIRST_COMPLETED)
+                # OpenAI first when both finished together (owner order).
+                for future in sorted(done, key=lambda f: pending[f] != "openai"):
+                    lane = pending.pop(future)
+                    for row in future.result():
+                        text_read = str(row[0].get("domain") or "").upper() in self._TEXT_DOMAINS
+                        if lane == "gemini" and text_read and "openai" in pending.values():
+                            held.append(row)
+                        else:
+                            yield row
+            for row in held:
+                yield row
+        finally:
+            pool.shutdown(wait=False)
 
     def _analyze_claude(self, prompt: str, image_bytes: bytes, mime_type: str) -> Dict[str, Any]:
         encoded = base64.b64encode(image_bytes).decode("ascii")
