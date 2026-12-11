@@ -446,8 +446,11 @@ class CameraEyes:
             out["tables"] = [{"id": r["id"], "name": r["name"]} for r in conn.execute(
                 "SELECT id, name FROM pos_tables WHERE business_id = ? AND active = 1 ORDER BY area, name LIMIT 200",
                 (business_id,))] if _has(conn, "pos_tables") else []
-            out["products_kg"] = [{"id": r["id"], "name": r["name"], "unit": r["unit"]} for r in conn.execute(
-                "SELECT id, name, unit FROM pos_products WHERE business_id = ? AND active = 1 AND unit IN ('kg', 'g')"
+            # price per kg / g, so a sale with no bill shows its rough amount (owner's yes / no needs the rupees)
+            out["products_kg"] = [{"id": r["id"], "name": r["name"], "unit": r["unit"],
+                                   "price_paise": int(r["price_paise"] or 0)} for r in conn.execute(
+                "SELECT id, name, unit, price_paise FROM pos_products WHERE business_id = ? AND active = 1"
+                " AND unit IN ('kg', 'g')"
                 " ORDER BY name LIMIT 100", (business_id,))]
         return out
 
