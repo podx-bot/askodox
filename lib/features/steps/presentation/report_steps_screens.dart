@@ -13,7 +13,8 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
 /// Bill history `/biz/:id/money/history`, Sales `/desk/:id/sales`. One number on top, one list in the middle, ONE big
-/// button at the bottom; the rest in the header ⋮. The old pages stay at `?full=1`.
+/// button at the bottom; the rest in the header ⋮. The old pages stay at
+/// `?full=1` (purchase orders' was removed 2026-12-11).
 
 /// A bottom sheet of big choices; returns the picked key.
 Future<String?> _pick(BuildContext context, String prefix, List<(String, String)> choices) => showModalBottomSheet<String>(
@@ -213,10 +214,7 @@ class _PoState extends ConsumerState<AskodoxPurchaseOrdersStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxPurchaseOrdersSteps'),
       title: te ? 'కొనుగోలు ఆర్డర్లు' : 'Purchase orders',
-      more: [
-        AskodoxStepMore('askodoxPurchaseOrdersStepsFull', te ? 'పాత ఆర్డర్ల పేజీ' : 'Old orders page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/purchase-orders?full=1')),
-      ],
+      more: const [],
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null

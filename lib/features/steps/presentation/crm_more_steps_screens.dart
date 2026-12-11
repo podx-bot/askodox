@@ -12,7 +12,7 @@ import '../../pos/presentation/pos_crm_screens.dart'
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 11): one complaint `/pos/:id/crm/complaint/:cid` and one customer's history
-/// `/pos/:id/crm/customer/:cid`. Old pages stay at `?full=1`. Money is only recorded.
+/// `/pos/:id/crm/customer/:cid`. The complaint's old page was removed 2026-12-11; the customer's stays at `?full=1`. Money is only recorded.
 class AskodoxCrmComplaintStepsScreen extends ConsumerStatefulWidget {
   const AskodoxCrmComplaintStepsScreen({super.key, required this.businessId, required this.complaintId});
   final String businessId;
@@ -124,8 +124,6 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
         if (c['invoice_id'] != null)
           AskodoxStepMore('askodoxComplaintStepsBill', te ? 'బిల్లు చూడండి' : 'Open bill', Icons.receipt_long_outlined,
               () => context.push('/pos/${widget.businessId}/invoice/${c['invoice_id']}')),
-        AskodoxStepMore('askodoxComplaintStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/crm/complaint/${widget.complaintId}?full=1')),
       ],
       body: RefreshIndicator(
         onRefresh: _load,

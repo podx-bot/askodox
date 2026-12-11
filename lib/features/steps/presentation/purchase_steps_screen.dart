@@ -14,7 +14,7 @@ import 'step_kit.dart';
 /// Owner 2026-11-25 (3-step design, batch 35): record a supplier's bill `/pos/:id/purchase/new`.
 /// 1 which supplier? (or the bill photo, which fills everything by itself) -> 2 the bill number (+ the printed total to
 /// check) -> 3 what came: ONE list of lines (tap = quantity, cost before GST, GST %, pack, batch / expiry, serials),
-/// "+ Add item", and ONE big "Record bill". Same arithmetic and the same call as the old page (`?full=1`).
+/// "+ Add item", and ONE big "Record bill". Same arithmetic and the same call as the old page had (removed 2026-12-11).
 class AskodoxPurchaseStepsScreen extends ConsumerStatefulWidget {
   const AskodoxPurchaseStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -296,8 +296,6 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
       AskodoxStepMore('askodoxPurchaseStepsPhoto', te ? 'బిల్లు ఫోటో' : 'Bill photo', Icons.photo_camera_outlined, _photo),
       AskodoxStepMore('askodoxPurchaseStepsSuppliers', te ? 'సప్లయర్లు' : 'Suppliers', Icons.local_shipping_outlined,
           () => context.push('/pos/${widget.businessId}/suppliers').then((_) => _load())),
-      AskodoxStepMore('askodoxPurchaseStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/pos/${widget.businessId}/purchase/new?full=1')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final suppliers = _suppliers;

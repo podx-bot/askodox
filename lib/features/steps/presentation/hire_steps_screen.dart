@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
@@ -18,7 +17,7 @@ import '../../../shared/widgets/icon_tips.dart';
 /// Owner 2026-11-25 (3-step design, batch 26): a customer hires a worker `/hire`.
 /// Home = ONE list of my bookings + ONE big button "I need a worker". The job in 3 steps: 1 what work (tiles) ->
 /// 2 where + when -> 3 through whom (a business or an independent worker; tap = book, asks once). A booking row opens
-/// who is coming, their number / UPI once given, stars (done, once) and a complaint. Old page stays at `?full=1`.
+/// who is coming, their number / UPI once given, stars (done, once) and a complaint. The old page was removed 2026-12-11.
 class AskodoxHireStepsScreen extends ConsumerStatefulWidget {
   const AskodoxHireStepsScreen({super.key});
 
@@ -223,10 +222,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final title = te ? 'పని వాళ్ళు కావాలి' : 'Hire a worker';
-    final more = [
-      AskodoxStepMore('askodoxHireStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/hire?full=1').then((_) => _load())),
-    ];
+    const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
     return switch (_step) {

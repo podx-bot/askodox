@@ -2862,9 +2862,9 @@
           "askodoxPosPay",
           "askodoxPosIssue",
           "askodoxPosOfflineIssued",
-          "askodoxPosReceipt",
+          "askodoxInvoiceStepsReceipt",
           "askodoxPosGstDisclaimer",
-          "askodoxPosPrinterLimits"
+          "askodoxPrinterSteps"
         ],
         "symbols": [
           "askodoxInvoicePreview",
@@ -2891,6 +2891,10 @@
         {
           "pr": null,
           "change": "POS master command phase 0-2 (branch claude/pos-core); NOT HARDWARE VERIFIED, NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosReceipt -> askodoxInvoiceStepsReceipt, askodoxPosPrinterLimits -> askodoxPrinterSteps"
         }
       ]
     },
@@ -2971,7 +2975,7 @@
           "askodoxPosTables",
           "askodoxPosSendKot",
           "askodoxPosBillOrder",
-          "askodoxPosKitchen",
+          "askodoxKitchenSteps",
           "askodoxPosHold",
           "askodoxPosHeld",
           "askodoxPosQuote"
@@ -2979,7 +2983,7 @@
         "symbols": [
           "AskodoxPosTablesScreen",
           "AskodoxPosOrderScreen",
-          "AskodoxPosKitchenScreen",
+          "AskodoxKitchenStepsScreen",
           "AskodoxPosDraftsScreen"
         ]
       },
@@ -3000,6 +3004,10 @@
         {
           "pr": null,
           "change": "POS round 2 (branch claude/pos-round2); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosKitchen -> askodoxKitchenSteps, AskodoxPosKitchenScreen -> AskodoxKitchenStepsScreen"
         }
       ]
     },
@@ -3022,7 +3030,7 @@
           "askodoxPosItemScan",
           "askodoxPosReadScale",
           "askodoxPosScaleNote",
-          "askodoxPosSharePdf"
+          "askodoxInvoiceStepsPdf"
         ],
         "symbols": [
           "AskodoxBarcodeScanner",
@@ -3051,6 +3059,10 @@
         {
           "pr": null,
           "change": "POS round 3 (branch claude/pos-round3); camera / scale NOT HARDWARE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosSharePdf -> askodoxInvoiceStepsPdf"
         }
       ]
     },
@@ -3134,15 +3146,15 @@
       "ui": {
         "keys": [
           "askodoxPosSuppliers",
-          "askodoxPosPurchaseForm",
-          "askodoxPosPurchaseComputed",
+          "askodoxPurchaseSteps",
+          "askodoxPurchaseStepsComputed",
           "askodoxPosPaySupplier",
           "askodoxPosStockReport",
           "askodoxPosTrackBatches"
         ],
         "symbols": [
           "AskodoxPosSuppliersScreen",
-          "AskodoxPosPurchaseScreen",
+          "AskodoxPurchaseStepsScreen",
           "AskodoxPosStockReportScreen"
         ]
       },
@@ -3152,7 +3164,7 @@
           "tests/test_pos_purchases.py"
         ],
         "flutter": [
-          "test/features/pos/pos_purchase_test.dart"
+          "test/features/steps/purchase_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3163,6 +3175,10 @@
         {
           "pr": null,
           "change": "POS round 3 (branch claude/pos-round3); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosPurchaseForm -> askodoxPurchaseSteps, askodoxPosPurchaseComputed -> askodoxPurchaseStepsComputed, AskodoxPosPurchaseScreen -> AskodoxPurchaseStepsScreen, test/features/pos/pos_purchase_test.dart -> test/features/steps/purchase_steps_test.dart"
         }
       ]
     },
@@ -3224,14 +3240,14 @@
           "askodoxPosTrackSerials",
           "askodoxPosUnitOk",
           "askodoxPosSerialsOk",
-          "askodoxPosPurchaseOrders",
+          "askodoxPurchaseOrdersSteps",
           "askodoxPosPoReceive",
           "askodoxPosSerialLookup",
-          "askodoxPosPrinterPaired",
-          "askodoxPosPrinterUsb"
+          "askodoxPrinterStepsPaired",
+          "askodoxPrinterStepsUsb"
         ],
         "symbols": [
-          "AskodoxPosPurchaseOrdersScreen",
+          "AskodoxPurchaseOrdersStepsScreen",
           "AskodoxRoutingPrinterTransport",
           "AskodoxNativePrinters",
           "AskodoxPdfText"
@@ -3257,6 +3273,10 @@
         {
           "pr": null,
           "change": "POS round 4 (branch claude/pos-round4); NOT PHONE / HARDWARE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosPurchaseOrders -> askodoxPurchaseOrdersSteps, askodoxPosPrinterPaired -> askodoxPrinterStepsPaired, askodoxPosPrinterUsb -> askodoxPrinterStepsUsb, AskodoxPosPurchaseOrdersScreen -> AskodoxPurchaseOrdersStepsScreen"
         }
       ]
     },
@@ -3634,7 +3654,7 @@
       "ui": {
         "keys": [
           "askodoxPosOpenCatalogue",
-          "askodoxPosCatalogueAdd",
+          "askodoxCatalogueStepsAdd",
           "askodoxPosItemDetailsSave",
           "askodoxPosItemMissing",
           "askodoxPosSamePrice",
@@ -3642,7 +3662,7 @@
           "askodoxWelcomeGuide"
         ],
         "symbols": [
-          "AskodoxPosCatalogueScreen",
+          "AskodoxCatalogueStepsScreen",
           "AskodoxPosItemDetailsScreen",
           "AskodoxFieldGuideButton",
           "askodoxAttributeGuide"
@@ -3667,6 +3687,10 @@
         {
           "pr": null,
           "change": "Owner request 2026-10-24 (branch claude/pos-catalogue-guides); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosCatalogueAdd -> askodoxCatalogueStepsAdd, AskodoxPosCatalogueScreen -> AskodoxCatalogueStepsScreen"
         }
       ]
     },
@@ -3849,23 +3873,23 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosSelfShop",
-          "askodoxPosSelfShopEnabled",
-          "askodoxPosSelfShopCode",
-          "askodoxPosSelfShopQr",
-          "askodoxPosSelfShopExit",
-          "askodoxPosSelfShopPhoto",
-          "askodoxPosSelfShopNotBilled",
-          "askodoxPosSelfShopBill",
-          "askodoxSelfShopJoin",
-          "askodoxSelfShopScanItem",
-          "askodoxSelfShopCheckout",
-          "askodoxSelfShopExitCode"
+          "askodoxSelfShopOwnerSteps",
+          "askodoxSelfShopOwnerStepsOn",
+          "askodoxSelfShopOwnerStepsCode",
+          "askodoxSelfShopOwnerStepsQr",
+          "askodoxSelfShopOwnerStepsExit",
+          "askodoxSelfShopCheckStepsPhoto",
+          "askodoxSelfShopCheckStepsNotBilled",
+          "askodoxSelfShopCheckStepsBill",
+          "askodoxShopScanStepsCode",
+          "askodoxShopScanStepsScan",
+          "askodoxShopScanStepsCheckout",
+          "askodoxShopScanStepsExitCode"
         ],
         "symbols": [
-          "AskodoxPosSelfShopScreen",
-          "AskodoxPosSelfShopCheckScreen",
-          "AskodoxSelfShopScreen",
+          "AskodoxSelfShopOwnerStepsScreen",
+          "AskodoxSelfShopCheckStepsScreen",
+          "AskodoxShopScanStepsScreen",
           "askodoxDecodeAllBarcodesPixels",
           "AskodoxMultiBarcodeScanner"
         ]
@@ -3876,7 +3900,7 @@
           "tests/test_pos_selfshop.py"
         ],
         "flutter": [
-          "test/features/pos/pos_selfshop_test.dart"
+          "test/features/steps/selfshop_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3887,6 +3911,10 @@
         {
           "pr": null,
           "change": "Owner request 2026-10-24 (branch claude/pos-self-shopping); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosSelfShop -> askodoxSelfShopOwnerSteps, askodoxPosSelfShopEnabled -> askodoxSelfShopOwnerStepsOn, askodoxPosSelfShopCode -> askodoxSelfShopOwnerStepsCode, askodoxPosSelfShopQr -> askodoxSelfShopOwnerStepsQr, askodoxPosSelfShopExit -> askodoxSelfShopOwnerStepsExit, askodoxPosSelfShopPhoto -> askodoxSelfShopCheckStepsPhoto, askodoxPosSelfShopNotBilled -> askodoxSelfShopCheckStepsNotBilled, askodoxPosSelfShopBill -> askodoxSelfShopCheckStepsBill, askodoxSelfShopJoin -> askodoxShopScanStepsCode, askodoxSelfShopScanItem -> askodoxShopScanStepsScan, askodoxSelfShopCheckout -> askodoxShopScanStepsCheckout, askodoxSelfShopExitCode -> askodoxShopScanStepsExitCode, AskodoxPosSelfShopScreen -> AskodoxSelfShopOwnerStepsScreen, AskodoxPosSelfShopCheckScreen -> AskodoxSelfShopCheckStepsScreen, AskodoxSelfShopScreen -> AskodoxShopScanStepsScreen, test/features/pos/pos_selfshop_test.dart -> test/features/steps/selfshop_steps_test.dart"
         }
       ]
     },
@@ -4396,7 +4424,7 @@
         "symbols": [
           "AskodoxPosCrmScreen",
           "AskodoxPosCrmLeadScreen",
-          "AskodoxCrmEntryScreen"
+          "AskodoxShopChooserStepsScreen"
         ]
       },
       "flags": {},
@@ -4414,6 +4442,10 @@
         {
           "pr": null,
           "change": "Owner command 2026-10-27 (branch claude/business-crm); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: AskodoxCrmEntryScreen -> AskodoxShopChooserStepsScreen"
         }
       ]
     },
@@ -4473,13 +4505,13 @@
       ],
       "ui": {
         "keys": [
-          "askodoxAgentQuestion",
-          "askodoxAgentAnswer"
+          "askodoxAgentStepsQuestion",
+          "askodoxAgentStepsAnswer"
         ],
         "symbols": [
-          "AskodoxPosAgentsScreen",
-          "AskodoxPosAgentScreen",
-          "AskodoxBuyerAgentScreen"
+          "AskodoxAgentsStepsScreen",
+          "AskodoxAgentStepsScreen",
+          "AskodoxBuyerAgentStepsScreen"
         ]
       },
       "flags": {},
@@ -4488,7 +4520,7 @@
           "tests/test_pos_agents.py"
         ],
         "flutter": [
-          "test/features/pos/pos_agents_test.dart"
+          "test/features/steps/agents_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -4499,6 +4531,10 @@
         {
           "pr": null,
           "change": "Owner command 2026-10-27 (branch claude/role-agents, stacked on claude/business-crm); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxAgentQuestion -> askodoxAgentStepsQuestion, askodoxAgentAnswer -> askodoxAgentStepsAnswer, AskodoxPosAgentsScreen -> AskodoxAgentsStepsScreen, AskodoxPosAgentScreen -> AskodoxAgentStepsScreen, AskodoxBuyerAgentScreen -> AskodoxBuyerAgentStepsScreen, test/features/pos/pos_agents_test.dart -> test/features/steps/agents_steps_test.dart"
         }
       ]
     },
@@ -5960,7 +5996,7 @@
         "keys": [
           "askodoxMyPaymentAlerts",
           "askodoxMyPaymentAlertsSetup",
-          "askodoxPayMethodsAlerts"
+          "askodoxPayMethodsStepsAlerts"
         ]
       },
       "flags": {},
@@ -5975,7 +6011,8 @@
       "dependencies": [],
       "status": "approved",
       "history": [
-        "2026-11-10: owner asked that chosen staff also hear the payment sound, reachable in the Phase 1 app"
+        "2026-11-10: owner asked that chosen staff also hear the payment sound, reachable in the Phase 1 app",
+        "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPayMethodsAlerts -> askodoxPayMethodsStepsAlerts"
       ]
     },
     {
@@ -8041,10 +8078,9 @@
       ],
       "ui": {
         "keys": [
-          "askodoxDeskSettings",
-          "askodoxDeskAutoConfirm",
-          "askodoxDeskSettingsBtn",
-          "askodoxDeskStaffAdd"
+          "askodoxDeskSettingsSteps",
+          "askodoxDeskStepsStaff",
+          "askodoxDeskSettingsBtn"
         ]
       },
       "flags": {},
@@ -8066,6 +8102,10 @@
         {
           "date": "2026-11-17",
           "change": "owner: no auto-accept; the key opens 'who accepts orders'"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxDeskSettings -> askodoxDeskSettingsSteps, askodoxDeskAutoConfirm -> askodoxDeskStepsStaff, askodoxDeskStaffAdd -> askodoxDeskStepsStaff"
         }
       ]
     },
@@ -8129,9 +8169,8 @@
       ],
       "ui": {
         "keys": [
-          "askodoxDeskShare",
-          "askodoxDeskShareWhatsApp",
-          "askodoxDeskShareCopy"
+          "askodoxDeskQrStepsSend",
+          "askodoxDeskQrStepsCopy"
         ]
       },
       "flags": {},
@@ -8145,6 +8184,10 @@
         {
           "date": "2026-11-16",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxDeskShare -> askodoxDeskQrStepsSend, askodoxDeskShareWhatsApp -> askodoxDeskQrStepsSend, askodoxDeskShareCopy -> askodoxDeskQrStepsCopy"
         }
       ]
     },
@@ -8239,10 +8282,10 @@
       ],
       "ui": {
         "keys": [
-          "askodoxTableRequests",
+          "askodoxOrderTrackStepsRequests",
           "askodoxTableSay",
           "askodoxDeskRequestsBanner",
-          "askodoxQuickReqAdd",
+          "askodoxDeskStepsReqAdd",
           "askodoxItemNoteBox"
         ]
       },
@@ -8261,6 +8304,10 @@
         {
           "date": "2026-11-16",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxTableRequests -> askodoxOrderTrackStepsRequests, askodoxQuickReqAdd -> askodoxDeskStepsReqAdd"
         }
       ]
     },
@@ -8317,7 +8364,7 @@
         "keys": [
           "askodoxQuickBillSendNumber",
           "askodoxQuickBillPrint",
-          "askodoxOrderScanCamera"
+          "askodoxOrderCodeStepsScan"
         ]
       },
       "flags": {},
@@ -8336,6 +8383,10 @@
         {
           "date": "2026-11-16",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxOrderScanCamera -> askodoxOrderCodeStepsScan"
         }
       ]
     },
@@ -8523,9 +8574,8 @@
       "api": [],
       "ui": {
         "keys": [
-          "askodoxOrderTrack",
-          "askodoxOrderStage",
-          "askodoxOrderPayUpi"
+          "askodoxOrderTrackSteps",
+          "askodoxOrderTrackStepsOnline"
         ]
       },
       "flags": {},
@@ -8545,6 +8595,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxOrderTrack -> askodoxOrderTrackSteps, askodoxOrderStage -> askodoxOrderTrackSteps, askodoxOrderPayUpi -> askodoxOrderTrackStepsOnline"
         }
       ]
     },
@@ -8600,8 +8654,8 @@
           "askodoxReviewSave",
           "askodoxRateSend",
           "askodoxRateLater",
-          "askodoxOrderRate",
-          "askodoxOrderThanks"
+          "askodoxOrderTrackStepsRate",
+          "askodoxOrderTrackStepsThanks"
         ]
       },
       "flags": {},
@@ -8619,6 +8673,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's approval of the 14 designs (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxOrderRate -> askodoxOrderTrackStepsRate, askodoxOrderThanks -> askodoxOrderTrackStepsThanks"
         }
       ]
     },
@@ -8645,9 +8703,9 @@
       "ui": {
         "keys": [
           "askodoxOrderWelcome",
-          "askodoxDeskWelcomeCard",
-          "askodoxDeskWelcomeOn",
-          "askodoxDeskWelcomeSave"
+          "askodoxDeskStepsWelcome",
+          "askodoxDeskStepsWelcomeOn",
+          "askodoxDeskStepsWelcomeSave"
         ]
       },
       "flags": {},
@@ -8665,6 +8723,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's approval of the 14 designs (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxDeskWelcomeCard -> askodoxDeskStepsWelcome, askodoxDeskWelcomeOn -> askodoxDeskStepsWelcomeOn, askodoxDeskWelcomeSave -> askodoxDeskStepsWelcomeSave"
         }
       ]
     },
@@ -8867,7 +8929,7 @@
       ],
       "ui": {
         "keys": [
-          "askodoxBizCashbook",
+          "askodoxCashbookSteps",
           "askodoxBizDues"
         ]
       },
@@ -8888,6 +8950,10 @@
         {
           "date": "2026-11-18",
           "change": "design canvas CY5DeThsUHtxuvEfj29S9H; business hub build"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxBizCashbook -> askodoxCashbookSteps"
         }
       ]
     },
@@ -8946,12 +9012,12 @@
       "ui": {
         "keys": [
           "askodoxStaffCheckIn",
-          "askodoxCheckInIn",
+          "askodoxCheckInSteps1",
           "askodoxBizKiosk",
           "askodoxBizStaffPerson",
           "askodoxBizSalary",
           "askodoxBizTasks",
-          "askodoxBizAttSetup"
+          "askodoxAttSetupSteps"
         ]
       },
       "flags": {},
@@ -8971,6 +9037,10 @@
         {
           "date": "2026-11-18",
           "change": "design canvas CY5DeThsUHtxuvEfj29S9H; business hub build"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxCheckInIn -> askodoxCheckInSteps1, askodoxBizAttSetup -> askodoxAttSetupSteps"
         }
       ]
     },
@@ -9008,7 +9078,7 @@
           "askodoxReportFace",
           "askodoxReportListen",
           "askodoxBizReportsCard",
-          "askodoxReportNightPush"
+          "askodoxNightStepsOn"
         ]
       },
       "flags": {},
@@ -9028,6 +9098,10 @@
         {
           "date": "2026-11-18",
           "change": "design canvas CY5DeThsUHtxuvEfj29S9H; business hub build"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxReportNightPush -> askodoxNightStepsOn"
         }
       ]
     },
@@ -9182,7 +9256,7 @@
       "ui": {
         "keys": [
           "askodoxQuickBillNext",
-          "askodoxPosNextBill"
+          "askodoxInvoiceStepsNext"
         ]
       },
       "flags": {},
@@ -9200,6 +9274,10 @@
         {
           "date": "2026-11-19",
           "change": "new"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosNextBill -> askodoxInvoiceStepsNext"
         }
       ]
     },
@@ -9872,7 +9950,7 @@
       "ui": {
         "symbols": [
           "askodoxStaffBonus",
-          "askodoxAttHolidays"
+          "askodoxAttSetupStepsHolidays"
         ]
       },
       "flags": {},
@@ -9890,6 +9968,10 @@
         {
           "date": "2026-11-20",
           "change": "new; not phone verified"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxAttHolidays -> askodoxAttSetupStepsHolidays"
         }
       ]
     },
@@ -9918,7 +10000,7 @@
       ],
       "ui": {
         "symbols": [
-          "AskodoxPosDuesScreen",
+          "AskodoxDuesRemindersStepsScreen",
           "askodoxDueDateChoices"
         ]
       },
@@ -9937,6 +10019,10 @@
         {
           "date": "2026-11-20",
           "change": "new; not phone verified"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: AskodoxPosDuesScreen -> AskodoxDuesRemindersStepsScreen"
         }
       ]
     },
@@ -13958,6 +14044,10 @@
         {
           "date": "2026-11-22",
           "change": "new (phase 1: bill, dues, check-in, day close); not phone verified"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /biz/:id/staff/checkin (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ]
     },
@@ -14650,6 +14740,10 @@
           "approved_by": "owner",
           "change": "new: location compulsory + fake GPS refused + live face check (design approved); NOT PHONE VERIFIED",
           "date": "2026-11-23"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxAttPinHere -> askodoxAttSetupStepsPin, askodoxAttRequireLocation -> askodoxAttSetupStepsCheats, askodoxAttRequireFace -> askodoxAttSetupStepsCheats, askodoxAttOutsideOk -> askodoxAttSetupStepsCheats"
         }
       ],
       "id": "attendance_live_face",
@@ -14674,10 +14768,8 @@
           "askodoxCheckInPinHere",
           "askodoxCheckInAskOwner",
           "askodoxCheckInOpenLocation",
-          "askodoxAttPinHere",
-          "askodoxAttRequireLocation",
-          "askodoxAttRequireFace",
-          "askodoxAttOutsideOk"
+          "askodoxAttSetupStepsPin",
+          "askodoxAttSetupStepsCheats"
         ],
         "symbols": [
           "AskodoxLiveCheck",
@@ -15521,6 +15613,10 @@
           "approved_by": "owner",
           "change": "new: delivery jobs for the shop's own people + owner-UPI one-paise rule + both told (plan 2026-11-24 steps 1-2); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxMyDeliveries -> askodoxMyDeliveriesSteps, askodoxMyCashToday -> askodoxMyDeliveriesStepsCash, AskodoxMyDeliveriesScreen -> AskodoxMyDeliveriesStepsScreen"
         }
       ],
       "id": "shop_delivery_jobs",
@@ -15544,12 +15640,12 @@
           "askodoxDeliveryJobs",
           "askodoxDeliveryLine",
           "askodoxDeliverySend",
-          "askodoxMyDeliveries",
-          "askodoxMyCashToday"
+          "askodoxMyDeliveriesSteps",
+          "askodoxMyDeliveriesStepsCash"
         ],
         "symbols": [
           "AskodoxDeliveryJobsScreen",
-          "AskodoxMyDeliveriesScreen",
+          "AskodoxMyDeliveriesStepsScreen",
           "askodoxWorkColours"
         ]
       }
@@ -15622,6 +15718,10 @@
           "approved_by": "owner",
           "change": "new: workers under an authority, customer orders, postings, ratings + badge (plan steps 3-6, owner 2026-11-24 12:13 'finish'); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxHire -> askodoxHireSteps, AskodoxHireScreen -> AskodoxHireStepsScreen"
         }
       ],
       "id": "workforce_authorities",
@@ -15647,12 +15747,12 @@
           "askodoxWorkSave",
           "askodoxWorkAdult",
           "askodoxAuthorityTeam",
-          "askodoxHire"
+          "askodoxHireSteps"
         ],
         "symbols": [
           "AskodoxMyWorkScreen",
           "AskodoxAuthorityTeamScreen",
-          "AskodoxHireScreen"
+          "AskodoxHireStepsScreen"
         ]
       }
     },
@@ -15712,10 +15812,10 @@
       },
       "ui": {
         "keys": [
-          "askodoxBranchLink"
+          "askodoxBranchesStepsLink"
         ],
         "symbols": [
-          "AskodoxBranchesScreen"
+          "AskodoxBranchesStepsScreen"
         ]
       },
       "domains": [
@@ -15727,6 +15827,10 @@
           "approved_by": "owner",
           "change": "new: multi-branch shared pool + all-branches view (2026-11-24 12:03 / 13:15); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxBranchLink -> askodoxBranchesStepsLink, AskodoxBranchesScreen -> AskodoxBranchesStepsScreen"
         }
       ]
     },
@@ -15787,6 +15891,10 @@
           "approved_by": "owner",
           "change": "new: work pages batch 1 (2026-11-24 'split 13 into 5s'); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /pos/:id/kitchen (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ],
       "tests": {
@@ -15904,6 +16012,10 @@
           "approved_by": "owner",
           "change": "new: glance pages batch 4 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /pos/:id/dues, /biz/:id/money/cashbook (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ],
       "tests": {
@@ -15947,6 +16059,10 @@
           "approved_by": "owner",
           "change": "new: batch 5 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /pos/:id/invoices, /pos/:id/purchase-orders (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ],
       "tests": {
@@ -16026,6 +16142,10 @@
           "approved_by": "owner",
           "change": "new: batch 7 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /biz/:id/reports/settings (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ],
       "tests": {
@@ -16086,7 +16206,7 @@
     {
       "id": "invoice_page_three_steps_batch9",
       "name": "One bill in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 9; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 9; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner",
         "manager",
@@ -16096,12 +16216,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Total on top, the bill in the middle, ONE big button (Next bill right after billing, else Share PDF). Print, PDF, text share, return (credit note), cancel and the old page are in the header menu. Returns and cancels keep the record.",
+      "expected_behavior": "Total on top, the bill in the middle, ONE big button (Next bill right after billing, else Share PDF). Print, PDF, text share, return (credit note), cancel are in the header menu. Returns and cancels keep the record.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 9 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16177,6 +16301,10 @@
           "approved_by": "owner",
           "change": "new: batch 11 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /pos/:id/crm/complaint/:cid (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ],
       "tests": {
@@ -16199,7 +16327,7 @@
     {
       "id": "desk_qr_page_three_steps_batch12",
       "name": "Shop / table QR in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 12; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 12; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner",
         "manager"
@@ -16208,12 +16336,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "The shop QR on top, one row per table (tap = that table's QR), ONE big button sends the order code on WhatsApp. Copy, more tables and the old page are in the header menu.",
+      "expected_behavior": "The shop QR on top, one row per table (tap = that table's QR), ONE big button sends the order code on WhatsApp. Copy, more tables are in the header menu.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 12 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16306,7 +16438,7 @@
     {
       "id": "desk_settings_page_three_steps_batch15",
       "name": "Order alerts (desk settings) in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 15; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 15; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner"
       ],
@@ -16314,12 +16446,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "One question (who hears each step of an order), ONE list of the four steps (tap = pick people), ONE big button opens Staff. What a table can ask for, the welcome / thank-you words and the old page are in the header menu.",
+      "expected_behavior": "One question (who hears each step of an order), ONE list of the four steps (tap = pick people), ONE big button opens Staff. What a table can ask for, the welcome / thank-you words are in the header menu.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 15 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16376,7 +16512,7 @@
     {
       "id": "printer_page_three_steps_batch17",
       "name": "Printer in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 17; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 17; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner"
       ],
@@ -16384,12 +16520,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "The printer in use on top, ONE big button (Test print, or Find a printer when none). Finding = how it connects (Bluetooth search / paired / USB) -> pick from the list -> saved + test print. Another printer, paper size and the old page are in the header menu.",
+      "expected_behavior": "The printer in use on top, ONE big button (Test print, or Find a printer when none). Finding = how it connects (Bluetooth search / paired / USB) -> pick from the list -> saved + test print. Another printer, paper size are in the header menu.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 17 (2026-11-24); NOT PHONE VERIFIED, no printer model tested",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16449,7 +16589,7 @@
     {
       "id": "att_setup_page_three_steps_batch20",
       "name": "Attendance setup in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 20; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 20; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner"
       ],
@@ -16463,6 +16603,10 @@
           "approved_by": "owner",
           "change": "new: batch 20 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16593,7 +16737,7 @@
     {
       "id": "selfshop_pages_three_steps_batch37",
       "name": "Self-shopping pages (shop, exit check, customer scan & shop) in 3 steps",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 37; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 37; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller",
         "buyer"
@@ -16608,6 +16752,10 @@
           "approved_by": "owner",
           "change": "new: batch 37 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16736,7 +16884,7 @@
     {
       "id": "purchase_bill_page_three_steps_batch35",
       "name": "Record a purchase bill in 3 steps",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 35; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 35; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller"
       ],
@@ -16750,6 +16898,10 @@
           "approved_by": "owner",
           "change": "new: batch 35 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16771,7 +16923,7 @@
     {
       "id": "shop_chooser_pages_three_steps_batch34",
       "name": "Which shop? pages (/pos, /crm) and plain leads in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 34; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 34; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller"
       ],
@@ -16785,6 +16937,10 @@
           "approved_by": "owner",
           "change": "new: batch 34 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16841,7 +16997,7 @@
     {
       "id": "order_code_page_three_steps_batch32",
       "name": "Order at a shop / table page in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 32; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 32; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -16855,6 +17011,10 @@
           "approved_by": "owner",
           "change": "new: batch 32 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16876,7 +17036,7 @@
     {
       "id": "order_track_page_three_steps_batch31",
       "name": "My order (tracking) page in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 31; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 31; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -16890,6 +17050,10 @@
           "approved_by": "owner",
           "change": "new: batch 31 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -16961,6 +17125,10 @@
           "approved_by": "owner",
           "change": "new: batch 29 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed for /me/agent (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
         }
       ],
       "tests": {
@@ -16982,7 +17150,7 @@
     {
       "id": "payment_methods_page_three_steps_batch28",
       "name": "My accounts (payment methods) page in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 28; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 28; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer",
         "seller"
@@ -16991,12 +17159,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "The QR customers scan (default UPI) on top, ONE list of my UPI IDs / bank accounts (tap = make default / remove, remove asks once), ONE big button adds a QR photo, a photographed QR, a typed UPI ID or a bank account. Share / copy, payment sound alerts and the old page in the menu. Money goes straight to the person; ASKODOX never holds it.",
+      "expected_behavior": "The QR customers scan (default UPI) on top, ONE list of my UPI IDs / bank accounts (tap = make default / remove, remove asks once), ONE big button adds a QR photo, a photographed QR, a typed UPI ID or a bank account. Share / copy, payment sound alerts in the menu. Money goes straight to the person; ASKODOX never holds it.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 28 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -17018,7 +17190,7 @@
     {
       "id": "catalogue_page_three_steps_batch27",
       "name": "Ready list page in 3 steps",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 27; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 27; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller"
       ],
@@ -17032,6 +17204,10 @@
           "approved_by": "owner",
           "change": "new: batch 27 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -17053,7 +17229,7 @@
     {
       "id": "hire_page_three_steps_batch26",
       "name": "Hire a worker page in 3 steps",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 26; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 26; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -17067,6 +17243,10 @@
           "approved_by": "owner",
           "change": "new: batch 26 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -17179,7 +17359,7 @@
     {
       "id": "agents_pages_three_steps_batch24",
       "name": "AI agents pages in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 24; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 24; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller"
       ],
@@ -17193,6 +17373,10 @@
           "approved_by": "owner",
           "change": "new: batch 24 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -17215,7 +17399,7 @@
     {
       "id": "branches_page_three_steps_batch23",
       "name": "All my branches in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 23; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 23; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "seller"
       ],
@@ -17229,6 +17413,10 @@
           "approved_by": "owner",
           "change": "new: batch 23 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -17250,7 +17438,7 @@
     {
       "id": "my_deliveries_page_three_steps_batch22",
       "name": "My delivery work (delivery person) in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 22; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 22; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -17264,6 +17452,10 @@
           "approved_by": "owner",
           "change": "new: batch 22 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
@@ -17285,7 +17477,7 @@
     {
       "id": "my_bills_page_three_steps_batch21",
       "name": "My bills (customer) in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 21; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 21; old page removed 2026-12-11 (tester advice 25).",
       "roles": [
         "buyer"
       ],
@@ -17293,12 +17485,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "What is left to pay on top, ONE list of the bills (tap = the bill with Pay by UPI / Show QR / I have paid / I will pay on a date), ONE big button pays the first bill. Paid bills and the old page are in the header menu. Money goes straight to the shop's own UPI.",
+      "expected_behavior": "What is left to pay on top, ONE list of the bills (tap = the bill with Pay by UPI / Show QR / I have paid / I will pay on a date), ONE big button pays the first bill. Paid bills are in the header menu. Money goes straight to the shop's own UPI.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 21 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
         }
       ],
       "tests": {
