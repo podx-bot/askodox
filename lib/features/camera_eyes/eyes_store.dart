@@ -15,6 +15,10 @@ const askodoxEyesKeyPrefs = 'askodox.eyes.key.v1';
 /// {business: camera-phone setup (secret, cameras, item, birds per trip, seq)}. Only on the camera phone.
 const askodoxEyesPhonePrefs = 'askodox.eyes.phone.v1';
 
+/// ONVIF IP cameras on the camera phone (service address, the sign-in typed once, picture addresses): this phone
+/// only, never the server.
+const askodoxEyesOnvifPrefs = 'askodox.eyes.onvif.v1';
+
 /// {business: the owner's book (cursor, arrivals with their answers, day counts, learning answers)}.
 const askodoxEyesBookPrefs = 'askodox.eyes.book.v1';
 
@@ -56,6 +60,9 @@ const askodoxEyesHelperFirst = 21;
 const askodoxEyesCamMax = askodoxEyesHelperFirst + 254;
 
 bool askodoxEyesIsHelper(int no) => no >= askodoxEyesHelperFirst && no <= askodoxEyesCamMax;
+
+/// ONVIF IP cameras / NVRs (phase 2): 1000 + 100 x source + channel, at most 8 sources of 64 channels each.
+bool askodoxEyesIsOnvif(int no) => no > 1000 && no < 1800 && no % 100 >= 1 && no % 100 <= 64;
 
 /// The first free old-phone camera number.
 int askodoxEyesFreeHelperNo(Iterable<int> taken) {
@@ -127,7 +134,15 @@ class AskodoxEyesCam {
           : askodoxEyesIsHelper(no)
               // the main phone is phone 1, the old phones are 2, 3, ...
               ? (te ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}' : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
-              : (te ? 'కెమెరా $no' : 'Camera $no'));
+              : askodoxEyesIsOnvif(no)
+                  // IP camera 3, or 2.3 when there is more than one ONVIF device
+                  ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : 'IP camera ${_onvifNo(no)}')
+                  : (te ? 'కెమెరా $no' : 'Camera $no'));
+
+  static String _onvifNo(int no) {
+    final source = (no - 1000) ~/ 100, ch = no % 100;
+    return source == 0 ? '$ch' : '${source + 1}.$ch';
+  }
 
   /// This camera with [spot] saved (an older one with the same id is replaced; a phase 1 'z' / 'd' becomes a saved
   /// spot this way).
@@ -193,7 +208,8 @@ class AskodoxEyesCam {
   static AskodoxEyesCam? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final no = int.tryParse('${raw['no']}');
-    if (no == null || no < 0 || no > askodoxEyesCamMax) return null; // 0 = this phone's own camera
+    // 0 = this phone's own camera, 1..16 DVR, 21.. old phones, 1001.. ONVIF IP cameras
+    if (no == null || no < 0 || (no > askodoxEyesCamMax && !askodoxEyesIsOnvif(no))) return null;
     return AskodoxEyesCam(
       no: no,
       name: '${raw['name'] ?? ''}',
