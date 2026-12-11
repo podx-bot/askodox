@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
@@ -141,6 +142,38 @@ void main() {
     expect(find.byKey(const Key('askodoxCustomerAccountSteps')), findsOneWidget);
     expect(find.byKey(const Key('askodoxAccountStepsRow-0')), findsOneWidget);
     expect(find.byKey(const Key('askodoxAccountStepsPay')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('customer (no old page): the statement is shared as text from ⋮, no old-page item', (tester) async {
+    final shared = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async {
+      if (call.method == 'shareText') shared.add(call.arguments);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), null));
+    final api = _Api((m, path, b) {
+      if (path.contains('advance')) return {'balance_paise': 0, 'entries': [], 'pending': []};
+      return {
+        'customer': {'name': 'Sita'},
+        'month': '2026-11',
+        'opening_paise': 0,
+        'closing_paise': 50000,
+        'entries': [
+          {'local_date': '2026-11-21', 'kind': 'invoice', 'note': 'B1', 'debit_paise': 50000, 'credit_paise': 0, 'balance_paise': 50000},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxCustomerAccountStepsScreen(businessId: 'b1', customerId: 'c1'));
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAccountStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsShare')));
+    await tester.pumpAndSettle();
+    expect(shared, hasLength(1));
+    final text = (shared.single as Map)['text'] as String;
+    expect(text, contains('Sita'));
+    expect(text, contains('Closing balance'));
     await tester.pumpWidget(const SizedBox());
   });
 }

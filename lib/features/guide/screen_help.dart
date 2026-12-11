@@ -914,9 +914,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/customers': _H('Customer list', 'కస్టమర్ల లిస్ట్', [
     'The number on top is what customers owe you. Tap a customer for bills and payments.',
     'The big button adds a customer in 3 steps: name, phone, done. Search a name above the list.',
+    'A business customer? Tap "Business customer" in step 2: GSTIN (or the state), address and a credit limit.',
   ], [
     'పైన సంఖ్య కస్టమర్ల నుంచి మీకు రావాల్సింది. కస్టమర్ నొక్కితే బిల్లులు, చెల్లింపులు.',
     'పెద్ద బటన్ 3 స్టెప్స్‌లో కస్టమర్‌ని చేరుస్తుంది: పేరు, ఫోన్, అయింది. లిస్ట్ పైన పేరు వెతకవచ్చు.',
+    'బిజినెస్ కస్టమరా? స్టెప్ 2 లో "బిజినెస్ కస్టమర్" నొక్కండి: GSTIN (లేదా రాష్ట్రం), అడ్రస్, బాకీ పరిమితి.',
   ]),
   '/pos/:id/bargains': _H('Price asks', 'బేరాలు', [
     'Buyers ask a better price on an item. Say your rule once ("up to 5% off", "8% above 10 kg", "no bargaining") and ASKODOX answers by itself: yes, or the best price your rule allows.',
@@ -945,10 +947,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/customers/:cid': _H('Customer account', 'కస్టమర్ ఖాతా', [
     'The number on top is the baaki to collect. Money came? Tap "Money received": 1 how much, 2 how paid, 3 done.',
-    'Shop advance: every change waits for the customer\'s approval in their app. Other months and the old page: ⋮.',
+    'Shop advance: every change waits for the customer\'s approval in their app. Other months, customer history and sharing the statement: ⋮.',
   ], [
     'పైన నంబర్ రావాల్సిన బాకీ. డబ్బు వచ్చిందా? "డబ్బు వచ్చింది" నొక్కండి: 1 ఎంత, 2 ఎలా, 3 అయింది.',
-    'షాప్ అడ్వాన్స్: ప్రతి మార్పుకీ కస్టమర్ తమ యాప్‌లో ఆమోదించాలి. ఇతర నెలలు, పాత పేజీ: ⋮.',
+    'షాప్ అడ్వాన్స్: ప్రతి మార్పుకీ కస్టమర్ తమ యాప్‌లో ఆమోదించాలి. ఇతర నెలలు, కస్టమర్ చరిత్ర, స్టేట్‌మెంట్ షేర్: ⋮.',
   ]),
   '/crm': _H('Business CRM', 'Business CRM', [
     'Opens the CRM of your shop (with more than one shop, tap the shop).',
@@ -1403,10 +1405,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/crm/customer/:cid': _H('Customer history', 'Customer history', [
     'On top: how much this customer bought. Below: their bills, leads and complaints; tap one to open it.',
-    'The big button opens their account / dues. A new lead or complaint is in the menu ⋮.',
+    'The big button opens their account / dues. A new lead or complaint is in the menu ⋮; everything that happened is listed at the bottom.',
   ], [
     'పైన: ఈ కస్టమర్ ఎంత కొన్నారు. కింద: బిల్లులు, leads, ఫిర్యాదులు; నొక్కితే తెరుచుకుంటుంది.',
-    'పెద్ద బటన్ వారి ఖాతా / బాకీ తెరుస్తుంది. కొత్త lead / ఫిర్యాదు ⋮ మెనూలో.',
+    'పెద్ద బటన్ వారి ఖాతా / బాకీ తెరుస్తుంది. కొత్త lead / ఫిర్యాదు ⋮ మెనూలో; జరిగినవన్నీ కింద వరుసగా ఉంటాయి.',
   ]),
   '/pos/:id/invoices': _H('Bills', 'బిల్లులు', [
     'The number on top is the total of your bills. Search by number or name; tap one to print, share, or make a credit note.',
@@ -1440,10 +1442,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/gst': _H('GST report', 'GST రిపోర్ట్', [
     'The number on top is the GST of the month; below it is split by rate. "Change month" picks another month.',
-    'It is not a filed return. HSN and B2B / B2C are in the old page (⋮).',
+    'Tap a rate for CGST / SGST / IGST. Business (B2B) and others (B2C), HSN codes and cancelled bills are below. It is not a filed return.',
   ], [
     'పైన నంబర్ ఈ నెల GST; కింద రేటు వారీగా. "నెల మార్చు" తో వేరే నెల చూడండి.',
-    'ఇది ఫైల్ చేసిన రిటర్న్ కాదు. HSN, B2B / B2C పాత పేజీలో (⋮).',
+    'రేటు నొక్కితే CGST / SGST / IGST. బిజినెస్ (B2B), ఇతరులు (B2C), HSN కోడ్లు, రద్దైన బిల్లులు కింద ఉన్నాయి. ఇది ఫైల్ చేసిన రిటర్న్ కాదు.',
   ]),
   '/pos/:id/staff': _H('Staff & roles', 'సిబ్బంది & పాత్రలు', [
     'The number on top is how many people accept orders. Tap a person to pause, change their job or remove them. The big button adds a person: number, then job.',
