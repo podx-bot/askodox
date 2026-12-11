@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'eyes_camera_phone.dart' show askodoxEyesLiveCamsFor, askodoxEyesStandLine;
+import 'eyes_dual.dart' show askodoxEyesDualSupport;
+import 'eyes_keep.dart';
 import 'eyes_helper.dart';
 import 'eyes_logic.dart';
 import 'eyes_source.dart';
@@ -74,6 +76,9 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
   Completer<bool>? _ask;
   String _askMain = '';
 
+  // owner 2026-12-11: a camera phone keeps watching with the screen dark or locked (newer apps; else screen on)
+  final _keep = AskodoxEyesKeep();
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +90,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     _tick?.cancel();
     _health?.cancel();
     if (_ask?.isCompleted == false) _ask!.complete(false);
+    unawaited(_keep.stop());
     unawaited(_server?.stop());
     unawaited(_cam?.stop());
     unawaited(_screen(false));
@@ -164,13 +170,27 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       return;
     }
     _ips = await askodoxEyesOwnAddresses();
-    await _screen(true);
+    if ((await askodoxEyesDualSupport()).keep && mounted) await _keep.start(_te);
+    await _screenRun();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _look());
     _health = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_checkHealth()));
     if (mounted) setState(() {});
   }
 
+  /// With the screen-off service the screen may go dark (dimmed while it shows); without it, on as before.
+  Future<void> _screenRun() async {
+    final plan = askodoxEyesKeepPlan(_keep.on);
+    try {
+      await _device.invokeMethod('keepScreenOn', {'on': plan.keepScreenOn});
+      await _device.invokeMethod('screenDim', {'on': plan.dim});
+    } catch (_) {}
+  }
+
   Future<void> _checkHealth() async {
+    if (_keep.on) {
+      await _keep.renew(_te);
+      if (!_keep.on) await _screenRun();
+    }
     try {
       final h = await _device.invokeMethod<Map>('deviceHealth');
       _charging = h?['charging'] is bool ? h!['charging'] as bool : null;
@@ -272,8 +292,8 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     if (_ips.isNotEmpty) cards.add(Text('${te ? 'ఈ ఫోన్ Wi-Fi address' : 'This phone\'s Wi-Fi address'}: ${_ips.join(', ')}', style: muted));
     cards.add(Text(
         te
-            ? 'ఈ ఫోన్ లో ఏమీ save అవ్వదు. బొమ్మ shop Wi-Fi లోనే main ఫోన్ కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. Screen ఆన్ లో ఉంటుంది (కాంతి తగ్గిస్తాను).'
-            : 'Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. The screen stays on (dimmed).',
+            ? 'ఈ ఫోన్ లో ఏమీ save అవ్వదు. బొమ్మ shop Wi-Fi లోనే main ఫోన్ కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'Screen ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ page తెరిచే ఉంచండి.' : 'Screen ఆన్ లో ఉంటుంది (కాంతి తగ్గిస్తాను).'}'
+            : 'Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. ${_keep.on ? 'I keep watching with the screen off; keep this page open.' : 'The screen stays on (dimmed).'}',
         style: muted));
     if (_note.isNotEmpty) cards.add(Text(_note, key: const ValueKey('askodoxEyesHelperNote')));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);

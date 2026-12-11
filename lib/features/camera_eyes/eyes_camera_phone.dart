@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../services/push_registration.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../pos/data/pos_payment_alerts.dart' show AskodoxPaymentAlertsBridge;
 import '../pos/data/pos_repository.dart';
 import '../shop_cameras/shop_cameras_logic.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
@@ -19,6 +20,7 @@ import 'eyes_crypto.dart';
 import 'eyes_dual.dart';
 import 'eyes_dvr.dart';
 import 'eyes_helper.dart';
+import 'eyes_keep.dart';
 import 'eyes_logic.dart';
 import 'eyes_onvif.dart';
 import 'eyes_recorder.dart';
@@ -74,7 +76,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
 
 enum _Step { dvr, onvif, phoneCam, frontCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
 
-class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> {
+class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> with WidgetsBindingObserver {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
@@ -104,6 +106,18 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   DateTime? _togetherFailedAt;
   bool _frontSaid = false;
   bool _frontFromRun = false;
+
+  // owner 2026-12-11: the person picks back / front / both; the picture can be hidden; the back flash lights at
+  // night; watching goes on with the screen dark or locked (eyes_keep.dart)
+  AskodoxEyesLocal _local = const AskodoxEyesLocal();
+  final _keep = AskodoxEyesKeep();
+  String? _pendingSide; // front / both chosen before the front camera was set up: applied once it is
+  Uint8List? _still; // the run card's small picture when a native side runs (no plugin preview)
+  Timer? _stillTick;
+  AppLifecycleState _life = AppLifecycleState.resumed;
+  AskodoxEyesBatteryAsk _batteryAsk = const AskodoxEyesBatteryAsk();
+  bool? _batteryFree;
+  DateTime? _lastKeepRenew, _stoppedSentAt;
 
   // old phones on the same Wi-Fi / hotspot as extra cameras (numbers 21 and up)
   AskodoxEyesHelperClient? _helperClient;
@@ -188,11 +202,15 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stillTick?.cancel();
+    unawaited(_keep.stop());
     _refresh?.cancel();
     unawaited(_runner?.stop());
     unawaited(_reader?.close());
@@ -215,6 +233,111 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       await _device.invokeMethod('keepScreenOn', {'on': on});
       await _device.invokeMethod('screenDim', {'on': on});
     } catch (_) {}
+  }
+
+  /// While watching: with the keep service the screen may go dark (still dimmed while it shows); without it the
+  /// screen stays on, as before.
+  Future<void> _screenRun() async {
+    final plan = askodoxEyesKeepPlan(_keep.on);
+    try {
+      await _device.invokeMethod('keepScreenOn', {'on': plan.keepScreenOn});
+      await _device.invokeMethod('screenDim', {'on': plan.dim});
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _life = state;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_batteryCheck());
+      if (_runner != null && _dual.keep && !_keep.on && _ownPhoneOn) unawaited(_keepStart());
+    }
+    _stillPlan();
+  }
+
+  bool get _ownPhoneOn => _phone.cams.any((c) => c.on && askodoxEyesIsOwnPhone(c.no));
+
+  /// Start the screen-off service (only with the page in front: Android allows a camera service only then).
+  Future<void> _keepStart() async {
+    if (_life != AppLifecycleState.resumed) return;
+    await _keep.start(_te);
+    _lastKeepRenew = DateTime.now();
+    await _screenRun();
+    if (mounted) setState(() {});
+  }
+
+  /// The run card's small picture from a native side: every 2 s, only while the page shows and the picture is on.
+  void _stillPlan() {
+    final want = _runner != null &&
+        _local.preview &&
+        _life == AppLifecycleState.resumed &&
+        _dualPhone != null &&
+        _previewCtrl == null;
+    if (!want) {
+      _stillTick?.cancel();
+      _stillTick = null;
+      return;
+    }
+    _stillTick ??= Timer.periodic(const Duration(seconds: 2), (_) async {
+      final d = _dualPhone;
+      if (d == null) return;
+      final pic = await d.back.colorPicture(outW: 240) ?? await d.front.colorPicture(outW: 240);
+      if (pic != null && mounted) setState(() => _still = Uint8List.fromList(pic));
+    });
+  }
+
+  Future<void> _batteryCheck() async {
+    if (!_dual.keep || !_usePhone && !_useFront) return;
+    try {
+      final st = await AskodoxPaymentAlertsBridge().status();
+      _batteryFree = st['batteryUnrestricted'] == true ? true : (st['batteryUnrestricted'] == false ? false : null);
+    } catch (_) {
+      _batteryFree = null;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _batteryAnswer(String answer) async {
+    _batteryAsk = AskodoxEyesBatteryAsk(answer: answer, at: DateTime.now());
+    await askodoxEyesWrite(AskodoxEyesBatteryAsk.prefs, widget.businessId, _batteryAsk.toJson());
+    if (answer == 'yes') await AskodoxPaymentAlertsBridge().openBatterySettings();
+    if (mounted) setState(() {});
+  }
+
+  /// Back / front / both (the person's choice). Cameras 0 and 20 on / off, night with them; while watching it
+  /// starts again with the new choice. Front / both before the front camera is set up: set it up first.
+  Future<void> _chooseSide(String side) async {
+    final hasFront = _phone.cams.any((c) => c.no == askodoxEyesFrontCam);
+    if (side != 'back' && !hasFront) {
+      _pendingSide = side;
+      await _openFrontCam(fromRun: true);
+      return;
+    }
+    final running = _runner != null;
+    if (running) await _stop();
+    await _setSide(side);
+    if (running) await _start();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _setSide(String side) async {
+    final back = side != 'front', front = side != 'back';
+    await _savePhone(_phone.copyWith(cams: [
+      for (final c in _phone.cams)
+        c.no == askodoxEyesPhoneCam
+            ? c.copyWith(on: back, night: _nightOn && back)
+            : (c.no == askodoxEyesFrontCam ? c.copyWith(on: front, night: _nightOn && front) : c)
+    ]));
+  }
+
+  Future<void> _setLocal(AskodoxEyesLocal l) async {
+    final lightWentOff = _local.light == 'auto' && l.light == 'off';
+    _local = l;
+    await _saveDual();
+    if (lightWentOff) await _dualPhone?.lightOff();
+    _stillPlan();
+    if (!_local.preview) _still = null;
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -243,7 +366,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _backShape = _shapeFrom(dual['back']);
     _frontShape = _shapeFrom(dual['front']);
     _togetherFailedAt = DateTime.tryParse('${dual['failed_at'] ?? ''}');
+    _local = AskodoxEyesLocal.from(dual);
+    _batteryAsk = AskodoxEyesBatteryAsk.from(await askodoxEyesRead(AskodoxEyesBatteryAsk.prefs, widget.businessId));
     _dual = await askodoxEyesDualSupport();
+    unawaited(_batteryCheck());
     if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && (_host.isNotEmpty || !needsDvr)) {
       _step = _Step.run;
     } else if (_host.isEmpty) {
@@ -275,6 +401,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   /// The two lenses' ids and picture sizes (so both-at-once sees the same picture as setup) and when both-at-once
   /// last failed on this phone.
   Future<void> _saveDual() => askodoxEyesWrite(askodoxEyesDualPrefs, widget.businessId, {
+        ..._local.toJson(),
         if (_backShape != null) 'back': {'id': _backShape!.id, 'w': _backShape!.w, 'h': _backShape!.h},
         if (_frontShape != null) 'front': {'id': _frontShape!.id, 'w': _frontShape!.w, 'h': _frontShape!.h},
         if (_togetherFailedAt != null) 'failed_at': _togetherFailedAt!.toIso8601String(),
@@ -650,6 +777,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   /// "no" / "stop" on the front card, or no front camera: this phone watches with its back camera only.
   Future<void> _frontOff() async {
     _standTick?.cancel();
+    _pendingSide = null;
     _useFront = false;
     _pictures.remove(askodoxEyesFrontCam);
     await _frontCam?.stop();
@@ -678,7 +806,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   /// Old setups have no lens sizes saved: learn them once at start (a second each), so both-at-once can be tried.
-  Future<void> _learnShapes(bool back) async {
+  Future<void> _learnShapes(bool back, {bool front = true}) async {
     var changed = false;
     if (back && _backShape == null) {
       final cam = AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
@@ -686,7 +814,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       await cam.stop();
       changed = true;
     }
-    if (_frontShape == null) {
+    if (front && _frontShape == null) {
       final cam = AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1, front: true);
       if (await cam.start() && await cam.firstFrame()) _frontShape = _shapeOf(cam);
       await cam.stop();
@@ -1121,15 +1249,26 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       );
 
   Future<void> _start() async {
+    final pending = _pendingSide;
+    if (pending != null && _phone.cams.any((c) => c.no == askodoxEyesFrontCam)) {
+      _pendingSide = null;
+      await _setSide(pending);
+    }
     final useBack = _phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam);
-    if (_phone.cams.any((c) => c.on && c.no == askodoxEyesFrontCam)) {
-      // this phone's two cameras: ASKODOX picks both at once / turns / back only (hot) and changes it as it goes
+    final useFront = _phone.cams.any((c) => c.on && c.no == askodoxEyesFrontCam);
+    if (useFront || (useBack && _dual.single)) {
+      // this phone's cameras: the person chose back / front / both; ASKODOX picks both at once / turns / back only
+      // (hot) and changes it as it goes. Apps with the newer native part open each side natively (cooler) and can
+      // light the back flash at night.
       await _phoneCam?.stop();
       _phoneCam = null;
-      await _learnShapes(useBack);
+      await _learnShapes(useBack, front: useFront);
       final dual = _dualPhone = AskodoxEyesDualPhone(
         useBack: useBack,
+        useFront: useFront,
         support: _dual,
+        lightAuto: () => _local.light == 'auto',
+        inNight: () => askodoxEyesInNight(_nightFrom, _nightTo, _runner?.ist ?? DateTime.now()),
         backShape: _backShape,
         frontShape: _frontShape,
         lowMemory: _phone.liveCams <= 1,
@@ -1229,13 +1368,38 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     );
     _runner = runner..start();
     await _startRecorder(sources);
-    await _screen(true);
+    // the camera already gives pictures: now Android may keep it watching with the screen off (old apps / refused:
+    // the screen stays on, as before)
+    if (_dual.keep && _ownPhoneOn) await _keepStart();
+    await _screenRun();
     _refresh?.cancel();
     _refresh = Timer.periodic(const Duration(seconds: 5), (_) {
       unawaited(_watchHelpers());
+      unawaited(_watchOwnPhone());
       if (mounted) setState(() {});
     });
-    setState(() {});
+    _stillPlan();
+    if (mounted) setState(() {});
+  }
+
+  /// This phone's own cameras: renew the screen-off service every minute; no picture at all for 3 minutes -> one
+  /// line for the owner (at most once an hour).
+  Future<void> _watchOwnPhone() async {
+    final runner = _runner, d = _dualPhone;
+    if (runner == null) return;
+    final now = DateTime.now();
+    if (_keep.on && (_lastKeepRenew == null || now.difference(_lastKeepRenew!) >= const Duration(minutes: 1))) {
+      _lastKeepRenew = now;
+      await _keep.renew(_te);
+      if (!_keep.on) await _screenRun(); // the service stopped: keep the screen on instead
+    }
+    if (d == null) return;
+    final stopped = d.stoppedFor();
+    if (stopped < const Duration(minutes: 3)) return;
+    if (_stoppedSentAt != null && now.difference(_stoppedSentAt!) < const Duration(hours: 1)) return;
+    _stoppedSentAt = now;
+    final cam = _phone.cams.where((c) => c.on && askodoxEyesIsOwnPhone(c.no)).firstOrNull;
+    await runner.offline(cam?.label(true) ?? 'ఫోన్ కెమెరా', now.subtract(stopped), stopped: true);
   }
 
   /// The phone cameras whose pictures this phone records (its own and the old phones').
@@ -1339,6 +1503,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   Future<void> _stop() async {
     _refresh?.cancel();
+    _stillTick?.cancel();
+    _stillTick = null;
+    _still = null;
+    try {
+      await _keep.stop();
+    } catch (_) {}
     _recorder?.stop();
     _recorder = null;
     await _runner?.stop();
@@ -1889,9 +2059,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           te: te,
           title: runner == null ? (te ? 'కెమెరా కళ్ళు సిద్ధం' : 'Camera eyes ready') : (te ? 'చూస్తున్నాను' : 'Watching'),
           line: runner == null
-              ? (te
-                  ? 'ఈ ఫోన్ ని ఛార్జింగ్ లో, షాప్ Wi-Fi లో ఉంచండి. Screen ఆన్ లో ఉంటుంది (కాంతి తగ్గిస్తాను). మొదలుపెట్టనా?'
-                  : 'Keep this phone charging on the shop Wi-Fi. The screen stays on (dimmed). Start?')
+              ? (_dual.keep && _ownPhoneOn
+                  ? (te
+                      ? 'ఈ ఫోన్ ని ఛార్జింగ్ లో, షాప్ Wi-Fi లో ఉంచండి. Screen ఆఫ్ అయినా, ఫోన్ lock అయినా చూస్తూనే ఉంటాను. మొదలుపెట్టనా?'
+                      : 'Keep this phone charging on the shop Wi-Fi. I keep watching even with the screen off or the phone locked. Start?')
+                  : (te
+                      ? 'ఈ ఫోన్ ని ఛార్జింగ్ లో, షాప్ Wi-Fi లో ఉంచండి. Screen ఆన్ లో ఉంటుంది (కాంతి తగ్గిస్తాను). మొదలుపెట్టనా?'
+                      : 'Keep this phone charging on the shop Wi-Fi. The screen stays on (dimmed). Start?'))
               : (runner.practiceNight
                   ? (te ? 'ఈ రాత్రి practice రాత్రి.' : 'Tonight is the practice night.')
                   : (te ? 'రాత్రి కాపలా సిద్ధం.' : 'Night guard is on.')),
@@ -1904,18 +2078,51 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               : null,
           stop: runner == null ? null : _stop,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (runner != null && _previewCtrl != null)
+            if (runner != null && _local.preview && _previewCtrl != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: SizedBox(
                     height: 120,
                     child: ClipRRect(borderRadius: BorderRadius.circular(8), child: CameraPreview(_previewCtrl!))),
+              )
+            else if (runner != null && _local.preview && _still != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                    height: 120,
+                    child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.memory(_still!, key: const ValueKey('askodoxEyesStill'), gaplessPlayback: true))),
               ),
             if (_dualPhone != null) Text(_dualPhone!.line(te), key: const ValueKey('askodoxEyesDualLine')),
+            if (_dualPhone != null && _dualPhone!.lightLine(te).isNotEmpty)
+              Text(_dualPhone!.lightLine(te), key: const ValueKey('askodoxEyesLightLine')),
+            // the person picks which of this phone's cameras watch (newer apps; ASKODOX still picks how)
+            if (_usePhone && _dual.hasFront && _dual.single) ...[
+              Text(te ? 'కెమెరా:' : 'Camera:'),
+              Wrap(spacing: 6, children: [
+                for (final side in const ['back', 'front', 'both'])
+                  _chip(
+                      side == 'back'
+                          ? 'askodoxEyesSide-back'
+                          : (side == 'front' ? 'askodoxEyesSide-front' : 'askodoxEyesSide-both'),
+                      switch (side) {
+                        'back' => te ? 'వెనుక' : 'Back',
+                        'front' => te ? 'ముందు' : 'Front',
+                        _ => te ? 'రెండూ' : 'Both',
+                      },
+                      askodoxEyesSideOf(
+                              back: _phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam),
+                              front: _phone.cams.any((c) => c.on && c.no == askodoxEyesFrontCam)) ==
+                          side,
+                      () => unawaited(_chooseSide(side))),
+              ]),
+            ],
             if (runner == null &&
                 _usePhone &&
                 !_useFront &&
                 _dual.hasFront &&
+                !_dual.single &&
                 _phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam))
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -1926,12 +2133,57 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   onPressed: () => unawaited(_openFrontCam(fromRun: true)),
                 ),
               ),
-            if (runner == null && _usePhone)
+            if (runner != null && _ownPhoneOn && (_previewCtrl != null || _dualPhone != null))
+              Wrap(spacing: 6, children: [
+                _chip('askodoxEyesPreview-on', te ? 'ఫోటో చూపించు' : 'Show picture', _local.preview,
+                    () => unawaited(_setLocal(_local.copyWith(preview: true)))),
+                _chip('askodoxEyesPreview-off', te ? 'దాచు' : 'Hide', !_local.preview,
+                    () => unawaited(_setLocal(_local.copyWith(preview: false)))),
+              ]),
+            if (_phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam) && _dual.flashFor(_backShape?.id))
+              Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(te ? 'రాత్రి లైట్:' : 'Night light:'),
+                _chip('askodoxEyesLight-auto', te ? 'చీకటైతే వెలిగించు' : 'Auto', _local.light == 'auto',
+                    () => unawaited(_setLocal(_local.copyWith(light: 'auto')))),
+                _chip('askodoxEyesLight-off', te ? 'ఆఫ్' : 'Off', _local.light == 'off',
+                    () => unawaited(_setLocal(_local.copyWith(light: 'off')))),
+              ]),
+            if (runner == null && _usePhone && !(_dual.keep && _ownPhoneOn))
               Text(
                   te
                       ? 'ఫోన్ కెమెరా screen ఆన్ లో ఉన్నంతసేపే చూస్తుంది. ASKODOX ని మూయకండి.'
                       : 'The phone camera watches only while the screen is on. Keep ASKODOX open.',
                   style: const TextStyle(color: AskodoxLook.muted)),
+            if (_dual.keep && _ownPhoneOn)
+              Text(
+                  runner != null && _keep.on
+                      ? (te
+                          ? 'Screen ఆఫ్ అయినా, ఫోన్ lock అయినా చూస్తూనే ఉన్నాను. ఈ page తెరిచే ఉంచండి; recent apps నుండి ASKODOX ని తీసేయకండి.'
+                          : 'Watching even with the screen off or the phone locked. Keep this page open; do not clear ASKODOX from recent apps.')
+                      : (runner != null
+                          ? (te
+                              ? 'ఈ ఫోన్ screen ఆఫ్ లో చూడనివ్వలేదు: screen ఆన్ లో ఉంచుతాను. ఈ page తెరిచే ఉంచండి.'
+                              : 'This phone did not allow watching with the screen off: I keep the screen on. Keep this page open.')
+                          : (te
+                              ? 'ఈ page తెరిచే ఉంచండి, screen ఆఫ్ అయినా పర్వాలేదు. Recent apps నుండి ASKODOX ని తీసేయకండి.'
+                              : 'Keep this page open; the screen may go off. Do not clear ASKODOX from recent apps.')),
+                  key: const ValueKey('askodoxEyesKeepLine'),
+                  style: const TextStyle(color: AskodoxLook.muted)),
+            if (_dual.keep && _ownPhoneOn && _batteryAsk.show(unrestricted: _batteryFree, now: DateTime.now()))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: AskodoxEyesAsk(
+                  key: const ValueKey('askodoxEyesBatteryAsk'),
+                  te: te,
+                  title: te ? 'బ్యాటరీ పరిమితి' : 'Battery limit',
+                  line: te
+                      ? 'Screen ఆఫ్ అయినప్పుడు Android ASKODOX ని ఆపకుండా, బ్యాటరీ పరిమితి తీసేయనా?'
+                      : 'Remove Android\'s battery limit so it does not stop ASKODOX when the screen is off?',
+                  yes: () => _batteryAnswer('yes'),
+                  no: () => _batteryAnswer('no'),
+                  stop: () => _batteryAnswer('stop'),
+                ),
+              ),
             for (final l in lines) Text('• $l', key: ValueKey('askodoxEyesToday-$l')),
             if (noRef > 0)
               Text(
