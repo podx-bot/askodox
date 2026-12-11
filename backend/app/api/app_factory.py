@@ -195,8 +195,15 @@ def create_app() -> FastAPI:
     )
     # Live research uses the same chain as discovery (Serper first when
     # configured, then Brave); built just below, read at call time.
-    live_research = OASATLiveResearchService(
-        lambda query, limit: (getattr(container, "web_search_chain", None) or web_provider)(query, limit))
+    from app.services.search_cache import SearchCache
+
+    def _live_search(query: str, limit: int):
+        return (getattr(container, "web_search_chain", None) or web_provider)(query, limit)
+
+    # Speed fix 6 (owner 2026-12-10): the same public search within 15 minutes is answered from memory.
+    live_research = OASATLiveResearchService(SearchCache(
+        _live_search,
+        fresh=lambda: not getattr(getattr(container, "web_search_chain", None) or web_provider, "last_stale_at", None)))
     deep_research = OASATDeepResearchService(live_research)
     research_aware = LiveResearchAwareConversationService(
         delegate=quality_guard,
