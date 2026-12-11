@@ -8,6 +8,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/camera_work/camera_work_logic.dart';
 import 'package:podx/features/camera_work/camera_work_screen.dart';
+import 'package:podx/features/guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/services/chat_attachment_service.dart';
 import 'package:podx/services/media_picker.dart';
@@ -41,7 +42,9 @@ class _Api implements ApiClient {
       _go('DELETE', path, null);
   @override
   Future<ApiResult<Uri>> upload(String path,
-          {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) =>
+          {required List<int> bytes,
+          required String fileName,
+          ApiRequestOptions options = const ApiRequestOptions()}) =>
       throw UnimplementedError();
 }
 
@@ -67,19 +70,41 @@ Map<String, Object?> _sale() => {
         'missing_permissions': <Object?>[],
         'customer': {'name': '', 'phone': ''},
         'lines': [
-          {'name': 'Rice 1kg', 'product_id': 'p1', 'product_name': 'Rice 1kg', 'sure': true, 'qty_milli': 2000,
-           'unit': 'pcs', 'unit_price_paise': 6000, 'slip_price_paise': 6000, 'rate_bp': 500, 'blocked': ''},
-          {'name': 'Dal', 'product_id': null, 'sure': false, 'qty_milli': 1000, 'unit': 'kg',
-           'unit_price_paise': 12000, 'slip_price_paise': 12000, 'rate_bp': 0, 'blocked': ''},
+          {
+            'name': 'Rice 1kg',
+            'product_id': 'p1',
+            'product_name': 'Rice 1kg',
+            'sure': true,
+            'qty_milli': 2000,
+            'unit': 'pcs',
+            'unit_price_paise': 6000,
+            'slip_price_paise': 6000,
+            'rate_bp': 500,
+            'blocked': ''
+          },
+          {
+            'name': 'Dal',
+            'product_id': null,
+            'sure': false,
+            'qty_milli': 1000,
+            'unit': 'kg',
+            'unit_price_paise': 12000,
+            'slip_price_paise': 12000,
+            'rate_bp': 0,
+            'blocked': ''
+          },
         ],
       },
     };
+
+final _spoken = <String>[];
 
 Future<_Api> _pump(WidgetTester tester, Object? Function(String, String, Object?) reply,
     {List<ChatAttachment> files = const [], AskodoxCameraWorkPhoto? photo}) async {
   tester.view.physicalSize = const Size(1080, 2600);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
+  _spoken.clear();
   final api = _Api(reply);
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (_, __) => const AskodoxCameraWorkScreen(businessId: 'b1')),
@@ -90,6 +115,7 @@ Future<_Api> _pump(WidgetTester tester, Object? Function(String, String, Object?
     overrides: [
       askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
       askodoxMediaPickerProvider.overrideWithValue(_Picker(files)),
+      askodoxAnswerSpeakerProvider.overrideWithValue((text, language) async => _spoken.add(text)),
       if (photo != null) askodoxCameraWorkPhotoProvider.overrideWith((ref) => photo),
     ],
     child: MaterialApp.router(routerConfig: router),
@@ -116,6 +142,15 @@ void main() {
       expect(askodoxCameraChoiceOf('rice two kilos'), '');
     });
 
+    test('a kind said in words answers "which bill / what is it?"', () {
+      expect(askodoxCameraKindFromWords('సప్లయర్ బిల్లు'), 'supplier_bill');
+      expect(askodoxCameraKindFromWords('కస్టమర్ రిటర్న్ తెచ్చాడు'), 'issued_bill');
+      expect(askodoxCameraKindFromWords('మనం అమ్మిన బిల్లు'), 'sale_slip');
+      expect(askodoxCameraKindFromWords('ఇది మెనూ'), 'menu_board');
+      expect(askodoxCameraKindFromWords('అవును'), '');
+      expect(askodoxCameraCheckLine('supplier_bill', 'sale_slip', true), contains('మన అమ్మకం బిల్లు కావచ్చు'));
+    });
+
     test('"no" on the payment moves cash -> UPI -> credit -> cash', () {
       expect(askodoxCameraNextPay('cash'), 'upi');
       expect(askodoxCameraNextPay('upi'), 'credit');
@@ -131,19 +166,27 @@ void main() {
       expect(l.missing, isEmpty);
       final n = CameraSaleLine({'name': 'y', 'qty_milli': 1000, 'unit_price_paise': 100, 'ask_rate': true});
       expect(n.missing, ['rate']);
-      final s = CameraSaleLine({'name': 'z', 'product_id': 'p', 'sure': true, 'qty_milli': 1, 'unit_price_paise': 1,
-          'blocked': 'serials'});
+      final s = CameraSaleLine(
+          {'name': 'z', 'product_id': 'p', 'sure': true, 'qty_milli': 1, 'unit_price_paise': 1, 'blocked': 'serials'});
       expect(s.missing, ['serials']);
     });
 
     test('a walk-in return is always a refund; a dues customer gets it off the dues', () {
-      final read = <String, Object?>{'card_nonce': 'camr-1', 'invoice_id': 'i1', 'walk_in': true,
-          'refund_proposal': {'how': 'refund', 'method': 'upi'}};
-      final lines = [CameraReturnLine({'line_no': 1, 'left_milli': 2000})];
+      final read = <String, Object?>{
+        'card_nonce': 'camr-1',
+        'invoice_id': 'i1',
+        'walk_in': true,
+        'refund_proposal': {'how': 'refund', 'method': 'upi'}
+      };
+      final lines = [
+        CameraReturnLine({'line_no': 1, 'left_milli': 2000})
+      ];
       final body = askodoxCameraReturnBody(read, lines, refund: false);
       expect(body['refund_how'], 'refund');
       expect(body['refund_method'], 'upi');
-      expect(body['lines'], [{'line_no': 1, 'qty_milli': 2000, 'restock': true}]);
+      expect(body['lines'], [
+        {'line_no': 1, 'qty_milli': 2000, 'restock': true}
+      ]);
       final owes = askodoxCameraReturnBody({...read, 'walk_in': false}, lines, refund: false);
       expect(owes['refund_how'], 'dues');
     });
@@ -154,10 +197,14 @@ void main() {
         {'name': 'No scene', 'price_paise': 100},
       ];
       final before = askodoxCameraReelBody(items, voice: true, te: true, added: false);
-      expect(before['items'], [{'name': 'Cake', 'price_paise': 50000, 'clip': 'tok1'}]);
+      expect(before['items'], [
+        {'name': 'Cake', 'price_paise': 50000, 'clip': 'tok1'}
+      ]);
       expect(before['by_name'], false);
       final after = askodoxCameraReelBody(items, voice: false, te: false, added: true);
-      expect(after['items'], [{'name': 'Cake', 'price_paise': 50000}]);
+      expect(after['items'], [
+        {'name': 'Cake', 'price_paise': 50000}
+      ]);
       expect(after['by_name'], true);
       expect(after['lang'], 'en');
     });
@@ -207,9 +254,24 @@ void main() {
       if (p == '$_b/read') {
         hints.add((b! as Map)['hint']);
         return hints.length == 1
-            ? {'kind': 'product', 'alternatives': ['supplier_bill', 'sale_slip'],
-               'read': {'items': [{'name': 'Oil', 'price_paise': 15000}]}}
-            : {'kind': 'supplier_bill', 'alternatives': <Object?>[], 'read': {'items': [{'name': 'Oil'}]}};
+            ? {
+                'kind': 'product',
+                'alternatives': ['supplier_bill', 'sale_slip'],
+                'read': {
+                  'items': [
+                    {'name': 'Oil', 'price_paise': 15000}
+                  ]
+                }
+              }
+            : {
+                'kind': 'supplier_bill',
+                'alternatives': <Object?>[],
+                'read': {
+                  'items': [
+                    {'name': 'Oil'}
+                  ]
+                }
+              };
       }
       return _kinds(m, p);
     }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
@@ -232,13 +294,34 @@ void main() {
         return {
           'kind': 'issued_bill',
           'read': {
-            'card_nonce': 'camr-123456789', 'invoice_id': 'inv1', 'number': 'INV-3', 'date': '2026-12-10',
-            'walk_in': true, 'refund_proposal': {'how': 'refund', 'method': 'cash'}, 'missing_permissions': <Object?>[],
+            'card_nonce': 'camr-123456789',
+            'invoice_id': 'inv1',
+            'number': 'INV-3',
+            'date': '2026-12-10',
+            'walk_in': true,
+            'refund_proposal': {'how': 'refund', 'method': 'cash'},
+            'missing_permissions': <Object?>[],
             'lines': [
-              {'line_no': 1, 'name': 'Soap', 'unit': 'pcs', 'qty_milli': 3000, 'left_milli': 3000,
-               'unit_price_paise': 4000, 'restock': true, 'tick': true},
-              {'line_no': 2, 'name': 'Oil', 'unit': 'pcs', 'qty_milli': 1000, 'left_milli': 1000,
-               'unit_price_paise': 20000, 'restock': true, 'tick': false},
+              {
+                'line_no': 1,
+                'name': 'Soap',
+                'unit': 'pcs',
+                'qty_milli': 3000,
+                'left_milli': 3000,
+                'unit_price_paise': 4000,
+                'restock': true,
+                'tick': true
+              },
+              {
+                'line_no': 2,
+                'name': 'Oil',
+                'unit': 'pcs',
+                'qty_milli': 1000,
+                'left_milli': 1000,
+                'unit_price_paise': 20000,
+                'restock': true,
+                'tick': false
+              },
             ],
           },
         };
@@ -252,7 +335,9 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxCameraWorkYes')));
     await tester.pumpAndSettle();
     final body = api.calls['POST $_b/return']! as Map;
-    expect(body['lines'], [{'line_no': 1, 'qty_milli': 3000, 'restock': true}]);
+    expect(body['lines'], [
+      {'line_no': 1, 'qty_milli': 3000, 'restock': true}
+    ]);
     expect(body['refund_how'], 'refund');
     expect(find.textContaining('Give ₹120'), findsOneWidget);
   });
@@ -308,6 +393,108 @@ void main() {
     expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/menu/import'), isFalse);
     final reel = api.calls['POST $_b/reel']! as Map;
     expect(reel['voice'], false);
-    expect(reel['items'], [{'name': 'Cake', 'price_paise': 50000, 'clip': 'tok1'}]);
+    expect(reel['items'], [
+      {'name': 'Cake', 'price_paise': 50000, 'clip': 'tok1'}
+    ]);
+  });
+
+  testWidgets('a doubtful read asks "is it X?" first; yes shows the card, nothing saved before it', (tester) async {
+    final api = await _pump(tester, (m, p, b) {
+      if (p == '$_b/read') {
+        return {
+          'kind': 'supplier_bill',
+          'confirm': true,
+          'sure': false,
+          'maybe': 'sale_slip',
+          'alternatives': ['sale_slip', 'issued_bill'],
+          'read': {
+            'items': [
+              {'name': 'Oil'}
+            ]
+          }
+        };
+      }
+      return _kinds(m, p);
+    }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkCheckKind')), findsOneWidget);
+    expect(find.textContaining('I read the supplier bill'), findsNothing);
+    expect(_spoken.single, contains("supplier's bill"));
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkCheckKind')), findsNothing);
+    expect(find.textContaining('I read the supplier bill'), findsOneWidget);
+    expect(api.calls.keys.where((k) => k.startsWith('POST') && !k.endsWith('/read')), isEmpty);
+  });
+
+  testWidgets('"no" to the guess lists the kinds with the next guess first', (tester) async {
+    final hints = <Object?>[];
+    await _pump(tester, (m, p, b) {
+      if (p == '$_b/read') {
+        hints.add((b! as Map)['hint']);
+        return hints.length == 1
+            ? {
+                'kind': 'product',
+                'confirm': true,
+                'maybe': 'shelf',
+                'alternatives': ['shelf', 'menu_board'],
+                'read': {
+                  'items': [
+                    {'name': 'Oil', 'price_paise': 15000}
+                  ]
+                }
+              }
+            : {
+                'kind': 'shelf',
+                'alternatives': <Object?>[],
+                'read': {
+                  'items': [
+                    {'name': 'Oil'}
+                  ]
+                }
+              };
+      }
+      return _kinds(m, p);
+    }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkNo')));
+    await tester.pumpAndSettle();
+    final chips =
+        tester.widgetList<ActionChip>(find.byType(ActionChip)).map((c) => (c.key! as ValueKey).value).toList();
+    expect(chips.first, 'askodoxCameraWorkChip-shelf');
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkChip-shelf')));
+    await tester.pumpAndSettle();
+    expect(hints, ['', 'shelf']);
+  });
+
+  testWidgets('a bill with no clear names asks which bill, with the bill kinds to pick', (tester) async {
+    final hints = <Object?>[];
+    await _pump(tester, (m, p, b) {
+      if (p == '$_b/read') {
+        hints.add((b! as Map)['hint']);
+        return hints.length == 1
+            ? {
+                'kind': 'ask_whose',
+                'bill_kinds': ['sale_slip', 'supplier_bill', 'issued_bill'],
+                'alternatives': ['sale_slip', 'supplier_bill', 'issued_bill'],
+                'seen': {'top_name': 'Ravi'}
+              }
+            : {
+                'kind': 'no_bill',
+                'seen': {'bill_no': '4'}
+              };
+      }
+      return _kinds(m, p);
+    }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    expect(_spoken.single, contains('Which bill is this?'));
+    expect(find.byKey(const Key('askodoxCameraWorkBillChip-supplier_bill')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCameraWorkBillChip-other')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkBillChip-issued_bill')));
+    await tester.pumpAndSettle();
+    expect(hints, ['', 'issued_bill']);
   });
 }

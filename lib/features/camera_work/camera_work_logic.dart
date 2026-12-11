@@ -22,10 +22,40 @@ String askodoxCameraKindTitle(String kind, bool te) => switch (kind) {
       'sale_slip' => te ? 'మన అమ్మకం బిల్లు' : 'Our own sale bill',
       'issued_bill' => te ? 'కస్టమర్ తెచ్చిన మన బిల్లు (రిటర్న్)' : 'Our bill brought back (return)',
       'video' => te ? 'షాప్ వీడియో' : 'Shop video',
-      'ask_whose' => te ? 'ఇది మనం అమ్మిన బిల్లా?' : 'Is this a bill we gave?',
+      'ask_whose' => te ? 'ఇది ఏ బిల్లు?' : 'Which bill is this?',
       'no_bill' => te ? 'ఈ నంబర్ బిల్లు మన దగ్గర దొరకలేదు' : 'No bill of ours has this number',
       _ => te ? 'ఇది ఏమిటో స్పష్టంగా కనిపించలేదు' : 'Could not tell what this is',
     };
+
+/// "When in doubt, confirm first" (owner 2026-12-11): the line shown AND spoken before a doubtful card.
+String askodoxCameraCheckLine(String kind, String maybe, bool te) {
+  final title = askodoxCameraKindTitle(kind, te);
+  final other = maybe.isNotEmpty && maybe != kind ? askodoxCameraKindTitle(maybe, te) : '';
+  if (te) {
+    return 'ఇది $title అనుకుంటున్నాను${other.isEmpty ? '' : ', లేదా $other కావచ్చు'}. $title యేనా? '
+        'అవును అంటే ముందుకు వెళ్తాను, కాదు అంటే ఏమిటో అడుగుతాను. అవును అనే దాకా ఏమీ సేవ్ చేయను.';
+  }
+  return 'I think this is ${title.toLowerCase()}${other.isEmpty ? '' : ', or maybe ${other.toLowerCase()}'}. Is it? '
+      'Yes goes on, no asks what it is. Nothing is saved before yes.';
+}
+
+/// The question when the bill's names do not say whose bill it is.
+String askodoxCameraWhoseLine(bool te) => te
+    ? 'ఇది ఏ బిల్లు? మనం అమ్మిన బిల్లా, సప్లయర్ బిల్లా, లేదా కస్టమర్ తెచ్చిన రిటర్న్ బిల్లా? చెప్పండి, తర్వాతే సేవ్ చేస్తాను.'
+    : 'Which bill is this? A bill we gave, a supplier\'s bill, or our bill brought back for a return? Say it, then I save.';
+
+/// A kind said in words ("సప్లయర్ బిల్లు", "రిటర్న్", "షెల్ఫ్"...), or ''.
+String askodoxCameraKindFromWords(String said) {
+  final s = said.toLowerCase();
+  bool any(List<String> words) => words.any(s.contains);
+  if (any(['రిటర్న్', 'return', 'వాపస్', 'వెనక్కి'])) return 'issued_bill';
+  if (any(['సప్లయర్', 'supplier', 'కొన్న', 'purchase', 'హోల్‌సేల్', 'wholesale'])) return 'supplier_bill';
+  if (any(['అమ్మిన', 'అమ్మకం', 'మన బిల్లు', 'sale', 'sold', 'కస్టమర్ బిల్లు'])) return 'sale_slip';
+  if (any(['మెనూ', 'menu', 'రేట్', 'rate board', 'price list', 'ధరల'])) return 'menu_board';
+  if (any(['షెల్ఫ్', 'shelf', 'కౌంటర్', 'counter', 'రాక్', 'rack'])) return 'shelf';
+  if (any(['ప్యాకెట్', 'packet', 'ఐటమ్', 'item', 'product', 'ప్రోడక్ట్'])) return 'product';
+  return '';
+}
 
 /// The chips under "ఇది ఏమిటి?" (what the person can say it is), in the order the server gave.
 const askodoxCameraChipKinds = ['product', 'shelf', 'menu_board', 'supplier_bill', 'sale_slip', 'issued_bill'];
@@ -131,9 +161,10 @@ class CameraReturnLine {
 }
 
 /// The save body for a confirmed return. A walk-in bill is always refunded; a customer who owes gets it off the dues.
-CameraJson askodoxCameraReturnBody(CameraJson read, List<CameraReturnLine> lines, {required bool refund,
-        String reason = '', String photoSha = '', String photoB64 = ''}) {
-  final proposal = read['refund_proposal'] is Map ? Map<String, Object?>.from(read['refund_proposal'] as Map) : <String, Object?>{};
+CameraJson askodoxCameraReturnBody(CameraJson read, List<CameraReturnLine> lines,
+    {required bool refund, String reason = '', String photoSha = '', String photoB64 = ''}) {
+  final proposal =
+      read['refund_proposal'] is Map ? Map<String, Object?>.from(read['refund_proposal'] as Map) : <String, Object?>{};
   return {
     'card_nonce': '${read['card_nonce'] ?? ''}',
     'invoice_id': '${read['invoice_id'] ?? ''}',
@@ -153,8 +184,8 @@ CameraJson askodoxCameraReturnBody(CameraJson read, List<CameraReturnLine> lines
 enum CameraReelChoice { voice, plain, none }
 
 /// Items read from a shop video -> the reel request (draft clip tokens before the items are added; names after).
-CameraJson askodoxCameraReelBody(List<CameraJson> items, {required bool voice, required bool te,
-    required bool added}) =>
+CameraJson askodoxCameraReelBody(List<CameraJson> items,
+        {required bool voice, required bool te, required bool added}) =>
     {
       'items': [
         for (final m in items.where((m) => '${m['clip'] ?? ''}'.isNotEmpty).take(12))
