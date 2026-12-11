@@ -1137,6 +1137,9 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
   final _phone = TextEditingController();
   bool _busy = false;
   AskodoxJson? _made;
+  // Hotels, lodges, homestays and day rentals: their kit says "book by day" (rooms by date), so a new bookable
+  // thing starts as "by day" for them (marketplace wave 2, owner 2026-12-11).
+  String _newMode = 'slot';
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -1145,6 +1148,16 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+    unawaited(_kitMode());
+  }
+
+  Future<void> _kitMode() async {
+    try {
+      final biz = await _repo.business(widget.businessId);
+      final kit = biz['kit'];
+      final mode = kit is Map ? '${kit['book_mode'] ?? ''}' : '';
+      if (mounted && (mode == 'day' || mode == 'slot')) setState(() => _newMode = mode);
+    } catch (_) {}
   }
 
   @override
@@ -1191,7 +1204,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
     var minutes = '${item?['slot_minutes'] ?? 30}';
     var capacity = '${item?['capacity'] ?? 1}';
     var price = askodoxPosInt(item?['price_paise']) > 0 ? askodoxPaise(askodoxPosInt(item?['price_paise']), symbol: false) : '';
-    var mode = '${item?['mode'] ?? 'slot'}';
+    var mode = '${item?['mode'] ?? _newMode}';
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,

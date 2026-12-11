@@ -423,6 +423,25 @@ def _service_extras(container: Any) -> Any:
     return {"warranty": extras.warranty_scan(), "photos_pruned": extras.service.prune()}
 
 
+def _people_market(container: Any) -> Any:
+    """Owner 2026-12-11 (wave 2B): prescription asks expire after 48 h and their photos go after 30 days; people's
+    posts expire 30 days after going live (the poster is told and may renew)."""
+    from app.services.classifieds import Classifieds
+    from app.services.pos_store import PosStore
+    from app.services.push_service import push_service
+    from app.services.rx_orders import RxOrders
+
+    store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+
+    def notify(user_id: str, title: str, body: str, route: str, event_key: str) -> None:
+        try:
+            push_service(container).notify_async(user_id, title=title, body=body, route=route, event_key=event_key)
+        except Exception:
+            pass
+
+    return {"rx_photos_pruned": RxOrders(store).prune(), "posts_expired": Classifieds(store, notify=notify).expire()}
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -442,4 +461,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("outbound_purge", 21600.0, _outbound_purge),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("due_reminders", 3600.0, _due_reminders),
-            ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras)]
+            ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
+            ("people_market", 3600.0, _people_market)]

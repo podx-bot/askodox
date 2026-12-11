@@ -21,6 +21,7 @@ import '../../memberships/memberships_screens.dart';
 import '../../school/school_screens.dart';
 import '../../seats/seats_screens.dart';
 import '../../seats/ticket_steps_screens.dart';
+import '../../people_market/rx_screens.dart' show AskodoxShopRxScreen;
 
 /// The business hub's pages (owner 2026-11-18): `/biz/:id` is the hub, `/biz/:id/:group` a group page.
 final askodoxBizRoutes = <GoRoute>[
@@ -111,6 +112,8 @@ final askodoxBizRoutes = <GoRoute>[
       path: '/biz/:id/op/token/:token',
       builder: (c, s) => AskodoxDoctorTokenScreen(businessId: s.pathParameters['id']!, tokenId: s.pathParameters['token']!)),
   GoRoute(path: '/biz/:id/pharmacy', builder: (c, s) => AskodoxPharmacyScreen(businessId: s.pathParameters['id']!)),
+  // Marketplace wave 2B (owner 2026-12-11): prescription photos from buyers nearby; the pharmacist answers.
+  GoRoute(path: '/biz/:id/rx', builder: (c, s) => AskodoxShopRxScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/follow-ups', builder: (c, s) => AskodoxFollowUpBoardScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/members/attendance',

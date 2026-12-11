@@ -31,11 +31,29 @@ import '../../rights/rights_help_screen.dart';
 import '../../money_study/money_study_screen.dart';
 import '../../ask_links/ask_links_screen.dart';
 import '../../face_talk/face_talk_screen.dart';
+import '../../people_market/directory_screen.dart';
+import '../../people_market/posts_screens.dart';
+import '../../people_market/rx_screens.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
 final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/following', builder: (context, state) => const AskodoxFollowingShopsScreen()),
+  // Marketplace wave 2B (owner 2026-12-11): the shops directory (before /shops/:id), prescriptions to nearby
+  // pharmacies, and people's own posts (used items, rent, property sale, vehicles).
+  GoRoute(
+      path: '/shops/directory',
+      builder: (context, state) => AskodoxShopsDirectoryScreen(kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/me/prescriptions/new', builder: (context, state) => const AskodoxRxAskScreen()),
+  GoRoute(path: '/me/prescriptions', builder: (context, state) => const AskodoxMyRxScreen()),
+  GoRoute(path: '/posts', builder: (context, state) => AskodoxPostsBrowseScreen(kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/posts/new', builder: (context, state) => AskodoxPostNewScreen(kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/posts/mine', builder: (context, state) => const AskodoxMyPostsScreen()),
+  GoRoute(path: '/posts/:id', builder: (context, state) => AskodoxPostScreen(postId: state.pathParameters['id']!)),
+  GoRoute(
+      path: '/posts/:id/talk/:thread',
+      builder: (context, state) =>
+          AskodoxPostTalkScreen(postId: state.pathParameters['id']!, threadId: state.pathParameters['thread']!)),
   GoRoute(
       path: '/shops/:id',
       builder: (context, state) => AskodoxShopPageScreen(businessId: state.pathParameters['id']!)),
