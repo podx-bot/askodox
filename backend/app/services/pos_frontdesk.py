@@ -33,6 +33,7 @@ from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
 from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean, _id
+from app.services.shop_changes import bump as shop_changed
 
 QR_PREFIX = "ASKODOX-ORDER:"
 
@@ -290,9 +291,12 @@ class PosFrontDesk:
     def _event(self, conn: sqlite3.Connection, order_id: str, business_id: str, stage: str, actor: str, note: str = "") -> None:
         conn.execute("INSERT INTO pos_desk_events (order_id, business_id, stage, actor, note, at) VALUES (?, ?, ?, ?, ?, ?)",
                      (order_id, business_id, stage, actor, _clean(note, 160), self._now().isoformat()))
+        shop_changed(business_id)  # open orders / kitchen pages reload now (the wake waits ~150 ms for this commit)
 
     def _push(self, users: List[str], title: str, body: str, route: str, key: str, speak: bool = False) -> None:
         """speak=True: the phone also SAYS it (new order, a table asking for water) -- owner 2026-11-17."""
+        if route.startswith("/desk/"):
+            shop_changed(route[len("/desk/"):].split("/")[0])  # a table request, cash choice, late alert: pages reload too
         for u in dict.fromkeys(users):
             try:
                 if speak:
@@ -1516,6 +1520,8 @@ class PosFrontDesk:
                 if row["table_id"] else None
             staff = self._staff_users(conn, row["business_id"]) if changed and choice == "cash" else []
             out = self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), user)
+        if changed:
+            shop_changed(row["business_id"])
         if staff:
             where = f"{table['name']} · " if table else ""
             self._push(staff, "💵 క్యాష్ కడతారు · Cash", f"{where}{row['customer_name'] or ''} {_rupees(out['estimate_paise'])}".strip(),
