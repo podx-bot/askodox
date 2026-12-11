@@ -108,6 +108,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
     // Camera eyes: reading the scale display on the camera phone (the Play services text model, see above).
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    // Camera AI (owner 2026-12-11): the TFLite runtime from Play services (not bundled: the app does not grow); the two
+    // models are downloaded on first use (see AskodoxVision.kt, docs/designs/camera-ai-modes).
+    implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
     // OTP autofill: SMS User Consent API (no READ_SMS permission).
     implementation("com.google.android.gms:play-services-auth-api-phone:18.1.0")
     // Payment alerts: AskodoxMessagingService overrides onMessageReceived(RemoteMessage) of the Flutter plugin's

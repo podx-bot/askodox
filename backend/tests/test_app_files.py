@@ -2,7 +2,9 @@ import os
 
 from fastapi.testclient import TestClient
 
-from app.api.routes.app_files import ALLOWED, APP_FILES_DIR, DOWNLOADED_FONT_FAMILIES
+import hashlib
+
+from app.api.routes.app_files import ALLOWED, APP_FILES_DIR, CAMERA_AI_MODELS, DOWNLOADED_FONT_FAMILIES
 
 
 def _client():
@@ -43,3 +45,28 @@ def test_names_outside_the_list_are_not_found():
 def test_eight_families_two_weights():
     assert len(DOWNLOADED_FONT_FAMILIES) == 8
     assert len([n for n in ALLOWED if n.endswith(".ttf")]) == 16
+
+
+# The app pins these (lib/features/camera_ai/ai_vision.dart askodoxAiModels): a changed file must get a new name.
+_MODEL_SHA256 = {
+    "askodox-detect-v1.tflite": "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb",
+    "askodox-sound-v1.tflite": "4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf",
+}
+
+
+def test_camera_ai_models_are_served_unchanged():
+    c = _client()
+    assert set(CAMERA_AI_MODELS) == set(_MODEL_SHA256)
+    for name, sha in _MODEL_SHA256.items():
+        r = c.get(f"/api/app-files/{name}")
+        assert r.status_code == 200, name
+        assert r.headers["content-type"] == "application/octet-stream"
+        assert hashlib.sha256(r.content).hexdigest() == sha, name
+    assert c.get("/api/app-files/camera-ai-models-NOTICE.txt").status_code == 200
+
+
+def test_app_pins_the_same_model_hashes():
+    dart = open(os.path.join(os.path.dirname(__file__), "..", "..", "lib", "features", "camera_ai", "ai_vision.dart"),
+                encoding="utf-8").read()
+    for name, sha in _MODEL_SHA256.items():
+        assert name in dart and sha in dart, name
