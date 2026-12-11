@@ -83,7 +83,7 @@
  "lib/features/pos/presentation/pos_advance_screens.dart": 6,
  "lib/features/pos/presentation/pos_bill_photo_screen.dart": 3,
  "lib/features/pos/presentation/pos_catalogue_screens.dart": 7,
- "lib/features/pos/presentation/pos_collect_screens.dart": 6,
+ "lib/features/pos/presentation/pos_collect_screens.dart": 3,
  "lib/features/pos/presentation/pos_combo_sheet.dart": 1,
  "lib/features/pos/presentation/pos_desk_manage_screens.dart": 1,
  "lib/features/pos/presentation/pos_frontdesk_screens.dart": 10,

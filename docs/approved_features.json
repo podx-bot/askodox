@@ -4264,7 +4264,7 @@
           "tests/test_payment_methods.py"
         ],
         "flutter": [
-          "test/features/pos/pos_collect_test.dart"
+          "test/features/steps/collect_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -4275,6 +4275,10 @@
         {
           "pr": null,
           "change": "Owner command 2026-10-27 (branch claude/own-payment-methods); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 old collect page removed (tester advice 25, stage 2 group 11): its test moved to the 3-step page test"
         }
       ]
     },
@@ -16368,12 +16372,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Step 1 how much (keypad) -> step 2 the shop's own UPI QR with the waiting / notification status, 'Money received' asks 'did you see it in your bank app' when no notification matched -> step 3 received (undo within 15 min, collect another). Recent requests and the old page in the menu. ASKODOX never holds the money.",
+      "expected_behavior": "Step 1 how much (keypad) + Note (bill number, askodoxCollectStepsNote) + Change UPI among the owner's own UPI IDs (askodoxCollectStepsChangeUpi, only who may change it) -> step 2 the shop's own UPI QR with the note and the waiting / notification status; ⋮ sends the pay link to a typed number by WhatsApp / SMS (askodoxCollectStepsSend) or copies it (askodoxCollectStepsCopy); 'Money received' asks 'did you see it in your bank app' when no notification matched -> step 3 received + how it was confirmed (undo within 15 min, collect another). Recent requests in the menu. No old page (owner 2026-12-11, tester advice 25). ASKODOX never holds the money.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 8 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): note, change UPI, send to a number, copy link moved in; old page removed"
         }
       ],
       "tests": {
@@ -16386,7 +16394,12 @@
         "keys": [
           "askodoxCollectSteps",
           "askodoxCollectStepsShow",
-          "askodoxCollectStepsConfirm"
+          "askodoxCollectStepsConfirm",
+          "askodoxCollectStepsNote",
+          "askodoxCollectStepsChangeUpi",
+          "askodoxCollectStepsCopy",
+          "askodoxCollectStepsSend",
+          "askodoxCollectStepsBasis"
         ],
         "symbols": [
           "AskodoxCollectStepsScreen"

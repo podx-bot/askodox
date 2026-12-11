@@ -304,10 +304,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/collect': _H('Collect by UPI', 'UPI తో కట్టించుకోండి', [
     'Type the amount and press "Show QR" — the customer scans it with any UPI app and pays the shop directly.',
+    '"Note" adds a bill number to the request; "Change UPI" picks which of your UPI IDs the money comes to.',
+    'On the QR, ⋮ sends the pay link to the customer\'s number (WhatsApp / SMS) or copies it.',
     'When a payment notification with the same amount arrives, it is marked — check your bank app.',
     'Press "Money received" only after you have checked. ASKODOX never holds the money.',
   ], [
     'మొత్తం టైప్ చేసి "QR చూపించు" నొక్కండి — కస్టమర్ ఏ UPI యాప్‌తో అయినా స్కాన్ చేసి నేరుగా షాపుకి కడతారు.',
+    '"నోట్" తో బిల్లు నంబర్ పెట్టొచ్చు; "UPI మార్చు" తో డబ్బు మీ ఏ UPI కి రావాలో ఎంచుకోండి.',
+    'QR వచ్చాక ⋮ లో కస్టమర్ నంబర్‌కి లింక్ పంపొచ్చు (WhatsApp / SMS), లేదా కాపీ చేయొచ్చు.',
     'అదే మొత్తం పేమెంట్ నోటిఫికేషన్ వస్తే గుర్తు పెడుతుంది — బ్యాంక్ యాప్‌లో చూసుకోండి.',
     'చూసుకున్నాకే "డబ్బు అందింది" నొక్కండి. ASKODOX డబ్బు పట్టుకోదు.',
   ]),
