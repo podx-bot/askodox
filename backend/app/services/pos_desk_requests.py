@@ -15,6 +15,7 @@ import sqlite3
 from typing import Any, Dict, List, Optional
 
 from app.services.pos_store import PosError, _clean, _id
+from app.services.shop_changes import bump as shop_changed
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_desk_requests (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, order_id TEXT NOT NULL,"
@@ -276,6 +277,7 @@ class PosDeskRequests:
             if r["status"] == "open":
                 conn.execute("UPDATE pos_desk_requests SET status = 'cancelled', done_at = ? WHERE id = ?",
                              (self.desk._now().isoformat(), request_id))
+                shop_changed(r["business_id"])
         return {"ok": True}
 
     # ------------------------------------------------------------------ the shop
