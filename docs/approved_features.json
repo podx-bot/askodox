@@ -16785,12 +16785,17 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Item count on top, ONE list of sections (tap = its items; search finds an item in every section), ONE big button adds items. A section shows its items with price and out-today; tap = the item page. Sort with AI, menu photo and the old page are in the header menu.",
+      "expected_behavior": "Item count on top, ONE list of sections (tap = its items; search finds an item in every section), ONE big button adds items. A section shows its items with price, sold today and out-today, filter chips all / veg / non-veg (only where food is marked) / out today / most sold (askodoxSectionFilter-*), and an on / off-today switch per item (askodoxMenuItemOn-*); tap = the item page. Sort with AI and menu photo are in the header menu; the section's old page is gone (owner 2026-12-11, tester advice 25).",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 18 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): section page gains filter chips + on / off switch; AskodoxBizSectionScreen removed",
+          "date": "2026-12-11"
         }
       ],
       "tests": {

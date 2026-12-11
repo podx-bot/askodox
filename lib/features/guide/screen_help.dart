@@ -466,11 +466,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'విభాగం తెరిచి ఐటమ్ మార్చవచ్చు. సేవ్ నొక్కే వరకు ఏదీ మారదు.',
   ]),
   '/biz/:id/menu/section/:name': _H('One section', 'ఒక విభాగం', [
-    'Each item shows its price and whether it is out today; tap one to open it (price, on / off, details).',
-    'The three-dots menu shows only what is out today, or opens the old page with veg / non-veg and most-sold filters.',
+    'Each item shows its price, how many sold today and whether it is out today; the switch turns it on / off for today.',
+    'Chips on top: all, veg / non-veg (food shops), out today, most sold. Tap an item to open it (price, veg mark, details).',
   ], [
-    'ప్రతి ఐటమ్ ధర, ఈ రోజు లేదా అనేది చూపిస్తుంది; నొక్కితే ఆ ఐటమ్ తెరుచుకుంటుంది (ధర, ఆన్ / ఆఫ్, వివరాలు).',
-    'మూడు చుక్కల మెనూలో ఈ రోజు లేనివి మాత్రమే చూడవచ్చు, లేదా వెజ్ / నాన్-వెజ్, ఎక్కువ అమ్మినవి చిప్స్ ఉన్న పాత పేజీ తెరవవచ్చు.',
+    'ప్రతి ఐటమ్ ధర, ఈ రోజు ఎన్ని అమ్మాం, ఈ రోజు లేదా అనేది చూపిస్తుంది; స్విచ్‌తో ఈ రోజుకి ఆన్ / ఆఫ్ చేయండి.',
+    'పైన చిప్స్: అన్నీ, వెజ్ / నాన్-వెజ్ (ఆహారం షాపులకు), లేనివి, ఎక్కువ అమ్మినవి. ఐటమ్ నొక్కితే తెరుచుకుంటుంది (ధర, వెజ్ గుర్తు, వివరాలు).',
   ]),
   '/biz/:id/menu/item/:pid': _H('One item', 'ఒక ఐటమ్', [
     'Tap a button to change the price, today\'s switch, the veg mark or the section.',
