@@ -115,6 +115,8 @@ class PushService:
             return "requests"  # my own request's progress
         if key.startswith("demand:"):
             return "opportunities"
+        if key.startswith("camera_alarm:"):
+            return "alarms"  # camera eyes night guard (owner 2026-12-10): the "notices" switch never mutes it
         if key.startswith("notice:"):
             return "offers"  # a shop's / person's paid notification (owner 2026-11-24); the person can switch it off
         if key.startswith(("reply:", "message:")) or "/deals" in route:
@@ -189,10 +191,12 @@ class PushService:
                 self.unregister(user_id, token)  # app uninstalled / token rotated
         return sent
 
-    def send_data(self, user_id: str, *, data: dict[str, str], event_key: str, ttl_seconds: int = 120) -> int:
+    def send_data(self, user_id: str, *, data: dict[str, str], event_key: str, ttl_seconds: int = 120,
+                  exclude_tokens: Any = ()) -> int:
         """One HIGH-priority, data-only message per device (no tray notification), e.g. a payment alert the
         phone must SPEAK even when ASKODOX is closed. Short TTL: a stale alert is dropped, never spoken late.
-        Sent at most once per user + event; obeys the user's notification switches."""
+        Sent at most once per user + event; obeys the user's notification switches. ``exclude_tokens``: devices that
+        must NOT get it (camera eyes: the shop's own camera phone never sounds the night alarm)."""
         if not self.configured or not user_id:
             return 0
         if not self.allows(user_id, event_key):
@@ -203,7 +207,8 @@ class PushService:
             conn.commit()
         if not fresh:
             return 0
-        tokens = self.tokens(user_id)
+        skip = {t for t in (exclude_tokens or ()) if t}
+        tokens = [t for t in self.tokens(user_id) if t not in skip]
         access = self._access_token() if tokens else None
         if not access:
             return 0

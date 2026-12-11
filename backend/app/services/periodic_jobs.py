@@ -384,6 +384,13 @@ def _page_feedback_purge(container: Any) -> Any:
     return feedback(container).purge()
 
 
+def _camera_eyes_watch(container: Any) -> Any:
+    """Camera eyes (owner 2026-12-10): an armed camera phone gone quiet at night -> one alarm; sealed boxes 7 days."""
+    from app.api.routes.camera_eyes import watch_tick
+
+    return watch_tick(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -399,4 +406,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
-            ("page_feedback_purge", 21600.0, _page_feedback_purge)]
+            ("page_feedback_purge", 21600.0, _page_feedback_purge),
+            ("camera_eyes_watch", 300.0, _camera_eyes_watch)]
