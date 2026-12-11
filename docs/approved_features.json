@@ -16084,6 +16084,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 9b of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): old /me/work page removed; now on the 3-step page: askodoxMyWork -> askodoxMyWorkSteps, AskodoxMyWorkScreen (workforce) -> AskodoxMyWorkStepsScreen; askodoxWorkSave / askodoxWorkAdult live on its change-card sheet."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 9c of tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి': old /pos/:id/team page removed; now on the 3-step page: askodoxAuthorityTeam -> askodoxTeamStepsFind1 / askodoxTeamStepsTabOrders / askodoxTeamStepsRegistration / askodoxAuthoritySave / askodoxTeamDocsCode, AskodoxAuthorityTeamScreen -> AskodoxTeamStepsScreen. Worker cards + invite (yes / no / stop), orders (assign, home work asked once, record share yes / no / stop), person sheet (checks, documents by the worker's one-time code, view only, postings, remove yes / no / stop) and the registration (⋮, 3 steps, Save waits for yes) live there. NOT PHONE VERIFIED"
         }
       ],
       "id": "workforce_authorities",
@@ -16109,12 +16113,16 @@
           "askodoxMyWorkSteps",
           "askodoxWorkSave",
           "askodoxWorkAdult",
-          "askodoxAuthorityTeam",
+          "askodoxTeamStepsFind1",
+          "askodoxTeamStepsTabOrders",
+          "askodoxTeamStepsRegistration",
+          "askodoxAuthoritySave",
+          "askodoxTeamDocsCode",
           "askodoxHireSteps"
         ],
         "symbols": [
           "AskodoxMyWorkStepsScreen",
-          "AskodoxAuthorityTeamScreen",
+          "AskodoxTeamStepsScreen",
           "AskodoxHireStepsScreen"
         ]
       }
@@ -16330,12 +16338,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Customers: what they owe, search, list, New customer = name -> phone -> done. Enquiries: open enquiries number + list, New enquiry button; quotations, complaints and reports in the header menu (old page; links with ?tab= still open the old page). Team: team number + people (tap = call), Find workers opens the old page. The old pages open at ?full=1.",
+      "expected_behavior": "Customers: what they owe, search, list, New customer = name -> phone -> done. Enquiries: open enquiries number + list, New enquiry button; quotations, complaints and reports in the header menu (old page; links with ?tab= still open the old page). Team: team number + people (tap = sheet: call, checks, documents by code, posting, remove), orders chip (assign, record share), Find workers in 3 steps (card -> yes / no / stop -> asked), registration in ⋮ (3 steps, Save waits for yes); no old page. The old pages open at ?full=1.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: work pages batch 2 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: stage 2 group 9c of tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి': the team page's old page is gone; everything it did is on the 3-step team page. NOT PHONE VERIFIED"
         }
       ],
       "tests": {

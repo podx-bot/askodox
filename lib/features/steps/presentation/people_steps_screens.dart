@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -402,6 +403,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
 }
 
 // ============================================================================ workers & team
+/// Workers under an authority (owner plan 2026-11-24 steps 3-6, docs/WORKFORCE_PLAN.md). Tester advice 25 (owner
+/// 2026-12-11): the old page is gone, all of it lives here. Chips on top: the team / the customers' orders. A person's
+/// row = their sheet (call, the ticks you checked, documents by THEIR one-time code (view only, 10 minutes), monthly
+/// posting, remove = yes / no / stop). An order's row = its sheet (give it to a team member; write what you paid them =
+/// yes / no / stop). Find workers: 1 who -> 2 ask them (yes / no / stop) -> 3 asked. ⋮ Registration (owner): 1 GST /
+/// Udyam + address -> 2 money for the orders you give -> 3 your prices (customers see them: yes / no / stop). The same
+/// checks as the server: members = people, sell = orders, owner = registration. A worker's phone only after they join.
 class AskodoxTeamStepsScreen extends ConsumerStatefulWidget {
   const AskodoxTeamStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -410,12 +418,83 @@ class AskodoxTeamStepsScreen extends ConsumerStatefulWidget {
   ConsumerState<AskodoxTeamStepsScreen> createState() => _TeamStepsState();
 }
 
+String _teamWorks(Object? types, bool te) => askodoxPosList(types)
+    .map((t) => te && '${t['te'] ?? ''}'.isNotEmpty ? '${t['te']}' : '${t['en'] ?? ''}')
+    .where((n) => n.isNotEmpty)
+    .join(', ');
+
+/// The Telugu or the English half of a server line written "తెలుగు · English".
+String _teamHalf(Object? line, bool te) {
+  final text = '${line ?? ''}';
+  final cut = text.indexOf(' · ');
+  if (cut < 0) return text;
+  return te ? text.substring(0, cut) : text.substring(cut + 3);
+}
+
+String _teamDocName(String kind, bool te) => switch (kind) {
+      'licence' => te ? 'డ్రైవింగ్ లైసెన్స్' : 'Driving licence',
+      'rc' => te ? 'వాహనం RC' : 'Vehicle RC',
+      'police_verification' => te ? 'పోలీస్ వెరిఫికేషన్' : 'Police verification',
+      'passbook' => te ? 'బ్యాంక్ పాస్‌బుక్' : 'Bank passbook',
+      'nursing_certificate' => te ? 'నర్సింగ్ సర్టిఫికేట్' : 'Nursing certificate',
+      'aadhaar' => te ? 'ఆధార్ (మాస్క్)' : 'Aadhaar (masked)',
+      _ => kind,
+    };
+
+String _teamOrderStatus(String status, bool te) => switch (status) {
+      'open' => te ? 'ఎవరికీ ఇవ్వలేదు' : 'Nobody has it yet',
+      'taken' => te ? 'పని వాళ్ళు తీసుకున్నారు' : 'A worker took it',
+      'assigned' => te ? 'మీరు ఇచ్చారు' : 'Given by you',
+      'done' => te ? 'అయింది' : 'Done',
+      _ => status,
+    };
+
+String _teamMoneyName(String money, bool te) => switch (money) {
+      'upi' => te ? 'నా UPI' : 'My UPI',
+      'both' => te ? 'రెండూ' : 'Both',
+      _ => te ? 'క్యాష్' : 'Cash',
+    };
+
 class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
   AskodoxJson? _data;
   Object? _error;
+  List<AskodoxJson> _orders = const [];
+  List<AskodoxJson> _postings = const [];
+
+  /// The chips on top: 'team' or 'orders'.
+  String _tab = 'team';
+
+  /// '' = the team page; 'find' = find workers (1 who -> 2 ask them -> 3 asked); 'reg' = registration (owner:
+  /// 1 GST / Udyam -> 2 money for the orders you give -> 3 your prices).
+  String _flow = '';
+  int _step = 1;
+  List<AskodoxJson>? _cards;
+  Object? _cardsError;
+  AskodoxJson? _card;
+  bool _busy = false;
+  final _cardSearch = TextEditingController();
+  final _asks = TextEditingController();
+  final _gst = TextEditingController();
+  final _udyam = TextEditingController();
+  final _address = TextEditingController();
+  bool _agency = false;
+  String _money = 'cash';
+  final Map<String, TextEditingController> _prices = {};
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+  String get _id => widget.businessId;
+
+  AskodoxJson? get _business => ref.read(askodoxPosBusinessProvider(_id)).valueOrNull;
+
+  /// The server's own checks, so nobody meets a button that is refused: members = people (find, ask, ticks,
+  /// documents, postings, remove), sell = orders (give, write what you paid), owner = the registration.
+  bool _can(String permission) {
+    final b = _business;
+    return b != null && askodoxPosCan(b, permission);
+  }
+
+  bool get _owner => '${_business?['my_role'] ?? ''}' == 'owner';
 
   @override
   void initState() {
@@ -423,12 +502,38 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     unawaited(_load());
   }
 
+  @override
+  void dispose() {
+    for (final c in [_cardSearch, _asks, _gst, _udyam, _address, ..._prices.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
   Future<void> _load() async {
     try {
-      final d = await _repo.workforce(widget.businessId);
+      final d = await _repo.workforce(_id);
+      var orders = const <AskodoxJson>[];
+      var postings = const <AskodoxJson>[];
+      if (d['can_browse'] == true) {
+        try {
+          orders = askodoxPosList((await _repo.workforceOrders(_id))['orders']);
+        } catch (_) {
+          orders = _orders;
+        }
+      }
+      if (askodoxPosList(d['team']).any((w) => w['status'] == 'joined')) {
+        try {
+          postings = askodoxPosList((await _repo.workforcePostings(_id))['postings']);
+        } catch (_) {
+          postings = _postings;
+        }
+      }
       if (mounted) {
         setState(() {
           _data = d;
+          _orders = orders;
+          _postings = postings;
           _error = null;
         });
       }
@@ -437,58 +542,1112 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     }
   }
 
-  void _full() => context.push('/pos/${widget.businessId}/team?full=1');
+  Future<void> _loadCards() async {
+    setState(() {
+      _cards = null;
+      _cardsError = null;
+    });
+    try {
+      final cards = askodoxPosList((await _repo.workerCards(_id))['cards']);
+      if (mounted) setState(() => _cards = cards);
+    } catch (e) {
+      if (mounted) setState(() => _cardsError = e);
+    }
+  }
+
+  void _fail(AskodoxPosException e) {
+    if (mounted) askodoxPosSnack(context, e.message(_te));
+  }
+
+  /// One yes / no / stop question on a sheet (owner rule); [stop] null = yes / no only. Null when it was closed.
+  Future<String?> _askYesNoStop({
+    required String keyPrefix,
+    required String title,
+    required String body,
+    required String yes,
+    required String no,
+    String? stop,
+  }) =>
+      showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                const SizedBox(height: 8),
+                Text(body,
+                    key: Key('${keyPrefix}What'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 54,
+                  child: FilledButton(
+                    key: Key('${keyPrefix}Yes'),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                    onPressed: () => Navigator.of(sheet).pop('yes'),
+                    child: Text(yes, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton(
+                        key: Key('${keyPrefix}No'), onPressed: () => Navigator.of(sheet).pop('no'), child: Text(no)),
+                  ),
+                  if (stop != null) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                          key: Key('${keyPrefix}Stop'), onPressed: () => Navigator.of(sheet).pop('stop'), child: Text(stop)),
+                    ),
+                  ],
+                ]),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  // ------------------------------------------------------------------ a person of the team
 
   Future<void> _tapWorker(AskodoxJson w) async {
     final te = _te;
+    final user = '${w['user']}';
+    final name = '${w['name'] ?? ''}';
     final phone = '${w['phone'] ?? ''}';
-    await showModalBottomSheet<void>(
+    final joined = w['status'] == 'joined';
+    final people = _can('members');
+    final works = _teamWorks(w['work_types'], te);
+    final ticks = <String, bool>{for (final e in askodoxPosMap(w['checks']).entries) e.key: e.value == true};
+    final suggested = askodoxPosList(w['suggested_checks']);
+    final posts = [for (final p in _postings) if ('${p['worker']}' == user) p];
+    const big = Size(140, 54);
+    final pick = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                Text(
+                    [
+                      if (works.isNotEmpty) works,
+                      '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+                      if (w['rating'] != null) '${w['rating']} ⭐',
+                    ].join(' · '),
+                    style: const TextStyle(color: askodoxStepMuted)),
+                const SizedBox(height: 8),
+                AskodoxStepPill(
+                    joined
+                        ? (te ? 'మీ టీమ్‌లో చేరారు' : 'Joined your team')
+                        : (te ? 'అడిగాం — ఒప్పుకుంటేనే చేరతారు' : 'Asked — they join only if they accept'),
+                    kind: joined ? 'good' : 'warn'),
+                if ('${w['asks'] ?? ''}'.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('${te ? 'మీరు అడిగింది' : 'You asked'}: ${w['asks']}',
+                        style: const TextStyle(color: askodoxStepMuted)),
+                  ),
+                const SizedBox(height: 14),
+                Wrap(spacing: 10, runSpacing: 10, children: [
+                  if (phone.isNotEmpty)
+                    FilledButton.icon(
+                      key: Key('askodoxTeamStepsCall-$user'),
+                      style: FilledButton.styleFrom(minimumSize: big),
+                      icon: const Icon(Icons.call_rounded),
+                      label: Text(te ? 'కాల్' : 'Call'),
+                      onPressed: () => Navigator.pop(ctx, 'call'),
+                    ),
+                  if (joined && people)
+                    OutlinedButton.icon(
+                      key: Key('askodoxTeamDocs-$user'),
+                      style: OutlinedButton.styleFrom(minimumSize: big),
+                      icon: const Icon(Icons.lock_open_rounded),
+                      label: Text(te ? 'పత్రాలు (వాళ్ళ కోడ్)' : 'Documents (their code)'),
+                      onPressed: () => Navigator.pop(ctx, 'docs'),
+                    ),
+                  if (joined && people)
+                    OutlinedButton.icon(
+                      key: Key('askodoxTeamPost-$user'),
+                      style: OutlinedButton.styleFrom(minimumSize: big),
+                      icon: const Icon(Icons.place_rounded),
+                      label: Text(te ? 'నెలవారీ పోస్టింగ్' : 'Monthly posting'),
+                      onPressed: () => Navigator.pop(ctx, 'post'),
+                    ),
+                ]),
+                if (posts.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(te ? 'ఈ నెల పోస్టింగ్' : 'Posted this month',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                  for (final p in posts)
+                    Text(
+                      '${p['site']} · ${p['shift'] == 'night' ? (te ? 'రాత్రి' : 'night') : (te ? 'పగలు' : 'day')} · '
+                      '${te ? 'వచ్చిన రోజులు' : 'days present'} ${askodoxPosList(p['days_present']).length}',
+                      key: Key('askodoxTeamPosting-${p['id']}'),
+                    ),
+                ],
+                if (people && suggested.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(te ? 'మీరు చూసినవి టిక్ పెట్టండి' : 'Tick what you have checked',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                  for (final c in suggested)
+                    CheckboxListTile(
+                      key: Key('askodoxTeamCheck-$user-${c['key']}'),
+                      contentPadding: EdgeInsets.zero,
+                      value: ticks['${c['key']}'] == true,
+                      title: Text(te ? '${c['te']}' : '${c['en']}'),
+                      onChanged: (v) {
+                        setSheet(() => ticks['${c['key']}'] = v == true);
+                        unawaited(_saveTicks(user, Map.of(ticks)));
+                      },
+                    ),
+                ],
+                if (people) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: Key('askodoxTeamRemove-$user'),
+                    style: TextButton.styleFrom(foregroundColor: askodoxStepBad),
+                    onPressed: () => Navigator.pop(ctx, 'remove'),
+                    child: Text(joined
+                        ? (te ? 'టీమ్ నుంచి తీసేయి' : 'Remove from the team')
+                        : (te ? 'అడగడం వెనక్కి తీసుకో' : 'Take back the ask')),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (pick) {
+      case 'call':
+        unawaited(launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication));
+      case 'docs':
+        await _openDocs(user, name);
+      case 'post':
+        await _post(user, name);
+      case 'remove':
+        await _remove(w);
+    }
+  }
+
+  Future<void> _saveTicks(String worker, Map<String, bool> ticks) async {
+    try {
+      await _repo.setWorkerChecks(_id, worker, ticks);
+    } on AskodoxPosException catch (e) {
+      _fail(e);
+    }
+    await _load();
+  }
+
+  /// Remove a team member (or take back an ask): yes / no / stop. No = back to their sheet, stop = nothing changes.
+  Future<void> _remove(AskodoxJson w) async {
+    final te = _te;
+    final name = '${w['name'] ?? ''}';
+    final joined = w['status'] == 'joined';
+    final answer = await _askYesNoStop(
+      keyPrefix: 'askodoxTeamRemove',
+      title: joined
+          ? (te ? '$nameని టీమ్ నుంచి తీసేయాలా?' : 'Remove $name from your team?')
+          : (te ? '$nameని అడగడం వెనక్కి తీసుకోవాలా?' : 'Take back the ask to $name?'),
+      body: te
+          ? 'మీ పనులు, ఆర్డర్లు ఇక వాళ్ళకి రావు. పాత లెక్కలు మీ దగ్గరే ఉంటాయి.'
+          : 'Your work and orders stop going to them. Old records stay with you.',
+      yes: joined ? (te ? 'అవును, తీసేయి' : 'Yes, remove') : (te ? 'అవును, వెనక్కి తీసుకో' : 'Yes, take it back'),
+      no: te ? 'కాదు, వెనక్కి' : 'No, go back',
+      stop: te ? 'ఆపు' : 'Stop',
+    );
+    if (!mounted) return;
+    if (answer == 'no') return _tapWorker(w);
+    if (answer != 'yes') return;
+    try {
+      await _repo.removeWorker(_id, '${w['user']}');
+      if (mounted) askodoxPosSnack(context, te ? 'తీసేశాం ✓' : 'Removed ✓');
+    } on AskodoxPosException catch (e) {
+      _fail(e);
+    }
+    await _load();
+  }
+
+  /// The worker's documents: only with THEIR one-time 6-digit code, view only (no save / share), 10 minutes.
+  Future<void> _openDocs(String worker, String name) async {
+    final te = _te;
+    var code = '';
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(te ? '$name చెప్పే 6 అంకెల కోడ్' : "$name's 6-digit code",
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              const SizedBox(height: 4),
+              Text(
+                  te
+                      ? 'వాళ్ళ ASKODOX "నా పని" పేజీలో కోడ్ వస్తుంది. ఒక్కసారే పనిచేస్తుంది; 10 నిమిషాలు చూడటానికి మాత్రమే — సేవ్ / షేర్ లేదు.'
+                      : 'They get it on their ASKODOX "My work" page. It works once; you can only look, for 10 minutes — no save, no share.',
+                  style: const TextStyle(color: askodoxStepMuted)),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: const Key('askodoxTeamDocsCode'),
+                initialValue: '',
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 4),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+                onChanged: (v) => code = v,
+              ),
+              SizedBox(
+                height: 54,
+                child: FilledButton(
+                  key: const Key('askodoxTeamDocsView'),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  onPressed: () => Navigator.of(sheet).pop(true),
+                  child: Text(te ? 'చూడు' : 'View', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (go != true || code.trim().isEmpty || !mounted) return;
+    try {
+      final opened = await _repo.openWorkerDocs(_id, worker, code.trim());
+      final pages = <(String, Widget)>[];
+      for (final d in askodoxPosList(opened['docs'])) {
+        final img = await _repo.workerDoc(_id, worker, '${d['id']}');
+        pages.add((_teamDocName('${d['kind']}', te), Image.memory(base64Decode('${img['image_base64'] ?? ''}'))));
+      }
+      if (!mounted) return;
+      // View only: shown here, no save / share button; the code works once and the view ends in 10 minutes.
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AskodoxStepScaffold(
+          key: const Key('askodoxTeamDocsPage'),
+          title: te ? 'చూడటానికి మాత్రమే' : 'View only',
+          sub: name,
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+            if (pages.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(te ? '$name ఇంకా పత్రాలు పెట్టలేదు.' : '$name has not added documents yet.',
+                    textAlign: TextAlign.center),
+              ),
+            for (final (title, picture) in pages) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              ),
+              picture,
+            ],
+          ]),
+        ),
+      ));
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      askodoxPosSnack(
+          context,
+          e.code == 'code'
+              ? (te ? 'కోడ్ తప్పు లేదా పాతది. $nameని కొత్త కోడ్ అడగండి.' : 'Wrong or old code. Ask $name for a new one.')
+              : e.message(te));
+    } on FormatException {
+      if (mounted) askodoxPosSnack(context, te ? 'పత్రం తెరవలేకపోయాం.' : 'Could not open the document.');
+    }
+  }
+
+  /// A monthly posting to a site: the worker marks attendance there with a live face check; you see the days here.
+  Future<void> _post(String worker, String name) async {
+    final te = _te;
+    var site = '';
+    var shift = 'day';
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(te ? '$name నెలవారీ పోస్టింగ్' : 'Monthly posting for $name',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                const SizedBox(height: 4),
+                Text(
+                    te
+                        ? 'ఈ నెల ఈ సైట్‌లో పని. వాళ్ళు అక్కడ ముఖం చూపించి హాజరు వేస్తారు; ఆ రోజులు మీకు ఇక్కడ కనిపిస్తాయి.'
+                        : 'Work at this site this month. They mark attendance there with a live face check; you see the days here.',
+                    style: const TextStyle(color: askodoxStepMuted)),
+                const SizedBox(height: 10),
+                TextFormField(
+                  key: const Key('askodoxTeamPostSite'),
+                  initialValue: '',
+                  maxLength: 80,
+                  decoration: InputDecoration(
+                      border: const OutlineInputBorder(), labelText: te ? 'సైట్ / కంపెనీ' : 'Site / company'),
+                  onChanged: (v) => setSheet(() => site = v),
+                ),
+                AskodoxStepToggle(
+                  options: [('day', te ? 'పగలు' : 'Day'), ('night', te ? 'రాత్రి' : 'Night')],
+                  value: shift,
+                  onChanged: (v) => setSheet(() => shift = v),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 54,
+                  child: FilledButton(
+                    key: const Key('askodoxTeamPostSave'),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                    onPressed: site.trim().isEmpty ? null : () => Navigator.of(sheet).pop(true),
+                    child: Text(te ? 'ఈ నెల పెట్టు' : 'Post for this month',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (go != true || site.trim().isEmpty || !mounted) return;
+    try {
+      await _repo.addPosting(_id, {'worker': worker, 'site': site.trim(), 'shift': shift});
+      if (mounted) askodoxPosSnack(context, te ? 'పోస్టింగ్ పెట్టాం ✓' : 'Posted ✓');
+    } on AskodoxPosException catch (e) {
+      _fail(e);
+    }
+    await _load();
+  }
+
+  // ------------------------------------------------------------------ a customer's order
+
+  Future<void> _tapOrder(AskodoxJson o) async {
+    final te = _te;
+    final status = '${o['status']}';
+    final sell = _can('sell');
+    final team = [for (final w in askodoxPosList(_data?['team'])) if (w['status'] == 'joined') w];
+    final share = askodoxPosInt(o['share_paise']);
+    final price = askodoxPosInt(o['price_paise']);
+    final worker = '${o['worker_name'] ?? ''}';
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${w['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}${w['rating'] != null ? ' · ${w['rating']} ⭐' : ''}'),
-            const SizedBox(height: 14),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              if (phone.isNotEmpty)
-                FilledButton.icon(
-                  key: Key('askodoxTeamStepsCall-${w['user']}'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(140, 54)),
-                  icon: const Icon(Icons.call_rounded),
-                  label: Text(te ? 'కాల్' : 'Call'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    unawaited(launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication));
-                  },
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text(
+                  [
+                    for (final k in const ['place', 'at_text', 'details'])
+                      if ('${o[k] ?? ''}'.trim().isNotEmpty) '${o[k]}'.trim(),
+                    if (price > 0) askodoxStepRupees(price),
+                  ].join(' · '),
+                  style: const TextStyle(color: askodoxStepMuted)),
+              const SizedBox(height: 8),
+              AskodoxStepPill('${_teamOrderStatus(status, te)}${worker.isNotEmpty ? ' · $worker' : ''}',
+                  kind: switch (status) { 'open' => 'warn', 'done' => 'good', _ => 'info' }),
+              if (o['taken_by'] == 'worker')
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(te
+                      ? 'పని వాళ్ళు తనే ఒప్పుకున్నారు — డబ్బు క్యాష్, వాళ్ళ దగ్గర.'
+                      : 'The worker took it himself — the money is cash, with him.'),
+                )
+              else if (o['taken_by'] == 'authority' && '${o['money_mode'] ?? ''}'.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('${te ? 'డబ్బు' : 'Money'}: ${_teamMoneyName('${o['money_mode']}', te)}'),
                 ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(140, 54)),
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _full();
-                },
-                child: Text(te ? 'పత్రాలు, పోస్టింగ్, తీసేయి' : 'Documents, posting, remove'),
-              ),
+              for (final c in askodoxPosList(o['complaints']))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                      '⚠ ${c['text']}${'${c['reply'] ?? ''}'.isNotEmpty ? '\n${te ? 'మీ జవాబు' : 'Your reply'}: ${c['reply']}' : ''}',
+                      style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
+                ),
+              if (status == 'open' && sell) ...[
+                const SizedBox(height: 14),
+                Text(te ? 'ఎవరికి ఇవ్వాలి?' : 'Give it to',
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                const SizedBox(height: 6),
+                if (team.isEmpty)
+                  Text(te ? 'మీ టీమ్‌లో ఇంకా ఎవరూ చేరలేదు.' : 'Nobody has joined your team yet.',
+                      key: const Key('askodoxTeamStepsAssignNobody')),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final w in team)
+                    OutlinedButton.icon(
+                      key: Key('askodoxTeamStepsAssign-${w['user']}'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 52)),
+                      icon: const Icon(Icons.person_add_alt_1_rounded),
+                      label: Text('${w['name']}'),
+                      onPressed: () => Navigator.pop(ctx, 'assign:${w['user']}'),
+                    ),
+                ]),
+              ],
+              if (status == 'done' && share == 0 && sell) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 54,
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('askodoxTeamStepsShare'),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                    icon: const Icon(Icons.currency_rupee_rounded),
+                    label: Text(te ? 'వాళ్ళకి ఇచ్చింది రాయి' : 'Write what you paid them'),
+                    onPressed: () => Navigator.pop(ctx, 'share'),
+                  ),
+                ),
+              ],
+              if (share > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(te
+                      ? '${askodoxStepRupees(share)} ఇచ్చారు — ${o['share_ack'] == true ? 'వాళ్ళు అందిందని చెప్పారు ✓' : 'వాళ్ళు ఇంకా చెప్పలేదు'}'
+                      : 'You gave ${askodoxStepRupees(share)} — ${o['share_ack'] == true ? 'they said received ✓' : 'not confirmed yet'}'),
+                ),
             ]),
-          ]),
+          ),
         ),
+      ),
+    );
+    if (pick == null || !mounted) return;
+    if (pick == 'share') return _share(o);
+    if (pick.startsWith('assign:')) return _assign('${o['id']}', pick.substring(7));
+  }
+
+  /// Give an open order to a team member. Work inside a home without police verification ticked asks once (yes / no).
+  Future<void> _assign(String orderId, String worker) async {
+    final te = _te;
+    final given = te ? 'ఇచ్చాం ✓ — వాళ్ళకి మెసేజ్ వెళ్ళింది' : 'Given ✓ — they got a message';
+    try {
+      await _repo.assignWorkOrder(_id, orderId, worker);
+      if (mounted) askodoxPosSnack(context, given);
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      if (e.code != 'home_entry') {
+        _fail(e);
+      } else {
+        final go = await _askYesNoStop(
+          keyPrefix: 'askodoxTeamStepsHome',
+          title: te ? 'ఇంటి లోపల పని' : 'Work inside a home',
+          body: te
+              ? 'ఈ పని ఇంటి లోపల. ఈ వ్యక్తికి పోలీస్ వెరిఫికేషన్ టిక్ లేదు. అయినా పంపాలా?'
+              : 'This work is inside a home and police verification is not ticked for this person. Send anyway?',
+          yes: te ? 'అవును, పంపు' : 'Yes, send',
+          no: te ? 'వద్దు' : 'No',
+        );
+        if (go == 'yes' && mounted) {
+          try {
+            await _repo.assignWorkOrder(_id, orderId, worker, money: 'confirm_home');
+            if (mounted) askodoxPosSnack(context, given);
+          } on AskodoxPosException catch (e) {
+            _fail(e);
+          }
+        }
+      }
+    }
+    await _load();
+  }
+
+  /// "#32: I gave Lakshmi ₹X" -- a record only (no money moves through ASKODOX); the worker is asked "received?".
+  Future<void> _share(AskodoxJson o) async {
+    final te = _te;
+    final name = '${o['worker_name'] ?? ''}';
+    var paise = 0;
+    while (true) {
+      if (!mounted) return;
+      final got = await askodoxAskAmount(context,
+          title: te ? '$nameకి ఎంత ఇచ్చారు? (రికార్డ్ మాత్రమే)' : 'How much did you give $name? (record only)',
+          initialPaise: paise);
+      if (got == null || got <= 0 || !mounted) return;
+      paise = got;
+      final answer = await _askYesNoStop(
+        keyPrefix: 'askodoxTeamStepsShare',
+        title: te ? 'ఇది రాయాలా?' : 'Write this down?',
+        body: te
+            ? '${o['label']}: $nameకి ${askodoxStepRupees(paise)} ఇచ్చారు.\nఇది రికార్డ్ మాత్రమే — ASKODOX ద్వారా డబ్బు వెళ్ళదు. "అందిందా?" అని వాళ్ళని అడుగుతాం.'
+            : '${o['label']}: you gave $name ${askodoxStepRupees(paise)}.\nA record only — no money moves through ASKODOX. We ask them "received?".',
+        yes: te ? 'అవును, రాయి' : 'Yes, write it',
+        no: te ? 'కాదు, మొత్తం మార్చు' : 'No, change the amount',
+        stop: te ? 'ఆపు' : 'Stop',
+      );
+      if (answer == 'no') continue;
+      if (answer != 'yes' || !mounted) return;
+      try {
+        await _repo.recordWorkShare(_id, '${o['id']}', paise);
+        if (mounted) askodoxPosSnack(context, te ? 'రాశాం ✓' : 'Written ✓');
+      } on AskodoxPosException catch (e) {
+        _fail(e);
+      }
+      await _load();
+      return;
+    }
+  }
+
+  // ------------------------------------------------------------------ find workers: 1 who -> 2 ask -> 3 asked
+
+  void _startFind() {
+    setState(() {
+      _flow = 'find';
+      _step = 1;
+      _card = null;
+      _cardSearch.clear();
+    });
+    if (_data?['can_browse'] == true) unawaited(_loadCards());
+  }
+
+  Future<void> _invite() async {
+    final c = _card;
+    if (c == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _repo.inviteWorker(_id, '${c['user']}', _asks.text.trim());
+      if (!mounted) return;
+      setState(() {
+        _step = 3;
+        _cards = [for (final x in _cards ?? const <AskodoxJson>[]) if (x['user'] != c['user']) x];
+      });
+      unawaited(_load());
+    } on AskodoxPosException catch (e) {
+      _fail(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _cardLine(AskodoxJson c, bool te) => [
+        _teamWorks(c['work_types'], te),
+        '${c['town'] ?? ''}',
+        if (c['km_away'] != null) '${c['km_away']} km',
+        '${c['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+      ].where((x) => x.isNotEmpty).join(' · ');
+
+  String _cardName(AskodoxJson c, bool te) =>
+      '${c['name'] ?? ''}${c['badge'] == true ? (te ? ' · స్వతంత్రుడు' : ' · Independent') : ''}';
+
+  Widget _find(String title) {
+    final te = _te;
+    final data = _data ?? const <String, Object?>{};
+    final card = _card;
+    if (_step == 2 && card != null) {
+      return AskodoxStepScaffold(
+        key: const Key('askodoxTeamStepsFind2'),
+        title: title,
+        step: 2,
+        question: te ? '${card['name']}ని మీ టీమ్‌లోకి అడగాలా?' : 'Ask ${card['name']} to join your team?',
+        hint: te
+            ? 'వాళ్ళు ఒప్పుకుంటేనే చేరతారు. చేరాకే వాళ్ళ ఫోన్ నంబర్ మీకు కనిపిస్తుంది.'
+            : 'They join only if they say yes. Their phone number shows only after they join.',
+        onBack: () => setState(() => _step = 1),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+          AskodoxStepPersonRow(
+            name: _cardName(card, te),
+            sub: _cardLine(card, te),
+            amount: card['rating'] != null ? '${card['rating']}⭐' : '',
+            amountColor: askodoxStepInk,
+            onTap: () {},
+          ),
+          if ('${data['adding_note'] ?? ''}'.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(_teamHalf(data['adding_note'], te),
+                  key: const Key('askodoxTeamStepsAddingNote'), style: const TextStyle(fontSize: 12.5, color: askodoxStepWarn)),
+            ),
+          TextField(
+            key: const Key('askodoxTeamStepsAsks'),
+            controller: _asks,
+            maxLength: 300,
+            minLines: 1,
+            maxLines: 3,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: te ? 'వాళ్ళని ఏం అడుగుతున్నారు? (ఐచ్ఛికం)' : 'What do you ask of them? (optional)',
+              hintText: te ? 'ఉదా: రాత్రి షిఫ్ట్, సొంత బైక్' : 'e.g. night shift, own bike',
+            ),
+          ),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('askodoxTeamStepsInviteNo'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                onPressed: () => setState(() => _step = 1),
+                child: Text(te ? 'కాదు, వేరేవాళ్ళు' : 'No, someone else'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('askodoxTeamStepsInviteStop'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                onPressed: () => setState(() => _flow = ''),
+                child: Text(te ? 'ఆపు' : 'Stop'),
+              ),
+            ),
+          ]),
+        ]),
+        bottom: AskodoxStepBottom(
+          buttonKey: Key('askodoxWorkerInvite-${card['user']}'),
+          label: te ? 'అవును, అడుగు' : 'Yes, ask them',
+          icon: Icons.person_add_alt_1_rounded,
+          busy: _busy,
+          onPressed: _invite,
+        ),
+      );
+    }
+    if (_step == 3 && card != null) {
+      return AskodoxStepScaffold(
+        key: const Key('askodoxTeamStepsFind3'),
+        title: title,
+        step: 3,
+        onBack: () => setState(() => _flow = ''),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
+          const Center(child: AskodoxStepDoneMark()),
+          const SizedBox(height: 22),
+          AskodoxStepBigNumber('${card['name']}', label: te ? 'చేరమని అడిగాం' : 'Asked to join', size: 32),
+          const SizedBox(height: 10),
+          Text(
+              te
+                  ? 'ఒప్పుకుంటే మీకు మెసేజ్ వస్తుంది; అప్పుడు మీ టీమ్‌లో కనిపిస్తారు.'
+                  : 'You get a message when they accept; then they show in your team.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: askodoxStepMuted)),
+        ]),
+        bottom: AskodoxStepBottom(
+          buttonKey: const Key('askodoxTeamStepsFindAnother'),
+          label: te ? 'ఇంకొకరిని అడుగు' : 'Ask another',
+          icon: Icons.add_rounded,
+          onPressed: () => setState(() {
+            _step = 1;
+            _card = null;
+          }),
+        ),
+      );
+    }
+    final canBrowse = data['can_browse'] == true;
+    final cards = _cards;
+    final q = _cardSearch.text.trim().toLowerCase();
+    final shown = [
+      for (final c in cards ?? const <AskodoxJson>[])
+        if (q.isEmpty ||
+            '${c['name']} ${_teamWorks(c['work_types'], true)} ${_teamWorks(c['work_types'], false)} ${c['town'] ?? ''}'
+                .toLowerCase()
+                .contains(q))
+          c,
+    ];
+    final Widget body;
+    if (!canBrowse) {
+      body = ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        Text(
+            te
+                ? 'GST లేదా Udyam నంబర్ ఉన్న businesses మాత్రమే కొత్త పని వాళ్ళను చూడగలవు. మీ సిబ్బందిని Staff పేజీలో ఫోన్ నంబర్ తో చేర్చుకోవచ్చు.'
+                : 'Only businesses with a GST or Udyam number can find new workers. Add your own staff by phone on the Staff page.',
+            key: const Key('askodoxTeamStepsGate'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+        const SizedBox(height: 10),
+        Text('${data['udyam_help'] ?? ''}', style: const TextStyle(color: askodoxStepGreen)),
+        const SizedBox(height: 16),
+        if (_owner) ...[
+          SizedBox(
+            height: 54,
+            child: FilledButton.icon(
+              key: const Key('askodoxTeamStepsGateRegister'),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+              icon: const Icon(Icons.badge_rounded),
+              label: Text(te ? 'GST / Udyam నంబర్ పెట్టు' : 'Add the GST / Udyam number'),
+              onPressed: _startReg,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        SizedBox(
+          height: 54,
+          child: OutlinedButton(
+            key: const Key('askodoxTeamStepsGateStaff'),
+            onPressed: () => context.push('/pos/$_id/staff'),
+            child: Text(te ? 'Staff పేజీ' : 'Staff page'),
+          ),
+        ),
+      ]);
+    } else if (cards == null) {
+      body = _cardsError != null
+          ? AskodoxPosError(error: _cardsError!, onRetry: _loadCards)
+          : const Center(child: CircularProgressIndicator());
+    } else {
+      body = RefreshIndicator(
+        onRefresh: _loadCards,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+          if (cards.length > 4) ...[
+            AskodoxStepSearch(
+              fieldKey: const Key('askodoxTeamStepsFindSearch'),
+              controller: _cardSearch,
+              hint: te ? 'పేరు / పని / ఊరు' : 'Name / work / town',
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(te ? 'మీ ఏరియాలో ఇంకా కార్డులు లేవు' : 'No cards in your area yet',
+                  key: const Key('askodoxTeamStepsFindNone'), textAlign: TextAlign.center),
+            ),
+          for (final c in shown)
+            AskodoxStepPersonRow(
+              key: Key('askodoxWorkerCard-${c['user']}'),
+              name: _cardName(c, te),
+              sub: _cardLine(c, te),
+              amount: c['rating'] != null ? '${c['rating']}⭐' : '',
+              amountColor: askodoxStepInk,
+              onTap: () => setState(() {
+                _card = c;
+                _asks.clear();
+                _step = 2;
+              }),
+            ),
+        ]),
+      );
+    }
+    return AskodoxStepScaffold(
+      key: const Key('askodoxTeamStepsFind1'),
+      title: title,
+      step: 1,
+      question: te ? 'ఎవరిని చేర్చుకోవాలి?' : 'Who do you want in your team?',
+      hint: canBrowse
+          ? (te
+              ? 'మీ ఏరియాలో, మీ పనికి సరిపోయే వాళ్ళు. ఫోన్ నంబర్ చేరాకే.'
+              : 'People in your area for your kind of work. Phone numbers only after they join.')
+          : null,
+      onBack: () => setState(() => _flow = ''),
+      body: body,
+    );
+  }
+
+  // ------------------------------------------------------------------ registration (owner): 1 number -> 2 money -> 3 prices
+
+  void _startReg() {
+    final data = _data;
+    if (data == null) return;
+    final a = askodoxPosMap(data['authority']);
+    _gst.text = '${a['gstin'] ?? ''}';
+    _udyam.text = '${a['udyam'] ?? ''}';
+    _address.text = '${a['address'] ?? ''}';
+    for (final t in askodoxPosList(data['work_types'])) {
+      _prices.putIfAbsent('${t['key']}', TextEditingController.new).text =
+          t['price_paise'] == null ? '' : '${askodoxPosInt(t['price_paise']) ~/ 100}';
+    }
+    final money = '${a['assigned_money'] ?? ''}';
+    setState(() {
+      _agency = a['agency'] == 1 || a['agency'] == true;
+      _money = const ['cash', 'upi', 'both'].contains(money) ? money : 'cash';
+      _flow = 'reg';
+      _step = 1;
+    });
+  }
+
+  String _regProblem(AskodoxPosException e, bool te) => switch (e.code) {
+        'gstin' => te ? 'GST నంబర్ తప్పుగా ఉంది. 15 అక్షరాలు / అంకెలు చూడండి.' : 'The GST number looks wrong. Check the 15 letters / digits.',
+        'udyam' => te ? 'Udyam నంబర్ తప్పుగా ఉంది (UDYAM-AP-00-0000000).' : 'The Udyam number looks wrong (UDYAM-AP-00-0000000).',
+        'address' => te ? 'సర్టిఫికేట్ లోని అడ్రస్ రాయండి.' : 'Write the address on the certificate.',
+        _ => e.message(te),
+      };
+
+  Future<void> _saveReg() async {
+    if (_busy) return;
+    final te = _te;
+    final types = askodoxPosList(_data?['work_types']);
+    final prices = <String, int>{
+      for (final e in _prices.entries)
+        if (int.tryParse(e.value.text.trim()) != null) e.key: int.parse(e.value.text.trim()) * 100,
+    };
+    final gst = _gst.text.trim().toUpperCase();
+    final udyam = _udyam.text.trim().toUpperCase();
+    final address = _address.text.trim();
+    final lines = [
+      if (gst.isNotEmpty)
+        'GST: $gst'
+      else if (udyam.isNotEmpty)
+        'Udyam: $udyam'
+      else
+        (te ? 'GST / Udyam లేదు (చిన్న షాప్)' : 'No GST / Udyam (small shop)'),
+      if (address.isNotEmpty) '${te ? 'అడ్రస్' : 'Address'}: $address',
+      '${te ? 'మీరు ఇచ్చే ఆర్డర్ల డబ్బు' : 'Money for the orders you give'}: ${_teamMoneyName(_money, te)}',
+      if (_agency) te ? 'మ్యాన్‌పవర్ / HR: అవును' : 'Manpower / HR: yes',
+      for (final t in types)
+        if (prices.containsKey('${t['key']}'))
+          '${_teamWorks([t], te)}: ${askodoxStepRupees(prices['${t['key']}']!)}',
+    ];
+    final answer = await _askYesNoStop(
+      keyPrefix: 'askodoxAuthoritySave',
+      title: te ? 'ఇలా సేవ్ చేయాలా?' : 'Save this?',
+      body: '${lines.join('\n')}\n\n${te ? 'కస్టమర్లు ఈ ధరలు చూస్తారు.' : 'Customers see these prices.'}',
+      yes: te ? 'అవును, సేవ్' : 'Yes, save',
+      no: te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing',
+      stop: te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one',
+    );
+    if (!mounted) return;
+    if (answer == 'stop') {
+      setState(() => _flow = '');
+      return;
+    }
+    if (answer != 'yes') return;
+    setState(() => _busy = true);
+    try {
+      await _repo.setWorkforce(_id, {
+        'gstin': gst,
+        'udyam': udyam,
+        'address': address,
+        'agency': _agency,
+        'assigned_money': _money,
+        'prices': prices,
+      });
+      await _load();
+      if (!mounted) return;
+      setState(() => _flow = '');
+      askodoxPosSnack(context, te ? 'సేవ్ అయింది ✓' : 'Saved ✓');
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      askodoxPosSnack(context, _regProblem(e, te));
+      if (const ['gstin', 'udyam', 'address'].contains(e.code)) setState(() => _step = 1);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _reg(String title) {
+    final te = _te;
+    final data = _data ?? const <String, Object?>{};
+    InputDecoration look(String label, {String? helper}) =>
+        InputDecoration(labelText: label, helperText: helper, border: const OutlineInputBorder());
+    switch (_step) {
+      case 2:
+        return AskodoxStepScaffold(
+          key: const Key('askodoxTeamStepsReg2'),
+          title: title,
+          step: 2,
+          question: te ? 'మీరు ఇచ్చే ఆర్డర్ల డబ్బు ఎలా?' : 'Money for the orders YOU give?',
+          hint: te
+              ? 'పని వాళ్ళు తనే ఒప్పుకున్న ఆర్డర్ = ఎప్పుడూ క్యాష్, వాళ్ళ దగ్గర.'
+              : 'An order the worker takes himself = always cash, with him.',
+          onBack: () => setState(() => _step = 1),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+            for (final (money, icon, colour, sub) in [
+              ('cash', Icons.payments_rounded, askodoxStepGreen, te ? 'కస్టమర్ పని వాళ్ళకి క్యాష్ ఇస్తారు' : 'The customer pays the worker in cash'),
+              ('upi', Icons.qr_code_2_rounded, askodoxStepInfo, te ? 'కస్టమర్ మీ UPI కి కడతారు' : 'The customer pays your UPI'),
+              ('both', Icons.handshake_rounded, askodoxStepWarn, te ? 'క్యాష్ లేదా మీ UPI' : 'Cash or your UPI'),
+            ]) ...[
+              AskodoxStepChoice(
+                key: Key('askodoxAuthorityMoney-$money'),
+                icon: icon,
+                color: colour,
+                title: _teamMoneyName(money, te),
+                sub: sub,
+                selected: _money == money,
+                onTap: () => setState(() => _money = money),
+              ),
+              const SizedBox(height: 10),
+            ],
+            CheckboxListTile(
+              key: const Key('askodoxAuthorityAgency'),
+              contentPadding: EdgeInsets.zero,
+              value: _agency,
+              onChanged: (v) => setState(() => _agency = v == true),
+              title: Text(te ? 'మ్యాన్‌పవర్ / HR (అన్ని రకాల పనులు)' : 'Manpower / HR (every kind of work)'),
+            ),
+          ]),
+          bottom: AskodoxStepBottom(
+            buttonKey: const Key('askodoxTeamStepsRegNext2'),
+            label: te ? 'తర్వాత' : 'Next',
+            icon: Icons.arrow_forward_rounded,
+            onPressed: () => setState(() => _step = 3),
+          ),
+        );
+      case 3:
+        final types = askodoxPosList(data['work_types']);
+        final a = askodoxPosMap(data['authority']);
+        final savedAgency = a['agency'] == 1 || a['agency'] == true;
+        return AskodoxStepScaffold(
+          key: const Key('askodoxTeamStepsReg3'),
+          title: title,
+          step: 3,
+          question: te ? 'మీ ధరలు (కస్టమర్ కి కనిపిస్తాయి)' : 'Your prices (customers see them)',
+          onBack: () => setState(() => _step = 2),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+            if (types.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(te
+                    ? 'ఈ business కి ఇంకా పని రకాలు లేవు. మ్యాన్‌పవర్ / HR టిక్ పెట్టి సేవ్ చేసి మళ్ళీ రండి.'
+                    : 'No kinds of work for this business yet. Tick Manpower / HR, save and come back.'),
+              ),
+            if (_agency != savedAgency)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                    te
+                        ? 'సేవ్ చేశాక మిగతా పని రకాల ధరలు ఇక్కడ పెట్టవచ్చు.'
+                        : 'After saving, the prices of the other kinds of work can be set here.',
+                    style: const TextStyle(color: askodoxStepMuted)),
+              ),
+            for (final t in types)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextField(
+                  key: Key('askodoxAuthorityPrice-${t['key']}'),
+                  controller: _prices.putIfAbsent('${t['key']}', TextEditingController.new),
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                      labelText: _teamWorks([t], te), prefixText: '₹ ', border: const OutlineInputBorder()),
+                ),
+              ),
+          ]),
+          bottom: AskodoxStepBottom(
+            buttonKey: const Key('askodoxAuthoritySave'),
+            label: te ? 'సేవ్' : 'Save',
+            icon: Icons.check_rounded,
+            busy: _busy,
+            onPressed: _saveReg,
+          ),
+        );
+    }
+    return AskodoxStepScaffold(
+      key: const Key('askodoxTeamStepsReg1'),
+      title: title,
+      step: 1,
+      question: te ? 'మీ GST లేదా Udyam నంబర్?' : 'Your GST or Udyam number?',
+      hint: te
+          ? 'ఏదో ఒకటి ఉంటేనే కొత్త పని వాళ్ళు కనిపిస్తారు. Udyam ఉచితం.'
+          : 'With one of them you can find new workers. Udyam is free.',
+      onBack: () => setState(() => _flow = ''),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+        TextField(
+          key: const Key('askodoxAuthorityGst'),
+          controller: _gst,
+          maxLength: 15,
+          textCapitalization: TextCapitalization.characters,
+          decoration: look(te ? 'GST నంబర్' : 'GST number'),
+        ),
+        TextField(
+          key: const Key('askodoxAuthorityUdyam'),
+          controller: _udyam,
+          maxLength: 25,
+          textCapitalization: TextCapitalization.characters,
+          decoration: look(te ? 'లేదా Udyam నంబర్' : 'or Udyam number'),
+        ),
+        TextField(
+          key: const Key('askodoxAuthorityAddress'),
+          controller: _address,
+          maxLength: 200,
+          decoration: look(te ? 'సర్టిఫికేట్ లోని అడ్రస్' : 'Address on the certificate',
+              helper: te ? 'కస్టమర్ వచ్చి అడగగలిగే చోటు' : 'Where a customer can come and ask'),
+        ),
+        const SizedBox(height: 6),
+        Text('${data['udyam_help'] ?? ''}', style: const TextStyle(color: askodoxStepGreen)),
+      ]),
+      bottom: AskodoxStepBottom(
+        buttonKey: const Key('askodoxTeamStepsRegNext1'),
+        label: te ? 'తర్వాత' : 'Next',
+        icon: Icons.arrow_forward_rounded,
+        onPressed: () {
+          final hasNumber = _gst.text.trim().isNotEmpty || _udyam.text.trim().isNotEmpty;
+          if (hasNumber && _address.text.trim().isEmpty) {
+            askodoxPosSnack(context, te ? 'సర్టిఫికేట్ లోని అడ్రస్ కూడా రాయండి.' : 'Write the address on the certificate too.');
+            return;
+          }
+          setState(() => _step = 2);
+        },
       ),
     );
   }
 
+  // ------------------------------------------------------------------ the page
+
+  List<Widget> _teamRows(bool te, List<AskodoxJson> team) => [
+        AskodoxStepBigNumber('${team.length}', label: te ? 'మీ టీమ్‌లో' : 'In your team', size: 44),
+        const SizedBox(height: 10),
+        if (team.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(te ? 'ఇంకా ఎవరూ లేరు. కింద "కొత్తవాళ్ళని వెతుకు" నొక్కండి.' : 'Nobody yet. Tap "Find workers" below.',
+                key: const Key('askodoxTeamStepsNone'), textAlign: TextAlign.center),
+          ),
+        for (final w in team)
+          AskodoxStepPersonRow(
+            key: Key('askodoxTeamStepsRow-${w['user']}'),
+            name: '${w['name']}',
+            sub: [
+              w['status'] == 'joined' ? (te ? 'చేరారు' : 'Joined') : (te ? 'అడిగాం' : 'Invited'),
+              if (_teamWorks(w['work_types'], te).isNotEmpty) _teamWorks(w['work_types'], te),
+              if (w['rating'] != null) '${w['rating']} ⭐',
+            ].join(' · '),
+            amount: '${w['jobs'] ?? 0}',
+            amountColor: askodoxStepInk,
+            onTap: () => unawaited(_tapWorker(w)),
+          ),
+      ];
+
+  List<Widget> _orderRows(bool te, int waiting) => [
+        AskodoxStepBigNumber('$waiting', label: te ? 'ఎవరికీ ఇవ్వని ఆర్డర్లు' : 'Orders nobody has yet', size: 44),
+        const SizedBox(height: 10),
+        if (_orders.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(te ? 'ఇంకా ఆర్డర్లు లేవు' : 'No orders yet',
+                key: const Key('askodoxTeamStepsNoOrders'), textAlign: TextAlign.center),
+          ),
+        for (final o in _orders)
+          AskodoxStepPersonRow(
+            key: Key('askodoxAuthorityOrder-${o['id']}'),
+            name: '${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
+            sub: [
+              if ('${o['place'] ?? ''}'.isNotEmpty) '${o['place']}',
+              _teamOrderStatus('${o['status']}', te),
+              if ('${o['worker_name'] ?? ''}'.isNotEmpty) '${o['worker_name']}',
+              if (o['taken_by'] == 'worker') te ? 'క్యాష్ వాళ్ళ దగ్గర' : 'cash with them',
+              for (final c in askodoxPosList(o['complaints'])) '⚠ ${c['text']}',
+            ].join(' · '),
+            amount: askodoxPosInt(o['price_paise']) > 0 ? askodoxStepRupees(askodoxPosInt(o['price_paise'])) : '',
+            amountColor: o['status'] == 'open' ? askodoxStepWarn : askodoxStepInk,
+            onTap: () => unawaited(_tapOrder(o)),
+          ),
+      ];
+
   @override
   Widget build(BuildContext context) {
+    ref.watch(askodoxPosBusinessProvider(_id)); // the role's permissions: the page redraws when they arrive
     final te = _te;
+    final title = te ? 'పని వాళ్ళు & టీమ్' : 'Workers & team';
     final data = _data;
+    if (data != null && _flow == 'find') return _find(title);
+    if (data != null && _flow == 'reg') return _reg(title);
     final team = askodoxPosList(data?['team']);
+    final waiting = _orders.where((o) => o['status'] == 'open').length;
+    final complaint = _orders.any((o) => askodoxPosList(o['complaints']).any((c) => c['status'] != 'closed'));
+    final showOrders = data?['can_browse'] == true || _orders.isNotEmpty;
+    final tab = showOrders ? _tab : 'team';
     return AskodoxStepScaffold(
       key: const Key('askodoxTeamSteps'),
-      title: te ? 'పని వాళ్ళు & టీమ్' : 'Workers & team',
+      title: title,
       more: [
-        AskodoxStepMore('askodoxTeamStepsFull', te ? 'పాత పేజీ (రిజిస్ట్రేషన్, ఆర్డర్లు)' : 'Old page (registration, orders)', Icons.menu_book_rounded, _full),
+        if (_owner && data != null)
+          AskodoxStepMore('askodoxTeamStepsRegistration', te ? 'రిజిస్ట్రేషన్ & మీ ధరలు (GST / Udyam)' : 'Registration & your prices (GST / Udyam)',
+              Icons.badge_rounded, _startReg),
       ],
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -497,30 +1656,31 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                    AskodoxStepBigNumber('${team.length}', label: te ? 'మీ టీమ్‌లో' : 'In your team', size: 44),
-                    const SizedBox(height: 10),
-                    if (team.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(te ? 'ఇంకా ఎవరూ లేరు. కింద "కొత్తవాళ్ళని వెతుకు" నొక్కండి.' : 'Nobody yet. Tap "Find workers" below.',
-                            key: const Key('askodoxTeamStepsNone'), textAlign: TextAlign.center),
-                      ),
-                    for (final w in team)
-                      AskodoxStepPersonRow(
-                        key: Key('askodoxTeamStepsRow-${w['user']}'),
-                        name: '${w['name']}',
-                        sub: w['status'] == 'joined' ? (te ? 'చేరారు' : 'Joined') : (te ? 'అడిగాం' : 'Invited'),
-                        amount: '${w['jobs'] ?? 0}',
-                        amountColor: askodoxStepInk,
-                        onTap: () => unawaited(_tapWorker(w)),
-                      ),
+                    if (showOrders) ...[
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        ChoiceChip(
+                          key: const Key('askodoxTeamStepsTabTeam'),
+                          selected: tab == 'team',
+                          label: Text('${te ? 'టీమ్' : 'Team'} (${team.length})'),
+                          onSelected: (_) => setState(() => _tab = 'team'),
+                        ),
+                        ChoiceChip(
+                          key: const Key('askodoxTeamStepsTabOrders'),
+                          selected: tab == 'orders',
+                          label: Text('${te ? 'ఆర్డర్లు' : 'Orders'} ($waiting)${complaint ? ' ⚠' : ''}'),
+                          onSelected: (_) => setState(() => _tab = 'orders'),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                    ],
+                    if (tab == 'orders') ..._orderRows(te, waiting) else ..._teamRows(te, team),
                   ]),
                 ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxTeamStepsFind'),
         label: te ? 'కొత్తవాళ్ళని వెతుకు' : 'Find workers',
         icon: Icons.person_search_rounded,
-        onPressed: _full,
+        onPressed: data == null ? null : _startFind,
       ),
     );
   }
