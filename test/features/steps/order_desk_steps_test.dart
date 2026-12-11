@@ -185,4 +185,40 @@ void main() {
     await _pump(tester, api, const AskodoxOrderDeskStepsScreen(code: 'ASKODOX-ORDER:b1'));
     expect(find.byKey(const Key('askodoxOrderDeskStepsTry-shirt')), findsNothing);
   });
+
+  testWidgets('menu & order: visit count + your usual (tap = one), shop stars, group chips, item stars; no old page', (tester) async {
+    final shop = _shop();
+    shop['welcome'] = {'text': 'Welcome back, Ravi!', 'visits_this_month': 4, 'favourite': 'Dosa'};
+    shop['business'] = {'id': 'b1', 'name': 'Test Hotel', 'gst': false, 'rating': {'average': 4.4, 'count': 21}};
+    (shop['menu'] as List)[0] = {
+      'id': 'idli', 'name': 'Idli', 'price_paise': 3000, 'unit': 'plate', 'available': true, 'menu_group': 'Tiffin',
+      'rating': {'average': 4.8, 'count': 9},
+    };
+    (shop['menu'] as List)[2] = {'id': 'tea', 'name': 'Tea', 'price_paise': 1000, 'unit': 'cup', 'available': true, 'menu_group': 'Drinks'};
+    final api = _Api((m, path, b) => path.endsWith('/resolve') ? shop : <String, Object?>{});
+    await _pump(tester, api, const AskodoxOrderDeskStepsScreen(code: 'ASKODOX-ORDER:b1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back, Ravi!'), findsOneWidget);
+    expect(find.textContaining('Visit 4 this month · Your usual: Dosa'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOrderDeskStepsShopRow')), findsOneWidget);
+    expect(find.textContaining('★ 4.8 (9)'), findsOneWidget);
+    // The usual adds one with a tap.
+    await tester.tap(find.byKey(const Key('askodoxOrderWelcome')));
+    await tester.pump();
+    expect(find.text('×1'), findsOneWidget);
+    // Group chips show one menu group.
+    expect(find.byKey(const Key('askodoxOrderMenuTabs')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsGroup-Drinks')));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxOrderDeskStepsItem-tea')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOrderDeskStepsItem-idli')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsGroup-all')));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxOrderDeskStepsItem-idli')), findsOneWidget);
+    // The header menu holds no old page any more.
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxOrderDeskStepsShop')), findsOneWidget);
+    expect(find.text('Old page'), findsNothing);
+  });
 }
