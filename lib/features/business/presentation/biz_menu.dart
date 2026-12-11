@@ -1,4 +1,3 @@
-import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -33,8 +32,6 @@ List<String> askodoxMenuSections(List<AskodoxJson> items) {
 
 String _sectionName(String s, bool te) => s.isEmpty ? (te ? 'విభాగం లేనివి' : 'No section') : s;
 
-const _sectionTones = ['orange', 'pink', 'blue', 'purple', 'green', 'teal', 'gray'];
-
 /// The veg / non-veg / egg square printed on Indian menus.
 class AskodoxFoodMark extends StatelessWidget {
   const AskodoxFoodMark(this.type, {super.key});
@@ -56,165 +53,6 @@ class AskodoxFoodMark extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: color, width: 1.5), borderRadius: BorderRadius.circular(3)),
       alignment: Alignment.center,
       child: Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-    );
-  }
-}
-
-/// `/biz/:id/menu` -- the menu group: 4 buttons, one search box across all sections, the sections as buttons.
-class AskodoxBizMenuScreen extends ConsumerStatefulWidget {
-  const AskodoxBizMenuScreen({super.key, required this.businessId});
-  final String businessId;
-
-  @override
-  ConsumerState<AskodoxBizMenuScreen> createState() => _AskodoxBizMenuScreenState();
-}
-
-class _AskodoxBizMenuScreenState extends ConsumerState<AskodoxBizMenuScreen> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final te = askodoxPosTe(context);
-    final id = widget.businessId;
-    final menu = ref.watch(askodoxBizMenuProvider(id));
-    final items = menu.valueOrNull ?? const <AskodoxJson>[];
-    final q = _query.trim().toLowerCase();
-    final found = q.isEmpty
-        ? const <AskodoxJson>[]
-        : items
-            .where((it) => '${it['name']}'.toLowerCase().contains(q) || '${it['item_no'] ?? ''}' == q)
-            .take(30)
-            .toList();
-    final sections = askodoxMenuSections(items);
-    return AskodoxBizGroupScreen(
-      businessId: id,
-      groupId: 'menu',
-      extra: [
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('askodoxBizMenuSearch'),
-          onChanged: (v) => setState(() => _query = v),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: te ? 'ఐటమ్ పేరు / నంబర్ — అన్ని విభాగాల్లో' : 'Item name / number — all sections',
-            filled: true,
-            fillColor: AskodoxLook.sheet,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            isDense: true,
-          ),
-        ),
-        if (q.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          if (found.isEmpty)
-            Text(te ? 'ఏమీ దొరకలేదు.' : 'Nothing found.')
-          else
-            Card(
-              margin: EdgeInsets.zero,
-              child: Column(children: [
-                for (final it in found) AskodoxMenuItemRow(businessId: id, item: it),
-              ]),
-            ),
-        ],
-        AskodoxBizSection(te ? 'విభాగాలు — నొక్కితే ఆ మెనూ' : 'Sections — tap to open'),
-        if (menu.isLoading && items.isEmpty) const Center(child: CircularProgressIndicator()),
-        if (!menu.isLoading && items.isEmpty)
-          Text(te ? 'ఇంకా ఐటమ్స్ లేవు. "ఐటమ్ చేర్చు" లేదా "మెనూ ఫోటో" నొక్కండి.' : 'No items yet. Tap "Add an item" or "Menu photo".'),
-        AskodoxBizGrid(children: [
-          for (final (i, s) in sections.indexed)
-            AskodoxBizTile(
-              key: Key('askodoxBizSection-$s'),
-              icon: s.isEmpty ? Icons.help_outline : Icons.restaurant_menu,
-              title: _sectionName(s, te),
-              sub: te
-                  ? '${items.where((it) => askodoxSectionOf(it) == s).length} ఐటమ్స్'
-                  : '${items.where((it) => askodoxSectionOf(it) == s).length} items',
-              tone: askodoxBizTones[s.isEmpty ? 'gray' : _sectionTones[i % _sectionTones.length]]!,
-              minHeight: 74,
-              onTap: () => context.push('/biz/$id/menu/section/${Uri.encodeComponent(s.isEmpty ? '-' : s)}'),
-            ),
-        ]),
-      ],
-    );
-  }
-}
-
-/// One item line: photo square, veg mark, name, number + sold today, price, on / off switch.
-class AskodoxMenuItemRow extends ConsumerStatefulWidget {
-  const AskodoxMenuItemRow({super.key, required this.businessId, required this.item});
-  final String businessId;
-  final AskodoxJson item;
-
-  @override
-  ConsumerState<AskodoxMenuItemRow> createState() => _AskodoxMenuItemRowState();
-}
-
-class _AskodoxMenuItemRowState extends ConsumerState<AskodoxMenuItemRow> {
-  bool? _on;
-  bool _busy = false;
-
-  Future<void> _toggle(bool on) async {
-    setState(() {
-      _on = on;
-      _busy = true;
-    });
-    try {
-      await ref.read(askodoxPosRepositoryProvider).deskAvailability(widget.businessId, '${widget.item['id']}', on);
-    } on AskodoxPosException catch (e) {
-      if (mounted) {
-        setState(() => _on = !on);
-        askodoxPosSnack(context, e.message(askodoxPosTe(context)));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final te = askodoxPosTe(context);
-    final it = widget.item;
-    final on = _on ?? it['available'] == true;
-    final sold = askodoxPosInt(it['sold_today']);
-    return InkWell(
-      key: Key('askodoxMenuItem-${it['id']}'),
-      onTap: () => context.push('/biz/${widget.businessId}/menu/item/${it['id']}'),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFFFF6E8)))),
-        child: Row(children: [
-          AskodoxProductThumb(businessId: widget.businessId, productId: '${it['id']}', hasPhoto: it['has_photo'] == true),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                AskodoxFoodMark('${it['food_type'] ?? ''}'),
-                Flexible(
-                  child: Text('${it['name']}',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: on ? null : const Color(0xFF7A5E42),
-                          decoration: on ? null : TextDecoration.lineThrough)),
-                ),
-              ]),
-              Text(
-                  [
-                    if (it['item_no'] != null) '#${it['item_no']}',
-                    te ? 'ఈ రోజు $sold అమ్మాం' : '$sold sold today',
-                    if (!on) te ? 'ఈ రోజు లేదు' : 'off today',
-                  ].join(' · '),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF4F3D2B))),
-            ]),
-          ),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(askodoxPaise(askodoxPosInt(it['price_paise'])), style: const TextStyle(fontWeight: FontWeight.w900)),
-            Switch(
-              key: Key('askodoxMenuItemOn-${it['id']}'),
-              value: on,
-              onChanged: _busy ? null : _toggle,
-            ),
-          ]),
-        ]),
-      ),
     );
   }
 }

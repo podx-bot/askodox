@@ -261,7 +261,8 @@
           "pr": 150,
           "change": "introduced"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "channel_preference",
@@ -738,7 +739,8 @@
           "pr": "post-1313",
           "change": "introduced"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "admin_ai_incidents",
@@ -790,7 +792,8 @@
           "pr": "post-1313",
           "change": "introduced"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "my_creations",
@@ -881,7 +884,8 @@
           "pr": "post-1313",
           "change": "introduced"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "api": [],
@@ -993,7 +997,8 @@
           "pr": 176,
           "change": "real checks"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "feature_health",
@@ -1035,7 +1040,8 @@
           "pr": "post-1312",
           "change": "verified recovery + registry view"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "universal_advisor",
@@ -1068,7 +1074,8 @@
           "pr": 105,
           "change": "introduced"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "db_backup_export",
@@ -4229,7 +4236,8 @@
           "pr": null,
           "change": "Owner 2026-11-12: one-question setup (shop on, read access, ASKODOX battery, each installed payment app's notifications + battery, sound test with 'did you hear it?'), re-checked on return from Android settings; settings carry razorpay_signup_url (ASKODOX Razorpay partner link, env ASKODOX_RAZORPAY_PARTNER_URL, https Razorpay hosts only). NOT PHONE VERIFIED"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "own_payment_methods_collect",
@@ -4289,7 +4297,8 @@
           "pr": null,
           "change": "2026-12-11 old collect page removed (tester advice 25, stage 2 group 11): its test moved to the 3-step page test"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "ai_credits_pay_as_you_go",
@@ -4351,7 +4360,8 @@
           "pr": null,
           "change": "2026-11-24 trial meter: per-user AI usage + value shown to the user, staff per-user report; NOT PHONE VERIFIED"
         }
-      ]
+      ],
+      "ui": {}
     },
     {
       "id": "business_crm",
@@ -7232,7 +7242,9 @@
         "backend": [
           "tests/test_pos_frontdesk.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
@@ -7240,6 +7252,10 @@
         {
           "date": "2026-11-16",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; menu photo = 'Menu photo' on step 1 of the 3-step menu (camera / gallery sheet, same keys), ?photo=1 opens it."
         }
       ]
     },
@@ -8562,7 +8578,7 @@
           "askodoxOrderMenuTabs",
           "askodoxChatCartBar",
           "askodoxChatCartSend",
-          "askodoxDeskEditGroup"
+          "askodoxItemSection"
         ]
       },
       "flags": {},
@@ -8582,6 +8598,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; section is changed on the item page (askodoxDeskEditGroup -> askodoxItemSection), opened from the menu item sheet."
         }
       ]
     },
@@ -8772,8 +8792,8 @@
       ],
       "ui": {
         "keys": [
-          "askodoxDeskMenuAiSort",
-          "askodoxDeskMenuAiSave"
+          "askodoxDeskMenuStepsSort",
+          "askodoxMenuSortSave"
         ]
       },
       "flags": {},
@@ -8789,6 +8809,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's approval of the 14 designs (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; AI sections open from the 3-step menu ⋮ (askodoxDeskMenuStepsSort) on /biz/:id/menu/sort (askodoxMenuSortSave)."
         }
       ]
     },
@@ -8897,7 +8921,7 @@
           "askodoxAskMic",
           "askodoxAskYes",
           "askodoxBizTrail",
-          "askodoxBizMenuSearch",
+          "askodoxBizMenuStepsSearch",
           "askodoxMenuSortSave",
           "askodoxMyBusinessShop"
         ]
@@ -8917,6 +8941,10 @@
         {
           "date": "2026-11-18",
           "change": "approved design canvas CY5DeThsUHtxuvEfj29S9H; phase 1 of the build"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; the menu group's search is the 3-step menu's (askodoxBizMenuSearch -> askodoxBizMenuStepsSearch); 'Menu photo' opens /desk/:id/menu?photo=1."
         }
       ]
     },
@@ -15303,6 +15331,10 @@
           "approved_by": "owner",
           "change": "new: product master + shelf photo + barcode fill (owner 2026-11-24 'do all 4'); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; the shelf photo is on step 1 of the 3-step menu (same key); the preview shows each pack's photo (AskodoxMasterThumb), brand, MRP and photo credit."
         }
       ],
       "id": "items_come_in_by_themselves",
@@ -15316,7 +15348,9 @@
         "backend": [
           "tests/test_product_master.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/steps/desk_menu_steps_test.dart"
+        ]
       },
       "ui": {
         "keys": [
@@ -15441,6 +15475,10 @@
           "approved_by": "owner",
           "change": "new: menu + order-alert pages as side-by-side tabs (owner 'Menu', 2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; the two-tab menu page is replaced by the 3-step menu: the list (askodoxDeskMenuSteps) and adding (askodoxDeskMenuSteps1)."
         }
       ],
       "id": "side_tabs_menu_alerts",
@@ -15456,10 +15494,8 @@
       },
       "ui": {
         "keys": [
-          "askodoxDeskMenuTabs",
-          "askodoxDeskMenuTab-today",
-          "askodoxDeskMenuTab-add",
-          "askodoxDeskMenuAdd"
+          "askodoxDeskMenuSteps",
+          "askodoxDeskMenuSteps1"
         ],
         "symbols": []
       }
@@ -16575,12 +16611,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Item count on top, ONE list (tap = finished for today / back, today only, change name and price, remove with undo), ONE big button adds items in 2 steps (say or type with prices -> check -> save). Photos, shelf photos, AI sections and the full edit are on the old page in the menu.",
+      "expected_behavior": "Item count on top, ONE list (tap = finished for today / back, today only, change name and price, section / veg mark / photo on the item page, remove with undo), ONE big button adds items in 2 steps (say or type with prices, or a menu photo (askodoxDeskMenuStepsPhoto, ?photo=1), a shelf photo (askodoxDeskMenuShelf), a shop video, a website -> check -> save). AI sections in the menu ⋮. No old page.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 16 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; menu photo, shelf photo, Excel paste hint, AI sections and the item page link moved into the 3-step menu."
         }
       ],
       "tests": {
@@ -16592,7 +16632,9 @@
       "ui": {
         "keys": [
           "askodoxDeskMenuSteps",
-          "askodoxDeskMenuStepsAdd"
+          "askodoxDeskMenuStepsAdd",
+          "askodoxDeskMenuStepsPhoto",
+          "askodoxDeskMenuStepsSort"
         ],
         "symbols": [
           "AskodoxDeskMenuStepsScreen"
@@ -16650,7 +16692,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Item count on top, ONE list of sections (tap = its items; search finds an item in every section), ONE big button adds items. A section shows its items with price, sold today and out-today, filter chips all / veg / non-veg (only where food is marked) / out today / most sold (askodoxSectionFilter-*), and an on / off-today switch per item (askodoxMenuItemOn-*); tap = the item page. Sort with AI and menu photo are in the header menu; the section's old page is gone (owner 2026-12-11, tester advice 25).",
+      "expected_behavior": "Item count on top, ONE list of sections (tap = its items; search finds an item in every section), ONE big button adds items. A section shows its items with price, sold today and out-today, filter chips all / veg / non-veg (only where food is marked) / out today / most sold (askodoxSectionFilter-*), and an on / off-today switch per item (askodoxMenuItemOn-*); tap = the item page. Sort with AI, menu photo (/desk/:id/menu?photo=1) and stock & barcodes (askodoxBizMenuStepsStock, when that page is in the build) are in the header menu; the old menu and section pages are gone (owner 2026-12-11, tester advice 25).",
       "history": [
         {
           "approved_by": "owner",
@@ -16661,6 +16703,10 @@
           "approved_by": "owner",
           "change": "2026-12-11 stage 2 group 11 (tester advice 25): section page gains filter chips + on / off switch; AskodoxBizSectionScreen removed",
           "date": "2026-12-11"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 3 (tester advice 25): /biz/:id/menu old group page removed; menu photo goes to the 3-step menu's photo reader; stock & barcodes in ⋮."
         }
       ],
       "tests": {
