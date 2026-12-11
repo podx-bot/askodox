@@ -1,0 +1,165 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../../config/theme/askodox_look.dart';
+import 'eyes_logic.dart';
+
+/// One question card that ends in అవును / కాదు / ఆపు (owner's rule 2026-12-04). [chips] sit between the line and
+/// the buttons (the next guesses); [no] null hides కాదు.
+class AskodoxEyesAsk extends StatelessWidget {
+  const AskodoxEyesAsk({
+    super.key,
+    required this.title,
+    required this.line,
+    required this.te,
+    this.yes,
+    this.no,
+    this.stop,
+    this.chips = const [],
+    this.child,
+    this.yesLabel,
+    this.busy = false,
+  });
+
+  final String title, line;
+  final bool te, busy;
+  final VoidCallback? yes, no, stop;
+  final List<Widget> chips;
+  final Widget? child;
+  final String? yesLabel;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(line, style: const TextStyle(fontSize: 16)),
+            if (child != null) ...[const SizedBox(height: 10), child!],
+            if (chips.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 8, runSpacing: 6, children: chips)],
+            const SizedBox(height: 10),
+            if (busy)
+              const LinearProgressIndicator()
+            else
+              Row(children: [
+                if (yes != null)
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: FilledButton(
+                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-yes'),
+                          onPressed: yes,
+                          child: Text(yesLabel ?? (te ? 'అవును' : 'Yes'))),
+                    ),
+                  ),
+                if (no != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: OutlinedButton(
+                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-no'),
+                          onPressed: no,
+                          child: Text(te ? 'కాదు' : 'No')),
+                    ),
+                  ),
+                ],
+                if (stop != null) ...[
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 50,
+                    child: TextButton(
+                        key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-stop'),
+                        onPressed: stop,
+                        child: Text(te ? 'ఆపు' : 'Stop')),
+                  ),
+                ],
+              ]),
+          ]),
+        ),
+      );
+}
+
+/// The camera's own picture (it never leaves this phone) with the drawn line, the zone and the display box.
+/// A tap sets the line's next end (two taps = a new line).
+class AskodoxEyesPicture extends StatefulWidget {
+  const AskodoxEyesPicture({super.key, required this.jpeg, this.line, this.zone, this.display, this.onLine});
+  final List<int> jpeg;
+  final AskodoxEyesLine? line;
+  final AskodoxEyesBox? zone, display;
+  final ValueChanged<AskodoxEyesLine>? onLine;
+
+  @override
+  State<AskodoxEyesPicture> createState() => _AskodoxEyesPictureState();
+}
+
+class _AskodoxEyesPictureState extends State<AskodoxEyesPicture> {
+  Offset? _first;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+        aspectRatio: 16 / 9,
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            onTapUp: widget.onLine == null
+                ? null
+                : (d) {
+                    final p = Offset(d.localPosition.dx / box.maxWidth, d.localPosition.dy / box.maxHeight);
+                    if (_first == null) {
+                      setState(() => _first = p);
+                      return;
+                    }
+                    final l = AskodoxEyesLine(_first!.dx, _first!.dy, p.dx, p.dy, inside: widget.line?.inside ?? 'a');
+                    setState(() => _first = null);
+                    if (l.length >= 0.1) widget.onLine!(l);
+                  },
+            child: Stack(fit: StackFit.expand, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(Uint8List.fromList(widget.jpeg), fit: BoxFit.fill, gaplessPlayback: true),
+              ),
+              CustomPaint(painter: _Marks(widget.line, widget.zone, widget.display, _first)),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _Marks extends CustomPainter {
+  _Marks(this.line, this.zone, this.display, this.first);
+  final AskodoxEyesLine? line;
+  final AskodoxEyesBox? zone, display;
+  final Offset? first;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset at(double x, double y) => Offset(x * size.width, y * size.height);
+    final l = line;
+    if (l != null) {
+      canvas.drawLine(at(l.x1, l.y1), at(l.x2, l.y2), Paint()
+        ..color = AskodoxLook.accent
+        ..strokeWidth = 4);
+      // the inside side: a small dot a little off the line's middle
+      final mx = (l.x1 + l.x2) / 2, my = (l.y1 + l.y2) / 2;
+      final len = l.length;
+      final nx = (l.y2 - l.y1) / len, ny = -(l.x2 - l.x1) / len; // left of p1->p2 on screen
+      final s = l.inside == 'a' ? 1 : -1;
+      canvas.drawCircle(at(mx + s * nx * 0.06, my + s * ny * 0.06), 7, Paint()..color = AskodoxLook.good);
+    }
+    for (final (b, c) in [(zone, AskodoxLook.brandViolet), (display, AskodoxLook.good)]) {
+      if (b == null) continue;
+      canvas.drawRect(Rect.fromPoints(at(b.l, b.t), at(b.r, b.b)), Paint()
+        ..color = c
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3);
+    }
+    if (first != null) canvas.drawCircle(at(first!.dx, first!.dy), 8, Paint()..color = AskodoxLook.accent);
+  }
+
+  @override
+  bool shouldRepaint(_Marks old) =>
+      old.line != line || old.zone != zone || old.display != display || old.first != first;
+}

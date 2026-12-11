@@ -94,7 +94,7 @@ phone (same as shop_cameras). The page has two sides: "ఈ phone కెమెర
   &subtype=1`), falls back to main once and remembers. A DISPLAY is always read from the MAIN stream crop.
 - Live cameras (line / zone / display) in turns; target 2 pictures a second each; start 2 live cameras, a round >
   1.5 s drops to 1, < 0.4 s allows up to 4.
-- Line: picture -> grey 48x32 grid -> changed cells vs the last picture of THAT camera -> blobs (connected cells,
+- Line: picture -> grey 48x32 grid -> changed cells vs the slow BACKGROUND of THAT camera (not the last picture: that would mark where a thing was AND is) -> blobs (connected cells,
   ignore < 2 cells or > 85% of the grid) -> one `EyesTracker` PER CAMERA (nearest centre, max jump 45% of the frame,
   drop after 3 unseen). A crossing = the track's centre moves from > 4% on one side to > 4% on the other side of the
   line AND the crossing point lies on the drawn segment; once per track per direction. `in` = owner's inside side.

@@ -35,3 +35,14 @@ def test_the_manifest_is_valid_xml():
     import xml.dom.minidom
 
     xml.dom.minidom.parse(str(MANIFEST))
+
+
+def test_the_bundled_text_model_is_excluded_and_the_play_services_one_used():
+    # Camera eyes (owner 2026-12-10): the scale display is read with the Play services text model (not bundled).
+    gradle = _code(GRADLE.read_text(encoding="utf-8"))
+    assert re.search(r'exclude\(\s*group\s*=\s*"com\.google\.mlkit"\s*,\s*module\s*=\s*"text-recognition"\s*\)', gradle)
+    assert 'implementation("com.google.android.gms:play-services-mlkit-text-recognition:' in gradle
+    assert 'implementation("com.google.mlkit:text-recognition' not in gradle
+    text = re.sub(r"<!--.*?-->", "", MANIFEST.read_text(encoding="utf-8"), flags=re.S)
+    match = re.search(r'android:name="com\.google\.mlkit\.vision\.DEPENDENCIES"\s+android:value="([^"]+)"', text)
+    assert match and "ocr" in match.group(1).split(",")

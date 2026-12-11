@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -335,6 +336,20 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
+              // Owner 2026-12-10: the camera phone counts by itself (trips, scale, night guard), only numbers leave it.
+              Card(
+                key: const ValueKey('askodoxShopCamEyes'),
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  leading: const Icon(Icons.visibility_outlined, color: AskodoxLook.accentText),
+                  title: Text(te ? 'కెమెరా కళ్ళు (కొత్తది)' : 'Camera eyes (new)'),
+                  subtitle: Text(te
+                      ? 'పాత ఫోన్ DVR చూసి సరుకు trips, కాటా అంకె, రాత్రి కదలిక తనే లెక్కిస్తుంది. AI ఖర్చు దాదాపు లేదు.'
+                      : 'A spare phone watches the DVR and counts trips, the scale and night movement itself. Almost no AI cost.'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
+                ),
+              ),
               _card(key: const ValueKey('askodoxShopCamToday'), title: te ? 'ఈ రోజు' : 'Today', children: [
                 if (lines.isEmpty)
                   Text(te ? 'ఇంకా కెమెరా లెక్క లేదు.' : 'No camera counts yet.')

@@ -21634,11 +21634,41 @@
         "backend": [
           "tests/test_camera_eyes.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/camera_eyes/eyes_logic_test.dart",
+          "test/features/camera_eyes/eyes_runner_test.dart"
+        ]
       },
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxEyesWhich",
+          "askodoxEyesDvr",
+          "askodoxEyesPassword",
+          "askodoxEyesScale",
+          "askodoxEyesPerTrip",
+          "askodoxEyesNight",
+          "askodoxEyesPair",
+          "askodoxEyesRun",
+          "askodoxEyesOwnerPair",
+          "askodoxEyesSync",
+          "askodoxEyesAlerts",
+          "askodoxEyesDoor",
+          "askodoxEyesListen",
+          "askodoxEyesArrivalsOn"
+        ],
+        "symbols": [
+          "AskodoxCameraEyesScreen",
+          "AskodoxEyesCameraPhone",
+          "AskodoxEyesRunner",
+          "AskodoxEyesDvr",
+          "AskodoxEyesBook",
+          "askodoxEyesScan",
+          "askodoxEyesBackground",
+          "askodoxEyesBlurForGuess",
+          "askodoxEyesSeal",
+          "askodoxEyesOpen",
+          "askodoxEyesLiveCamsFor"
+        ]
       }
     }
   ]

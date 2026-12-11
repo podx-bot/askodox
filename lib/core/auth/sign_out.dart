@@ -72,6 +72,10 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.kitchen.v1',
   'askodox.cashcount.v1',
   'askodox.shopcam.v1',
+  // camera eyes (owner 2026-12-10): pairing key, camera-phone setup, the owner's book
+  'askodox.eyes.key.v1',
+  'askodox.eyes.phone.v1',
+  'askodox.eyes.book.v1',
   'askodox.bizstory.v1',
   'askodox.contactpref.v1',
   // Owner 2026-11-23 (Lite step 3): questions kept while there was no net.
