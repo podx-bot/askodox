@@ -505,6 +505,8 @@ class _AskodoxPrimaryHomeScreenState
   String _liveLanguage = 'en';
   String _liveUserText = '';
   Future<Uint8List?>? _liveFirstAudio;
+  bool _liveFirstBack = false; // the first part's audio is back (or failed)
+  int _liveAheadAsked = 0; // later parts asked for while the first part was still being made
   Completer<void>? _liveDone;
   List<String> _liveHeard = const []; // the current answer's parts the live voice played (kept after it ends)
 
@@ -4590,30 +4592,47 @@ class _AskodoxPrimaryHomeScreenState
     // this reply. A locked part waits longer on the server instead of switching voices; only if it still gets
     // nothing is any server voice taken (never two voices while the server voice works).
     var lockedEngine = '';
-    Future<Uint8List?> fetch(String text) async {
-      if (!useSarvam) return null;
+    Future<Uint8List?> fetchAs(String text, String engine) {
       final speech = ref.read(askodoxReplySpeechServiceProvider);
       final voice = ref.read(appSettingsProvider).voicePreference.storageValue;
-      // The streamed-early request guessed the language without the user's words: same text = same audio.
+      return engine.isEmpty
+          ? speech.sarvamAudio(text, locale: language, voice: voice)
+          : speech.sarvamAudio(text,
+              locale: language, voice: voice, engine: engine, timeout: const Duration(seconds: 25));
+    }
+
+    // The streamed-early request guessed the language without the user's words: same text = same audio.
+    Future<Uint8List?>? early(String text) {
       final earlyKey = _earlyAudio.containsKey('$language|$text')
           ? '$language|$text'
           : _earlyAudio.keys.where((k) => k.endsWith('|$text')).firstOrNull;
-      final early = earlyKey == null ? null : _earlyAudio.remove(earlyKey);
-      if (early != null) return early;
-      if (lockedEngine.isEmpty) return speech.sarvamAudio(text, locale: language, voice: voice);
-      return await speech.sarvamAudio(text,
-              locale: language, voice: voice, engine: lockedEngine, timeout: const Duration(seconds: 25)) ??
-          await speech.sarvamAudio(text, locale: language, voice: voice);
+      return earlyKey == null ? null : _earlyAudio.remove(earlyKey);
     }
+
+    Future<Uint8List?> fetch(String text) async {
+      if (!useSarvam) return null;
+      final known = early(text);
+      if (known != null) return known;
+      if (lockedEngine.isEmpty) return fetchAs(text, '');
+      return await fetchAs(text, lockedEngine) ?? await fetchAs(text, '');
+    }
+
     if (restOfFirst.isNotEmpty) plain[skip] = restOfFirst; // what the live voice said is not said again
     try {
       var next = fetch(plain[skip]);
+      // Speed fix 3: the second part is asked for together with the first (in the first part's voice once that is
+      // known), so it is ready when the short first part ends; later parts stay one ahead.
+      Future<Uint8List?>? second;
+      if (useSarvam && skip + 1 < chunks.length) {
+        final text = plain[skip + 1];
+        second = early(text) ?? askodoxLaterPartAudio(first: next, fetch: (engine) => fetchAs(text, engine));
+      }
       for (var i = skip; i < chunks.length; i++) {
         final audio = await next;
         if (!current()) return;
         if (_voiceComingTurn != null && mounted) setState(() => _voiceComingTurn = null); // the voice is here
         if (lockedEngine.isEmpty && audio != null) lockedEngine = askodoxAudioEngine[audio] ?? '';
-        if (i + 1 < chunks.length) next = fetch(plain[i + 1]);
+        if (i + 1 < chunks.length) next = i == skip && second != null ? second : fetch(plain[i + 1]);
         final text = plain[i];
         if (text.isEmpty) continue;
         _speakingText = text;
@@ -4873,6 +4892,7 @@ class _AskodoxPrimaryHomeScreenState
       _liveChunksSeen = 0;
       _liveTextDone = false;
       _liveText = '';
+      _liveFirstAudio = null; // the new answer's first part sets the voice again
       return;
     }
     _liveText = textSoFar;
@@ -4975,7 +4995,8 @@ class _AskodoxPrimaryHomeScreenState
   /// Queues every finished part (the last one may still grow, unless the text is complete) and starts its audio
   /// at once; the first queued part starts the live voice.
   void _liveQueueParts() {
-    if (_liveFailed || _liveHalt || _speechMuted || _liveText.isEmpty) return;
+    // Stopped: parts still streaming in are not voiced (each would be a paid voice nobody hears).
+    if (_liveFailed || _liveHalt || _liveStopped || _speechMuted || _liveText.isEmpty) return;
     if (!ref.read(askodoxFlagProvider('voice.sarvam_tts'))) return;
     final markup = askodoxWithoutSources(_liveText);
     final chunks = askodoxSpeechChunks(markup, firstMax: askodoxFirstSpeechMax(talk: _talkMode));
@@ -5001,27 +5022,44 @@ class _AskodoxPrimaryHomeScreenState
   Future<Uint8List?> _liveFetch(String plain) {
     final key = '$_liveLanguage|$plain';
     final known = _earlyAudio[key];
-    if (known != null) return known;
+    if (known != null) {
+      _liveFirstAudio ??= known;
+      return known;
+    }
     final speech = ref.read(askodoxReplySpeechServiceProvider);
     final voice = ref.read(appSettingsProvider).voicePreference.storageValue;
     final language = _liveLanguage;
     final first = _liveFirstAudio;
+    final gen = _liveGen;
+    bool alive() => mounted && !_liveStopped && gen == _liveGen;
+    Future<Uint8List?> fetchAs(String engine) => engine.isEmpty
+        ? speech.sarvamAudio(plain, locale: language, voice: voice)
+        : speech.sarvamAudio(plain, locale: language, voice: voice, engine: engine, timeout: const Duration(seconds: 25));
     final Future<Uint8List?> audio;
     if (first == null) {
       audio = speech.sarvamAudio(plain, locale: language, voice: voice);
       _liveFirstAudio = audio;
-    } else {
+      _liveFirstBack = false;
+      _liveAheadAsked = 0;
+      unawaited(audio.then((_) {}, onError: (Object _) {}).whenComplete(() {
+        if (identical(_liveFirstAudio, audio)) _liveFirstBack = true;
+      }));
+    } else if (!_liveFirstBack && _liveAheadAsked >= 1) {
+      // While the first part is still being made, only ONE later part is asked for beside it (an ElevenLabs
+      // concurrency limit must never cost the first part its voice); the rest wait for it, as before.
       audio = () async {
         Uint8List? firstBytes;
         try {
           firstBytes = await first;
         } catch (_) {}
-        final engine = firstBytes == null ? '' : (askodoxAudioEngine[firstBytes] ?? '');
-        if (engine.isEmpty) return speech.sarvamAudio(plain, locale: language, voice: voice);
-        return await speech.sarvamAudio(plain,
-                locale: language, voice: voice, engine: engine, timeout: const Duration(seconds: 25)) ??
-            await speech.sarvamAudio(plain, locale: language, voice: voice);
+        if (!alive()) return null;
+        return fetchAs(firstBytes == null ? '' : (askodoxAudioEngine[firstBytes] ?? ''));
       }();
+    } else {
+      // Speed fix 3: asked for at once in the server's voice, not after the first part is back; a part another
+      // engine made is asked for again in the first part's voice (never two voices in one reply).
+      if (!_liveFirstBack) _liveAheadAsked++;
+      audio = askodoxLaterPartAudio(first: first, fetch: fetchAs, alive: alive);
     }
     final safe = audio.catchError((Object _) => null);
     _earlyAudio[key] = safe;
