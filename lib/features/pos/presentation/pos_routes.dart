@@ -19,7 +19,6 @@ import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
-import 'pos_bills_screens.dart';
 import 'pos_catalogue_screens.dart';
 import 'pos_collect_screens.dart';
 import 'pos_crm_screens.dart';
@@ -109,10 +108,7 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
           owner: state.uri.queryParameters['owner'], lockOwner: state.uri.queryParameters['lock'] == '1')),
   GoRoute(
       path: '/bills/:id',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxBillHistoryScreen(businessId: state.pathParameters['id']!)
-          : AskodoxBillHistoryStepsScreen(
-              businessId: state.pathParameters['id']!, fullRoute: '/bills/${state.pathParameters['id']}?full=1')),
+      builder: (context, state) => AskodoxBillHistoryStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-22: pages a Home chat shortcut can open (they live on the Money screen).
   GoRoute(
       path: '/payment-voice',
