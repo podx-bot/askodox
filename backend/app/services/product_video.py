@@ -267,10 +267,12 @@ def synthesize(container: Any, text: str, gender: str) -> Tuple[Optional[bytes],
         from app.services.elevenlabs_tts import ElevenLabsTTS
 
         eleven = ElevenLabsTTS(timeout_seconds=90.0)
-        if eleven.configured:
-            spoken = eleven.synthesize(text, voice=gender)
-            if spoken.get("success") and spoken.get("content"):
-                return bytes(spoken["content"]), "elevenlabs"
+        try:
+            spoken = eleven.synthesize(text, voice=gender) if eleven.configured else {}
+        finally:
+            eleven.close()  # a one-off client: its connection pool is not kept
+        if spoken.get("success") and spoken.get("content"):
+            return bytes(spoken["content"]), "elevenlabs"
     except Exception:
         pass
     synth = getattr(getattr(container, "voice_assistant_service", None), "synthesize", None)

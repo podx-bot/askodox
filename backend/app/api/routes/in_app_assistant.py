@@ -781,11 +781,41 @@ def _with_idea_check(request: Request, container: Any, service: Any, decision: d
         return decision
 
 
+# Owner 2026-12-11 (10 Dec, 14:30: "market holidays reminder pettu, chupinchu" -> the brain answered with its own
+# action names set_reminder / answer_reminder_status and NO app_action, so nothing was made and nothing could be
+# shown). The brain's OWN action name (never the person's words) decides here: a reminder / alert / schedule it chose
+# becomes the skill maker (one draft, yes / no / stop); asking what is set opens My skills. Only when this app can
+# open chat actions and the key is allowed for its build, and never over an app_action the brain already chose.
+_REMINDER_ACTION = re.compile(r"remind|alarm|(?:set|create|add|make)_(?:\w+_)?alert|alert_me|notify_me|price_alert|recurring_task")
+_REMINDER_LIST_ACTION = re.compile(r"status|list|show|view|my_|check_(?:my|set)|saved")
+
+
+def _reminder_by_action(decision: dict, payload: Any, user_words: str, locale: Any) -> dict:
+    if decision.get("app_action") or decision.get("transactional"):
+        return decision
+    name = str(decision.get("action") or "").strip().lower()
+    if not name or not _REMINDER_ACTION.search(name):
+        return decision
+    from app.services import chat_actions
+
+    caps = [str(c)[:30] for c in (getattr(payload, "capabilities", None) or [])]
+    if chat_actions.CAPABILITY not in caps:
+        return decision
+    te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or "")) or str(locale or "").startswith("te")
+    key = "my_skills" if _REMINDER_LIST_ACTION.search(name) else "skill_make"
+    target = chat_actions.resolve(key, te, chat_actions.keys_for(caps) or False)
+    if not target:
+        return decision
+    print(f"ASKODOX REMINDER BY ACTION action={name[:40]} key={key}", flush=True)
+    return {**decision, "app_action": target}
+
+
 def _with_skill(request: Request, container: Any, service: Any, decision: dict, user_words: str,
                 locale: Any, payload: Any) -> dict:
     """Owner 2026-12-04 (Skill Engine): the brain picked ``skill_make`` / ``kit_make`` = no page does this -> ONE
     draft skill is made now (ASKODOX pays the build) and the button opens its preview, where the person only says
     అవును / కాదు / ఆపు. Nothing runs before that yes."""
+    decision = _reminder_by_action(decision, payload, user_words, locale)
     action = decision.get("app_action") if isinstance(decision.get("app_action"), dict) else None
     if not action or action.get("key") not in ("skill_make", "kit_make"):
         return decision

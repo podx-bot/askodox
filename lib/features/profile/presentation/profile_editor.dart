@@ -262,7 +262,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
     return out;
   }
 
-  /// Header: open / close. Mini box ([show]): always open it and scroll there.
+  /// A box head: open it (closing the one that was open) and scroll there; [show] false = a second tap closes it.
   void _toggle(String id, {bool show = false}) {
     setState(() => _open = show || _open != id ? id : null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -753,10 +753,12 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Owner 2026-12-10: each box is shown ONCE (no mini grid above the same boxes); a tap opens it and closes
+        // the one that was open, so only one box is open at a time.
         InkWell(
-          key: ValueKey('askodoxEditSectionHead-${s.id}'),
+          key: ValueKey('askodoxEditMini-${s.id}'),
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _toggle(s.id),
+          onTap: () => _toggle(s.id, show: true),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
@@ -818,31 +820,6 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
     };
     final mine = sections.where((s) => !s.id.startsWith('role-') && s.id != 'business').toList();
     final roleBoxes = sections.where((s) => s.id.startsWith('role-') || s.id == 'business').toList();
-
-    Widget mini(({String id, IconData icon, String title, String status, bool done}) s) => Material(
-          color: _open == s.id ? const Color(0xFFEBD9BF) : AskodoxLook.sheet,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            key: ValueKey('askodoxEditMini-${s.id}'),
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => _toggle(s.id, show: true),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Row(children: [
-                Icon(s.icon, size: 20, color: const Color(0xFF0F5E63)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-                    Text(s.status, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: s.done ? const Color(0xFF2A844A) : const Color(0xFFCA4A16))),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-        );
 
     return Column(children: [
       Expanded(
@@ -907,17 +884,11 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             const SizedBox(height: 12),
             Text(_t('My details', 'నా వివరాలు'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF4E3C2A))),
             const SizedBox(height: 6),
-            GridView.count(
+            Column(
               key: const Key('askodoxEditGrid'),
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 2.6,
-              children: [for (final s in mine) mini(s)],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final s in mine) _section(s, bodies[s.id]!())],
             ),
-            for (final s in mine) _section(s, bodies[s.id]!()),
             // Phase 1 = one role: no roles card and no role / business boxes (stored details are kept
             // and still sent back unchanged on save).
             if (askodoxPhase2) ...[
@@ -926,15 +897,6 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             ],
             if (askodoxPhase2 && roleBoxes.isNotEmpty) ...[
               const SizedBox(height: 8),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 2.6,
-                children: [for (final s in roleBoxes) mini(s)],
-              ),
               for (final s in roleBoxes) _section(s, bodies[s.id]!()),
             ],
           ]),

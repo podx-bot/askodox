@@ -151,6 +151,10 @@ void main() {
     }
     // Owner 2026-12-09: Live Work moved to the second phase; its menu row is gone.
     expect(find.byKey(const ValueKey('askodoxMenu-livework')), findsNothing);
+    // Owner 2026-12-10: recent chats are three thin lines; "అన్నీ" opens the day chips and Saved.
+    await tester.ensureVisible(find.byKey(const Key('askodoxMenuHistoryOpen')));
+    await tester.tap(find.byKey(const Key('askodoxMenuHistoryOpen')));
+    await tester.pumpAndSettle();
     for (final key in [
       'more', 'newchat', 'saved', 'settings', 'language', 'location', 'notifications', 'credits', 'notify',
       if (askodoxPhase2) ...['orders', 'mobility'],

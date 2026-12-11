@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import '../core/net/server_restart.dart';
 
 import '../core/flags/askodox_release_phase.dart';
 import '../features/home/domain/answer_card.dart';
@@ -330,6 +331,7 @@ class InAppAssistantService {
     Map<String, Object?>? searchedFor,
     List<Map<String, Object?>>? adviceGiven,
     String? authToken,
+    bool restartResent = false,
   }) async {
     final clean = message.trim();
     // A real session token lets the brain use THIS user's earlier requests (personal answers).
@@ -341,6 +343,7 @@ class InAppAssistantService {
 
     final ownClient = _client == null;
     final client = _client ?? http.Client();
+    final sent = Stopwatch()..start();
     try {
       final response = await client
           .post(
@@ -352,6 +355,20 @@ class InAppAssistantService {
           // phone gave up and showed the generic reply instead of the answer.
           .timeout(const Duration(seconds: 45));
 
+      if (askodoxEdgeDown(response.statusCode, response.body)) {
+        if (!await _waitForRestart(client, sent.elapsed, restartResent)) return null;
+        return await decide(
+          message: message,
+          locale: locale,
+          history: history,
+          location: location,
+          searchedFor: searchedFor,
+          adviceGiven: adviceGiven,
+          authToken: authToken,
+          restartResent: true,
+        );
+      }
+      if (AskodoxServerRestart.instance.waiting.value) AskodoxServerRestart.instance.markUp();
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) return null;
@@ -367,6 +384,23 @@ class InAppAssistantService {
     } finally {
       if (ownClient) client.close();
     }
+  }
+
+  /// Speed fix 2 (server restart): Railway's edge answered for a stopped server. The question is sent ONCE more, after
+  /// the shared /health poll says the server is back, and only when that answer came within 3 s -- a refused
+  /// connection, so the question never reached a server and nothing was charged. A slower 502 may mean the old server
+  /// was already working on it: then it is not sent again (the person sees the strip and asks again).
+  Future<bool> _waitForRestart(http.Client client, Duration answeredIn, bool alreadyResent) async {
+    AskodoxServerRestart.instance.markDown();
+    if (alreadyResent || answeredIn > const Duration(seconds: 3)) return false;
+    return AskodoxServerRestart.instance.untilBack(() async {
+      try {
+        final r = await client.get(Uri.parse('$_baseUrl/health')).timeout(const Duration(seconds: 5));
+        return r.statusCode >= 200 && r.statusCode < 300;
+      } catch (_) {
+        return false;
+      }
+    });
   }
 
   Map<String, String> _headers(String? token, String accept) => {
@@ -410,6 +444,7 @@ class InAppAssistantService {
     Map<String, Object?>? searchedFor,
     List<Map<String, Object?>>? adviceGiven,
     String? authToken,
+    bool restartResent = false,
   }) async {
     final clean = message.trim();
     final token = authToken == null || authToken.isEmpty || authToken == 'OTP_VERIFIED' || authToken == 'DEMO_ONLY'
@@ -424,7 +459,27 @@ class InAppAssistantService {
       final request = http.Request('POST', Uri.parse('$_baseUrl/api/in-app/assistant/stream'))
         ..headers.addAll(_headers(token, 'application/x-ndjson, application/json'))
         ..body = jsonEncode(_body(clean, locale, history, cleanLocation, searchedFor, adviceGiven));
+      final sent = Stopwatch()..start();
       final response = await client.send(request).timeout(const Duration(seconds: 30));
+      if (response.statusCode == 502 || response.statusCode == 503 || response.statusCode == 504) {
+        final text = await response.stream.bytesToString();
+        if (!askodoxEdgeDown(response.statusCode, text)) return null;
+        if (!await _waitForRestart(client, sent.elapsed, restartResent)) return null;
+        return await decideStreaming(
+          message: message,
+          locale: locale,
+          history: history,
+          onText: onText,
+          onTextDone: onTextDone,
+          onHold: onHold,
+          location: location,
+          searchedFor: searchedFor,
+          adviceGiven: adviceGiven,
+          authToken: authToken,
+          restartResent: true,
+        );
+      }
+      if (AskodoxServerRestart.instance.waiting.value) AskodoxServerRestart.instance.markUp();
       if (response.statusCode == 404 || response.statusCode == 405) {
         await response.stream.drain<void>();
         return await decide(
