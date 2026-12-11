@@ -23,7 +23,6 @@ import 'pos_catalogue_screens.dart';
 import 'pos_crm_screens.dart';
 import 'delivery_jobs_screens.dart';
 import 'workforce_screens.dart';
-import 'pos_frontdesk_staff_screens.dart';
 import 'pos_home_screen.dart';
 import 'my_payment_alerts_screen.dart';
 import 'money_screens.dart';
@@ -156,9 +155,7 @@ final askodoxFrontDeskRoutes = <GoRoute>[
   GoRoute(path: '/pos/:id/orders', redirect: (context, state) => '/desk/${state.pathParameters['id']}'),
   GoRoute(
       path: '/desk/:id',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxDeskOrdersScreen(businessId: state.pathParameters['id']!)
-          : AskodoxOrdersStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxOrdersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/desk/:id/menu',
       builder: (context, state) => AskodoxDeskMenuStepsScreen(
