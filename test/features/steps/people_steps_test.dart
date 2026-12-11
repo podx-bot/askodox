@@ -79,6 +79,40 @@ void main() {
     expect(sent['name'], 'Sita');
   });
 
+  testWidgets('customers (no old page): a business customer with GSTIN, address and credit limit', (tester) async {
+    final api = _Api((method, path, body) {
+      if (method == 'POST' && path.endsWith('/customers')) return {'id': 'c3'};
+      if (path.endsWith('/customers/suggestions')) return {'suggestions': []};
+      return {'customers': []};
+    });
+    await _pump(tester, api, const AskodoxCustomersStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxCustomersStepsNew')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('askodoxCustomersStepsName')), 'Lakshmi Traders');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxCustomersStepsNext1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxCustomersStepsBusiness')));
+    await tester.pump();
+    // No GSTIN yet: the State is picked by hand.
+    expect(find.byKey(const Key('askodoxCustomersStepsState-36')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxCustomersStepsGstin')), '36aaaaa0000a1z5');
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxCustomersStepsState-36')), findsNothing);
+    await tester.enterText(find.byKey(const Key('askodoxCustomersStepsAddress')), 'Main road');
+    await tester.enterText(find.byKey(const Key('askodoxCustomersStepsLimit')), '5000');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxCustomersStepsSave')));
+    await tester.tap(find.byKey(const Key('askodoxCustomersStepsSave')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    final sent = api.calls['POST /api/pos/businesses/b1/customers'] as Map;
+    expect(sent['gstin'], '36AAAAA0000A1Z5');
+    expect(sent['address'], 'Main road');
+    expect(sent['credit_limit_paise'], 500000);
+    expect(sent.containsKey('state_code'), isFalse);
+  });
+
   testWidgets('enquiries: open number and list', (tester) async {
     final api = _Api((method, path, body) => {
           'leads': [

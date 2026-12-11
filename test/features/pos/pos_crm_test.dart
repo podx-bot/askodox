@@ -5,6 +5,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/presentation/pos_crm_screens.dart';
+import 'package:podx/features/steps/presentation/crm_more_steps_screens.dart';
 
 class _Api implements ApiClient {
   _Api(this.reply);
@@ -90,13 +91,18 @@ void main() {
             {'id': 'i1', 'doc_kind': 'invoice', 'number': 'LF/2627/000001', 'total_paise': 2500000, 'local_date': '2026-10-20',
               'status': 'issued'},
           ],
-          'leads': [], 'complaints': [{'id': 'k1', 'subject': 'Leg loose', 'status': 'open'}], 'timeline': [],
+          'leads': [], 'complaints': [{'id': 'k1', 'subject': 'Leg loose', 'status': 'open'}],
+          'timeline': [
+            {'text': 'Complaint: Leg loose', 'kind': 'complaint', 'at': '2026-10-21T10:00:00+05:30'},
+          ],
         });
-    await _pump(tester, api, const AskodoxPosCrmCustomerScreen(businessId: 'b1', customerId: 'c1'));
+    // The old CRM customer page is gone (tester advice 25): the 3-step page shows the same, with the timeline.
+    await _pump(tester, api, const AskodoxCrmCustomerStepsScreen(businessId: 'b1', customerId: 'c1'));
     expect(find.text('Suresh'), findsOneWidget);
     expect(find.textContaining('LF/2627/000001'), findsOneWidget);
     expect(find.text('Leg loose'), findsOneWidget);
-    expect(find.byKey(const Key('askodoxCrmCustomerLead')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCrmCustomerStepsTimeline-0')), findsOneWidget);
+    expect(find.text('Complaint: Leg loose'), findsOneWidget);
     expect(api.calls.keys, contains('GET /api/pos/businesses/b1/crm/customers/c1/history'));
   });
 }
