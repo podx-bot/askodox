@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:camera/camera.dart' show CameraPreview;
+import 'package:camera/camera.dart' show CameraController, CameraPreview;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +16,7 @@ import '../pos/data/pos_repository.dart';
 import '../shop_cameras/shop_cameras_logic.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
 import 'eyes_crypto.dart';
+import 'eyes_dual.dart';
 import 'eyes_dvr.dart';
 import 'eyes_helper.dart';
 import 'eyes_logic.dart';
@@ -71,7 +72,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, onvif, phoneCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
+enum _Step { dvr, onvif, phoneCam, frontCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -92,6 +93,17 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   AskodoxEyesStand _stand = AskodoxEyesStand.waiting;
   List<int>? _standBefore;
   Timer? _standTick;
+
+  // this phone's front camera (number 20): offered after the back camera is placed, when the phone has one. Both
+  // at once on phones that can (Android 11+, said by the phone itself), else they take turns; ASKODOX decides.
+  AskodoxEyesDualSupport _dual = AskodoxEyesDualSupport.none;
+  bool _useFront = false;
+  AskodoxEyesPhoneCamera? _frontCam;
+  AskodoxEyesDualPhone? _dualPhone;
+  AskodoxEyesLensShape? _backShape, _frontShape;
+  DateTime? _togetherFailedAt;
+  bool _frontSaid = false;
+  bool _frontFromRun = false;
 
   // old phones on the same Wi-Fi / hotspot as extra cameras (numbers 21 and up)
   AskodoxEyesHelperClient? _helperClient;
@@ -188,6 +200,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _standTick?.cancel();
     _recorder?.stop();
     unawaited(_phoneCam?.stop());
+    unawaited(_frontCam?.stop());
+    unawaited(_dualPhone?.stop());
     _helperClient?.close();
     _pass.dispose();
     _onvifPass.dispose();
@@ -224,6 +238,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     // the DVR address is needed only when DVR channels are set up (phone, old phones and IP cameras run without it)
     final needsDvr = _phone.cams.any((c) => c.no >= 1 && c.no <= 16);
     _usePhone = _phone.cams.any((c) => c.no == askodoxEyesPhoneCam);
+    _useFront = _phone.cams.any((c) => c.no == askodoxEyesFrontCam);
+    final dual = await askodoxEyesRead(askodoxEyesDualPrefs, widget.businessId);
+    _backShape = _shapeFrom(dual['back']);
+    _frontShape = _shapeFrom(dual['front']);
+    _togetherFailedAt = DateTime.tryParse('${dual['failed_at'] ?? ''}');
+    _dual = await askodoxEyesDualSupport();
     if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && (_host.isNotEmpty || !needsDvr)) {
       _step = _Step.run;
     } else if (_host.isEmpty) {
@@ -239,6 +259,26 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     }
     if (mounted) setState(() {});
   }
+
+  static AskodoxEyesLensShape? _shapeFrom(Object? raw) {
+    if (raw is! Map) return null;
+    final id = '${raw['id'] ?? ''}', w = int.tryParse('${raw['w']}') ?? 0, h = int.tryParse('${raw['h']}') ?? 0;
+    return id.isEmpty || w <= 0 || h <= 0 ? null : (id: id, w: w, h: h);
+  }
+
+  static AskodoxEyesLensShape? _shapeOf(AskodoxEyesPhoneCamera? cam) {
+    final size = cam?.size;
+    if (cam == null || size == null || cam.id.isEmpty) return null;
+    return (id: cam.id, w: size.$1, h: size.$2);
+  }
+
+  /// The two lenses' ids and picture sizes (so both-at-once sees the same picture as setup) and when both-at-once
+  /// last failed on this phone.
+  Future<void> _saveDual() => askodoxEyesWrite(askodoxEyesDualPrefs, widget.businessId, {
+        if (_backShape != null) 'back': {'id': _backShape!.id, 'w': _backShape!.w, 'h': _backShape!.h},
+        if (_frontShape != null) 'front': {'id': _frontShape!.id, 'w': _frontShape!.w, 'h': _frontShape!.h},
+        if (_togetherFailedAt != null) 'failed_at': _togetherFailedAt!.toIso8601String(),
+      });
 
   Future<void> _saveDvr() async {
     final prefs = await SharedPreferences.getInstance();
@@ -470,18 +510,24 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   void _standLook() {
-    final grey = _phoneCam?.grey(askodoxEyesGridW, askodoxEyesGridH);
+    final front = _step == _Step.frontCam;
+    final grey = (front ? _frontCam : _phoneCam)?.grey(askodoxEyesGridW, askodoxEyesGridH);
     if (grey == null || !mounted) return;
     final hint = askodoxEyesStandHint(grey, _standBefore);
     _standBefore = grey;
     if (hint == _stand) return;
     setState(() => _stand = hint);
-    // tell AND show: the same line is spoken once each time it changes
-    if (hint != AskodoxEyesStand.waiting) {
-      unawaited(ref.read(askodoxGuideSpeakerProvider)(askodoxEyesStandLine(hint, _te), _te ? 'te' : 'en')
-          .catchError((_) {}));
+    // tell AND show: the same line is spoken once each time it changes (the front card says its own line)
+    if (hint == AskodoxEyesStand.waiting) return;
+    if (front && hint == AskodoxEyesStand.ok) {
+      _sayFront();
+      return;
     }
+    _say(askodoxEyesStandLine(hint, _te));
   }
+
+  void _say(String line) =>
+      unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en').catchError((_) {}));
 
   /// The phone is placed: its picture becomes camera 0 (with any DVR cameras already set up after it).
   Future<void> _phonePlaced() async {
@@ -500,11 +546,153 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _pictures
       ..remove(askodoxEyesPhoneCam)
       ..[askodoxEyesPhoneCam] = pic;
+    _backShape = _shapeOf(_phoneCam) ?? _backShape;
+    await _saveDual();
     setState(() {
       _busy = false;
       _note = '';
     });
-    await _toHelpers();
+    if (_dual.hasFront) {
+      await _openFrontCam();
+    } else {
+      await _toHelpers();
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- front camera
+
+  /// The front camera's card: the back camera is let go first (most phones open one camera at a time).
+  Future<void> _openFrontCam({bool fromRun = false}) async {
+    _standTick?.cancel();
+    _frontFromRun = fromRun;
+    _frontSaid = false;
+    await _phoneCam?.stop();
+    if (!mounted) return;
+    setState(() {
+      _step = _Step.frontCam;
+      _stand = AskodoxEyesStand.waiting;
+      _standBefore = null;
+      _note = '';
+    });
+    final cam = _frontCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1, front: true);
+    final ok = await cam.start();
+    if (!mounted) return;
+    if (!ok) {
+      // no front camera after all, or no permission: go on without it
+      await _frontOff();
+      return;
+    }
+    _standTick = Timer.periodic(const Duration(seconds: 1), (_) => _standLook());
+    setState(() {});
+  }
+
+  /// Both at once on this phone? (Its own answer, for the two lenses ASKODOX uses.)
+  bool get _togetherHere {
+    final b = _backShape?.id ?? '';
+    return b.isEmpty ? _dual.anyTogether : _dual.togetherFor(b, _frontCam?.id ?? _frontShape?.id ?? '');
+  }
+
+  String get _frontPlaceName => _placeName(askodoxEyesFrontPlace(_placeKeys,
+      backPlace: _phone.cams.where((c) => c.no == askodoxEyesPhoneCam).firstOrNull?.place));
+
+  /// What the front card says (and speaks once): what the front camera can watch, and how this phone runs both.
+  String get _frontLine {
+    final te = _te, place = _frontPlaceName;
+    final how = _togetherHere
+        ? (te
+            ? 'ఈ ఫోన్ రెండు కెమెరాలు ఒకేసారి చూడగలదు. ఒకేసారి పని చేయకపోయినా, వేడెక్కినా, ${askodoxEyesTurnSlot.inSeconds} సెకన్లకు ఒకసారి మార్చి మార్చి చూస్తాను.'
+            : 'This phone can watch with both cameras at once. If that does not work, or it gets hot, I switch between them every ${askodoxEyesTurnSlot.inSeconds} s.')
+        : (te
+            ? 'ఈ ఫోన్ ఒకేసారి ఒక కెమెరా మాత్రమే తెరుస్తుంది: వెనుక, ముందు ${askodoxEyesTurnSlot.inSeconds} సెకన్లకు ఒకసారి మార్చి మార్చి చూస్తాను.'
+            : 'This phone opens one camera at a time: I switch between back and front every ${askodoxEyesTurnSlot.inSeconds} s.');
+    return te
+        ? 'ఫోన్ screen వైపు ఉన్న కెమెరా కూడా వాడనా? ఉదాహరణకి $place చూడవచ్చు. $how ఫోటోలో కావలసినది కనిపిస్తే అవును.'
+        : 'Use the camera on the screen side too? It could watch the $place, for example. $how Tap yes if the picture shows what you want.';
+  }
+
+  void _sayFront() {
+    if (_frontSaid) return;
+    _frontSaid = true;
+    _say(_frontLine);
+  }
+
+  Future<void> _frontPlaced() async {
+    _standTick?.cancel();
+    setState(() => _busy = true);
+    final pic = await _frontCam?.picture(sub: false);
+    if (!mounted) return;
+    if (pic == null) {
+      setState(() {
+        _busy = false;
+        _note = _te ? 'కెమెరా నుండి ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'No picture from the camera. Try again.';
+      });
+      _standTick = Timer.periodic(const Duration(seconds: 1), (_) => _standLook());
+      return;
+    }
+    _useFront = true;
+    _pictures[askodoxEyesFrontCam] = pic;
+    _frontShape = _shapeOf(_frontCam) ?? _frontShape;
+    await _saveDual();
+    await _frontCam?.stop();
+    _frontCam = null;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = '';
+    });
+    if (_frontFromRun) {
+      _toCams(startNo: askodoxEyesFrontCam);
+    } else {
+      await _toHelpers();
+    }
+  }
+
+  /// "no" / "stop" on the front card, or no front camera: this phone watches with its back camera only.
+  Future<void> _frontOff() async {
+    _standTick?.cancel();
+    _useFront = false;
+    _pictures.remove(askodoxEyesFrontCam);
+    await _frontCam?.stop();
+    _frontCam = null;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = '';
+    });
+    if (_frontFromRun) {
+      setState(() => _step = _Step.run);
+    } else {
+      await _toHelpers();
+    }
+  }
+
+  /// A front-camera picture for the cameras step (after a DVR scan), with the back camera let go first.
+  Future<List<int>?> _frontPicture() async {
+    await _phoneCam?.stop();
+    final cam = _frontCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1, front: true);
+    final p = await cam.start() && await cam.firstFrame() ? await cam.picture(sub: false) : null;
+    _frontShape = _shapeOf(cam) ?? _frontShape;
+    await cam.stop();
+    _frontCam = null;
+    return p;
+  }
+
+  /// Old setups have no lens sizes saved: learn them once at start (a second each), so both-at-once can be tried.
+  Future<void> _learnShapes(bool back) async {
+    var changed = false;
+    if (back && _backShape == null) {
+      final cam = AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
+      if (await cam.start() && await cam.firstFrame()) _backShape = _shapeOf(cam);
+      await cam.stop();
+      changed = true;
+    }
+    if (_frontShape == null) {
+      final cam = AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1, front: true);
+      if (await cam.start() && await cam.firstFrame()) _frontShape = _shapeOf(cam);
+      await cam.stop();
+      changed = true;
+    }
+    if (changed) await _saveDual();
   }
 
   Future<void> _phoneOff() async {
@@ -512,6 +700,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _usePhone = false;
     await _phoneCam?.stop();
     _phoneCam = null;
+    await _frontCam?.stop();
+    _frontCam = null;
   }
 
   Future<void> _tryPassword() async {
@@ -557,6 +747,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       final cam = _phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
       final p = await cam.start() && await cam.firstFrame() ? await cam.picture(sub: false) : null;
       if (p != null) _pictures[askodoxEyesPhoneCam] = p;
+      _backShape = _shapeOf(cam) ?? _backShape;
+      if (_useFront) {
+        final f = await _frontPicture();
+        if (f != null) _pictures[askodoxEyesFrontCam] = f;
+      }
+      await _saveDual();
     }
     if (!mounted) return;
     setState(() {
@@ -643,11 +839,18 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   /// One card per camera: this phone's (0), the DVR's (1..16), the old phones' (21 and up).
-  void _toCams() {
+  void _toCams({int? startNo}) {
     final old = {for (final c in _phone.cams) c.no: c};
     final nos = {..._pictures.keys, ...old.keys}.toList()..sort();
+    // a NEW front camera goes last, so the cameras already set up keep their order
+    if (nos.contains(askodoxEyesFrontCam) && !old.containsKey(askodoxEyesFrontCam)) {
+      nos
+        ..remove(askodoxEyesFrontCam)
+        ..add(askodoxEyesFrontCam);
+    }
     nos.removeWhere((n) =>
         (n == askodoxEyesPhoneCam && !_usePhone) ||
+        (n == askodoxEyesFrontCam && !_useFront) ||
         (askodoxEyesIsHelper(n) && !_phone.helpers.containsKey(n)) ||
         (n >= 1 && n <= 16 && _dvrScanned && !_pictures.containsKey(n)) ||
         (askodoxEyesIsOnvif(n) && !_onvifKept(n)) ||
@@ -659,7 +862,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       draft.add(old[no] ??
           AskodoxEyesCam(
             no: no,
-            place: askodoxEyesDefaultPlace(_placeKeys, i),
+            place: no == askodoxEyesFrontCam
+                ? askodoxEyesFrontPlace(_placeKeys,
+                    backPlace: draft.where((c) => c.no == askodoxEyesPhoneCam).firstOrNull?.place)
+                : askodoxEyesDefaultPlace(_placeKeys, i),
             line: const AskodoxEyesLine(0.1, 0.55, 0.9, 0.55),
             night: _nightOn,
           ));
@@ -674,12 +880,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       });
       return;
     }
+    final at = startNo == null ? 0 : math.max(0, draft.indexWhere((c) => c.no == startNo));
     setState(() {
       _draft = draft;
-      _camAt = 0;
+      _camAt = at;
       _step = _Step.cams;
     });
-    if (!old.containsKey(draft.first.no)) unawaited(_guess(0));
+    if (!old.containsKey(draft[at].no)) unawaited(_guess(at));
   }
 
   bool _onvifKept(int no) {
@@ -891,7 +1098,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   AskodoxEyesSources _sources() => AskodoxEyesSources(
-        phone: _phoneCam,
+        phone: _dualPhone?.back ?? _phoneCam,
+        front: _dualPhone?.front,
+        closeLenses: () async {
+          await _dualPhone?.stop();
+          await _phoneCam?.stop();
+        },
         dvr: _phone.cams.any((c) => c.no >= 1 && c.no <= 16) && _host.isNotEmpty ? (_dvr ?? _newDvr()) : null,
         onvif: _phone.cams.any((c) => c.on && askodoxEyesIsOnvif(c.no))
             ? [
@@ -909,7 +1121,40 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       );
 
   Future<void> _start() async {
-    if (_phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam)) {
+    final useBack = _phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam);
+    if (_phone.cams.any((c) => c.on && c.no == askodoxEyesFrontCam)) {
+      // this phone's two cameras: ASKODOX picks both at once / turns / back only (hot) and changes it as it goes
+      await _phoneCam?.stop();
+      _phoneCam = null;
+      await _learnShapes(useBack);
+      final dual = _dualPhone = AskodoxEyesDualPhone(
+        useBack: useBack,
+        support: _dual,
+        backShape: _backShape,
+        frontShape: _frontShape,
+        lowMemory: _phone.liveCams <= 1,
+        togetherFailedAt: _togetherFailedAt,
+        health: () async => Map<String, Object?>.from(await _device.invokeMethod<Map>('deviceHealth') ?? const {}),
+        busy: (cam) => _runner?.busy(cam) ?? false,
+        onTogetherFailed: () {
+          _togetherFailedAt = DateTime.now();
+          unawaited(_saveDual());
+        },
+        onChange: () {
+          if (mounted) setState(() {});
+        },
+      );
+      if (!await dual.start()) {
+        await dual.stop();
+        _dualPhone = null;
+        if (mounted) {
+          setState(() => _note = _te
+              ? 'ఫోన్ కెమెరా తెరవలేకపోయాను. కెమెరా అనుమతి చూడండి, వేరే app కెమెరా వాడుతుంటే మూసేయండి.'
+              : 'Could not open the phone camera. Check camera permission and close any other app using it.');
+        }
+        return;
+      }
+    } else if (useBack) {
       final cam = _phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
       if (!await cam.start() || !await cam.firstFrame()) {
         if (mounted) {
@@ -932,6 +1177,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       io: AskodoxEyesRunnerIo(
         picture: (cam, {bool sub = true}) => sources.picture(cam, sub: sub),
         look: sources.look,
+        generation: sources.generation,
         grey: (jpeg, w, h) => askodoxEyesGrey(jpeg, w: w, h: h),
         readDisplay: (jpeg, box, decimals) => reader.read(jpeg, box, decimals: decimals),
         crop: (jpeg, box) {
@@ -995,7 +1241,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   /// The phone cameras whose pictures this phone records (its own and the old phones').
   List<int> get _recordCams => [
         for (final c in _phone.cams)
-          if (c.on && (c.no == askodoxEyesPhoneCam || askodoxEyesIsHelper(c.no))) c.no
+          if (c.on && (askodoxEyesIsOwnPhone(c.no) || askodoxEyesIsHelper(c.no))) c.no
       ];
 
   Future<void> _startRecorder(AskodoxEyesSources sources) async {
@@ -1102,11 +1348,19 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _runSources = null;
     await _phoneCam?.stop();
     _phoneCam = null;
+    await _dualPhone?.stop();
+    _dualPhone = null;
     await _screen(false);
     if (mounted) setState(() {});
   }
 
   // ---------------------------------------------------------------------------------------------- build
+
+  /// The small preview on the run card: the plugin camera that is open now (none while both run natively).
+  CameraController? get _previewCtrl {
+    final c = _dualPhone != null ? _dualPhone!.controller : _phoneCam?.controller;
+    return c != null && c.value.isInitialized ? c : null;
+  }
 
   Widget _chip(String key, String label, bool on, VoidCallback tap) =>
       ChoiceChip(key: ValueKey(key), label: Text(label), selected: on, onSelected: (_) => tap());
@@ -1264,6 +1518,45 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                 ? 'లైవ్ గా లెక్కపెడుతుంది. Recording ఈ ఫోన్ లో మాత్రమే (చివరి 2 రోజులు, మార్చవచ్చు), ఫోటోలు ASKODOX కి వెళ్ళవు.'
                 : 'It counts live. Recording stays on this phone only (last 2 days, changeable); no photos go to ASKODOX.',
             style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+      case _Step.frontCam:
+        final fctrl = _frontCam?.controller;
+        final standOk = _stand == AskodoxEyesStand.ok || _stand == AskodoxEyesStand.waiting;
+        cards.add(AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesFrontCam'),
+          te: te,
+          busy: _busy,
+          title: te ? 'ముందు కెమెరా కూడా?' : 'The front camera too?',
+          line: standOk ? _frontLine : askodoxEyesStandLine(_stand, te),
+          yesLabel: te ? 'అవును, ఇది కూడా' : 'Yes, this too',
+          yes: _stand == AskodoxEyesStand.waiting ? null : _frontPlaced,
+          no: _frontOff,
+          stop: _frontOff,
+          chips: [
+            Chip(
+                key: const ValueKey('askodoxEyesFrontTip-place'),
+                label: Text(te ? 'ఉదాహరణ: $_frontPlaceName' : 'For example: $_frontPlaceName')),
+            Chip(
+                key: const ValueKey('askodoxEyesFrontTip-local'),
+                label: Text(te ? 'Recording ఈ ఫోన్ లో మాత్రమే' : 'Recording stays on this phone')),
+            if (_noGuess)
+              Chip(
+                  key: const ValueKey('askodoxEyesFrontTip-noGuess'),
+                  label: Text(te ? 'AI చూడదు: boxes మీరే గీయాలి' : 'No AI look: you draw the boxes'))
+            else
+              Chip(
+                  key: const ValueKey('askodoxEyesFrontTip-blur'),
+                  label: Text(te ? 'AI guess కి ముందు ముఖాలు blur' : 'Faces blurred before the AI guess')),
+            if (widget.plan['private_rooms'] == true)
+              Chip(
+                  key: const ValueKey('askodoxEyesFrontTip-private'),
+                  label: Text(te ? 'Trial / changing room వైపు పెట్టకండి' : 'Never face a trial or changing room')),
+          ],
+          child: fctrl == null || !fctrl.value.isInitialized
+              ? null
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AspectRatio(aspectRatio: 3 / 4, child: CameraPreview(fctrl))),
+        ));
       case _Step.helpers:
         final known = {for (final l in _phone.helpers.values) l.id};
         final fresh = [for (final f in _helpersFound) if (!known.contains(f.id)) f];
@@ -1543,7 +1836,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           line: (te
                   ? 'రాత్రి $_nightFrom నుండి $_nightTo వరకు కదలిక వస్తే మీ ఫోన్ లో గట్టిగా alert పెట్టనా? మొదటి రాత్రి practice: ఏమి మోగదు, ఉదయం ఏమి మోగేదో చూపిస్తాను.'
                   : 'From $_nightFrom to $_nightTo, ring a loud alert on your phone on movement? The first night is practice: nothing rings, in the morning I show what would have.') +
-              (_phone.cams.every((c) => c.no == askodoxEyesPhoneCam)
+              (_phone.cams.every((c) => askodoxEyesIsOwnPhone(c.no))
                   ? (te
                       ? ' ఫోన్ కెమెరా చీకటిలో చూడలేదు: రాత్రి ఒక చిన్న లైట్ ఆన్ లో ఉంచండి.'
                       : ' A phone camera cannot see in the dark: leave one small light on at night.')
@@ -1611,13 +1904,27 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               : null,
           stop: runner == null ? null : _stop,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (runner != null && _phoneCam?.controller?.value.isInitialized == true)
+            if (runner != null && _previewCtrl != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: SizedBox(
                     height: 120,
-                    child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8), child: CameraPreview(_phoneCam!.controller!))),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(8), child: CameraPreview(_previewCtrl!))),
+              ),
+            if (_dualPhone != null) Text(_dualPhone!.line(te), key: const ValueKey('askodoxEyesDualLine')),
+            if (runner == null &&
+                _usePhone &&
+                !_useFront &&
+                _dual.hasFront &&
+                _phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: ActionChip(
+                  key: const ValueKey('askodoxEyesFrontMore'),
+                  avatar: const Icon(Icons.camera_front_rounded, size: 18),
+                  label: Text(te ? 'ముందు కెమెరా కూడా కలపనా?' : 'Add the front camera too?'),
+                  onPressed: () => unawaited(_openFrontCam(fromRun: true)),
+                ),
               ),
             if (runner == null && _usePhone)
               Text(

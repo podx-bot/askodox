@@ -76,6 +76,8 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.eyes.key.v1',
   'askodox.eyes.phone.v1',
   'askodox.eyes.book.v1',
+  // front + back camera (owner 2026-12-11): the lens ids and sizes, when both-at-once last failed
+  'askodox.eyes.dual.v1',
   'askodox.bizstory.v1',
   'askodox.contactpref.v1',
   // Owner 2026-11-23 (Lite step 3): questions kept while there was no net.

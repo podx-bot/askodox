@@ -12,12 +12,28 @@ import 'eyes_store.dart';
 // Camera eyes: ONE camera source for every look (owner 2026-12-11). The base is the phone's own back camera, so a
 // small shop with no CCTV gets the same trips, scale reading, yes / no / stop cards and night guard; a DVR's
 // cameras are the extra. Camera number 0 is always this phone's camera, DVR channels are 1..16, old phones on the
-// same Wi-Fi are 21 and up (eyes_helper.dart).
+// same Wi-Fi are 21 and up (eyes_helper.dart), 20 is this phone's FRONT camera (eyes_dual.dart, owner 2026-12-11:
+// "front and back camera together").
 // Counting looks are only in memory. The one thing written down is the main phone's own loop recording of the
 // phone cameras (eyes_recorder.dart), kept on that phone only; nothing goes to ASKODOX.
 
 /// The camera number that means "this phone's own back camera".
 const askodoxEyesPhoneCam = 0;
+
+/// What one look at a phone camera needs. The plugin camera (one side at a time) and the native together mode
+/// (both sides at once, eyes_dual.dart) both give it. Every method returns null while the side is off, still
+/// settling its light after opening, or its frame is old: a stale frame must never count as a steady weighing.
+abstract class AskodoxEyesLens {
+  bool get ready;
+
+  /// Bumps every time the side is (re)opened: the runner then forgets its tracks and night baseline for it.
+  int get generation;
+
+  /// A grey grid straight from the camera (no JPEG on the way).
+  Future<List<int>?> look(int outW, int outH);
+  Future<List<int>?> picture({bool sub = true});
+  Future<List<int>?> colorPicture({int outW = 320});
+}
 
 /// Turns the camera's brightness plane (Y of YUV) into an [outW] x [outH] grey grid as the PERSON sees the
 /// picture: [rotate] is the sensor's turn (0 / 90 / 180 / 270) so a phone standing upright gives an upright grid.
@@ -84,33 +100,67 @@ AskodoxEyesStand askodoxEyesStandHint(List<int> now, List<int>? before) {
 /// The phone's own camera, kept open while camera eyes runs. It keeps only the LATEST frame in memory (grey is
 /// enough to count, read a scale and guard) and makes a small JPEG only when a look needs one: grey for the AI's
 /// setup guess and the scale reader, colour for the main phone's recording.
-class AskodoxEyesPhoneCamera {
-  AskodoxEyesPhoneCamera({this.lowMemory = false});
+class AskodoxEyesPhoneCamera implements AskodoxEyesLens {
+  AskodoxEyesPhoneCamera({this.lowMemory = false, this.front = false, this.settle = Duration.zero});
 
   /// 2 GB phones: a smaller picture keeps the app from being closed.
   final bool lowMemory;
+
+  /// The phone's FRONT camera (camera 20) instead of the back one.
+  final bool front;
+
+  /// After opening, looks wait this long past the first frame (the light is still settling: taking turns between
+  /// the two sides reopens the camera every few seconds, and that first second would look like movement).
+  final Duration settle;
   CameraController? _controller;
   Uint8List? _y, _u, _v;
   int _w = 0, _h = 0, _stride = 0, _rotate = 0, _uvStride = 0, _uvStep = 1;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime? _firstAt;
   bool failed = false;
+  int _generation = 0;
+  String _id = '';
 
   CameraController? get controller => _controller;
-  bool get ready => _y != null;
+  @override
+  bool get ready => _y != null && _fresh;
+  @override
+  int get generation => _generation;
+
+  /// The camera's own id ("0", "1" ...) and the picture size it gave: the together mode opens the SAME lens at
+  /// the same shape, so every line and box drawn at setup still fits.
+  String get id => _id;
+  (int, int)? get size => _y == null ? null : (_w, _h);
+
+  bool get _settled => _firstAt != null && DateTime.now().difference(_firstAt!) >= settle;
+
+  /// The latest frame is recent: a camera that stopped (app in the background, another app took it) must not
+  /// keep giving its last picture, or a still scale reads as the same weight again and again.
+  bool get _fresh => _settled && DateTime.now().difference(_last) <= const Duration(seconds: 2);
+
+  /// The lens [start] would open (null = this phone has none on that side). Nothing is opened.
+  static Future<CameraDescription?> pick({required bool front}) async {
+    final cameras = await availableCameras();
+    final want = front ? CameraLensDirection.front : CameraLensDirection.back;
+    final match = cameras.where((c) => c.lensDirection == want).firstOrNull;
+    return front ? match : (match ?? cameras.firstOrNull);
+  }
 
   Future<bool> start() async {
     if (_controller != null) return true;
     try {
-      final cameras = await availableCameras();
-      final back = cameras.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? cameras.firstOrNull;
+      final back = await pick(front: front);
       if (back == null) throw StateError('no camera');
       _rotate = back.sensorOrientation;
+      _id = back.name;
+      _firstAt = null;
       final c = CameraController(back, lowMemory ? ResolutionPreset.low : ResolutionPreset.medium,
           enableAudio: false, imageFormatGroup: ImageFormatGroup.yuv420);
       await c.initialize();
       _controller = c;
       await c.startImageStream(_onFrame);
       failed = false;
+      _generation++;
       return true;
     } catch (_) {
       failed = true;
@@ -123,6 +173,7 @@ class AskodoxEyesPhoneCamera {
     final now = DateTime.now();
     if (now.difference(_last).inMilliseconds < 250) return; // 4 frames a second is plenty
     _last = now;
+    _firstAt ??= now;
     final plane = frame.planes.first;
     _y = Uint8List.fromList(plane.bytes); // the camera reuses its buffer
     _w = frame.width;
@@ -150,14 +201,18 @@ class AskodoxEyesPhoneCamera {
   /// Grey grid straight from the camera (no JPEG on the way).
   List<int>? grey(int outW, int outH) {
     final y = _y;
-    if (y == null) return null;
+    if (y == null || !_fresh) return null;
     return askodoxEyesYToGrey(y, _w, _h, _stride, outW, outH, rotate: _rotate);
   }
 
+  @override
+  Future<List<int>?> look(int outW, int outH) async => grey(outW, outH);
+
   /// A grey JPEG of the latest frame, upright; [sub] = small (looks), else full size (scale digits, setup).
+  @override
   Future<List<int>?> picture({bool sub = true}) async {
     final y = _y;
-    if (y == null) return null;
+    if (y == null || !_fresh) return null;
     final turned = _rotate % 180 != 0;
     final viewW = turned ? _h : _w, viewH = turned ? _w : _h;
     final outW = sub ? 320.clamp(1, viewW) : viewW;
@@ -168,9 +223,10 @@ class AskodoxEyesPhoneCamera {
 
   /// A small COLOUR JPEG of the latest frame, upright ([outW] wide), for the recording. Grey when the camera gave
   /// no colour planes.
+  @override
   Future<List<int>?> colorPicture({int outW = 320}) async {
     final y = _y, u = _u, v = _v;
-    if (y == null) return null;
+    if (y == null || !_fresh) return null;
     if (u == null || v == null) return picture(sub: true);
     final turned = _rotate % 180 != 0;
     final viewW = turned ? _h : _w, viewH = turned ? _w : _h;
@@ -183,6 +239,7 @@ class AskodoxEyesPhoneCamera {
     final c = _controller;
     _controller = null;
     _y = _u = _v = null;
+    _firstAt = null;
     if (c == null) return;
     try {
       if (c.value.isStreamingImages) await c.stopImageStream();
@@ -191,6 +248,27 @@ class AskodoxEyesPhoneCamera {
       await c.dispose();
     } catch (_) {}
   }
+}
+
+/// A grey JPEG of one raw frame, upright: [sub] = 320 wide, else full size. Shared by the plugin camera and the
+/// together mode (eyes_dual.dart), so both sides give the same picture.
+Future<List<int>> askodoxEyesFrameGreyJpeg(Uint8List y, int w, int h, int stride, int rotate, {bool sub = true}) {
+  final turned = rotate % 180 != 0;
+  final viewW = turned ? h : w, viewH = turned ? w : h;
+  final outW = sub ? 320.clamp(1, viewW) : viewW;
+  final outH = (viewH * outW / viewW).round();
+  return compute(_greyJpeg, (y, w, h, stride, outW, outH, rotate));
+}
+
+/// A small colour JPEG of one raw frame, upright ([outW] wide), for the recording.
+Future<List<int>> askodoxEyesFrameColorJpeg(
+    Uint8List y, Uint8List u, Uint8List v, int w, int h, int stride, int uvStride, int uvStep, int rotate,
+    {int outW = 320}) {
+  final turned = rotate % 180 != 0;
+  final viewW = turned ? h : w, viewH = turned ? w : h;
+  final ow = outW.clamp(1, viewW);
+  final oh = (viewH * ow / viewW).round();
+  return compute(_colorJpeg, (y, u, v, w, h, stride, uvStride, uvStep, ow, oh, rotate));
 }
 
 List<int> _greyJpeg((Uint8List, int, int, int, int, int, int) a) {
@@ -227,13 +305,16 @@ List<int> _colorJpeg((Uint8List, Uint8List, Uint8List, int, int, int, int, int, 
   return img.encodeJpg(pic, quality: 70);
 }
 
-/// Every look goes through here: camera 0 = this phone, 1..16 = the DVR, 21 and up = old phones on the Wi-Fi. One
+/// Every look goes through here: camera 0 = this phone, 20 = its front camera, 1..16 = the DVR, 21 and up = old
+/// phones on the Wi-Fi, 1000 and up = ONVIF IP cameras. One
 /// place, so every camera-eyes feature works the same with a phone alone, a DVR, old phones, or all of them.
 /// It also notes, per phone camera, when its picture last MOVED (the recorder keeps more pictures then) and since
 /// when an old phone has stopped answering (off the Wi-Fi, battery dead).
 class AskodoxEyesSources {
   AskodoxEyesSources({
     this.phone,
+    this.front,
+    this.closeLenses,
     this.dvr,
     this.onvif = const [],
     Map<int, AskodoxEyesHelperLink>? helpers,
@@ -243,7 +324,12 @@ class AskodoxEyesSources {
   })  : helpers = helpers ?? {},
         _client = helperClient ?? ((helpers ?? const {}).isEmpty ? null : AskodoxEyesHelperClient()),
         _clock = clock ?? DateTime.now;
-  final AskodoxEyesPhoneCamera? phone;
+
+  /// This phone's back camera (0) and front camera (20); either may be missing.
+  final AskodoxEyesLens? phone, front;
+
+  /// Closes the phone lenses (the plugin camera, or the together mode) when the run stops.
+  final Future<void> Function()? closeLenses;
   final AskodoxEyesDvr? dvr;
 
   /// ONVIF cameras / recorders (phase 2): camera 1000 + 100 x index + channel is channel of onvif[index].
@@ -259,11 +345,18 @@ class AskodoxEyesSources {
   final Map<int, int> _fails = {};
   final Map<int, List<int>> _lastGrid = {};
   final Map<int, DateTime> _lastRefind = {};
+  final Map<int, int> _gen = {};
 
   AskodoxEyesHelperClient get _helperClient => _client ??= AskodoxEyesHelperClient();
 
+  AskodoxEyesLens? _lens(int cam) => cam == askodoxEyesPhoneCam ? phone : front;
+
+  /// How many times the phone camera [cam] has been (re)opened; 0 for every other camera.
+  int generation(int cam) => askodoxEyesIsOwnPhone(cam) ? (_lens(cam)?.generation ?? 0) : 0;
+
   Future<List<int>?> picture(int cam, {bool sub = true}) async {
-    if (cam == askodoxEyesPhoneCam) return await phone?.picture(sub: sub);
+    // this phone's cameras never fall through to the DVR (20 is not a DVR channel)
+    if (askodoxEyesIsOwnPhone(cam)) return await _lens(cam)?.picture(sub: sub);
     final link = helpers[cam];
     if (link != null) return _mark(cam, await _helperClient.picture(link, sub: sub));
     if (askodoxOnvifSplit(cam) case (final i, final ch)) {
@@ -274,7 +367,7 @@ class AskodoxEyesSources {
 
   /// A small colour picture for the recording (phone cameras only).
   Future<List<int>?> colorPicture(int cam) async {
-    if (cam == askodoxEyesPhoneCam) return await phone?.colorPicture();
+    if (askodoxEyesIsOwnPhone(cam)) return await _lens(cam)?.colorPicture();
     final link = helpers[cam];
     if (link != null) return _mark(cam, await _helperClient.picture(link, sub: true));
     return null;
@@ -283,8 +376,8 @@ class AskodoxEyesSources {
   /// The fast path for phone cameras (a grey grid, no JPEG); null for a DVR camera, whose looks come as JPEGs.
   Future<List<int>?> look(int cam, int w, int h) async {
     List<int>? g;
-    if (cam == askodoxEyesPhoneCam) {
-      g = phone?.grey(w, h);
+    if (askodoxEyesIsOwnPhone(cam)) {
+      g = await _lens(cam)?.look(w, h);
     } else if (helpers[cam] case final link?) {
       final t0 = _clock();
       g = _mark(cam, await _helperClient.look(link, w, h));
@@ -292,7 +385,15 @@ class AskodoxEyesSources {
     } else {
       return null;
     }
-    if (g != null) _motion(cam, g);
+    if (g != null) {
+      // a phone side that was just reopened (taking turns) starts a fresh comparison: the jump is not movement
+      final gen = generation(cam);
+      if (_gen[cam] != gen) {
+        _gen[cam] = gen;
+        _lastGrid.remove(cam);
+      }
+      _motion(cam, g);
+    }
     return g;
   }
 
@@ -364,7 +465,7 @@ class AskodoxEyesSources {
   }
 
   Future<void> close() async {
-    await phone?.stop();
+    await closeLenses?.call();
     dvr?.close();
     for (final o in onvif) {
       o.close();
