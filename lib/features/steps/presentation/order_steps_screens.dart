@@ -15,6 +15,7 @@ import '../../pos/presentation/pos_reservation_sheets.dart' show askodoxShowShop
 import '../../pack_check/pack_check.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
@@ -1056,8 +1057,6 @@ class _SuppliersStepsState extends ConsumerState<AskodoxSuppliersStepsScreen> {
       key: const Key('askodoxSuppliersSteps'),
       title: te ? 'కొనుగోళ్లు' : 'Purchases',
       more: [
-        AskodoxStepMore('askodoxSuppliersStepsFull', te ? 'పాత సప్లయర్ల పేజీ (కొత్త సప్లయర్)' : 'Old suppliers page (new supplier)',
-            Icons.menu_book_rounded, () => context.push('/pos/${widget.businessId}/suppliers?full=1')),
         AskodoxStepMore('askodoxSuppliersStepsOrders', te ? 'కొనుగోలు ఆర్డర్లు' : 'Purchase orders', Icons.assignment_outlined,
             () => context.push('/pos/${widget.businessId}/purchase-orders')),
       ],
@@ -1070,10 +1069,23 @@ class _SuppliersStepsState extends ConsumerState<AskodoxSuppliersStepsScreen> {
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(owed), label: te ? 'సప్లయర్లకు ఇవ్వాల్సింది' : 'You owe suppliers', size: 40),
                     const SizedBox(height: 10),
+                    // The add-supplier sheet (GSTIN / State kept for purchase GST) lives on the page (old page removed).
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('askodoxPosAddSupplier'),
+                        onPressed: () async {
+                          final made = await askodoxAddSupplierSheet(context, ref, widget.businessId);
+                          if (made != null && mounted) await _load();
+                        },
+                        icon: const Icon(Icons.person_add_alt),
+                        label: Text(te ? 'కొత్త సప్లయర్' : 'New supplier'),
+                      ),
+                    ),
                     if (list.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(te ? 'ముందు సప్లయర్‌ని చేర్చండి (⋮ → పాత పేజీ).' : 'Add a supplier first (⋮ → old page).',
+                        child: Text(te ? 'ముందు సప్లయర్‌ని చేర్చండి (పైన "కొత్త సప్లయర్").' : 'Add a supplier first ("New supplier" above).',
                             key: const Key('askodoxSuppliersStepsNone'), textAlign: TextAlign.center),
                       ),
                     for (final s in list)
