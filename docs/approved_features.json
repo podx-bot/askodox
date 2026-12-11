@@ -11732,6 +11732,10 @@
         {
           "change": "Branch claude/eye-fix-early-access 2026-12-09",
           "pr": 835
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 26: /learn/money + /learn/agents open for everyone; the page interview says what the page will do when asked"
         }
       ]
     },
