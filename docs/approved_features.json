@@ -22739,6 +22739,93 @@
           "askodoxAiImageSquare"
         ]
       }
+    },
+    {
+      "id": "camera_ai_modes",
+      "name": "Camera AI: gate count, ripe / raw, road watch, home alerts, birth watch, exercise",
+      "roles": [
+        "seller",
+        "staff",
+        "buyer"
+      ],
+      "domains": [
+        "seller",
+        "farm",
+        "vehicle",
+        "home"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/camera-ai/pair/start"
+        },
+        {
+          "method": "POST",
+          "path": "/api/camera-ai/pair/join"
+        },
+        {
+          "method": "GET",
+          "path": "/api/camera-ai/listeners"
+        },
+        {
+          "method": "POST",
+          "path": "/api/camera-ai/listeners/{listener}/approve"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/camera-ai/listeners/{other}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/camera-ai/alert"
+        },
+        {
+          "method": "GET",
+          "path": "/api/camera-ai/alerts"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxCameraAiStart",
+          "askodoxCameraAiStop",
+          "askodoxCameraAiOk",
+          "askodoxCameraAiLimitYes",
+          "askodoxCameraAiPair",
+          "askodoxCameraAiJoinCode"
+        ],
+        "symbols": [
+          "AskodoxCameraAiScreen",
+          "AskodoxAiRunner",
+          "AskodoxAiNightCheck",
+          "AskodoxAiVoice",
+          "AskodoxAiGate",
+          "AskodoxAiSpeedWatch",
+          "AskodoxAiDrowsy",
+          "AskodoxAiSoundWatch",
+          "AskodoxAiFallWatch",
+          "askodoxAiProduce"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_camera_ai.py"
+        ],
+        "flutter": [
+          "test/features/camera_ai/ai_jobs_test.dart",
+          "test/features/camera_ai/ai_runner_test.dart",
+          "test/features/camera_eyes/eyes_runner_test.dart"
+        ]
+      },
+      "dependencies": [
+        "camera_ai_engine"
+      ],
+      "status": "approved",
+      "purpose": "Owner 2026-12-11: the phone camera + on-phone AI does one job at a time for every kind of user (farm, shop, driver, home), and the person only says yes / no / stop.",
+      "expected_behavior": "/me/camera-ai and /pos/:id/camera-ai: pick a job with yes; gate count puts the line across the path itself and counts out / back per group (evening check says how many did not come back, to paired phones); produce counts ripe / half / raw / spoiled by colour; vehicle says slow down over the person's own limit or a read board, red signal, close ahead, animal on road, or with the front camera sleepy / tea break; home hears baby cry / scream / smoke alarm / glass and asks after a fall, alerting paired phones only if nobody answers in 30 s; birth watch learns the pen 2 hours first; exercise counts reps; camera eyes' night alarm is held back only for a cat / dog / bird in good light in 3 of 3 looks. Runs only with the page open, slows when hot / low battery, aid jobs say they are only an aid (112).",
+      "history": [
+        "2026-12-11 owner: \"ఈ ఏఐ ప్లస్ కెమెరాని వాడుకుంటూ చాలా ఫీచర్స్ చేయొచ్చు\""
+      ]
     }
   ]
 }

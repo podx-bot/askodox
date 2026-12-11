@@ -13,6 +13,7 @@ import 'shop_follow_screens.dart';
 import 'shop_post_screens.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
+import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../business_story/business_story.dart';
 import '../../explainers/explainer_cards.dart';
@@ -56,6 +57,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   // Owner 2026-12-03: Creator Camera -- the phone watches the frame while a video is recorded (no motor tripod).
   GoRoute(path: '/me/creator-camera', builder: (context, state) => const AskodoxCreatorCameraScreen()),
+  // Owner 2026-12-11: Camera AI for everyone (farm gate count, ripe / raw, road, home, birth, exercise), on the phone.
+  GoRoute(path: '/me/camera-ai', builder: (context, state) => AskodoxCameraAiScreen(job: state.uri.queryParameters['job'] ?? '')),
   // Owner 2026-12-04: the shop's name (or its board photo) alone -> the whole setup, ONE preview, yes.
   GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),
   // Owner 2026-12-06: after sign-up, a short talk fills Me + My Business; one yes saves it; then the fitting features.
