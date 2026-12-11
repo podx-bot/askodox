@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
@@ -11,7 +10,7 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 23): all my branches `/me/branches`. Top = today's sales of every linked branch
 /// together, middle = ONE list of the branches (tap = take it out of the link), bottom = ONE big button (link shops).
-/// Each branch keeps its own bills and GST; only the delivery people become one pool. Old page stays at `?full=1`.
+/// Each branch keeps its own bills and GST; only the delivery people become one pool. The old page was removed 2026-12-11.
 class AskodoxBranchesStepsScreen extends ConsumerStatefulWidget {
   const AskodoxBranchesStepsScreen({super.key});
 
@@ -116,9 +115,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final title = te ? 'నా అన్ని శాఖలు' : 'All my branches';
-    final more = [
-      AskodoxStepMore('askodoxBranchesStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded, () => context.push('/me/branches?full=1')),
-    ];
+    const more = <AskodoxStepMore>[];
     if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
     var sales = 0;
     var bills = 0;

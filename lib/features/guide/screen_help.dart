@@ -340,10 +340,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/biz/:id/money/cashbook': _H('Cashbook', 'క్యాష్‌బుక్', [
     'The number on top is what is left this month. Tap "Write an entry", choose money in or out, type the amount.',
-    'Tap a line to remove a wrong one — Undo brings it back. Other months and the old page: ⋮ at the top.',
+    'Tap a line to remove a wrong one — Undo brings it back. Other months: ⋮ at the top.',
   ], [
     'పైన ఉన్న నంబర్ ఈ నెల మిగిలింది. "ఎంట్రీ రాయి" నొక్కి, ఆదాయం / ఖర్చు ఎంచుకుని, మొత్తం రాయండి.',
-    'తప్పు వరుస నొక్కి తీసేయండి — "వెనక్కి" తో మళ్ళీ వస్తుంది. ఇతర నెలలు, పాత పేజీ: పైన ⋮.',
+    'తప్పు వరుస నొక్కి తీసేయండి — "వెనక్కి" తో మళ్ళీ వస్తుంది. ఇతర నెలలు: పైన ⋮.',
   ]),
   '/biz/:id/money/dues': _H('Dues', 'బాకీలు', [
     'Three steps. 1: tap who paid (the total owed is on top; say or type a name). 2: type how much — "all" is ready; cash or online.',
@@ -1004,12 +1004,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Top: your colour. Tap free / on a job / off. Not changed for 3 hours = grey; after 11 PM = red.',
     'The list: the job you are on first, then the shops asking you. Tap one to answer "I\'ll come now", 10 / 20 / 30 min or can\'t.',
     'On a job: Directions opens Google Maps; UPI / QR shows the SHOP OWNER\'s QR with the amount. Tap how it was paid when done.',
-    'The big button opens the first job. The old page is in the menu (three dots).',
+    'The big button opens the first job.',
   ], [
     'పైన మీ రంగు. ఖాళీ / పనిలో / ఆఫ్ నొక్కండి. 3 గంటలు మార్చకపోతే బూడిద; రాత్రి 11 తర్వాత ఎరుపు.',
     'లిస్ట్: మీరు ఉన్న పని ముందు, తర్వాత అడుగుతున్న షాపులు. ఒకటి నొక్కి "వెంటనే వస్తా", 10 / 20 / 30 ని. లేదా "కుదరదు" చెప్పండి.',
     'పనిలో: "దారి చూపించు" Google Maps తెరుస్తుంది; UPI / QR = షాప్ ఓనర్ QR. అయ్యాక డబ్బు ఎలా వచ్చిందో నొక్కండి.',
-    'పెద్ద బటన్ మొదటి పనిని తెరుస్తుంది. పాత పేజీ మెనూ (మూడు చుక్కలు) లో ఉంది.',
+    'పెద్ద బటన్ మొదటి పనిని తెరుస్తుంది.',
   ]),
   '/pos/:id/team': _H('Workers & team', 'పని వాళ్ళు & టీమ్', [
     'The number on top is the people in your team. Tap a person to call them.',
@@ -1587,11 +1587,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [
     'Four steps of an order (new, kitchen, ready, delivery): tap one and choose who is told. Nobody chosen = the people of that role.',
     'The big button opens Staff, where you add people with a phone number and a role.',
-    'The menu (three dots) has what a table can ask for (water, gravy, the bill), your welcome and thank-you words, and the old page.',
+    'The menu (three dots) has what a table can ask for (water, gravy, the bill) and your welcome and thank-you words.',
   ], [
     'ఆర్డర్ నాలుగు స్టెప్స్ (కొత్త, వంటగది, సిద్ధం, డెలివరీ): ఒకటి నొక్కి ఎవరికి చెప్పాలో ఎంచుకోండి. ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్ళకి.',
     'పెద్ద బటన్ సిబ్బంది పేజీ తెరుస్తుంది; అక్కడ ఫోన్ నంబర్, పాత్రతో మనుషులను చేర్చండి.',
-    'మూడు చుక్కల మెనూలో టేబుల్ దగ్గర అడిగేవి (నీళ్లు, గ్రేవీ, బిల్), స్వాగతం / ధన్యవాదాల మాటలు, పాత పేజీ ఉన్నాయి.',
+    'మూడు చుక్కల మెనూలో టేబుల్ దగ్గర అడిగేవి (నీళ్లు, గ్రేవీ, బిల్), స్వాగతం / ధన్యవాదాల మాటలు ఉన్నాయి.',
   ]),
   '/desk/:id/sales': _H('Sales', 'అమ్మకాలు', [
     'The number on top is the sales of today, this week or this month ("Change period"); below: how it was paid and best sellers.',
@@ -1845,11 +1845,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/printer': _H('Printer', 'ప్రింటర్', [
     'The top shows the printer in use. The big button does a test print, or finds a printer when you have none.',
     'Finding one: choose how it connects (Bluetooth search, Paired in phone settings, or USB with an OTG cable), then tap your printer in the list.',
-    'The menu (three dots) has another printer, the paper size (58 / 80 mm) and the old page.',
+    'The menu (three dots) has another printer and the paper size (58 / 80 mm).',
   ], [
     'పైన వాడుతున్న ప్రింటర్ కనిపిస్తుంది. పెద్ద బటన్ టెస్ట్ ప్రింట్ చేస్తుంది; ప్రింటర్ లేకపోతే వెతుకుతుంది.',
     'వెతకడం: ఎలా కనెక్ట్ అయిందో ఎంచుకోండి (బ్లూటూత్ వెతుకు, ఫోన్ సెట్టింగ్స్‌లో జత చేసినవి, లేదా OTG కేబుల్‌తో USB), తర్వాత లిస్ట్‌లో మీ ప్రింటర్ నొక్కండి.',
-    'మూడు చుక్కల మెనూలో వేరే ప్రింటర్, పేపర్ సైజు (58 / 80 mm), పాత పేజీ ఉన్నాయి.',
+    'మూడు చుక్కల మెనూలో వేరే ప్రింటర్, పేపర్ సైజు (58 / 80 mm) ఉన్నాయి.',
   ]),
   '/pos/:id/advance': _H('Shop advance', 'షాప్ అడ్వాన్స్', [
     'Read the terms, tick to accept, set the limit and turn it on.',

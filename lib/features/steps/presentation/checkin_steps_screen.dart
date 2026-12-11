@@ -21,7 +21,7 @@ const _purple = Color(0xFF0F5E63);
 /// (I'm in / I'm leaving, by today's state) ② WHERE: the phone's real location inside the shop's radius (owner
 /// 2026-11-23: compulsory; fake GPS refused; far = "ask the owner"; the owner sets the shop pin here the first time),
 /// then WHO: a live face check (random head turn / tilt / blink -- a photo of a photo cannot do it) ③ ✓ the time + how
-/// far from the shop. Half day / leave are the small words under the button. Old page `?full=1`.
+/// far from the shop. Half day / leave are the small words under the button. The old page was removed 2026-12-11.
 class AskodoxCheckInStepsScreen extends ConsumerStatefulWidget {
   const AskodoxCheckInStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -207,8 +207,6 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
     return [
       AskodoxStepMore('askodoxCheckInStepsToday', te ? 'ఈ రోజు హాజరు' : "Today's attendance", Icons.how_to_reg_rounded,
           () => context.push('/biz/$id/staff/today')),
-      AskodoxStepMore('askodoxCheckInStepsFull', te ? 'పాత హాజరు పేజీ' : 'Old check-in page', Icons.history_rounded,
-          () => context.push('/biz/$id/staff/checkin?full=1')),
     ];
   }
 

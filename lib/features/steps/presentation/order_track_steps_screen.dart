@@ -19,8 +19,8 @@ import 'step_kit.dart';
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
 /// Top = where the order is now (one big line), middle = ONE list (the steps with their times, then the items and the
 /// bill), bottom = ONE big button (how will you pay: cash / online, or rate it once it is done, or call the shop).
-/// Cancel (asks once), call, shop page and the old page live in ⋮. Refreshes every 8 s like before; the rating sheet
-/// still opens by itself when the server asks. Old page stays at `?full=1`.
+/// Cancel (asks once), call, shop page live in ⋮. Refreshes every 8 s like before; the rating sheet
+/// still opens by itself when the server asks. The old page was removed 2026-12-11.
 class AskodoxOrderTrackStepsScreen extends ConsumerStatefulWidget {
   const AskodoxOrderTrackStepsScreen({super.key, required this.orderId});
   final String orderId;
@@ -183,8 +183,6 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       if ('${o?['business_id'] ?? ''}'.isNotEmpty)
         AskodoxStepMore('askodoxOrderTrackStepsShop', te ? 'షాప్ పేజీ' : 'Shop page', Icons.storefront_outlined,
             () => context.push('/shops/${o!['business_id']}')),
-      AskodoxStepMore('askodoxOrderTrackStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/order-desk/track/${widget.orderId}?full=1')),
     ];
     final title = o == null ? (te ? 'నా ఆర్డర్' : 'My order') : '${o['business_name'] ?? ''}';
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));

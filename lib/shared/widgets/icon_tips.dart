@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api/api_client.dart' show askodoxErrorLanguage;
+import 'release_icons.dart';
 
 /// A name for every icon-only button (owner 2026-12-05, Screen Auditor: "a button with no name"). TalkBack reads it,
 /// a long press shows it. The words follow the screen's language (`askodoxErrorLanguage` is set from the locale in
@@ -12,6 +13,8 @@ String askodoxIconTip(IconData icon) {
 }
 
 final Map<IconData, (String, String)> _tips = {
+  // Kept for the Shorebird patch (no tip; a real tip below wins): see release_icons.dart.
+  for (final i in askodoxReleaseIcons) i: ('', ''),
   for (final i in [Icons.send, Icons.send_rounded]) i: ('Send', 'పంపు'),
   for (final i in [Icons.close, Icons.close_rounded, Icons.cancel_outlined]) i: ('Close', 'మూసివేయి'),
   for (final i in [Icons.remove_circle_outline, Icons.remove_circle_outline_rounded, Icons.remove, Icons.remove_rounded])

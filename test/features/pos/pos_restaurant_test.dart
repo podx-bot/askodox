@@ -118,34 +118,6 @@ void main() {
     expect(find.textContaining('in kitchen'), findsOneWidget);
   });
 
-  testWidgets('kitchen screen marks a ticket ready', (tester) async {
-    var status = 'new';
-    final api = _Api((method, path, body) {
-      if (path.endsWith('/kitchen')) {
-        return {
-          'kots': status == 'served'
-              ? []
-              : [
-                  {'id': 'k1', 'number': 7, 'status': status, 'table_name': 'T3', 'kind': 'dine_in', 'items': [
-                    {'name': 'Tea', 'qty_milli': 3000, 'note': '', 'status': 'sent'},
-                  ]},
-                ],
-        };
-      }
-      if (path.endsWith('/kitchen/k1')) {
-        status = '${(body as Map)['status']}';
-        return <String, Object?>{};
-      }
-      return <String, Object?>{};
-    });
-    await _pump(tester, api, const AskodoxPosKitchenScreen(businessId: 'b1', refreshEvery: Duration(hours: 1)));
-    expect(find.textContaining('KOT 7 · T3'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxPosKotReady-7')));
-    await tester.pumpAndSettle();
-    expect(status, 'ready');
-    expect(find.textContaining('· ready'), findsOneWidget);
-  });
-
   testWidgets('hold parks the cart as a draft (not an invoice) and resume brings it back', (tester) async {
     final drafts = <Map<String, Object?>>[];
     final api = _Api((method, path, body) {

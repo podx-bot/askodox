@@ -12,8 +12,6 @@ import 'pos_reservation_sheets.dart';
 import 'pos_sale_screen.dart' show AskodoxPosPaymentSheet, askodoxDefaultUpi;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
-import '../../../core/net/shop_changes_watch.dart';
-import '../../../core/providers/backend_providers.dart';
 
 /// Floor view: tables with their open orders; takeaway / delivery orders below.
 class AskodoxPosTablesScreen extends ConsumerStatefulWidget {
@@ -493,116 +491,6 @@ class _AskodoxPosOrderScreenState extends ConsumerState<AskodoxPosOrderScreen> {
                 ),
               ],
             ]),
-    );
-  }
-}
-
-/// Kitchen display: tickets oldest first; refreshes every 10 s.
-class AskodoxPosKitchenScreen extends ConsumerStatefulWidget {
-  const AskodoxPosKitchenScreen({super.key, required this.businessId, this.refreshEvery = const Duration(seconds: 10)});
-  final String businessId;
-  final Duration refreshEvery;
-
-  @override
-  ConsumerState<AskodoxPosKitchenScreen> createState() => _AskodoxPosKitchenScreenState();
-}
-
-class _AskodoxPosKitchenScreenState extends ConsumerState<AskodoxPosKitchenScreen> {
-  List<AskodoxJson>? _kots;
-  String? _error;
-  Timer? _timer;
-  late final AskodoxShopWatch _watch;
-  late final AskodoxPosRepository _repo;
-
-  @override
-  void initState() {
-    super.initState();
-    _repo = ref.read(askodoxPosRepositoryProvider);
-    _load();
-    // Speed fix 5: the server says the moment this shop changes; the timer is then only a safety load.
-    _watch = AskodoxShopWatch(
-        businessId: widget.businessId,
-        ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
-        onChange: _load)
-      ..start();
-    _timer = Timer.periodic(widget.refreshEvery, (_) {
-      if (_watch.pollDue()) _load();
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _watch.stop();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final k = await _repo.kitchen(widget.businessId);
-      if (mounted) {
-        setState(() {
-          _kots = k;
-          _error = null;
-        });
-      }
-    } on AskodoxPosException catch (e) {
-      if (mounted) setState(() => _error = e.message(askodoxPosTe(context)));
-    }
-  }
-
-  Future<void> _set(AskodoxJson kot, String status) async {
-    try {
-      await _repo.setKotStatus(widget.businessId, '${kot['id']}', status);
-      await _load();
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(askodoxPosTe(context)));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final te = askodoxPosTe(context);
-    final kots = _kots;
-    return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'వంటగది KOT' : 'Kitchen (KOT)')),
-      body: kots == null
-          ? (_error == null ? const Center(child: CircularProgressIndicator()) : Center(child: Text(_error!)))
-          : kots.isEmpty
-              ? Center(child: Text(te ? 'పెండింగ్ ఆర్డర్లు లేవు.' : 'No pending tickets.', key: const Key('askodoxPosKitchenEmpty')))
-              : ListView(key: const Key('askodoxPosKitchen'), padding: const EdgeInsets.all(12), children: [
-                  for (final k in kots)
-                    Card(
-                      key: ValueKey('askodoxPosKot-${k['number']}'),
-                      color: switch ('${k['status']}') {
-                        'ready' => const Color(0xFFDCF6E8),
-                        'preparing' => const Color(0xFFF9F6DB),
-                        _ => null,
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('KOT ${k['number']} · ${k['table_name'] ?? k['kind']} · ${k['status']}',
-                              style: const TextStyle(fontWeight: FontWeight.w900)),
-                          for (final i in askodoxPosList(k['items']))
-                            Text('• ${askodoxQty(askodoxPosInt(i['qty_milli']), '')} × ${i['name']}'
-                                '${'${i['note'] ?? ''}'.isEmpty ? '' : ' — ${i['note']}'}'
-                                '${i['status'] == 'void' ? (te ? ' (రద్దు)' : ' (VOID)') : ''}'),
-                          Wrap(spacing: 8, children: [
-                            if (k['status'] == 'new')
-                              OutlinedButton(onPressed: () => _set(k, 'preparing'), child: Text(te ? 'తయారవుతోంది' : 'Preparing')),
-                            if (k['status'] == 'new' || k['status'] == 'preparing')
-                              FilledButton(
-                                  key: ValueKey('askodoxPosKotReady-${k['number']}'),
-                                  onPressed: () => _set(k, 'ready'),
-                                  child: Text(te ? 'రెడీ' : 'Ready')),
-                            if (k['status'] == 'ready')
-                              FilledButton(onPressed: () => _set(k, 'served'), child: Text(te ? 'వడ్డించాం' : 'Served')),
-                          ]),
-                        ]),
-                      ),
-                    ),
-                ]),
     );
   }
 }

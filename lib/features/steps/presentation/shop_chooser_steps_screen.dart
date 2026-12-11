@@ -12,14 +12,13 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 34): "which shop?" pages — `/pos` (shop billing) and `/crm` (Business CRM).
 /// Top = ONE question (which shop?), middle = ONE list of my shops (tap = open it), bottom = ONE big button (add a shop).
-/// [jumpIfOne] opens the only shop at once (CRM did that before). Old pages stay at `?full=1`.
+/// [jumpIfOne] opens the only shop at once (CRM did that before).
 class AskodoxShopChooserStepsScreen extends ConsumerStatefulWidget {
   const AskodoxShopChooserStepsScreen({
     super.key,
     required this.titleEn,
     required this.titleTe,
     required this.openRoute,
-    required this.fullRoute,
     this.jumpIfOne = false,
   });
 
@@ -28,7 +27,6 @@ class AskodoxShopChooserStepsScreen extends ConsumerStatefulWidget {
 
   /// Where a shop row goes: `/pos/<id>` or `/pos/<id>/crm`.
   final String Function(String businessId) openRoute;
-  final String fullRoute;
   final bool jumpIfOne;
 
   @override
@@ -84,10 +82,7 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
   Widget build(BuildContext context) {
     final te = _te;
     final title = te ? widget.titleTe : widget.titleEn;
-    final more = [
-      AskodoxStepMore('askodoxShopChooserStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push(widget.fullRoute)),
-    ];
+    const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final shops = _shops;
     if (shops == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));

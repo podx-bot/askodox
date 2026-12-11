@@ -19,14 +19,12 @@ import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
-import 'pos_agent_screens.dart';
 import 'pos_bills_screens.dart';
 import 'pos_catalogue_screens.dart';
 import 'pos_collect_screens.dart';
 import 'pos_crm_screens.dart';
 import 'pos_frontdesk_screens.dart';
 import 'pos_desk_manage_screens.dart';
-import 'pos_dues_screen.dart';
 import 'delivery_jobs_screens.dart';
 import 'workforce_screens.dart';
 import 'pos_frontdesk_staff_screens.dart';
@@ -80,10 +78,8 @@ import '../../yield/stock_setup.dart';
 import '../../yield/rate_trend.dart';
 import '../../yield/weekly_report.dart';
 import '../../yield/yield_screen.dart';
-import 'branches_screen.dart';
 import 'pos_restaurant_screens.dart';
 import 'pos_sale_screen.dart';
-import 'pos_selfshop_screens.dart';
 import 'pos_shop_tool_screen.dart';
 
 /// Universal POS routes (entry: My Business -> Shop billing).
@@ -97,7 +93,7 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   GoRoute(
       path: '/me/bills',
       builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxMyBillsScreen() : const AskodoxMyBillsStepsScreen()),
+          const AskodoxMyBillsStepsScreen()),
   // Owner 2026-11-22: the Money screen of each side opens only its own money (?owner=me | <shop id>&lock=1).
   // Buy together (owner 2026-12-05): join a neighbours' group by code; ?code= fills the box.
   GoRoute(
@@ -135,9 +131,7 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
           step: int.tryParse(state.uri.queryParameters['step'] ?? '') ?? 0, fake: state.uri.queryParameters['fake'] ?? '')),
   GoRoute(
       path: '/me/payment-methods',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? const AskodoxMyPaymentMethodsScreen()
-          : const AskodoxPaymentMethodsStepsScreen()),
+      builder: (context, state) => const AskodoxPaymentMethodsStepsScreen()),
   // Payment sound alerts without the POS (owner 2026-11-10): the shop, its staff and who hears the sound.
   GoRoute(path: '/me/payment-alerts', builder: (context, state) => const AskodoxMyPaymentAlertsScreen()),
   GoRoute(
@@ -167,12 +161,10 @@ final askodoxFrontDeskRoutes = <GoRoute>[
   GoRoute(
       path: '/order-desk/enter',
       builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxOrderCodeScreen() : const AskodoxOrderCodeStepsScreen()),
+          const AskodoxOrderCodeStepsScreen()),
   GoRoute(
       path: '/order-desk/track/:oid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxOrderTrackScreen(orderId: state.pathParameters['oid']!)
-          : AskodoxOrderTrackStepsScreen(orderId: state.pathParameters['oid']!)),
+      builder: (context, state) => AskodoxOrderTrackStepsScreen(orderId: state.pathParameters['oid']!)),
   // Owner 2026-11-18: order notifications sent before the fix point here ("Page not found").
   GoRoute(path: '/order/track/:oid', redirect: (context, state) => '/order-desk/track/${state.pathParameters['oid']}'),
   GoRoute(path: '/pos/:id/orders', redirect: (context, state) => '/desk/${state.pathParameters['id']}'),
@@ -191,9 +183,7 @@ final askodoxFrontDeskRoutes = <GoRoute>[
               startSite: state.uri.queryParameters['site'])),
   GoRoute(
       path: '/desk/:id/settings',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxDeskSettingsScreen(businessId: state.pathParameters['id']!)
-          : AskodoxDeskSettingsStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxDeskSettingsStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/desk/:id/sales',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -201,9 +191,7 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           : AskodoxSalesStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/desk/:id/qr',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxDeskQrScreen(businessId: state.pathParameters['id']!)
-          : AskodoxDeskQrStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxDeskQrStepsScreen(businessId: state.pathParameters['id']!)),
 ];
 
 final askodoxPosRoutes = <GoRoute>[
@@ -247,10 +235,8 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
   GoRoute(
       path: '/pos',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? const AskodoxPosHomeScreen()
-          : AskodoxShopChooserStepsScreen(
-              titleEn: 'Shop billing (POS)', titleTe: 'షాప్ బిల్లింగ్ (POS)', openRoute: (id) => '/pos/$id', fullRoute: '/pos?full=1')),
+      builder: (context, state) => AskodoxShopChooserStepsScreen(
+              titleEn: 'Shop billing (POS)', titleTe: 'షాప్ బిల్లింగ్ (POS)', openRoute: (id) => '/pos/$id')),
   GoRoute(path: '/pos/:id', builder: (context, state) => AskodoxPosDashboardScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/collect',
@@ -264,7 +250,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/me/deliveries',
       builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxMyDeliveriesScreen() : const AskodoxMyDeliveriesStepsScreen()),
+          const AskodoxMyDeliveriesStepsScreen()),
   // Workers under an authority (owner plan 2026-11-24 steps 3-6): the worker, the authority's team, a customer.
   GoRoute(
       path: '/me/work',
@@ -277,11 +263,11 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxTeamStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/me/branches',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1' ? const AskodoxBranchesScreen() : const AskodoxBranchesStepsScreen()),
+      builder: (context, state) => const AskodoxBranchesStepsScreen()),
   GoRoute(
       path: '/hire',
       builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxHireScreen() : const AskodoxHireStepsScreen()),
+          const AskodoxHireStepsScreen()),
   // The person's OWN ways to be paid (any app's / bank's UPI QR, bank account).
   GoRoute(
       path: '/pos/:id/payment-alerts',
@@ -289,31 +275,24 @@ final askodoxPosRoutes = <GoRoute>[
   // Role-based AI agents (shop dashboard tile) + the personal buyer agent (Profile -> Personal Finance).
   GoRoute(
       path: '/pos/:id/agents',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosAgentsScreen(businessId: state.pathParameters['id']!)
-          : AskodoxAgentsStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxAgentsStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/agents/inbox', builder: (context, state) => AskodoxAgentInboxScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/agents/log', builder: (context, state) => AskodoxAgentLogScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/agents/settings', builder: (context, state) => AskodoxAgentSettingsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/agents/:agent',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosAgentScreen(businessId: state.pathParameters['id']!, agent: state.pathParameters['agent']!)
-          : AskodoxAgentStepsScreen(businessId: state.pathParameters['id']!, agent: state.pathParameters['agent']!)),
+      builder: (context, state) => AskodoxAgentStepsScreen(businessId: state.pathParameters['id']!, agent: state.pathParameters['agent']!)),
   GoRoute(
       path: '/me/agent',
       builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxBuyerAgentScreen() : const AskodoxBuyerAgentStepsScreen()),
+          const AskodoxBuyerAgentStepsScreen()),
   // Business CRM (My Business -> Business CRM; also a tile on the shop dashboard).
   GoRoute(
       path: '/crm',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? const AskodoxCrmEntryScreen()
-          : AskodoxShopChooserStepsScreen(
+      builder: (context, state) => AskodoxShopChooserStepsScreen(
               titleEn: 'Business CRM',
               titleTe: 'Business CRM',
               openRoute: (id) => '/pos/$id/crm',
-              fullRoute: '/crm?full=1',
               jumpIfOne: true)),
   GoRoute(
       path: '/pos/:id/crm',
@@ -334,9 +313,7 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxCrmLeadStepsScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)),
   GoRoute(
       path: '/pos/:id/crm/complaint/:cid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosCrmComplaintScreen(businessId: state.pathParameters['id']!, complaintId: state.pathParameters['cid']!)
-          : AskodoxCrmComplaintStepsScreen(businessId: state.pathParameters['id']!, complaintId: state.pathParameters['cid']!)),
+      builder: (context, state) => AskodoxCrmComplaintStepsScreen(businessId: state.pathParameters['id']!, complaintId: state.pathParameters['cid']!)),
   GoRoute(
       path: '/pos/:id/crm/customer/:cid',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -356,9 +333,7 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxItemsStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/catalogue',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosCatalogueScreen(businessId: state.pathParameters['id']!)
-          : AskodoxCatalogueStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxCatalogueStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/item/:pid',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -373,9 +348,7 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => AskodoxShopBargainsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/dues',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosDuesScreen(businessId: state.pathParameters['id']!)
-          : AskodoxDuesRemindersStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxDuesRemindersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/customers',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -388,17 +361,10 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxCustomerAccountStepsScreen(businessId: state.pathParameters['id']!, customerId: state.pathParameters['cid']!)),
   GoRoute(
       path: '/pos/:id/invoices',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosInvoicesScreen(businessId: state.pathParameters['id']!)
-          : AskodoxInvoicesStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxInvoicesStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/invoice/:iid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosInvoiceScreen(
-              businessId: state.pathParameters['id']!,
-              invoiceId: state.pathParameters['iid']!,
-              fresh: state.uri.queryParameters['fresh'] == '1')
-          : AskodoxInvoiceStepsScreen(
+      builder: (context, state) => AskodoxInvoiceStepsScreen(
               businessId: state.pathParameters['id']!,
               invoiceId: state.pathParameters['iid']!,
               fresh: state.uri.queryParameters['fresh'] == '1')),
@@ -489,9 +455,7 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxTableOrderStepsScreen(businessId: state.pathParameters['id']!, orderId: state.pathParameters['oid']!)),
   GoRoute(
       path: '/pos/:id/kitchen',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosKitchenScreen(businessId: state.pathParameters['id']!)
-          : AskodoxKitchenStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxKitchenStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/suppliers',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -504,14 +468,10 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxSupplierAccountStepsScreen(businessId: state.pathParameters['id']!, supplierId: state.pathParameters['sid']!)),
   GoRoute(
       path: '/pos/:id/purchase/new',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosPurchaseScreen(businessId: state.pathParameters['id']!)
-          : AskodoxPurchaseStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPurchaseStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/purchase-orders',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosPurchaseOrdersScreen(businessId: state.pathParameters['id']!)
-          : AskodoxPurchaseOrdersStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPurchaseOrdersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/stock-report',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
@@ -519,26 +479,20 @@ final askodoxPosRoutes = <GoRoute>[
           : AskodoxStockStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/printer',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? const AskodoxPosPrinterScreen()
-          : AskodoxPrinterStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPrinterStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/advance', builder: (context, state) => AskodoxPosAdvanceSettingsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/selfshop',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosSelfShopScreen(businessId: state.pathParameters['id']!)
-          : AskodoxSelfShopOwnerStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxSelfShopOwnerStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/selfshop/:sid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosSelfShopCheckScreen(businessId: state.pathParameters['id']!, sessionId: state.pathParameters['sid']!)
-          : AskodoxSelfShopCheckStepsScreen(businessId: state.pathParameters['id']!, sessionId: state.pathParameters['sid']!)),
+      builder: (context, state) => AskodoxSelfShopCheckStepsScreen(businessId: state.pathParameters['id']!, sessionId: state.pathParameters['sid']!)),
   // Customer side: scan & shop in a store that turned self-shopping on.
   GoRoute(
       path: '/shop-scan',
       builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxSelfShopScreen() : const AskodoxShopScanStepsScreen()),
+          const AskodoxShopScanStepsScreen()),
   // Customer side: approve / reject what shops recorded against your number.
   GoRoute(path: '/me/shop-advances', builder: (context, state) => const AskodoxMyShopAdvancesScreen()),
 ];

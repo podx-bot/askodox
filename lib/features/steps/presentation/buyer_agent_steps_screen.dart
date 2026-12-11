@@ -10,8 +10,8 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 29): the buyer's own helper `/me/agent`.
 /// Top = ONE question box, middle = the answer (from the person's own shop records: bills, dues, shop advances),
-/// bottom = ONE big Ask button with the mic (the mic fills the box and asks). Shop advances + the old page in ⋮.
-/// The agent only reads; it never pays, approves or messages anyone. Old page stays at `?full=1`.
+/// bottom = ONE big Ask button with the mic (the mic fills the box and asks). Shop advances in ⋮.
+/// The agent only reads; it never pays, approves or messages anyone. The old page was removed 2026-12-11 (tester advice 25).
 class AskodoxBuyerAgentStepsScreen extends ConsumerStatefulWidget {
   const AskodoxBuyerAgentStepsScreen({super.key});
 
@@ -75,8 +75,6 @@ class _BuyerAgentStepsState extends ConsumerState<AskodoxBuyerAgentStepsScreen> 
       more: [
         AskodoxStepMore('askodoxBuyerAgentStepsAdvances', te ? 'షాప్ అడ్వాన్సులు' : 'Shop advances', Icons.savings_outlined,
             () => context.push('/me/shop-advances')),
-        AskodoxStepMore('askodoxBuyerAgentStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/me/agent?full=1')),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         TextField(

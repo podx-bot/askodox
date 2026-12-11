@@ -17,7 +17,7 @@ const _device = MethodChannel('com.askodox.app/device');
 
 /// Owner 2026-11-24 (3-step design, batch 9): one bill `/pos/:id/invoice/:iid`. Top = the total, middle = the bill,
 /// bottom = ONE big button (Next bill right after billing, else Share PDF). Print / text share / return / cancel are in the
-/// header menu; the old page stays at `?full=1`. Returns and cancels keep the record (credit note), money is only recorded.
+/// header menu; the old page was removed 2026-12-11. Returns and cancels keep the record (credit note), money is only recorded.
 class AskodoxInvoiceStepsScreen extends ConsumerStatefulWidget {
   const AskodoxInvoiceStepsScreen({super.key, required this.businessId, required this.invoiceId, this.fresh = false});
   final String businessId;
@@ -164,8 +164,6 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
           AskodoxStepMore('askodoxInvoiceStepsReturn', te ? 'రిటర్న్ / క్రెడిట్ నోట్' : 'Return / credit note', Icons.undo, () => _creditAll(inv)),
         if (isInvoice && askodoxPosCan(business, 'cancel'))
           AskodoxStepMore('askodoxInvoiceStepsCancel', te ? 'బిల్లు రద్దు' : 'Cancel bill', Icons.cancel_outlined, _cancel),
-        AskodoxStepMore('askodoxInvoiceStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/invoice/${widget.invoiceId}?full=1')),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxStepBigNumber(askodoxPaise(total),
