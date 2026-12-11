@@ -8184,7 +8184,7 @@
       "id": "shop_sales_page",
       "name": "Sales page: today / week / month from the shop's own bills",
       "purpose": "Total, bills, how it was paid, dues, best sellers, latest bills; cancelled bills never counted.",
-      "expected_behavior": "GET /sales (owner / manager / accountant) from pos_invoices and pos_payments; tile in My Business.",
+      "expected_behavior": "GET /sales (owner / manager / accountant) from pos_invoices and pos_payments; tile in My Business. The 3-step page /desk/:id/sales shows the total, bills + baaki, returns / cancelled, how it was paid, best sellers, day by day (week / month), the latest bills (tap = that bill) and the note; no old page.",
       "roles": [
         "any signed-in user"
       ],
@@ -8199,9 +8199,9 @@
       ],
       "ui": {
         "keys": [
-          "askodoxDeskSales",
-          "askodoxDeskSalesPeriod",
-          "askodoxDeskSalesTotal",
+          "askodoxSalesSteps",
+          "askodoxSalesStepsChange",
+          "askodoxSalesStepsSplit",
           "askodoxMyBusinessSales"
         ]
       },
@@ -8210,7 +8210,9 @@
         "backend": [
           "tests/test_pos_sales.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/steps/report_steps_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
@@ -8218,6 +8220,10 @@
         {
           "date": "2026-11-16",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2a (tester advice 25): old /desk/:id/sales page (AskodoxDeskSalesScreen) removed; day by day, latest bills, returns / cancelled and the note moved into the 3-step sales page."
         }
       ]
     },
@@ -16335,7 +16341,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "GST: GST of the month on top, one row per rate, big button = change month. Purchase orders: orders waiting for goods on top, one row per order (tap = the order), big button = new order. Bill history: total on top + totals by way of paying, chips all / cash / online / baaki (every unpaid bill, any day) / cancelled, search, one row per bill (tap = that bill's page), big button = change day. Sales: sales on top, how it was paid and best sellers, big button = change period. The old pages open at ?full=1.",
+      "expected_behavior": "GST: GST of the month on top, one row per rate, big button = change month. Purchase orders: orders waiting for goods on top, one row per order (tap = the order), big button = new order. Bill history: total on top + totals by way of paying, chips all / cash / online / baaki (every unpaid bill, any day) / cancelled, search, one row per bill (tap = that bill's page), big button = change day. Sales: sales on top, returns / cancelled, how it was paid, best sellers, day by day (week / month), latest bills (tap = that bill), the note, big button = change period. Purchase orders, bill history and sales have no old page; GST's opens at ?full=1 until group 5a.",
       "history": [
         {
           "approved_by": "owner",
@@ -16349,6 +16355,10 @@
         {
           "pr": null,
           "change": "2026-12-11: stage 2 group 1 of tester advice 25 (owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'): bill history: the old pages (/bills/:id?full=1, /biz/:id/money/history?full=1) removed; their kind filters and totals are on the 3-step page, a row opens /pos/:id/invoice/:iid."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2a (tester advice 25): sales old page removed; its missing parts moved in."
         }
       ],
       "tests": {
@@ -16363,7 +16373,9 @@
           "askodoxPurchaseOrdersSteps",
           "askodoxBillHistorySteps",
           "askodoxSalesSteps",
-          "askodoxBillHistoryStepsTotals"
+          "askodoxBillHistoryStepsTotals",
+          "askodoxSalesStepsDays",
+          "askodoxSalesStepsReturns"
         ],
         "symbols": [
           "AskodoxGstStepsScreen",
