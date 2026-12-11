@@ -35,7 +35,7 @@ import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
 import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording, askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxHeyAskoInChat;
+import '../../../core/ui/ui_switches.dart' show askodoxHeyAskoInChat, askodoxHomeTilesOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -5653,8 +5653,9 @@ class _AskodoxPrimaryHomeScreenState
                             _ => 'Hi! How can I help you today?',
                           },
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _ink, height: 1.25)),
-                  const SizedBox(height: 6),
-                  Text(
+                  // Owner 2026-12-10 ("neat, like Claude"): the how-to line only while the tiles are shown (tests / old look).
+                  if (askodoxHomeTilesOn) const SizedBox(height: 6),
+                  if (askodoxHomeTilesOn) Text(
                       switch (_lang) {
                         'te' => 'మైక్ నొక్కి మాట్లాడండి, లేదా కింద టైప్ చేయండి. ఫోటో / ఫైల్ కోసం + నొక్కండి.',
                         'hi' => 'माइक दबाकर बोलें, या नीचे लिखें। फ़ोटो / फ़ाइल के लिए + दबाएँ।',
@@ -5664,8 +5665,7 @@ class _AskodoxPrimaryHomeScreenState
                 ]),
               )),
           const SizedBox(height: 16),
-          _homeTiles(te),
-          const SizedBox(height: 18),
+          if (askodoxHomeTilesOn) ...[_homeTiles(te), const SizedBox(height: 18)],
           Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
               style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),

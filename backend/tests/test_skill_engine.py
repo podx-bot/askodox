@@ -335,3 +335,31 @@ def test_the_chat_turns_the_brains_skill_pick_into_one_preview_button(tmp_path, 
         {"type": "none", "reason_te": "డబ్బు కట్టడం skill చేయదు.", "page": "my_bills"}))
     out = in_app_assistant._with_skill(None, container, refuse, picked, "bill kattu", "te", payload)
     assert out["reply"] == "డబ్బు కట్టడం skill చేయదు." and out["app_action"]["key"] == "my_bills"
+
+
+def test_a_reminder_the_brain_names_only_in_its_action_still_becomes_a_skill(tmp_path, monkeypatch):
+    """Owner 2026-12-11: 'share market holidays ki reminder pettu, chupinchu' got action set_reminder / answer_reminder_status
+    and no app_action -> nothing was made. The brain's own action name now leads to the skill maker / My skills."""
+    from types import SimpleNamespace
+
+    from app.api.routes import in_app_assistant, in_app_deal
+
+    container = SimpleNamespace(settings=SimpleNamespace(database_path=str(tmp_path / "c.db")))
+    service = SimpleNamespace(any_model=True, write_text=lambda prompt, max_tokens=0: json.dumps(TOMATO))
+    payload = SimpleNamespace(history=[], capabilities=["app_actions", "phase1_only"])
+    monkeypatch.setattr(in_app_deal, "_authenticated_app_user", lambda request: ME)
+    out = in_app_assistant._with_skill(None, container, service, {"reply": "Reminder set!", "action": "set_reminder"},
+                                       "share market holidays ki reminder pettu", "te", payload)
+    assert out["app_action"]["route"].startswith("/skills/sk_") and "అవును / కాదు / ఆపు" in out["reply"]
+    assert "Reminder set!" not in out["reply"]
+    shown = in_app_assistant._with_skill(None, container, service, {"reply": "ok", "action": "answer_reminder_status"},
+                                         "reminder chupinchu", "te", payload)
+    assert shown["app_action"]["key"] == "my_skills" and shown["app_action"]["route"] == "/skills"
+    for name in ("explain_payment_alerts", "open_notification_settings", "answer_market_holidays", "schedule_delivery"):
+        same = {"reply": "ok", "action": name}
+        assert in_app_assistant._with_skill(None, container, service, same, "x", "te", payload) is same
+    chosen = {"reply": "ok", "action": "set_reminder", "app_action": {"key": "my_bills", "route": "/me/bills"}}
+    assert in_app_assistant._with_skill(None, container, service, chosen, "x", "te", payload) is chosen
+    old_app = SimpleNamespace(history=[])
+    plain = {"reply": "ok", "action": "set_reminder"}
+    assert in_app_assistant._with_skill(None, container, service, plain, "x", "te", old_app) is plain

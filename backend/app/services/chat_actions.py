@@ -43,13 +43,17 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the person wants ASKODOX to do something for them AGAIN AND AGAIN or WHEN something happens, and no other key "
      "here does it: 'tomato kg 30 kanna takkuva aite poddunne cheppu', 'tell me every morning if gold price falls', "
      "'remind me on the 5th of every month', 'check this every day and tell me', 'alert me when ...', 'make a tool "
-     "that works out ...' -- ASKODOX makes a new skill for it and the person only says yes / no / stop"),
+     "that works out ...'; ANY reminder the person asks for, once or again and again, also from dates found on the "
+     "web: 'reminder pettu', 'గుర్తు చేయి', 'share market holidays ki reminder pettu', 'festival mundu roju cheppu' "
+     "-- ASKODOX makes a new skill for it and the person only says yes / no / stop. Never say a reminder is set: "
+     "it is set only after their yes"),
     ("kit_make", "/me/auto-setup", "Business kit", "బిజినెస్ kit",
      "the person runs or starts an UNUSUAL kind of business or service (not an ordinary shop) and wants ASKODOX set "
      "up for it: 'nenu drone tho polalaki mandu kotte service chestanu', 'I run a mobile car wash van', 'I do "
      "event drone shoots' -- ASKODOX makes a business kit (pages, item details, customer questions) for it"),
     ("my_skills", "/skills", "My skills", "నా skills",
-     "my skills: the skills / tools ASKODOX made for me, ready skills, pause / stop / remove one"),
+     "my skills: the skills / tools / reminders ASKODOX made for me, 'show my reminders', 'naa reminders chupinchu', "
+     "'which reminders did I set', ready skills, pause / stop / remove one"),
     ("shop_suppliers", "/my-shop/suppliers", "Purchases", "కొనుగోళ్లు",
      "suppliers, purchase bills, stock bought, supplier ledger"),
     ("shop_expiry", "/my-shop/expiry", "Expiry & stock value", "ఎక్స్‌పైరీ & స్టాక్ విలువ",

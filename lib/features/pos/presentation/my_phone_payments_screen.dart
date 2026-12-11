@@ -485,16 +485,6 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       };
 
   /// "Not on this phone" / "Messages reach ASKODOX ✓" / "No message seen yet" for one chosen app.
-  String _appLine(String pkg, bool te) {
-    final st = _appState[pkg];
-    if (st == null) return pkg;
-    if (st['installed'] != true) return te ? 'ఈ ఫోన్‌లో లేదు' : 'Not on this phone';
-    final seen = st['lastSeenAt'] is num && (st['lastSeenAt'] as num) > 0;
-    return seen
-        ? (te ? 'మెసేజ్‌లు అందుతున్నాయి ✓' : 'Messages reach ASKODOX ✓')
-        : (te ? 'ఇంకా మెసేజ్ రాలేదు' : 'No message seen yet');
-  }
-
   /// Battery wording for this phone's maker (the page names differ on every brand).
   String _batteryHow(bool te, {String? app}) {
     final maker = '${_status['maker'] ?? ''}';
@@ -816,68 +806,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           Text(te ? 'నా యాప్‌లు / SMS' : 'My apps / SMS', style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(te ? 'ఈ యాప్‌ల నోటిఫికేషన్లే చదువుతాం. మీకు కావలసినవి జోడించండి, వద్దనుకున్నవి తీసేయండి.' : 'Only these apps\' notifications are read. Add the ones you want; remove the rest.',
               style: const TextStyle(fontSize: 12.5)),
-          for (final e in entries)
-            ListTile(
-              key: ValueKey('askodoxMineApp-${e.key}'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(_kindIcon(askodoxMoneyAppKind(e.key, e.value))),
-              title: Text(e.value),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${_kindLabel(askodoxMoneyAppKind(e.key, e.value), te)} · ${_appLine(e.key, te)}',
-                    style: const TextStyle(fontSize: 11.5)),
-                if (askodoxMoneyAppKind(e.key, e.value) == 'email')
-                  Padding(
-                    key: ValueKey('askodoxMineMailHint-${e.key}'),
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(askodoxBankMailHint(e.key, te), style: const TextStyle(fontSize: 11.5)),
-                  ),
-                if (_shopListening)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Wrap(spacing: 6, children: [
-                      for (final d in const ['mine', 'shop'])
-                        ChoiceChip(
-                          key: ValueKey('askodoxMineDest-$d-${e.key}'),
-                          visualDensity: VisualDensity.compact,
-                          label: Text(d == 'shop' ? (te ? 'షాప్' : 'Shop') : (te ? 'నా ఫోన్' : 'My phone')),
-                          selected: m.destinationOf(e.key) == d,
-                          onSelected: (_) => _change((x) => x.destinations = {...x.destinations, e.key: d}),
-                        ),
-                    ]),
-                  ),
-              ]),
-              isThreeLine: _shopListening,
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(
-                  key: ValueKey('askodoxMineAppSettings-${e.key}'),
-                  tooltip: te ? 'ఈ యాప్ నోటిఫికేషన్ సెట్టింగ్' : 'This app\'s notification settings',
-                  icon: const Icon(Icons.tune_rounded),
-                  onPressed: () => _bridge.openAppNotificationSettings(e.key),
-                ),
-                IconButton(
-                  key: ValueKey('askodoxMineAppEdit-${e.key}'),
-                  tooltip: te ? 'పేరు మార్చు' : 'Rename',
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () async {
-                    final name = await _ask(te ? 'యాప్ పేరు' : 'App name', e.value, te);
-                    if (name != null && name.isNotEmpty) await _change((x) => x.apps = {...x.apps, e.key: name});
-                  },
-                ),
-                IconButton(
-                  key: ValueKey('askodoxMineAppDelete-${e.key}'),
-                  tooltip: te ? 'తొలగించు' : 'Remove',
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: () async {
-                    if (await _confirm(te ? 'ఈ యాప్ తొలగించాలా?' : 'Remove this app?', e.value, te)) {
-                      await _change((x) => x
-                        ..apps = ({...x.apps}..remove(e.key))
-                        ..destinations = ({...x.destinations}..remove(e.key)));
-                    }
-                  },
-                ),
-              ]),
-            ),
+          // Owner 2026-12-10: one thin line per app -- name + ✓ / "not yet"; the long help sits behind ⓘ and the
+          // settings / rename / remove / shop-or-mine choices behind one ⋮.
+          for (final e in entries) _appRow(m, e.key, e.value, te),
           const SizedBox(height: 6),
           OutlinedButton.icon(
             key: const Key('askodoxMineAppAdd'),
@@ -888,6 +819,111 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         ]),
       ),
     );
+  }
+
+  /// Short state of one app for its thin row: ✓ when a message reached ASKODOX, else "not yet" / "not on this phone".
+  (String, bool) _appState1(String pkg, bool te) {
+    final st = _appState[pkg];
+    if (st == null) return ('', false);
+    if (st['installed'] != true) return (te ? 'ఈ ఫోన్‌లో లేదు' : 'Not on this phone', false);
+    final seen = st['lastSeenAt'] is num && (st['lastSeenAt'] as num) > 0;
+    return seen ? ('✓', true) : (te ? 'ఇంకా రాలేదు' : 'Not yet', false);
+  }
+
+  Widget _appRow(AskodoxMyPhoneAlerts m, String pkg, String name, bool te) {
+    final kind = askodoxMoneyAppKind(pkg, name);
+    final (state, ok) = _appState1(pkg, te);
+    final toShop = _shopListening && m.destinationOf(pkg) == 'shop';
+    return InkWell(
+      key: ValueKey('askodoxMineApp-$pkg'),
+      onTap: () => _bridge.openAppNotificationSettings(pkg),
+      child: SizedBox(
+        height: 48,
+        child: Row(children: [
+          Icon(_kindIcon(kind), size: 20, color: AskodoxLook.muted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5)),
+          ),
+          if (toShop)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Text(te ? 'షాప్' : 'Shop', style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+            ),
+          if (state.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(state,
+                  style: TextStyle(
+                      fontSize: ok ? 15 : 12, fontWeight: FontWeight.w700,
+                      color: ok ? AskodoxLook.good : AskodoxLook.muted)),
+            ),
+          if (kind == 'email')
+            IconButton(
+              key: ValueKey('askodoxMineMailHint-$pkg'),
+              tooltip: te ? 'ఎలా ఆన్ చేయాలి' : 'How to switch it on',
+              icon: const Icon(Icons.info_outline_rounded, size: 20),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(name),
+                  content: Text(askodoxBankMailHint(pkg, te)),
+                  actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(te ? 'సరే' : 'OK'))],
+                ),
+              ),
+            ),
+          PopupMenuButton<String>(
+            key: ValueKey('askodoxMineAppMenu-$pkg'),
+            tooltip: te ? 'ఇంకా' : 'More',
+            icon: const Icon(Icons.more_vert_rounded, size: 20),
+            onSelected: (v) => _appAction(v, pkg, name, te),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                key: ValueKey('askodoxMineAppSettings-$pkg'),
+                value: 'settings',
+                child: Text(te ? 'ఈ యాప్ నోటిఫికేషన్ సెట్టింగ్' : 'This app\'s notification settings'),
+              ),
+              PopupMenuItem(
+                key: ValueKey('askodoxMineAppEdit-$pkg'),
+                value: 'rename',
+                child: Text(te ? 'పేరు మార్చు' : 'Rename'),
+              ),
+              if (_shopListening)
+                for (final d in const ['mine', 'shop'])
+                  CheckedPopupMenuItem(
+                    key: ValueKey('askodoxMineDest-$d-$pkg'),
+                    value: 'dest:$d',
+                    checked: m.destinationOf(pkg) == d,
+                    child: Text(d == 'shop' ? (te ? 'షాప్ పేమెంట్' : 'Shop payment') : (te ? 'నా ఫోన్ పేమెంట్' : 'My phone payment')),
+                  ),
+              PopupMenuItem(
+                key: ValueKey('askodoxMineAppDelete-$pkg'),
+                value: 'remove',
+                child: Text(te ? 'తొలగించు' : 'Remove'),
+              ),
+            ],
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _appAction(String v, String pkg, String name, bool te) async {
+    if (v == 'settings') {
+      await _bridge.openAppNotificationSettings(pkg);
+    } else if (v == 'rename') {
+      final next = await _ask(te ? 'యాప్ పేరు' : 'App name', name, te);
+      if (next != null && next.isNotEmpty) await _change((x) => x.apps = {...x.apps, pkg: next});
+    } else if (v.startsWith('dest:')) {
+      final d = v.substring(5);
+      await _change((x) => x.destinations = {...x.destinations, pkg: d});
+    } else if (v == 'remove') {
+      if (await _confirm(te ? 'ఈ యాప్ తొలగించాలా?' : 'Remove this app?', name, te)) {
+        await _change((x) => x
+          ..apps = ({...x.apps}..remove(pkg))
+          ..destinations = ({...x.destinations}..remove(pkg)));
+      }
+    }
   }
 
   // ------------------------------------------------------------------ my money accounts (owner 2026-11-17)
