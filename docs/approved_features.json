@@ -9135,7 +9135,7 @@
       ],
       "ui": {
         "keys": [
-          "askodoxBizReports",
+          "askodoxReportsSteps",
           "askodoxReportFace",
           "askodoxReportListen",
           "askodoxBizReportsCard",
@@ -9147,14 +9147,16 @@
         "backend": [
           "tests/test_pos_reports.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/steps/glance_steps_test.dart"
+        ]
       },
       "dependencies": [
         "business_hub_six_groups"
       ],
       "status": "approved",
       "purpose": "Owner 2026-11-18: a report a person who cannot read can follow (face, big numbers, colours, bars, Listen), every problem counted from the shop's own rows with why + one thing to do, and one night push per day.",
-      "expected_behavior": "Nothing estimated or invented; the night push goes once per shop per day to the owner + people with the reports permission; it can be switched off or moved.",
+      "expected_behavior": "Nothing estimated or invented; the night push goes once per shop per day to the owner + people with the reports permission; it can be switched off or moved. The whole report lives in the 3-step Reports page (askodoxReportsSteps): face + Listen (askodoxReportFace, askodoxReportListen), problems with why + Go there, and one row per part (money, busy hours, items, orders, customers, staff; 7 / 30 days: each day, hours, slow items, spending, staff, customers) that opens its bars (askodoxReportsStepsPart-<part>).",
       "history": [
         {
           "date": "2026-11-18",
@@ -9163,6 +9165,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxReportNightPush -> askodoxNightStepsOn"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): the old full report page (AskodoxBizReportsScreen, ?full=1 on /biz/:id/reports and /reports/day) removed; its face, Listen, why + Go there and every part moved into the 3-step page (report_details.dart); askodoxBizReports -> askodoxReportsSteps."
         }
       ]
     },
@@ -16215,7 +16221,7 @@
     {
       "id": "glance_pages_three_steps_batch4",
       "name": "Baaki reminders, Bills, Expiry & stock, Cashbook and Reports in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule for the remaining pages, batch 4 (glance pages); old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule for the remaining pages, batch 4 (glance pages). Their old pages were removed 2026-12-11 (tester advice 25).",
       "roles": [
         "owner",
         "manager"
@@ -16224,7 +16230,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Baaki reminders: baaki to collect on top, one row per bill, tap = WhatsApp / new pay date, big button = remind the next person. Bills: total on top, search, tap = the bill, big button = new bill. Expiry & stock: stock value on top with how it is worked out (average recorded purchase cost before GST) and how many items have no recorded cost (askodoxStockStepsMethod), batches expiring in 60 days (batch number, expired marked), big button = find serial / IMEI. Cashbook: left this month on top, one row per entry (tap = remove with undo), big button = write money in / out. Reports: sales of the chosen day on top, problems below, big button = change day (today / yesterday / 7 / 30). The old pages open at ?full=1.",
+      "expected_behavior": "Baaki reminders: baaki to collect on top, one row per bill, tap = WhatsApp / new pay date, big button = remind the next person. Bills: total on top, search, tap = the bill, big button = new bill. Expiry & stock: stock value on top with how it is worked out (average recorded purchase cost before GST) and how many items have no recorded cost (askodoxStockStepsMethod), batches expiring in 60 days (batch number, expired marked), big button = find serial / IMEI. Cashbook: left this month on top, one row per entry (tap = remove with undo), big button = write money in / out. Reports: sales of the chosen day on top with the day's face + Listen (7 / 30 days: per day + best day), problems with why + Go there, then the full report one row per part (tap = its bars), big button = change day (today / yesterday / 7 / 30). No old page.",
       "history": [
         {
           "approved_by": "owner",
@@ -16238,6 +16244,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 11 (tester advice 25): /pos/:id/stock-report old page removed; valuation method + items-without-cost line moved in."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): /biz/:id/reports + /reports/day old page removed; the full report moved into the 3-step page."
         }
       ],
       "tests": {
@@ -16253,7 +16263,8 @@
           "askodoxStockSteps",
           "askodoxCashbookSteps",
           "askodoxReportsSteps",
-          "askodoxStockStepsMethod"
+          "askodoxStockStepsMethod",
+          "askodoxReportsStepsParts"
         ],
         "symbols": [
           "AskodoxDuesRemindersStepsScreen",
