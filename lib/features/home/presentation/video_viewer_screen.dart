@@ -1,7 +1,7 @@
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../companion/companion_hub.dart';
@@ -267,7 +267,7 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
     final url = video.destinationUrl ?? '';
     if (url.isEmpty) return;
     if (video.affiliate) ref.read(askodoxVideoServiceProvider).track('video_affiliate_click', video.videoId);
-    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    await askodoxOpenOutside(context, Uri.parse(url), source: AskodoxOutSource.video, partner: video.affiliate);
   }
 
   String get _platformName {

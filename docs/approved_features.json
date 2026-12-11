@@ -21742,6 +21742,70 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/out/click",
+          "response_keys": [
+            "counted"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/outbound",
+          "response_keys": [
+            "days",
+            "totals",
+            "before",
+            "growth_pct",
+            "team_taps",
+            "sites",
+            "categories",
+            "searches",
+            "states",
+            "cities",
+            "sources",
+            "daily"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/outbound/report",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "command_center"
+      ],
+      "domains": [
+        "analytics",
+        "growth"
+      ],
+      "expected_behavior": "Every tap in the app that opens Amazon, Flipkart, an insurance site or any other site is counted (site from the host, never the path; app deep links named by package); the Command Center page 'బయటి sites కి వెళ్ళినవాళ్ళు' shows taps and different users per site, category, search (3+ people), state, city (5+), day, with growth only over a 100-tap base and staff / tester taps apart; each site row gives a partner PDF with totals only that says purchases are not measured.",
+      "flags": {},
+      "history": [
+        "2026-12-11 owner: count how many people ASKODOX sends to Amazon, Flipkart, insurance and other sites, daily, for partner talks (Amazon refused affiliate access)"
+      ],
+      "id": "outbound_click_stats",
+      "name": "Outbound taps to other sites",
+      "purpose": "Show real traffic ASKODOX sends to shopping, insurance, travel and other sites so partners (Amazon, Flipkart, insurers) can be asked for affiliate access with proof.",
+      "roles": [
+        "admin"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_outbound_clicks.py"
+        ],
+        "flutter": [
+          "test/core/outbound_clicks_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": []
+      }
     }
   ]
 }

@@ -1,3 +1,4 @@
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 
@@ -271,7 +272,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     ].join(' · ')),
                                     onTap: () {
                                       final uri = Uri.tryParse(m.destinationUrl ?? '') ?? askodoxDirectionsUri(m);
-                                      if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+                                      if (uri != null) {
+                                        askodoxOpenOutside(context, uri, source: AskodoxOutSource.resultCard);
+                                      }
                                     },
                                     trailing: IconButton(tooltip: askodoxIconTip(Icons.delete_outline_rounded), 
                                       icon: const Icon(Icons.delete_outline_rounded),

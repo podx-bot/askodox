@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../../features/home/domain/answer_card.dart';
 import 'lesson_story.dart';
 import 'video_viewer.dart';
@@ -294,7 +294,8 @@ List<InlineSpan> askodoxInlineSpans(String text, TextStyle base, {Color? linkCol
                   askodoxOpenVideo(context, url, title: match.group(3)!.replaceAll(RegExp(r'^[▶\s]+'), ''));
                   return;
                 }
-                launchUrl(url, mode: LaunchMode.externalApplication);
+                askodoxOpenOutside(context != null && context.mounted ? context : null, url,
+                    source: AskodoxOutSource.chatLink);
               }),
       ));
     }

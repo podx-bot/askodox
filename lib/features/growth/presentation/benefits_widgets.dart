@@ -1,8 +1,8 @@
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../home/domain/conversation_language.dart';
 import '../../matching/data/universal_match_repository.dart';
@@ -75,7 +75,8 @@ class _AskodoxBenefitsSheetState extends ConsumerState<AskodoxBenefitsSheet> {
     final url = Uri.tryParse(offer.sourceUrl ?? '');
     if (url != null && url.scheme == 'https') {
       try {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
+        askodoxCountOutsideWith(ref.read, url, source: AskodoxOutSource.money, category: 'benefit');
+        await askodoxOpenOutside(null, url, source: AskodoxOutSource.money);
       } catch (_) {}
     }
   }

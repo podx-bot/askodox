@@ -384,6 +384,13 @@ def _page_feedback_purge(container: Any) -> Any:
     return feedback(container).purge()
 
 
+def _outbound_purge(container: Any) -> Any:
+    """Outbound taps (owner 2026-12-11): raw taps 90 days, daily totals without visitors or searches 400 days."""
+    from app.api.routes.outbound_clicks import service
+
+    return service(container).purge()
+
+
 def _camera_eyes_watch(container: Any) -> Any:
     """Camera eyes (owner 2026-12-10): an armed camera phone gone quiet at night -> one alarm; sealed boxes 7 days."""
     from app.api.routes.camera_eyes import watch_tick
@@ -407,4 +414,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
             ("page_feedback_purge", 21600.0, _page_feedback_purge),
+            ("outbound_purge", 21600.0, _outbound_purge),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch)]

@@ -1014,7 +1014,7 @@ def privacy(cfg: dict) -> Page:
 <ul>
 <li><strong>Other users</strong>, only as described above: a request and your general area before acceptance, and contact details after acceptance; an order you place with a shop goes to that shop.</li>
 <li><strong>Service providers</strong> that run parts of ASKODOX for us. Today these include cloud hosting (Railway), AI models (Anthropic, OpenAI, Google), speech (ElevenLabs, Sarvam), web search (Serper, Brave), maps, places, sign-in codes and notifications (Google and Firebase), messages you or a shop choose to send on WhatsApp (Meta) and payments (Razorpay). They process information only to provide their service to us.</li>
-<li><strong>Stores you choose to visit.</strong> If you tap a link to an online store, that store's own privacy policy applies there. We don't send the store who you are.</li>
+<li><strong>Stores you choose to visit.</strong> If you tap a link to an online store, that store's own privacy policy applies there. We don't send the store who you are. We count the tap for ourselves: the site's name, the kind of item, your search (never one with numbers, ids or health or money-trouble words), a coded app id (never your name or number) and your town, kept 90 days; after that only day totals. Stores we talk to may see totals such as how many taps a site got, never who tapped.</li>
 <li><strong>Authorities</strong>, when the law requires it.</li>
 </ul>
 <p>Some of these providers process information outside India. We use providers that protect information appropriately.</p>

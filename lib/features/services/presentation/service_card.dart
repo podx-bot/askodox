@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_payment_alerts.dart';
 import '../domain/service_logic.dart';
@@ -417,7 +418,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         if ('${noShop['link'] ?? ''}'.isNotEmpty)
           TextButton.icon(
             key: const Key('askodoxServiceOfficial'),
-            onPressed: () => launchUrl(Uri.parse('${noShop['link']}'), mode: LaunchMode.externalApplication),
+            onPressed: () => askodoxOpenOutside(context, Uri.parse('${noShop['link']}'), source: AskodoxOutSource.service),
             icon: const Icon(Icons.open_in_new),
             label: Text('${noShop['link_label']}'),
           ),

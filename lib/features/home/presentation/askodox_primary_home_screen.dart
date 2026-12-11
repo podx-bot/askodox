@@ -1,3 +1,4 @@
+import '../../../core/net/outbound_clicks.dart';
 import '../../../core/ui/mode_names.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../finance/finance_item_screen.dart';
@@ -1727,9 +1728,7 @@ class _AskodoxPrimaryHomeScreenState
   Future<void> _openExternal(String uri) async {
     final parsed = Uri.tryParse(uri);
     if (parsed == null) return;
-    try {
-      await launchUrl(parsed, mode: LaunchMode.externalApplication);
-    } catch (_) {}
+    await askodoxOpenOutside(context, parsed, source: AskodoxOutSource.service);
   }
 
   /// Saves a completed "sell" deal as a real, searchable listing (via the
@@ -8760,6 +8759,14 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       match: _match,
       destinationUrl: primary,
     );
+    // Owner 2026-12-11: one outbound tap per open, named by the real web address (never the /go/ redirect).
+    final asked = widget.requestContext?.call() ?? const <String, Object?>{};
+    askodoxCountOutsideWith(ref.read, askodoxRealDestination([_match.destinationUrl, _match.webFallbackUrl, primary]) ?? Uri(),
+        source: AskodoxOutSource.resultCard,
+        category: '${asked['category'] ?? _match.segment ?? ''}',
+        search: '${asked['subject'] ?? ''}',
+        place: '${asked['location'] ?? _match.locationLabel ?? ''}',
+        partner: _match.redirectPath?.trim().startsWith('/go/') == true || _match.affiliate);
     var opened = false;
     try {
       final uri = Uri.tryParse(primary);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/net/outbound_clicks.dart';
 import '../../growth/data/partner_tracking.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../domain/reply_links.dart';
@@ -25,6 +26,12 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
     if (primary == null || primary.isEmpty) return;
     tracker.track(match, 'click');
     ref.read(universalMatchRepositoryProvider).recordExternalClick(match: match, destinationUrl: primary);
+    askodoxCountOutsideWith(ref.read,
+        askodoxRealDestination([match.destinationUrl, match.webFallbackUrl, primary]) ?? Uri(),
+        source: AskodoxOutSource.replyChip,
+        category: match.segment ?? '',
+        place: match.locationLabel ?? '',
+        partner: match.redirectPath?.trim().startsWith('/go/') == true || match.affiliate);
     var opened = false;
     for (final link in [primary, if (fallback != null && fallback.isNotEmpty && fallback != primary) fallback]) {
       try {
