@@ -35,7 +35,7 @@ import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
 import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording, askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxHeyAskoInChat, askodoxHomeTilesOn;
+import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -106,6 +106,7 @@ import '../domain/result_board_tabs.dart';
 import 'result_board_tab_row.dart';
 import 'attachment_menu.dart';
 import 'chat_bill_card.dart';
+import 'chat_status_line.dart';
 import '../domain/make_intent.dart';
 import 'chat_calc_card.dart';
 import 'fare_card.dart';
@@ -325,7 +326,23 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxSupportCase> _supportCaseByTurn = {};
   int _issueTurns = 0;
   bool _active = false;
-  bool _sending = false;
+  bool _sendingNow = false;
+  // Owner 2026-12-10 (design docs/designs/chat-status-line): every start / end of a turn clears the status line in
+  // ONE place, whichever of the many paths set it.
+  bool get _sending => _sendingNow;
+  set _sending(bool value) {
+    if (value != _sendingNow) _statusClear(arm: value);
+    _sendingNow = value;
+  }
+
+  // What the chat is doing right now (a real step), or null = "understanding" until answer words arrive.
+  String? _statusStep;
+  String _statusSubject = '';
+  int _statusCount = 0;
+  // Answer words of this turn have arrived: no line unless a later real step starts.
+  bool _answerArriving = false;
+  bool _statusSlow = false;
+  Timer? _statusSlowTimer;
   // The long answer while the brain is still writing it (streamed); null otherwise.
   String? _streamingReply;
   int _streamingScrolledAt = 0;
@@ -365,6 +382,8 @@ class _AskodoxPrimaryHomeScreenState
   /// The last listing failed because sign-in is missing / rejected.
   bool _listingNeedsSignIn = false;
   bool _analyzingAttachments = false;
+  // photo / video / file: the composer row says which is being read (owner 2026-12-10).
+  String _analyzingKind = 'file';
   int _attachmentJob = 0;
   static const _maxAttachments = 4;
 
@@ -1812,7 +1831,11 @@ class _AskodoxPrimaryHomeScreenState
   Future<AskodoxChatResults> _findUniversalMatches(
     UniversalDeal deal, {
     List<String>? categories,
+    bool status = true,
   }) async {
+    // Status line: what is being searched (true for products, services, jobs and rides alike); "{n} needs" wins.
+    final owns = status && _sending && _statusStep != 'many';
+    if (owns) _setStatus('search', subject: (deal.subject ?? '').trim());
     try {
       final result = await ref
           .read(universalMatchRepositoryProvider)
@@ -1861,6 +1884,8 @@ class _AskodoxPrimaryHomeScreenState
         failed: !signInRequired && local.isEmpty,
         signInRequired: signInRequired && local.isEmpty,
       );
+    } finally {
+      if (owns && mounted && _statusStep == 'search') setState(() => _statusStep = null);
     }
   }
 
@@ -1886,7 +1911,7 @@ class _AskodoxPrimaryHomeScreenState
     });
     if (_sending) return;
     setState(() => _sending = true);
-    final results = await _findUniversalMatches(moved);
+    final results = await _findUniversalMatches(moved, status: false); // its own "refreshing" line shows
     if (!mounted) return;
     setState(() {
       _resultsByTurn[turn] = results;
@@ -2034,6 +2059,7 @@ class _AskodoxPrimaryHomeScreenState
     _controller.clear();
     _scrollBottom();
     askodoxTestLog('image_studio', detail: {'images': images.length});
+    _setStatus('picture');
     final session = ref.read(authSessionProvider);
     final result = await ref.read(imageStudioServiceProvider).edit(
           prompt: typed,
@@ -2460,6 +2486,9 @@ class _AskodoxPrimaryHomeScreenState
       final failed = <ChatAttachment>[];
       ChatAttachmentException? firstError;
       for (final attachment in attachments) {
+        if (mounted) {
+          setState(() => _analyzingKind = attachment.isImage ? 'photo' : (attachment.isVideo ? 'video' : 'file'));
+        }
         try {
           final result = await ref.read(chatAttachmentServiceProvider).analyze(
                 attachment,
@@ -2866,8 +2895,11 @@ class _AskodoxPrimaryHomeScreenState
       onText: _showStreamingReply,
       onTextDone: _liveOnTextDone,
       onHold: _liveOnHold,
+      onStage: _onServerStage,
     );
     if (mounted && _streamingReply != null) setState(() => _streamingReply = null);
+    // The server's steps end with its answer.
+    if (mounted && _serverSteps.contains(_statusStep)) setState(() => _statusStep = null);
     final aiUsable = decision?.usable == true;
     askodoxTestLog('reply', detail: {
       'usable': aiUsable,
@@ -3681,6 +3713,7 @@ class _AskodoxPrimaryHomeScreenState
         ),
     ];
     final subjects = [for (final n in needs) n.subject];
+    _setStatus('many', count: needs.length);
     final results = await Future.wait([
       for (final deal in deals) _findUniversalMatches(deal, categories: subjects),
     ]);
@@ -4768,6 +4801,14 @@ class _AskodoxPrimaryHomeScreenState
 
   void _showStreamingReply(String textSoFar) {
     if (!mounted || !_sending) return;
+    final arriving = textSoFar.trim().isNotEmpty;
+    if (arriving != _answerArriving) {
+      setState(() {
+        _answerArriving = arriving;
+        // A step that ran before the words (web search, thinking) is over once the words come.
+        if (arriving && _serverSteps.contains(_statusStep)) _statusStep = null;
+      });
+    }
     // One-screen answers: only the part before [[more]] is shown big and spoken while it is written; the details
     // arrive as the card. The mark = the spoken part is complete.
     final spoken = askodoxStreamingSpokenPart(textSoFar);
@@ -4863,6 +4904,78 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted || !_sending || !askodoxSpeakTypedReplies || !_streamSpeaks) return;
     _liveTextDone = true;
     _liveQueueParts();
+  }
+
+  // ------------------------------------------------------------------ status line (owner 2026-12-10)
+
+  /// Steps the server announces on the stream (`chat_stages.STAGES`); they end with the answer.
+  static const _serverSteps = {'web', 'think', 'draw', 'make_file', 'skill', 'idea', 'video'};
+
+  /// A turn started or ended: no step, no words yet, the "still working" tail starts again.
+  void _statusClear({required bool arm}) {
+    _statusStep = null;
+    _statusSubject = '';
+    _statusCount = 0;
+    _answerArriving = false;
+    if (arm) {
+      _statusSlowArm();
+    } else {
+      _statusSlowTimer?.cancel();
+      _statusSlow = false;
+    }
+  }
+
+  /// One 8 s timer per step: after it the line adds "still working" (never a promise of time).
+  void _statusSlowArm() {
+    _statusSlowTimer?.cancel();
+    _statusSlow = false;
+    _statusSlowTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted && !_statusSlow && _sending) setState(() => _statusSlow = true);
+    });
+  }
+
+  /// A real step starts now (a server stage, a search, a picture, a video question).
+  void _setStatus(String? step, {String subject = '', int count = 0}) {
+    if (!mounted) return;
+    setState(() {
+      _statusStep = step;
+      _statusSubject = subject;
+      _statusCount = count;
+    });
+    _statusSlowArm();
+  }
+
+  void _onServerStage(String stage) {
+    if (!mounted || !_sending || !_serverSteps.contains(stage)) return;
+    _setStatus(stage);
+  }
+
+  /// The one thin "what is happening now" line under the conversation, or nothing.
+  List<Widget> _statusLines() {
+    final sendingAction = ref.watch(askodoxActionsInFlightProvider) > 0;
+    if (!_sending && !sendingAction) return const [];
+    final step = _sending ? _statusStep : 'sending';
+    if (step == null && _answerArriving) return const []; // the words / voice are the progress now
+    final text = switch (step) {
+      null => askodoxChatLabel('status_understand', _lang),
+      'search' => _statusSubject.isEmpty
+          ? askodoxChatLabel('status_search_any', _lang)
+          : askodoxChatLabel('status_search', _lang).replaceAll('{s}', _statusSubject),
+      'many' => askodoxChatLabel('status_many', _lang, count: _statusCount),
+      _ => askodoxChatLabel('status_$step', _lang),
+    };
+    return [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AskodoxChatStatusLine(
+          key: const Key('askodoxChatStatus'),
+          step: step ?? 'understand',
+          text: text,
+          slowText: _statusSlow && _sending ? askodoxChatLabel('status_slow', _lang) : null,
+          announce: _voicePhase != _VoicePhase.speaking,
+        ),
+      ),
+    ];
   }
 
   /// A live search is starting (owner 2026-11-26): the short "let me check" line shows and is said at once, before
@@ -5538,6 +5651,10 @@ class _AskodoxPrimaryHomeScreenState
     String pick({required String en, required String te, required String hi}) =>
         switch (_lang) { 'te' => te, 'hi' => hi, _ => en };
     if (_voicePhase == _VoicePhase.recording) {
+      if (!askodoxCompanionInChatOn) {
+        return pick(en: 'Listening… tap the mic to stop.', te: 'వింటున్నాను… ఆపడానికి మైక్ నొక్కండి.',
+            hi: 'सुन रहे हैं… रोकने के लिए माइक दबाएँ।');
+      }
       return pick(en: 'Listening… tap me again to stop.', te: 'వింటున్నాను… ఆపడానికి నన్ను మళ్లీ నొక్కండి.',
           hi: 'सुन रहे हैं… रोकने के लिए मुझे फिर से दबाएँ।');
     }
@@ -5654,7 +5771,9 @@ class _AskodoxPrimaryHomeScreenState
           // Camera, Photos, Video, Files or Location.
           // Chat-first Home (owner 2026-11-29, canvas "Main"): greeting bubble, three tiles, "you can ask" chips.
           // The companion shows up only while something is happening (listening, thinking, a failure to recover from).
-          if (_companionMood != AskodoxCompanionMood.idle && _companionMood != AskodoxCompanionMood.greeting)
+          if (askodoxCompanionInChatOn &&
+              _companionMood != AskodoxCompanionMood.idle &&
+              _companionMood != AskodoxCompanionMood.greeting)
             Center(
               child: AskodoxCompanion(
                   key: const Key('askodoxHomeOrb'), mood: _companionMood, size: 96, onTap: _onCompanionTap),
@@ -5999,7 +6118,45 @@ class _AskodoxPrimaryHomeScreenState
 
   /// The companion between the results and the conversation: its face,
   /// state and what it is saying / guiding right now.
-  Widget _companionStage(bool te) => AskodoxCompanionBar(
+  Widget _companionStage(bool te) => askodoxCompanionInChatOn ? _companionBar(te) : _companionWords(te);
+
+  /// Owner 2026-12-10: no figure in the chat -- only the companion's idle words (found N / one more detail /
+  /// guidance / success / help) as plain text. Busy moods say nothing here: the status line under the conversation
+  /// says what is happening.
+  Widget _companionWords(bool te) {
+    const busy = {
+      AskodoxCompanionMood.listening,
+      AskodoxCompanionMood.understanding,
+      AskodoxCompanionMood.thinking,
+      AskodoxCompanionMood.speaking,
+      AskodoxCompanionMood.idle,
+      AskodoxCompanionMood.greeting,
+    };
+    final mood = _companionMood;
+    final guidance = _companionGuidance();
+    final results = _actionConfirmed ? 0 : _latestResults()?.matches.length ?? 0;
+    final foundLabel = _lang == 'te' || _lang == 'en' || _lang == 'hi'
+        ? null
+        : askodoxChatLabel('found_pick', _lang, count: results);
+    final String? line = guidance ??
+        (busy.contains(mood)
+            ? null
+            : (foundLabel != null && results > 0 && mood == AskodoxCompanionMood.explaining)
+                ? foundLabel
+                : askodoxCompanionLine(mood, telugu: te, results: results, lang: _lang,
+                    subject: ref.watch(universalDealControllerProvider).deal?.subject));
+    if (line == null || line.trim().isEmpty) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('askodoxCompanionWords'),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: Text(line,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600, height: 1.3)),
+    );
+  }
+
+  Widget _companionBar(bool te) => AskodoxCompanionBar(
         key: const Key('askodoxCompanionBar'),
         mood: _companionMood,
         telugu: te,
@@ -6091,6 +6248,7 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   Future<void> _answerFromVideo(String videoRef, String question, bool speakResponse) async {
+    _setStatus('video_read');
     AskodoxVideoAnswer? answer;
     try {
       answer = await ref.read(askodoxVideoServiceProvider).ask(videoRef, question, language: _lang);
@@ -6668,18 +6826,8 @@ class _AskodoxPrimaryHomeScreenState
                 child: AskodoxRichReply(_streamingReply!,
                     style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
               ),
-            )
-          else if (_sending)
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: EdgeInsets.only(left: 8, bottom: 12),
-                child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
-              ),
             ),
+          ..._statusLines(),
           if (_listingBanner != null) ...[
             const SizedBox(height: 6),
             _ListingBanner(
@@ -7379,7 +7527,11 @@ class _AskodoxPrimaryHomeScreenState
             Row(key: const Key('askodoxAttachmentAnalyzing'), children: [
               const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
               const SizedBox(width: 8),
-              Expanded(child: Text(askodoxChatLabel('attach_analyzing', _lang))),
+              Expanded(
+                  child: Text(askodoxChatLabel(
+                      // photo / video / file words exist in en / te / hi; other languages keep their own line.
+                      const {'en', 'te', 'hi'}.contains(_lang) ? 'attach_$_analyzingKind' : 'attach_analyzing',
+                      _lang))),
               TextButton(
                 key: const Key('askodoxCancelAttachment'),
                 onPressed: _cancelAttachmentAnalysis,
@@ -7404,6 +7556,7 @@ class _AskodoxPrimaryHomeScreenState
 
   @override
   void dispose() {
+    _statusSlowTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeMoved);
     AskodoxNetQuality.instance.state.removeListener(_onNetChanged);

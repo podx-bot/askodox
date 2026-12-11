@@ -5210,6 +5210,55 @@
         {
           "pr": null,
           "change": "PR #266 merged 2026-11-04 (main 9c68fc3); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-10 owner (Claude-test note 18): the companion figure leaves the chat in production (switch askodoxCompanionInChatOn off in askodoxApplyOwnerUi), so the in-chat companion tap is gone there; the centre Ask button and the composer mic still start listening. NOT PHONE VERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "chat_status_line",
+      "name": "Chat status line: what is really happening now (like Claude), no companion figure in the chat",
+      "purpose": "Owner 2026-12-10 (Claude-test note 18): show what ASKODOX is doing while an answer is on the way -- understanding, checking the internet, thinking deeper, drawing, making a file, searching for <thing> -- and take the girl figure out of the chat.",
+      "expected_behavior": "While a turn runs, ONE thin line under the conversation names the step that is really running: 'Understanding…' until the answer words arrive (then the words / voice are the progress); a step the server starts names itself on the stream (event {type: stage, stage}: web right before a real web search, think before the deeper advice call, draw / make_file / video / skill / idea before that work), a search says 'Searching for <subject>…', several needs '<n> needs…', a picture edit / video question their own words, a card action 'Sending…'. After 8 s on one step it adds 'still working' (never a promised time). Nothing runs = no line. Labels in en / te / hi (other languages fall back). Screen readers hear it only while the reply voice is quiet. Old apps ignore the stage event. The companion figure (bar + home orb) is not drawn in the chat when askodoxCompanionInChatOn is off (production); its idle words (one more detail, found N, help) stay as one plain line. The attachment row says photo / video / file.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxChatStatus",
+          "askodoxCompanionWords",
+          "askodoxAttachmentAnalyzing"
+        ],
+        "symbols": [
+          "AskodoxChatStatusLine",
+          "askodoxCompanionInChatOn"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_chat_stages.py"
+        ],
+        "flutter": [
+          "test/features/home/askodox_unified_chat_flow_test.dart",
+          "test/services/in_app_assistant_streaming_test.dart"
+        ]
+      },
+      "dependencies": [
+        "nav_ask_button"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "pr": null,
+          "change": "2026-12-10 owner 'అవును, ఐదూ చేయండి' (Claude-test notes 14-18); design docs/designs/chat-status-line (EGM, two fresh reviews, section 10 binding). NOT PHONE VERIFIED"
         }
       ]
     },
