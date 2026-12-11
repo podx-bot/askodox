@@ -111,7 +111,7 @@ void main() {
 
   testWidgets('stock: value on top and the expiring batches', (tester) async {
     final api = _Api((m, path, b) => path.contains('valuation')
-        ? {'total_value_paise': 500000, 'method': 'average'}
+        ? {'total_value_paise': 500000, 'method': 'average', 'items_without_cost': 3}
         : {
             'items': [
               {'batch_no': 'L1', 'name': 'Milk', 'expiry_date': '2026-12-01', 'expired': false, 'qty_milli': 2000, 'unit': 'pc'},
@@ -122,6 +122,10 @@ void main() {
     expect(find.byKey(const Key('askodoxStockStepsRow-L1')), findsOneWidget);
     expect(find.byKey(const Key('askodoxStockStepsCount')), findsOneWidget);
     expect(find.byKey(const Key('askodoxStockStepsSerial')), findsOneWidget);
+    // The old page's valuation line: how the value is worked out + items with no recorded cost.
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxStockStepsMethod'))).data, contains('3 items have no recorded cost'));
+    expect(find.textContaining('batch L1'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxStepMore')), findsNothing, reason: 'no old page in ⋮');
   });
 
   testWidgets('cashbook: left this month, rows, write an entry asks in or out', (tester) async {

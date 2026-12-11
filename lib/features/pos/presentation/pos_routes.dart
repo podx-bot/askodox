@@ -466,9 +466,7 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => AskodoxPurchaseOrdersStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/stock-report',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosStockReportScreen(businessId: state.pathParameters['id']!)
-          : AskodoxStockStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxStockStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/printer',
       builder: (context, state) => AskodoxPrinterStepsScreen(businessId: state.pathParameters['id']!)),

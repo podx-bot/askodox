@@ -1891,10 +1891,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పైన నంబర్ సరుకు రావాల్సిన ఆర్డర్లు. "కొత్త ఆర్డర్" నొక్కి ఆర్డర్ చేయండి; ఆర్డర్ నొక్కి పంపండి లేదా సరుకు తీసుకోండి (కొంచెం కొంచెం అయినా).',
   ]),
   '/pos/:id/stock-report': _H('Expiry & stock value', 'ఎక్స్‌పైరీ & స్టాక్ విలువ', [
-    'The number on top is your stock value at cost; below are the batches expiring in 60 days.',
+    'The number on top is your stock value at cost (average recorded purchase cost before GST); the line under it says how many items have no recorded cost. Below: batches expiring in 60 days.',
     'The bottom button finds a serial / IMEI.',
   ], [
-    'పైన నంబర్ ఖర్చు ధరలో స్టాక్ విలువ; కింద 60 రోజుల్లో ఎక్స్‌పైర్ అయ్యే బ్యాచ్‌లు.',
+    'పైన నంబర్ ఖర్చు ధరలో స్టాక్ విలువ (బిల్లుల్లో రాసిన కొన్న ధర సగటు, GST లేకుండా); కింద లైన్ ఎన్ని సరుకులకు కొన్న ధర తెలియదో చెప్తుంది. కింద 60 రోజుల్లో ఎక్స్‌పైర్ అయ్యే బ్యాచ్‌లు.',
     'కింద బటన్‌తో సీరియల్ / IMEI వెతకండి.',
   ]),
 };

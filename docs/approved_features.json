@@ -3149,13 +3149,13 @@
           "askodoxPurchaseSteps",
           "askodoxPurchaseStepsComputed",
           "askodoxPosPaySupplier",
-          "askodoxPosStockReport",
+          "askodoxStockSteps",
           "askodoxPosTrackBatches"
         ],
         "symbols": [
           "AskodoxPosSuppliersScreen",
           "AskodoxPurchaseStepsScreen",
-          "AskodoxPosStockReportScreen"
+          "AskodoxStockStepsScreen"
         ]
       },
       "flags": {},
@@ -3164,7 +3164,8 @@
           "tests/test_pos_purchases.py"
         ],
         "flutter": [
-          "test/features/steps/purchase_steps_test.dart"
+          "test/features/steps/purchase_steps_test.dart",
+          "test/features/steps/glance_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3179,6 +3180,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosPurchaseForm -> askodoxPurchaseSteps, askodoxPosPurchaseComputed -> askodoxPurchaseStepsComputed, AskodoxPosPurchaseScreen -> AskodoxPurchaseStepsScreen, test/features/pos/pos_purchase_test.dart -> test/features/steps/purchase_steps_test.dart"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); valuation method + items without cost + batch moved into the 3-step page: askodoxPosStockReport -> askodoxStockSteps, AskodoxPosStockReportScreen -> AskodoxStockStepsScreen"
         }
       ]
     },
@@ -3242,7 +3247,7 @@
           "askodoxPosSerialsOk",
           "askodoxPurchaseOrdersSteps",
           "askodoxPosPoReceive",
-          "askodoxPosSerialLookup",
+          "askodoxStockStepsSerial",
           "askodoxPrinterStepsPaired",
           "askodoxPrinterStepsUsb"
         ],
@@ -3277,6 +3282,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosPurchaseOrders -> askodoxPurchaseOrdersSteps, askodoxPosPrinterPaired -> askodoxPrinterStepsPaired, askodoxPosPrinterUsb -> askodoxPrinterStepsUsb, AskodoxPosPurchaseOrdersScreen -> AskodoxPurchaseOrdersStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); serial / IMEI lookup is the 3-step page's big button: askodoxPosSerialLookup -> askodoxStockStepsSerial"
         }
       ]
     },
@@ -16208,7 +16217,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Baaki reminders: baaki to collect on top, one row per bill, tap = WhatsApp / new pay date, big button = remind the next person. Bills: total on top, search, tap = the bill, big button = new bill. Expiry & stock: stock value on top, batches expiring in 60 days, big button = find serial / IMEI. Cashbook: left this month on top, one row per entry (tap = remove with undo), big button = write money in / out. Reports: sales of the chosen day on top, problems below, big button = change day (today / yesterday / 7 / 30). The old pages open at ?full=1.",
+      "expected_behavior": "Baaki reminders: baaki to collect on top, one row per bill, tap = WhatsApp / new pay date, big button = remind the next person. Bills: total on top, search, tap = the bill, big button = new bill. Expiry & stock: stock value on top with how it is worked out (average recorded purchase cost before GST) and how many items have no recorded cost (askodoxStockStepsMethod), batches expiring in 60 days (batch number, expired marked), big button = find serial / IMEI. Cashbook: left this month on top, one row per entry (tap = remove with undo), big button = write money in / out. Reports: sales of the chosen day on top, problems below, big button = change day (today / yesterday / 7 / 30). The old pages open at ?full=1.",
       "history": [
         {
           "approved_by": "owner",
@@ -16218,6 +16227,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /pos/:id/dues, /biz/:id/money/cashbook (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): /pos/:id/stock-report old page removed; valuation method + items-without-cost line moved in."
         }
       ],
       "tests": {
@@ -16232,7 +16245,8 @@
           "askodoxInvoicesSteps",
           "askodoxStockSteps",
           "askodoxCashbookSteps",
-          "askodoxReportsSteps"
+          "askodoxReportsSteps",
+          "askodoxStockStepsMethod"
         ],
         "symbols": [
           "AskodoxDuesRemindersStepsScreen",
