@@ -93,7 +93,6 @@
  "lib/features/pos/presentation/pos_sale_screen.dart": 3,
  "lib/features/pos/presentation/pos_tiles.dart": 13,
  "lib/features/pos/presentation/shop_rating_screens.dart": 13,
- "lib/features/pos/presentation/workforce_screens.dart": 4,
  "lib/features/privacy/presentation/privacy_center_screen.dart": 4,
  "lib/features/profile/presentation/profile_editor.dart": 24,
  "lib/features/profile/presentation/profile_header.dart": 5,
