@@ -157,6 +157,7 @@ class MainActivity : FlutterActivity() {
         AskodoxCleanAudio.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Camera eyes (owner 2026-12-11): back + front camera together on phones that support it.
         AskodoxEyesDual.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        AskodoxVision.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
         val device = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannel)
         deviceMethods = device
@@ -1319,6 +1320,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         AskodoxGlassesButton.onDestroy()
         AskodoxEyesDual.dispose()
+        AskodoxVision.dispose()
         smsConsent?.stop()
         smsConsent = null
         smsChannel = null
