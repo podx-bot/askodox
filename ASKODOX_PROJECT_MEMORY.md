@@ -159,3 +159,13 @@ Built on main bae9c9e (PR #180). Navigator UX P0 slice:
   prefetched; text typed in as read via askodoxRevealPrefix; one session for Stop/Pause), glued points split
   (askodoxSplitGluedPoints), 10/14 px point/paragraph gaps. Typed turns are still NOT spoken (approved rule; owner
   may want every reply spoken -- ask). Telugu question -> English reply = explicit English Preferred Language (decision pending).
+
+## Speed / automation round — 9 fixes merged 2026-12-11
+Owner ask (2026-12-10): make existing features faster and more automatic without growing the app. All 9 merged, one PR each:
+- Fix 1 #860, fix 2 #861, fix 3 #863 (earlier in the round).
+- Fix 5 #864 and fix 9 #866: deployed to Railway. Fix 9 changes the default photo order; document / KYC photos keep the old order.
+- Fix 6 #865: chat live search starts beside the planner; shared 15-minute search memory (90 s for scores, results, share prices, launches); private-looking queries, empty answers and stale copies are never kept.
+- Fix 8 #867: home chat redraws only the bubble / panel that changes while answering and listening.
+- Fix 4 #869: chat mic uses the phone's own speech recogniser to show words live and send on Stop; old record + server read is the automatic fallback. Kill switch: `askodoxLiveMicBroken = true` (Shorebird patch) turns it off. Needs a real-phone check.
+- Fix 7 #870: bundled files 5.5 MB -> 1.3 MB. 8 Noto script families (Bengali, Gujarati, Kannada, Malayalam, Odia, Gurmukhi, Tamil, Arabic) and the companion page are served from `GET /api/app-files/{name}` (fixed allow-list) and fetched once on first use for the app / phone language; Telugu, Devanagari, Ol Chiki, Meetei Mayek stay bundled. Mascots are WebP. `test/config/app_size_guard_test.dart` budget 1500 KB. NEEDS the next .aab (older releases have no .webp mascots).
+- Open owner decisions: Play .aab handover; Railway nightly deploy window (fix 2a).
