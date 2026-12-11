@@ -554,7 +554,8 @@ class AskodoxEyesBook {
         practice++;
         return 'practice';
       case 'offline':
-        final line = '${box['cam'] ?? ''}|${box['at'] ?? ''}';
+        // '|stopped': the camera phone's own camera stopped giving pictures (not off the Wi-Fi)
+        final line = '${box['cam'] ?? ''}|${box['at'] ?? ''}${box['why'] == 'stopped' ? '|stopped' : ''}';
         if (offline.contains(line)) return '';
         offline.add(line);
         if (offline.length > 20) offline.removeRange(0, offline.length - 20);

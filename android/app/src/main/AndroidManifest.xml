@@ -24,6 +24,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Camera eyes camera phone: keeps watching with the screen off / locked (AskodoxEyesKeepService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Added by the geolocator plugin for background location tracking, which
          ASKODOX never uses (location follows the phone only in the foreground). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
@@ -151,6 +154,14 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Optional floating assistant bubble the user turns on; tapping it opens the app's own write page (the mic is used there, in front). The bubble itself has no audio or screen access." />
         </service>
+        <!-- Camera eyes camera phone (owner 2026-12-11): started only from the open camera eyes page after the camera
+             gives pictures, so the shop camera keeps watching with the screen off or locked. Stops with the page,
+             when ASKODOX is removed from recent apps, or after 30 minutes without the page renewing it. -->
+        <service
+            android:name=".AskodoxEyesKeepService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="camera" />
         <!-- POS payment voice alerts: the app's FCM service (extends the Flutter plugin's service; higher
              priority so FCM delivers here). Speaks payment alerts with the app closed; everything else is passed
              to the plugin unchanged. -->

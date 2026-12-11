@@ -83,7 +83,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_selfshop", "/my-shop/selfshop", "Self-shopping", "సెల్ఫ్ షాపింగ్", "customers scan and shop by themselves in my shop"),
     # Owner 2026-12-04: a phone / tablet on the entrance desk takes orders, shows the owner's UPI QR, gives a token.
     ("shop_camera_eyes", "/my-shop/camera-eyes", "Camera eyes", "కెమెరా కళ్ళు",
-     "my shop CCTV / DVR counts goods unloaded, birds, people at the door, reads the scale, night guard alert"),
+     "my shop CCTV / DVR counts goods unloaded, birds, people at the door, reads the scale, night guard alert; "
+     "camera phone: pick back / front / both camera, keeps recording with the screen off or phone locked, "
+     "hide the picture to save battery, flash light turns on by itself at night"),
     ("shop_desk_phone", "/my-shop/deskphone", "ASKODOX Desk", "ASKODOX డెస్క్",
      "Desk పెట్టు / entrance desk phone / kiosk / tablet at the counter where customers read the menu, talk, order, "
      "confirm and pay by UPI or cash by themselves and get a token"),
