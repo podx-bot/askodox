@@ -11,9 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _allowedHooks = <String, int>{
   'lib/features/business/presentation/biz_routes.dart': 6,
   'lib/features/pos/presentation/pos_routes.dart': 13,
-  'lib/features/shops/presentation/shop_follow_routes.dart': 1,
   'lib/features/steps/presentation/account_steps_screens.dart': 2,
-  'lib/features/steps/presentation/bill_steps_screen.dart': 2,
   'lib/features/steps/presentation/crm_more_steps_screens.dart': 2,
   'lib/features/steps/presentation/crm_steps_screens.dart': 2,
   'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
@@ -83,6 +81,8 @@ const _stage1Routes = <String>[
   '/order-desk',
   // Stage 2, group 2c (shop live orders).
   '/desk/:id',
+  // Stage 2, group 8 (quick bill).
+  '/me/business/:id/bill',
 ];
 
 /// The old classes removed in stage 1: none may come back.
@@ -135,6 +135,7 @@ const _removedClasses = <String>[
   'AskodoxDeskSalesScreen',
   'AskodoxOrderDeskScreen',
   'AskodoxDeskOrdersScreen',
+  'AskodoxQuickBillScreen',
 ];
 
 final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");

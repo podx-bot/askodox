@@ -8,10 +8,12 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/qr_poster.dart';
+import '../../pos/data/pos_invoice_pdf.dart' show askodoxShareInvoicePdf;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_commands.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/presentation/ask_price_sheet.dart';
+import '../../pos/presentation/paper_bill.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
@@ -22,7 +24,10 @@ import 'step_kit.dart';
 /// more, hold = type the weight; a shop with no items types the amount) ② how did they pay? (cash / online / due,
 /// three big cards) ③ ✓ with WhatsApp / print. The mic takes "12 number 2, UPI": the items appear on the tiles and the
 /// way of paying is pre-selected -- the cashier still sees and taps it (nothing is billed silently).
-/// The old full page (GST, advance, revise) stays at `?full=1`, in "⋮".
+/// Owner 2026-12-11 (tester advice 25, no old page): GST for a registered shop (typed lines take the shop's own rate,
+/// items their own), the UPI app / card the money came on, a payment sound of this amount ("₹X came -- this one?"
+/// yes / no), PDF and the paper bill on ③, and "Change this bill" (same day: a new bill, the old one cancelled, after
+/// a yes / no / stop with both totals).
 class AskodoxBillStepsScreen extends ConsumerStatefulWidget {
   const AskodoxBillStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -56,6 +61,15 @@ const _tileColors = [
   Color(0xFFDEF4E9), Color(0xFFF8ECDA), Color(0xFFEBD9BF), Color(0xFFEBD9BF), Color(0xFFEEE2E0), Color(0xFFDDF5F5),
 ];
 
+/// The UPI apps / card a bill can be tagged with (the bill history groups by it). Values = server `pay_choice`.
+const askodoxBillStepsApps = <(String, String, String)>[
+  ('phonepe', 'PhonePe', 'PhonePe'),
+  ('gpay', 'Google Pay', 'Google Pay'),
+  ('paytm', 'Paytm', 'Paytm'),
+  ('other_upi', 'Other UPI', 'ఇతర UPI'),
+  ('card', 'Card', 'కార్డ్'),
+];
+
 class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen> {
   int _step = 1;
   List<AskodoxJson>? _menu;
@@ -76,6 +90,23 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   String _payee = '';
   String _phone = '';
   int _onlinePart = 0;
+
+  /// A GST-registered shop (`registration_type`): typed lines get the shop's own rate (items keep their own).
+  bool _gstShop = false;
+  int _rateBp = 0;
+
+  /// The UPI app / card the money came on (optional; the bill history groups by it).
+  String _app = '';
+
+  /// A payment sound of exactly this bill's amount in the last 15 minutes ("₹X came on PhonePe -- this one?").
+  AskodoxJson? _sound;
+  final _soundNo = <String>{};
+
+  /// The paper bill of the saved bill (shop name, GST / no GST, items, paid / due box).
+  AskodoxJson? _paper;
+
+  /// "Change this bill": the saved bill being changed (same day); the next bill made replaces it.
+  AskodoxJson? _reviseFrom;
 
   bool get _te => askodoxPosTe(context);
 
@@ -142,6 +173,9 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         });
       }
     }
+    unawaited(repo.business(widget.businessId).then((biz) {
+      if (mounted) setState(() => _gstShop = '${biz['registration_type'] ?? 'unregistered'}' != 'unregistered');
+    }, onError: (_) {}));
     unawaited(repo.shopState(widget.businessId).then((shop) {
       if (mounted) setState(() => _shopName = '${shop['name'] ?? ''}');
     }, onError: (_) {}));
@@ -342,6 +376,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       _txn = askodoxNewTxnId();
       if (added > 0 && said != null && _totalPaise > 0) _step = 2;
     });
+    if (_step == 2) unawaited(_findSound());
     askodoxPosSnack(
         context,
         added == 0
@@ -388,27 +423,49 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final te = _te;
     final total = _totalPaise;
     if (total <= 0 || _busy) return;
+    final old = _reviseFrom;
+    if (old != null) {
+      final said = await _confirmRevise(old, total);
+      if (!mounted || said == 'no' || said == null) return;
+      if (said == 'stop') {
+        // Stop changing: the saved bill stays as it was.
+        setState(() {
+          _saved = old;
+          _reviseFrom = null;
+          _step = 3;
+        });
+        unawaited(_loadPaper('${old['id']}'));
+        return;
+      }
+    }
     setState(() => _busy = true);
     try {
+      final paidOnline = how == 'online' || how == 'split';
       final out = await ref.read(askodoxPosRepositoryProvider).quickBill(widget.businessId, {
         'lines': _lines(),
         'advance_paise': how == 'split' ? 0 : (advance < 0 ? total : advance),
-        'method': how == 'online' ? 'online' : 'cash',
+        'method': paidOnline ? (_app.isEmpty ? 'online' : _app) : 'cash',
         if (how == 'split') ...{'cash_paise': cash, 'online_paise': online},
+        if (old != null) 'revise_of': '${old['id']}',
         'name': name,
         'phone': phone,
-        'rate_bp': 0,
+        'rate_bp': _gstShop && _hasTypedLines ? _rateBp : 0,
         'client_txn_id': _txn,
       });
       if (!mounted) return;
       setState(() {
         _saved = out;
+        _reviseFrom = null;
+        _sound = null;
         _paidHow = how;
         _phone = phone;
         _dueOn = dueDate;
         _onlinePart = how == 'split' ? online : (how == 'online' ? askodoxPosInt(askodoxPosMap(out['totals'])['grand_total_paise']) : 0);
         _step = 3;
       });
+      unawaited(_loadPaper('${out['id']}'));
+      // Changed after the day was over (GST rule): the new bill stands, the old one could not be cancelled -- say why.
+      if ('${out['revise_note'] ?? ''}'.isNotEmpty) askodoxPosSnack(context, '${out['revise_note']}');
       if (dueDate.isNotEmpty && askodoxPosInt(out['pending_paise']) > 0) {
         unawaited(ref
             .read(askodoxPosRepositoryProvider)
@@ -426,6 +483,121 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Lines typed by hand (Other / calculator / amount pad): they become new items at the shop's GST rate.
+  bool get _hasTypedLines => _extras.isNotEmpty || (_items.isEmpty && askodoxKeypadPaise(_typed) > 0);
+
+  Future<void> _loadPaper(String invoiceId) async {
+    try {
+      final paper = await ref.read(askodoxPosRepositoryProvider).billPaper(widget.businessId, invoiceId);
+      if (mounted && '${_saved?['id']}' == invoiceId) setState(() => _paper = paper);
+    } catch (_) {}
+  }
+
+  /// The app the money came on, from a payment alert's source ("com.phonepe.app", "sms" ...).
+  static String _appOf(AskodoxJson ev) {
+    final s = '${ev['source_app']} ${ev['source_label']}'.toLowerCase();
+    if (s.contains('phonepe')) return 'phonepe';
+    if (s.contains('paisa') || s.contains('google') || s.contains('gpay')) return 'gpay';
+    if (s.contains('paytm')) return 'paytm';
+    if (s.contains('bhim')) return 'bhim';
+    return 'other_upi';
+  }
+
+  /// Step 2 opens: a payment sound of exactly this bill's amount in the last 15 minutes is offered (yes / no).
+  Future<void> _findSound() async {
+    final want = _totalPaise;
+    if (want <= 0) return;
+    try {
+      final since = DateTime.now().toUtc().subtract(const Duration(minutes: 15)).toIso8601String();
+      final events = askodoxPosList((await ref.read(askodoxPosRepositoryProvider).paymentEvents(widget.businessId,
+          since: since, q: (want / 100).toStringAsFixed(want % 100 == 0 ? 0 : 2), limit: 5))['events']);
+      final hit = events
+          .where((e) => askodoxPosInt(e['amount_paise']) == want && e['test'] != true && !_soundNo.contains('${e['id']}'))
+          .firstOrNull;
+      if (mounted && _step == 2 && _totalPaise == want) setState(() => _sound = hit);
+    } catch (_) {}
+  }
+
+  void _toPay() {
+    setState(() {
+      _step = 2;
+      _sound = null;
+    });
+    unawaited(_findSound());
+  }
+
+  /// "Change this bill" (same day): the lines come back; the next bill made replaces this one.
+  void _edit() {
+    final saved = _saved;
+    if (saved == null) return;
+    setState(() {
+      // How it was paid stays: "stop" brings this same bill back as it was.
+      _reviseFrom = saved;
+      _saved = null;
+      _paper = null;
+      _sound = null;
+      _txn = askodoxNewTxnId();
+      _step = 1;
+    });
+  }
+
+  /// Old and new totals side by side; yes = the new bill (the old one is cancelled), no = keep changing, stop = keep
+  /// the old bill as it was.
+  Future<String?> _confirmRevise(AskodoxJson old, int newTotal) {
+    final te = _te;
+    final oldTotal = askodoxPosInt(askodoxPosMap(old['totals'])['grand_total_paise']);
+    final number = '${old['number'] ?? ''}';
+    return showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'బిల్లు మార్చాలా?' : 'Change the bill?',
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            const SizedBox(height: 8),
+            Text(
+              te
+                  ? 'పాత బిల్లు $number: ${askodoxStepRupees(oldTotal)} — రద్దు అవుతుంది.\nకొత్త బిల్లు: ${askodoxStepRupees(newTotal)}'
+                  : 'Old bill $number: ${askodoxStepRupees(oldTotal)} — it is cancelled.\nNew bill: ${askodoxStepRupees(newTotal)}',
+              key: const Key('askodoxBillReviseTotals'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 54,
+              child: FilledButton(
+                key: const Key('askodoxBillReviseYes'),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                onPressed: () => Navigator.of(sheet).pop('yes'),
+                child: Text(te ? 'అవును, కొత్త బిల్లు' : 'Yes, the new bill', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxBillReviseNo'),
+                  onPressed: () => Navigator.of(sheet).pop('no'),
+                  child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxBillReviseStop'),
+                  onPressed: () => Navigator.of(sheet).pop('stop'),
+                  child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 
   /// Due: who (name / number), when they will pay, and anything paid now.
@@ -708,6 +880,10 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       _dueOn = '';
       _phone = '';
       _onlinePart = 0;
+      _app = '';
+      _sound = null;
+      _paper = null;
+      _reviseFrom = null;
       _q = '';
       _search.clear();
       _txn = askodoxNewTxnId();
@@ -719,8 +895,6 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final te = _te;
     final id = widget.businessId;
     return [
-      AskodoxStepMore('askodoxBillStepsFull', te ? 'పూర్తి బిల్లు పేజీ (GST, అడ్వాన్స్, మార్పు)' : 'Full bill page (GST, advance, edit)',
-          Icons.receipt_long_rounded, () => context.push('/me/business/$id/bill?full=1')),
       AskodoxStepMore('askodoxBillStepsCalc', te ? 'కాలిక్యులేటర్ బిల్లు (సంఖ్య × రేటు)' : 'Calculator bill (qty × rate)',
           Icons.calculate_rounded, _calculator),
       AskodoxStepMore('askodoxBillStepsHistory', te ? 'బిల్లుల చరిత్ర' : 'Bill history', Icons.history_rounded,
@@ -765,14 +939,27 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               ? null
               : (te ? 'నొక్కితే 1 · మళ్ళీ నొక్కితే ఇంకా · పట్టుకుంటే బరువు టైప్' : 'Tap = 1 · tap again = more · hold = type the weight'),
           more: _more(),
-          body: _itemsStep(te),
+          body: _reviseFrom == null
+              ? _itemsStep(te)
+              : Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    child: AskodoxStepPill(
+                        te
+                            ? 'బిల్లు ${_reviseFrom!['number'] ?? ''} మారుస్తున్నారు — సరిచేసి "తర్వాత" నొక్కండి'
+                            : 'Changing bill ${_reviseFrom!['number'] ?? ''} — fix it and tap "Next"',
+                        key: const Key('askodoxBillStepsRevising'),
+                        kind: 'warn'),
+                  ),
+                  Expanded(child: _itemsStep(te)),
+                ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxBillStepsNext'),
             label: _totalPaise > 0
                 ? (te ? 'తర్వాత · ${askodoxStepRupees(_totalPaise)}' : 'Next · ${askodoxStepRupees(_totalPaise)}')
                 : (te ? 'తర్వాత' : 'Next'),
             icon: Icons.arrow_forward_rounded,
-            onPressed: _totalPaise > 0 ? () => setState(() => _step = 2) : null,
+            onPressed: _totalPaise > 0 ? _toPay : null,
             onSpoken: _heard,
           ),
         ),
@@ -1001,6 +1188,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       AskodoxStepBigNumber(askodoxStepRupees(total), label: _summary().isEmpty ? null : _summary(), size: 46),
       const SizedBox(height: 14),
       if (_busy) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator()),
+      if (_sound != null) ...[_soundCard(te), const SizedBox(height: 12)],
+      if (_gstShop && _hasTypedLines) ...[_gstRow(te), const SizedBox(height: 12)],
       AskodoxStepChoice(
         key: const Key('askodoxBillPayCash'),
         icon: Icons.payments_rounded,
@@ -1022,6 +1211,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         badge: _said == 'online' ? said : null,
         onTap: _busy ? null : () => _make('online'),
       ),
+      const SizedBox(height: 6),
+      _appRow(te),
       const SizedBox(height: 12),
       AskodoxStepChoice(
         key: const Key('askodoxBillPayDue'),
@@ -1042,6 +1233,96 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     ]);
   }
 
+  /// "₹X came on PhonePe a minute ago -- this one?": yes = the online bill with that app, no = not offered again.
+  Widget _soundCard(bool te) {
+    final ev = _sound!;
+    final amount = askodoxStepRupees(askodoxPosInt(ev['amount_paise']));
+    final where = '${ev['source_label'] ?? ''}'.trim();
+    return Container(
+      key: const Key('askodoxBillStepsSound'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+            te
+                ? '🔔 ${where.isEmpty ? '' : '$where లో '}$amount వచ్చినట్టు సౌండ్ వచ్చింది — ఈ బిల్లుదేనా?'
+                : '🔔 A $amount payment sound came${where.isEmpty ? '' : ' on $where'} — is it this bill?',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(
+            child: FilledButton(
+              key: const Key('askodoxBillStepsSoundYes'),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+              onPressed: _busy
+                  ? null
+                  : () {
+                      setState(() => _app = _appOf(ev));
+                      unawaited(_make('online'));
+                    },
+              child: Text(te ? 'అవును, ఆన్‌లైన్ బిల్లు' : 'Yes, online bill'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            key: const Key('askodoxBillStepsSoundNo'),
+            onPressed: () => setState(() {
+              _soundNo.add('${ev['id']}');
+              _sound = null;
+            }),
+            child: Text(te ? 'కాదు' : 'No'),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  /// The UPI app / card the money came on (optional): picked before tapping Online or "part cash, part online".
+  Widget _appRow(bool te) => Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text(te ? 'ఏ యాప్? (అవసరమైతే)' : 'Which app? (if you like)',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+        for (final a in askodoxBillStepsApps)
+          ChoiceChip(
+            key: Key('askodoxBillStepsApp-${a.$1}'),
+            visualDensity: VisualDensity.compact,
+            label: Text(te ? a.$3 : a.$2),
+            selected: _app == a.$1,
+            onSelected: (on) => setState(() {
+              _app = on ? a.$1 : '';
+              _txn = askodoxNewTxnId();
+            }),
+          ),
+      ]);
+
+  /// GST for the typed lines of a registered shop: the shop's own rate (already inside the price). Items keep theirs.
+  Widget _gstRow(bool te) => Wrap(
+        key: const Key('askodoxBillStepsGst'),
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(te ? 'టైప్ చేసిన లైన్లకు GST % (ధరలో కలిసి)' : 'GST % on typed lines (inside the price)',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+          for (final bp in const [0, 500, 1200, 1800])
+            ChoiceChip(
+              key: Key('askodoxBillStepsGst-$bp'),
+              visualDensity: VisualDensity.compact,
+              label: Text('${bp ~/ 100}%'),
+              selected: _rateBp == bp,
+              onSelected: (_) => setState(() {
+                _rateBp = bp;
+                _txn = askodoxNewTxnId();
+              }),
+            ),
+        ],
+      );
+
+  Future<void> _pdf() async {
+    final te = _te;
+    final ok = await askodoxShareInvoicePdf(_saved!);
+    if (!ok && mounted) askodoxPosSnack(context, te ? 'PDF పంపలేకపోయాను (యాప్ అప్‌డేట్ చేయండి).' : 'Could not share the PDF (update the app).');
+  }
+
   Widget _doneStep(bool te) {
     final saved = _saved ?? const <String, Object?>{};
     final total = askodoxPosInt(askodoxPosMap(saved['totals'])['grand_total_paise']);
@@ -1060,6 +1341,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       AskodoxStepBigNumber(askodoxStepRupees(shown),
           label: [if (number.isNotEmpty) (te ? 'బిల్లు నం. $number' : 'Bill $number'), how].join(' · '), size: 40),
       const SizedBox(height: 8),
+      if ('${saved['revised_from'] ?? ''}'.isNotEmpty)
+        Center(
+          child: AskodoxStepPill(te ? '${saved['revised_from']} బదులు — పాతది రద్దు' : 'Replaces ${saved['revised_from']} — old one cancelled',
+              key: const Key('askodoxBillStepsRevised')),
+        ),
       if (_paidHow == 'online' || _paidHow == 'split')
         Center(
           child: AskodoxStepPill(te ? 'డబ్బు వచ్చినప్పుడు ఫోన్ చెప్తుంది' : 'The phone speaks when the money lands'),
@@ -1096,21 +1382,36 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           child: Text(te ? 'QR చూపడానికి మీ UPI జోడించండి' : 'Add your UPI to show a QR'),
         ),
       const SizedBox(height: 18),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
         AskodoxStepRoundAction(
             key: const Key('askodoxBillStepsSend'),
             icon: Icons.send_rounded,
             label: te ? 'WhatsApp కి' : 'WhatsApp',
             color: const Color(0xFF29843E),
             onTap: _saved == null ? null : _send),
-        const SizedBox(width: 22),
         AskodoxStepRoundAction(
             key: const Key('askodoxBillStepsPrint'),
             icon: Icons.print_rounded,
             label: te ? 'ప్రింట్' : 'Print',
             color: const Color(0xFF463626),
             onTap: _saved == null ? null : () => askodoxPrintInvoice(context, ref, _saved!, businessId: widget.businessId)),
+        AskodoxStepRoundAction(
+            key: const Key('askodoxBillStepsPdf'),
+            icon: Icons.picture_as_pdf_outlined,
+            label: te ? 'PDF షేర్' : 'PDF',
+            color: AskodoxLook.accentText,
+            onTap: _saved == null ? null : _pdf),
+        AskodoxStepRoundAction(
+            key: const Key('askodoxBillStepsEdit'),
+            icon: Icons.edit_outlined,
+            label: te ? 'బిల్లు మార్చు' : 'Change',
+            color: askodoxStepWarn,
+            onTap: _saved == null ? null : _edit),
       ]),
+      if (_paper != null) ...[
+        const SizedBox(height: 16),
+        AskodoxPaperBill(paper: _paper!, te: te),
+      ],
     ]);
   }
 }
