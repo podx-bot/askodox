@@ -73,6 +73,116 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('live orders: some items not there -> named yes; requests banner; part / card bill; typed assign; reject reason; no old page', (tester) async {
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/desk/requests')) {
+        return {
+          'requests': [
+            {'id': 'r1', 'table_name': 'T3', 'kind': 'water', 'label': 'Water', 'text': '', 'qty': 2, 'created_at': ''},
+          ],
+        };
+      }
+      if (path.endsWith('/requests/r1/done')) return {'requests': []};
+      if (path.endsWith('/desk/people')) return {'people': []};
+      if (method == 'POST') return {'ok': true};
+      return {
+        'counts': {'new': 1},
+        'orders': [
+          {
+            'id': 'o1', 'stage': 'placed', 'kind': 'delivery', 'customer_name': 'Ravi', 'escalated': true, 'estimate_paise': 30000,
+            'address': '2-41 Main Road', 'landmark': 'near the temple', 'maps_url': 'https://maps.google.com/?q=1,2', 'customer_phone': '9000000001',
+            'items': [
+              {'name': 'Dosa', 'qty': 2, 'product_id': 'p1'},
+              {'name': 'Vada', 'qty': 1, 'product_id': 'p2'},
+            ],
+          },
+          {
+            'id': 'o2', 'stage': 'preparing', 'kind': 'takeaway', 'estimate_paise': 20000, 'next_stage': 'ready', 'pay_choice': 'cash',
+            'items': [{'name': 'Tea', 'qty': 2, 'product_id': 'p3'}],
+          },
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxOrdersStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('over a minute'), findsOneWidget);
+
+    // Table requests banner -> brought it.
+    await tester.tap(find.byKey(const Key('askodoxDeskRequestsBanner')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskRequestDone-r1')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.any((k) => k.startsWith('POST') && k.endsWith('/requests/r1/done')), isTrue, reason: '${api.calls.keys}');
+    Navigator.of(tester.element(find.byKey(const Key('askodoxDeskRequests')))).pop();
+    await tester.pumpAndSettle();
+
+    // Some items not there: Vada off -> "Accept without Vada?" -> No goes back, Yes sends it.
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDeskMap-o1')), findsOneWidget);
+    expect(find.textContaining('near the temple'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsAcceptSome-o1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskAvail-p2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskAcceptGo')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Accept without Vada?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsDropNo')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/orders/o1/confirm'), isFalse);
+    await tester.tap(find.byKey(const Key('askodoxDeskAcceptGo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsDropYes')));
+    await tester.pumpAndSettle();
+    final sent = api.calls['POST /api/pos/businesses/b1/desk/orders/o1/confirm'] as Map;
+    expect(sent['decisions'], {'p1': true, 'p2': false});
+
+    // Part payment by card.
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxDeskPayChoice-o2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsBillPart-o2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxDeskBillPaid')), '50');
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsPayWay-card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskBillGo')));
+    await tester.pumpAndSettle();
+    final bill = api.calls.entries.firstWhere((e) => e.key.endsWith('/desk/orders/o2/bill')).value as Map;
+    expect(bill['payments'], [
+      {'method': 'card', 'amount_paise': 5000}
+    ]);
+
+    // Assign by a typed name (nobody on the staff list).
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o2')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxOrdersStepsAssign-o2')));
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsAssign-o2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxDeskAssignee')), 'Suresh');
+    await tester.tap(find.byKey(const Key('askodoxDeskAssignTyped')));
+    await tester.pumpAndSettle();
+    final assigned = api.calls.entries.firstWhere((e) => e.key.endsWith('/desk/orders/o2/assign')).value as Map;
+    expect(assigned['assignee'], 'Suresh');
+
+    // Reject with the reason the customer sees.
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsReject-o1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxOrdersStepsRejectReason')), 'Closed early');
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsRejectGo')));
+    await tester.pumpAndSettle();
+    final rejected = api.calls.entries.firstWhere((e) => e.key.endsWith('/desk/orders/o1/reject')).value as Map;
+    expect(rejected.values, contains('Closed early'));
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Old orders desk'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('kitchen: new tickets number, tap = ready', (tester) async {
     final api = _Api((method, path, body) {
       if (method == 'POST') return {'ok': true};

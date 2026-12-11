@@ -1576,12 +1576,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/desk/:id': _H('Incoming orders', 'వచ్చిన ఆర్డర్లు', [
     'The number on top is new orders waiting for you; new ones come first in the list.',
     'Tap an order: Accept or Reject, then the big button moves it one step (the customer is told).',
-    'Bill it with cash, UPI or later. Delivery orders ask who takes it.',
+    'Bill it with cash, UPI, later, or part / card (the rest stays as balance). Some items not there? "Some are not there" turns them off and tells the customer. Delivery orders ask who takes it (or type a name); Open in Maps and Call are on the order. Table requests show on top.',
     'New order opens the counter bill; Menu, Sales, QR and alerts are in the three-dot menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ కోసం వేచి ఉన్న కొత్త ఆర్డర్లు; కొత్తవి లిస్ట్‌లో ముందు ఉంటాయి.',
     'ఆర్డర్ నొక్కండి: అంగీకరించు లేదా వద్దు, తర్వాత పెద్ద బటన్ ఒక్క స్టెప్ ముందుకు తీసుకెళ్తుంది (కస్టమర్‌కి తెలుస్తుంది).',
-    'క్యాష్, UPI లేదా తర్వాత అని బిల్లు చేయండి. డెలివరీ ఆర్డర్‌కి ఎవరు తీసుకెళ్తారో అడుగుతుంది.',
+    'క్యాష్, UPI, తర్వాత, లేదా కొంత / కార్డ్ అని బిల్లు చేయండి (మిగిలింది బాకీ). కొన్ని ఐటమ్స్ లేవా? "కొన్ని లేవు" నొక్కి తీసేయండి, కస్టమర్‌కి చెబుతాం. డెలివరీకి ఎవరు తీసుకెళ్తారో అడుగుతుంది (పేరు రాయొచ్చు); మ్యాప్, కాల్ ఆర్డర్ మీదే. టేబుల్ అభ్యర్థనలు పైన కనిపిస్తాయి.',
     'కొత్త ఆర్డర్ కౌంటర్ బిల్లు తెరుస్తుంది; మెనూ, అమ్మకాలు, QR, అలర్ట్స్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/desk/:id/menu': _H('Menu', 'మెనూ', [
