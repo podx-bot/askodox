@@ -2979,17 +2979,17 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosTables",
-          "askodoxPosSendKot",
-          "askodoxPosBillOrder",
+          "askodoxTablesSteps",
+          "askodoxTableOrderStepsKot",
+          "askodoxTableOrderStepsBill",
           "askodoxKitchenSteps",
           "askodoxPosHold",
           "askodoxPosHeld",
           "askodoxPosQuote"
         ],
         "symbols": [
-          "AskodoxPosTablesScreen",
-          "AskodoxPosOrderScreen",
+          "AskodoxTablesStepsScreen",
+          "AskodoxTableOrderStepsScreen",
           "AskodoxKitchenStepsScreen",
           "AskodoxPosDraftsScreen"
         ]
@@ -3000,7 +3000,9 @@
           "tests/test_pos_restaurant.py"
         ],
         "flutter": [
-          "test/features/pos/pos_restaurant_test.dart"
+          "test/features/pos/pos_restaurant_test.dart",
+          "test/features/steps/order_steps_test.dart",
+          "test/features/steps/table_order_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3015,6 +3017,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosKitchen -> askodoxKitchenSteps, AskodoxPosKitchenScreen -> AskodoxKitchenStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 7 (tester advice 25): the old tables / order pages (?full=1) removed; tables, KOT and bill are on the 3-step pages (askodoxTablesSteps, askodoxTableOrderStepsKot / Bill); add a table, reservations, open takeaway / delivery orders and 'bill only some items' moved in. Also fixed: the table bill pay sheet answers AskodoxPosPayResult, the page waited for a List, so a table bill could not be finished (since 2026-11-24)."
         }
       ]
     },
@@ -16084,7 +16090,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Live orders: waiting number, new orders first, tap = accept / reject / next stage / bill (cash, UPI, later); Kitchen: new tickets number, tap = preparing / ready / served; Tables: busy count, big table tiles, Takeaway button; Purchases: what you owe suppliers, supplier list, Purchase bill button. The old pages open at ?full=1 from the header menu.",
+      "expected_behavior": "Live orders: waiting number, new orders first, tap = accept / reject / next stage / bill (cash, UPI, later); Kitchen: new tickets number, tap = preparing / ready / served; Tables: busy count, big table tiles (KOT not sent marked), the open takeaway / delivery orders below, Takeaway button, add a table and reservations in the header menu (no old page); Purchases: what you owe suppliers, supplier list, Purchase bill button. The old pages open at ?full=1 from the header menu.",
       "history": [
         {
           "approved_by": "owner",
@@ -16094,6 +16100,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /pos/:id/kitchen (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 7 (tester advice 25): /pos/:id/tables old page removed; add a table, reservations and open takeaway / delivery orders moved in."
         }
       ],
       "tests": {
@@ -16107,7 +16117,9 @@
           "askodoxOrdersSteps",
           "askodoxKitchenSteps",
           "askodoxTablesSteps",
-          "askodoxSuppliersSteps"
+          "askodoxSuppliersSteps",
+          "askodoxTablesStepsAddTable",
+          "askodoxTablesStepsReservations"
         ],
         "symbols": [
           "AskodoxOrdersStepsScreen",
@@ -17221,12 +17233,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Estimate on top, ONE list of the order's items (tap = take out; an item already in the kitchen needs a reason), ONE big button that is always the next step: Add items (menu sheet with search, quantity + note) -> Send to kitchen (n) -> Bill (same bill arithmetic and payment sheet with the owner's UPI QR). Move table, close without a bill and billing only some items (old page) in the menu.",
+      "expected_behavior": "Estimate on top, ONE list of the order's items (tap = take out; an item already in the kitchen needs a reason), ONE big button that is always the next step: Add items (menu sheet with search, quantity + note) -> Send to kitchen (n) -> Bill (same bill arithmetic and payment sheet with the owner's UPI QR). Bill only some items (tick them, askodoxTableOrderStepsChoose), move table and close without a bill in the menu; no old page.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 33 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 7 (tester advice 25): /pos/:id/order/:oid old page removed; 'bill only some items' moved into the 3-step page."
         }
       ],
       "tests": {
@@ -17238,7 +17254,8 @@
       "ui": {
         "keys": [
           "askodoxTableOrderSteps",
-          "askodoxTableOrderStepsKot"
+          "askodoxTableOrderStepsKot",
+          "askodoxTableOrderStepsChoose"
         ],
         "symbols": [
           "AskodoxTableOrderStepsScreen"

@@ -8,15 +8,15 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/domain/pos_tax.dart';
 import '../../pos/presentation/pos_common.dart';
-import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPaymentSheet, askodoxDefaultUpi;
+import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPayResult, AskodoxPosPaymentSheet, askodoxDefaultUpi;
 import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 33): one running table / parcel order `/pos/:id/order/:oid`.
 /// The job in 3 steps: 1 add items (menu sheet with search) -> 2 send to the kitchen -> 3 bill. Top = the estimate,
 /// middle = ONE list of the order's items (tap = take it out; an item already in the kitchen needs a reason),
 /// bottom = ONE big button that is always the next step (Add items / Send to kitchen (n) / Bill).
-/// Move table, close without a bill (cancel permission), bill only some items, and the old page live in ⋮.
-/// Same calls and the same bill arithmetic as the old page (`?full=1`).
+/// Bill only some items (tick them), move table and close without a bill (cancel permission) live in ⋮. Same calls and
+/// the same bill arithmetic as the old page, which was removed 2026-12-11 (tester advice 25).
 class AskodoxTableOrderStepsScreen extends ConsumerStatefulWidget {
   const AskodoxTableOrderStepsScreen({super.key, required this.businessId, required this.orderId});
   final String businessId;
@@ -265,9 +265,59 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
   }
 
   // ------------------------------------------------------------------ 3 bill
-  Future<void> _bill(AskodoxJson order, {required bool includeUnsent}) async {
+  /// Bill only some items (owner: one family pays for their dishes, the rest stay open): tick them, then the bill.
+  Future<void> _chooseAndBill(AskodoxJson order) async {
     final te = _te;
     final items = askodoxPosList(order['items']).where((i) => i['status'] == 'pending' || i['status'] == 'sent').toList();
+    final chosen = <String>{};
+    final picked = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(te ? 'ఏ ఐటమ్స్ కి బిల్లు?' : 'Which items go on this bill?',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              Flexible(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final i in items)
+                    CheckboxListTile(
+                      key: ValueKey('askodoxTableOrderStepsPick-${i['id']}'),
+                      value: chosen.contains('${i['id']}'),
+                      title: Text('${i['name']} × ${askodoxQty(askodoxPosInt(i['qty_milli']), '')}',
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: '${i['note'] ?? ''}'.isEmpty ? null : Text('${i['note']}'),
+                      onChanged: (v) => setSheet(() => v == true ? chosen.add('${i['id']}') : chosen.remove('${i['id']}')),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                key: const Key('askodoxTableOrderStepsBillChosen'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                onPressed: chosen.isEmpty ? null : () => Navigator.pop(ctx, {...chosen}),
+                child: Text(te ? 'ఎంచినవి బిల్లు (${chosen.length})' : 'Bill these (${chosen.length})',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    await _bill(order, includeUnsent: false, only: picked);
+  }
+
+  Future<void> _bill(AskodoxJson order, {required bool includeUnsent, Set<String> only = const {}}) async {
+    final te = _te;
+    final items = askodoxPosList(order['items'])
+        .where((i) => i['status'] == 'pending' || i['status'] == 'sent')
+        .where((i) => only.isEmpty || only.contains('${i['id']}'))
+        .toList();
     final business = ref.read(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final byProduct = {for (final p in _menu) '${p['id']}': p};
     final merged = <String, int>{};
@@ -290,22 +340,27 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
           category: '${byProduct[e.key]!['category'] ?? 'taxable'}',
         ),
     ], registrationType: '${business['registration_type']}', businessState: '${business['state_code']}');
-    final payments = await showModalBottomSheet<List<AskodoxJson>>(
+    // The sheet answers with an AskodoxPosPayResult (since the Due way came, 2026-11-24); asking for a List here made
+    // every table bill fail. A table bill carries no customer, so no Due way.
+    final result = await showModalBottomSheet<AskodoxPosPayResult>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => AskodoxPosPaymentSheet(
         total: preview.totalPaise,
         allowCredit: false,
+        allowDue: false,
         te: te,
         // Owner 2026-11-24: table / parcel / delivery bills show the OWNER's own UPI QR too.
         shopUpi: () => _repo.myPaymentMethods().then(askodoxDefaultUpi, onError: (_) => null),
       ),
     );
-    if (payments == null || !mounted) return;
+    if (result == null || !mounted) return;
+    final payments = result.payments;
     setState(() => _busy = true);
     try {
       final invoice = await _repo.billOrder(widget.businessId, widget.orderId, {
         'client_txn_id': askodoxNewTxnId(),
+        if (only.isNotEmpty) 'item_ids': only.toList(),
         'payments': payments,
         'include_unsent': includeUnsent,
       });
@@ -325,7 +380,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
             ],
           ),
         );
-        if (go == true && mounted) await _bill(order, includeUnsent: true);
+        if (go == true && mounted) await _bill(order, includeUnsent: true, only: only);
       } else {
         askodoxPosSnack(context, e.message(te));
       }
@@ -340,20 +395,21 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     final order = _order;
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     final open = order != null && order['status'] == 'open';
-    final full = AskodoxStepMore('askodoxTableOrderStepsFull', te ? 'పాత పేజీ (కొన్ని ఐటమ్స్ మాత్రమే బిల్లు)' : 'Old page (bill only some items)',
-        Icons.menu_book_rounded, () => context.push('/pos/${widget.businessId}/order/${widget.orderId}?full=1').then((_) => _refresh()));
     final title = order == null ? (te ? 'ఆర్డర్' : 'Order') : '${order['table_name'] ?? order['kind'] ?? ''}';
-    if (_error != null) return AskodoxStepScaffold(title: title, more: [full], body: AskodoxPosError(error: _error!, onRetry: _refresh));
-    if (order == null) return AskodoxStepScaffold(title: title, more: [full], body: const Center(child: CircularProgressIndicator()));
+    if (_error != null) return AskodoxStepScaffold(title: title, more: const [], body: AskodoxPosError(error: _error!, onRetry: _refresh));
+    if (order == null) return AskodoxStepScaffold(title: title, more: const [], body: const Center(child: CircularProgressIndicator()));
     final pending = askodoxPosInt(order['pending']);
     final count = askodoxPosInt(order['item_count']);
     final canSell = askodoxPosCan(business, 'sell');
     final step = !open ? 0 : (pending > 0 ? 2 : (count > 0 ? 3 : 1));
+    final billable = askodoxPosList(order['items']).where((i) => i['status'] == 'pending' || i['status'] == 'sent').length;
     final more = [
+      if (open && canSell && billable >= 2)
+        AskodoxStepMore('askodoxTableOrderStepsChoose', te ? 'కొన్ని ఐటమ్స్ మాత్రమే బిల్లు' : 'Bill only some items',
+            Icons.checklist_rounded, () => unawaited(_chooseAndBill(order))),
       if (open) AskodoxStepMore('askodoxTableOrderStepsMove', te ? 'టేబుల్ మార్చు' : 'Move table', Icons.swap_horiz_rounded, _move),
       if (open && askodoxPosCan(business, 'cancel'))
         AskodoxStepMore('askodoxTableOrderStepsClose', te ? 'బిల్లు లేకుండా మూసేయి' : 'Close without a bill', Icons.block_rounded, _close),
-      full,
     ];
     Widget? bottom;
     if (open && !_busy) {
