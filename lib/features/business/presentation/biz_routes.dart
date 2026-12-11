@@ -41,10 +41,9 @@ final askodoxBizRoutes = <GoRoute>[
       builder: (c, s) => AskodoxBizItemScreen(businessId: s.pathParameters['id']!, productId: s.pathParameters['pid']!)),
   GoRoute(
       path: '/biz/:id/money/cashbook',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizCashbookScreen(businessId: s.pathParameters['id']!)
-          : AskodoxCashbookStepsScreen(businessId: s.pathParameters['id']!)),
-  // Owner 2026-11-22: dues and check-in are 3-step pages; the old pages stay at ?full=1 (their "⋮").
+      builder: (c, s) => AskodoxCashbookStepsScreen(businessId: s.pathParameters['id']!)),
+  // Owner 2026-11-22: dues and check-in are 3-step pages; the dues old page stays at ?full=1 (its "⋮"), check-in's was
+  // removed 2026-12-11 (tester advice 25).
   GoRoute(
       path: '/biz/:id/money/dues',
       builder: (c, s) => s.uri.queryParameters['full'] == '1'
@@ -67,9 +66,7 @@ final askodoxBizRoutes = <GoRoute>[
           : AskodoxReportsStepsScreen(businessId: s.pathParameters['id']!, date: s.uri.queryParameters['date'] ?? '')),
   GoRoute(
       path: '/biz/:id/reports/settings',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizReportSettingsScreen(businessId: s.pathParameters['id']!)
-          : AskodoxReportSettingsStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxReportSettingsStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/staff', builder: (c, s) => AskodoxBizStaffScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/staff/today',
@@ -78,9 +75,7 @@ final askodoxBizRoutes = <GoRoute>[
           : AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!, said: s.uri.queryParameters['say'] ?? '')),
   GoRoute(
       path: '/biz/:id/staff/checkin',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizCheckInScreen(businessId: s.pathParameters['id']!)
-          : AskodoxCheckInStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxCheckInStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/staff/kiosk', builder: (c, s) => AskodoxBizKioskScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/staff/person/:ref',
@@ -99,9 +94,7 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(path: '/biz/:id/staff/tasks', builder: (c, s) => AskodoxBizTasksScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/staff/setup',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizAttSetupScreen(businessId: s.pathParameters['id']!)
-          : AskodoxAttSetupStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxAttSetupStepsScreen(businessId: s.pathParameters['id']!)),
   // Business Kit ways 3-5 (owner 2026-11-24): before the group catch-all below.
   // Owner 2026-11-24: the 3-step versions; the old pages stay at ?full=1 (header ⋮).
   GoRoute(path: '/biz/:id/seats', builder: (c, s) => AskodoxSeatsOwnerScreen(businessId: s.pathParameters['id']!)),

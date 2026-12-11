@@ -60,7 +60,7 @@ void main() {
         tester,
         api,
         AskodoxShopChooserStepsScreen(
-            titleEn: 'Shop billing (POS)', titleTe: 'షాప్ బిల్లింగ్ (POS)', openRoute: (id) => '/pos/$id', fullRoute: '/pos?full=1'));
+            titleEn: 'Shop billing (POS)', titleTe: 'షాప్ బిల్లింగ్ (POS)', openRoute: (id) => '/pos/$id'));
     expect(find.byKey(const Key('askodoxShopChooserSteps')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxShopChooserStepsShop-b1')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxShopChooserStepsShop-b2')), findsOneWidget);

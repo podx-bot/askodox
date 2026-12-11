@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -76,5 +77,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('askodoxOrderCodeStepsShop-b2')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxOrderCodeStepsMine-o1')), findsNothing);
+  });
+
+  testWidgets('a finished order opens its page; "Again" orders from the same shop (old page removed)', (tester) async {
+    final api = _Api((m, path, b) {
+      if (path == '/api/pos/order-desk/mine') {
+        return {
+          'orders': [
+            {'id': 'o9', 'business_id': 'b9', 'business_name': 'Test Hotel', 'kind': 'takeaway', 'stage': 'done', 'stage_text': {'en': 'Done'}}
+          ]
+        };
+      }
+      return <String, Object?>{};
+    });
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (c, s) => const AskodoxOrderCodeStepsScreen()),
+      GoRoute(path: '/order-desk/track/:oid', builder: (c, s) => Text('track ${s.pathParameters['oid']}')),
+      GoRoute(path: '/order-desk', builder: (c, s) => Text('desk ${s.uri.queryParameters['code']}')),
+    ]);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxOrderAgain-o9')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxOrderCodeStepsMine-o9')));
+    await tester.pumpAndSettle();
+    expect(find.text('track o9'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxOrderAgain-o9')));
+    await tester.pumpAndSettle();
+    expect(find.text('desk ASKODOX-ORDER:b9'), findsOneWidget);
   });
 }

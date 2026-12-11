@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
@@ -12,7 +11,7 @@ import 'step_kit.dart';
 /// Owner 2026-11-25 (3-step design, batch 27): the shop's ready list `/pos/:id/catalogue`.
 /// 1 which group (tiles with counts) -> 2 tick the items you sell (one list; ticks stay when you go back for another
 /// group) -> 3 YOUR price for each ticked item (size + GST % when registered) -> Add. ASKODOX never fills a price.
-/// Kind of business lives in ⋮ (settings permission). Pops `true` after adding, like the old page (`?full=1`).
+/// Kind of business lives in ⋮ (settings permission). Pops `true` after adding, like the old page did (removed 2026-12-11).
 class AskodoxCatalogueStepsScreen extends ConsumerStatefulWidget {
   const AskodoxCatalogueStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -180,8 +179,6 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
     final more = [
       if (canSettings)
         AskodoxStepMore('askodoxCatalogueStepsKind', te ? 'వ్యాపార రకం మార్చు' : 'Change kind of business', Icons.storefront_rounded, _kindSheet),
-      AskodoxStepMore('askodoxCatalogueStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/pos/${widget.businessId}/catalogue?full=1')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final d = _data;

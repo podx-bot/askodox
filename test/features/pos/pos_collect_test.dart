@@ -37,13 +37,6 @@ class _Api implements ApiClient {
       throw UnimplementedError();
 }
 
-class _Reader implements AskodoxQrReader {
-  _Reader(this.text);
-  final String text;
-  @override
-  Future<String?> read(String source) async => text;
-}
-
 Widget _app(_Api api, Widget home, {AskodoxQrReader? reader}) => ProviderScope(
       overrides: [
         askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
@@ -54,40 +47,6 @@ Widget _app(_Api api, Widget home, {AskodoxQrReader? reader}) => ProviderScope(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  testWidgets('any app QR photo becomes a saved UPI ID (read, confirm, save)', (tester) async {
-    var saved = <Map<String, Object?>>[];
-    final api = _Api((m, p, b) {
-      if (p == '/api/me/payment-methods/read-qr') return {'upi_id': 'lk@ybl', 'payee_name': 'Lakshmi Kirana'};
-      if (p == '/api/me/payment-methods' && m == 'POST') {
-        saved = [
-          {'id': 'pm_1', 'kind': 'upi', 'upi_id': 'lk@ybl', 'payee_name': 'Lakshmi Kirana', 'app': 'PhonePe', 'is_default': true}
-        ];
-        return {'methods': saved};
-      }
-      return {'methods': saved};
-    });
-    tester.view.physicalSize = const Size(900, 3000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(_app(api, const AskodoxMyPaymentMethodsScreen(),
-        reader: _Reader('upi://pay?pa=lk@ybl&pn=Lakshmi%20Kirana')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxPayMethodsEmpty')), findsOneWidget);
-    expect(find.byKey(const Key('askodoxPayOptionsNotice')), findsOneWidget);
-    expect(find.textContaining('Check your bank app before handing over goods'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxPayMethodQrPhoto')));
-    await tester.pumpAndSettle();
-    expect(find.text('lk@ybl'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, 'PhonePe');
-    await tester.tap(find.byKey(const Key('askodoxPayMethodSave')));
-    await tester.pumpAndSettle();
-    final body = api.bodies['POST /api/me/payment-methods'] as Map;
-    expect(body['kind'], 'upi');
-    expect(body['qr_text'], 'upi://pay?pa=lk@ybl&pn=Lakshmi%20Kirana');
-    expect(body['app'], 'PhonePe');
-    expect(find.byKey(const ValueKey('askodoxPayMethod-pm_1')), findsOneWidget);
-  });
 
   testWidgets('collect: amount QR to the shop UPI, a matched notification never confirms by itself', (tester) async {
     tester.view.physicalSize = const Size(900, 2400);

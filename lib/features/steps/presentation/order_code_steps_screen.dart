@@ -12,8 +12,8 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 32): order at a shop / table `/order-desk/enter`.
 /// Top = ONE question (which shop?) with the search box, middle = ONE list (shops found, else my orders: running ones
-/// open their tracking, finished ones "order again"), bottom = ONE big button (photograph the shop / table QR).
-/// QR from the gallery, typing the code and the old page live in ⋮. Old page stays at `?full=1`.
+/// open their tracking, finished ones too, with "Again"), bottom = ONE big button (photograph the shop / table QR).
+/// QR from the gallery, typing the code live in ⋮. The old page was removed 2026-12-11.
 class AskodoxOrderCodeStepsScreen extends ConsumerStatefulWidget {
   const AskodoxOrderCodeStepsScreen({super.key});
 
@@ -152,8 +152,6 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
         AskodoxStepMore('askodoxOrderCodeStepsGallery', te ? 'గ్యాలరీ నుంచి QR' : 'QR from the gallery', Icons.photo_library_outlined,
             () => _scan('photos')),
         AskodoxStepMore('askodoxOrderCodeStepsType', te ? 'కోడ్ టైప్ చేయి' : 'Type the code', Icons.keyboard_rounded, _typeCode),
-        AskodoxStepMore('askodoxOrderCodeStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/order-desk/enter?full=1')),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         AskodoxStepSearch(
@@ -191,15 +189,17 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
               key: ValueKey('askodoxOrderCodeStepsMine-${o['id']}'),
               name: '${o['business_name'] ?? ''}',
               sub: '${_kind('${o['kind']}', te)} · ${(o['stage_text'] as Map?)?[te ? 'te' : 'en'] ?? ''}',
-              amount: const ['done', 'rejected', 'cancelled'].contains(o['stage']) ? (te ? 'మళ్ళీ' : 'Again') : '›',
+              amount: '›',
               amountColor: askodoxStepGreen,
-              onTap: () {
-                if (const ['done', 'rejected', 'cancelled'].contains(o['stage'])) {
-                  _open('ASKODOX-ORDER:${o['business_id']}');
-                } else {
-                  context.push('/order-desk/track/${o['id']}');
-                }
-              },
+              // A finished order still opens its page (bill, rating); "Again" orders from the same shop.
+              action: const ['done', 'rejected', 'cancelled'].contains(o['stage'])
+                  ? TextButton(
+                      key: ValueKey('askodoxOrderAgain-${o['id']}'),
+                      onPressed: () => _open('ASKODOX-ORDER:${o['business_id']}'),
+                      child: Text(te ? 'మళ్ళీ' : 'Again'),
+                    )
+                  : null,
+              onTap: () => context.push('/order-desk/track/${o['id']}'),
             ),
         ],
       ]),

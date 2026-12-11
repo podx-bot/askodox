@@ -79,4 +79,16 @@ void main() {
     expect(find.byKey(const Key('askodoxAgentStepsAnswer')), findsOneWidget);
     expect(find.byKey(const Key('askodoxAgentStepsAsk')), findsOneWidget);
   });
+
+  testWidgets('agent: an AI answer says so and lists the facts it used (old page removed)', (tester) async {
+    final api = _Api((m, path, b) => {
+          'agent': 'sales', 'answer': 'Call Test first.', 'answer_source': 'ai',
+          'facts_text': ['Follow-ups due: 1 (1 overdue).'], 'suggestions': <Object?>[],
+        });
+    await _pump(tester, api, const AskodoxAgentStepsScreen(businessId: 'b1', agent: 'sales'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Call Test first.'), findsOneWidget);
+    expect(find.text('AI re-worded your shop records.'), findsOneWidget);
+    expect(find.text('· Follow-ups due: 1 (1 overdue).'), findsOneWidget);
+  });
 }

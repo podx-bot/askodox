@@ -16,8 +16,8 @@ import '../../../core/providers/backend_providers.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
 /// Tables `/pos/:id/tables`, Suppliers & purchases `/pos/:id/suppliers`. One number on top, one list / tiles in the
-/// middle, ONE big button at the bottom; the rest in the header ⋮. The old pages stay at `?full=1`.
-/// Delivery `/pos/:id/deliveries` is already a 3-step page (what -> who -> follow), so it is not rebuilt here.
+/// middle, ONE big button at the bottom; the rest in the header ⋮. The old pages stay at `?full=1`
+/// (the kitchen's was removed 2026-12-11). Delivery `/pos/:id/deliveries` is already a 3-step page (what -> who -> follow), so it is not rebuilt here.
 
 String _stage(String s, bool te) => switch (s) {
       'placed' => te ? 'కొత్త' : 'New',
@@ -480,10 +480,7 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxKitchenSteps'),
       title: te ? 'వంటగది KOT' : 'Kitchen (KOT)',
-      more: [
-        AskodoxStepMore('askodoxKitchenStepsFull', te ? 'పాత వంటగది పేజీ' : 'Old kitchen page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/kitchen?full=1')),
-      ],
+      more: const [],
       body: _error != null && kots == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : kots == null
