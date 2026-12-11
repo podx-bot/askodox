@@ -110,7 +110,9 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
   }
 }
 
-/// One section of the menu `/biz/:id/menu/section/:name`: how many items, ONE list (tap = that item's page), bottom = add.
+/// One section of the menu `/biz/:id/menu/section/:name`: how many items, filter chips (all / veg / non-veg for food
+/// shops / out today / most sold), ONE list (tap = that item's page, the switch = on / off today), bottom = add. The old
+/// page is gone (owner 2026-12-11, tester advice 25).
 class AskodoxBizSectionStepsScreen extends ConsumerStatefulWidget {
   const AskodoxBizSectionStepsScreen({super.key, required this.businessId, required this.section});
   final String businessId;
@@ -123,7 +125,32 @@ class AskodoxBizSectionStepsScreen extends ConsumerStatefulWidget {
 }
 
 class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
-  bool _onlyOut = false;
+  String _filter = 'all';
+
+  /// Switched on / off on this page before the menu reloads.
+  final _on = <String, bool>{};
+  final _busy = <String>{};
+
+  bool _isOn(AskodoxJson it) => _on['${it['id']}'] ?? it['available'] == true;
+
+  Future<void> _toggle(AskodoxJson it, bool on) async {
+    final pid = '${it['id']}';
+    setState(() {
+      _on[pid] = on;
+      _busy.add(pid);
+    });
+    try {
+      await ref.read(askodoxPosRepositoryProvider).deskAvailability(widget.businessId, pid, on);
+      ref.invalidate(askodoxBizMenuProvider(widget.businessId));
+    } on AskodoxPosException catch (e) {
+      if (mounted) {
+        setState(() => _on[pid] = !on);
+        askodoxPosSnack(context, e.message(askodoxPosTe(context)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy.remove(pid));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,11 +160,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
     final title = _sectionLabel(section, te);
     final menu = ref.watch(askodoxBizMenuProvider(id));
     final more = [
-      AskodoxStepMore('askodoxBizSectionStepsOut', _onlyOut ? (te ? 'అన్నీ చూపు' : 'Show all') : (te ? 'ఈ రోజు లేనివే చూపు' : 'Show only out today'), Icons.filter_alt_outlined,
-          () => setState(() => _onlyOut = !_onlyOut)),
       AskodoxStepMore('askodoxBizSectionStepsSort', te ? 'AI తో సర్దు' : 'Sort with AI', Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
-      AskodoxStepMore('askodoxBizSectionStepsFull', te ? 'పాత పేజీ' : 'Old page',
-          Icons.menu_book_rounded, () => context.push('/biz/$id/menu/section/${Uri.encodeComponent(widget.section)}?full=1')),
     ];
     if (menu.hasError && !menu.hasValue) {
       return AskodoxStepScaffold(
@@ -146,8 +169,17 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
     final items = menu.valueOrNull;
     if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
     final all = [for (final it in items) if (askodoxSectionOf(it) == section) it];
-    final shown = [for (final it in all) if (!_onlyOut || it['available'] != true) it];
-    final out = all.where((it) => it['available'] != true).length;
+    // Veg / non-veg chips only where the shop marks food (a food shop).
+    final food = all.any((it) => '${it['food_type'] ?? ''}'.isNotEmpty);
+    final shown = all.where((it) => switch (_filter) {
+          'veg' => it['food_type'] == 'veg',
+          'nonveg' => it['food_type'] == 'nonveg' || it['food_type'] == 'egg',
+          'off' => !_isOn(it),
+          'top' => askodoxPosInt(it['sold_today']) > 0,
+          _ => true,
+        }).toList();
+    if (_filter == 'top') shown.sort((a, b) => askodoxPosInt(b['sold_today']).compareTo(askodoxPosInt(a['sold_today'])));
+    final out = all.where((it) => !_isOn(it)).length;
     return AskodoxStepScaffold(
       key: const Key('askodoxBizSectionSteps'),
       title: title,
@@ -158,18 +190,57 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: AskodoxStepBigNumber('${all.length}', label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : 'items · $out out today') : (te ? 'ఐటమ్స్' : 'items')),
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            const Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
+            for (final (key, en, tel) in [
+              ('all', 'All ${all.length}', 'అన్నీ ${all.length}'),
+              if (food) ('veg', 'Veg', 'వెజ్'),
+              if (food) ('nonveg', 'Non-veg', 'నాన్-వెజ్'),
+              ('off', 'Off today', 'లేనివి'),
+              ('top', 'Most sold', 'ఎక్కువ అమ్మినవి'),
+            ])
+              ChoiceChip(
+                key: Key('askodoxSectionFilter-$key'),
+                label: Text(te ? tel : en),
+                selected: _filter == key,
+                onSelected: (_) => setState(() => _filter = key),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 6),
         Expanded(
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+            if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(te ? 'ఇక్కడ ఏమీ లేవు.' : 'Nothing here.', key: const Key('askodoxBizSectionStepsNone'), textAlign: TextAlign.center),
+              ),
             for (final it in shown)
               AskodoxStepPersonRow(
                 key: Key('askodoxBizSectionStepsItem-${it['id']}'),
                 name: '${it['name']}',
                 sub: [
                   if (askodoxPosInt(it['item_no']) > 0) '#${it['item_no']}',
-                  if (it['available'] != true) te ? 'ఈ రోజు లేదు' : 'Out today',
-                ].join(' · '),
+                  if (food)
+                    switch ('${it['food_type'] ?? ''}') {
+                      'veg' => te ? 'వెజ్' : 'Veg',
+                      'nonveg' => te ? 'నాన్-వెజ్' : 'Non-veg',
+                      'egg' => te ? 'ఎగ్' : 'Egg',
+                      _ => '',
+                    },
+                  if (askodoxPosInt(it['sold_today']) > 0)
+                    te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold today',
+                  if (!_isOn(it)) te ? 'ఈ రోజు లేదు' : 'Out today',
+                ].where((x) => x.isNotEmpty).join(' · '),
                 amount: askodoxPaise(askodoxPosInt(it['price_paise'])),
-                amountColor: it['available'] == true ? askodoxStepInk : askodoxStepMuted,
+                amountColor: _isOn(it) ? askodoxStepInk : askodoxStepMuted,
+                action: Switch(
+                  key: Key('askodoxMenuItemOn-${it['id']}'),
+                  value: _isOn(it),
+                  onChanged: _busy.contains('${it['id']}') ? null : (v) => _toggle(it, v),
+                ),
                 onTap: () => context.push('/biz/$id/menu/item/${it['id']}'),
               ),
           ]),

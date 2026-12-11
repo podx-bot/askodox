@@ -10,18 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
   'lib/features/business/presentation/biz_hub.dart': 1,
-  'lib/features/business/presentation/biz_routes.dart': 10,
-  'lib/features/pos/presentation/money_screens.dart': 1,
-  'lib/features/pos/presentation/pos_routes.dart': 22,
+  'lib/features/business/presentation/biz_routes.dart': 9,
+  'lib/features/pos/presentation/pos_routes.dart': 19,
   'lib/features/shops/presentation/shop_follow_routes.dart': 1,
   'lib/features/steps/presentation/account_steps_screens.dart': 2,
   'lib/features/steps/presentation/bill_steps_screen.dart': 2,
-  'lib/features/steps/presentation/biz_menu_steps_screens.dart': 5,
+  'lib/features/steps/presentation/biz_menu_steps_screens.dart': 3,
   'lib/features/steps/presentation/crm_more_steps_screens.dart': 2,
   'lib/features/steps/presentation/crm_steps_screens.dart': 2,
-  'lib/features/steps/presentation/day_steps_screen.dart': 2,
   'lib/features/steps/presentation/desk_menu_steps_screens.dart': 2,
-  'lib/features/steps/presentation/glance_steps_screens.dart': 4,
+  'lib/features/steps/presentation/glance_steps_screens.dart': 2,
   'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
   'lib/features/steps/presentation/items_steps_screens.dart': 3,
   'lib/features/steps/presentation/order_desk_steps_screen.dart': 2,
@@ -75,6 +73,10 @@ const _stage1Routes = <String>[
   // Stage 2, group 11 (small ones).
   '/pos/:id/collect',
   '/biz/:id/money/dues',
+  '/biz/:id/menu/section/:name',
+  '/me/dues',
+  '/pos/:id/stock-report',
+  '/pos/:id/day',
 ];
 
 /// The old classes removed in stage 1: none may come back.
@@ -114,6 +116,10 @@ const _removedClasses = <String>[
   'AskodoxBizBillHistoryScreen',
   'AskodoxPosCollectScreen',
   'AskodoxBizDuesScreen',
+  'AskodoxBizSectionScreen',
+  'AskodoxDuesScreen',
+  'AskodoxPosStockReportScreen',
+  'AskodoxPosDayScreen',
 ];
 
 final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");

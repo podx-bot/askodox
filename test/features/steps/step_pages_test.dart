@@ -442,6 +442,8 @@ void main() {
         'invoices': 5,
         'sales_paise': 500000,
         'tax_paise': 0,
+        'credit_notes_paise': 12000,
+        'note': 'UPI / card / bank amounts are what the cashier confirmed; match them with your bank statement.',
         'payments': {
           'cash': {'net_paise': 300000},
           'upi': {'net_paise': 200000},
@@ -475,6 +477,10 @@ void main() {
     expect(find.byKey(const Key('askodoxDaySteps3')), findsOneWidget);
     expect(find.byKey(const Key('askodoxDayStepsClosed')), findsOneWidget);
     expect(find.text('Drawer exact ✓'), findsOneWidget);
+    // The old page's lines: credit notes, the server's expected cash, its note.
+    expect(find.text('Credit notes (returns) ₹120'), findsOneWidget);
+    expect(find.text('Expected cash ₹3,000 · counted ₹3,000'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDayStepsNote')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     // A day already closed opens straight on the ✓.

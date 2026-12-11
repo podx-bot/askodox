@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/money_ledger.dart';
-import '../pos/presentation/money_screens.dart' show AskodoxDuesScreen, AskodoxUpcomingStepsScreen;
+import '../pos/presentation/money_screens.dart' show AskodoxUpcomingStepsScreen;
 import 'payment_voice_sheet.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -29,12 +29,10 @@ class AskodoxPaymentVoiceScreen extends StatelessWidget {
   }
 }
 
-/// `/me/dues`: "Coming up" (EMI, current bill, rent ...) with this phone's own payments for the suggestions.
+/// `/me/dues`: "Coming up" (EMI, current bill, rent ...) with this phone's own payments for the suggestions. The old
+/// list page is gone (owner 2026-12-11, tester advice 25).
 class AskodoxMyDuesRouteScreen extends ConsumerStatefulWidget {
-  const AskodoxMyDuesRouteScreen({super.key, this.full = false});
-
-  /// `?full=1`: the old list page instead of the 3-piece one (owner 2026-11-25, batch 30).
-  final bool full;
+  const AskodoxMyDuesRouteScreen({super.key});
 
   @override
   ConsumerState<AskodoxMyDuesRouteScreen> createState() => _AskodoxMyDuesRouteScreenState();
@@ -67,7 +65,5 @@ class _AskodoxMyDuesRouteScreenState extends ConsumerState<AskodoxMyDuesRouteScr
   }
 
   @override
-  Widget build(BuildContext context) => widget.full
-      ? AskodoxDuesScreen(phoneEvents: _events, items: _items)
-      : AskodoxUpcomingStepsScreen(phoneEvents: _events, items: _items);
+  Widget build(BuildContext context) => AskodoxUpcomingStepsScreen(phoneEvents: _events, items: _items);
 }

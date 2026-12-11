@@ -74,4 +74,41 @@ void main() {
     expect(find.byKey(const Key('askodoxBizSectionStepsItem-i2')), findsOneWidget);
     expect(find.byKey(const Key('askodoxBizSectionStepsItem-i3')), findsNothing);
   });
+
+  testWidgets('one section: veg / out today / most sold chips, the switch turns an item off today', (tester) async {
+    final api = _Api((m, path, b) => {
+          'items': [
+            {'id': 'i1', 'name': 'Chicken biryani', 'price_paise': 18000, 'available': true, 'menu_group': 'Rice', 'food_type': 'nonveg', 'sold_today': 3},
+            {'id': 'i2', 'name': 'Veg pulao', 'price_paise': 15000, 'available': false, 'menu_group': 'Rice', 'food_type': 'veg'},
+            {'id': 'i4', 'name': 'Egg rice', 'price_paise': 12000, 'available': true, 'menu_group': 'Rice', 'food_type': 'egg', 'sold_today': 7},
+          ]
+        });
+    await _pump(tester, api, const AskodoxBizSectionStepsScreen(businessId: 'b1', section: 'Rice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxSectionFilter-veg')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBizSectionStepsItem-i2')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBizSectionStepsItem-i1')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxSectionFilter-top')));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(const Key('askodoxBizSectionStepsItem-i4'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('askodoxBizSectionStepsItem-i1'))).dy));
+    expect(find.byKey(const Key('askodoxBizSectionStepsItem-i2')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxSectionFilter-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMenuItemOn-i1')));
+    await tester.pumpAndSettle();
+    expect(api.calls['POST /api/pos/businesses/b1/desk/menu/i1/availability'], {'available': false});
+    await tester.tap(find.byKey(const Key('askodoxSectionFilter-off')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBizSectionStepsItem-i1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBizSectionStepsItem-i4')), findsNothing);
+  });
+
+  testWidgets('one section without food marks: no veg chips', (tester) async {
+    await _pump(tester, _Api(reply), const AskodoxBizSectionStepsScreen(businessId: 'b1', section: 'Rice'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSectionFilter-veg')), findsNothing);
+    expect(find.byKey(const Key('askodoxSectionFilter-off')), findsOneWidget);
+  });
 }

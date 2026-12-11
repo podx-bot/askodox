@@ -427,10 +427,6 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxStockSteps'),
       title: te ? 'ఎక్స్‌పైరీ & స్టాక్' : 'Expiry & stock',
-      more: [
-        AskodoxStepMore('askodoxStockStepsFull', te ? 'పాత స్టాక్ పేజీ' : 'Old stock page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/stock-report?full=1')),
-      ],
       body: _error != null && expiry == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : expiry == null
@@ -443,6 +439,21 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                           label: te ? 'స్టాక్ విలువ' : 'Stock value', size: 40)
                     else
                       AskodoxStepBigNumber('${items.length}', label: te ? '60 రోజుల్లో ఎక్స్‌పైర్' : 'Expiring in 60 days', size: 40),
+                    if (value != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                            [
+                              te ? 'బిల్లుల్లో రాసిన కొన్న ధర సగటు (GST లేకుండా)' : 'Average recorded purchase cost, before GST',
+                              if (askodoxPosInt(value['items_without_cost']) > 0)
+                                te
+                                    ? '${value['items_without_cost']} సరుకులకు కొన్న ధర తెలియదు — విలువలో లేవు'
+                                    : '${value['items_without_cost']} items have no recorded cost — not in the value',
+                            ].join(' · '),
+                            key: const Key('askodoxStockStepsMethod'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                      ),
                     if (value != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -465,9 +476,14 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                       AskodoxStepPersonRow(
                         key: Key('askodoxStockStepsRow-${i['batch_no']}'),
                         name: '${i['name']}',
-                        sub: '${i['expiry_date']}${i['expired'] == true ? (te ? ' · అమ్మకానికి రాదు' : ' · cannot be sold') : ''}',
+                        sub: [
+                          '${i['expiry_date']}',
+                          if ('${i['batch_no'] ?? ''}'.isNotEmpty) '${te ? 'బ్యాచ్' : 'batch'} ${i['batch_no']}',
+                          if (i['expired'] == true) te ? 'అమ్మకానికి రాదు' : 'cannot be sold',
+                        ].join(' · '),
                         amount: askodoxQty(askodoxPosInt(i['qty_milli']), '${i['unit']}'),
                         amountColor: i['expired'] == true ? askodoxStepBad : askodoxStepWarn,
+                        action: i['expired'] == true ? const Icon(Icons.dangerous_outlined, color: askodoxStepBad, size: 20) : null,
                         onTap: () {},
                       ),
                   ]),
