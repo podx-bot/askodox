@@ -344,8 +344,8 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                   leading: const Icon(Icons.visibility_outlined, color: AskodoxLook.accentText),
                   title: Text(te ? 'కెమెరా కళ్ళు (కొత్తది)' : 'Camera eyes (new)'),
                   subtitle: Text(te
-                      ? 'CCTV లేకపోయినా: పాత ఫోన్ తన కెమెరాతో (లేదా DVR తో) సరుకు trips, కాటా అంకె, రాత్రి కదలిక తనే లెక్కిస్తుంది.'
-                      : 'No CCTV needed: a spare phone\'s own camera (or the DVR) counts trips, the scale and night movement itself.'),
+                      ? 'CCTV లేకపోయినా: పాత ఫోన్లే కెమెరాలు (అదే Wi-Fi లో ఎన్నైనా), లేదా DVR. సరుకు trips, కాటా అంకె, రాత్రి కదలిక తనే లెక్కిస్తుంది; recording షాప్ ఫోన్ లోనే.'
+                      : 'No CCTV needed: old phones on the same Wi-Fi are the cameras (or the DVR). Trips, the scale and night movement are counted by themselves; the recording stays on the shop phone.'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
                 ),

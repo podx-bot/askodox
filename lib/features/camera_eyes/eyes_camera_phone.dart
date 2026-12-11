@@ -16,7 +16,10 @@ import '../shop_cameras/shop_cameras_logic.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
 import 'eyes_crypto.dart';
 import 'eyes_dvr.dart';
+import 'eyes_helper.dart';
 import 'eyes_logic.dart';
+import 'eyes_recorder.dart';
+import 'eyes_recordings.dart';
 import 'eyes_runner.dart';
 import 'eyes_source.dart';
 import 'eyes_store.dart';
@@ -65,7 +68,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, phoneCam, password, cams, scale, perTrip, night, pair, run }
+enum _Step { dvr, phoneCam, helpers, password, cams, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -87,6 +90,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   List<int>? _standBefore;
   Timer? _standTick;
 
+  // old phones on the same Wi-Fi / hotspot as extra cameras (numbers 21..28)
+  AskodoxEyesHelperClient? _helperClient;
+  List<AskodoxEyesHelperFound> _helpersFound = const [];
+  final Set<String> _helpersPicked = {};
+  String _mainName = '';
+  bool _dvrScanned = false;
+
   // cameras step
   final Map<int, List<int>> _pictures = {};
   List<AskodoxEyesCam> _draft = const [];
@@ -98,6 +108,11 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   // run step
   AskodoxEyesRunner? _runner;
+  AskodoxEyesSources? _runSources;
+  AskodoxEyesRecorder? _recorder;
+  final Set<String> _offlineSent = {};
+  final Map<int, Map<String, Object?>> _helperHealth = {};
+  DateTime? _lastHealth;
   AskodoxEyesDisplayReader? _reader;
   Timer? _refresh;
   String _runNote = '';
@@ -130,7 +145,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     unawaited(_reader?.close());
     _dvr?.close();
     _standTick?.cancel();
+    _recorder?.stop();
     unawaited(_phoneCam?.stop());
+    _helperClient?.close();
     _pass.dispose();
     unawaited(_screen(false));
     super.dispose();
@@ -190,6 +207,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   Future<void> _savePhone(AskodoxEyesPhone p) async {
+    // while running, the runner saves its own copy (new seq); the old-phone links and recording days are the
+    // screen's to change, so keep the screen's latest
+    if (_runner != null) p = p.copyWith(helpers: _phone.helpers, recordDays: _phone.recordDays);
     _phone = p;
     await askodoxEyesWrite(askodoxEyesPhonePrefs, widget.businessId, p.toJson());
   }
@@ -276,28 +296,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       return;
     }
     _usePhone = true;
-    final old = {for (final c in _phone.cams) c.no: c};
     _pictures
       ..remove(askodoxEyesPhoneCam)
       ..[askodoxEyesPhoneCam] = pic;
-    final dvrCams = [for (final c in _phone.cams) if (c.no != askodoxEyesPhoneCam) c];
     setState(() {
-      _draft = [
-        old[askodoxEyesPhoneCam] ??
-            AskodoxEyesCam(
-              no: askodoxEyesPhoneCam,
-              place: askodoxEyesDefaultPlace(_placeKeys, 0),
-              line: const AskodoxEyesLine(0.1, 0.55, 0.9, 0.55),
-              night: _nightOn,
-            ),
-        ...dvrCams,
-      ];
-      _camAt = 0;
       _busy = false;
       _note = '';
-      _step = _Step.cams;
     });
-    if (!old.containsKey(askodoxEyesPhoneCam)) unawaited(_guess(0));
+    await _toHelpers();
   }
 
   Future<void> _phoneOff() async {
@@ -334,6 +340,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   Future<void> _findCams(AskodoxEyesDvr dvr, {required List<int> first}) async {
     setState(() => _note = _te ? 'కెమెరాలు చూస్తున్నాను...' : 'Looking at the cameras...');
+    _dvrScanned = true;
     _pictures
       ..clear()
       ..[1] = first;
@@ -345,15 +352,108 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       }
       _pictures[n] = p;
     }
-    final old = {for (final c in _phone.cams) c.no: c};
-    final draft = <AskodoxEyesCam>[];
-    var i = 0;
     if (_usePhone) {
       final cam = _phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
       final p = await cam.start() && await cam.firstFrame() ? await cam.picture(sub: false) : null;
       if (p != null) _pictures[askodoxEyesPhoneCam] = p;
     }
-    for (final no in _pictures.keys.toList()..sort()) {
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = '';
+    });
+    await _toHelpers();
+  }
+
+  // ---------------------------------------------------------------------------------------------- old phones
+
+  AskodoxEyesHelperClient get _helpers => _helperClient ??= AskodoxEyesHelperClient();
+
+  /// Next after this phone's camera / the DVR: old phones on the same Wi-Fi as more cameras.
+  Future<void> _toHelpers() async {
+    setState(() => _step = _Step.helpers);
+    if (_mainName.isEmpty) {
+      try {
+        final h = await _device.invokeMethod<Map>('deviceHealth');
+        _mainName = '${h?['model'] ?? ''}';
+      } catch (_) {}
+    }
+    // pictures of the old phones already paired (they may have been moved)
+    for (final e in _phone.helpers.entries) {
+      final p = await _helpers.picture(e.value, sub: false);
+      if (p != null) _pictures[e.key] = p;
+    }
+    await _scanHelpers();
+  }
+
+  Future<void> _scanHelpers() async {
+    if (!mounted) return;
+    setState(() {
+      _busy = true;
+      _note = _te ? 'అదే Wi-Fi లో పాత ఫోన్లు వెతుకుతున్నాను...' : 'Looking for old phones on the same Wi-Fi...';
+    });
+    final found = await _helpers.scan();
+    if (!mounted) return;
+    final known = {for (final l in _phone.helpers.values) l.id};
+    setState(() {
+      _busy = false;
+      _note = '';
+      _helpersFound = found;
+      _helpersPicked
+        ..clear()
+        ..addAll([for (final f in found) if (!known.contains(f.id)) f.id]);
+    });
+  }
+
+  /// Pairs each picked old phone; the person taps yes ON THAT PHONE too. Then its picture joins the cameras.
+  Future<void> _pairHelpers() async {
+    final links = Map<int, AskodoxEyesHelperLink>.of(_phone.helpers);
+    final picked = [for (final f in _helpersFound) if (_helpersPicked.contains(f.id)) f];
+    for (final f in picked) {
+      final no = links.entries.where((e) => e.value.id == f.id).map((e) => e.key).firstOrNull ??
+          askodoxEyesFreeHelperNo(links.keys);
+      if (no == null) break;
+      if (!mounted) return;
+      setState(() {
+        _busy = true;
+        _note = _te
+            ? '"${f.name}" ఫోన్ లో "అవును" నొక్కండి (90 సెకన్లు)...'
+            : 'Tap "yes" on the phone "${f.name}" (90 seconds)...';
+      });
+      final link = await _helpers.pair(f, _mainName.isEmpty ? 'ASKODOX' : _mainName);
+      if (link == null) {
+        if (mounted) {
+          setState(() => _note = _te
+              ? '"${f.name}" జత కాలేదు (ఆ ఫోన్ లో కాదు నొక్కారు, లేదా సమయం అయిపోయింది).'
+              : '"${f.name}" did not pair (no was tapped there, or time ran out).');
+        }
+        continue;
+      }
+      links[no] = link;
+      await _savePhone(_phone.copyWith(helpers: links));
+      final p = await _helpers.picture(link, sub: false);
+      if (p != null) _pictures[no] = p;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (_note.contains('90')) _note = '';
+    });
+    _toCams();
+  }
+
+  /// One card per camera: this phone's (0), the DVR's (1..16), the old phones' (21..28).
+  void _toCams() {
+    final old = {for (final c in _phone.cams) c.no: c};
+    final nos = {..._pictures.keys, ...old.keys}.toList()..sort();
+    nos.removeWhere((n) =>
+        (n == askodoxEyesPhoneCam && !_usePhone) ||
+        (askodoxEyesIsHelper(n) && !_phone.helpers.containsKey(n)) ||
+        (n >= 1 && n <= 16 && _dvrScanned && !_pictures.containsKey(n)) ||
+        (!old.containsKey(n) && !_pictures.containsKey(n)));
+    final draft = <AskodoxEyesCam>[];
+    var i = 0;
+    for (final no in nos) {
       draft.add(old[no] ??
           AskodoxEyesCam(
             no: no,
@@ -363,15 +463,21 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           ));
       i++;
     }
-    if (!mounted) return;
+    if (draft.isEmpty) {
+      setState(() {
+        _step = _Step.dvr;
+        _note = _te
+            ? 'ఒక్క కెమెరా కూడా లేదు. ఈ ఫోన్ కెమెరా గానీ, పాత ఫోన్ గానీ, DVR గానీ కలపండి.'
+            : 'No camera yet. Add this phone\'s camera, an old phone or a DVR.';
+      });
+      return;
+    }
     setState(() {
       _draft = draft;
       _camAt = 0;
-      _busy = false;
-      _note = '';
       _step = _Step.cams;
     });
-    if (old.isEmpty) unawaited(_guess(0));
+    if (!old.containsKey(draft.first.no)) unawaited(_guess(0));
   }
 
   /// The AI's guess for one camera: faces pixelated on THIS phone first; nothing leaves if that fails.
@@ -476,7 +582,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   AskodoxEyesSources _sources() => AskodoxEyesSources(
         phone: _phoneCam,
-        dvr: _phone.cams.any((c) => c.no != askodoxEyesPhoneCam) && _host.isNotEmpty ? (_dvr ?? _newDvr()) : null,
+        dvr: _phone.cams.any((c) => c.no >= 1 && c.no <= 16) && _host.isNotEmpty ? (_dvr ?? _newDvr()) : null,
+        helpers: Map.of(_phone.helpers),
+        helperClient: _phone.helpers.isEmpty ? null : _helpers,
+        // the router gave an old phone a new address: keep it, so the next start finds it at once
+        onMoved: (no, link) {
+          _phone = _phone.copyWith(helpers: {..._phone.helpers, no: link});
+          unawaited(_savePhone(_phone));
+        },
       );
 
   Future<void> _start() async {
@@ -491,7 +604,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         return;
       }
     }
-    final sources = _sources();
+    final sources = _runSources = _sources();
     await _chargingNote();
     final reader = _reader ??= AskodoxEyesDisplayReader();
     final runner = AskodoxEyesRunner(
@@ -545,12 +658,86 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       },
     );
     _runner = runner..start();
+    await _startRecorder(sources);
     await _screen(true);
     _refresh?.cancel();
     _refresh = Timer.periodic(const Duration(seconds: 5), (_) {
+      unawaited(_watchHelpers());
       if (mounted) setState(() {});
     });
     setState(() {});
+  }
+
+  /// The phone cameras whose pictures this phone records (its own and the old phones').
+  List<int> get _recordCams => [
+        for (final c in _phone.cams)
+          if (c.on && (c.no == askodoxEyesPhoneCam || askodoxEyesIsHelper(c.no))) c.no
+      ];
+
+  Future<void> _startRecorder(AskodoxEyesSources sources) async {
+    _recorder?.stop();
+    _recorder = null;
+    if (_phone.recordDays <= 0 || _recordCams.isEmpty) return;
+    try {
+      final dir = await askodoxEyesRecordDir();
+      final rec = AskodoxEyesRecorder(
+        dir: dir,
+        cams: _recordCams,
+        picture: sources.colorPicture,
+        motionAt: (cam) => sources.motionAt[cam],
+        keepDays: _phone.recordDays,
+      );
+      rec.capBytes = askodoxEyesRecordCap(await askodoxEyesFreeBytes(), await rec.usedBytes());
+      _recorder = rec..start();
+    } catch (_) {
+      // no recording on this phone; counting goes on
+    }
+  }
+
+  /// Old phones: off the Wi-Fi for 2 minutes -> one line for the owner; every minute, their charger / battery.
+  Future<void> _watchHelpers() async {
+    final sources = _runSources, runner = _runner;
+    if (sources == null || runner == null || _phone.helpers.isEmpty) return;
+    final now = DateTime.now();
+    for (final e in sources.offlineSince.entries) {
+      final key = '${e.key}|${e.value.toIso8601String()}';
+      if (now.difference(e.value) >= const Duration(minutes: 2) && _offlineSent.add(key)) {
+        final cam = _phone.cams.where((c) => c.no == e.key).firstOrNull;
+        await runner.offline(cam?.label(true) ?? 'ఫోన్ కెమెరా', e.value);
+      }
+    }
+    if (_lastHealth == null || now.difference(_lastHealth!) >= const Duration(minutes: 1)) {
+      _lastHealth = now;
+      for (final no in _phone.helpers.keys) {
+        final st = await sources.helperStatus(no);
+        if (st != null) _helperHealth[no] = st;
+      }
+    }
+  }
+
+  /// One line per old phone for the run card: watching / off the Wi-Fi / not charging.
+  List<String> _helperLines(bool te) {
+    final sources = _runSources;
+    if (sources == null) return const [];
+    return [
+      for (final c in _phone.cams)
+        if (c.on && askodoxEyesIsHelper(c.no))
+          () {
+            final off = sources.offlineSince[c.no];
+            final st = _helperHealth[c.no];
+            final bat = int.tryParse('${st?['battery'] ?? ''}');
+            if (off != null) {
+              final at = '${off.hour.toString().padLeft(2, '0')}:${off.minute.toString().padLeft(2, '0')}';
+              return te ? '${c.label(true)}: $at నుండి Wi-Fi లో లేదు' : '${c.label(false)}: off the Wi-Fi since $at';
+            }
+            if (st?['charging'] == false) {
+              return te
+                  ? '${c.label(true)}: ఛార్జింగ్ లో లేదు${bat == null ? '' : ' ($bat%)'}'
+                  : '${c.label(false)}: not charging${bat == null ? '' : ' ($bat%)'}';
+            }
+            return te ? '${c.label(true)}: చూస్తోంది ✓' : '${c.label(false)}: watching ✓';
+          }()
+    ];
   }
 
   /// The camera phone must sit on its charger: say so when it is not.
@@ -567,10 +754,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   Future<void> _stop() async {
     _refresh?.cancel();
+    _recorder?.stop();
+    _recorder = null;
     await _runner?.stop();
     final p = _runner?.phone;
     if (p != null) await _savePhone(p);
     _runner = null;
+    _runSources = null;
     await _phoneCam?.stop();
     _phoneCam = null;
     await _screen(false);
@@ -656,8 +846,47 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         ));
         cards.add(Text(
             te
-                ? 'లైవ్ గా లెక్కపెడుతుంది. వీడియో రికార్డ్ అవ్వదు, ఫోటోలు ASKODOX కి వెళ్ళవు.'
-                : 'It counts live. No video is recorded and no photos go to ASKODOX.',
+                ? 'లైవ్ గా లెక్కపెడుతుంది. Recording ఈ ఫోన్ లో మాత్రమే (చివరి 2 రోజులు, మార్చవచ్చు), ఫోటోలు ASKODOX కి వెళ్ళవు.'
+                : 'It counts live. Recording stays on this phone only (last 2 days, changeable); no photos go to ASKODOX.',
+            style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+      case _Step.helpers:
+        final known = {for (final l in _phone.helpers.values) l.id};
+        final fresh = [for (final f in _helpersFound) if (!known.contains(f.id)) f];
+        final picked = fresh.where((f) => _helpersPicked.contains(f.id)).length;
+        cards.add(AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesHelpers'),
+          te: te,
+          busy: _busy,
+          title: te ? 'పాత ఫోన్లు కెమెరాలుగా' : 'Old phones as cameras',
+          line: fresh.isEmpty
+              ? (te
+                  ? '${_phone.helpers.isEmpty ? 'కొత్త కెమెరాలు కొనక్కర్లేదు. ' : ''}పాత ఫోన్ లో ASKODOX తెరిచి → కెమెరా కళ్ళు → "ఇది పాత ఫోన్: ఇంకో కెమెరా" నొక్కండి. రెండు ఫోన్లు ఒకే Wi-Fi లో ఉండాలి; Wi-Fi లేకపోతే ఈ ఫోన్ hotspot ఆన్ చేసి పాత ఫోన్లను దానికి కలపండి. తర్వాత మళ్ళీ వెతకనా?'
+                  : '${_phone.helpers.isEmpty ? 'No need to buy cameras. ' : ''}On the old phone open ASKODOX → Camera eyes → "This is an old phone: one more camera". Both phones must be on the same Wi-Fi; with no Wi-Fi, turn on this phone\'s hotspot and join the old phones to it. Look again?')
+              : (te
+                  ? '${fresh.length} పాత ఫోన్లు దొరికాయి. $picked కెమెరాలుగా కలపనా? ప్రతి ఫోన్ లో కూడా "అవును" నొక్కాలి.'
+                  : 'Found ${fresh.length} old phones. Add $picked as cameras? Tap "yes" on each of those phones too.'),
+          yesLabel: fresh.isEmpty ? (te ? 'మళ్ళీ వెతుకు' : 'Look again') : (te ? 'కలుపు' : 'Add'),
+          yes: fresh.isEmpty ? _scanHelpers : (picked == 0 ? null : _pairHelpers),
+          // "no" = no old phones (or not now): go on with the cameras there are
+          no: _toCams,
+          stop: () => setState(() => _step = _Step.dvr),
+          chips: [
+            for (final f in fresh)
+              _chip('askodoxEyesHelperFound-${f.id}',
+                  '${f.name.isEmpty ? f.host : f.name}${f.charging == false ? (te ? ' (ఛార్జింగ్ లేదు)' : ' (not charging)') : ''}',
+                  _helpersPicked.contains(f.id), () => setState(() {
+                if (!_helpersPicked.remove(f.id)) _helpersPicked.add(f.id);
+              })),
+            for (final e in _phone.helpers.entries)
+              Chip(
+                  key: ValueKey('askodoxEyesHelperLinked-${e.key}'),
+                  label: Text('✓ ${AskodoxEyesCam(no: e.key).label(te)}${e.value.name.isEmpty ? '' : ' (${e.value.name})'}')),
+          ],
+        ));
+        cards.add(Text(
+            te
+                ? 'పాత ఫోన్లు చిన్న బొమ్మలు shop Wi-Fi లోనే ఈ ఫోన్ కి పంపుతాయి. Bluetooth బొమ్మలకి చాలా నెమ్మది, అందుకే Wi-Fi / hotspot.'
+                : 'Old phones send small pictures to this phone over the shop Wi-Fi only. Bluetooth is too slow for pictures, so Wi-Fi / hotspot.',
             style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
       case _Step.password:
         cards.add(AskodoxEyesAsk(
@@ -692,7 +921,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             key: ValueKey('askodoxEyesCam-${cam.no}'),
             te: te,
             busy: _busy,
-            title: te ? 'కెమెరా ${cam.no} (${_camAt + 1}/${_draft.length})' : 'Camera ${cam.no} (${_camAt + 1}/${_draft.length})',
+            title: '${cam.label(te)} (${_camAt + 1}/${_draft.length})',
             line: te
                 ? 'ఇది "${_placeName(cam.place)}" అనుకుంటున్నాను.${hasLine ? ' నారింజ గీత దాటితే లెక్క (పచ్చ చుక్క = లోపల). గీత మార్చాలంటే ఫోటో పై రెండు చోట్ల నొక్కండి.' : ''} సరేనా?'
                 : 'I think this is "${_placeName(cam.place)}".${hasLine ? ' Crossing the orange line is counted (green dot = inside). Tap two points on the picture to move the line.' : ''} OK?',
@@ -866,6 +1095,31 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                       : 'The phone camera watches only while the screen is on. Keep ASKODOX open.',
                   style: const TextStyle(color: AskodoxLook.muted)),
             for (final l in lines) Text('• $l', key: ValueKey('askodoxEyesToday-$l')),
+            for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
+            if (_recordCams.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(te ? 'Recording (ఈ ఫోన్ లో మాత్రమే):' : 'Recording (on this phone only):'),
+              Wrap(spacing: 6, children: [
+                for (final d in const [0, 1, 2, 3, 7])
+                  _chip('askodoxEyesRecDays-$d', d == 0 ? (te ? 'ఆఫ్' : 'Off') : (te ? '$d రోజులు' : '$d days'),
+                      _phone.recordDays == d, () async {
+                    _phone = _phone.copyWith(recordDays: d);
+                    await _savePhone(_phone);
+                    if (d == 0) await AskodoxEyesRecorder.clear();
+                    if (_runSources != null) await _startRecorder(_runSources!);
+                    if (mounted) setState(() {});
+                  }),
+              ]),
+              if (_phone.recordDays > 0)
+                TextButton.icon(
+                  key: const ValueKey('askodoxEyesRecordings'),
+                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  label: Text(te ? 'Recording చూడు' : 'Watch the recording'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => AskodoxEyesRecordingsScreen(
+                          names: {for (final c in _phone.cams) c.no: c.label(te)}))),
+                ),
+            ],
             if (_runNote.isNotEmpty) Text(_runNote, style: const TextStyle(color: AskodoxLook.muted)),
           ]),
         ));

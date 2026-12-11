@@ -75,9 +75,13 @@ class AskodoxEyesRunner {
     this.onNote,
   }) : _clock = clock ?? DateTime.now {
     final day = [for (final c in phone.cams) if (c.on && (c.line != null || c.zone != null)) c];
-    _live = [for (final c in day.take(phone.liveCams)) _CamState(c)];
+    // Phone cameras (this phone's own, and old phones that shrink their own picture before sending it) are cheap:
+    // every one is looked at on every tick. DVR channels are decoded here, so the phone's memory caps them.
+    bool phoneCam(AskodoxEyesCam c) => c.no == 0 || askodoxEyesIsHelper(c.no);
+    _fast = [for (final c in day) if (phoneCam(c)) _CamState(c)];
+    _live = [for (final c in day.where((c) => !phoneCam(c)).take(phone.liveCams)) _CamState(c)];
     _night = [for (final c in phone.cams) if (c.on && c.night) _CamState(c)];
-    for (final c in _live) {
+    for (final c in [..._fast, ..._live]) {
       if (c.cam.display != null) _scale = AskodoxEyesScale(decimals: c.cam.decimals);
     }
   }
@@ -88,7 +92,7 @@ class AskodoxEyesRunner {
   final DateTime Function() _clock;
   final void Function(String te, String en)? onNote;
 
-  late final List<_CamState> _live, _night;
+  late final List<_CamState> _fast, _live, _night;
   AskodoxEyesScale? _scale;
   AskodoxEyesArrival? _arrival;
   Duration _offset = Duration.zero;
@@ -132,6 +136,7 @@ class AskodoxEyesRunner {
       }
       _wasNight = night;
       if (night) await _nightLook(now);
+      if (_fast.isNotEmpty) await Future.wait([for (final c in _fast) _dayLook(c, now)]);
       if (_live.isNotEmpty) await _dayLook(_live[_turn++ % _live.length], now);
       await _closeArrival();
       await _sendCounts();
@@ -160,7 +165,7 @@ class AskodoxEyesRunner {
     return io.grey(jpeg, w, h);
   }
 
-  bool _unloadingRecently(DateTime now) => _live.any((c) =>
+  bool _unloadingRecently(DateTime now) => [..._fast, ..._live].any((c) =>
       c.cam.place == 'unload' && c.lastCross != null && now.difference(c.lastCross!) < const Duration(minutes: 10));
 
   Future<void> _dayLook(_CamState c, DateTime now) async {
@@ -269,6 +274,12 @@ class AskodoxEyesRunner {
       }
       onNote?.call('${c.cam.label(true)} లో కదలిక', 'Movement at ${c.cam.label(false)}');
     }
+  }
+
+  /// A phone camera dropped off the shop Wi-Fi (or its battery died): one line for the owner.
+  Future<void> offline(String camName, DateTime since) async {
+    await _seal({'t': 'offline', 'cam': camName, 'at': _wall(since)}, news: true);
+    onNote?.call('$camName Wi-Fi లో లేదు', '$camName is off the Wi-Fi');
   }
 
   Future<void> _seal(Map<String, Object?> payload, {bool news = false}) async {

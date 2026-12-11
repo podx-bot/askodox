@@ -5,11 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 import 'eyes_dvr.dart';
+import 'eyes_helper.dart';
+import 'eyes_store.dart';
 
 // Camera eyes: ONE camera source for every look (owner 2026-12-11). The base is the phone's own back camera, so a
 // small shop with no CCTV gets the same trips, scale reading, yes / no / stop cards and night guard; a DVR's
-// cameras are the extra. Camera number 0 is always this phone's camera, DVR channels are 1..16.
-// Frames are only looked at in memory: nothing is recorded or saved, on the phone or in ASKODOX.
+// cameras are the extra. Camera number 0 is always this phone's camera, DVR channels are 1..16, old phones on the
+// same Wi-Fi are 21..28 (eyes_helper.dart).
+// Counting looks are only in memory. The one thing written down is the main phone's own loop recording of the
+// phone cameras (eyes_recorder.dart), kept on that phone only; nothing goes to ASKODOX.
 
 /// The camera number that means "this phone's own back camera".
 const askodoxEyesPhoneCam = 0;
@@ -50,6 +54,13 @@ List<int> askodoxEyesYToGrey(Uint8List y, int w, int h, int stride, int outW, in
   return out;
 }
 
+/// One RGB colour from YUV (BT.601, video range is close enough for a shop picture).
+(int, int, int) askodoxEyesYuvToRgb(int y, int u, int v) {
+  final d = u - 128, e = v - 128;
+  int c(double x) => x.round().clamp(0, 255);
+  return (c(y + 1.402 * e), c(y - 0.344136 * d - 0.714136 * e), c(y + 1.772 * d));
+}
+
 /// What the stand guide tells the person about where the phone is placed, from two looks a second apart.
 enum AskodoxEyesStand { ok, dark, bright, shaking, waiting }
 
@@ -69,17 +80,17 @@ AskodoxEyesStand askodoxEyesStandHint(List<int> now, List<int>? before) {
   return moved / now.length > 0.55 ? AskodoxEyesStand.shaking : AskodoxEyesStand.ok;
 }
 
-/// The phone's own camera, kept open while camera eyes runs. It keeps only the LATEST frame's brightness plane in
-/// memory (grey is enough to count, read a scale and guard; colour is never needed) and makes a small grey JPEG
-/// only when a look needs one (the AI's setup guess, the scale reader).
+/// The phone's own camera, kept open while camera eyes runs. It keeps only the LATEST frame in memory (grey is
+/// enough to count, read a scale and guard) and makes a small JPEG only when a look needs one: grey for the AI's
+/// setup guess and the scale reader, colour for the main phone's recording.
 class AskodoxEyesPhoneCamera {
   AskodoxEyesPhoneCamera({this.lowMemory = false});
 
   /// 2 GB phones: a smaller picture keeps the app from being closed.
   final bool lowMemory;
   CameraController? _controller;
-  Uint8List? _y;
-  int _w = 0, _h = 0, _stride = 0, _rotate = 0;
+  Uint8List? _y, _u, _v;
+  int _w = 0, _h = 0, _stride = 0, _rotate = 0, _uvStride = 0, _uvStep = 1;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
   bool failed = false;
 
@@ -116,6 +127,14 @@ class AskodoxEyesPhoneCamera {
     _w = frame.width;
     _h = frame.height;
     _stride = plane.bytesPerRow;
+    if (frame.planes.length >= 3) {
+      _u = Uint8List.fromList(frame.planes[1].bytes);
+      _v = Uint8List.fromList(frame.planes[2].bytes);
+      _uvStride = frame.planes[1].bytesPerRow;
+      _uvStep = frame.planes[1].bytesPerPixel ?? 1;
+    } else {
+      _u = _v = null;
+    }
   }
 
   /// Waits up to [wait] for the first frame (just after start).
@@ -146,10 +165,23 @@ class AskodoxEyesPhoneCamera {
     return compute(_greyJpeg, args);
   }
 
+  /// A small COLOUR JPEG of the latest frame, upright ([outW] wide), for the recording. Grey when the camera gave
+  /// no colour planes.
+  Future<List<int>?> colorPicture({int outW = 320}) async {
+    final y = _y, u = _u, v = _v;
+    if (y == null) return null;
+    if (u == null || v == null) return picture(sub: true);
+    final turned = _rotate % 180 != 0;
+    final viewW = turned ? _h : _w, viewH = turned ? _w : _h;
+    final w = outW.clamp(1, viewW);
+    final h = (viewH * w / viewW).round();
+    return compute(_colorJpeg, (y, u, v, _w, _h, _stride, _uvStride, _uvStep, w, h, _rotate));
+  }
+
   Future<void> stop() async {
     final c = _controller;
     _controller = null;
-    _y = null;
+    _y = _u = _v = null;
     if (c == null) return;
     try {
       if (c.value.isStreamingImages) await c.stopImageStream();
@@ -170,21 +202,143 @@ List<int> _greyJpeg((Uint8List, int, int, int, int, int, int) a) {
   return img.encodeJpg(pic, quality: 80);
 }
 
-/// Every look goes through here: camera 0 = this phone, 1.. = the DVR. One place, so every camera-eyes feature
-/// works the same with a phone alone, a DVR alone, or both.
+List<int> _colorJpeg((Uint8List, Uint8List, Uint8List, int, int, int, int, int, int, int, int) a) {
+  final (y, u, v, w, h, stride, uvStride, uvStep, outW, outH, rotate) = a;
+  final turned = rotate % 180 != 0;
+  final viewW = turned ? h : w, viewH = turned ? w : h;
+  final pic = img.Image(width: outW, height: outH);
+  for (var oy = 0; oy < outH; oy++) {
+    for (var ox = 0; ox < outW; ox++) {
+      final vx = ((ox + 0.5) * viewW / outW).floor().clamp(0, viewW - 1);
+      final vy = ((oy + 0.5) * viewH / outH).floor().clamp(0, viewH - 1);
+      final (px, py) = switch (rotate % 360) {
+        90 => (vy, h - 1 - vx),
+        180 => (w - 1 - vx, h - 1 - vy),
+        270 => (w - 1 - vy, vx),
+        _ => (vx, vy),
+      };
+      final yi = py * stride + px, ci = (py ~/ 2) * uvStride + (px ~/ 2) * uvStep;
+      final (r, g, b) = askodoxEyesYuvToRgb(yi < y.length ? y[yi] : 0, ci < u.length ? u[ci] : 128,
+          ci < v.length ? v[ci] : 128);
+      pic.setPixelRgb(ox, oy, r, g, b);
+    }
+  }
+  return img.encodeJpg(pic, quality: 70);
+}
+
+/// Every look goes through here: camera 0 = this phone, 1..16 = the DVR, 21..28 = old phones on the Wi-Fi. One
+/// place, so every camera-eyes feature works the same with a phone alone, a DVR, old phones, or all of them.
+/// It also notes, per phone camera, when its picture last MOVED (the recorder keeps more pictures then) and since
+/// when an old phone has stopped answering (off the Wi-Fi, battery dead).
 class AskodoxEyesSources {
-  AskodoxEyesSources({this.phone, this.dvr});
+  AskodoxEyesSources({
+    this.phone,
+    this.dvr,
+    Map<int, AskodoxEyesHelperLink>? helpers,
+    AskodoxEyesHelperClient? helperClient,
+    this.onMoved,
+    DateTime Function()? clock,
+  })  : helpers = helpers ?? {},
+        _client = helperClient ?? ((helpers ?? const {}).isEmpty ? null : AskodoxEyesHelperClient()),
+        _clock = clock ?? DateTime.now;
   final AskodoxEyesPhoneCamera? phone;
   final AskodoxEyesDvr? dvr;
+  final Map<int, AskodoxEyesHelperLink> helpers;
 
-  Future<List<int>?> picture(int cam, {bool sub = true}) async =>
-      cam == askodoxEyesPhoneCam ? await phone?.picture(sub: sub) : await dvr?.picture(cam, sub: sub);
+  /// An old phone was found again at a new address (the router gave it another one): save the link.
+  final void Function(int cam, AskodoxEyesHelperLink link)? onMoved;
+  AskodoxEyesHelperClient? _client;
+  final DateTime Function() _clock;
 
-  /// The fast path for the phone camera (no JPEG); null for a DVR camera, whose looks come as JPEGs.
-  Future<List<int>?> look(int cam, int w, int h) async => cam == askodoxEyesPhoneCam ? phone?.grey(w, h) : null;
+  final Map<int, DateTime> motionAt = {}, offlineSince = {};
+  final Map<int, int> _fails = {};
+  final Map<int, List<int>> _lastGrid = {};
+  final Map<int, DateTime> _lastRefind = {};
+
+  AskodoxEyesHelperClient get _helperClient => _client ??= AskodoxEyesHelperClient();
+
+  Future<List<int>?> picture(int cam, {bool sub = true}) async {
+    if (cam == askodoxEyesPhoneCam) return await phone?.picture(sub: sub);
+    final link = helpers[cam];
+    if (link != null) return _mark(cam, await _helperClient.picture(link, sub: sub));
+    return await dvr?.picture(cam, sub: sub);
+  }
+
+  /// A small colour picture for the recording (phone cameras only).
+  Future<List<int>?> colorPicture(int cam) async {
+    if (cam == askodoxEyesPhoneCam) return await phone?.colorPicture();
+    final link = helpers[cam];
+    if (link != null) return _mark(cam, await _helperClient.picture(link, sub: true));
+    return null;
+  }
+
+  /// The fast path for phone cameras (a grey grid, no JPEG); null for a DVR camera, whose looks come as JPEGs.
+  Future<List<int>?> look(int cam, int w, int h) async {
+    List<int>? g;
+    if (cam == askodoxEyesPhoneCam) {
+      g = phone?.grey(w, h);
+    } else if (helpers[cam] case final link?) {
+      g = _mark(cam, await _helperClient.look(link, w, h));
+    } else {
+      return null;
+    }
+    if (g != null) _motion(cam, g);
+    return g;
+  }
+
+  void _motion(int cam, List<int> g) {
+    final before = _lastGrid[cam];
+    _lastGrid[cam] = g;
+    if (before == null || before.length != g.length) return;
+    var moved = 0;
+    for (var i = 0; i < g.length; i++) {
+      if ((g[i] - before[i]).abs() >= 24) moved++;
+    }
+    if (moved >= 3) motionAt[cam] = _clock();
+  }
+
+  T? _mark<T>(int cam, T? got) {
+    if (got != null) {
+      _fails.remove(cam);
+      offlineSince.remove(cam);
+      return got;
+    }
+    final n = (_fails[cam] ?? 0) + 1;
+    _fails[cam] = n;
+    if (n >= 3) {
+      offlineSince.putIfAbsent(cam, _clock);
+      unawaited(_refind(cam));
+    }
+    return null;
+  }
+
+  /// The old phone stopped answering: maybe the router gave it a new address. Looks for it by its id, once a minute.
+  Future<void> _refind(int cam) async {
+    final link = helpers[cam];
+    if (link == null) return;
+    final now = _clock();
+    final last = _lastRefind[cam];
+    if (last != null && now.difference(last) < const Duration(minutes: 1)) return;
+    _lastRefind[cam] = now;
+    final found = await _helperClient.scan();
+    for (final f in found) {
+      if (f.id == link.id && f.host != link.host) {
+        final moved = link.moved(f.host);
+        helpers[cam] = moved;
+        onMoved?.call(cam, moved);
+        return;
+      }
+    }
+  }
+
+  Future<Map<String, Object?>?> helperStatus(int cam) async {
+    final link = helpers[cam];
+    return link == null ? null : _helperClient.status(link);
+  }
 
   Future<void> close() async {
     await phone?.stop();
     dvr?.close();
+    _client?.close();
   }
 }
