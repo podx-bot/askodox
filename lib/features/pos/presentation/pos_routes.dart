@@ -250,8 +250,7 @@ final askodoxPosRoutes = <GoRoute>[
   // Workers under an authority (owner plan 2026-11-24 steps 3-6): the worker, the authority's team, a customer.
   GoRoute(
       path: '/me/work',
-      builder: (context, state) =>
-          state.uri.queryParameters['full'] == '1' ? const AskodoxMyWorkScreen() : const AskodoxMyWorkStepsScreen()),
+      builder: (context, state) => const AskodoxMyWorkStepsScreen()),
   GoRoute(
       path: '/pos/:id/team',
       builder: (context, state) => state.uri.queryParameters['full'] == '1'
