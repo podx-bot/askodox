@@ -236,7 +236,10 @@ def guard_window(start: str, end: str, at: datetime) -> Tuple[datetime, datetime
 def business_day(start: str, end: str, at: datetime) -> Dict[str, str]:
     """The shop's working day around ``at``: from the end of last night's guard to the start of tonight's, so a hotel
     that closes at 01:30 keeps its after-midnight sales on the day they belong to."""
-    begin, _ = guard_window(start, end, at)
+    begin, finish = guard_window(start, end, at)
+    if at.astimezone(IST) >= finish:
+        # in the morning the window around ``at`` is the night that just ENDED: the day's own night is the next one
+        begin, _ = guard_window(start, end, begin + timedelta(hours=25))
     _, last_end = guard_window(start, end, begin - timedelta(hours=25))
     return {"from": _iso(last_end), "to": _iso(begin), "day": last_end.date().isoformat()}
 

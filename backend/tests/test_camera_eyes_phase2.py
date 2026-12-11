@@ -111,6 +111,11 @@ def test_night_window_after_midnight_closing_and_business_day():
     assert ce.business_day("01:30", "07:00", late)["day"] == "2026-12-11"
     start, end = ce.guard_window("22:00", "06:00", datetime(2026, 12, 11, 2, 0, tzinfo=ce.IST))
     assert start.isoformat().startswith("2026-12-10T22:00") and end.isoformat().startswith("2026-12-11T06:00")
+    # the morning belongs to the new day, the night to the day that just ended
+    morning = ce.business_day("22:00", "06:00", datetime(2026, 12, 11, 9, 30, tzinfo=ce.IST))
+    assert morning["day"] == "2026-12-11" and morning["to"].startswith("2026-12-11T22:00")
+    assert ce.business_day("22:00", "06:00", datetime(2026, 12, 12, 3, 0, tzinfo=ce.IST))["day"] == "2026-12-11"
+    assert ce.business_day("01:30", "07:00", datetime(2026, 12, 12, 10, 0, tzinfo=ce.IST))["day"] == "2026-12-12"
 
 
 # ------------------------------------------------------------------------------------------------ sales (F1)
