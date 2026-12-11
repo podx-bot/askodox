@@ -184,8 +184,10 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('askodoxMineMore')));
     await tester.tap(find.byKey(const Key('askodoxMineMore')));
     await tester.pumpAndSettle();
-    // remove an app
-    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppDelete-com.example.bank')));
+    // remove an app (owner 2026-12-10: the row is one thin line; remove sits behind its ⋮)
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.example.bank')));
+    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.example.bank')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxMineAppDelete-com.example.bank')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMineConfirmYes')));
@@ -270,11 +272,17 @@ void main() {
     final apps = lastConfig['apps'] as Map;
     expect(apps.containsKey('com.phonepe.app.business'), isTrue);
     expect(apps.containsKey('com.example.bank'), isTrue);
-    // business app -> shop by default; the person can move PhonePe to the shop too
-    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app.business'))).selected, isTrue);
-    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('askodoxMineDest-mine-com.phonepe.app'))).selected, isTrue);
-    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app')));
+    // business app -> shop by default; the person can move PhonePe to the shop too (choice inside the row's ⋮)
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app.business')));
+    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app.business')));
     await tester.pumpAndSettle();
+    expect(tester.widget<CheckedPopupMenuItem<String>>(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app.business'))).checked, isTrue);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app')));
+    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckedPopupMenuItem<String>>(find.byKey(const ValueKey('askodoxMineDest-mine-com.phonepe.app'))).checked, isTrue);
     await tester.tap(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app')));
     await tester.pumpAndSettle();
     expect((lastConfig['destinations'] as Map)['com.phonepe.app'], 'shop');

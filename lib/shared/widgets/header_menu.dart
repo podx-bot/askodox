@@ -1115,7 +1115,8 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
       title: te ? 'ఇటీవలి చాట్లు' : 'Recent chats',
       color: widget.color,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // One row of small actions instead of big tiles: new chat, by day, see all.
+        // One row of small actions: new chat, then "all" (owner 2026-12-10: the closed list is only the 3 newest
+        // chats as thin lines; days, stars and saved items live behind "అన్నీ").
         Row(children: [
           TextButton.icon(
             key: const ValueKey('askodoxMenu-newchat'),
@@ -1124,22 +1125,26 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
             label: Text(te ? 'కొత్త' : 'New', style: TextStyle(color: widget.color)),
           ),
           const Spacer(),
-          IconButton(
+          TextButton.icon(
             key: const Key('askodoxMenuHistoryOpen'),
-            tooltip: te ? 'రోజుల వారీగా' : 'By day',
             onPressed: () => setState(() => _open = !_open),
-            icon: Icon(_open ? Icons.expand_less_rounded : Icons.calendar_month_outlined, color: widget.color),
-          ),
-          TextButton(
-            key: const ValueKey('askodoxMenu-saved'),
-            onPressed: () => widget.pick('/watchlist'),
-            child: Text(te ? 'అన్నీ ›' : 'All ›', style: TextStyle(color: widget.color, fontWeight: FontWeight.w700)),
+            icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: widget.color, size: 18),
+            label: Text(_open ? (te ? 'తక్కువ' : 'Less') : (te ? 'అన్నీ' : 'All'),
+                style: TextStyle(color: widget.color, fontWeight: FontWeight.w700)),
           ),
         ]),
         if (_open)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ActionChip(
+                  key: const ValueKey('askodoxMenu-saved'),
+                  label: Text(te ? 'దాచినవి ›' : 'Saved ›', style: const TextStyle(fontSize: 12)),
+                  onPressed: () => widget.pick('/watchlist'),
+                ),
+              ),
               for (final (id, label) in days)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -1165,21 +1170,32 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
                 key: ValueKey('askodoxMenuRecent-$i'),
                 onTap: () => widget.pick('$askodoxRestoreChatPrefix${shown[i].id}'),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(shown[i].title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, color: AskodoxLook.text)),
+                  // Closed list = thin one-line rows (still a 36 px touch height); the full list keeps room for stars.
+                  padding: EdgeInsets.symmetric(vertical: _open ? 10 : 8),
+                  child: Row(children: [
+                    if (!_open && stars.contains(shown[i].id))
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.star_rounded, size: 14, color: AskodoxLook.accentText),
+                      ),
+                    Expanded(
+                      child: Text(shown[i].title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: _open ? 14 : 13.5, color: AskodoxLook.text)),
+                    ),
+                  ]),
                 ),
               ),
             ),
-            IconButton(
-              key: ValueKey('askodoxMenuStar-$i'),
-              tooltip: te ? 'నచ్చినది' : 'Star',
-              onPressed: () => ref.read(askodoxChatStarsProvider.notifier).toggle(shown[i].id),
-              icon: Icon(stars.contains(shown[i].id) ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: AskodoxLook.accentText),
-            ),
+            if (_open)
+              IconButton(
+                key: ValueKey('askodoxMenuStar-$i'),
+                tooltip: te ? 'నచ్చినది' : 'Star',
+                onPressed: () => ref.read(askodoxChatStarsProvider.notifier).toggle(shown[i].id),
+                icon: Icon(stars.contains(shown[i].id) ? Icons.star_rounded : Icons.star_border_rounded,
+                    color: AskodoxLook.accentText),
+              ),
           ]),
       ]),
     );

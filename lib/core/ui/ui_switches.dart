@@ -51,6 +51,10 @@ bool askodoxPageFeedbackOn = false;
 /// (`lib/core/flags/early_access.dart`). ASKODOX staff numbers (the owner) still see every page. Off in tests.
 bool askodoxEarlyAccessOn = false;
 
+/// The three big tiles under the Home greeting (my money / bills / shops nearby; shop side: sales / payments / dues).
+/// Owner 2026-12-10 crossed them out on his phone ("the chat fills up, keep it neat, like Claude"). Tests keep them.
+bool askodoxHomeTilesOn = true;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
@@ -64,4 +68,5 @@ void askodoxApplyOwnerUi() {
   askodoxBrandInTopBarsOn = true;
   askodoxPageFeedbackOn = true;
   askodoxEarlyAccessOn = true;
+  askodoxHomeTilesOn = false;
 }
