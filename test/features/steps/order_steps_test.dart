@@ -106,6 +106,56 @@ void main() {
     expect(find.byKey(const Key('askodoxTablesStepsTakeaway')), findsOneWidget);
   });
 
+  testWidgets('tables: KOT mark, open takeaway orders, add a table and reservations in the menu, no old page', (tester) async {
+    final api = _Api((method, path, body) {
+      if (method == 'POST' && path.endsWith('/tables')) return {'id': 't3', 'name': 'T3'};
+      if (path.endsWith('/orders')) {
+        return {
+          'orders': [
+            {'id': 'o1', 'table_id': 't1', 'kind': 'dine_in', 'item_count': 2, 'pending': 1, 'estimate_paise': 10000},
+            {'id': 'o9', 'table_id': null, 'kind': 'takeaway', 'item_count': 3, 'pending': 2, 'estimate_paise': 45000},
+          ],
+        };
+      }
+      return {
+        'tables': [
+          {'id': 't1', 'name': 'T1', 'order': {'id': 'o1', 'estimate_paise': 10000, 'pending': 1}},
+          {'id': 't2', 'name': 'T2', 'order': null},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxTablesStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTablesStepsKot-T1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTablesStepsKot-T2')), findsNothing);
+    // Only the order without a table is listed under the tables.
+    expect(find.byKey(const ValueKey('askodoxTablesStepsOrder-o9')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxTablesStepsOrder-o1')), findsNothing);
+    expect(find.textContaining('KOT not sent'), findsNWidgets(2));
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTablesStepsReservations')), findsOneWidget);
+    expect(find.text('Full page'), findsNothing);
+    expect(find.textContaining('Old page'), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxTablesStepsAddTable')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxTablesStepsTableName')), 'T3');
+    await tester.tap(find.byKey(const Key('askodoxTablesStepsTableSave')));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/tables'] as Map)['name'], 'T3');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('tables: no tables yet = one add button', (tester) async {
+    final api = _Api((method, path, body) => path.endsWith('/orders') ? {'orders': []} : {'tables': []});
+    await _pump(tester, api, const AskodoxTablesStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTablesStepsNone')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTablesStepsAddFirst')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('purchases: what you owe and the supplier list', (tester) async {
     final api = _Api((method, path, body) => {
           'suppliers': [

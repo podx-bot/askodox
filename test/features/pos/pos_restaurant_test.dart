@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
-import 'package:podx/features/pos/presentation/pos_restaurant_screens.dart';
 import 'package:podx/features/pos/presentation/pos_sale_screen.dart';
+import 'package:podx/features/steps/presentation/table_order_steps_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Api implements ApiClient {
@@ -99,23 +99,26 @@ void main() {
       if (path.endsWith('/orders/o1')) return order();
       return <String, Object?>{};
     });
-    await _pump(tester, api, const AskodoxPosOrderScreen(businessId: 'b1', orderId: 'o1'));
-    await tester.tap(find.byKey(const ValueKey('askodoxPosMenuItem-p1')));
+    await _pump(tester, api, const AskodoxTableOrderStepsScreen(businessId: 'b1', orderId: 'o1'));
+    await tester.tap(find.byKey(const Key('askodoxTableOrderStepsAdd')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxTableOrderStepsMenu-p1')));
     await tester.pumpAndSettle();
     final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
     await tester.enterText(fields.at(0), '2');
     await tester.enterText(fields.at(1), 'less spicy');
-    await tester.tap(find.byKey(const Key('askodoxPosOrderAddOk')));
+    await tester.tap(find.byKey(const Key('askodoxTableOrderStepsAddOk')));
     await tester.pumpAndSettle();
     final added = ((api.bodies['POST /api/pos/businesses/b1/orders/o1/items'] as Map)['items'] as List).single as Map;
     expect((added['qty_milli'], added['note']), (2000, 'less spicy'));
     expect('${added['client_txn_id']}', startsWith('pos-'), reason: 'resends never double an item');
     expect(find.textContaining('not sent'), findsOneWidget);
-    expect(find.byKey(const Key('askodoxPosBillOrder')), findsNothing, reason: 'a waiter cannot bill');
-    await tester.tap(find.byKey(const Key('askodoxPosSendKot')));
+    expect(find.byKey(const Key('askodoxTableOrderStepsBill')), findsNothing, reason: 'a waiter cannot bill');
+    await tester.tap(find.byKey(const Key('askodoxTableOrderStepsKot')));
     await tester.pumpAndSettle();
     expect(api.calls, contains('POST /api/pos/businesses/b1/orders/o1/kot'));
     expect(find.textContaining('in kitchen'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTableOrderStepsBill')), findsNothing, reason: 'still no bill for a waiter');
   });
 
   testWidgets('hold parks the cart as a draft (not an invoice) and resume brings it back', (tester) async {

@@ -75,7 +75,6 @@ import '../../yield/stock_setup.dart';
 import '../../yield/rate_trend.dart';
 import '../../yield/weekly_report.dart';
 import '../../yield/yield_screen.dart';
-import 'pos_restaurant_screens.dart';
 import 'pos_sale_screen.dart';
 import 'pos_shop_tool_screen.dart';
 
@@ -431,14 +430,11 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => AskodoxTableReportScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/tables',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosTablesScreen(businessId: state.pathParameters['id']!)
-          : AskodoxTablesStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxTablesStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/order/:oid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosOrderScreen(businessId: state.pathParameters['id']!, orderId: state.pathParameters['oid']!)
-          : AskodoxTableOrderStepsScreen(businessId: state.pathParameters['id']!, orderId: state.pathParameters['oid']!)),
+      builder: (context, state) =>
+          AskodoxTableOrderStepsScreen(businessId: state.pathParameters['id']!, orderId: state.pathParameters['oid']!)),
   GoRoute(
       path: '/pos/:id/kitchen',
       builder: (context, state) => AskodoxKitchenStepsScreen(businessId: state.pathParameters['id']!)),
