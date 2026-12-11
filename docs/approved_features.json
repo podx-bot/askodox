@@ -6737,11 +6737,11 @@
         ],
         "widget_keys": [
           "askodoxOrderDesk",
-          "askodoxOrderPlace",
           "askodoxOrderTrack",
-          "askodoxDeskAccept-",
-          "askodoxDeskBill-",
-          "askodoxDeskQr"
+          "askodoxDeskQr",
+          "askodoxOrderDeskStepsSend",
+          "askodoxOrdersStepsAccept-",
+          "askodoxOrdersStepsBillCash-"
         ]
       },
       "flags": {},
@@ -6754,7 +6754,8 @@
       "dependencies": [],
       "status": "approved",
       "history": [
-        "2026-11-16: built (code ready, not phone verified)"
+        "2026-11-16: built (code ready, not phone verified)",
+        "2026-12-11 stage 2 groups 2b / 2c (tester advice 25): /order-desk and /desk/:id open only their 3-step pages; the old pages were removed after their parts moved in."
       ]
     },
     {
@@ -8151,7 +8152,7 @@
         "keys": [
           "askodoxDeskSettingsSteps",
           "askodoxDeskStepsStaff",
-          "askodoxDeskSettingsBtn"
+          "askodoxOrdersStepsSettings"
         ]
       },
       "flags": {},
@@ -8177,6 +8178,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxDeskSettings -> askodoxDeskSettingsSteps, askodoxDeskAutoConfirm -> askodoxDeskStepsStaff, askodoxDeskStaffAdd -> askodoxDeskStepsStaff"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2c: the old orders desk went; its settings button is the 3-step live orders ⋮ 'Order alerts & staff' (askodoxOrdersStepsSettings)."
         }
       ]
     },
@@ -11947,7 +11952,6 @@
       "ui": {
         "keys": [
           "askodoxOrdersStepsCourier",
-          "askodoxDeskSendCourier",
           "askodoxCourierAwb",
           "askodoxCourierSave",
           "askodoxCourierCard",
@@ -11976,6 +11980,10 @@
           "approved_by": "owner",
           "change": "new: courier + AWB on delivery orders (owner explained EMI by call, courier by AWB)",
           "date": "2026-12-04"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2c: the old orders desk (and its askodoxDeskSendCourier choice) went; the courier choice is askodoxOrdersStepsCourier on the 3-step page."
         }
       ]
     },
@@ -16108,7 +16116,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Live orders: waiting number, new orders first, tap = accept / reject / next stage / bill (cash, UPI, later); Kitchen: new tickets number, tap = preparing / ready / served; Tables: busy count, big table tiles (KOT not sent marked), the open takeaway / delivery orders below, Takeaway button, add a table and reservations in the header menu (no old page); Purchases: what you owe suppliers, supplier list, Purchase bill button. The old pages open at ?full=1 from the header menu.",
+      "expected_behavior": "Live orders (table requests banner on top, 'Some are not there' = per-item availability with a yes / no / stop naming the dropped items, reject with a reason, bill cash / UPI / later / part or card, balance line, Open in Maps + call, assign by picking or typing a name, '⚠ over a minute'; no old page): waiting number, new orders first, tap = accept / reject / next stage / bill (cash, UPI, later); Kitchen: new tickets number, tap = preparing / ready / served; Tables: busy count, big table tiles (KOT not sent marked), the open takeaway / delivery orders below, Takeaway button, add a table and reservations in the header menu (no old page); Purchases: what you owe suppliers, supplier list, Purchase bill button. The old pages open at ?full=1 from the header menu.",
       "history": [
         {
           "approved_by": "owner",
@@ -16122,6 +16130,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 7 (tester advice 25): /pos/:id/tables old page removed; add a table, reservations and open takeaway / delivery orders moved in."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 2c (tester advice 25): /desk/:id old page (AskodoxDeskOrdersScreen) removed after its parts moved into the 3-step live orders page."
         }
       ],
       "tests": {
@@ -16137,7 +16149,12 @@
           "askodoxTablesSteps",
           "askodoxSuppliersSteps",
           "askodoxTablesStepsAddTable",
-          "askodoxTablesStepsReservations"
+          "askodoxTablesStepsReservations",
+          "askodoxDeskRequestsBanner",
+          "askodoxDeskAcceptGo",
+          "askodoxOrdersStepsDropYes",
+          "askodoxDeskBillPaid",
+          "askodoxDeskAssignee"
         ],
         "symbols": [
           "AskodoxOrdersStepsScreen",
