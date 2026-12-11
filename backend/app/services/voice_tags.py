@@ -201,7 +201,7 @@ class StreamFilter:
 
 
 def wrap_on_text(on_text: Callable[..., None]) -> Callable[..., None]:
-    """The route's streaming callback with tags filtered out; keeps its ``text_done`` / ``hold`` extras."""
+    """The route's streaming callback with tags filtered out; keeps its ``text_done`` / ``hold`` / ``stage`` extras."""
     filt = StreamFilter(lambda piece: on_text(piece))
 
     def filtered(piece: Optional[str]) -> None:
@@ -220,6 +220,9 @@ def wrap_on_text(on_text: Callable[..., None]) -> Callable[..., None]:
     hold = getattr(on_text, "hold", None)
     if callable(hold):
         filtered.hold = hold  # type: ignore[attr-defined]
+    stage = getattr(on_text, "stage", None)
+    if callable(stage):
+        filtered.stage = stage  # type: ignore[attr-defined]
     filtered.flush = filt.flush  # type: ignore[attr-defined]
     return filtered
 

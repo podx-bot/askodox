@@ -890,11 +890,13 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               ),
               if (_shopListening)
                 for (final d in const ['mine', 'shop'])
-                  CheckedPopupMenuItem(
+                  // A plain item with a written ✓ (CheckedPopupMenuItem draws an icon the release's font lacks: a
+                  // patch cannot change fonts).
+                  PopupMenuItem(
                     key: ValueKey('askodoxMineDest-$d-$pkg'),
                     value: 'dest:$d',
-                    checked: m.destinationOf(pkg) == d,
-                    child: Text(d == 'shop' ? (te ? 'షాప్ పేమెంట్' : 'Shop payment') : (te ? 'నా ఫోన్ పేమెంట్' : 'My phone payment')),
+                    child: Text('${m.destinationOf(pkg) == d ? '✓ ' : ''}'
+                        '${d == 'shop' ? (te ? 'షాప్ పేమెంట్' : 'Shop payment') : (te ? 'నా ఫోన్ పేమెంట్' : 'My phone payment')}'),
                   ),
               PopupMenuItem(
                 key: ValueKey('askodoxMineAppDelete-$pkg'),

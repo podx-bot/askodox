@@ -208,6 +208,47 @@ def _dump(model: BaseModel) -> Dict[str, Any]:
     return model.model_dump(exclude_none=True)
 
 
+# ---- Live refresh (owner 2026-12-10, speed fix 5): an open shop page waits here; any write for the shop answers it.
+_WATCH_SEEN: Dict[tuple, float] = {}
+_WATCH_TTL_S = 300.0  # a removed staff member can keep watching a bare change counter for at most 5 minutes
+
+
+def _watch_user(request: Request, business_id: str) -> str:
+    import time
+    from contextlib import closing
+
+    user = _user(request, "changes", 120)
+    key = (user, business_id)
+    now = time.monotonic()
+    if _WATCH_SEEN.get(key, 0.0) > now:
+        return user
+    store = _store(request)
+    with closing(store._connect()) as conn:
+        _call(store._require, conn, business_id, user, "view")
+    if len(_WATCH_SEEN) > 20000:
+        _WATCH_SEEN.clear()
+    _WATCH_SEEN[key] = now + _WATCH_TTL_S
+    return user
+
+
+@router.get("/businesses/{business_id}/changes")
+async def shop_changes_wait(business_id: str, request: Request, since: int = -1, boot: str = "",
+                            wait: float = 25.0) -> dict:
+    """Answers {boot, v} at once when the server restarted (boot differs) or the shop changed after `since`, else after
+    the next change or `wait` seconds (max 25). Only the shop's owner / staff. No order data: the page reloads itself."""
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.services.shop_changes import shop_changes
+
+    await run_in_threadpool(_watch_user, request, business_id)
+    feed = shop_changes()
+    hold = max(0.0, min(float(wait), 25.0))
+    if boot != feed.boot or since < 0:
+        hold = 0.0
+    v = await feed.wait(business_id, since, hold)
+    return {"boot": feed.boot, "v": v}
+
+
 @router.get("/meta")
 def meta() -> dict:
     return {"templates": list(TEMPLATES), "units": list(UNITS), "payment_methods": list(PAY_METHODS),

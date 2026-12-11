@@ -9,6 +9,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/net/shop_changes_watch.dart';
+import '../../core/providers/backend_providers.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
@@ -53,6 +55,8 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   String? _pinHash;
   Timer? _idle;
   Timer? _poll;
+  // Speed fix 5: the money's notice answers at once; the 3 s check stays for a customer standing at the desk.
+  late final AskodoxShopWatch _watch;
 
   String get _pinKey => 'askodox.desk.pin.v1.${widget.businessId}';
   bool get _te => _lang == 'te';
@@ -74,12 +78,16 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     });
     unawaited(_load());
     unawaited(_screenOn(true));
+    _watch = AskodoxShopWatch(
+        businessId: widget.businessId, ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)), onChange: _check)
+      ..start();
   }
 
   @override
   void dispose() {
     _idle?.cancel();
     _poll?.cancel();
+    _watch.stop();
     unawaited(_screenOn(false));
     super.dispose();
   }

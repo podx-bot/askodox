@@ -278,6 +278,10 @@ def create_app() -> FastAPI:
 
     app.state.container = container
     app.add_middleware(RequestObservabilityMiddleware)
+    # Live refresh for open shop pages: a successful shop write says "something changed" (speed fix 5).
+    from app.api.shop_changes_middleware import ShopChangesMiddleware
+
+    app.add_middleware(ShopChangesMiddleware)
     app.add_middleware(AppointmentLocationMiddleware, container=container)
     # Outermost: binds the signed-in user for the per-user AI usage meter (owner 2026-11-24, trial meter).
     from app.api.ai_usage_user_middleware import AiUsageUserMiddleware
@@ -673,6 +677,12 @@ def create_app() -> FastAPI:
 
     @app.on_event("shutdown")
     def shutdown_event() -> None:
+        try:
+            from app.services.shop_changes import shop_changes
+
+            shop_changes().close()  # answer waiting shop pages now, so a deploy is not held for 25 s
+        except Exception:
+            pass
         container.close()
 
     return app

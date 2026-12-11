@@ -11,6 +11,8 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pack_check/pack_check.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/net/shop_changes_watch.dart';
+import '../../../core/providers/backend_providers.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
 /// Tables `/pos/:id/tables`, Suppliers & purchases `/pos/:id/suppliers`. One number on top, one list / tiles in the
@@ -55,6 +57,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   AskodoxJson? _data;
   Object? _error;
   Timer? _timer;
+  late final AskodoxShopWatch _watch;
   bool _busy = false;
 
   bool get _te => askodoxPosTe(context);
@@ -64,12 +67,21 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 6), (_) => unawaited(_load()));
+    // Speed fix 5: the server says the moment this shop changes; the timer is then only a safety load.
+    _watch = AskodoxShopWatch(
+        businessId: widget.businessId,
+        ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
+        onChange: _load)
+      ..start();
+    _timer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (_watch.pollDue()) unawaited(_load());
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _watch.stop();
     super.dispose();
   }
 
@@ -346,6 +358,7 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
   List<AskodoxJson>? _kots;
   Object? _error;
   Timer? _timer;
+  late final AskodoxShopWatch _watch;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -354,12 +367,21 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_load()));
+    // Speed fix 5: the server says the moment this shop changes; the timer is then only a safety load.
+    _watch = AskodoxShopWatch(
+        businessId: widget.businessId,
+        ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
+        onChange: _load)
+      ..start();
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (_watch.pollDue()) unawaited(_load());
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _watch.stop();
     super.dispose();
   }
 

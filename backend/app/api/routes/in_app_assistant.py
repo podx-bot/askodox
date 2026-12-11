@@ -12,6 +12,7 @@ import os
 
 from app.repositories.hybrid_support_repository import SupportEscalationRepository
 from app.services.buyer_guide_gate import wants_buying_guide
+from app.services import chat_stages
 from app.services.session_tokens import verify_token
 
 logger = logging.getLogger(__name__)
@@ -191,6 +192,10 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
     on_text.text_done = lambda: pieces.put(("text_done", None))  # type: ignore[attr-defined]
     # A live search is starting: one short "let me check" line the app may say at once ({"type":"hold","text":...}).
     on_text.hold = lambda text: pieces.put(("hold", text))  # type: ignore[attr-defined]
+    # A real long step starts now (web search, pictures, a file ...): {"type":"stage","stage":name} for the app's status
+    # line (owner 2026-12-10). Older apps ignore it.
+    on_text.stage = lambda name: (  # type: ignore[attr-defined]
+        pieces.put(("stage", name)) if name in chat_stages.STAGES else None)
 
     def work() -> None:
         try:
@@ -219,6 +224,8 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
                 yield '{"type": "text_done"}\n'
             elif kind == "hold":
                 yield json.dumps({"type": "hold", "text": value}, ensure_ascii=False) + "\n"
+            elif kind == "stage":
+                yield json.dumps({"type": "stage", "stage": value}) + "\n"
             else:
                 yield json.dumps({"type": "final", "decision": value.model_dump()}, ensure_ascii=False) + "\n"
 
@@ -237,6 +244,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     from app.services import answer_card, romanized_language, voice_tags
 
     capabilities = [str(c)[:30] for c in payload.capabilities]
+    chat_stages.bind(getattr(on_text, "stage", None))  # route hooks below say their real long steps
     user_words = _user_words(service, payload.message)
     # Owner 2026-11-24: Telugu typed in English letters ("e sms akadi unchi vachidhi") is answered in Telugu from the
     # FIRST reply -- the person's own writing wins over the app's locale (a bare "ok" / number keeps it).
@@ -439,6 +447,7 @@ def _with_presentation_file(request: Request, container: Any, service: Any, card
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
             writer = lambda prompt: service.write_text(prompt, max_tokens=3500)  # noqa: E731
+        chat_stages.say("make_file")
         action = presentation_file.make_download(
             writer, container.settings.database_path, str(request.base_url), user_words,
             str(decision.get("reply") or ""), telugu=str(locale or "").startswith("te"))
@@ -469,6 +478,7 @@ def _with_sheet_file(request: Request, container: Any, service: Any, card: dict 
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
             writer = lambda prompt: service.write_text(prompt, max_tokens=4000)  # noqa: E731
+        chat_stages.say("make_file")
         action = sheet_file.make_download(
             writer, container.settings.database_path, str(request.base_url), user_words,
             str(decision.get("reply") or ""), telugu=str(locale or "").startswith("te"))
@@ -552,10 +562,12 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
             # has no picture story gets one made from the answer itself (one small cheap call), then drawn.
             if len(explainer.slides_of(reply)) < 2 and explainer.wants_story(user_words) \
                     and len(reply) >= 120 and decision.get("action") not in _NO_STORY_ACTIONS:
+                chat_stages.say("draw")
                 lines = explainer.story_from_reply(writer, user_words, reply)
                 if lines:
                     reply, added = (reply + "\n\n" + lines).strip(), True
             if len(explainer.slides_of(reply)) >= 2:
+                chat_stages.say("draw")
                 made = explainer.pictures_for_story(writer, db, base, reply, lang, question=user_words)
             print(f"ASKODOX EXPLAINER: slides={len(explainer.slides_of(reply))} added={added} "
                   f"pictures={len(made['pictures']) if made else 0}", flush=True)
@@ -665,6 +677,7 @@ def _with_photo_video(request: Request, container: Any, service: Any, decision: 
             except Exception:  # noqa: BLE001
                 notes = ""
         writer = getattr(service, "write_text", None)
+        chat_stages.say("video")
         scenes = photo_video.write_scenes(writer, user_words, notes or "\n".join(earlier[:1]), lang, len(tokens))
         if not scenes:
             return say("failed")
@@ -758,6 +771,7 @@ def _with_idea_check(request: Request, container: Any, service: Any, decision: d
             repo = platform(container).repo
         except Exception:
             repo = None
+        chat_stages.say("idea")
         check = idea_check.run(writer, user_words, context, language,
                                maps=getattr(container, "google_maps_service", None), repo=repo)
         print(f"ASKODOX IDEA CHECK: made={check is not None}", flush=True)
@@ -832,6 +846,7 @@ def _with_skill(request: Request, container: Any, service: Any, decision: dict, 
     from app.services.skill_engine import SkillError
 
     context = "\n".join(str(getattr(t, "text", "") or "") for t in list(payload.history or [])[-4:])
+    chat_stages.say("skill")
     try:
         made = engine(container).draft(user, user_words, writer_of(service), context=context, language=language)
     except SkillError as error:
@@ -910,12 +925,14 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             earlier = [str(getattr(t, "text", "") or "") for t in list(payload.history or [])
                        if str(getattr(t, "role", "")) != "user"]
             scenes = explainer.slides_of(earlier[-1]) if earlier else []
+            chat_stages.say("draw")
             card, decision = _real_photo(request, container, card, decision, writer, user_words, context,
                                          "te" if telugu else "en", scenes=scenes[:3] if len(scenes) >= 2 else [])
             return card, decision
         if poster_file.wanted(user_words, context, str(decision.get("action") or "")):
             # Owner phone test 2026-12-04: the brain promised "the poster is below" and nothing came. Any poster /
             # price board / offer / greeting / status picture is drawn here; never a promise without the picture.
+            chat_stages.say("draw")
             action = poster_file.make_poster(writer, db, base, user_words, reply, context, telugu=telugu)
             print(f"ASKODOX POSTER: made={action is not None} action={decision.get('action') or ''}", flush=True)
             if action is not None:
@@ -934,11 +951,13 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                  "Sorry, the poster could not be made just now. Please ask again in a minute."))}
             return card, decision
         if document_file.wanted(user_words):
+            chat_stages.say("make_file")
             action = document_file.make_file(writer, db, base, user_words, reply, context, telugu=telugu)
             print(f"ASKODOX DOCUMENT: made={action is not None} kind={document_file.kind_of(user_words)}", flush=True)
             if action is not None:
                 return _add_action(card, decision, action), decision
         if diagram_file.wanted(user_words, context):
+            chat_stages.say("draw")
             action = diagram_file.make_picture(writer, db, base, user_words, reply, context, telugu=telugu)
             print(f"ASKODOX PICTURE: drawn={action is not None}", flush=True)
             if action is not None:

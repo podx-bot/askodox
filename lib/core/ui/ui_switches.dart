@@ -55,6 +55,11 @@ bool askodoxEarlyAccessOn = false;
 /// Owner 2026-12-10 crossed them out on his phone ("the chat fills up, keep it neat, like Claude"). Tests keep them.
 bool askodoxHomeTilesOn = true;
 
+/// The companion figure (the girl) inside the Home chat. Owner 2026-12-10: "chat లో అమ్మాయి బొమ్మ తీసేయండి" -- off in
+/// the owner's app; the chat shows a thin "what is happening now" line instead and keeps the companion's words as
+/// plain text. Tests keep the figure (default on).
+bool askodoxCompanionInChatOn = true;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
@@ -69,4 +74,5 @@ void askodoxApplyOwnerUi() {
   askodoxPageFeedbackOn = true;
   askodoxEarlyAccessOn = true;
   askodoxHomeTilesOn = false;
+  askodoxCompanionInChatOn = false;
 }
