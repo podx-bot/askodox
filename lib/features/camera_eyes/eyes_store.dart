@@ -61,6 +61,13 @@ const askodoxEyesCamMax = askodoxEyesHelperFirst + 254;
 
 bool askodoxEyesIsHelper(int no) => no >= askodoxEyesHelperFirst && no <= askodoxEyesCamMax;
 
+/// The camera number that means "this phone's own FRONT camera" (owner 2026-12-11: "front and back together").
+/// 0 is its back camera; 17..20 were never DVR channels (those are 1..16).
+const askodoxEyesFrontCam = 20;
+
+/// This phone's own cameras (back 0, front 20): looked at on every tick, recorded on this phone.
+bool askodoxEyesIsOwnPhone(int no) => no == 0 || no == askodoxEyesFrontCam;
+
 /// ONVIF IP cameras / NVRs (phase 2): 1000 + 100 x source + channel, at most 8 sources of 64 channels each.
 bool askodoxEyesIsOnvif(int no) => no > 1000 && no < 1800 && no % 100 >= 1 && no % 100 <= 64;
 
@@ -131,13 +138,17 @@ class AskodoxEyesCam {
       ? name
       : (no == 0
           ? (te ? 'ఫోన్ కెమెరా' : 'Phone camera')
-          : askodoxEyesIsHelper(no)
-              // the main phone is phone 1, the old phones are 2, 3, ...
-              ? (te ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}' : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
-              : askodoxEyesIsOnvif(no)
-                  // IP camera 3, or 2.3 when there is more than one ONVIF device
-                  ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : 'IP camera ${_onvifNo(no)}')
-                  : (te ? 'కెమెరా $no' : 'Camera $no'));
+          : no == askodoxEyesFrontCam
+              ? (te ? 'ఫోన్ ముందు కెమెరా' : 'Phone front camera')
+              : askodoxEyesIsHelper(no)
+                  // the main phone is phone 1, the old phones are 2, 3, ...
+                  ? (te
+                      ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}'
+                      : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
+                  : askodoxEyesIsOnvif(no)
+                      // IP camera 3, or 2.3 when there is more than one ONVIF device
+                      ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : 'IP camera ${_onvifNo(no)}')
+                      : (te ? 'కెమెరా $no' : 'Camera $no'));
 
   static String _onvifNo(int no) {
     final source = (no - 1000) ~/ 100, ch = no % 100;
@@ -208,7 +219,7 @@ class AskodoxEyesCam {
   static AskodoxEyesCam? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final no = int.tryParse('${raw['no']}');
-    // 0 = this phone's own camera, 1..16 DVR, 21.. old phones, 1001.. ONVIF IP cameras
+    // 0 = this phone's own camera, 20 = its front camera, 1..16 DVR, 21.. old phones, 1001.. ONVIF IP cameras
     if (no == null || no < 0 || (no > askodoxEyesCamMax && !askodoxEyesIsOnvif(no))) return null;
     return AskodoxEyesCam(
       no: no,

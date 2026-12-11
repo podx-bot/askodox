@@ -26,7 +26,12 @@ class AskodoxEyesRunnerIo {
     required this.savePhone,
     this.look,
     this.table,
+    this.generation,
   });
+
+  /// How many times a phone camera has been (re)opened (taking turns between back and front): when it changes,
+  /// the runner forgets that camera's tracks and night baseline. Null / 0 for cameras that never reopen.
+  final int Function(int cam)? generation;
 
   /// Phase 2: the camera marks a table taken ([sat] true) or free again. Returns true when the server took it.
   final Future<bool> Function(String tableId, bool sat)? table;
@@ -86,6 +91,7 @@ class _CamState {
   final List<_SpotState> spots;
   final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold);
   List<double>? background;
+  int gen = 0;
   int zoneMax = 0;
   DateTime? lastCross;
   DateTime? nextNight;
@@ -122,7 +128,7 @@ class AskodoxEyesRunner {
     final max = phone.scaleMaxKg;
     _fast = [
       for (final c in day)
-        if (c.no == 0) _CamState(c, maxKg: max)
+        if (askodoxEyesIsOwnPhone(c.no)) _CamState(c, maxKg: max)
     ];
     _helpers = [
       for (final c in day)
@@ -130,7 +136,7 @@ class AskodoxEyesRunner {
     ];
     _helperBatch = askodoxEyesHelperBatch(phone.liveCams);
     _live = [
-      for (final c in day.where((c) => c.no != 0 && !askodoxEyesIsHelper(c.no)).take(phone.liveCams))
+      for (final c in day.where((c) => !askodoxEyesIsOwnPhone(c.no) && !askodoxEyesIsHelper(c.no)).take(phone.liveCams))
         _CamState(c, maxKg: max)
     ];
     _night = [
@@ -258,6 +264,36 @@ class AskodoxEyesRunner {
     if (server != null) _offset = server.toUtc().difference(_clock().toUtc());
   }
 
+  /// A phone side that was just reopened starts fresh: no old tracks, no old night baseline.
+  void _fresh(_CamState c) {
+    final g = io.generation?.call(c.cam.no) ?? 0;
+    if (g == c.gen) return;
+    c.gen = g;
+    c.tracker?.reset();
+    c.guard.reset();
+  }
+
+  /// Is camera [cam] in the middle of something that a camera switch would cut: an unloading (its line crossed in
+  /// the last 2 minutes), a weighing on its selling scale, or movement at a scale spot in the last 20 s.
+  bool busy(int cam) {
+    final now = ist;
+    for (final c in [..._fast, ..._helpers, ..._live]) {
+      if (c.cam.no != cam) continue;
+      if (c.cam.place == 'unload' && c.lastCross != null && now.difference(c.lastCross!) < const Duration(minutes: 2)) {
+        return true;
+      }
+      for (final sp in c.spots) {
+        if (sp.sale?.holding == true) return true;
+        if ((sp.sale != null || sp.unload != null) &&
+            sp.lastMove != null &&
+            now.difference(sp.lastMove!) < const Duration(seconds: 20)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   Future<List<int>?> _look(int cam, int w, int h) async {
     final fast = io.look;
     if (fast != null) {
@@ -292,6 +328,7 @@ class AskodoxEyesRunner {
   Future<void> _dayLook(_CamState c, DateTime now) async {
     final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
     if (grey == null) return;
+    _fresh(c);
     final bg = c.background;
     c.background = askodoxEyesBackground(bg, grey);
     if (bg == null) return;
@@ -583,6 +620,7 @@ class AskodoxEyesRunner {
       c.nextNight = now.add(const Duration(seconds: 5));
       final grey = await _look(c.cam.no, askodoxMotionW, askodoxMotionH);
       if (grey == null) continue;
+      _fresh(c);
       if (!c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now))) continue;
       if (practiceNight) {
         // First night is practice: the owner sees what WOULD have rung, nothing rings.

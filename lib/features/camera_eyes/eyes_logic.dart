@@ -132,6 +132,10 @@ class AskodoxEyesTracker {
   var _next = 1;
   int ins = 0, outs = 0;
 
+  /// The camera was off for a while (a phone side taking turns): forget where things were, so someone seen on
+  /// the other side of the line after the gap is not counted as a crossing.
+  void reset() => _tracks.clear();
+
   /// Returns (in, out) counted on this picture.
   (int, int) feed(List<AskodoxEyesBlob> blobs) {
     final free = [...blobs];
@@ -382,6 +386,12 @@ class AskodoxEyesNightGuard {
   int _skip = 0;
 
   static double _mean(List<int> g) => g.isEmpty ? 0 : g.reduce((a, b) => a + b) / g.length;
+
+  /// The camera was reopened: the next look starts a fresh comparison (the jump is not movement).
+  void reset() {
+    _last = null;
+    _looks.clear();
+  }
 
   /// True = raise ONE alert now. [unloadingRecently] = an unload line crossed in the last 10 minutes (a supplier
   /// van at 4 am becomes an arrival, not an alarm).

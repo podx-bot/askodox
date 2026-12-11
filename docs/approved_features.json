@@ -22004,6 +22004,46 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase1"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "On a camera phone that has a front camera, setup offers it as camera 20 right after the back camera is placed (tell + show + speak; yes / no / stop), and a chip on the ready card adds it later. ASKODOX picks the mode, the owner never does: both cameras at once only where the phone itself lists that back + front pair as able to stream together (Android 11+, getConcurrentCameraIds) and both give a picture within 5 s; otherwise the two sides take turns every 30 s (held up to 60 s more while that side is unloading or weighing). A warm phone or a low battery off the charger steps down to turns, a hot phone to the back camera alone, and it goes back up only after 10 cool minutes. Together that fails is not tried again for 7 days. Camera 20 is never asked of a DVR; a reopened side starts fresh (no made-up crossing, no night alert from the jump); an old frame is never used. Recording stays on the phone; faces are blurred before the AI guess, there is no AI look where children or patients are, and shops with trial / changing rooms are told never to face them. Apps without the native part show nothing about the front camera.",
+      "flags": {},
+      "history": [
+        "2026-12-11 owner: record from the phone's front and back cameras together when needed (\"అవును, add చేయి\")"
+      ],
+      "id": "camera_eyes_front_back",
+      "name": "Camera eyes (phone front + back camera)",
+      "purpose": "One camera phone watches two sides of the shop: its back camera and its front camera, at once where the phone can, by turns where it cannot.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_dual_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesFrontCam",
+          "askodoxEyesFrontMore",
+          "askodoxEyesDualLine"
+        ],
+        "symbols": [
+          "AskodoxEyesDualPhone",
+          "askodoxEyesDualMode",
+          "askodoxEyesFrontCam"
+        ]
+      }
+    },
+    {
       "api": [
         {
           "method": "POST",
