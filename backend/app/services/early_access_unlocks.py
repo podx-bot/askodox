@@ -41,6 +41,7 @@ SHOP_TOOLS = {
     "split": "/biz/<id>/staff/split", "printer": "/pos/<id>/printer", "advance": "/pos/<id>/advance",
     "selfshop": "/pos/<id>/selfshop", "deskphone": "/pos/<id>/desk-phone", "returns": "/pos/<id>/returns",
     "bargains": "/pos/<id>/bargains", "camera-eyes": "/pos/<id>/camera-eyes",
+    "camera-work": "/pos/<id>/camera-work",
 }
 
 MAX_FROM_ONE_INTERVIEW = 8

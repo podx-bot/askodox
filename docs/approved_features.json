@@ -11628,6 +11628,67 @@
       }
     },
     {
+      "id": "camera_work_show_to_camera",
+      "name": "Do it with the camera: show it, ASKODOX does that page's work",
+      "roles": [
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-work/kinds"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/read"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/sale"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/return"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/return/preview"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/reel"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-work/reel/{token}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-work/log"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_camera_work.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "purpose": "Owner 2026-12-11: products, bills (supplier / our own / a customer's), returns and shop videos shown to the camera get that page's work done, with only yes / no / stop from the person.",
+      "expected_behavior": "camera_work.py: one read decides what is shown (whose bill is decided in code from names / GSTIN / phone, else one question); product / shelf / menu / supplier bill go to their existing readers; our paper slip -> today's sale through create_invoice (card nonce, duplicate warning, missing permissions shown, serial items sent to the counter); our bill brought back -> credit note (walk-in full refund, dues first for a customer who owes); a shop video's clips -> one 720x1280 video with the items read out; nothing saved before yes; staff saves push the owner with a small proof picture kept 90 days.",
+      "history": []
+    },
+    {
       "id": "shorebird_patch_strip",
       "name": "Patch strip: Shorebird patch downloading / ready / in",
       "status": "approved",

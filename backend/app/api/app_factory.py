@@ -443,6 +443,9 @@ def create_app() -> FastAPI:
     from app.api.routes.pos_returns import router as pos_returns_router
 
     app.include_router(pos_returns_router)
+    from app.api.routes.camera_work import router as camera_work_router
+
+    app.include_router(camera_work_router)
     from app.api.routes.pos_returns import page_router as pos_return_pages_router
 
     app.include_router(pos_return_pages_router)
