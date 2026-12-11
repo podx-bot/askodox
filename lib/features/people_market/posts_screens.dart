@@ -813,6 +813,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
           labelText: te ? 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ దాచబడుతుంది)' : 'Message the owner (phone numbers stay hidden)',
           suffixIcon: IconButton(
             key: const Key('askodoxPostMsgSend'),
+            tooltip: te ? 'పంపు' : 'Send',
             icon: const Icon(Icons.send_rounded),
             onPressed: _busy ? null : () => unawaited(_send()),
           ),
@@ -1013,6 +1014,7 @@ class _TalkState extends ConsumerState<AskodoxPostTalkScreen> {
             hintText: te ? 'మెసేజ్ రాయండి' : 'Write a message',
             suffixIcon: IconButton(
               key: const Key('askodoxPostTalkSend'),
+              tooltip: te ? 'పంపు' : 'Send',
               icon: const Icon(Icons.send_rounded),
               onPressed: _busy ? null : () => unawaited(_send()),
             ),
