@@ -294,6 +294,69 @@ void main() {
     expect(find.text('Still due ₹500'), findsOneWidget);
   });
 
+  testWidgets('dues: bill by bill marks one chosen bill paid after yes; no picks the way again, stop saves nothing',
+      (tester) async {
+    var settled = false;
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/dues')) {
+        return {
+          'total_paise': settled ? 100000 : 150000,
+          'people': [
+            {
+              'name': 'Ramesh',
+              'last4': '4321',
+              'due_paise': settled ? 100000 : 150000,
+              'oldest': '2026-11-10',
+              'bills': [
+                {'id': 'i2', 'number': 'B/2', 'local_date': '2026-11-15', 'due_paise': 100000, 'total_paise': 100000},
+                if (!settled) {'id': 'i1', 'number': 'B/1', 'local_date': '2026-11-10', 'due_paise': 50000, 'total_paise': 80000},
+              ],
+            },
+          ],
+        };
+      }
+      if (path.endsWith('/settle')) {
+        settled = true;
+        return {'due_paise': 0};
+      }
+      return _common(method, path) ?? {};
+    });
+    await _pump(tester, api, const AskodoxDuesStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxDuesStepsPerson-Ramesh-4321')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDuesStepsByBill')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxDuesStepsBill-i2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDuesStepsBill-i1')));
+    await tester.pumpAndSettle();
+    // The way it came, then stop: nothing is written.
+    await tester.tap(find.byKey(const Key('askodoxBillSettle-cash')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettleStop')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.endsWith('/settle')), isEmpty);
+    // Again: no -> the way again -> yes writes that one bill only, with no amount (= its whole due).
+    await tester.tap(find.byKey(const Key('askodoxDuesStepsByBill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDuesStepsBill-i1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettle-cash')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettleNo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettle-phonepe')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBillSettleYes')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.endsWith('/settle')), ['POST /api/pos/businesses/b1/bills/i1/settle']);
+    expect((api.calls['POST /api/pos/businesses/b1/bills/i1/settle']! as Map)['pay'], 'phonepe');
+    expect((api.calls['POST /api/pos/businesses/b1/bills/i1/settle']! as Map).containsKey('amount_paise'), isFalse);
+    // Still on the same person, with the rest due suggested; one bill left = no "bill by bill".
+    expect(find.byKey(const Key('askodoxDuesSteps2')), findsOneWidget);
+    expect(find.text('₹1,000'), findsWidgets);
+    expect(find.byKey(const Key('askodoxDuesStepsByBill')), findsNothing);
+  });
+
   testWidgets('check-in: one round button from the person\'s own day (in -> leaving -> done)', (tester) async {
     AskodoxJson? me;
     final api = _Api((method, path, body) {

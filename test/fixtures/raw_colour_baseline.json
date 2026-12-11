@@ -10,7 +10,7 @@
  "lib/features/auth/presentation/onboarding_screen.dart": 5,
  "lib/features/business/presentation/biz_hub.dart": 65,
  "lib/features/business/presentation/biz_menu.dart": 14,
- "lib/features/business/presentation/biz_money.dart": 8,
+ "lib/features/business/presentation/biz_money.dart": 2,
  "lib/features/business/presentation/biz_reports.dart": 10,
  "lib/features/business/presentation/biz_staff.dart": 15,
  "lib/features/business/presentation/biz_work.dart": 3,

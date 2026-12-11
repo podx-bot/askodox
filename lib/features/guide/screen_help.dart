@@ -352,9 +352,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/biz/:id/money/dues': _H('Dues', 'బాకీలు', [
     'Three steps. 1: tap who paid (the total owed is on top; say or type a name). 2: type how much — "all" is ready; cash or online.',
     '3: done — the money goes on their oldest bills first; send the receipt on WhatsApp. Reminders: the button at the bottom.',
+    'One particular bill paid? In step 2 press "Bill by bill", pick the bill and how it came, then say yes.',
   ], [
     'మూడు స్టెప్స్. 1: ఎవరు కట్టారో నొక్కండి (పైన మొత్తం బాకీ; పేరు చెప్పండి / టైప్). 2: ఎంత ఇచ్చారు — "మొత్తం" ముందే ఉంటుంది; క్యాష్ / ఆన్‌లైన్.',
     '3: అయింది — డబ్బు పాత బిల్లులకు ముందు జమ; రసీదు WhatsApp కి. గుర్తులు పంపడం: కింద బటన్.',
+    'ఒక బిల్లు మాత్రమే కట్టారా? స్టెప్ 2 లో "బిల్లు వారీగా" నొక్కి, బిల్లు, ఎలా వచ్చిందో ఎంచుకుని "అవును" చెప్పండి.',
   ]),
   '/biz/:id/money/history': _H('Bill history', 'బిల్లుల చరిత్ర', [
     'The number on top is the total of the bills below; under it the totals by way of paying. Chips: all, cash, online, baaki (every unpaid bill, any day), cancelled.',
