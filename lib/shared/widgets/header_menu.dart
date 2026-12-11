@@ -1128,7 +1128,8 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
           TextButton.icon(
             key: const Key('askodoxMenuHistoryOpen'),
             onPressed: () => setState(() => _open = !_open),
-            icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: widget.color, size: 18),
+            // The calendar (all chats by day) keeps the icon the release already carries: a patch cannot change fonts.
+            icon: Icon(_open ? Icons.expand_less_rounded : Icons.calendar_month_outlined, color: widget.color, size: 18),
             label: Text(_open ? (te ? 'తక్కువ' : 'Less') : (te ? 'అన్నీ' : 'All'),
                 style: TextStyle(color: widget.color, fontWeight: FontWeight.w700)),
           ),
