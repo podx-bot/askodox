@@ -53,8 +53,9 @@ class AskodoxPosRepository {
   final ApiClient _client;
   final String? authToken;
 
-  ApiRequestOptions _opts([Map<String, Object?> query = const {}, Duration timeout = const Duration(seconds: 20)]) =>
-      ApiRequestOptions(authToken: authToken, timeout: timeout, query: query);
+  ApiRequestOptions _opts([Map<String, Object?> query = const {}, Duration timeout = const Duration(seconds: 20),
+          Map<String, String> headers = const {}]) =>
+      ApiRequestOptions(authToken: authToken, timeout: timeout, query: query, headers: headers);
 
   Never _fail(ApiError<Object?> error) {
     final status = error.failure.statusCode;
@@ -85,9 +86,12 @@ class AskodoxPosRepository {
   }
 
   Future<AskodoxJson> _send(String method, String path,
-      {Object? body, Map<String, Object?> query = const {}, Duration timeout = const Duration(seconds: 20)}) async {
+      {Object? body,
+      Map<String, Object?> query = const {},
+      Duration timeout = const Duration(seconds: 20),
+      Map<String, String> headers = const {}}) async {
     if (authToken == null) throw const AskodoxPosException('sign_in');
-    final opts = _opts(query, timeout);
+    final opts = _opts(query, timeout, headers);
     Future<ApiResult<Object?>> once() async => switch (method) {
           'GET' => await _client.get<Object?>(path, options: opts),
           'POST' => await _client.post<Object?>(path, body: body, options: opts),
@@ -1022,6 +1026,27 @@ class AskodoxPosRepository {
   Future<AskodoxJson> shopCameraRead(String id, int cam, AskodoxJson picture) =>
       _send('POST', '${_b(id)}/cameras/$cam/read', body: picture, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> shopCamerasToday(String id) => _send('GET', '${_b(id)}/cameras/today');
+  /// Camera eyes (owner 2026-12-10): plan, the camera phone's own calls (secret header), sealed boxes, night alarm.
+  Future<AskodoxJson> eyesPlan(String id) => _send('GET', '${_b(id)}/camera-eyes/plan');
+  Future<AskodoxJson> eyesDevice(String id, {String pushToken = '', String kid = ''}) =>
+      _send('POST', '${_b(id)}/camera-eyes/device', body: {'push_token': pushToken, 'kid': kid});
+  Map<String, String> _eyes(String secret) => {'X-Eyes-Device': secret};
+  Future<AskodoxJson> eyesAlive(String id, String secret, {String? guardFrom, String? guardTo, String? pushToken}) =>
+      _send('POST', '${_b(id)}/camera-eyes/alive',
+          body: {'guard_from': guardFrom, 'guard_to': guardTo, 'push_token': pushToken}, headers: _eyes(secret));
+  Future<AskodoxJson> eyesPutBox(String id, String secret, String box, {bool news = false}) =>
+      _send('POST', '${_b(id)}/camera-eyes/relay', body: {'box': box, 'news': news}, headers: _eyes(secret));
+  Future<AskodoxJson> eyesBoxes(String id, int after) =>
+      _send('GET', '${_b(id)}/camera-eyes/relay', query: {'after': after});
+  Future<AskodoxJson> eyesAlert(String id, String secret, String camName) =>
+      _send('POST', '${_b(id)}/camera-eyes/alert', body: {'cam_name': camName}, headers: _eyes(secret));
+  Future<AskodoxJson> eyesAlerts(String id) => _send('GET', '${_b(id)}/camera-eyes/alerts');
+  Future<AskodoxJson> eyesListen(String id, bool on) => _send('POST', '${_b(id)}/camera-eyes/listen', body: {'on': on});
+  Future<AskodoxJson> eyesQuiet(String id) => _send('POST', '${_b(id)}/camera-eyes/quiet');
+  Future<AskodoxJson> eyesGuess(String id, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/guess',
+      body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> eyesAsk(String id, String secret, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/ask',
+      body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, headers: _eyes(secret), timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cameraStudies(String id) => _send('GET', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyStart(String id) => _send('POST', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyDecide(String id, String sid, bool yes) =>

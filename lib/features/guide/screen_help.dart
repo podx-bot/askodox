@@ -47,6 +47,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/advance': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -1747,6 +1748,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి కెమెరా ఏం చూస్తుందో కలపండి: దారి, ర్యాక్స్ (ర్యాక్ పేర్లు రాయండి) లేదా కౌంటర్.',
     'షాప్ Wi-Fi లో ఉన్న పాత ఫోన్ లో DVR అడ్రస్, పాస్వర్డ్ రాసి (ఆ ఫోన్ లోనే ఉంటాయి) చదువు నొక్కండి.',
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
+  ]),
+  '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
+    'On the spare phone at the shop: say yes to the DVR it finds, type the DVR password once, then yes / no to each camera\'s job.',
+    'Scan the QR on that phone from your own phone. Counts come to you locked; photos, video and faces stay at the shop.',
+    'Each delivery comes as one line: yes saves the lot on the yield page, no teaches the count, stop hides these lines.',
+  ], [
+    'షాప్ లో ఉంచే పాత ఫోన్ లో: దొరికిన DVR కి అవును, DVR పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
+    'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
+    'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, కాదు = లెక్క నేర్పు, ఆపు = ఈ లైన్లు ఆపు.',
   ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
     'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',
