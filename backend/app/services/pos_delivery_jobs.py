@@ -52,6 +52,8 @@ MIGRATIONS = [
     ("pos_dlv_jobs", "code_shared_at", "TEXT"),
     ("pos_dlv_jobs", "code_tries", "INTEGER NOT NULL DEFAULT 0"),
     ("pos_dlv_jobs", "proof", "TEXT NOT NULL DEFAULT ''"),
+    # Owner 2026-12-11: a delivery job made from a buyer's order -> the buyer's order page shows the live tracking.
+    ("pos_dlv_jobs", "desk_order_id", "TEXT NOT NULL DEFAULT ''"),
 ]
 CODE_TRIES = 5
 
@@ -340,6 +342,14 @@ class PosDeliveryJobs:
                           int(minutes) if isinstance(minutes, (int, float)) else None,
                           1 if data.get("auto_first") else 0, _clean(data.get("note"), 200), user, now, now,
                           secrets.token_urlsafe(12), f"{secrets.randbelow(10000):04d}"))
+            if data.get("desk_order_id"):
+                try:
+                    conn.execute("UPDATE pos_dlv_jobs SET desk_order_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM"
+                                 " pos_desk_orders WHERE id = ? AND business_id = ?)",
+                                 (_clean(data.get("desk_order_id"), 64), jid, _clean(data.get("desk_order_id"), 64),
+                                  business_id))
+                except sqlite3.OperationalError:
+                    pass
             if not auto:
                 for pid in targets:
                     conn.execute("INSERT OR IGNORE INTO pos_dlv_asks (job_id, user_id, asked_at) VALUES (?,?,?)",

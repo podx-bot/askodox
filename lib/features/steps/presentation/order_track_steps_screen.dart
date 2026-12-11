@@ -14,6 +14,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequestsPanel;
 import '../../pos/presentation/shop_rating_screens.dart';
 import '../../pack_check/pack_check.dart';
+import 'marketplace_widgets.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
@@ -101,6 +102,29 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       if (mounted) setState(() => _order = o);
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
+    }
+  }
+
+  Future<void> _open(String url) async {
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  /// Safe pay (owner 2026-12-11): the buyer says received (money goes to the shop) or problem (it stays held).
+  Future<void> _says(String basketId, String answer) async {
+    final sure = await askodoxAskYesNoStop(context,
+        keyPrefix: 'askodoxOrderTrackStepsSays',
+        text: answer == 'received'
+            ? 'సరుకు అందిందా? అవును అంటే డబ్బు షాప్‌కి వెళ్తుంది. (Got it? Yes sends the money to the shop.)'
+            : 'సమస్య ఉందా? డబ్బు ఆపి ఉంచుతాం. (A problem? The money stays held.)');
+    if (sure != 'yes' || !mounted) return;
+    try {
+      final out = await _repo.escrowSays(basketId, widget.orderId, answer);
+      if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
+      unawaited(_load());
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
     }
   }
 
@@ -193,7 +217,11 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     final balance = invoice == null ? 0 : askodoxPosInt(invoice['balance_paise']);
     final toPay = balance > 0 ? balance : askodoxPosInt(o['estimate_paise']);
     final closed = const ['rejected', 'cancelled'].contains('${o['stage']}');
-    final canPay = !closed && !(invoice != null && balance == 0) && toPay > 0;
+    final safePay = o['pay_choice'] == 'escrow';
+    final canPay = !safePay && !closed && !(invoice != null && balance == 0) && toPay > 0;
+    final promise = askodoxPosMap(o['promise']);
+    final trackUrl = '${askodoxPosMap(o['track'])['url'] ?? ''}';
+    final basketId = '${o['basket_id'] ?? ''}';
     final stageText = o['stage_text'] is Map ? '${(o['stage_text'] as Map)[te ? 'te' : 'en'] ?? ''}' : '${o['stage'] ?? ''}';
     final reason = '${o['reason'] ?? ''}';
     Widget? bottom;
@@ -236,6 +264,59 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
               child: Text('🙏 ${o['thanks']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            ),
+          if ('${promise['te'] ?? ''}'.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('${promise['te']}',
+                  key: const Key('askodoxOrderTrackStepsPromise'),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
+            ),
+          if (trackUrl.startsWith('https://'))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('askodoxOrderTrackStepsTrackLink'),
+                onPressed: () => _open(trackUrl),
+                child: const Text('ఎక్కడుందో చూడు (Track)'),
+              ),
+            ),
+          if (safePay)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                  o['stage'] == 'awaiting_pay'
+                      ? 'సేఫ్ పే: డబ్బు ఇంకా పట్టలేదు (Safe pay: not held yet)'
+                      : 'సేఫ్ పే: మీకు అందాక షాప్‌కి వెళ్తుంది (Safe pay: goes to the shop after you get it)',
+                  key: const Key('askodoxOrderTrackStepsSafePay'),
+                  style: const TextStyle(color: askodoxStepMuted)),
+            ),
+          if (safePay && basketId.isNotEmpty && ('${o['delivered_at'] ?? ''}'.isNotEmpty || o['stage'] == 'done'))
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxOrderTrackStepsReceived'),
+                  onPressed: () => _says(basketId, 'received'),
+                  child: const Text('అందింది (Received)'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('askodoxOrderTrackStepsProblem'),
+                  onPressed: () => _says(basketId, 'problem'),
+                  child: const Text('సమస్య (Problem)'),
+                ),
+              ),
+            ]),
+          if (o['can_return'] == true)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('askodoxOrderTrackStepsReturn'),
+                onPressed: () => context.push('/me/returns${'${o['return_invoice_id'] ?? ''}'.isEmpty ? '' : '?bill=${o['return_invoice_id']}'}'),
+                child: const Text('తిరిగి ఇవ్వు (Return)'),
+              ),
             ),
           AskodoxPackCheckCard(key: Key('askodoxOrderTrackPack-${widget.orderId}'), orderId: widget.orderId),
           if ('${o['awb'] ?? ''}'.isNotEmpty)

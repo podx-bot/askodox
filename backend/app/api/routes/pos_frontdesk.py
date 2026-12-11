@@ -1897,3 +1897,85 @@ def say_order_rules(body: SayRulesIn, request: Request) -> dict:
 def override_order(business_id: str, order_id: str, body: OverrideIn, request: Request) -> dict:
     """One tap over ASKODOX's automatic answer: turn an auto-accepted order down, or accept an auto-declined one."""
     return _call(_desk(request).override, business_id, _user(request), order_id, body.action, body.reason)
+
+
+# ---- owner 2026-12-11 (marketplace gaps): full listing from photos, item Q&A, the honest delivery time
+class ListingPreviewIn(BaseModel):
+    """1-8 photos of ONE item (front, back label, size tag), base64; the seller's own line is optional."""
+    images: List[Dict[str, str]] = Field(min_length=1, max_length=8)
+    said: str = Field(default="", max_length=400)
+
+
+class ListingSaveIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    name_te: str = Field(default="", max_length=80)
+    unit: str = Field(default="pcs", max_length=10)
+    price_paise: int = Field(default=0, ge=0, le=10_00_00_000_00)
+    mrp_paise: Optional[int] = Field(default=None, ge=0, le=10_00_00_000_00)
+    brand: str = Field(default="", max_length=40)
+    about: str = Field(default="", max_length=200)
+    details: Dict[str, Any] = Field(default_factory=dict)
+    photo_b64: str = Field(default="", max_length=450_000)
+
+
+@router.post("/businesses/{business_id}/listing/preview")
+def listing_preview(business_id: str, body: ListingPreviewIn, request: Request) -> dict:
+    """Photos of one item -> the whole listing (template details, MRP, a suggested price) for a yes / no / stop card.
+    Nothing is saved here."""
+    from app.services.listing_fill import ListingFill
+
+    photos = _photos(MenuPhotoIn.model_construct(images=body.images))
+    container = getattr(request.app.state, "container", None)
+    service = getattr(container, "universal_image_service", None)
+    return _call(ListingFill(_desk(request)).preview, business_id, _user(request, "listing-fill", 30), photos, service,
+                 body.said)
+
+
+@router.post("/businesses/{business_id}/listing/save")
+def listing_save(business_id: str, body: ListingSaveIn, request: Request) -> dict:
+    """The owner's yes: the item is saved with its details (values typed earlier are never overwritten)."""
+    from app.services.listing_fill import ListingFill
+
+    return _call(ListingFill(_desk(request)).save, business_id, _user(request, "listing-fill", 60), body.model_dump())
+
+
+@router.get("/order-desk/items/{business_id}/{product_id}/qa")
+def item_questions(business_id: str, product_id: str, request: Request) -> dict:
+    """What buyers usually ask about an item, answered only from the item's own facts (the shop's answers first)."""
+    from app.services.listing_fill import item_qa
+
+    _user(request, "desk-resolve", 120)
+    desk = _desk(request)
+    with desk.store._connect() as conn:
+        return {"qa": _call(item_qa, conn, business_id, product_id)}
+
+
+@router.get("/order-desk/promise")
+def order_promise(business_id: str, request: Request, kind: str = "delivery", lat: Optional[float] = None,
+                  lng: Optional[float] = None) -> dict:
+    """Before ordering: when it would reach the buyer (the shop's hours, its kind of work, the distance)."""
+    from app.services import delivery_promise
+
+    if kind not in ("delivery", "takeaway", "dine_in"):
+        raise HTTPException(status_code=400, detail="kind must be delivery, takeaway or dine_in.")
+    _user(request, "desk-resolve", 120)
+    desk = _desk(request)
+    with desk.store._connect() as conn:
+        if conn.execute("SELECT 1 FROM pos_businesses WHERE id = ?", (business_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Shop not found.")
+        lat_, lng_ = desk._pin(lat, lng)
+        out = desk._promise_for(conn, business_id, kind, lat_, lng_, [])
+    return delivery_promise.describe(out.get("by"), out.get("how") or "", desk._now())
+
+
+class CountToStockIn(BaseModel):
+    product_id: str = Field(min_length=3, max_length=64)
+    seen: float = Field(ge=0, le=10000)
+    save: bool = False
+
+
+@router.post("/businesses/{business_id}/stock/from-count")
+def stock_from_count(business_id: str, body: CountToStockIn, request: Request) -> dict:
+    """Owner 2026-12-11: what the camera / photo counted on the shelf becomes the online stock (after the yes)."""
+    return _call(_desk(request).count_to_stock, business_id, _user(request, "stock-count", 60), body.product_id,
+                 body.seen, body.save)
