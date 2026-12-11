@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/picture_viewer.dart';
 import '../../../shared/widgets/rich_reply.dart';
+import '../../../core/net/outbound_clicks.dart';
 import '../domain/answer_card.dart';
 import '../../../shared/widgets/icon_tips.dart';
 
@@ -1063,7 +1064,10 @@ Future<void> askodoxRunCardAction(BuildContext context, AskodoxCardAction action
       await open(Uri.parse('sms:${action.value}$body'));
     case 'open_url':
       final uri = Uri.tryParse(action.value);
-      if (uri != null && uri.scheme == 'https') await open(uri);
+      if (uri != null && uri.scheme == 'https') {
+        askodoxCountOutside(context.mounted ? context : null, uri, source: AskodoxOutSource.answerCard);
+        await open(uri);
+      }
     case 'open_upi':
       var opened = false;
       try {

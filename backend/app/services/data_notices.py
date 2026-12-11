@@ -166,6 +166,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "పేజీ సలహా: మీరు పంపిన ఫోటోలు, వీడియోలు 90 రోజులు, మీ మాటలు 1 సంవత్సరం; అకౌంట్‌తో పాటు అన్నీ తొలగిస్తాం."},
     {"id": "camera_eyes", "days": 7, "en": "Camera eyes: no picture or video is kept; sealed counts 7 days, night alert times 30 days.",
      "te": "కెమెరా కళ్ళు: ఫోటో, వీడియో దాచం; లాక్ చేసిన లెక్కలు 7 రోజులు, రాత్రి alert సమయాలు 30 రోజులు."},
+    {"id": "outbound_taps", "days": 90, "en": "Taps on links to other sites (Amazon, Flipkart, insurance and others): the site's name, the kind of item, the search (never one with numbers, ids or health / money-trouble words), a coded app id (never your name or number) and your town; 90 days, then only day totals without any id or search for 400 days.",
+     "te": "బయటి sites links నొక్కినప్పుడు (Amazon, Flipkart, insurance మొదలైనవి): site పేరు, వస్తువు రకం, మీరు వెతికిన మాట (నంబర్లు, ID లు, ఆరోగ్యం / అప్పు మాటలు ఉంటే దాచం), coded app id (మీ పేరు / నంబర్ కాదు), మీ ఊరు; 90 రోజులు, తర్వాత id, search లేని రోజువారీ మొత్తాలు మాత్రమే 400 రోజులు."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},
     {"id": "phone_only", "en": "Bills & warranty papers, kitchen list, your own payment rows: on your phone only.",
      "te": "బిల్లులు & వారంటీ, కిచెన్ లిస్ట్, మీ పేమెంట్ వరుసలు: మీ ఫోన్‌లోనే."},

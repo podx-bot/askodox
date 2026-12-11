@@ -2,7 +2,6 @@ import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../pos/data/pos_repository.dart';
@@ -10,6 +9,7 @@ import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_pricing.dart';
 import '../../pos/presentation/pos_reservation_sheets.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
+import '../../../core/net/outbound_clicks.dart';
 import '../application/chat_shop_cart.dart';
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
@@ -112,7 +112,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           label: Text('${l.$2} ↗', style: const TextStyle(fontSize: 12)),
           onPressed: () {
             final uri = Uri.tryParse(l.$3.startsWith('http') ? l.$3 : 'https://${l.$3}');
-            if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (uri != null) askodoxOpenOutside(context, uri, source: AskodoxOutSource.shopLink);
           },
         ),
     ]);
