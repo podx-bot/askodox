@@ -121,6 +121,7 @@ import '../../trips/presentation/trip_strip.dart';
 import '../../glasses/glasses_mode.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
+import 'chat_confirm_row.dart';
 import '../application/chat_shop_cart.dart';
 import '../application/voice_mode.dart';
 import '../../../core/diagnostics/test_mode.dart';
@@ -251,6 +252,19 @@ class _AskodoxPrimaryHomeScreenState
   bool _companionError = false;
   final Set<String> _catalogueSelected = {};
   int? _catalogueTurn;
+  /// The assistant turn whose question the person may be answering (owner 2026-12-11: only then does a short reply
+  /// go back to that card before the AI): the catalogue offer, the photo draft's price, the shop cart's "send it?".
+  int? _catalogueAskTurn;
+  int? _draftAskTurn;
+  int? _cartAskTurn;
+  /// This turn's answer came from the AI (its card replaces the streamed line).
+  bool _turnAiDecided = false;
+  /// The open yes / no / stop row, by ASSISTANT turn (ONE at a time; not kept in History).
+  final Map<int, _ChatConfirm> _confirmByTurn = {};
+  /// "Send to (the shop)" under the AI's answer to a message meant for the open order's shop (design §4.1 C7).
+  final Map<int, ({String orderId, String text, String shop})> _relayByTurn = {};
+  /// A Directions button under the AI's answer about the options (design §4.1 C3).
+  final Map<int, UniversalMatch> _directionsByTurn = {};
   DealIntent? _lastIntent;
 
   // History: every conversation is saved as a snapshot under this id.
@@ -1398,6 +1412,12 @@ class _AskodoxPrimaryHomeScreenState
     _suggestionsByTurn.clear();
     _cardByTurn.clear();
     _cardExtraByTurn.clear();
+    _confirmByTurn.clear();
+    _relayByTurn.clear();
+    _directionsByTurn.clear();
+    _catalogueAskTurn = null;
+    _draftAskTurn = null;
+    _cartAskTurn = null;
     _turns.clear();
     _resultsByTurn.clear();
     _resultsHiddenFor = null;
@@ -1945,13 +1965,63 @@ class _AskodoxPrimaryHomeScreenState
 
   /// What the options on screen were searched for (the brain decides from
   /// it whether a new detail needs a new search or the current options do).
+  /// The options deck the AI is told about and a typed "order the second one" acts on (owner 2026-12-11, design
+  /// ai-decides-actions §4.1 B): the latest deck on screen, never a retired or outdated one.
+  AskodoxChatResults? _optionsDeck() {
+    final latest = _latestResults();
+    if (latest == null) return null;
+    final outdated = _resultsOutdatedFor;
+    if (outdated != null && identical(_resultsByTurn[outdated], latest)) return null;
+    return latest;
+  }
+
+  /// The options in the order the person sees them (max 5): "the second one" means the second of these.
+  List<UniversalMatch> _optionRows(AskodoxChatResults deck) => askodoxComparableRows(deck.matches).take(5).toList();
+
+  /// The open order's shop (the request sent last), or null.
+  String? _openOrderShop() {
+    if (_orderByMatchKey.isEmpty) return null;
+    final key = _orderByMatchKey.keys.last;
+    for (final entry in _resultsByTurn.entries) {
+      for (final match in entry.value.matches) {
+        if (_matchKey(entry.value.dealId, match) == key) return match.title;
+      }
+    }
+    return '';
+  }
+
+  /// What is on screen for the AI to decide with (design §4.1 B): how many options ASKODOX can act on, the options
+  /// themselves and the open order. Sent FIRST in `searched_for`, also when no request is being collected.
+  Map<String, Object?> _onScreenFacts() {
+    final deck = _optionsDeck();
+    final shop = _openOrderShop();
+    if (deck == null && shop == null) return const {};
+    return {
+      if (deck != null) 'actionable': deck.local.length,
+      if (deck != null)
+        'options': [
+          for (final (i, m) in _optionRows(deck).indexed)
+            {
+              'position': i + 1,
+              'title': m.title,
+              if (m.price != null) 'price': m.price,
+              if (m.distanceKm != null) 'distance_km': double.parse(m.distanceKm!.toStringAsFixed(1)),
+              if (m.ratingAverage != null) 'rating': m.ratingAverage,
+              if (deck.local.contains(m)) 'can_order': true,
+            },
+        ],
+      if (shop != null) 'open_order': {'shop': shop},
+    };
+  }
+
   Map<String, Object?>? _searchedFor() {
+    final onScreen = _onScreenFacts();
     final pinned = _pinnedResultsTurn;
-    if (pinned == null || _resultsHiddenFor == pinned) return null;
-    final deal = _dealByTurn[pinned];
-    if (deal == null) return null;
+    final deal = pinned == null || _resultsHiddenFor == pinned ? null : _dealByTurn[pinned];
+    if (deal == null) return onScreen.isEmpty ? null : onScreen;
     final fields = deal.dynamicFields;
     return {
+      ...onScreen,
       'subject': deal.subject,
       // The customer's own wording of the need: a Telugu / Hindi follow-up is
       // compared with words in its own script, not only the English phrase.
@@ -2224,6 +2294,15 @@ class _AskodoxPrimaryHomeScreenState
       await ref.read(askodoxConversationLanguageProvider.notifier).observe(typed);
     }
 
+    // Owner 2026-12-11 (design ai-decides-actions §4.1 A): before the AI only the allowed list runs -- the answer to
+    // ASKODOX's OWN open card or question, and the shop's free core. Every other card waits for the AI's choice.
+    _turnAiDecided = false;
+    // A bare yes / no / stop answers the open confirm row (the shop cart's "send it?" first).
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final bare = askodoxBareConfirmAnswer(typed);
+      if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
+    }
+
     // A shop's menu is open in the chat with a cart being filled: "ఇంకో బిర్యానీ" / "one cool drink too" changes THAT
     // cart (owner 2026-11-17: the whole order happens in the chat). Anything else goes on to the normal assistant.
     final shopCart = ref.read(askodoxChatShopCartProvider);
@@ -2234,6 +2313,8 @@ class _AskodoxPrimaryHomeScreenState
           _active = true;
           _turns.add(ConversationTurnRecord(text: typed, isUser: true));
           _turns.add(ConversationTurnRecord(text: heard, isUser: false));
+          // "అంతే" -> the cart asks "send it?": a bare yes / no / stop next answers it (owner 2026-12-11).
+          _cartAskTurn = ref.read(askodoxChatShopCartProvider)?.confirmOpen == true ? _turns.length - 1 : null;
         });
         if (preset == null) _controller.clear();
         _scrollBottom();
@@ -2274,114 +2355,14 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = false);
     }
 
-    // Owner 2026-12-01: "I want to become a driver / delivery partner" -> the join card in the chat (0% commission).
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxLooksLikeJoinAsk(typed)) {
-      AskodoxJson invite = const {};
-      try {
-        invite = await ref.read(askodoxPosRepositoryProvider).dispatchJoinInvite(te: _te);
-      } catch (_) {}
-      if (!mounted) return;
-      final joinReply = _te
-          ? 'తప్పకుండా. ASKODOX లో 0% కమిషన్ — మీ రేటు మీరే చెబుతారు. ఇక్కడే చేరవచ్చు:'
-          : 'Sure. 0% commission on ASKODOX — you quote your own rate. Join right here:';
-      setState(() {
-        _active = true;
-        _turns.add(ConversationTurnRecord(text: typed, isUser: true));
-        _turns.add(ConversationTurnRecord(text: joinReply, isUser: false));
-        _joinByTurn[_turns.length - 1] = invite;
-      });
-      if (preset == null) _controller.clear();
-      _scrollBottom();
-      if (speakResponse) unawaited(_speakReply(joinReply, userText: typed));
-      unawaited(_saveSnapshot());
-      return;
-    }
-
-    // Owner 2026-12-01: a shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు", "auto accept off") -> his
-    // shop's auto-accept rules; the reply repeats what is now in force (or that no rule was heard).
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && ref.read(authSessionProvider).user != null &&
-        askodoxLooksLikeOrderRule(typed)) {
-      String ruleReply = '';
-      try {
-        ruleReply = '${(await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te))['reply'] ?? ''}';
-      } catch (_) {
-        ruleReply = '';
-      }
-      if (!mounted) return;
-      if (ruleReply.isNotEmpty) {
-        setState(() {
-          _active = true;
-          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
-          _turns.add(ConversationTurnRecord(text: ruleReply, isUser: false));
-        });
-        if (preset == null) _controller.clear();
-        _scrollBottom();
-        if (speakResponse) unawaited(_speakReply(ruleReply, userText: typed));
-        unawaited(_saveSnapshot());
-        return;
-      }
-    }
-
-    // Recharge / bill through a nearby shop (owner 2026-12-04): "రీఛార్జ్ చేయి", "dth recharge", "current bill" -> ONE
-    // card in the chat (number -> operator సరేనా? -> 3 plans -> verify -> shop -> pay the SHOP's UPI -> status).
-    // The server's flag decides who may use it; "not switched on" falls through to the ordinary chat.
-    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
-        askodoxLooksLikeService(typed)) {
+    // The fare card asked for the place / distance (A2): the answer goes back to that card.
+    if (attachments.isEmpty && typed.isNotEmpty && _farePending && askodoxLooksLikeFare(typed, pending: true)) {
       setState(() => _sending = true);
-      AskodoxJson? service;
-      try {
-        service = await ref.read(askodoxPosRepositoryProvider).serviceFlow('start', data: {'text': typed}, te: _te);
-      } catch (_) {
-        service = null;
-      }
+      final fareReply = await _cardFare(typed, user: typed);
       if (!mounted) return;
-      final serviceReply = '${service?['reply'] ?? ''}';
-      final serviceCard = service?['card'];
-      if (serviceCard is Map) {
-        setState(() {
-          _active = true;
-          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
-          _turns.add(ConversationTurnRecord(text: serviceReply.isEmpty ? '…' : serviceReply, isUser: false));
-          _serviceByTurn[_turns.length - 1] = Map<String, Object?>.from(serviceCard);
-          _sending = false;
-        });
+      if (fareReply != null) {
         if (preset == null) _controller.clear();
-        _scrollBottom();
-        if (speakResponse && serviceReply.isNotEmpty) unawaited(_speakReply(serviceReply, userText: typed));
-        unawaited(_saveSnapshot());
-        return;
-      }
-      setState(() => _sending = false);
-    }
-
-    // A ride / parcel price question (owner 2026-12-01): 3 estimated prices + the minimum per vehicle, from the
-    // apps' own way of pricing; only the distance is asked when it cannot be found. The card's "find now" button
-    // starts the AI dispatcher (owner 2026-12-01 later the same day); "auto kavali" without a price word comes here too.
-    if (attachments.isEmpty && typed.isNotEmpty &&
-        (askodoxLooksLikeFare(typed, pending: _farePending) || askodoxLooksLikeTripNeed(typed))) {
-      setState(() => _sending = true);
-      AskodoxJson? fare;
-      try {
-        fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te);
-      } catch (_) {
-        fare = null;
-      }
-      if (!mounted) return;
-      final fareReply = '${fare?['reply'] ?? ''}';
-      if (fareReply.isNotEmpty) {
-        final card = fare?['card'];
-        setState(() {
-          _active = true;
-          _farePending = fare?['pending'] == true;
-          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
-          _turns.add(ConversationTurnRecord(text: fareReply, isUser: false));
-          if (card is Map) _fareByTurn[_turns.length - 1] = Map<String, Object?>.from(card);
-          _sending = false;
-        });
-        if (preset == null) _controller.clear();
-        _scrollBottom();
-        if (speakResponse) unawaited(_speakReply(fareReply, userText: typed));
-        unawaited(_saveSnapshot());
+        await _finishCardTurn(fareReply, typed, speakResponse);
         return;
       }
       setState(() => _sending = false);
@@ -2419,49 +2400,14 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = false);
     }
 
-    // A shop's role agent named in the chat ("స్టాక్ ఏజెంట్ ఏం తక్కువ ఉంది?", owner 2026-11-19): that agent answers
-    // here from the shop's own records within the person's role; no shop / no permission -> the chat carries on.
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxChatAgentOf(typed) != null) {
+    // A person who runs a business (seller side, free core): "ఈ రోజు ఎంత అమ్మాం?" / "చికెన్ 65 ఆఫ్ చెయ్యి" (owner
+    // 2026-11-18) -- the answer appears in the chat, a page opens, or ONE change waits for ✓. Anything else -> the AI.
+    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {
       setState(() => _sending = true);
-      final answer = await askodoxChatAgentAsk(ref, askodoxChatAgentOf(typed)!, typed, _te);
+      final bizReply = await _cardBusiness(typed, user: typed, clearComposer: preset == null);
       if (!mounted) return;
-      if (answer != null) {
-        setState(() {
-          _active = true;
-          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
-          _turns.add(ConversationTurnRecord(text: answer, isUser: false));
-          _sending = false;
-        });
-        if (preset == null) _controller.clear();
-        _scrollBottom();
-        if (speakResponse) unawaited(_speakReply(answer, userText: typed));
-        unawaited(_saveSnapshot());
-        return;
-      }
-      setState(() => _sending = false);
-    }
-
-    // A person who runs a business: "ఈ రోజు ఎంత అమ్మాం?" / "చికెన్ 65 ఆఫ్ చెయ్యి" works here too (owner 2026-11-18) --
-    // the answer appears in the chat, a page opens, or ONE change waits for ✓. Anything else carries on below.
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxLooksLikeBusinessTalk(typed)) {
-      setState(() => _sending = true);
-      final biz = await askodoxChatBusinessAsk(ref, typed, _te);
-      if (!mounted) return;
-      if (biz != null) {
-        setState(() {
-          _active = true;
-          _turns.add(ConversationTurnRecord(text: typed, isUser: true));
-          if (biz.reply.isNotEmpty) _turns.add(ConversationTurnRecord(text: biz.reply, isUser: false));
-          _sending = false;
-        });
-        if (preset == null) _controller.clear();
-        _scrollBottom();
-        await askodoxChatBusinessFollowUp(context, ref, biz, _te, say: (line) {
-          if (!mounted) return;
-          setState(() => _turns.add(ConversationTurnRecord(text: line, isUser: false)));
-          _scrollBottom();
-        });
-        unawaited(_saveSnapshot());
+      if (bizReply != null) {
+        await _finishCardTurn('', typed, false);
         return;
       }
       setState(() => _sending = false);
@@ -2469,6 +2415,10 @@ class _AskodoxPrimaryHomeScreenState
 
     var attachmentContext = '';
     final sentAttachments = <Map<String, String>>[];
+    // What the photo / video analysis read: a sell listing draft is made from it only when the AI chose
+    // `sell_listing` (or, AI silent, the old "sell this" words).
+    Map<String, Object?>? mediaImage;
+    Map<String, Object?>? mediaVideo;
     if (attachments.isNotEmpty) {
       // The ACTUAL bytes go to the backend (image / video / document
       // processor by MIME type); the facts it returns join the request.
@@ -2547,14 +2497,8 @@ class _AskodoxPrimaryHomeScreenState
         await _imageStudioTurn(typed, studioImages, sentAttachments, attachmentContext);
         return;
       }
-      if (typed.isNotEmpty && askodoxWantsToList(typed) && (imageAnalysis != null || videoAnalysis != null)) {
-        await _draftFromMedia(typed,
-            imageAnalysis: imageAnalysis,
-            videoAnalysis: videoAnalysis,
-            speakResponse: speakResponse,
-            attachments: sentAttachments);
-        return;
-      }
+      mediaImage = imageAnalysis;
+      mediaVideo = videoAnalysis;
       // Attachment intent first: sent to be understood (no words, or "what is
       // this?") -> explain + ask what to do; never a search, sellers, online
       // cards or referral prompts.
@@ -2623,33 +2567,6 @@ class _AskodoxPrimaryHomeScreenState
 
     final userTurnIndex = _turns.length - 1;
 
-    // "bye" / "good night" / "thanks, that's all" (any language the lexicon
-    // or the AI knows): a localized sign-off, never a search or a question.
-    if (attachments.isEmpty && askodoxIsSignOff(typed)) {
-      String? bye;
-      try {
-        bye = await ref.read(greetingRepositoryProvider).signoff(
-            language: _lang, name: ref.read(authSessionProvider).user?.displayName ?? '');
-      } catch (_) {
-        bye = null;
-      }
-      if (!mounted) return;
-      if (bye != null) {
-        final text = bye;
-        setState(() {
-          _turns.add(ConversationTurnRecord(text: text, isUser: false));
-          _sending = false;
-        });
-        await _store.save(_turns);
-        await _saveSnapshot();
-        _scrollBottom();
-        if (speakResponse) unawaited(_speakReply(text, userText: typed));
-        return;
-      }
-      _pendingAiContext = askodoxSignOffGuidance;
-      _pendingDiscussOnly = true;
-    }
-
     // Customer Care is AI-first (owner 2026-11-15, pani D): the assistant answers from what it knows about the app;
     // no search, no staff chat. "Send to ASKODOX team" comes only if it is still not solved.
     if (_pendingAiContext == null && attachments.isEmpty &&
@@ -2689,187 +2606,52 @@ class _AskodoxPrimaryHomeScreenState
       _videoFocus = false;
     }
 
-    // "How do I upload a video?": ASKODOX shows it on the real screen.
-    // A walkthrough to a screen hidden in this release phase is not offered (the question goes to chat).
-    // Phase 1 has no Guides (owner 2026-11-15, pani C): the how-to question is answered by the assistant instead.
-    final guide = attachments.isEmpty && askodoxGuidesOn ? askodoxGuideFor(typed) : null;
-    if (guide != null && askodoxGuideAvailable(guide)) {
-      final flow = guide;
-      final te = _te;
-      final text = te
-          ? '${flow.title(true)} -- అసలు స్క్రీన్‌పై దశలవారీగా చూపిస్తాను. ప్రతి బటన్ మీరే నొక్కుతారు.'
-          : 'I can show you "${flow.titleEn}" on the real screen, step by step. You press every button yourself.';
-      setState(() {
-        _turns.add(ConversationTurnRecord(text: text, isUser: false));
-        _guideByTurn[_turns.length - 1] = flow;
-        _sending = false;
-      });
-      await _store.save(_turns);
-      await _saveSnapshot();
-      _scrollBottom();
-      if (speakResponse) unawaited(_speakReply(text, userText: typed));
+    // The listing draft waiting for its price (A2): only while ASKODOX's last message is the draft's own question.
+    if (_pendingDraft != null && _draftAskTurn != null && _draftAskTurn == userTurnIndex - 1) {
+      final draftReply = await _reviewDraft(text);
+      if (!mounted) return;
+      await _finishCardTurn(draftReply, text, speakResponse);
       return;
     }
-
-    // Smart Tools: "how many bricks for this wall", "open the compass", "check
-    // this chicken quality" open the tool itself (on-device maths or one
-    // bounded photo inspection) -- never a search, never an AI guess. Commerce
-    // asks ("buy bricks", "tile price") never match; an unbuilt tool says so.
-    // With results on screen, a quantity question may be about those options,
-    // so only an explicit tool name ("open the compass") interrupts then.
-    final toolIntent = attachments.isEmpty && _pendingAiContext == null && _pendingDraft == null
-        ? askodoxToolIntent(typed)
-        : null;
-    if (toolIntent != null && (toolIntent.explicit || _latestResults() == null)) {
-      final te = _te;
-      final route = toolIntent.route;
-      final name = toolIntent.tool.name(te);
-      final reply = route != null
-          ? (te ? '$name తెరుస్తున్నాను.' : 'Opening $name.')
-          : (te
-              ? '$name ఇంకా ASKODOX లో అందుబాటులో లేదు — పని చేస్తున్నట్లు చూపించను. ఇతర స్మార్ట్ టూల్స్ ప్రొఫైల్ > స్మార్ట్ టూల్స్‌లో ఉన్నాయి.'
-              : '$name is not available in ASKODOX yet, and I will not pretend it works. '
-                  'The tools that do work are under Profile > Smart Tools.');
-      await _replyAndSave(reply, speakResponse, typed);
+    // The ready-made catalogue ASKODOX just offered (A2): "all" / "yes" / "no" / a category name answers it.
+    if (_catalogue != null && _catalogueAskTurn != null && _catalogueAskTurn == userTurnIndex - 1) {
+      final catalogueReply = await _catalogueAnswer(text);
       if (!mounted) return;
-      if (route != null) unawaited(context.push(route));
-      return;
-    }
-
-    // "Can you deliver food?" / "I can work as a delivery partner": answered
-    // from the universal category tree (what ASKODOX can do here), with the
-    // real next step -- never a product search.
-    if (attachments.isEmpty && askodoxAsksDeliveryCapability(typed)) {
-      AskodoxTaxonomyMatch? match;
-      try {
-        match = await ref.read(askodoxTaxonomyRepositoryProvider).resolve(typed);
-      } catch (_) {
-        match = null;
-      }
-      if (!mounted) return;
-      if (match != null && (match.provider ? match.actions.contains('join_as_partner')
-          : match.actions.any((a) => a == 'request_delivery' || a == 'request_ride'))) {
-        await _answerCapability(match, typed, speakResponse);
+      if (catalogueReply != null) {
+        await _finishCardTurn(catalogueReply, text, speakResponse);
         return;
       }
     }
 
-    // AI-first: questions about options already shown ("which is better?",
-    // "reviews?") and requests for the seller ("contact the seller", "book
-    // it") stay in the AI conversation instead of starting a new search.
-    if (_pendingDraft != null && !askodoxWantsToList(text)) {
-      await _reviewDraft(text, speakResponse);
-      return;
-    }
-    // Seller catalogue ("ready-made grocery catalogue", "all", "yes"): the
-    // seller's own task -- never a buyer search, never a role flip.
-    if (await _handleSellerCatalogue(text, speakResponse)) return;
-    final latestResults = _latestResults();
-    final actionable = _latestActionableResults();
     final explicitContext = _pendingAiContext;
-    // "yes" / "order it" / "I want this" / "contact seller" with real
-    // options on screen performs the SAME backend action as the card's
-    // Send request button -- it is never answered with text alone.
-    if (explicitContext == null && actionable != null && askodoxConfirmsAction(text)) {
-      await _actOnConfirmation(text, actionable, speakResponse);
-      return;
-    }
-    // Follow-up about the results ON SCREEN ("compare the best 3",
-    // "cheapest?", "only local", "any deals?", "directions"): answered from
-    // the current result set -- never a new unrelated search, never a canned
-    // reply. Unknown facts are "Not verified". When the shown results cannot
-    // answer (no row has a rating / an offer), the normal flow searches.
-    if (explicitContext == null && !_pendingDiscussOnly && latestResults != null) {
-      final followUp = askodoxFollowUpIntent(text);
-      if (followUp == AskodoxFollowUp.directions) {
-        final target = [
-          for (final m in askodoxComparableRows(latestResults.matches))
-            if (askodoxDirectionsUri(m) != null) m,
-        ].firstOrNull;
-        if (target != null) {
-          var opened = false;
-          try {
-            opened = await launchUrl(askodoxDirectionsUri(target)!, mode: LaunchMode.externalApplication);
-          } catch (_) {
-            opened = false;
-          }
-          if (!opened) {
-            await _replyAndSave(
-                _te
-                    ? 'Google Maps తెరవలేకపోయాను. ${target.title} కార్డ్‌లో "దారి" నొక్కండి.'
-                    : 'Could not open Google Maps. Tap Directions on the ${target.title} card.',
-                speakResponse,
-                text);
-            return;
-          }
-          await _replyAndSave(
-              _te ? '${target.title} కి దారి Google Maps లో తెరుస్తున్నాను.' : 'Opening directions to ${target.title} in Google Maps.',
-              speakResponse,
-              text);
-          return;
-        }
-      } else if (followUp != null) {
-        final answer = askodoxAnswerFollowUp(followUp, latestResults.matches,
-            te: _te, budget: askodoxFollowUpBudget(text));
-        if (answer != null) {
-          await _replyAndSave(answer, speakResponse, text);
-          return;
-        }
-      }
-    }
-    final wantsHuman = latestResults != null &&
-        latestResults.hasLocal &&
-        askodoxWantsHumanAction(text);
-    final discussOnly = _pendingDiscussOnly ||
-        wantsHuman ||
-        (latestResults != null && askodoxIsResultsQuestion(text));
+    final pendingDiscussOnly = _pendingDiscussOnly;
     final moneyEvents = _pendingMoneyEvents;
     _pendingMoneyEvents = null;
     _pendingAiContext = null;
     _pendingDiscussOnly = false;
 
-    // The answer to a pending clarification refines the need, then the
-    // normal flow continues (questions → matching).
+    // The answer to a pending clarification (ASKODOX's own question) refines the need, then the normal flow
+    // continues (questions → matching).
     final pendingClarification = _pendingClarification;
     AskodoxClarificationOption? clarified;
-    if (pendingClarification != null && !discussOnly) {
+    if (pendingClarification != null && !pendingDiscussOnly) {
       clarified = askodoxResolveClarification(pendingClarification, text);
       _pendingClarification = null;
       if (clarified != null) _clarifiedKeys.add(pendingClarification.key);
     }
-    final aiMessage = explicitContext != null
-        ? '$text\n$explicitContext'
-        : discussOnly && latestResults != null
-            ? '$text\nOptions already shown to the user:\n${_resultsContext(latestResults)}\n$askodoxGroundingRule'
-            : text;
-    if (wantsHuman) {
-      setState(() {
-        for (final match in latestResults.local) {
-          _actionableMatchKeys.add(_matchKey(latestResults.dealId, match));
-        }
-      });
-    }
+    // The options on screen go to the AI in `searched_for` (owner 2026-12-11, design §4.1 B), never as words
+    // added to the person's message.
+    final aiMessage = explicitContext != null ? '$text\n$explicitContext' : text;
 
-    // First-line support: count problem messages so escalation is offered
-    // only after ASKODOX AI tried (or at once for critical issues).
+    // First-line support: count problem messages (Customer Care's input; an offer only when the AI is silent).
     final support = askodoxAssessSupport(text, previousIssueTurns: _issueTurns);
     if (askodoxLooksLikeIssue(text)) {
       _issueTurns++;
     } else if (AskodoxHomeRequestRouting.isTransactional(text)) {
       _issueTurns = 0; // back to normal commerce: the problem is behind us
     }
-
-    // Universal routing: a seller-only question (stock, final price,
-    // delivery/appointment commitment) about a request already with a
-    // seller/provider is relayed through ASKODOX -- AI never guesses it.
+    final relayIssueTurns = _issueTurns - 1;
     final openOrderId = _orderByMatchKey.isEmpty ? null : _orderByMatchKey.values.last;
-    if (openOrderId != null &&
-        explicitContext == null &&
-        askodoxRouteMessage(text, hasOpenDeal: true, previousIssueTurns: _issueTurns - 1) ==
-            AskodoxRoute.seller) {
-      await _relayToSeller(openOrderId, text, speakResponse);
-      return;
-    }
 
     // Every turn passes the Conversation Decision Brain BEFORE any search:
     // it reads the whole conversation and says whether a search is justified
@@ -2928,7 +2710,9 @@ class _AskodoxPrimaryHomeScreenState
     if (decision?.intelligence case final intel?) _intelByTurn[userTurnIndex] = intel;
     if (aiUsable && decision!.switchMode != null) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
-    if (aiUsable && decision!.appAction != null && askodoxRouteShownNow(decision.appAction!.route)) {
+    // A card the AI chose wins over a page on the same turn (design §2.3).
+    if (aiUsable && decision!.appAction != null && decision.chatCard.isEmpty &&
+        askodoxRouteShownNow(decision.appAction!.route)) {
       _appActionByTurn[userTurnIndex] = decision.appAction!;
       // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
       // also searches never jumps to a page by itself -- the page stays as a button under the answer.
@@ -2969,15 +2753,99 @@ class _AskodoxPrimaryHomeScreenState
         _focusedMatch = null; // the selected option belonged to the old need
       }
     }
+    // A safety or out-of-credits line (crisis help, recharge): it IS the answer; nothing acts on it.
+    if (decision != null && decision.isSafetyReply) {
+      _turnAiDecided = true;
+      await _replyAndSave(decision.reply.trim(), speakResponse, text);
+      return;
+    }
+    // Owner 2026-12-11 (design ai-decides-actions §4.1 C / D): the AI answered -> only its own choices act (a card,
+    // an option to order, a question about the options). The AI is silent -> the old word rules answer, as before.
+    _turnAiDecided = aiUsable;
+    var discussOnly = pendingDiscussOnly;
+    var wantsHuman = false;
+    final latestResults = _latestResults();
+    ({String orderId, String text, String shop})? relayOffer;
+    UniversalMatch? directionsTo;
+    if (aiUsable) {
+      // C1: the in-chat card the AI chose. No card from its endpoint -> the AI's answer stays (no word fallback).
+      final chosenCard = decision!.chatCard;
+      if (chosenCard.isNotEmpty) {
+        final cardReply = await _aiCardTurn(chosenCard, decision, typed: typed, text: text,
+            speakResponse: speakResponse, mediaImage: mediaImage, mediaVideo: mediaVideo);
+        if (!mounted) return;
+        if (cardReply != null) {
+          await _finishCardTurn(cardReply, text, speakResponse);
+          return;
+        }
+        if (chosenCard == 'message_seller' && openOrderId != null) {
+          discussOnly = true;
+          relayOffer = (orderId: openOrderId, text: text, shop: _openOrderShop() ?? '');
+        }
+      }
+      // C2: order / book / contact ONE of the options on screen -- the option the AI named, never "the first".
+      if (decision.action == 'act_on_option' && explicitContext == null) {
+        discussOnly = true;
+        final deck = _optionsDeck();
+        final target = deck == null ? null : _optionChosenByAi(decision, deck);
+        if (deck != null && target != null) {
+          final optionReply = decision.entityTrue('confirmed')
+              ? await _cardConfirm(text, deck, target: target)
+              : _askToSendOption(deck, target, text);
+          if (!mounted) return;
+          await _finishCardTurn(optionReply, text, speakResponse);
+          return;
+        }
+      }
+      // C3: a question about the options on screen is answered by the AI from those options -- never a new search.
+      if (decision.action == 'answer_about_options') {
+        discussOnly = true;
+        if (decision.entityTrue('directions')) directionsTo = _directionsTarget(decision);
+      }
+    } else if (clarified == null) {
+      // D: no AI answer -> today's word rules, in today's order. ("2" answering the AI's own either-or question is
+      // that answer, never a word rule.)
+      final word = await _wordTurnWhenAiSilent(text,
+          typed: typed,
+          hasAttachments: attachments.isNotEmpty,
+          explicitContext: explicitContext,
+          pendingDiscussOnly: pendingDiscussOnly,
+          mediaImage: mediaImage,
+          mediaVideo: mediaVideo,
+          openOrderId: openOrderId,
+          relayIssueTurns: relayIssueTurns,
+          speakResponse: speakResponse);
+      if (!mounted) return;
+      if (word.reply != null) {
+        await _finishCardTurn(word.reply!, text, speakResponse);
+        return;
+      }
+      wantsHuman = latestResults != null && latestResults.hasLocal && askodoxWantsHumanAction(text);
+      // A question only the seller can answer, about the shown cards, never starts a search (a STOP; it rides
+      // along with the next Send request below).
+      final askSeller = openOrderId == null && latestResults != null && latestResults.hasLocal &&
+          askodoxNeedsSeller(text);
+      discussOnly = discussOnly || word.discuss || wantsHuman || askSeller ||
+          (latestResults != null && askodoxIsResultsQuestion(text));
+      if (wantsHuman) {
+        setState(() {
+          for (final match in latestResults.local) {
+            _actionableMatchKeys.add(_matchKey(latestResults.dealId, match));
+          }
+        });
+      }
+    }
+
     // The brain owns readiness this turn (a question about options already
     // shown never searches anyway).
     final brainGates = aiUsable && decision!.gatesSearch && !discussOnly;
 
     // Several needs in one message ("fridge ₹30–40k, TV ₹20–30k, car ₹10
     // lakh"): each becomes its own requirement with its own slots and its
-    // own real results -- nothing is mixed between categories. Only when the
-    // brain agrees enough is known (or gave no readiness).
-    final needs = explicitContext == null && !discussOnly && !(brainGates && decision.searchReady == false)
+    // own real results -- nothing is mixed between categories. With the AI
+    // answering, only its `several_needs` card splits (C1 above); the word
+    // split is the AI-silent case.
+    final needs = !aiUsable && explicitContext == null && !discussOnly
         ? askodoxSplitNeeds(text)
         : const <AskodoxNeedSegment>[];
     if (needs.isNotEmpty) {
@@ -3016,10 +2884,11 @@ class _AskodoxPrimaryHomeScreenState
     final videoAsk = !discussOnly && explicitContext == null && (forcedSearch || videoWords);
     // Captured here: `_showNowAfterClarification` is reset further down before the search gate reads it.
     final clarifiedShowNow = clarified != null && _showNowAfterClarification;
-    final showNow = askodoxWantsResultsNow(text) || videoAsk || clarifiedShowNow;
+    // With the AI answering, "show me" is its call (search_ready / transactional); the word rule is the AI-silent case.
+    final showNow = (!aiUsable && askodoxWantsResultsNow(text)) || videoAsk || clarifiedShowNow;
     final showOnly = showNow && askodoxNeedSubject(text).isEmpty;
     // "the best one" / "ఒక్కటి చాలు": one actionable answer, not a list.
-    final wantsOne = askodoxWantsSingleResult(text);
+    final wantsOne = aiUsable ? decision!.entityTrue('only_best') : askodoxWantsSingleResult(text);
     // A short answer such as "curry cut", "1 kg" or "skinless" is not
     // transactional on its own, but it *is* transactional when ASKODOX is
     // already collecting details for an unfinished commerce request. Do not
@@ -3036,7 +2905,14 @@ class _AskodoxPrimaryHomeScreenState
     // or starts a different one; the short-message rule is the offline case.
     final brainNewNeed = relationNewTopic ||
         (aiUsable && decision!.gatesSearch && decision.newNeed);
-    final detailAnswer = !discussOnly &&
+    // Owner 2026-12-11 (design §4.1 C5): a short reply refines the request only when the AI chose commerce or the
+    // reply answers the request's OWN last question -- a short answer to the AI's other question ("40 పైన" after
+    // "how old are you?") refines and forces nothing.
+    final refineAllowed = !aiUsable ||
+        (!decision!.newNeed &&
+            (decision.transactional || AskodoxSemanticDealInput.isConcreteNeed(decision) || _lastAskedQuestion != null));
+    final detailAnswer = refineAllowed &&
+        !discussOnly &&
         clarified == null &&
         continuingActiveDeal &&
         !brainNewNeed &&
@@ -3047,7 +2923,8 @@ class _AskodoxPrimaryHomeScreenState
     final listedBrands = ref.read(askodoxListedBrandsProvider).valueOrNull ?? const <String>{};
     // (A reply to a pending question goes through answer() first and is a
     // brand only if it filled nothing -- "curry cut" stays a detail.)
-    final brandRefinement = !discussOnly &&
+    final brandRefinement = refineAllowed &&
+        !discussOnly &&
         clarified == null &&
         !detailAnswer &&
         !brainNewNeed &&
@@ -3069,7 +2946,9 @@ class _AskodoxPrimaryHomeScreenState
             (showNow && activeDealSession.deal != null) ||
             (aiUsable
                 ? (decision!.action != 'make_video' &&
-                    (decision.transactional || AskodoxSemanticDealInput.isConcreteNeed(decision)))
+                    (decision.transactional ||
+                        decision.chatCard == 'sell_listing' ||
+                        AskodoxSemanticDealInput.isConcreteNeed(decision)))
                 : AskodoxHomeRequestRouting.isTransactional(text) || askodoxStatesANeed(text)));
     // A Seller / Provider describing what they offer ("grocery", "fashion
     // items") is never rewritten into a purchase; only an explicit "I want
@@ -3097,6 +2976,7 @@ class _AskodoxPrimaryHomeScreenState
     AskodoxUserRole? roleQuestion;
     String? listingBanner;
     var listingBannerIsError = false;
+    UniversalDeal? listingToConfirm;
 
     if (transactional) {
       final session = ref.read(universalDealControllerProvider);
@@ -3310,7 +3190,8 @@ class _AskodoxPrimaryHomeScreenState
               (brainGates ? null : askodoxClarificationFor(text));
           if (candidate != null && !_clarifiedKeys.contains(candidate.key)) {
             needClarification = candidate;
-            _showNowAfterClarification = showNow;
+            // "Show me" is the AI's call (search_ready); the word rule only when the AI is silent.
+            _showNowAfterClarification = showNow || (aiUsable && decision!.searchReady == true);
           }
         }
         // The brain asks the ONE next question itself (in its reply); the
@@ -3363,10 +3244,15 @@ class _AskodoxPrimaryHomeScreenState
       if (deal != null && searchNow && needClarification == null) {
         if (deal.intent == DealIntent.sell && !asksToFind && _userMeansToSell(text, deal)) {
           // A completed "sell" deal is a real listing to save, not a buyer
-          // search -- see `_createRealListing`.
-          final outcome = await _createRealListing(deal);
-          listingBanner = outcome.$1;
-          listingBannerIsError = outcome.$2;
+          // search -- see `_createRealListing`. With the AI answering, the
+          // listing goes up only on the person's yes (design §4.1 C6).
+          if (aiUsable) {
+            listingToConfirm = deal;
+          } else {
+            final outcome = await _createRealListing(deal);
+            listingBanner = outcome.$1;
+            listingBannerIsError = outcome.$2;
+          }
         } else {
           // A "sell" guess the user never said is a buyer search.
           final searchDeal = deal.intent == DealIntent.sell ? deal.copyWith(intent: DealIntent.buy) : deal;
@@ -3428,7 +3314,8 @@ class _AskodoxPrimaryHomeScreenState
     }
 
     final previous = _previousUserTurn();
-    final isGeneralContinuation = !transactional &&
+    final isGeneralContinuation = !aiUsable &&
+      !transactional &&
       previous != null &&
       (_isContinuation(text.toLowerCase()) ||
         _looksLikeGeneralFollowUp(text.toLowerCase()));
@@ -3549,7 +3436,8 @@ class _AskodoxPrimaryHomeScreenState
         ? (ref.read(universalDealControllerProvider).deal?.missingForMatch ?? const [])
         : const [];
 
-    final sellerOnly = openOrderId == null &&
+    final sellerOnly = !aiUsable &&
+        openOrderId == null &&
         latestResults != null &&
         latestResults.hasLocal &&
         askodoxNeedsSeller(text);
@@ -3558,6 +3446,15 @@ class _AskodoxPrimaryHomeScreenState
       // the next Send request.
       _pendingSellerQuestion = text;
       reply = '$reply${askodoxSellerQuestionHint(telugu: _te)}';
+    }
+    // The listing waits for the person's yes (design §4.1 C6): the question is asked under the answer.
+    if (listingToConfirm != null) {
+      final ask = switch (_lang) {
+        'te' => 'ఈ లిస్టింగ్ పెట్టాలా?',
+        'hi' => 'यह लिस्टिंग लगा दूँ?',
+        _ => 'Shall I put this listing up?',
+      };
+      reply = reply.trim().isEmpty ? ask : '${reply.trim()}\n\n$ask';
     }
 
     if (!mounted) return;
@@ -3598,8 +3495,14 @@ class _AskodoxPrimaryHomeScreenState
         if (matchedDeal != null) _rememberRequestedPlace(matchedDeal.location, knownLocationLabel);
         _reportRendered(results);
       }
-      if (support.need != AskodoxSupportNeed.none) {
+      // The care offer by words is the AI-silent case (the AI answers care questions itself, design §4.1 C5).
+      if (!aiUsable && support.need != AskodoxSupportNeed.none) {
         _supportByTurn[assistantIndex] = support;
+      }
+      if (relayOffer != null) _relayByTurn[assistantIndex] = relayOffer;
+      if (directionsTo != null) _directionsByTurn[assistantIndex] = directionsTo;
+      if (listingToConfirm case final deal?) {
+        _setConfirm(assistantIndex, 'listing', (answer) => _listingAnswer(answer, deal));
       }
       // The requirement moved on without a new (justified) search: the old
       // cards must not pose as matches for it.
@@ -3632,6 +3535,461 @@ class _AskodoxPrimaryHomeScreenState
     await _saveSnapshot();
     _scrollBottom();
     if (speakResponse) await _speakReply(askodoxCardSpokenReply(reply), userText: text);
+  }
+
+  // ------------------------------------------- AI decides every action (owner 2026-12-11) --
+  // Design docs/designs/ai-decides-actions §4: a card, an order, a listing or a setting happens only when the AI chose
+  // it (its `chat_card`, `act_on_option`, `answer_about_options`), when the person answers ASKODOX's own question, or
+  // -- AI silent -- by the old word rules in `_wordTurnWhenAiSilent`. Each `_card*` adds ONLY the assistant turn (or
+  // both turns when it gets `user`) and returns its reply (null = not mine, the chat carries on).
+
+  /// The turn's answer came from the AI: a card's own words replace its streamed line (the live voice stops first).
+  Future<void> _speakCardReply(String reply, String userText) async {
+    if (_turnAiDecided) _liveReset(userText: userText);
+    await _speakReply(reply, userText: userText);
+  }
+
+  /// [user] = the person's words when their turn is not in the chat yet (the free core before the AI).
+  void _addCardTurns(String? user, String reply, [void Function(int assistantIndex)? attach]) {
+    setState(() {
+      _active = true;
+      if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
+      _turns.add(ConversationTurnRecord(text: reply, isUser: false));
+      attach?.call(_turns.length - 1);
+      _sending = false;
+    });
+  }
+
+  /// After a card answered: saved, scrolled, spoken.
+  Future<void> _finishCardTurn(String reply, String userText, bool speakResponse) async {
+    if (mounted && _sending) setState(() => _sending = false);
+    await _store.save(_turns);
+    await _saveSnapshot();
+    _scrollBottom();
+    if (speakResponse && reply.trim().isNotEmpty && reply != '…') unawaited(_speakCardReply(reply, userText));
+  }
+
+  /// ONE open yes / no / stop row: a newer one replaces the older ones.
+  void _setConfirm(int assistantIndex, String kind, Future<String> Function(AskodoxConfirmAnswer answer) run) {
+    _confirmByTurn
+      ..clear()
+      ..[assistantIndex] = _ChatConfirm(kind, run);
+  }
+
+  /// A bare yes / no / stop typed or said while ASKODOX's own row waits on the LAST message: it answers that row.
+  Future<bool> _answerOpenConfirm(AskodoxConfirmAnswer answer, String typed, bool speakResponse,
+      {required bool clearComposer}) async {
+    final cart = ref.read(askodoxChatShopCartProvider);
+    final cartAsk = cart?.answer;
+    if (cart != null && cart.confirmOpen && cartAsk != null && _cartAskTurn == _turns.length - 1) {
+      setState(() => _sending = true);
+      final reply = await cartAsk(answer);
+      if (!mounted) return true;
+      _cartAskTurn = null;
+      _addCardTurns(typed, reply);
+      if (clearComposer) _controller.clear();
+      await _finishCardTurn(reply, typed, speakResponse);
+      return true;
+    }
+    final open = _turns.length - 1;
+    if (!_confirmByTurn.containsKey(open)) return false;
+    if (clearComposer) _controller.clear();
+    await _answerConfirmAt(open, answer, typed, speakResponse);
+    return true;
+  }
+
+  /// The row's answer (a tap on it, or a bare word): the person's words, then the result of THAT row.
+  Future<void> _answerConfirmAt(int index, AskodoxConfirmAnswer answer, String userWords, bool speakResponse) async {
+    final confirm = _confirmByTurn.remove(index);
+    if (confirm == null || _sending) return;
+    setState(() {
+      _sending = true;
+      _active = true;
+      _turns.add(ConversationTurnRecord(text: userWords, isUser: true));
+    });
+    _scrollBottom();
+    String reply;
+    try {
+      reply = await confirm.run(answer);
+    } catch (_) {
+      reply = _te ? 'ఇప్పుడు చేయలేకపోయాను. మళ్లీ ప్రయత్నించండి.' : 'Could not do that right now. Please try again.';
+    }
+    if (!mounted) return;
+    _addCardTurns(null, reply, (i) {
+      // A photo draft still waiting (the seller said no to this price): its question is this reply.
+      if (_pendingDraft != null) _draftAskTurn = i;
+      // An order that needs sign-in first: this reply carries the sign-in button.
+      if (_pendingSignInAction != null) _signInTurn = i;
+    });
+    await _finishCardTurn(reply, userWords, speakResponse);
+  }
+
+  /// The option the AI named (`entities.option`: its position 1-5 or its exact title) -- never a guessed "first".
+  UniversalMatch? _optionChosenByAi(InAppAssistantDecision decision, AskodoxChatResults deck) {
+    final said = (decision.entityText('option') ?? '').trim();
+    if (said.isEmpty) return null;
+    final rows = _optionRows(deck);
+    final n = int.tryParse(said);
+    final match = n != null
+        ? (n >= 1 && n <= rows.length ? rows[n - 1] : null)
+        : rows.where((m) => m.title.trim().toLowerCase() == said.toLowerCase()).firstOrNull;
+    return match != null && deck.local.contains(match) ? match : null;
+  }
+
+  /// "(shop) కి పంపాలా?" with the yes / no / stop row under it (design §4.1 C2).
+  String _askToSendOption(AskodoxChatResults deck, UniversalMatch target, String text) {
+    final ask = switch (_lang) {
+      'te' => '"${target.title}" కి అభ్యర్థన పంపాలా?',
+      'hi' => '"${target.title}" को अनुरोध भेजूँ?',
+      _ => 'Send the request to "${target.title}"?',
+    };
+    _addCardTurns(null, ask, (i) => _setConfirm(i, 'option', (answer) async {
+          if (answer != AskodoxConfirmAnswer.yes) {
+            return _te ? 'సరే, పంపలేదు.' : 'Okay, not sent.';
+          }
+          return _cardConfirm(text, deck, target: target, addTurn: false);
+        }));
+    return ask;
+  }
+
+  /// The option a "how do I get there?" is about: the one the AI named, else the first with a map point.
+  UniversalMatch? _directionsTarget(InAppAssistantDecision decision) {
+    final deck = _optionsDeck();
+    if (deck == null) return null;
+    final rows = _optionRows(deck);
+    final said = (decision.entityText('option') ?? '').trim();
+    final n = int.tryParse(said);
+    final named = n != null && n >= 1 && n <= rows.length
+        ? rows[n - 1]
+        : rows.where((m) => said.isNotEmpty && m.title.trim().toLowerCase() == said.toLowerCase()).firstOrNull;
+    if (named != null && askodoxDirectionsUri(named) != null) return named;
+    return rows.where((m) => askodoxDirectionsUri(m) != null).firstOrNull;
+  }
+
+  /// The sell listing waits for this yes (design §4.1 C6).
+  Future<String> _listingAnswer(AskodoxConfirmAnswer answer, UniversalDeal deal) async {
+    if (answer != AskodoxConfirmAnswer.yes) {
+      return _te ? 'సరే, లిస్టింగ్ పెట్టలేదు.' : 'Okay, the listing was not put up.';
+    }
+    final outcome = await _createRealListing(deal);
+    if (!mounted) return outcome.$1 ?? '';
+    setState(() {
+      _listingBanner = outcome.$1;
+      _listingBannerIsError = outcome.$2;
+    });
+    return outcome.$1 ?? (_te ? 'ఈ లిస్టింగ్ ఇప్పటికే ఉంది.' : 'This listing is already up.');
+  }
+
+  /// C1: the in-chat card the AI chose (design §2.3). Null = its endpoint gave no card: the AI's answer stays.
+  Future<String?> _aiCardTurn(String card, InAppAssistantDecision decision,
+      {required String typed,
+      required String text,
+      required bool speakResponse,
+      Map<String, Object?>? mediaImage,
+      Map<String, Object?>? mediaVideo}) async {
+    switch (card) {
+      case 'fare':
+        return _cardFare(typed);
+      case 'recharge':
+        return _cardRecharge(typed);
+      case 'partner_join':
+        return _cardJoin();
+      case 'delivery_capability':
+        return _cardCapability(typed);
+      case 'seller_catalogue':
+        return _cardCatalogue(typed, aiChose: true);
+      case 'order_rule':
+        return _cardOrderRule(typed, dryRun: true);
+      case 'shop_agent':
+        final agent = (decision.entityText('agent') ?? '').toLowerCase();
+        const agents = {'owner', 'sales', 'support', 'finance', 'inventory', 'hr', 'tax'};
+        return agents.contains(agent) ? _cardAgent(typed, agent) : null;
+      case 'sell_listing':
+        if (mediaImage == null && mediaVideo == null) return null; // the sell deal flow asks its yes (C6)
+        return _cardDraftFromMedia(typed, imageAnalysis: mediaImage, videoAnalysis: mediaVideo);
+      case 'several_needs':
+        final needs = askodoxSplitNeeds(typed);
+        if (needs.length < 2) return null;
+        _lastSearchGate = 'search (brain: several needs)';
+        await _searchSeveralNeeds(needs, speakResponse, text);
+        return '';
+    }
+    return null;
+  }
+
+  /// D: the AI gave no answer -> today's word rules, in today's order (owner rule: the offline case only).
+  Future<({String? reply, bool discuss})> _wordTurnWhenAiSilent(String text,
+      {required String typed,
+      required bool hasAttachments,
+      required String? explicitContext,
+      required bool pendingDiscussOnly,
+      required Map<String, Object?>? mediaImage,
+      required Map<String, Object?>? mediaVideo,
+      required String? openOrderId,
+      required int relayIssueTurns,
+      required bool speakResponse}) async {
+    Future<({String? reply, bool discuss})> done(Future<String?> card) async => (reply: await card, discuss: false);
+    if (hasAttachments && typed.isNotEmpty && askodoxWantsToList(typed) && (mediaImage != null || mediaVideo != null)) {
+      return done(_cardDraftFromMedia(typed, imageAnalysis: mediaImage, videoAnalysis: mediaVideo));
+    }
+    final signedIn = ref.read(authSessionProvider).user != null;
+    if (!hasAttachments && typed.isNotEmpty) {
+      if (askodoxLooksLikeJoinAsk(typed)) return done(_cardJoin());
+      if (askodoxSellerMode && signedIn && askodoxLooksLikeOrderRule(typed)) {
+        final rule = await _cardOrderRule(typed, dryRun: false);
+        if (rule != null) return (reply: rule, discuss: false);
+      }
+      if (signedIn && askodoxLooksLikeService(typed)) {
+        final service = await _cardRecharge(typed);
+        if (service != null) return (reply: service, discuss: false);
+      }
+      if (askodoxLooksLikeFare(typed, pending: _farePending) || askodoxLooksLikeTripNeed(typed)) {
+        final fare = await _cardFare(typed);
+        if (fare != null) return (reply: fare, discuss: false);
+      }
+      final agent = askodoxChatAgentOf(typed);
+      if (agent != null) {
+        final answer = await _cardAgent(typed, agent);
+        if (answer != null) return (reply: answer, discuss: false);
+      }
+      if (!askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {
+        final biz = await _cardBusiness(typed);
+        if (biz != null) return (reply: '', discuss: false);
+      }
+    }
+    var discuss = false;
+    if (!hasAttachments && askodoxIsSignOff(typed)) {
+      final bye = await _cardSignOff(typed);
+      if (bye != null) return (reply: bye, discuss: false);
+      discuss = true; // no sign-off text: never a search
+    }
+    final guide = !hasAttachments && askodoxGuidesOn ? askodoxGuideFor(typed) : null;
+    if (guide != null && askodoxGuideAvailable(guide)) return (reply: _cardGuide(guide), discuss: false);
+    if (!hasAttachments && explicitContext == null && _pendingDraft == null) {
+      final tool = _cardTool(typed);
+      if (tool != null) return (reply: tool, discuss: false);
+    }
+    if (!hasAttachments && askodoxAsksDeliveryCapability(typed)) {
+      final capability = await _cardCapability(typed);
+      if (capability != null) return (reply: capability, discuss: false);
+    }
+    if (_pendingDraft != null && !askodoxWantsToList(text)) return done(_reviewDraft(text));
+    final catalogue = await _catalogueAnswer(text) ?? await _cardCatalogue(text, aiChose: false);
+    if (catalogue != null) return (reply: catalogue, discuss: false);
+    final actionable = _latestActionableResults();
+    if (explicitContext == null && actionable != null && askodoxConfirmsAction(text)) {
+      return done(_cardConfirm(text, actionable));
+    }
+    final latestResults = _latestResults();
+    if (explicitContext == null && !pendingDiscussOnly && latestResults != null) {
+      final followUp = await _cardFollowUp(text, latestResults);
+      if (followUp != null) return (reply: followUp, discuss: false);
+    }
+    if (openOrderId != null &&
+        explicitContext == null &&
+        askodoxRouteMessage(text, hasOpenDeal: true, previousIssueTurns: relayIssueTurns) == AskodoxRoute.seller) {
+      return done(_cardRelay(openOrderId, text));
+    }
+    return (reply: null, discuss: discuss);
+  }
+
+  /// A ride / parcel price (owner 2026-12-01): 3 estimated prices + the minimum per vehicle; only the distance is
+  /// asked when it cannot be found. The card's "find now" starts the AI dispatcher.
+  Future<String?> _cardFare(String typed, {String? user}) async {
+    AskodoxJson? fare;
+    try {
+      fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te);
+    } catch (_) {
+      fare = null;
+    }
+    if (!mounted) return null;
+    final reply = '${fare?['reply'] ?? ''}';
+    if (reply.isEmpty) return null;
+    final card = fare?['card'];
+    _addCardTurns(user, reply, (i) {
+      _farePending = fare?['pending'] == true;
+      if (card is Map) _fareByTurn[i] = Map<String, Object?>.from(card);
+    });
+    return reply;
+  }
+
+  /// Recharge / bill through a nearby shop (owner 2026-12-04): number -> operator -> plans -> the SHOP's UPI. The
+  /// server's flag decides who may use it ("not switched on" = no card).
+  Future<String?> _cardRecharge(String typed) async {
+    if (ref.read(authSessionProvider).user == null) return null;
+    AskodoxJson? service;
+    try {
+      service = await ref.read(askodoxPosRepositoryProvider).serviceFlow('start', data: {'text': typed}, te: _te);
+    } catch (_) {
+      service = null;
+    }
+    if (!mounted) return null;
+    final card = service?['card'];
+    if (card is! Map) return null;
+    final reply = '${service?['reply'] ?? ''}';
+    _addCardTurns(null, reply.isEmpty ? '…' : reply,
+        (i) => _serviceByTurn[i] = Map<String, Object?>.from(card));
+    return reply;
+  }
+
+  /// Owner 2026-12-01: "I want to become a driver / delivery partner" -> the join card (0% commission).
+  Future<String?> _cardJoin() async {
+    AskodoxJson invite = const {};
+    try {
+      invite = await ref.read(askodoxPosRepositoryProvider).dispatchJoinInvite(te: _te);
+    } catch (_) {}
+    if (!mounted) return null;
+    final reply = _te
+        ? 'తప్పకుండా. ASKODOX లో 0% కమిషన్ — మీ రేటు మీరే చెబుతారు. ఇక్కడే చేరవచ్చు:'
+        : 'Sure. 0% commission on ASKODOX — you quote your own rate. Join right here:';
+    _addCardTurns(null, reply, (i) => _joinByTurn[i] = invite);
+    return reply;
+  }
+
+  /// A shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు"). [dryRun] (the AI chose the card): the
+  /// change is shown and saved only on the owner's yes; AI silent = saved at once, as before.
+  Future<String?> _cardOrderRule(String typed, {required bool dryRun}) async {
+    if (!askodoxSellerMode || ref.read(authSessionProvider).user == null) return null;
+    AskodoxJson out = const {};
+    try {
+      out = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te, dryRun: dryRun);
+    } catch (_) {
+      out = const {};
+    }
+    if (!mounted) return null;
+    final reply = '${out['reply'] ?? ''}';
+    if (reply.isEmpty) return null;
+    _addCardTurns(null, reply, (i) {
+      if (dryRun && out['would_change'] == true) {
+        _setConfirm(i, 'order_rule', (answer) async {
+          if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
+          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te);
+          return '${saved['reply'] ?? ''}'.trim().isEmpty
+              ? (_te ? 'సేవ్ చేశాను.' : 'Saved.')
+              : '${saved['reply']}';
+        });
+      }
+    });
+    return reply;
+  }
+
+  /// One of the shop's role agents answers from the shop's own records within the person's role (owner
+  /// 2026-11-19); no shop / no permission -> null.
+  Future<String?> _cardAgent(String typed, String agent) async {
+    final answer = await askodoxChatAgentAsk(ref, agent, typed, _te);
+    if (!mounted || answer == null) return null;
+    _addCardTurns(null, answer);
+    return answer;
+  }
+
+  /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
+  Future<String?> _cardBusiness(String typed, {String? user, bool clearComposer = false}) async {
+    final biz = await askodoxChatBusinessAsk(ref, typed, _te);
+    if (!mounted || biz == null) return null;
+    setState(() {
+      _active = true;
+      if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
+      if (biz.reply.isNotEmpty) _turns.add(ConversationTurnRecord(text: biz.reply, isUser: false));
+      _sending = false;
+    });
+    if (clearComposer) _controller.clear();
+    _scrollBottom();
+    await askodoxChatBusinessFollowUp(context, ref, biz, _te, say: (line) {
+      if (!mounted) return;
+      setState(() => _turns.add(ConversationTurnRecord(text: line, isUser: false)));
+      _scrollBottom();
+    });
+    return biz.reply;
+  }
+
+  /// "bye" / "good night" (AI silent): a localized sign-off, never a search.
+  Future<String?> _cardSignOff(String typed) async {
+    String? bye;
+    try {
+      bye = await ref.read(greetingRepositoryProvider).signoff(
+          language: _lang, name: ref.read(authSessionProvider).user?.displayName ?? '');
+    } catch (_) {
+      bye = null;
+    }
+    if (!mounted || bye == null) return null;
+    _addCardTurns(null, bye);
+    return bye;
+  }
+
+  /// "How do I upload a video?" (AI silent): ASKODOX shows it on the real screen, step by step.
+  String _cardGuide(AskodoxGuideFlow flow) {
+    final te = _te;
+    final text = te
+        ? '${flow.title(true)} -- అసలు స్క్రీన్‌పై దశలవారీగా చూపిస్తాను. ప్రతి బటన్ మీరే నొక్కుతారు.'
+        : 'I can show you "${flow.titleEn}" on the real screen, step by step. You press every button yourself.';
+    _addCardTurns(null, text, (i) => _guideByTurn[i] = flow);
+    return text;
+  }
+
+  /// Smart Tools by name (AI silent): the tool opens; an unbuilt tool says so. With results on screen only an
+  /// explicit tool name interrupts.
+  String? _cardTool(String typed) {
+    final toolIntent = askodoxToolIntent(typed);
+    if (toolIntent == null || !(toolIntent.explicit || _latestResults() == null)) return null;
+    final te = _te;
+    final route = toolIntent.route;
+    final name = toolIntent.tool.name(te);
+    final reply = route != null
+        ? (te ? '$name తెరుస్తున్నాను.' : 'Opening $name.')
+        : (te
+            ? '$name ఇంకా ASKODOX లో అందుబాటులో లేదు — పని చేస్తున్నట్లు చూపించను. ఇతర స్మార్ట్ టూల్స్ ప్రొఫైల్ > స్మార్ట్ టూల్స్‌లో ఉన్నాయి.'
+            : '$name is not available in ASKODOX yet, and I will not pretend it works. '
+                'The tools that do work are under Profile > Smart Tools.');
+    _addCardTurns(null, reply);
+    if (route != null) unawaited(context.push(route));
+    return reply;
+  }
+
+  /// "Can you deliver food?" / "I can work as a delivery partner": answered from the category tree with the real
+  /// next step -- never a product search.
+  Future<String?> _cardCapability(String typed) async {
+    AskodoxTaxonomyMatch? match;
+    try {
+      match = await ref.read(askodoxTaxonomyRepositoryProvider).resolve(typed);
+    } catch (_) {
+      match = null;
+    }
+    if (!mounted || match == null) return null;
+    final fits = match.provider
+        ? match.actions.contains('join_as_partner')
+        : match.actions.any((a) => a == 'request_delivery' || a == 'request_ride');
+    return fits ? _answerCapability(match) : null;
+  }
+
+  /// A follow-up about the results ON SCREEN (AI silent): compare / cheapest / directions from the shown rows.
+  Future<String?> _cardFollowUp(String text, AskodoxChatResults latestResults) async {
+    final followUp = askodoxFollowUpIntent(text);
+    if (followUp == AskodoxFollowUp.directions) {
+      final target = [
+        for (final m in askodoxComparableRows(latestResults.matches))
+          if (askodoxDirectionsUri(m) != null) m,
+      ].firstOrNull;
+      if (target == null) return null;
+      var opened = false;
+      try {
+        opened = await launchUrl(askodoxDirectionsUri(target)!, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        opened = false;
+      }
+      if (!mounted) return null;
+      final reply = opened
+          ? (_te ? '${target.title} కి దారి Google Maps లో తెరుస్తున్నాను.' : 'Opening directions to ${target.title} in Google Maps.')
+          : (_te
+              ? 'Google Maps తెరవలేకపోయాను. ${target.title} కార్డ్‌లో "దారి" నొక్కండి.'
+              : 'Could not open Google Maps. Tap Directions on the ${target.title} card.');
+      _addCardTurns(null, reply);
+      return reply;
+    }
+    if (followUp == null) return null;
+    final answer = askodoxAnswerFollowUp(followUp, latestResults.matches, te: _te, budget: askodoxFollowUpBudget(text));
+    if (answer == null) return null;
+    _addCardTurns(null, answer);
+    return answer;
   }
 
   void _parkDeal(UniversalDeal deal) {
@@ -3744,77 +4102,89 @@ class _AskodoxPrimaryHomeScreenState
     if (speakResponse) await _speakReply(intro, userText: text);
   }
 
-  /// The seller's catalogue task. Returns true when this message belonged
-  /// to it (a catalogue request, or a short reply while one is open).
-  Future<bool> _handleSellerCatalogue(String text, bool speakResponse) async {
+  /// The person's answer to the catalogue ASKODOX offered ("all" / "yes" / "no" / a category name), or null when
+  /// the words are not about it. Owner 2026-12-11: the side switches to "my business" and the editor opens only on
+  /// this yes -- never on the ask itself.
+  Future<String?> _catalogueAnswer(String text) async {
     final open = _catalogue;
+    if (open == null) return null;
     String? reply;
     var openEditor = false;
-    if (open != null) {
-      final short = askodoxCatalogueReply(text);
-      final named = [
-        for (final c in open.categories)
-          if (c.names.values.any((n) => n.trim().isNotEmpty && text.toLowerCase().contains(n.toLowerCase()))) c.key,
-      ];
-      if (short == AskodoxCatalogueReply.all) {
-        _catalogueSelected
-          ..clear()
-          ..addAll(open.categories.map((c) => c.key));
-        reply = askodoxCatalogueSelectedReply(open, _catalogueSelected, _lang);
-        openEditor = true;
-      } else if (short == AskodoxCatalogueReply.yes) {
-        if (_catalogueSelected.isEmpty) _catalogueSelected.addAll(open.categories.map((c) => c.key));
-        reply = askodoxCatalogueSelectedReply(open, _catalogueSelected, _lang);
-        openEditor = true;
-      } else if (short == AskodoxCatalogueReply.no) {
-        reply = askodoxCatalogueClosedReply(_lang);
-        _catalogue = null;
-        _catalogueTurn = null;
-        _catalogueSelected.clear();
-      } else if (named.isNotEmpty) {
-        _catalogueSelected.addAll(named);
-        reply = askodoxCatalogueSelectedReply(open, _catalogueSelected, _lang);
-      }
+    final short = askodoxCatalogueReply(text);
+    final named = [
+      for (final c in open.categories)
+        if (c.names.values.any((n) => n.trim().isNotEmpty && text.toLowerCase().contains(n.toLowerCase()))) c.key,
+    ];
+    if (short == AskodoxCatalogueReply.all) {
+      _catalogueSelected
+        ..clear()
+        ..addAll(open.categories.map((c) => c.key));
+      reply = askodoxCatalogueSelectedReply(open, _catalogueSelected, _lang);
+      openEditor = true;
+    } else if (short == AskodoxCatalogueReply.yes) {
+      if (_catalogueSelected.isEmpty) _catalogueSelected.addAll(open.categories.map((c) => c.key));
+      reply = askodoxCatalogueSelectedReply(open, _catalogueSelected, _lang);
+      openEditor = true;
+    } else if (short == AskodoxCatalogueReply.no) {
+      reply = askodoxCatalogueClosedReply(_lang);
+      _catalogue = null;
+      _catalogueTurn = null;
+      _catalogueAskTurn = null;
+      _catalogueSelected.clear();
+    } else if (named.isNotEmpty) {
+      _catalogueSelected.addAll(named);
+      reply = askodoxCatalogueSelectedReply(open, _catalogueSelected, _lang);
     }
+    if (reply == null || !mounted) return reply;
+    // A ready catalogue for one's own shop IS acting as a Seller -- switched on the person's own yes.
     final active = ref.read(askodoxRoleProvider).active;
     String? roleNotice;
-    if (reply == null) {
-      if (!askodoxWantsSellerCatalogue(text, active)) return false;
-      setState(() => _sending = true);
-      final repo = ref.read(askodoxCatalogueRepositoryProvider);
-      final key = askodoxCatalogueTemplateFor(text) ??
-          ref.read(askodoxUserProfileProvider).valueOrNull?.businessCategory;
-      final template = key == null ? null : await repo.template(key);
-      if (!mounted) return true;
-      if (template == null) {
-        final available = await repo.templates();
-        if (!mounted) return true;
-        reply = askodoxCatalogueNoTemplateReply([for (final t in available) t.names[_lang] ?? t.names['en'] ?? t.key],
-            _lang, asked: key != null);
-      } else {
-        _catalogue = template;
-        _catalogueSelected.clear();
-        reply = askodoxCatalogueOfferReply(template, _lang);
-      }
-      // Asking for a catalogue for one's own shop IS acting as a Seller.
-      if (!askodoxSupplyRoles.contains(active)) {
-        ref.read(askodoxRoleProvider.notifier).setActive(AskodoxUserRole.seller);
-        roleNotice = askodoxRoleChangedMessage(active, AskodoxUserRole.seller, telugu: _te);
-      }
+    if (openEditor && !askodoxSupplyRoles.contains(active)) {
+      ref.read(askodoxRoleProvider.notifier).setActive(AskodoxUserRole.seller);
+      roleNotice = askodoxRoleChangedMessage(active, AskodoxUserRole.seller, telugu: _te);
     }
-    if (!mounted) return true;
+    final said = reply;
     setState(() {
       if (roleNotice != null) _roleNoticeByTurn[_turns.length - 1] = roleNotice;
-      _turns.add(ConversationTurnRecord(text: reply!, isUser: false));
-      if (_catalogue != null && open == null) _catalogueTurn = _turns.length - 1;
+      _turns.add(ConversationTurnRecord(text: said, isUser: false));
+      if (_catalogue != null) _catalogueAskTurn = _turns.length - 1;
       _sending = false;
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
-    _scrollBottom();
-    if (speakResponse) await _speakReply(reply, userText: text);
     if (openEditor) unawaited(_openCatalogueEditor());
-    return true;
+    return said;
+  }
+
+  /// A ready-made catalogue for the person's kind of shop, OFFERED (yes / no). [aiChose] = the AI chose the card;
+  /// otherwise (AI silent) the old words decide. Null = not about a catalogue.
+  Future<String?> _cardCatalogue(String text, {required bool aiChose}) async {
+    final active = ref.read(askodoxRoleProvider).active;
+    if (!aiChose && !askodoxWantsSellerCatalogue(text, active)) return null;
+    final repo = ref.read(askodoxCatalogueRepositoryProvider);
+    final key = askodoxCatalogueTemplateFor(text) ??
+        ref.read(askodoxUserProfileProvider).valueOrNull?.businessCategory;
+    final template = key == null ? null : await repo.template(key);
+    if (!mounted) return null;
+    String reply;
+    if (template == null) {
+      final available = await repo.templates();
+      if (!mounted) return null;
+      reply = askodoxCatalogueNoTemplateReply([for (final t in available) t.names[_lang] ?? t.names['en'] ?? t.key],
+          _lang, asked: key != null);
+    } else {
+      _catalogue = template;
+      _catalogueSelected.clear();
+      reply = askodoxCatalogueOfferReply(template, _lang);
+    }
+    final said = reply;
+    setState(() {
+      _turns.add(ConversationTurnRecord(text: said, isUser: false));
+      if (_catalogue != null) {
+        _catalogueTurn = _turns.length - 1;
+        _catalogueAskTurn = _turns.length - 1;
+      }
+      _sending = false;
+    });
+    return said;
   }
 
   Future<void> _openCatalogueEditor() async {
@@ -3862,8 +4232,9 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Typed confirmation -> the shared executor (same endpoint, same order
   /// id as the button). The reply states the real outcome only.
-  Future<void> _actOnConfirmation(String text, AskodoxChatResults results, bool speakResponse) async {
-    final target = askodoxPickTarget(text, results.local, focused: _focusedMatch);
+  Future<String> _cardConfirm(String text, AskodoxChatResults results,
+      {UniversalMatch? target, bool addTurn = true}) async {
+    target ??= askodoxPickTarget(text, results.local, focused: _focusedMatch);
     String reply;
     if (target == null) {
       reply = _te ? 'పంపడానికి ASKODOX ఎంపిక ఏదీ లేదు.' : 'There is no ASKODOX option to send a request to.';
@@ -3903,17 +4274,16 @@ class _AskodoxPrimaryHomeScreenState
         reply = result.message ?? (_te ? 'అభ్యర్థన పంపడం సాధ్యం కాలేదు.' : 'Unable to send this request.');
       }
     }
-    if (!mounted) return;
+    if (!mounted) return reply;
     setState(() {
-      _turns.add(ConversationTurnRecord(text: reply, isUser: false));
-      if (_pendingSignInAction != null) _signInTurn = _turns.length - 1;
+      if (addTurn) {
+        _turns.add(ConversationTurnRecord(text: reply, isUser: false));
+        if (_pendingSignInAction != null) _signInTurn = _turns.length - 1;
+      }
       _dealRefreshTick++;
       _sending = false;
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
-    _scrollBottom();
-    if (speakResponse) await _speakReply(reply, userText: text);
+    return reply;
   }
 
   /// Phone + OTP sign-in, then the pending action runs exactly as asked.
@@ -3929,7 +4299,9 @@ class _AskodoxPrimaryHomeScreenState
     });
     _focusedMatch = pending.target;
     _traceEvent(pending.results, 'auth_resumed', {'title': pending.target.title, 'via': 'sign_in'});
-    await _actOnConfirmation(pending.text, pending.results, false);
+    final reply = await _cardConfirm(pending.text, pending.results, target: pending.target);
+    if (!mounted) return;
+    await _finishCardTurn(reply, pending.text, false);
   }
 
   /// No ASKODOX provider has this yet: create a real referral invite (code
@@ -4058,18 +4430,8 @@ class _AskodoxPrimaryHomeScreenState
   /// Photo/video + "sell this": a real catalog draft built only from what
   /// the analysis and the seller said; missing details are asked, never
   /// invented.
-  Future<void> _draftFromMedia(String text,
-      {Map<String, Object?>? imageAnalysis,
-      Map<String, Object?>? videoAnalysis,
-      required bool speakResponse,
-      List<Map<String, String>> attachments = const []}) async {
-    setState(() {
-      _sending = true;
-      _active = true;
-      _turns.add(ConversationTurnRecord(text: text, isUser: true, attachments: attachments));
-      _attachments.clear();
-    });
-    _controller.clear();
+  Future<String> _cardDraftFromMedia(String text,
+      {Map<String, Object?>? imageAnalysis, Map<String, Object?>? videoAnalysis}) async {
     final draft = await ref.read(growthRepositoryProvider).draftListing(
           text: text, imageAnalysis: imageAnalysis, videoAnalysis: videoAnalysis);
     String reply;
@@ -4086,7 +4448,9 @@ class _AskodoxPrimaryHomeScreenState
           ? 'డ్రాఫ్ట్ సిద్ధం: "${draft.title}". ${missing.isEmpty ? '' : 'ఇంకా కావాలి: $missing. '}ధర చెప్పండి (ఉదా: ₹3200, స్టాక్‌లో ఉంది${area == null ? '' : ', $area'}).'
           : 'Draft ready: "${draft.title}". ${missing.isEmpty ? '' : 'Still needed: $missing. '}Tell me the price (e.g. "₹3200, in stock${area == null ? '' : ', $area'}") to publish.';
     }
-    await _replyAndSave(reply, speakResponse, text);
+    if (!mounted) return reply;
+    _addCardTurns(null, reply, (i) => _draftAskTurn = draft == null ? null : i);
+    return reply;
   }
 
   String _draftFieldLabel(String field) => switch (field) {
@@ -4098,21 +4462,22 @@ class _AskodoxPrimaryHomeScreenState
 
   /// The seller's review answer ("₹3200, in stock, Vijayawada") publishes
   /// the draft through the SAME listing creation as "list my product".
-  Future<void> _reviewDraft(String text, bool speakResponse) async {
+  Future<String> _reviewDraft(String text) async {
     final draft = _pendingDraft!;
     final lower = text.toLowerCase();
     if (RegExp(r'\b(cancel|discard|stop)\b|వద్దు').hasMatch(lower)) {
       _pendingDraft = null;
-      await _replyAndSave(_te ? 'డ్రాఫ్ట్ రద్దు చేశాను.' : 'Draft discarded.', speakResponse, text);
-      return;
+      _draftAskTurn = null;
+      final reply = _te ? 'డ్రాఫ్ట్ రద్దు చేశాను.' : 'Draft discarded.';
+      _addCardTurns(null, reply);
+      return reply;
     }
     final budget = askodoxBudgetRange(text);
     final price = budget.max ?? budget.min ?? (draft.draft['price'] as num?)?.toDouble();
     if (price == null) {
-      await _replyAndSave(
-          _te ? 'ప్రచురించడానికి ధర చెప్పండి (ఉదా: ₹3200).' : 'Tell me the price to publish (e.g. ₹3200).',
-          speakResponse, text);
-      return;
+      final reply = _te ? 'ప్రచురించడానికి ధర చెప్పండి (ఉదా: ₹3200).' : 'Tell me the price to publish (e.g. ₹3200).';
+      _addCardTurns(null, reply, (i) => _draftAskTurn = i);
+      return reply;
     }
     final place = RegExp(r'\b(?:in|at)\s+([A-Za-z][A-Za-z ]{2,40})').firstMatch(text)?.group(1)?.trim();
     final stock = RegExp(r'out of stock|sold out', caseSensitive: false).hasMatch(text)
@@ -4121,20 +4486,38 @@ class _AskodoxPrimaryHomeScreenState
             ? 'IN_STOCK'
             : null;
     final location = place ?? ref.read(locationControllerProvider).defaultLocation?.name;
-    final listingId = await ref.read(growthRepositoryProvider).publishDraft(draft.id, {
+    final fields = <String, Object?>{
       'price': price,
       if (stock != null) 'stock_status': stock,
       if (location != null && location.trim().isNotEmpty) 'location_label': location.trim(),
-    });
+    };
+    // Owner 2026-12-11 (design §4.1 C6): the draft goes up only on the seller's yes.
+    _draftAskTurn = null;
+    final ask = _te
+        ? '"${draft.title}" ₹${price.toStringAsFixed(0)} కి లిస్ట్ చేయాలా?'
+        : 'List "${draft.title}" at ₹${price.toStringAsFixed(0)}?';
+    _addCardTurns(null, ask, (i) => _setConfirm(i, 'listing', (answer) => _publishDraftAnswer(answer, draft, fields)));
+    return ask;
+  }
+
+  /// The seller's yes publishes the draft through the SAME listing creation as "list my product"; no keeps the
+  /// draft for another price, stop throws it away.
+  Future<String> _publishDraftAnswer(AskodoxConfirmAnswer answer, AskodoxCatalogDraft draft, Map<String, Object?> fields) async {
+    if (answer == AskodoxConfirmAnswer.stop) {
+      _pendingDraft = null;
+      return _te ? 'సరే, ఆపాను. డ్రాఫ్ట్ తీసేశాను.' : 'Okay, stopped. Draft discarded.';
+    }
+    if (answer == AskodoxConfirmAnswer.no) {
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి, లేదా "వద్దు" అనండి.' : 'Okay, not listed. Tell me another price, or say "cancel".';
+    }
+    final price = (fields['price'] as num).toDouble();
+    final listingId = await ref.read(growthRepositoryProvider).publishDraft(draft.id, fields);
     _pendingDraft = null;
-    await _replyAndSave(
-        listingId == null
-            ? (_te ? 'ఇప్పుడు ప్రచురించలేకపోయాను; మళ్లీ ప్రయత్నించండి.' : 'Could not publish right now; please try again.')
-            : (_te
-                ? '"${draft.title}" ₹${price.toStringAsFixed(0)} కి లిస్ట్ అయింది (#$listingId). కొనుగోలుదారులు ఇప్పుడు దీన్ని చూడగలరు.'
-                : 'Listed "${draft.title}" at ₹${price.toStringAsFixed(0)} (#$listingId). Buyers can now find it.'),
-        speakResponse,
-        text);
+    return listingId == null
+        ? (_te ? 'ఇప్పుడు ప్రచురించలేకపోయాను; మళ్లీ ప్రయత్నించండి.' : 'Could not publish right now; please try again.')
+        : (_te
+            ? '"${draft.title}" ₹${price.toStringAsFixed(0)} కి లిస్ట్ అయింది (#$listingId). కొనుగోలుదారులు ఇప్పుడు దీన్ని చూడగలరు.'
+            : 'Listed "${draft.title}" at ₹${price.toStringAsFixed(0)} (#$listingId). Buyers can now find it.');
   }
 
   /// A route need (parcel / ride) that still misses its pickup or drop.
@@ -4280,7 +4663,7 @@ class _AskodoxPrimaryHomeScreenState
     _scrollBottom();
   }
 
-  Future<void> _relayToSeller(String orderId, String text, bool speakResponse) async {
+  Future<String> _cardRelay(String orderId, String text) async {
     final amount = askodoxOfferAmount(text);
     String reply;
     try {
@@ -4296,16 +4679,13 @@ class _AskodoxPrimaryHomeScreenState
           ? 'ఇప్పుడు విక్రేతకు పంపలేకపోయాను. దయచేసి మళ్లీ ప్రయత్నించండి.'
           : 'I could not reach the seller right now. Please try again.';
     }
-    if (!mounted) return;
+    if (!mounted) return reply;
     setState(() {
       _turns.add(ConversationTurnRecord(text: reply, isUser: false));
       _dealRefreshTick++;
       _sending = false;
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
-    _scrollBottom();
-    if (speakResponse) await _speakReply(reply, userText: text);
+    return reply;
   }
 
   /// The structured requirement that travels with a request, so the seller
@@ -6185,7 +6565,7 @@ class _AskodoxPrimaryHomeScreenState
             : askodoxChatLabel('found_pick', _lang, count: _latestResults()?.matches.length ?? 0),
       );
 
-  Future<void> _answerCapability(AskodoxTaxonomyMatch match, String question, bool speakResponse) async {
+  String _answerCapability(AskodoxTaxonomyMatch match) {
     final te = _te;
     final label = match.label;
     final text = match.provider
@@ -6195,15 +6575,8 @@ class _AskodoxPrimaryHomeScreenState
         : (te
             ? 'అవును -- $label: దగ్గరి షాప్ నుంచి ఆర్డర్ చేసి డెలివరీ ఎంచుకోవచ్చు, లేదా డెలివరీ పార్ట్‌నర్‌తో పికప్ పంపవచ్చు. ఏది కావాలి?'
             : 'Yes -- $label: order from a nearby place and choose delivery, or send a pickup with an ASKODOX delivery partner. Which would you like?');
-    setState(() {
-      _turns.add(ConversationTurnRecord(text: text, isUser: false));
-      _taxonomyByTurn[_turns.length - 1] = match;
-      _sending = false;
-    });
-    await _store.save(_turns);
-    await _saveSnapshot();
-    _scrollBottom();
-    if (speakResponse) unawaited(_speakReply(text, userText: question));
+    _addCardTurns(null, text, (i) => _taxonomyByTurn[i] = match);
+    return text;
   }
 
   Widget _taxonomyActions(bool te, AskodoxTaxonomyMatch match) {
@@ -6667,6 +7040,55 @@ class _AskodoxPrimaryHomeScreenState
             if (_tripByTurn[index] case final trip? when !turn.isUser)
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
+            // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for yes / no / stop here.
+            if (_confirmByTurn[index] case final confirm? when !turn.isUser)
+              AskodoxChatConfirmRow(
+                kind: confirm.kind,
+                lang: _lang,
+                enabled: !_sending,
+                onAnswer: (answer) => unawaited(_answerConfirmAt(
+                    index,
+                    answer,
+                    switch (answer) {
+                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_lang).yes,
+                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_lang).no,
+                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_lang).stop,
+                    },
+                    false)),
+              ),
+            if (_relayByTurn[index] case final relay? when !turn.isUser)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Wrap(spacing: 8, children: [
+                  ActionChip(
+                    key: const Key('askodoxRelayToShop'),
+                    label: Text(relay.shop.isEmpty
+                        ? (te ? 'షాప్ కి పంపు' : 'Send to the shop')
+                        : (te ? '${relay.shop} కి పంపు' : 'Send to ${relay.shop}')),
+                    onPressed: _sending
+                        ? null
+                        : () async {
+                            setState(() {
+                              _relayByTurn.remove(index);
+                              _sending = true;
+                            });
+                            final reply = await _cardRelay(relay.orderId, relay.text);
+                            if (!mounted) return;
+                            await _finishCardTurn(reply, relay.text, false);
+                          },
+                  ),
+                ]),
+              ),
+            if (_directionsByTurn[index] case final place? when !turn.isUser && askodoxDirectionsUri(place) != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('askodoxChatDirections'),
+                  onPressed: () => unawaited(
+                      launchUrl(askodoxDirectionsUri(place)!, mode: LaunchMode.externalApplication)),
+                  child: Text(te ? '${place.title} కి దారి' : 'Directions to ${place.title}'),
+                ),
+              ),
             if (_appActionByTurn[index - 1] case final appAction? when !turn.isUser && _shopMenuByTurn[index - 1] == null)
               // Canvas answer card: the page the person asked for, one big saffron button to open it.
               Container(
@@ -9420,4 +9842,11 @@ String askodoxStoreName(UniversalMatch match) {
   if (name.isNotEmpty) return name;
   final host = Uri.tryParse(match.destinationUrl ?? '')?.host ?? '';
   return host.startsWith('www.') ? host.substring(4) : (host.isEmpty ? 'store' : host);
+}
+
+/// An open yes / no / stop row in the chat (owner 2026-12-11): what it is about and what each answer does.
+class _ChatConfirm {
+  const _ChatConfirm(this.kind, this.run);
+  final String kind;
+  final Future<String> Function(AskodoxConfirmAnswer answer) run;
 }

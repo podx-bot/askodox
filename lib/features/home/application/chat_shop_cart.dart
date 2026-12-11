@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../presentation/chat_confirm_row.dart';
+
 /// The ONE shop cart being filled in the chat (owner 2026-11-17: order without leaving the chat). The shop's menu card
 /// owns it; the home screen shows its bar just above the message box and hands typed / spoken lines to it first
 /// ("ఇంకో బిర్యానీ", "ఒక కూల్ డ్రింక్ కూడా"). A line the shop's menu does not understand goes on to the normal chat.
@@ -13,7 +15,14 @@ class AskodoxChatShopCart {
     required this.send,
     required this.hear,
     required this.show,
+    this.confirmOpen = false,
+    this.answer,
   });
+
+  /// Owner 2026-12-11: "అంతే / that's all" no longer sends -- the card asks "send it?" with yes / no / stop. True
+  /// while that question waits; a bare yes / no / stop in the chat box answers it ([answer] -> the reply to show).
+  final bool confirmOpen;
+  final Future<String> Function(AskodoxConfirmAnswer answer)? answer;
 
   /// Identity of the card that owns this cart (a newer card replaces an older one).
   final Object owner;
