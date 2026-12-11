@@ -10,12 +10,14 @@ import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillModeLabel
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_purchase_screens.dart' show AskodoxPosPurchaseOrderScreen, askodoxCreatePurchaseOrder;
 import '../domain/step_logic.dart';
+import 'report_details.dart' show AskodoxReportBars, AskodoxReportDays;
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
 /// Bill history `/biz/:id/money/history` + `/bills/:id`, Sales `/desk/:id/sales`. One number on top, one list in the
-/// middle, ONE big button at the bottom; the rest in the header ⋮. The old pages stay at `?full=1` until stage 2 of
-/// tester advice 25 moves their missing parts (purchase orders' was removed 2026-12-11, bill history's too).
+/// middle, ONE big button at the bottom; the rest in the header ⋮. Stage 2 of tester advice 25 (2026-12-11) removed the
+/// old purchase orders, bill history and sales pages once their missing parts moved in (sales: returns, day by day,
+/// latest bills, the note); GST keeps `?full=1` until its group (5a).
 
 /// A bottom sheet of big choices; returns the picked key.
 Future<String?> _pick(BuildContext context, String prefix, List<(String, String)> choices) => showModalBottomSheet<String>(
@@ -542,20 +544,86 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
     unawaited(_load());
   }
 
+  /// A latest bill: tap opens the bill itself (print / share / paid / return are there).
+  Widget _billRow(AskodoxJson b, bool te) {
+    final due = askodoxPosInt(b['balance_paise']);
+    return AskodoxStepPersonRow(
+      key: ValueKey('askodoxSalesStepsBill-${b['id']}'),
+      name: '${b['number']}',
+      sub: [
+        if ('${b['customer'] ?? ''}'.isNotEmpty) '${b['customer']}',
+        if (due > 0) '${te ? 'బాకీ' : 'Due'} ${askodoxStepRupees(due)}',
+      ].join(' · '),
+      amount: askodoxStepRupees(askodoxPosInt(b['total_paise'])),
+      amountColor: due > 0 ? askodoxStepBad : askodoxStepInk,
+      onTap: () => context.push('/pos/${widget.businessId}/invoice/${b['id']}'),
+    );
+  }
+
+  void _showBills(List<AskodoxJson> recent) {
+    final te = _te;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+          child: ListView(
+            key: const Key('askodoxSalesStepsBillsSheet'),
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [for (final b in recent) _billRow(b, te)],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDays(List<AskodoxJson> days) {
+    final te = _te;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+          child: ListView(
+            key: const Key('askodoxSalesStepsDaysSheet'),
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [
+              Text(te ? 'రోజు వారీ అమ్మకం' : 'Sales day by day', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              AskodoxReportBars(rows: [
+                for (final x in days)
+                  (
+                    '${x['date']}'.length > 5 ? '${x['date']}'.substring(5) : '${x['date']}',
+                    askodoxPosInt(x['sales_paise']) < 0 ? 0 : askodoxPosInt(x['sales_paise']),
+                    askodoxStepDone,
+                  ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
     final d = _data;
     final pays = askodoxPosList(d?['payments']);
     final tops = askodoxPosList(d?['top_items']);
+    final days = askodoxPosList(d?['days']);
+    final recent = askodoxPosList(d?['recent']);
     return AskodoxStepScaffold(
       key: const Key('askodoxSalesSteps'),
       title: te ? 'అమ్మకాలు' : 'Sales',
       sub: _label(_period, te),
-      more: [
-        AskodoxStepMore('askodoxSalesStepsFull', te ? 'పాత అమ్మకాల పేజీ (రోజు వారీ, ఇటీవలి బిల్లులు)' : 'Old sales page (day by day, latest bills)',
-            Icons.menu_book_rounded, () => context.push('/desk/${widget.businessId}/sales?full=1')),
-      ],
+      more: const [],
       body: _error != null && d == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
@@ -571,6 +639,30 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
                     ),
+                    if (askodoxPosInt(d['returns_paise']) > 0 || askodoxPosInt(d['cancelled']) > 0)
+                      Text(
+                        [
+                          if (askodoxPosInt(d['returns_paise']) > 0)
+                            '${te ? 'రిటర్న్' : 'Returns'} ${askodoxStepRupees(askodoxPosInt(d['returns_paise']))}',
+                          if (askodoxPosInt(d['cancelled']) > 0) '${te ? 'రద్దు' : 'Cancelled'} ${d['cancelled']}',
+                        ].join(' · '),
+                        key: const Key('askodoxSalesStepsReturns'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700),
+                      ),
+                    if ('${d['period'] ?? _period}' != 'day' && days.length > 1) ...[
+                      const SizedBox(height: 10),
+                      AskodoxReportDays(series: [
+                        for (final x in days) {'date': x['date'], 'paise': askodoxPosInt(x['sales_paise']) < 0 ? 0 : askodoxPosInt(x['sales_paise'])}
+                      ]),
+                      AskodoxStepPersonRow(
+                        key: const Key('askodoxSalesStepsDays'),
+                        name: te ? 'రోజు వారీ' : 'Day by day',
+                        sub: te ? '${days.length} రోజులు' : '${days.length} days',
+                        amount: '',
+                        onTap: () => _showDays(days),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     if (pays.isEmpty && tops.isEmpty)
                       Padding(
@@ -594,6 +686,27 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                         amount: askodoxStepRupees(askodoxPosInt(i['total_paise'])),
                         amountColor: askodoxStepDone,
                         onTap: () {},
+                      ),
+                    if (recent.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(te ? 'ఇటీవలి బిల్లులు' : 'Latest bills', style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+                      for (final b in recent.take(5)) _billRow(b, te),
+                      if (recent.length > 5)
+                        AskodoxStepPersonRow(
+                          key: const Key('askodoxSalesStepsAllBills'),
+                          name: te ? 'అన్ని బిల్లులు (${recent.length})' : 'All bills (${recent.length})',
+                          sub: '',
+                          amount: '',
+                          onTap: () => _showBills(recent),
+                        ),
+                    ],
+                    if ('${d['note'] ?? ''}'.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                            te ? 'మీ బిల్లుల నుంచి మాత్రమే. UPI / కార్డ్ మొత్తాలు క్యాషియర్ నమోదు చేసినవి.' : '${d['note']}',
+                            key: const Key('askodoxSalesStepsNote'),
+                            style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
                       ),
                   ]),
                 ),

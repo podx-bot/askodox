@@ -178,4 +178,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxSalesStepsPeriod-week')), findsOneWidget);
   });
+
+  testWidgets('sales (week): returns / cancelled, day by day, latest bills open the bill, the note; no old page', (tester) async {
+    final api = _Api((m, path, b) => {
+          'period': 'week',
+          'net_paise': 380000,
+          'bills': 12,
+          'dues_paise': 0,
+          'returns_paise': 20000,
+          'cancelled': 1,
+          'days': [
+            {'date': '2026-12-07', 'sales_paise': 100000, 'bills': 3},
+            {'date': '2026-12-08', 'sales_paise': -5000, 'bills': 0},
+            {'date': '2026-12-11', 'sales_paise': 285000, 'bills': 9},
+          ],
+          'recent': [
+            for (var i = 1; i <= 7; i++)
+              {'id': 'v$i', 'number': 'S-$i', 'customer': i == 1 ? 'Ravi' : '', 'total_paise': 1000 * i, 'balance_paise': i == 1 ? 500 : 0},
+          ],
+          'note': 'From your bills only. UPI / card amounts are what the cashier confirmed.',
+        });
+    final router = GoRouter(initialLocation: '/s', routes: [
+      GoRoute(path: '/s', builder: (_, __) => const AskodoxSalesStepsScreen(businessId: 'b1')),
+      GoRoute(path: '/pos/:id/invoice/:iid', builder: (_, s) => Text('bill ${s.pathParameters['iid']}')),
+    ]);
+    addTearDown(router.dispose);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.more_vert_rounded), findsNothing, reason: 'no old page left in the menu');
+    expect(find.textContaining('Returns ₹200'), findsOneWidget);
+    expect(find.textContaining('Cancelled 1'), findsOneWidget);
+    // Day by day: a day with only returns draws no bar below zero.
+    expect(find.byKey(const Key('askodoxReportsStepsDays')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxSalesStepsDays')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxSalesStepsDays')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSalesStepsDaysSheet')), findsOneWidget);
+    expect(find.text('12-11'), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const Key('askodoxSalesStepsDaysSheet')))).pop();
+    await tester.pumpAndSettle();
+    // Five latest bills on the page, the rest behind "All bills".
+    expect(find.byKey(const ValueKey('askodoxSalesStepsBill-v5')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxSalesStepsBill-v6')), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxSalesStepsNote')), 200,
+        scrollable: find.descendant(of: find.byKey(const Key('askodoxSalesSteps')), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('From your bills only'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSalesStepsAllBills')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxSalesStepsBill-v7')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxSalesStepsBill-v7')));
+    await tester.pumpAndSettle();
+    expect(find.text('bill v7'), findsOneWidget);
+  });
 }
