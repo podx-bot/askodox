@@ -87,6 +87,8 @@ class SalesBillsIn(BaseModel):
 
 class AlertIn(BaseModel):
     cam_name: str = Field(default="", max_length=40)
+    # camera AI (owner 2026-12-11): which alarm; old apps send none = motion
+    kind: Literal["motion", "herd_missing", "birth", "sound"] = "motion"
 
 
 class ListenIn(BaseModel):
@@ -127,7 +129,8 @@ def relay_get(business_id: str, request: Request, after: int = 0, limit: int = 2
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/alert")
 def alert(business_id: str, body: AlertIn, request: Request) -> dict:
-    return _run(_service(request).alert, business_id, _user(request), _secret(request), body.cam_name, _push(request))
+    return _run(_service(request).alert, business_id, _user(request), _secret(request), body.cam_name, _push(request),
+                body.kind)
 
 
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/weighed")

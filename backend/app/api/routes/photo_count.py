@@ -25,6 +25,7 @@ class PhotoCountIn(BaseModel):
     data: str = ""
     mime: str = "image/jpeg"
     what: str = ""
+    grades: list = []  # camera AI produce sorting: e.g. ["ripe", "half", "raw", "spoiled"]
 
 
 @router.post("/api/me/photo-count/read")
@@ -52,7 +53,7 @@ async def photo_count_read(body: PhotoCountIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
     out = await run_in_threadpool(photo_count.count, getattr(container, "universal_image_service", None), (data, mime),
-                                 body.what[:60])
+                                 body.what[:60], photo_count.grades_of(body.grades))
     if not out["read"]:
         credits.release(user, ref)
     return out
