@@ -1602,10 +1602,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మూడు చుక్కల మెనూలో టేబుల్ దగ్గర అడిగేవి (నీళ్లు, గ్రేవీ, బిల్), స్వాగతం / ధన్యవాదాల మాటలు ఉన్నాయి.',
   ]),
   '/desk/:id/sales': _H('Sales', 'అమ్మకాలు', [
-    'The number on top is the sales of today, this week or this month ("Change period"); below: how it was paid and best sellers.',
+    'The number on top is the sales of today, this week or this month ("Change period"); below: returns / cancelled, how it was paid, best sellers, day by day (week / month) and the latest bills (tap one to open the bill).',
     'All numbers come from the bills you made. Cancelled bills are not counted.',
   ], [
-    'పైన నంబర్ ఈరోజు / ఈ వారం / ఈ నెల అమ్మకం ("కాలం మార్చు"); కింద ఎలా చెల్లించారు, ఎక్కువ అమ్మినవి.',
+    'పైన నంబర్ ఈరోజు / ఈ వారం / ఈ నెల అమ్మకం ("కాలం మార్చు"); కింద రిటర్న్ / రద్దు, ఎలా చెల్లించారు, ఎక్కువ అమ్మినవి, రోజు వారీ (వారం / నెల), ఇటీవలి బిల్లులు (నొక్కితే ఆ బిల్లు).',
     'అన్ని లెక్కలు మీరు చేసిన బిల్లుల నుంచే. రద్దు చేసిన బిల్లులు లెక్కలో లేవు.',
   ]),
   '/desk/:id/qr': _H('Shop / table QR', 'షాప్ / టేబుల్ QR', [
