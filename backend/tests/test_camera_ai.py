@@ -148,6 +148,7 @@ def test_routes_need_sign_in_and_take_only_fixed_kinds():
                        json={"yes": True}).json() == {"state": "on"}
     assert client.post("/api/camera-ai/alert", headers=auth(watcher), json={"kind": "thief"}).status_code == 422
     assert client.post("/api/camera-ai/alert", headers=auth(watcher), json={"kind": "glass"}).json()["reason"] == "sent"
+    assert client.post("/api/camera-ai/alert", headers=auth(watcher), json={"kind": "birth"}).json()["reason"] == "sent"
     assert client.get("/api/camera-ai/listeners", headers=auth(listener)).json()["watching"][0]["state"] == "on"
     assert client.delete(f"/api/camera-ai/listeners/{watcher}", headers=auth(listener)).json() == {"removed": 1}
     assert client.post("/api/camera-ai/pair/join", headers=auth(listener),

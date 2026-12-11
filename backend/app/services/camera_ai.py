@@ -1,6 +1,7 @@
 """Camera AI at home (owner 2026-12-11, docs/designs/camera-ai-modes/design_draft.md 3.6 + 7).
 
-A spare phone watches a baby / an elder (baby cry, fall, scream, smoke alarm, glass). Its alerts go to the
+A spare phone watches a baby / an elder (baby cry, fall, scream, smoke alarm, glass) or a farm (herd not back, an
+animal close to giving birth). Its alerts go to the
 person's own other phones and to the phones they PAIRED: the watching phone shows a QR / 6-digit code (10 minutes),
 the other phone joins with it, and the watching person says yes to each new listener (pending until yes). Either side
 can remove a pairing. Alerts are fixed words per kind and language (never free text from the phone), capped (one per
@@ -33,6 +34,11 @@ KINDS: Dict[str, Dict[str, str]] = {
     "smoke_alarm": {"te": "పొగ / ఫైర్ అలారం మోగుతోంది", "en": "A smoke or fire alarm is ringing",
                     "hi": "धुआँ / फायर अलार्म बज रहा है"},
     "glass": {"te": "అద్దం పగిలిన శబ్దం", "en": "Glass breaking was heard", "hi": "काँच टूटने की आवाज़"},
+    # Farm jobs on the same pairing (a phone at the shed, the owner's phone listens).
+    "herd_missing": {"te": "పశువులు అన్నీ తిరిగి రాలేదు", "en": "Not all the animals are back",
+                     "hi": "सारे पशु वापस नहीं आए"},
+    "birth": {"te": "ఒక పశువు చాలా అశాంతిగా ఉంది, ఈనే సమయం కావచ్చు", "en": "An animal is very restless, it may be close to giving birth",
+              "hi": "एक पशु बहुत बेचैन है, ब्याने का समय हो सकता है"},
 }
 
 SCHEMA = (

@@ -45,7 +45,7 @@ class ApproveIn(BaseModel):
 
 
 class AlertIn(BaseModel):
-    kind: Literal["baby_cry", "fall", "scream", "smoke_alarm", "glass"]
+    kind: Literal["baby_cry", "fall", "scream", "smoke_alarm", "glass", "herd_missing", "birth"]
     lang: Literal["te", "en", "hi"] = "te"
     push_token: str = Field(default="", max_length=400)  # the watching phone itself never rings
 
