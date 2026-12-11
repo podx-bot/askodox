@@ -168,4 +168,23 @@ void main() {
         .decideStreaming(message: 'how to', locale: 'en', history: const [], onText: (_) {});
     expect(decision, isNull);
   });
+
+  test('a stage event says which real step starts; the answer is unchanged (owner 2026-12-10)', () async {
+    final client = MockClient((request) async => http.Response(
+          ndjson([
+            {'type': 'stage', 'stage': 'web'},
+            {'type': 'delta', 'text': '1. Open '},
+            {'type': 'stage', 'stage': 'draw'},
+            {'type': 'final', 'decision': finalDecision},
+          ]),
+          200,
+        ));
+    final stages = <String>[];
+    final shown = <String>[];
+    final decision = await InAppAssistantService(client: client).decideStreaming(
+        message: 'how to', locale: 'en', history: const [], onText: shown.add, onStage: stages.add);
+    expect(stages, ['web', 'draw']);
+    expect(shown, ['1. Open ']);
+    expect(decision!.reply, finalDecision['reply']);
+  });
 }

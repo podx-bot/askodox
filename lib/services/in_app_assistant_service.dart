@@ -406,6 +406,7 @@ class InAppAssistantService {
     required void Function(String textSoFar) onText,
     void Function()? onTextDone,
     void Function(String line)? onHold,
+    void Function(String stage)? onStage,
     String? location,
     Map<String, Object?>? searchedFor,
     List<Map<String, Object?>>? adviceGiven,
@@ -483,6 +484,10 @@ class InAppAssistantService {
               // A live search is starting: one short "let me check" line, said at once, never part of the answer.
               final line = '${event['text'] ?? ''}'.trim();
               if (line.isNotEmpty) onHold?.call(line);
+            case 'stage':
+              // A real long step starts now (web search, pictures, a file ...): the chat's status line says it.
+              final stage = '${event['stage'] ?? ''}'.trim();
+              if (stage.isNotEmpty) onStage?.call(stage);
             case 'final':
               final decision = event['decision'];
               result = decision is Map<String, dynamic> ? InAppAssistantDecision.fromJson(decision) : null;
