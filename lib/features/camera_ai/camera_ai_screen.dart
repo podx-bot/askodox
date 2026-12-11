@@ -945,7 +945,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
         Expanded(
           child: FilledButton(
             key: const Key('askodoxCameraAiStop'),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
             onPressed: () => unawaited(_stop()),
             child: Text(te ? 'ఆపు' : 'Stop'),
           ),
@@ -1034,7 +1034,7 @@ class _BoxesPainter extends CustomPainter {
     final box = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
-      ..color = const Color(0xFF22C55E);
+      ..color = AskodoxLook.camInPlace;
     for (final t in things) {
       canvas.drawRect(Rect.fromLTRB(t.l * size.width, t.t * size.height, t.r * size.width, t.b * size.height), box);
     }
@@ -1043,7 +1043,7 @@ class _BoxesPainter extends CustomPainter {
       canvas.drawLine(Offset(l.x1 * size.width, l.y1 * size.height), Offset(l.x2 * size.width, l.y2 * size.height),
           Paint()
             ..strokeWidth = 4
-            ..color = const Color(0xFFFF8A3D));
+            ..color = AskodoxLook.accent);
     }
   }
 
