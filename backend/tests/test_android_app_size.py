@@ -46,3 +46,12 @@ def test_the_bundled_text_model_is_excluded_and_the_play_services_one_used():
     text = re.sub(r"<!--.*?-->", "", MANIFEST.read_text(encoding="utf-8"), flags=re.S)
     match = re.search(r'android:name="com\.google\.mlkit\.vision\.DEPENDENCIES"\s+android:value="([^"]+)"', text)
     assert match and "ocr" in match.group(1).split(",")
+
+
+def test_camera_ai_uses_the_play_services_tflite_runtime_not_a_bundled_one():
+    # Camera AI (owner 2026-12-11): the object / sound finder runs on TensorFlow Lite inside Google Play services, so
+    # the app carries no TFLite runtime of its own; the two models are fetched once from /api/app-files.
+    gradle = _code(GRADLE.read_text(encoding="utf-8"))
+    assert 'implementation("com.google.android.gms:play-services-tflite-java:' in gradle
+    assert "org.tensorflow:tensorflow-lite" not in gradle
+    assert not (ROOT / "assets" / "models").exists() or not list((ROOT / "assets" / "models").glob("*.tflite"))
