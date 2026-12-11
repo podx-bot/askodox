@@ -1378,23 +1378,31 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'బుక్ అయ్యాక పని వాళ్ళ పేరు, నంబర్ వస్తాయి. పని అయ్యాక బుకింగ్ నొక్కి రేటింగ్ (ఒక్కసారే) లేదా ఫిర్యాదు.',
   ]),
   '/pos/:id/crm': _H('Enquiries', 'ఎంక్వైరీలు', [
-    'The number on top is open enquiries. Tap one to follow up, quote or turn it into a customer.',
-    'The big button adds a new enquiry. Quotations, complaints and reports are in the three-dot menu (old page).',
+    'The chips on top switch the view: Enquiries, Today, Quotations, Complaints and Reports (Reports only for people who may see reports).',
+    'Enquiries: open ones first. Search by name or phone, "Only mine" shows yours, and the stage chips show New, Quoted, Won, Lost or All. Tap one to work on it.',
+    'Today: follow-ups due (tap one to write what happened, set the next one, Done or Skip), open value, late and new enquiries, the pipeline by stage and new requests from ASKODOX (tap to save as an enquiry).',
+    'Quotations: tap one to set Sent, Accepted, Rejected or Expired (you say yes / no / stop first). Complaints: open or all; the big button adds one, even without a customer.',
   ], [
-    'పైన సంఖ్య తెరిచి ఉన్న ఎంక్వైరీలు. ఒకటి నొక్కి ఫాలోఅప్, కొటేషన్ లేదా కస్టమర్‌గా మార్చండి.',
-    'పెద్ద బటన్ కొత్త ఎంక్వైరీ చేరుస్తుంది. కొటేషన్లు, ఫిర్యాదులు, రిపోర్ట్స్ మూడు చుక్కల మెనూలో (పాత పేజీ).',
+    'పైన చిప్స్ తో చూపు మార్చండి: ఎంక్వైరీలు, ఈ రోజు, కొటేషన్లు, ఫిర్యాదులు, రిపోర్ట్స్ (రిపోర్ట్స్ చూడగలిగే వాళ్ళకే).',
+    'ఎంక్వైరీలు: తెరిచి ఉన్నవి ముందు. పేరు / ఫోన్ తో వెతకండి, "నావి మాత్రమే" మీవి చూపిస్తుంది, స్టేజ్ చిప్స్ కొత్తవి, కొటేషన్ ఇచ్చినవి, గెలిచినవి, పోయినవి లేదా అన్నీ చూపిస్తాయి. ఒకటి నొక్కి పని చేయండి.',
+    'ఈ రోజు: చేయాల్సిన ఫాలో-అప్‌లు (నొక్కి ఏం జరిగిందో రాయండి, తర్వాతిది పెట్టండి, అయింది లేదా వదిలేయి), తెరిచి ఉన్న విలువ, ఆలస్యమైనవి, కొత్తవి, స్టేజ్ వారీగా, ASKODOX నుంచి వచ్చిన కొత్త అడుగులు (నొక్కితే ఎంక్వైరీగా సేవ్).',
+    'కొటేషన్లు: ఒకటి నొక్కి పంపాం, ఒప్పుకున్నారు, వద్దన్నారు లేదా గడువు అయింది పెట్టండి (ముందు అవును / కాదు / ఆపు). ఫిర్యాదులు: తెరిచినవి లేదా అన్నీ; పెద్ద బటన్ కొత్తది చేరుస్తుంది, కస్టమర్ లేకపోయినా.',
   ]),
-  '/pos/:id/crm/leads': _H('Leads & enquiries', 'Leads & Enquiries', [
-    'Open enquiries on top, one list; tap a lead to work on it. A link with a stage filter opens the old filtered list.',
+  '/pos/:id/crm/leads': _H('Enquiries', 'ఎంక్వైరీలు', [
+    'Open enquiries first, one list. The stage chips show New, Quoted, Won, Lost or All; "Only mine" shows yours; search by name or phone.',
+    'Tap an enquiry to work on it. The big button adds a new one; the chips on top open Today, Quotations, Complaints and Reports.',
   ], [
-    'పైన open enquiries, ఒకే list; lead నొక్కి పని చేయండి. Stage filter ఉన్న link పాత list తెరుస్తుంది.',
+    'తెరిచి ఉన్న ఎంక్వైరీలు ముందు, ఒకే list. స్టేజ్ చిప్స్ కొత్తవి, కొటేషన్ ఇచ్చినవి, గెలిచినవి, పోయినవి లేదా అన్నీ చూపిస్తాయి; "నావి మాత్రమే" మీవి; పేరు / ఫోన్ తో వెతకండి.',
+    'ఎంక్వైరీ నొక్కి పని చేయండి. పెద్ద బటన్ కొత్తది చేరుస్తుంది; పైన చిప్స్ ఈ రోజు, కొటేషన్లు, ఫిర్యాదులు, రిపోర్ట్స్ తెరుస్తాయి.',
   ]),
-  '/pos/:id/crm/lead/:lid': _H('Lead', 'Lead వివరాలు', [
-    'The number on top is what it is worth; below are follow-ups and what happened.',
-    'The big button moves the stage forward (Won can point to the real bill). Lost, notes, follow-up, quotation, assign and customer are in the menu ⋮.',
+  '/pos/:id/crm/lead/:lid': _H('Enquiry', 'ఎంక్వైరీ వివరాలు', [
+    'The number on top is what it is worth; below are its quotations, follow-ups and what happened. Tap a quotation to set its status.',
+    'The big button moves the stage forward (Won can point to the real bill). Tap the stage to set any stage, also back; Lost needs the reason.',
+    'A Won or Lost enquiry opens again only by the owner or a manager, after a yes. Notes, follow-up, quotation, assign and customer are in the menu ⋮.',
   ], [
-    'పైన నంబర్ దీని విలువ; కింద ఫాలో-అప్‌లు, జరిగినవి.',
-    'పెద్ద బటన్ స్టేజ్‌ని ముందుకు జరుపుతుంది (Won కి అసలు బిల్లు ఎంచుకోవచ్చు). Lost, నోట్స్, ఫాలో-అప్, కొటేషన్, అసైన్, కస్టమర్ ⋮ మెనూలో.',
+    'పైన నంబర్ దీని విలువ; కింద కొటేషన్లు, ఫాలో-అప్‌లు, జరిగినవి. కొటేషన్ నొక్కి దాని స్టేటస్ పెట్టండి.',
+    'పెద్ద బటన్ స్టేజ్‌ని ముందుకు జరుపుతుంది (Won కి అసలు బిల్లు ఎంచుకోవచ్చు). స్టేజ్ నొక్కి ఏ స్టేజ్ అయినా పెట్టండి, వెనక్కి కూడా; Lost కి కారణం రాయాలి.',
+    'Won లేదా Lost అయినదాన్ని యజమాని లేదా మేనేజర్ మాత్రమే అవును చెప్పాక మళ్ళీ తెరవగలరు. నోట్స్, ఫాలో-అప్, కొటేషన్, అసైన్, కస్టమర్ ⋮ మెనూలో.',
   ]),
   '/pos/:id/crm/complaint/:cid': _H('Complaint', 'Complaint', [
     'The complaint is on top. The big button moves it to the next status; Resolved / Closed need how it was solved.',

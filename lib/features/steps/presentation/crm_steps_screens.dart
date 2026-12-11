@@ -8,12 +8,98 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_crm_screens.dart'
-    show askodoxCrmOpenStages, askodoxCrmPickWhen, askodoxCrmSourceLabel, askodoxCrmStageLabel, askodoxCrmWhen;
+    show
+        askodoxCrmCanReopen,
+        askodoxCrmOpenStages,
+        askodoxCrmPickWhen,
+        askodoxCrmQuoteLabel,
+        askodoxCrmQuoteStatuses,
+        askodoxCrmSourceLabel,
+        askodoxCrmStageLabel,
+        askodoxCrmStageMoves,
+        askodoxCrmWhen;
 import 'step_kit.dart';
 
+/// A yes / no / stop (or a pick) on a sheet: (value, label, key, main button).
+Future<String?> _crmAsk(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons) =>
+    showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            if (line.isNotEmpty) Text(line, style: const TextStyle(fontSize: 15, color: askodoxStepMuted)),
+            const SizedBox(height: 12),
+            for (final (value, label, key, main) in buttons) ...[
+              main
+                  ? FilledButton(
+                      key: Key(key),
+                      style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                      onPressed: () => Navigator.pop(ctx, value),
+                      child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))
+                  : OutlinedButton(
+                      key: Key(key),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      onPressed: () => Navigator.pop(ctx, value),
+                      child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+              const SizedBox(height: 8),
+            ],
+          ]),
+        ),
+      ),
+    );
+
+/// A quotation's status (sent / accepted / rejected / expired), set after a yes / no / stop. [openLead] adds "Open
+/// the enquiry" when the quotation belongs to one. True when the status changed.
+Future<bool> askodoxCrmQuoteStatus(BuildContext context, WidgetRef ref, String businessId, AskodoxJson quote,
+    {VoidCallback? openLead}) async {
+  final te = askodoxPosTe(context);
+  final title = '${quote['title'] ?? quote['draft_id']}';
+  final now = '${quote['status'] ?? 'draft'}';
+  final amount = askodoxPaise(askodoxPosInt(quote['estimate_paise']));
+  while (true) {
+    if (!context.mounted) return false;
+    final pick = await _crmAsk(context, title, '${askodoxCrmQuoteLabel(now, te)} · $amount', [
+      for (final s in askodoxCrmQuoteStatuses)
+        if (s != now) (s, askodoxCrmQuoteLabel(s, te), 'askodoxCrmQuoteStatus-$s', false),
+      if (openLead != null && '${quote['lead_id'] ?? ''}'.isNotEmpty)
+        ('lead', te ? 'ఎంక్వైరీ తెరువు' : 'Open the enquiry', 'askodoxCrmQuoteLead', false),
+    ]);
+    if (pick == null || !context.mounted) return false;
+    if (pick == 'lead') {
+      openLead?.call();
+      return false;
+    }
+    final said = await _crmAsk(
+        context,
+        te ? '"$title" ను ${askodoxCrmQuoteLabel(pick, te)} అని పెట్టాలా?' : 'Mark "$title" as ${askodoxCrmQuoteLabel(pick, te)}?',
+        te ? 'ఇది ఎంక్వైరీ హిస్టరీలో కనిపిస్తుంది.' : 'This shows in the enquiry\'s history.',
+        [
+          ('yes', te ? 'అవును, పెట్టు' : 'Yes, mark it', 'askodoxCrmQuoteYes', true),
+          ('no', te ? 'కాదు, వేరేది' : 'No, another one', 'askodoxCrmQuoteNo', false),
+          ('stop', te ? 'ఆపు, ఏమీ మార్చకు' : 'Stop, change nothing', 'askodoxCrmQuoteStop', false),
+        ]);
+    if (!context.mounted) return false;
+    if (said == 'no') continue;
+    if (said != 'yes') return false;
+    try {
+      await ref.read(askodoxPosRepositoryProvider).crmSetQuote(businessId, '${quote['draft_id']}', {'status': pick});
+      return true;
+    } on AskodoxPosException catch (e) {
+      if (context.mounted) askodoxPosSnack(context, e.message(te));
+      return false;
+    }
+  }
+}
+
 /// Owner 2026-11-24 (3-step design, batch 10): one enquiry / lead `/pos/:id/crm/lead/:lid`. Top = what it is worth, middle =
-/// what happened (follow-ups, then the timeline), bottom = ONE big button (move to the next stage). Notes, follow-up,
-/// quotation, assign, lost, customer and the old page are in the header menu. Money is only recorded.
+/// what happened (follow-ups, quotations, then the timeline), bottom = ONE big button (move to the next stage). The stage
+/// pill sets ANY stage (back as well; won / lost open again only for the owner or a manager, after a yes / no / stop;
+/// lost needs a reason). Notes, follow-up, quotation, assign, lost and customer are in the header menu. The old lead
+/// page is gone (tester advice 25, owner 2026-12-11). Money is only recorded.
 class AskodoxCrmLeadStepsScreen extends ConsumerStatefulWidget {
   const AskodoxCrmLeadStepsScreen({super.key, required this.businessId, required this.leadId});
   final String businessId;
@@ -127,6 +213,45 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
     await _patch(body);
   }
 
+  /// The stage pill: move to ANY allowed stage (back too). A won / lost lead opens again only for the owner or a
+  /// manager, after a yes / no / stop.
+  Future<void> _changeStage(AskodoxJson lead) async {
+    final te = _te;
+    final stage = '${lead['stage']}';
+    final closed = stage == 'won' || stage == 'lost';
+    final business = ref.read(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
+    final moves = askodoxCrmStageMoves(stage, canReopen: askodoxCrmCanReopen(business));
+    final pick = await _crmAsk(
+      context,
+      te ? 'ఏ స్టేజ్‌కి మార్చాలి?' : 'Move to which stage?',
+      moves.isEmpty
+          ? (te ? 'మూసిన ఎంక్వైరీని ఓనర్ లేదా మేనేజర్ మాత్రమే మళ్ళీ తెరవగలరు.' : 'Only the owner or a manager can open a closed enquiry again.')
+          : '${te ? 'ఇప్పుడు' : 'Now'}: ${askodoxCrmStageLabel(stage, te)}',
+      [for (final s in moves) (s, askodoxCrmStageLabel(s, te), 'askodoxCrmSetStage-$s', false)],
+    );
+    if (pick == null || !mounted) return;
+    if (closed) {
+      final said = await _crmAsk(
+          context,
+          te ? 'ఈ ఎంక్వైరీని మళ్ళీ తెరవాలా?' : 'Open this enquiry again?',
+          '${askodoxCrmStageLabel(stage, te)} → ${askodoxCrmStageLabel(pick, te)}',
+          [
+            ('yes', te ? 'అవును, తెరువు' : 'Yes, open it', 'askodoxCrmReopenYes', true),
+            ('no', te ? 'కాదు, వేరే స్టేజ్' : 'No, another stage', 'askodoxCrmReopenNo', false),
+            ('stop', te ? 'ఆపు, ఇలాగే ఉంచు' : 'Stop, keep it closed', 'askodoxCrmReopenStop', false),
+          ]);
+      if (!mounted) return;
+      if (said == 'no') return _changeStage(lead);
+      if (said != 'yes') return;
+    }
+    await _stage(lead, pick);
+  }
+
+  Future<void> _quote(AskodoxJson q) async {
+    final changed = await askodoxCrmQuoteStatus(context, ref, widget.businessId, q);
+    if (changed && mounted) await _load();
+  }
+
   Future<void> _note(String kind) async {
     final te = _te;
     final text = await _ask(kind == 'call' ? (te ? 'కాల్‌లో ఏం మాట్లాడారు?' : 'What was said on the call?') : (te ? 'నోట్ రాయండి' : 'Write a note'), te ? 'నోట్' : 'Note');
@@ -196,6 +321,8 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final lead = _lead;
+    // Keeps the shop's role loaded: a closed lead opens again only for the owner or a manager.
+    ref.watch(askodoxPosBusinessProvider(widget.businessId));
     if (lead == null) {
       return AskodoxStepScaffold(
           key: const Key('askodoxCrmLeadSteps'),
@@ -215,6 +342,7 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
     ].join(' · ');
     final followups = askodoxPosList(lead['followups']);
     final timeline = askodoxPosList(lead['timeline']);
+    final quotes = askodoxPosList(lead['quotations']);
     return AskodoxStepScaffold(
       key: const Key('askodoxCrmLeadSteps'),
       title: '${lead['name']}',
@@ -232,16 +360,22 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
         else
           AskodoxStepMore('askodoxCrmStepsHistory', te ? 'కస్టమర్ హిస్టరీ' : 'Customer history', Icons.history,
               () => context.push('/pos/${widget.businessId}/crm/customer/$customerId')),
-        AskodoxStepMore('askodoxCrmStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/crm/lead/${widget.leadId}?full=1')),
+        AskodoxStepMore('askodoxCrmStepsStage', te ? 'స్టేజ్ మార్చు' : 'Change stage', Icons.trending_up, () => _changeStage(lead)),
       ],
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(lead['value_paise'])), label: te ? 'అంచనా విలువ' : 'Estimated value', size: 40),
           const SizedBox(height: 6),
+          // Tap the stage to move it anywhere (back too); a closed one opens again for the owner / a manager.
           Center(
-              child: AskodoxStepPill('${te ? 'స్టేజ్' : 'Stage'}: ${askodoxCrmStageLabel(stage, te)}', kind: stage == 'lost' ? 'warn' : 'good')),
+            child: InkWell(
+              key: const Key('askodoxCrmStepsStagePill'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _changeStage(lead),
+              child: AskodoxStepPill('${te ? 'స్టేజ్' : 'Stage'}: ${askodoxCrmStageLabel(stage, te)} ▾', kind: stage == 'lost' ? 'warn' : 'good'),
+            ),
+          ),
           if ('${lead['need'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${lead['need']}', textAlign: TextAlign.center)),
           if (stage == 'lost') Padding(padding: const EdgeInsets.only(top: 6), child: Text('${te ? 'కారణం' : 'Reason'}: ${lead['lost_reason']}', textAlign: TextAlign.center)),
           const SizedBox(height: 12),
@@ -253,6 +387,16 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
               amount: f['status'] == 'open' ? (te ? 'ఫాలో-అప్' : 'Follow-up') : '✓',
               amountColor: f['status'] == 'open' ? askodoxStepWarn : askodoxStepDone,
               onTap: () {},
+            ),
+          // Its quotations (made on the bill screen): tap one to set sent / accepted / rejected / expired.
+          for (final q in quotes)
+            AskodoxStepPersonRow(
+              key: Key('askodoxCrmStepsQuoteRow-${q['draft_id']}'),
+              name: '${q['title'] ?? (te ? 'కొటేషన్' : 'Quotation')}',
+              sub: '${te ? 'కొటేషన్' : 'Quotation'} · ${askodoxCrmQuoteLabel('${q['status'] ?? 'draft'}', te)}',
+              amount: askodoxPaise(askodoxPosInt(q['estimate_paise'])),
+              amountColor: askodoxStepInfo,
+              onTap: () => _quote(q),
             ),
           for (final t in timeline)
             AskodoxStepPersonRow(name: '${t['text']}', sub: askodoxCrmWhen(t['at']), amount: '${t['kind']}', amountColor: askodoxStepMuted, onTap: () {}),
