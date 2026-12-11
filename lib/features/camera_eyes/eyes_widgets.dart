@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
 import 'eyes_logic.dart';
+import 'eyes_spots.dart';
 
 /// One question card that ends in అవును / కాదు / ఆపు (owner's rule 2026-12-04). [chips] sit between the line and
 /// the buttons (the next guesses); [no] null hides కాదు.
@@ -86,11 +88,25 @@ class AskodoxEyesAsk extends StatelessWidget {
 /// The camera's own picture (it never leaves this phone) with the drawn line, the zone and the display box.
 /// A tap sets the line's next end (two taps = a new line).
 class AskodoxEyesPicture extends StatefulWidget {
-  const AskodoxEyesPicture({super.key, required this.jpeg, this.line, this.zone, this.display, this.onLine});
+  const AskodoxEyesPicture(
+      {super.key,
+      required this.jpeg,
+      this.line,
+      this.zone,
+      this.display,
+      this.onLine,
+      this.spots = const [],
+      this.onBox});
   final List<int> jpeg;
   final AskodoxEyesLine? line;
   final AskodoxEyesBox? zone, display;
   final ValueChanged<AskodoxEyesLine>? onLine;
+
+  /// Phase 2 spots drawn on the picture (each with its number); the first [selected] one is drawn thicker.
+  final List<AskodoxEyesSpot> spots;
+
+  /// Two taps on the picture = the two corners of a box (a spot, or a scale's digits).
+  final ValueChanged<AskodoxEyesBox>? onBox;
 
   @override
   State<AskodoxEyesPicture> createState() => _AskodoxEyesPictureState();
@@ -104,7 +120,7 @@ class _AskodoxEyesPictureState extends State<AskodoxEyesPicture> {
         aspectRatio: 16 / 9,
         child: LayoutBuilder(
           builder: (context, box) => GestureDetector(
-            onTapUp: widget.onLine == null
+            onTapUp: widget.onLine == null && widget.onBox == null
                 ? null
                 : (d) {
                     final p = Offset(d.localPosition.dx / box.maxWidth, d.localPosition.dy / box.maxHeight);
@@ -112,8 +128,15 @@ class _AskodoxEyesPictureState extends State<AskodoxEyesPicture> {
                       setState(() => _first = p);
                       return;
                     }
-                    final l = AskodoxEyesLine(_first!.dx, _first!.dy, p.dx, p.dy, inside: widget.line?.inside ?? 'a');
+                    final a = _first!;
                     setState(() => _first = null);
+                    if (widget.onBox != null) {
+                      final b = AskodoxEyesBox.from(
+                          [math.min(a.dx, p.dx), math.min(a.dy, p.dy), math.max(a.dx, p.dx), math.max(a.dy, p.dy)]);
+                      if (b != null) widget.onBox!(b);
+                      return;
+                    }
+                    final l = AskodoxEyesLine(a.dx, a.dy, p.dx, p.dy, inside: widget.line?.inside ?? 'a');
                     if (l.length >= 0.1) widget.onLine!(l);
                   },
             child: Stack(fit: StackFit.expand, children: [
@@ -121,7 +144,7 @@ class _AskodoxEyesPictureState extends State<AskodoxEyesPicture> {
                 borderRadius: BorderRadius.circular(8),
                 child: Image.memory(Uint8List.fromList(widget.jpeg), fit: BoxFit.fill, gaplessPlayback: true),
               ),
-              CustomPaint(painter: _Marks(widget.line, widget.zone, widget.display, _first)),
+              CustomPaint(painter: _Marks(widget.line, widget.zone, widget.display, _first, widget.spots)),
             ]),
           ),
         ),
@@ -129,10 +152,11 @@ class _AskodoxEyesPictureState extends State<AskodoxEyesPicture> {
 }
 
 class _Marks extends CustomPainter {
-  _Marks(this.line, this.zone, this.display, this.first);
+  _Marks(this.line, this.zone, this.display, this.first, this.spots);
   final AskodoxEyesLine? line;
   final AskodoxEyesBox? zone, display;
   final Offset? first;
+  final List<AskodoxEyesSpot> spots;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -151,15 +175,42 @@ class _Marks extends CustomPainter {
     }
     for (final (b, c) in [(zone, AskodoxLook.brandViolet), (display, AskodoxLook.good)]) {
       if (b == null) continue;
-      canvas.drawRect(Rect.fromPoints(at(b.l, b.t), at(b.r, b.b)), Paint()
-        ..color = c
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3);
+      canvas.drawRect(
+          Rect.fromPoints(at(b.l, b.t), at(b.r, b.b)),
+          Paint()
+            ..color = c
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3);
+    }
+    for (final (i, s) in spots.indexed) {
+      final c = s.ref == null && s.dwell ? AskodoxLook.warnStrong : AskodoxLook.brandViolet;
+      canvas.drawRect(
+          Rect.fromPoints(at(s.box.l, s.box.t), at(s.box.r, s.box.b)),
+          Paint()
+            ..color = c
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = i == spots.length - 1 ? 4 : 2);
+      final d = s.digits;
+      if (d != null && d != s.box) {
+        canvas.drawRect(
+            Rect.fromPoints(at(d.l, d.t), at(d.r, d.b)),
+            Paint()
+              ..color = AskodoxLook.good
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3);
+      }
+      final tp = TextPainter(
+          text: TextSpan(
+              text: '${i + 1}',
+              style: TextStyle(color: Colors.white, backgroundColor: c, fontSize: 14, fontWeight: FontWeight.w700)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      tp.paint(canvas, at(s.box.l, s.box.t) + const Offset(3, 2));
     }
     if (first != null) canvas.drawCircle(at(first!.dx, first!.dy), 8, Paint()..color = AskodoxLook.accent);
   }
 
   @override
   bool shouldRepaint(_Marks old) =>
-      old.line != line || old.zone != zone || old.display != display || old.first != first;
+      old.line != line || old.zone != zone || old.display != display || old.first != first || old.spots != spots;
 }
