@@ -41,9 +41,17 @@ def _ensure(conn) -> None:
 
 
 def deleted_before(database_path: str, user_id: str, issued_at: int) -> bool:
-    with closing(sqlite3.connect(database_path)) as conn:
+    # Runs on EVERY signed request (session revocation): the worker thread's own connection, table made only when
+    # missing (a CREATE per request took SQLite's write lock; owner 2026-12-10, speed fix 1).
+    from app.database.reader import read_conn
+
+    conn = read_conn(database_path)
+    query = "SELECT deleted_at FROM account_deletions WHERE user_id=?"
+    try:
+        row = conn.execute(query, (user_id,)).fetchone()
+    except sqlite3.OperationalError:
         _ensure(conn)
-        row = conn.execute("SELECT deleted_at FROM account_deletions WHERE user_id=?", (user_id,)).fetchone()
+        row = conn.execute(query, (user_id,)).fetchone()
     return bool(row) and issued_at <= int(row[0])
 
 
