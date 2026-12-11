@@ -166,6 +166,13 @@ object AskodoxPaymentAlerts {
                         result.success(audioRoute(app))
                     }
                     "audioRoute" -> result.success(audioRoute(app))
+                    // Owner 2026-12-11: how soft the payment voice is while this phone is on a call.
+                    "callLevel" -> result.success(callLevelPct(app))
+                    "setCallLevel" -> {
+                        val pct = (call.argument<Int>("pct") ?: PaymentVoicePack.CALL_LEVEL_DEFAULT).coerceIn(5, 100)
+                        prefs(app).edit().putInt(CALL_LEVEL_KEY, pct).apply()
+                        result.success(callLevelPct(app))
+                    }
                     "checkDues" -> { checkDues(app); result.success(true) }
                     "offlineVoice" -> result.success(Speaker.offlineVoice(app, call.argument<String>("language") ?: "te"))
                     "installOfflineVoice" -> result.success(installOfflineVoice(activity))
@@ -529,6 +536,27 @@ object AskodoxPaymentAlerts {
         return intent
     }
 
+    /**
+     * Owner 2026-12-11 ("on a call the payment sound blasts in the ear"): true while a SIM call or a WhatsApp-type
+     * (VoIP) call is on, on any phone. Needs no permission: the audio mode + whether any app plays call audio.
+     */
+    fun onCallNow(context: Context): Boolean {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        val mode = try { audio.mode } catch (_: Exception) { AudioManager.MODE_NORMAL }
+        val voip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_VOICE_COMMUNICATION }
+            } catch (_: Exception) { false }
+        } else false
+        return PaymentVoicePack.onCall(mode, voip)
+    }
+
+    /** How soft the payment voice is on a call, per phone (% of the media range; "Payment voice" sheet). */
+    fun callLevelPct(context: Context): Int =
+        prefs(context).getInt(CALL_LEVEL_KEY, PaymentVoicePack.CALL_LEVEL_DEFAULT).coerceIn(5, 100)
+
+    private const val CALL_LEVEL_KEY = "call_volume_pct"
+
     fun audioRoute(context: Context): Map<String, Any?> {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         var bluetooth: String? = null
@@ -548,6 +576,8 @@ object AskodoxPaymentAlerts {
             "bluetoothName" to bluetooth,
             "mediaVolumePct" to if (max > 0) vol * 100 / max else 0,
             "silent" to (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL),
+            "onCall" to onCallNow(context),
+            "callLevelPct" to callLevelPct(context),
         )
     }
 
@@ -753,7 +783,9 @@ object AskodoxPaymentAlerts {
     /** The last resort when no voice could play: two loud beeps on the ALARM sound (heard even when media is low). */
     fun beep(context: Context) {
         try {
-            val tone = android.media.ToneGenerator(AudioManager.STREAM_ALARM, 100)
+            // Owner 2026-12-11: on a call the beeps come softly in the call's own sound (like a call-waiting tone).
+            val tone = if (onCallNow(context)) android.media.ToneGenerator(AudioManager.STREAM_VOICE_CALL, 40)
+                else android.media.ToneGenerator(AudioManager.STREAM_ALARM, 100)
             tone.startTone(android.media.ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 700)
             main.postDelayed({ try { tone.startTone(android.media.ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 700) } catch (_: Exception) {} }, 900)
             main.postDelayed({ try { tone.release() } catch (_: Exception) {} }, 2_200)
@@ -2513,7 +2545,22 @@ object AskodoxPaymentAlerts {
      */
     object Player {
         private data class Item(val file: java.io.File, val cfg: JSONObject, val done: ((Boolean) -> Unit)?,
-                                val expectedMs: Long = 0L)
+                                val expectedMs: Long = 0L) {
+            /** Owner 2026-12-11: played softly because the person is on a call. */
+            @Volatile var soft: Boolean = false
+        }
+
+        /** Media volume down to the person's call level (their own level kept to put back after the voice). */
+        private fun softVolume(context: Context, audio: AudioManager) {
+            try {
+                if (savedVolume == null) savedVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                val level = PaymentVoicePack.callVolumeIndex(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
+                    savedVolume ?: 0, AskodoxPaymentAlerts.callLevelPct(context))
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
+            } catch (_: Exception) {
+                // policy / Do Not Disturb: the player's own volume below still keeps it soft
+            }
+        }
         private val queue = ArrayDeque<Item>()
         private var busy = false
         private var busySince = 0L
@@ -2583,22 +2630,31 @@ object AskodoxPaymentAlerts {
             busy = true
             busySince = System.currentTimeMillis()
             takeFocus(audio)
-            if (item.cfg.optBoolean("loud", true) && savedVolume == null) {
+            // Owner 2026-12-11 ("on a call the payment sound blasts in the ear"): on a SIM / WhatsApp-type call the
+            // voice still comes, but SOFT -- the person's chosen call level, no max volume, no boost. Checked for every
+            // payment, so the next one after the call is loud again.
+            val call = AskodoxPaymentAlerts.onCallNow(context)
+            item.soft = call
+            if (call) softVolume(context, audio)
+            else if (item.cfg.optBoolean("loud", true)) {
                 try {
-                    savedVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    if (savedVolume == null) savedVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                     audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
                 } catch (_: Exception) {
-                    savedVolume = null // Do Not Disturb / policy: keep the user's volume
+                    // Do Not Disturb / policy: keep the user's volume
                 }
+            } else {
+                // not loud: the person's own level (a soft call level from an earlier payment is put back)
+                savedVolume?.let { v -> try { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) } catch (_: Exception) {} }
             }
             val chime = item.cfg.optBoolean("chime", true)
             // Owner 2026-11-23 (ASKODOX branding): the ASKODOX tune before every voice, so the sound itself says ASKODOX.
             // "ASKODOX tune" switched off (Payment voice folder) -> the earlier plain chime.
             var lead = 0L
             if (chime) {
-                lead = if (AskodoxPaymentAlerts.voiceOn(context, item.cfg, "tune") && playTune(context)) TUNE_MS else {
+                lead = if (AskodoxPaymentAlerts.voiceOn(context, item.cfg, "tune") && playTune(context, call)) TUNE_MS else {
                     try {
-                        val tone = android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+                        val tone = android.media.ToneGenerator(AudioManager.STREAM_MUSIC, if (call) 40 else 100)
                         tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 400)
                         AskodoxPaymentAlerts.main.postDelayed({ tone.release() }, 900)
                     } catch (_: Exception) {
@@ -2613,7 +2669,7 @@ object AskodoxPaymentAlerts {
         private const val TUNE_MS = 1050L
 
         /** The ASKODOX tune (res/raw/askodox_tune.ogg) on media audio (Bluetooth speaker too); false if it cannot play. */
-        private fun playTune(context: Context): Boolean {
+        private fun playTune(context: Context, soft: Boolean = false): Boolean {
             var mp: android.media.MediaPlayer? = null
             return try {
                 val player = android.media.MediaPlayer()
@@ -2623,6 +2679,7 @@ object AskodoxPaymentAlerts {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 val fd = context.resources.openRawResourceFd(R.raw.askodox_tune) ?: return false.also { player.release() }
                 try { player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) } finally { fd.close() }
+                if (soft) player.setVolume(.5f, .5f)
                 var released = false
                 val release = { if (!released) { released = true; try { player.release() } catch (_: Exception) {} } }
                 player.setOnCompletionListener { release() }
@@ -2649,7 +2706,8 @@ object AskodoxPaymentAlerts {
                         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                         val vol = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max
                         val played = if (startedAt > 0) System.currentTimeMillis() - startedAt else 0
-                        "vol=$vol% out=${AskodoxPaymentAlerts.audioRoute(context)["output"]} played_ms=$played ok=$ok"
+                        "vol=$vol% out=${AskodoxPaymentAlerts.audioRoute(context)["output"]} played_ms=$played ok=$ok" +
+                            (if (item.soft) " call=soft" else "")
                     } catch (_: Exception) { "ok=$ok" }
                     lastPlayedMs = if (startedAt > 0) System.currentTimeMillis() - startedAt else 0L
                     try { enhancer?.release() } catch (_: Exception) {}
@@ -2668,7 +2726,8 @@ object AskodoxPaymentAlerts {
                 mp.prepare()
                 val v = item.cfg.optInt("volume_pct", 100).coerceIn(10, 100) / 100f
                 mp.setVolume(v, v)
-                try {
+                // Owner 2026-12-11: no loudness boost on a call (it was the "ear blast").
+                if (!item.soft) try {
                     enhancer = android.media.audiofx.LoudnessEnhancer(mp.audioSessionId).apply {
                         setTargetGain(item.cfg.optInt("boost_mb", 900).coerceIn(0, 1500))
                         enabled = true
@@ -2680,6 +2739,20 @@ object AskodoxPaymentAlerts {
                 mp.setOnErrorListener { p, _, _ -> finishItem(false, p); true }
                 startedAt = System.currentTimeMillis()
                 mp.start()
+                // Owner 2026-12-11: a call answered WHILE the voice plays turns it soft at once (checked every 0.4 s).
+                if (!item.soft) {
+                    val watch = object : Runnable {
+                        override fun run() {
+                            if (finished) return
+                            if (AskodoxPaymentAlerts.onCallNow(context)) {
+                                item.soft = true
+                                try { enhancer?.enabled = false } catch (_: Exception) {}
+                                softVolume(context, audio)
+                            } else AskodoxPaymentAlerts.main.postDelayed(this, 400L)
+                        }
+                    }
+                    AskodoxPaymentAlerts.main.postDelayed(watch, 400L)
+                }
                 // A clip that never reports its end (audio stuck, focus lost) is closed after its length + 4 s, so the
                 // next payment is never held behind it.
                 // Owner 2026-11-24: the clip's REAL length (counted from its frames) -- never the first part's only.
