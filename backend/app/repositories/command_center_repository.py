@@ -254,6 +254,10 @@ FEATURE_FLAGS: Dict[str, str] = {
     "radio.enabled": "Travel Radio add-on (location audio segments; plans stay inactive until the Owner approves billing)",
     "services.assisted": "Recharge & bill requests done by nearby shops (users pay the shop's own UPI; OFF = only the "
                          "owner, shops and distributors can test)",
+    "payments.escrow": "Safe pay for cart orders through a licensed payment partner (money held by the partner, not "
+                       "ASKODOX; OFF until the Owner's yes and a partner account; sandbox = testers only)",
+    "tickets.partner_inventory": "Cinema chain / bus / train tickets from partners shown with venue shows (OFF until the "
+                                 "Owner's yes and a partner agreement; sandbox TEST shows = testers only)",
 }
 
 # Flags that start OFF until the Owner switches them on (everything else
@@ -262,7 +266,8 @@ FLAG_DEFAULTS: Dict[str, bool] = {"companion.screen_guide": False, "selfheal.gre
                                   "referrals.priority_credits": False, "location.proximity_alerts": False,
                                   "location.background_optin": False, "delivery.matching": False,
                                   "radio.enabled": False, "billing.live_pricing": False,
-                                  "billing.radio_checkout": False, "services.assisted": False}
+                                  "billing.radio_checkout": False, "services.assisted": False,
+                                  "payments.escrow": False, "tickets.partner_inventory": False}
 
 ESCALATION_STATUSES = ("OPEN", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED")
 NO_MATCH_STATUSES = ("OPEN", "INVESTIGATING", "SOURCE_ADDED", "CATEGORY_ADDED", "RESOLVED", "DISMISSED")

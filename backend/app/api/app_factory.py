@@ -490,8 +490,14 @@ def create_app() -> FastAPI:
 
     app.include_router(automations_router)
     from app.api.routes.paper_vault import router as paper_vault_router
+    from app.api.routes.due_reminders import router as due_reminders_router
 
     app.include_router(paper_vault_router)
+    app.include_router(due_reminders_router)  # owner 2026-12-11: document due-date reminders
+    from app.api.routes.buyer_cart import admin_router as escrow_admin_router, router as buyer_cart_router
+
+    app.include_router(buyer_cart_router)  # owner 2026-12-11: one cart from many shops + safe pay (partner)
+    app.include_router(escrow_admin_router)
     from app.api.routes.cash_count import router as cash_count_router
 
     app.include_router(cash_count_router)

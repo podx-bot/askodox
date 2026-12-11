@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
@@ -177,6 +178,8 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final canSettings = business != null && askodoxPosCan(business, 'settings');
     final more = [
+      AskodoxStepMore('askodoxCatalogueStepsListingFill', 'ఫోటోల నుంచి ఐటమ్ (Item from photos)', Icons.add_a_photo_outlined,
+          () => context.push('/pos/${widget.businessId}/listing-fill')),
       if (canSettings)
         AskodoxStepMore('askodoxCatalogueStepsKind', te ? 'వ్యాపార రకం మార్చు' : 'Change kind of business', Icons.storefront_rounded, _kindSheet),
     ];

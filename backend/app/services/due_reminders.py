@@ -1,0 +1,248 @@
+"""Document due-date reminders (owner 2026-12-11, marketplace gap 5).
+
+A photo of a policy / RC / PUC / licence / bill / rent receipt / fee slip -> what it is, its last 4 digits (never the
+whole number), the due or renewal date and the amount. The person sees a yes / no / stop card listing exactly what will
+be KEPT; only their yes saves it (``me_due_reminders``). The reminder push comes on the marked days before the due date
+(30, 7, 1 for insurance / vehicle papers; 3, 1 and the day itself for bills), at 9 AM India time or later, with
+"కట్టాను" (paid -> the next date moves by its "every") and "ఆపు" (stop).
+
+Nothing is paid here and no partner is contacted; dates are only what is printed (never worked out by the model).
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+IST = timezone(timedelta(hours=5, minutes=30))
+KINDS = ("insurance", "vehicle_rc", "puc", "licence", "electricity", "water", "gas", "phone", "rent", "school_fee",
+         "loan_emi", "tax", "subscription", "other")
+LONG_KINDS = ("insurance", "vehicle_rc", "puc", "licence", "tax")
+EVERY = ("", "month", "quarter", "half_year", "year")
+KIND_TE = {"insurance": "ఇన్సూరెన్స్", "vehicle_rc": "వాహన RC", "puc": "PUC", "licence": "లైసెన్స్",
+           "electricity": "కరెంట్ బిల్", "water": "నీళ్ల బిల్", "gas": "గ్యాస్", "phone": "ఫోన్ బిల్", "rent": "అద్దె",
+           "school_fee": "స్కూల్ ఫీజు", "loan_emi": "EMI", "tax": "పన్ను", "subscription": "సబ్‌స్క్రిప్షన్", "other": "కట్టాల్సింది"}
+MAX_PER_USER = 60
+SEND_FROM_HOUR = 9
+
+SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS me_due_reminders (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL,"
+    " title TEXT NOT NULL DEFAULT '', last4 TEXT NOT NULL DEFAULT '', due_on TEXT NOT NULL, amount_paise INTEGER,"
+    " every TEXT NOT NULL DEFAULT '', marks TEXT NOT NULL, sent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT"
+    " 'on', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_me_due_user ON me_due_reminders(user_id, status)",
+)
+
+PROMPT = (
+    "You read a photo of ONE paper a person must pay or renew on time (insurance policy, vehicle RC, PUC, driving "
+    "licence, electricity / water / gas / phone bill, rent receipt, school fee slip, loan EMI letter, tax notice). "
+    "Return ONLY JSON: {\"kind\": one of " + ", ".join(KINDS) + ", \"title\": short name as printed (insurer / board / "
+    "school), \"number\": the policy / account / consumer / vehicle number as printed or null, \"due_on\": "
+    "\"YYYY-MM-DD\" the printed due / expiry / renewal date or null, \"amount\": the printed amount due in rupees or "
+    "null, \"every\": \"month\"|\"quarter\"|\"half_year\"|\"year\"|\"\" only when printed}. A value not clearly "
+    "printed is null -- NEVER guess a date."
+)
+
+
+class DueError(Exception):
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def _iso(value: Any) -> Optional[str]:
+    text = str(value or "").strip()
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if not m:
+        m2 = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", text)
+        if not m2:
+            return None
+        y, mo, d = int(m2.group(3)), int(m2.group(2)), int(m2.group(1))
+    else:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        return date(y, mo, d).isoformat()
+    except ValueError:
+        return None
+
+
+def last4(number: Any) -> str:
+    digits = re.sub(r"[^0-9A-Za-z]", "", str(number or ""))
+    return digits[-4:].upper() if len(digits) >= 4 else ""
+
+
+def default_marks(kind: str) -> List[int]:
+    return [30, 7, 1] if kind in LONG_KINDS else [3, 1, 0]
+
+
+def clean(payload: Any) -> Dict[str, Any]:
+    """The model's answer -> the card (only printed facts; the whole number is cut to its last 4)."""
+    raw = payload if isinstance(payload, dict) else {}
+    kind = str(raw.get("kind") or "other")
+    kind = kind if kind in KINDS else "other"
+    try:
+        amount = int(round(float(raw.get("amount")) * 100)) if raw.get("amount") not in (None, "") else None
+    except (TypeError, ValueError):
+        amount = None
+    if amount is not None and not 0 < amount <= 1_00_00_000_00:
+        amount = None
+    every = str(raw.get("every") or "")
+    title = re.sub(r"\d{5,}", "", " ".join(str(raw.get("title") or "").split()))[:60]
+    due = _iso(raw.get("due_on"))
+    return {"kind": kind, "kind_te": KIND_TE[kind], "title": title, "last4": last4(raw.get("number")), "due_on": due,
+            "amount_paise": amount, "every": every if every in EVERY else "", "marks": default_marks(kind),
+            "read": bool(due)}
+
+
+def read_paper(image_service: Any, photos: Sequence[Tuple[bytes, str]]) -> Dict[str, Any]:
+    if not photos or image_service is None:
+        return clean({})
+    try:
+        if getattr(image_service, "anthropic_api_key", "") and hasattr(image_service, "_analyze_claude_many"):
+            return clean(image_service._analyze_claude_many(PROMPT, list(photos)[:2]))
+        if hasattr(image_service, "analyze_with_prompt"):
+            payload, _ = image_service.analyze_with_prompt(list(photos)[:2], PROMPT, fast=True)
+            return clean(payload)
+    except Exception:
+        pass
+    return clean({})
+
+
+def _next(due: date, every: str) -> Optional[date]:
+    months = {"month": 1, "quarter": 3, "half_year": 6, "year": 12}.get(every)
+    if not months:
+        return None
+    from app.services.pos_memberships import add_months
+
+    return add_months(due, months)
+
+
+def card(read: Dict[str, Any]) -> Dict[str, Any]:
+    """What the yes / no / stop card says will be kept (nothing is saved before the yes)."""
+    if not read.get("due_on"):
+        return {**read, "reply": "ఫోటోలో తేదీ కనిపించలేదు. తేదీ ఉన్న భాగం దగ్గరగా ఇంకో ఫోటో తీయండి, లేదా తేదీ టైప్ చేయండి."}
+    keep = [read["kind_te"]] + ([read["title"]] if read["title"] else []) + \
+        ([f"చివరి 4: {read['last4']}"] if read["last4"] else []) + [f"తేదీ {read['due_on']}"] + \
+        ([f"₹{read['amount_paise'] / 100:g}"] if read.get("amount_paise") else [])
+    days = ", ".join(f"{m} రోజుల ముందు" if m else "ఆ రోజు" for m in read["marks"])
+    return {**read, "keeps": keep,
+            "reply": f"ఇవి మాత్రమే ఉంచుతాను: {' · '.join(keep)}. {days} గుర్తు చేస్తాను. సేవ్ చేయనా? అవును / కాదు / ఆపు"}
+
+
+class DueReminders:
+    def __init__(self, db_path: str, *, notify: Optional[Callable[..., Any]] = None,
+                 clock: Optional[Callable[[], datetime]] = None) -> None:
+        self.db_path = db_path
+        self.notify = notify or (lambda *a, **k: None)
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        with self._connect() as conn:
+            for statement in SCHEMA:
+                conn.execute(statement)
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=30)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    @staticmethod
+    def _view(row: Any) -> Dict[str, Any]:
+        return {"id": row["id"], "kind": row["kind"], "kind_te": KIND_TE.get(row["kind"], ""), "title": row["title"],
+                "last4": row["last4"], "due_on": row["due_on"], "amount_paise": row["amount_paise"],
+                "every": row["every"], "marks": [int(m) for m in row["marks"].split(",") if m != ""],
+                "status": row["status"]}
+
+    def mine(self, user: str) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            return [self._view(r) for r in conn.execute(
+                "SELECT * FROM me_due_reminders WHERE user_id = ? AND status = 'on' ORDER BY due_on", (user,))]
+
+    def save(self, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        kind = str(data.get("kind") or "other")
+        if kind not in KINDS:
+            raise DueError(400, "kind", "Unknown kind of paper.")
+        due = _iso(data.get("due_on"))
+        if not due:
+            raise DueError(400, "due_on", "Give the due date (YYYY-MM-DD).")
+        every = str(data.get("every") or "")
+        if every not in EVERY:
+            raise DueError(400, "every", "every must be month, quarter, half_year, year or empty.")
+        marks = sorted({int(m) for m in (data.get("marks") or default_marks(kind)) if str(m).isdigit() and int(m) <= 60},
+                       reverse=True)[:4] or default_marks(kind)
+        amount = data.get("amount_paise")
+        amount = int(amount) if isinstance(amount, (int, float)) and 0 < amount <= 1_00_00_000_00 else None
+        now = self.clock().isoformat()
+        with self._connect() as conn:
+            if conn.execute("SELECT COUNT(*) FROM me_due_reminders WHERE user_id = ? AND status = 'on'",
+                            (user,)).fetchone()[0] >= MAX_PER_USER:
+                raise DueError(409, "too_many", f"At most {MAX_PER_USER} reminders. Stop an old one first.")
+            rid = f"due_{uuid.uuid4().hex[:16]}"
+            conn.execute("INSERT INTO me_due_reminders (id, user_id, kind, title, last4, due_on, amount_paise, every,"
+                         " marks, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                         (rid, user, kind, re.sub(r"\d{5,}", "", str(data.get("title") or ""))[:60],
+                          last4(data.get("last4")), due, amount, every, ",".join(map(str, marks)), now, now))
+            row = conn.execute("SELECT * FROM me_due_reminders WHERE id = ?", (rid,)).fetchone()
+        return {**self._view(row), "reply": f"సరే. {KIND_TE[kind]} {due} కి గుర్తు చేస్తాను."}
+
+    def paid(self, user: str, rid: str) -> Dict[str, Any]:
+        """'కట్టాను': a repeating paper moves to its next date; a one-time paper stops."""
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM me_due_reminders WHERE id = ? AND user_id = ?", (rid, user)).fetchone()
+            if row is None:
+                raise DueError(404, "reminder", "Reminder not found.")
+            nxt = _next(date.fromisoformat(row["due_on"]), row["every"])
+            now = self.clock().isoformat()
+            if nxt:
+                conn.execute("UPDATE me_due_reminders SET due_on = ?, sent = '', updated_at = ? WHERE id = ?",
+                             (nxt.isoformat(), now, rid))
+            else:
+                conn.execute("UPDATE me_due_reminders SET status = 'done', updated_at = ? WHERE id = ?", (now, rid))
+            row = conn.execute("SELECT * FROM me_due_reminders WHERE id = ?", (rid,)).fetchone()
+        return {**self._view(row), "reply": f"సరే. తర్వాతి తేదీ {nxt.isoformat()}." if nxt else "సరే. ఇది పూర్తయింది."}
+
+    def stop(self, user: str, rid: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            changed = conn.execute("UPDATE me_due_reminders SET status = 'stopped', updated_at = ? WHERE id = ? AND"
+                                   " user_id = ?", (self.clock().isoformat(), rid, user)).rowcount
+        if not changed:
+            raise DueError(404, "reminder", "Reminder not found.")
+        return {"id": rid, "status": "stopped", "reply": "సరే. ఇక గుర్తు చేయను."}
+
+    def delete(self, user: str, rid: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            changed = conn.execute("DELETE FROM me_due_reminders WHERE id = ? AND user_id = ?", (rid, user)).rowcount
+        if not changed:
+            raise DueError(404, "reminder", "Reminder not found.")
+        return {"id": rid, "deleted": True}
+
+    def send_due(self) -> Dict[str, int]:
+        """Hourly: each reminder's marked day (IST), once per mark, from 9 AM India time."""
+        now = self.clock().astimezone(IST)
+        if now.hour < SEND_FROM_HOUR:
+            return {"sent": 0}
+        today = now.date()
+        sent = 0
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND due_on >= ? AND due_on <= ?",
+                                (today.isoformat(), (today + timedelta(days=61)).isoformat())).fetchall()
+            for row in rows:
+                left = (date.fromisoformat(row["due_on"]) - today).days
+                marks = [int(m) for m in row["marks"].split(",") if m != ""]
+                done = set(filter(None, row["sent"].split(",")))
+                due_marks = [m for m in marks if m >= left and str(m) not in done]
+                if not due_marks:
+                    continue
+                conn.execute("UPDATE me_due_reminders SET sent = ? WHERE id = ?",
+                             (",".join(sorted(done | {str(m) for m in due_marks})), row["id"]))
+                what = KIND_TE.get(row["kind"], "") + (f" ({row['title']})" if row["title"] else "") + \
+                    (f" ···{row['last4']}" if row["last4"] else "")
+                when = "ఈరోజే" if left == 0 else (f"రేపు" if left == 1 else f"{left} రోజుల్లో")
+                money = f" · ₹{row['amount_paise'] / 100:g}" if row["amount_paise"] else ""
+                try:
+                    self.notify(row["user_id"], f"{what}: {when} గడువు", f"తేదీ {row['due_on']}{money}. కట్టాను / ఆపు",
+                                f"/me/due/{row['id']}", f"due:{row['id']}:{row['due_on']}:{min(due_marks)}")
+                    sent += 1
+                except Exception:
+                    pass
+        return {"sent": sent}
