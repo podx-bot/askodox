@@ -112,6 +112,40 @@ def test_a_bill_with_no_names_asks_whose_it_is(env):
     _store, camera, biz, _rice, _ = env
     out = camera.read(biz, OWNER, PHOTO, FakeVision({"kind": "bill", "bill_no": "4", "total": 90}))
     assert out["kind"] == "ask_whose" and out["seen"]["bill_no"] == "4" and "sale_slip" in out["alternatives"]
+    assert out["bill_kinds"] == ["sale_slip", "supplier_bill", "issued_bill"]
+
+
+def test_a_doubtful_read_asks_what_it_is_before_anything(env):
+    """Owner 2026-12-11: when in doubt, confirm what kind of bill / photo it is first, then put it in its place."""
+    _store, camera, biz, _rice, _ = env
+    # a bill whose names match only by spelling, and the reader is not sure -> confirm
+    seen = {"kind": "bill", "top_name": "Lakshmi Traders", "to_name": "Sai Kirana", "bill_no": "SL/9", "sure": False}
+    out = camera.read(biz, OWNER, PHOTO, FakeVision(seen), readers={"supplier_bill": lambda imgs: {"read": True}})
+    assert out["kind"] == "supplier_bill" and out["confirm"] is True and out["sure"] is False
+    # the same bill, read plainly -> no extra question
+    out = camera.read(biz, OWNER, PHOTO, FakeVision(dict(seen, sure=True)),
+                      readers={"supplier_bill": lambda imgs: {"read": True}})
+    assert out["sure"] is True and "confirm" not in out
+    # our phone number printed on it -> whose bill it is, is not a guess
+    out = camera.read(biz, OWNER, PHOTO, FakeVision(dict(OUR_SLIP, sure=False), SLIP))
+    assert out["kind"] == "sale_slip" and out["sure"] is True
+    # a packet that might be a shelf -> confirm, with the next guess first in the list
+    seen = {"kind": "product", "sure": False, "maybe": "shelf"}
+    out = camera.read(biz, OWNER, PHOTO, FakeVision(seen), readers={"product": lambda imgs: {"read": True, "items": []}})
+    assert out["confirm"] is True and out["maybe"] == "shelf" and out["alternatives"][0] == "shelf"
+    # a chip the person tapped is their answer -> no second question
+    out = camera.read(biz, OWNER, PHOTO, FakeVision({}, SLIP), hint="sale_slip")
+    assert out["sure"] is True and "confirm" not in out
+
+
+def test_a_return_without_the_bill_date_is_confirmed_first(env):
+    store, camera, biz, rice, _ = env
+    bill = _bill(store, biz, rice)
+    out = camera.read(biz, OWNER, PHOTO, FakeVision(dict(OUR_SLIP, bill_no=bill["number"], bill_date=None, sure=True)))
+    assert out["kind"] == "issued_bill" and out["confirm"] is True
+    out = camera.read(biz, OWNER, PHOTO, FakeVision(dict(OUR_SLIP, bill_no=bill["number"],
+                                                          bill_date=bill["local_date"], sure=True)))
+    assert out["kind"] == "issued_bill" and "confirm" not in out
 
 
 def test_a_chip_skips_the_what_is_it_read(env):
@@ -288,6 +322,18 @@ def test_clips_and_voice_join_into_one_vertical_video():
         assert seconds_of(out) >= 5.5  # as long as the voice, not cut at the clips' 4 s
         assert cw.build_reel([silent, sound])  # no voice: still one video
     assert cw.build_reel([]) == b""
+
+
+def test_added_items_find_their_own_scenes_by_name(env):
+    """The video's items were just added (the catalogue moved each scene to its item): the video is made by name."""
+    store, camera, biz, rice, _ = env
+    with store._tx() as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS pos_product_clips (product_id TEXT PRIMARY KEY, business_id TEXT NOT"
+                     " NULL, clip BLOB NOT NULL, at TEXT NOT NULL)")
+        conn.execute("INSERT INTO pos_product_clips VALUES (?, ?, ?, ?)", (rice, biz, b"rice-scene", "2026-12-11"))
+    assert camera.reel_clips(biz, OWNER, [], [], names=["sona rice 1KG", "Nothing like this"]) == [b"rice-scene"]
+    with pytest.raises(PosError):
+        camera.reel_clips(biz, "stranger", [], [], names=["Sona Rice 1kg"])
 
 
 def test_routes_need_sign_in():

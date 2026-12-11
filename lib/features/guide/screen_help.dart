@@ -48,6 +48,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -396,12 +397,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'హాజరు వేయి, పనులు, షాప్ ఫోన్ హాజరు, జీతాలు — పెద్ద బటన్లు.',
   ]),
   '/biz/:id/staff/today': _H("Today's attendance", 'ఈ రోజు హాజరు', [
-    'The number on top is who is here today. Each row shows when they came and a mark: P, A, OT or leave.',
-    'Tap a person, then one big button: Present, Absent, Overtime (pick the hours) or Leave.',
+    'The number on top is who is here today; under it how many are absent, late and far away. Each row shows when they came and went and a mark: P, A, OT or leave.',
+    'Under each name: how it was marked (live face, shop phone, by owner), at the shop or far (with the distance), late, "from outside — your call" and "old app — no face check". These are never hidden.',
+    'Tap a person, then one big button: Present, Absent, Overtime (1-4 hours, or Other to type the hours) or Leave.',
     'The big button at the bottom is your own check in / out. Shop phone attendance and setup are in the three-dot menu.',
   ], [
-    'పైన సంఖ్య ఈ రోజు ఎంతమంది వచ్చారు. ప్రతి వరుసలో ఎప్పుడు వచ్చారు, ఒక గుర్తు: P, A, OT లేదా సెలవు.',
-    'ఒకరిని నొక్కి, ఒక పెద్ద బటన్: వచ్చారు, రాలేదు, ఎక్కువ గంటలు (గంటలు ఎంచుకోండి) లేదా సెలవు.',
+    'పైన సంఖ్య ఈ రోజు ఎంతమంది వచ్చారు; కింద ఎంతమంది రాలేదు, ఆలస్యం, దూరంగా. ప్రతి వరుసలో ఎప్పుడు వచ్చారు, వెళ్లారు, ఒక గుర్తు: P, A, OT లేదా సెలవు.',
+    'ప్రతి పేరు కింద: ఎలా వేశారు (ముఖం లైవ్, షాప్ ఫోన్, ఓనర్), షాప్ దగ్గరా దూరమా (మీటర్లతో), ఆలస్యం, "బయట నుంచి — మీరు ఒప్పుకోవాలి", "పాత యాప్ — ముఖం చెక్ లేదు". ఇవి ఎప్పుడూ దాచం.',
+    'ఒకరిని నొక్కి, ఒక పెద్ద బటన్: వచ్చారు, రాలేదు, ఎక్కువ గంటలు (1-4 గంటలు, లేదా "వేరే" నొక్కి గంటలు రాయండి) లేదా సెలవు.',
     'కింద పెద్ద బటన్ మీ హాజరు వేయడానికి. షాప్ ఫోన్ హాజరు, సెటప్ మూడు చుక్కల మెనూలో.',
   ]),
   '/biz/:id/staff/checkin': _H('Check in / out', 'హాజరు వేయి', [
@@ -419,18 +422,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోటోలు ఓనర్ / మేనేజర్‌కి మాత్రమే; 90 రోజుల తర్వాత తీసేస్తాం.',
   ]),
   '/biz/:id/staff/person/:ref': _H('One staff member', 'ఒక సిబ్బంది', [
-    'The number on top is the salary to give this month. Tap a day to change it: present, absent, overtime or leave.',
-    'The bottom button gives an advance or a bonus (1 how much, 2 saved). Salary settings and other months: ⋮.',
+    'The number on top is the salary to give this month. Below it the salary line by line: days × a day\'s pay, OT, paid shop holidays, bonus, advance, and what is left to give.',
+    '"Salary settings" (or "Set the salary"): per month or per day, the amount and the OT rate an hour; it changes only after your yes.',
+    'Tap a day to change it: present, absent, overtime (pick or type the hours) or leave. A day row also shows the advance given that day.',
+    'The bottom button gives an advance or a bonus (1 how much, 2 saved). Other months: ⋮.',
   ], [
-    'పైన నంబర్ ఈ నెల ఇవ్వాల్సిన జీతం. రోజు నొక్కి మార్చండి: వచ్చారు, రాలేదు, OT, సెలవు.',
-    'కింద బటన్‌తో అడ్వాన్స్ లేదా బోనస్ (1 ఎంత, 2 సేవ్). జీతం సెట్టింగ్, ఇతర నెలలు: ⋮.',
+    'పైన నంబర్ ఈ నెల ఇవ్వాల్సిన జీతం. కింద జీతం లెక్క: రోజులు × రోజు జీతం, OT, జీతంతో షాప్ సెలవులు, బోనస్, అడ్వాన్స్, ఇంకా ఇవ్వాల్సింది.',
+    '"జీతం సెట్టింగ్" (లేదా "జీతం పెట్టు"): నెలకా రోజుకా, ఎంత, OT గంటకు ఎంత; మీరు "అవును" అన్నాకే మారుతుంది.',
+    'రోజు నొక్కి మార్చండి: వచ్చారు, రాలేదు, OT (గంటలు ఎంచుకోండి లేదా రాయండి), సెలవు. ఆ రోజు ఇచ్చిన అడ్వాన్స్ కూడా వరుసలో కనిపిస్తుంది.',
+    'కింద బటన్‌తో అడ్వాన్స్ లేదా బోనస్ (1 ఎంత, 2 సేవ్). ఇతర నెలలు: ⋮.',
   ]),
   '/biz/:id/staff/salary': _H('Salary', 'జీతాలు', [
-    'The number on top is the salaries you still have to give this month, worked out from attendance.',
-    'The big button marks the first person as given and writes it into the cashbook as salary. Tap a person for their month.',
+    'The number on top is the salaries you still have to give this month, worked out from attendance. Each row shows days, OT hours and the advance taken.',
+    'Tap a person: "Gave ₹…" marks their salary as given and writes it into the cashbook as salary, or open their month. The big button does the same for the first person.',
+    'Salary not set yet? Tap the person and set it on their month page.',
   ], [
-    'పైన సంఖ్య ఈ నెల ఇంకా ఇవ్వాల్సిన జీతాలు, హాజరు నుంచి లెక్క.',
-    'పెద్ద బటన్ మొదటి వ్యక్తికి ఇచ్చినట్టు గుర్తించి క్యాష్‌బుక్‌లో జీతంగా రాస్తుంది. ఒకరిని నొక్కితే వారి నెల.',
+    'పైన సంఖ్య ఈ నెల ఇంకా ఇవ్వాల్సిన జీతాలు, హాజరు నుంచి లెక్క. ప్రతి వరుసలో రోజులు, OT గంటలు, తీసుకున్న అడ్వాన్స్.',
+    'ఒకరిని నొక్కండి: "₹… ఇచ్చేశాను" ఇచ్చినట్టు గుర్తించి క్యాష్‌బుక్‌లో జీతంగా రాస్తుంది, లేదా వారి నెల తెరవండి. పెద్ద బటన్ మొదటి వ్యక్తికి అదే చేస్తుంది.',
+    'జీతం పెట్టలేదా? ఆ వ్యక్తిని నొక్కి వారి నెల పేజీలో పెట్టండి.',
   ]),
   '/biz/:id/staff/split': _H('Split an order', 'ఆర్డర్ పంచు', [
     'Say or type the order. Each part shows the person who usually does it.',
@@ -1380,23 +1389,31 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'బుక్ అయ్యాక పని వాళ్ళ పేరు, నంబర్ వస్తాయి. పని అయ్యాక బుకింగ్ నొక్కి రేటింగ్ (ఒక్కసారే) లేదా ఫిర్యాదు.',
   ]),
   '/pos/:id/crm': _H('Enquiries', 'ఎంక్వైరీలు', [
-    'The number on top is open enquiries. Tap one to follow up, quote or turn it into a customer.',
-    'The big button adds a new enquiry. Quotations, complaints and reports are in the three-dot menu (old page).',
+    'The chips on top switch the view: Enquiries, Today, Quotations, Complaints and Reports (Reports only for people who may see reports).',
+    'Enquiries: open ones first. Search by name or phone, "Only mine" shows yours, and the stage chips show New, Quoted, Won, Lost or All. Tap one to work on it.',
+    'Today: follow-ups due (tap one to write what happened, set the next one, Done or Skip), open value, late and new enquiries, the pipeline by stage and new requests from ASKODOX (tap to save as an enquiry).',
+    'Quotations: tap one to set Sent, Accepted, Rejected or Expired (you say yes / no / stop first). Complaints: open or all; the big button adds one, even without a customer.',
   ], [
-    'పైన సంఖ్య తెరిచి ఉన్న ఎంక్వైరీలు. ఒకటి నొక్కి ఫాలోఅప్, కొటేషన్ లేదా కస్టమర్‌గా మార్చండి.',
-    'పెద్ద బటన్ కొత్త ఎంక్వైరీ చేరుస్తుంది. కొటేషన్లు, ఫిర్యాదులు, రిపోర్ట్స్ మూడు చుక్కల మెనూలో (పాత పేజీ).',
+    'పైన చిప్స్ తో చూపు మార్చండి: ఎంక్వైరీలు, ఈ రోజు, కొటేషన్లు, ఫిర్యాదులు, రిపోర్ట్స్ (రిపోర్ట్స్ చూడగలిగే వాళ్ళకే).',
+    'ఎంక్వైరీలు: తెరిచి ఉన్నవి ముందు. పేరు / ఫోన్ తో వెతకండి, "నావి మాత్రమే" మీవి చూపిస్తుంది, స్టేజ్ చిప్స్ కొత్తవి, కొటేషన్ ఇచ్చినవి, గెలిచినవి, పోయినవి లేదా అన్నీ చూపిస్తాయి. ఒకటి నొక్కి పని చేయండి.',
+    'ఈ రోజు: చేయాల్సిన ఫాలో-అప్‌లు (నొక్కి ఏం జరిగిందో రాయండి, తర్వాతిది పెట్టండి, అయింది లేదా వదిలేయి), తెరిచి ఉన్న విలువ, ఆలస్యమైనవి, కొత్తవి, స్టేజ్ వారీగా, ASKODOX నుంచి వచ్చిన కొత్త అడుగులు (నొక్కితే ఎంక్వైరీగా సేవ్).',
+    'కొటేషన్లు: ఒకటి నొక్కి పంపాం, ఒప్పుకున్నారు, వద్దన్నారు లేదా గడువు అయింది పెట్టండి (ముందు అవును / కాదు / ఆపు). ఫిర్యాదులు: తెరిచినవి లేదా అన్నీ; పెద్ద బటన్ కొత్తది చేరుస్తుంది, కస్టమర్ లేకపోయినా.',
   ]),
-  '/pos/:id/crm/leads': _H('Leads & enquiries', 'Leads & Enquiries', [
-    'Open enquiries on top, one list; tap a lead to work on it. A link with a stage filter opens the old filtered list.',
+  '/pos/:id/crm/leads': _H('Enquiries', 'ఎంక్వైరీలు', [
+    'Open enquiries first, one list. The stage chips show New, Quoted, Won, Lost or All; "Only mine" shows yours; search by name or phone.',
+    'Tap an enquiry to work on it. The big button adds a new one; the chips on top open Today, Quotations, Complaints and Reports.',
   ], [
-    'పైన open enquiries, ఒకే list; lead నొక్కి పని చేయండి. Stage filter ఉన్న link పాత list తెరుస్తుంది.',
+    'తెరిచి ఉన్న ఎంక్వైరీలు ముందు, ఒకే list. స్టేజ్ చిప్స్ కొత్తవి, కొటేషన్ ఇచ్చినవి, గెలిచినవి, పోయినవి లేదా అన్నీ చూపిస్తాయి; "నావి మాత్రమే" మీవి; పేరు / ఫోన్ తో వెతకండి.',
+    'ఎంక్వైరీ నొక్కి పని చేయండి. పెద్ద బటన్ కొత్తది చేరుస్తుంది; పైన చిప్స్ ఈ రోజు, కొటేషన్లు, ఫిర్యాదులు, రిపోర్ట్స్ తెరుస్తాయి.',
   ]),
-  '/pos/:id/crm/lead/:lid': _H('Lead', 'Lead వివరాలు', [
-    'The number on top is what it is worth; below are follow-ups and what happened.',
-    'The big button moves the stage forward (Won can point to the real bill). Lost, notes, follow-up, quotation, assign and customer are in the menu ⋮.',
+  '/pos/:id/crm/lead/:lid': _H('Enquiry', 'ఎంక్వైరీ వివరాలు', [
+    'The number on top is what it is worth; below are its quotations, follow-ups and what happened. Tap a quotation to set its status.',
+    'The big button moves the stage forward (Won can point to the real bill). Tap the stage to set any stage, also back; Lost needs the reason.',
+    'A Won or Lost enquiry opens again only by the owner or a manager, after a yes. Notes, follow-up, quotation, assign and customer are in the menu ⋮.',
   ], [
-    'పైన నంబర్ దీని విలువ; కింద ఫాలో-అప్‌లు, జరిగినవి.',
-    'పెద్ద బటన్ స్టేజ్‌ని ముందుకు జరుపుతుంది (Won కి అసలు బిల్లు ఎంచుకోవచ్చు). Lost, నోట్స్, ఫాలో-అప్, కొటేషన్, అసైన్, కస్టమర్ ⋮ మెనూలో.',
+    'పైన నంబర్ దీని విలువ; కింద కొటేషన్లు, ఫాలో-అప్‌లు, జరిగినవి. కొటేషన్ నొక్కి దాని స్టేటస్ పెట్టండి.',
+    'పెద్ద బటన్ స్టేజ్‌ని ముందుకు జరుపుతుంది (Won కి అసలు బిల్లు ఎంచుకోవచ్చు). స్టేజ్ నొక్కి ఏ స్టేజ్ అయినా పెట్టండి, వెనక్కి కూడా; Lost కి కారణం రాయాలి.',
+    'Won లేదా Lost అయినదాన్ని యజమాని లేదా మేనేజర్ మాత్రమే అవును చెప్పాక మళ్ళీ తెరవగలరు. నోట్స్, ఫాలో-అప్, కొటేషన్, అసైన్, కస్టమర్ ⋮ మెనూలో.',
   ]),
   '/pos/:id/crm/complaint/:cid': _H('Complaint', 'Complaint', [
     'The complaint is on top. The big button moves it to the next status; Resolved / Closed need how it was solved.',
@@ -1450,11 +1467,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రేటు నొక్కితే CGST / SGST / IGST. బిజినెస్ (B2B), ఇతరులు (B2C), HSN కోడ్లు, రద్దైన బిల్లులు కింద ఉన్నాయి. ఇది ఫైల్ చేసిన రిటర్న్ కాదు.',
   ]),
   '/pos/:id/staff': _H('Staff & roles', 'సిబ్బంది & పాత్రలు', [
-    'The number on top is how many people accept orders. Tap a person to pause, change their job or remove them. The big button adds a person: number, then job.',
-    'What each person may open (ticks) is on the old page in the menu ⋮.',
+    'The number on top is how many people accept orders. Tap a person to pause, let them accept orders or not, change their job or remove them (Undo brings them back).',
+    '"Name & what they can open" in the person\'s sheet: change the name and tick what they may open (payment sound is one). It is saved only after your yes.',
+    'The big button adds a person: number, then job. A new person starts with payment sound and their job\'s screen; change it from the done step or their sheet.',
+    'Order alerts (who hears each step) are in the menu ⋮.',
   ], [
-    'పైన నంబర్ ఆర్డర్లు ఒప్పుకునేవారి సంఖ్య. వ్యక్తిని నొక్కితే ఆపడం, పని మార్చడం, తీసేయడం. పెద్ద బటన్ వ్యక్తిని చేరుస్తుంది: నంబర్, తర్వాత పని.',
-    'ఎవరు ఏవి తెరవచ్చు (టిక్స్) ⋮ మెనూలోని పాత పేజీలో ఉంది.',
+    'పైన నంబర్ ఆర్డర్లు ఒప్పుకునేవారి సంఖ్య. వ్యక్తిని నొక్కితే ఆపడం, ఆర్డర్లు ఒప్పుకోవచ్చా వద్దా, పని మార్చడం, తీసేయడం ("తిరిగి తెచ్చు" తో వెనక్కి).',
+    'వ్యక్తి షీట్‌లో "పేరు & ఏవి తెరవచ్చు": పేరు మార్చి, ఏవి తెరవచ్చో టిక్ చేయండి (పేమెంట్ సౌండ్ కూడా ఒకటి). మీరు "అవును" అన్నాకే సేవ్ అవుతుంది.',
+    'పెద్ద బటన్ వ్యక్తిని చేరుస్తుంది: నంబర్, తర్వాత పని. కొత్తవాళ్లకి పేమెంట్ సౌండ్, వాళ్ల పని స్క్రీన్ మొదట; పూర్తయిన స్టెప్‌లో లేదా వారి షీట్‌లో మార్చండి.',
+    'ఆర్డర్ అలర్ట్స్ (ఏ స్టెప్ ఎవరికి) ⋮ మెనూలో.',
   ]),
   '/order-desk/enter': _H('Order at a shop / table', 'షాప్ / టేబుల్ ఆర్డర్', [
     'The big button photographs the QR on the shop or table; or search the shop by its name. The menu opens.',
@@ -1777,6 +1798,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'షాప్ లో ఉంచే పాత ఫోన్ లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
     'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, కాదు = లెక్క నేర్పు, ఆపు = ఈ లైన్లు ఆపు.',
+  ]),
+  '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
+    'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
+    'ASKODOX says what it saw and what it will do: add items, fill the purchase bill, bill the sale, or record the return. Yes does it, no changes it, stop leaves it.',
+    'A shop video gives the items, then asks: a video with voice, without voice, or none. You share the video yourself.',
+  ], [
+    'ప్యాకెట్, షెల్ఫ్, మెనూ బోర్డు, సప్లయర్ బిల్లు, మన బిల్లు / చిట్టీ, లేదా కస్టమర్ తెచ్చిన బిల్లు కెమెరాకు చూపించండి. వెలుతురు తక్కువైతే దగ్గరగా తీయండి.',
+    'ఏం కనిపించిందో, ఏం చేస్తానో ASKODOX చెబుతుంది: ఐటమ్స్ జోడించడం, కొనుగోలు బిల్లు నింపడం, అమ్మకం బిల్లు, రిటర్న్. అవును = చేస్తుంది, కాదు = మారుస్తుంది, ఆపు = వదిలేస్తుంది.',
+    'షాప్ వీడియో చూపిస్తే ఐటమ్స్ తీసి, వాయిస్‌తో వీడియో / వాయిస్ లేకుండా / వద్దు అని అడుగుతుంది. వీడియో మీరే షేర్ చేయాలి.',
   ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
     'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',

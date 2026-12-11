@@ -7,16 +7,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
-const _allowedHooks = <String, int>{
-  'lib/features/business/presentation/biz_routes.dart': 3,
-  'lib/features/pos/presentation/pos_routes.dart': 4,
-  'lib/features/steps/presentation/crm_steps_screens.dart': 2,
-  'lib/features/steps/presentation/people_steps_screens.dart': 2,
-  'lib/features/steps/presentation/person_steps_screens.dart': 2,
-  'lib/features/steps/presentation/pos_staff_steps_screens.dart': 2,
-  'lib/features/steps/presentation/staff_steps_screens.dart': 4,
-};
+/// Old-page hooks still allowed per file. Stage 2 is done: none. Code lines only, comments are not counted.
+const _allowedHooks = <String, int>{};
 
 /// Stage 1 (and each stage-2 group as it lands): these routes always open the 3-step page; `?full=1` does nothing.
 const _stage1Routes = <String>[
@@ -91,6 +83,15 @@ const _stage1Routes = <String>[
   '/pos/:id/customers/:cid',
   '/pos/:id/crm/customer/:cid',
   '/pos/:id/gst',
+  // Stage 2, group 6 (staff).
+  '/pos/:id/staff',
+  '/biz/:id/staff/person/:ref',
+  '/biz/:id/staff/today',
+  '/biz/:id/staff/salary',
+  // Stage 2, group 10 (CRM).
+  '/pos/:id/crm',
+  '/pos/:id/crm/leads',
+  '/pos/:id/crm/lead/:lid',
   // Stage 2, group 9c (team).
   '/pos/:id/team',
 ];
@@ -161,6 +162,15 @@ const _removedClasses = <String>[
   'AskodoxPosCustomerScreen',
   'AskodoxPosGstScreen',
   'AskodoxPosCrmCustomerScreen',
+  // Stage 2, group 6 (staff).
+  'AskodoxPosStaffScreen',
+  'AskodoxBizStaffPersonScreen',
+  'AskodoxBizSalaryScreen',
+  'AskodoxBizAttTodayScreen',
+  // Stage 2, group 10 (CRM).
+  'AskodoxPosCrmScreen',
+  'AskodoxPosCrmLeadsScreen',
+  'AskodoxPosCrmLeadScreen',
   // Stage 2, group 9c (team).
   'AskodoxAuthorityTeamScreen',
 ];

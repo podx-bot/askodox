@@ -8,6 +8,7 @@ import '../../notifications/application/askodox_notifications.dart' show askodox
 import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
+import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
 import '../../../core/flags/askodox_release_phase.dart';
@@ -2502,6 +2503,12 @@ class _AskodoxPrimaryHomeScreenState
     for (final a in attachments.where((a) => a.isVideo).take(1)) {
       ref.read(askodoxCatalogVideoProvider.notifier).state =
           AskodoxCatalogVideo(bytes: a.bytes, mimeType: a.mimeType, at: DateTime.now());
+    }
+    // Owner 2026-12-11: a photo sent here (a bill, a packet, a returned bill) is kept in memory so "do it with the
+    // camera" (`/my-shop/camera-work`) reads the SAME photo when the reply opens it.
+    for (final a in attachments.where((a) => a.isImage).take(1)) {
+      ref.read(askodoxCameraWorkPhotoProvider.notifier).state =
+          AskodoxCameraWorkPhoto(bytes: a.bytes, mimeType: a.mimeType, at: DateTime.now());
     }
     // The running-order chips above the chat follow what is happening (a new order, a finished one).
     if (askodoxLiveOrderChip) unawaited(ref.read(askodoxLiveOrdersProvider.notifier).refresh());

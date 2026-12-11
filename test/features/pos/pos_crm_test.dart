@@ -57,30 +57,30 @@ void main() {
     expect(askodoxCrmStages.last, 'lost');
   });
 
-  testWidgets('a lost lead always sends the reason with the version it was read at', (tester) async {
-    var stage = 'contacted';
-    final api = _Api((method, path, body) {
-      if (method == 'PATCH') stage = '${(body as Map)['stage']}';
-      return {
-        'id': 'lead1', 'name': 'Ravi', 'kind': 'lead', 'source': 'walk_in', 'need': 'Dining table', 'stage': stage,
-        'version': 3, 'value_paise': 2500000, 'customer_id': null, 'lost_reason': stage == 'lost' ? 'Price' : '',
-        'assigned_to': {'me': true, 'last4': '0001'}, 'followups': [], 'quotations': [],
-        'timeline': [{'kind': 'created', 'text': 'lead · walk_in', 'at': '2026-10-27T06:00:00+00:00'}],
-      };
-    });
-    await _pump(tester, api, const AskodoxPosCrmLeadScreen(businessId: 'b1', leadId: 'lead1'));
-    expect(find.text('Ravi'), findsOneWidget);
-    expect(find.byKey(const Key('askodoxCrmQuote')), findsOneWidget);
-    expect(find.byKey(const Key('askodoxCrmToCustomer')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxCrmSetStage-lost')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Price too high');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    final sent = api.calls['PATCH /api/pos/businesses/b1/crm/leads/lead1'] as Map;
-    expect(sent['stage'], 'lost');
-    expect(sent['lost_reason'], 'Price too high');
-    expect(sent['version'], 3);
+  test('a link\'s ?tab= and ?stage= open the right view of the one CRM page', () {
+    // The follow-up push sends ?tab=followups: it lands on today's follow-ups.
+    expect(askodoxCrmView('followups'), 'today');
+    expect(askodoxCrmView('today'), 'today');
+    expect(askodoxCrmView('quotations'), 'quotations');
+    expect(askodoxCrmView('complaints'), 'complaints');
+    expect(askodoxCrmView('reports'), 'reports');
+    expect(askodoxCrmView('leads'), 'leads');
+    expect(askodoxCrmView(''), 'leads');
+    expect(askodoxCrmView('something-old'), 'leads');
+    expect(askodoxCrmLeadFilter('quoted'), 'quoted');
+    expect(askodoxCrmLeadFilter('all'), 'all');
+    expect(askodoxCrmLeadFilter(''), 'open');
+    expect(askodoxCrmLeadFilter('nope'), 'open');
+  });
+
+  test('a lead moves like the server allows: back too, a closed one only for the owner or a manager', () {
+    expect(askodoxCrmStageMoves('new', canReopen: false), ['contacted', 'quoted', 'negotiation', 'won', 'lost']);
+    expect(askodoxCrmStageMoves('contacted', canReopen: false), ['new', 'quoted', 'negotiation', 'won', 'lost']);
+    expect(askodoxCrmStageMoves('quoted', canReopen: false), ['contacted', 'negotiation', 'won', 'lost']);
+    expect(askodoxCrmStageMoves('won', canReopen: false), isEmpty);
+    expect(askodoxCrmStageMoves('lost', canReopen: true), askodoxCrmOpenStages);
+    expect(askodoxCrmCanReopen({'my_role': 'manager'}), isTrue);
+    expect(askodoxCrmCanReopen({'my_role': 'cashier'}), isFalse);
   });
 
   testWidgets('customer history shows the real bills, dues and open complaints', (tester) async {

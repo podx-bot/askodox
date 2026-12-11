@@ -53,25 +53,21 @@ final askodoxBizRoutes = <GoRoute>[
       path: '/biz/:id/reports/settings',
       builder: (c, s) => AskodoxReportSettingsStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/staff', builder: (c, s) => AskodoxBizStaffScreen(businessId: s.pathParameters['id']!)),
+  // Staff pages are 3-step pages; their old pages were removed 2026-12-11 (tester advice 25): markers, salary settings,
+  // salary lines and "given" for any person live in them.
   GoRoute(
       path: '/biz/:id/staff/today',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizAttTodayScreen(businessId: s.pathParameters['id']!)
-          : AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!, said: s.uri.queryParameters['say'] ?? '')),
+      builder: (c, s) => AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!, said: s.uri.queryParameters['say'] ?? '')),
   GoRoute(
       path: '/biz/:id/staff/checkin',
       builder: (c, s) => AskodoxCheckInStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/staff/kiosk', builder: (c, s) => AskodoxBizKioskScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/staff/person/:ref',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizStaffPersonScreen(businessId: s.pathParameters['id']!, staffRef: s.pathParameters['ref']!)
-          : AskodoxStaffPersonStepsScreen(businessId: s.pathParameters['id']!, staffRef: s.pathParameters['ref']!)),
+      builder: (c, s) => AskodoxStaffPersonStepsScreen(businessId: s.pathParameters['id']!, staffRef: s.pathParameters['ref']!)),
   GoRoute(
       path: '/biz/:id/staff/salary',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizSalaryScreen(businessId: s.pathParameters['id']!)
-          : AskodoxSalaryStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxSalaryStepsScreen(businessId: s.pathParameters['id']!)),
   // Canvas "Order" (owner 2026-11-29): a spoken order split into tasks for the people who usually do each part.
   GoRoute(
       path: '/biz/:id/staff/split',

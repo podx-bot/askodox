@@ -19,7 +19,6 @@ import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
-import 'pos_crm_screens.dart';
 import 'delivery_jobs_screens.dart';
 import 'pos_home_screen.dart';
 import 'my_payment_alerts_screen.dart';
@@ -27,7 +26,6 @@ import 'money_screens.dart';
 import 'my_phone_payments_screen.dart';
 import 'payments_hub_screen.dart';
 import 'pos_payment_alerts_screen.dart';
-import 'pos_records_screens.dart';
 import '../../steps/presentation/collect_steps_screens.dart';
 import '../../steps/presentation/crm_more_steps_screens.dart';
 import '../../steps/presentation/crm_steps_screens.dart';
@@ -65,6 +63,7 @@ import '../../morning_brief/morning_brief_screen.dart';
 import '../../table_watch/table_watch_screen.dart';
 import '../../table_watch/table_report_screen.dart';
 import '../../camera_eyes/camera_eyes_screen.dart';
+import '../../camera_work/camera_work_screen.dart';
 import '../../yield/live_stock.dart';
 import '../../yield/stock_setup.dart';
 import '../../yield/rate_trend.dart';
@@ -209,6 +208,7 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
+  GoRoute(path: '/my-shop/camera-work', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-work', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
   GoRoute(
@@ -271,21 +271,19 @@ final askodoxPosRoutes = <GoRoute>[
               jumpIfOne: true)),
   GoRoute(
       path: '/pos/:id/crm',
-      // A link with ?tab= (complaints, quotations ...) still opens the old tabbed page.
-      builder: (context, state) => state.uri.queryParameters['full'] == '1' || (state.uri.queryParameters['tab'] ?? '').isNotEmpty
-          ? AskodoxPosCrmScreen(businessId: state.pathParameters['id']!, initialTab: state.uri.queryParameters['tab'] ?? '')
-          : AskodoxEnquiriesStepsScreen(businessId: state.pathParameters['id']!)),
+      // The whole CRM is the 3-step page (owner 2026-12-11: no old page). ?tab= picks its view: today / followups (the
+      // follow-up push), quotations, complaints, reports; anything else = the enquiries list.
+      builder: (context, state) => AskodoxEnquiriesStepsScreen(
+          businessId: state.pathParameters['id']!, view: state.uri.queryParameters['tab'] ?? '')),
   GoRoute(
       path: '/pos/:id/crm/leads',
-      // A stage filter (?stage=) or ?full=1 keeps the old filtered list; plain = the 3-piece Enquiries page.
-      builder: (context, state) => state.uri.queryParameters['full'] == '1' || (state.uri.queryParameters['stage'] ?? '').isNotEmpty
-          ? AskodoxPosCrmLeadsScreen(businessId: state.pathParameters['id']!, stage: state.uri.queryParameters['stage'] ?? '')
-          : AskodoxEnquiriesStepsScreen(businessId: state.pathParameters['id']!)),
+      // The enquiries list; ?stage= filters it (a pipeline row, a stage link).
+      builder: (context, state) => AskodoxEnquiriesStepsScreen(
+          businessId: state.pathParameters['id']!, view: 'leads', stage: state.uri.queryParameters['stage'] ?? '')),
   GoRoute(
       path: '/pos/:id/crm/lead/:lid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosCrmLeadScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)
-          : AskodoxCrmLeadStepsScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)),
+      builder: (context, state) =>
+          AskodoxCrmLeadStepsScreen(businessId: state.pathParameters['id']!, leadId: state.pathParameters['lid']!)),
   GoRoute(
       path: '/pos/:id/crm/complaint/:cid',
       builder: (context, state) => AskodoxCrmComplaintStepsScreen(businessId: state.pathParameters['id']!, complaintId: state.pathParameters['cid']!)),
@@ -385,11 +383,10 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/gst',
       builder: (context, state) => AskodoxGstStepsScreen(businessId: state.pathParameters['id']!)),
+  // The shop's people: names, roles and what each may open live in the 3-step page (old page removed 2026-12-11).
   GoRoute(
       path: '/pos/:id/staff',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosStaffScreen(businessId: state.pathParameters['id']!)
-          : AskodoxPosStaffStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPosStaffStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 6): buy in one form, sell in another -- the real cost of a kg, profit, day stock.
   GoRoute(path: '/weekly', builder: (context, state) => const AskodoxWeeklyReportScreen()),
   GoRoute(path: '/trend', builder: (context, state) => const AskodoxRateTrendScreen()),
@@ -398,6 +395,12 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/pos/:id/desk-phone', builder: (context, state) => AskodoxDeskKioskScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/cameras', builder: (context, state) => AskodoxShopCamerasScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/camera-eyes', builder: (context, state) => AskodoxCameraEyesScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(
+      path: '/pos/:id/camera-work',
+      builder: (context, state) => AskodoxCameraWorkScreen(
+          businessId: state.pathParameters['id']!,
+          showLog: state.uri.queryParameters['log'] == '1',
+          fromChat: state.uri.queryParameters['video'] == '1')),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),
