@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -11,6 +12,7 @@ class _Api implements ApiClient {
   _Api(this.reply);
   final Object? Function(String method, String path, Object? body) reply;
   final calls = <String, Object?>{};
+  final gets = <String>[];
 
   Future<ApiResult<T>> _go<T>(String method, String path, Object? body) async {
     calls['$method $path'] = body;
@@ -18,7 +20,10 @@ class _Api implements ApiClient {
   }
 
   @override
-  Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) => _go('GET', path.split('?').first, null);
+  Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) {
+    gets.add('$path ${options.query}');
+    return _go('GET', path.split('?').first, null);
+  }
   @override
   Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
       _go('POST', path, body);
@@ -95,6 +100,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillHistorySteps')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  // Stage 2 of tester advice 25: the old history pages are gone; their filters and totals live here, a row opens the bill.
+  testWidgets('bill history: kind chips, totals by way of paying, baaki from the server, a row opens the bill', (tester) async {
+    final api = _Api((m, path, b) => {
+          'bills': [
+            {'id': 'v1', 'number': 'B1', 'customer_name': 'Ravi', 'local_date': '2026-11-24', 'total_paise': 20000, 'due_paise': 0, 'status': 'issued', 'modes': ['cash'], 'printed': true},
+            {'id': 'v2', 'number': 'B2', 'customer_name': '', 'local_date': '2026-11-24', 'total_paise': 30000, 'due_paise': 30000, 'status': 'issued', 'modes': [], 'printed': false},
+            {'id': 'v3', 'number': 'B3', 'customer_name': 'Sita', 'local_date': '2026-11-24', 'total_paise': 5000, 'due_paise': 0, 'status': 'cancelled', 'modes': ['cash'], 'printed': true},
+            {'id': 'v4', 'number': 'B4', 'customer_name': 'Anil', 'local_date': '2026-11-24', 'total_paise': 7000, 'due_paise': 0, 'status': 'issued', 'modes': ['phonepe'], 'printed': true},
+          ],
+          'totals': {'cash': 20000, 'phonepe': 7000, 'due': 30000},
+        });
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (c, s) => const AskodoxBillHistoryStepsScreen(businessId: 'b1')),
+      GoRoute(path: '/pos/:id/invoice/:iid', builder: (c, s) => Text('bill ${s.pathParameters['iid']}', key: const Key('openedBill'))),
+    ]);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillHistoryStepsFull')), findsNothing);
+    expect(find.textContaining('Cash ₹200'), findsWidgets);
+    expect(find.textContaining('PhonePe ₹70'), findsOneWidget);
+    expect(find.textContaining('not printed'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('askodoxBillHistoryStepsKind-cash')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v3')), findsNothing);
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v4')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('askodoxBillHistoryStepsKind-online')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v4')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v1')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('askodoxBillHistoryStepsKind-cancelled')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v3')), findsOneWidget);
+
+    // Baaki asks the server for every unpaid bill, any date.
+    api.gets.clear();
+    await tester.tap(find.byKey(const Key('askodoxBillHistoryStepsKind-due')));
+    await tester.pumpAndSettle();
+    expect(api.gets.any((g) => g.contains('due: true') && g.contains('date_from: ,')), isTrue, reason: '${api.gets}');
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v2')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBillHistoryStepsRow-v1')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('askodoxBillHistoryStepsRow-v2')));
+    await tester.pumpAndSettle();
+    expect(find.text('bill v2'), findsOneWidget);
   });
 
   testWidgets('sales: total, how it was paid, best sellers', (tester) async {

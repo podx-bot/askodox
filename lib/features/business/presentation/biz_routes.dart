@@ -51,9 +51,7 @@ final askodoxBizRoutes = <GoRoute>[
           : AskodoxDuesStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/money/history',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizBillHistoryScreen(businessId: s.pathParameters['id']!)
-          : AskodoxBillHistoryStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxBillHistoryStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/reports',
       builder: (c, s) => s.uri.queryParameters['full'] == '1'
