@@ -67,7 +67,12 @@ FLOWS: Dict[str, tuple] = {
 }
 CLOSED = ("done", "rejected", "cancelled")
 SOURCES = ("table_qr", "shop_qr", "counter", "reception", "shop_link",  # shop_link = the public askodox.com/s/<name> page
-           "desk_phone")  # desk_phone = ASKODOX Desk: the shop's own phone / tablet at the entrance (owner 2026-12-04)
+           "desk_phone",  # desk_phone = ASKODOX Desk: the shop's own phone / tablet at the entrance (owner 2026-12-04)
+           "cart")  # cart = one shop's part of the buyer's many-shop cart (buyer_cart.py, owner 2026-12-11)
+# Owner 2026-12-11 (marketplace gaps): an open order HOLDS its items, so two buyers can never get the last one.
+HOLD_PLACED = timedelta(minutes=30)   # a placed order holds its items this long (then the shop has to look)
+HOLD_AWAITING = timedelta(minutes=15)  # an order waiting for its safe (escrow) payment holds only this long
+SHOW_LEFT_UNDER = 5000  # buyers see "only N left" when 1..5 are left
 ESCALATE_AFTER = timedelta(seconds=60)
 MAX_OPEN_PER_CUSTOMER = 3
 
@@ -85,6 +90,8 @@ STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
     "done": ("Completed. Thank you!", "పూర్తయింది. ధన్యవాదాలు!"),
     "rejected": ("The shop could not take this order.", "షాప్ ఈ ఆర్డర్ తీసుకోలేకపోయింది."),
     "cancelled": ("Cancelled.", "రద్దు చేశారు."),
+    # Owner 2026-12-11: a cart order paid through the safe-pay (escrow) partner waits here until the money is held.
+    "awaiting_pay": ("Waiting for your payment.", "మీ పేమెంట్ కోసం వేచి ఉంది."),
 }
 _THANKS = ("served", "handed", "delivered", "done")
 _FLOOR = ("tables", "kitchen", "sell", "deliver")
@@ -151,6 +158,13 @@ class PosFrontDesk:
             for column in ("courier", "awb"):  # owner 2026-12-04: sent by courier -> its name + AWB number
                 try:
                     conn.execute(f"ALTER TABLE pos_desk_orders ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                except sqlite3.OperationalError:
+                    pass
+            # Owner 2026-12-11 (marketplace gaps): when it will reach the buyer, when it was handed over, its cart.
+            for column, kind in (("promise_by", "TEXT"), ("promise_how", "TEXT NOT NULL DEFAULT ''"),
+                                 ("delivered_at", "TEXT"), ("basket_id", "TEXT NOT NULL DEFAULT ''")):
+                try:
+                    conn.execute(f"ALTER TABLE pos_desk_orders ADD COLUMN {column} {kind}")
                 except sqlite3.OperationalError:
                     pass
             from app.services.shop_order_rules import SCHEMA as RULES_SCHEMA
@@ -311,9 +325,46 @@ class PosFrontDesk:
                 pass  # a push problem never fails an order
 
     # ------------------------------------------------------------------ menu
-    def _menu(self, conn: sqlite3.Connection, business_id: str, *, everything: bool = False) -> List[Dict[str, Any]]:
+    def _held(self, conn: sqlite3.Connection, business_id: str, exclude: str = "") -> Dict[str, int]:
+        """What open, not-yet-billed orders hold (product -> qty_milli). Billing takes the stock itself, so a billed
+        order holds nothing more; a placed order holds 30 minutes, one waiting for its safe payment 15 minutes; an
+        accepted one holds until it is billed or closed."""
+        now = self._now()
+        held: Dict[str, int] = {}
+        for r in conn.execute("SELECT id, stage, placed_at, items_json FROM pos_desk_orders WHERE business_id = ? AND"
+                              " invoice_id IS NULL AND stage NOT IN ('done', 'rejected', 'cancelled')", (business_id,)):
+            if r["id"] == exclude:
+                continue
+            try:
+                age = now - datetime.fromisoformat(r["placed_at"])
+            except (TypeError, ValueError):
+                continue
+            if (r["stage"] == "placed" and age > HOLD_PLACED) or (r["stage"] == "awaiting_pay" and age > HOLD_AWAITING):
+                continue
+            try:
+                lines = json.loads(r["items_json"] or "[]")
+            except (TypeError, ValueError):
+                continue
+            for line in lines:
+                if line.get("status") == "unavailable":
+                    continue
+                pid = line.get("product_id")
+                if pid:
+                    held[pid] = held.get(pid, 0) + int(line.get("qty_milli") or 0)
+        return held
+
+    def _left_map(self, conn: sqlite3.Connection, business_id: str, exclude: str = "") -> Dict[str, int]:
+        """Tracked items only: stock - held (may be below 0 when the counter sold more than the book says)."""
+        stock = self.store._stock_map(conn, business_id)
+        held = self._held(conn, business_id, exclude)
+        return {r["id"]: stock.get(r["id"], 0) - held.get(r["id"], 0) for r in conn.execute(
+            "SELECT id FROM pos_products WHERE business_id = ? AND track_stock = 1", (business_id,))}
+
+    def _menu(self, conn: sqlite3.Connection, business_id: str, *, everything: bool = False,
+              hold: bool = True) -> List[Dict[str, Any]]:
         today = self._today()
         stock = self.store._stock_map(conn, business_id)
+        left_map = self._left_map(conn, business_id) if hold else {}
         PosBills.number_items(conn, business_id)  # every item has its menu number (billing by number)
         out = []
         photos: set = set()
@@ -346,7 +397,8 @@ class PosFrontDesk:
             if only_on and only_on != today and not everything:
                 continue  # a "today only" item of another day
             sold_out = ("sold_out_on" in r.keys() and r["sold_out_on"] == today)
-            tracked_out = bool(r["track_stock"]) and stock.get(r["id"], 0) <= 0
+            left = left_map.get(r["id"], stock.get(r["id"], 0)) if r["track_stock"] else None
+            tracked_out = bool(r["track_stock"]) and (left if left is not None else 0) <= 0
             item = {"id": r["id"], "name": r["name"], "name_te": r["name_te"] or "", "price_paise": r["price_paise"],
                     "unit": r["unit"], "today_only": bool(only_on) and only_on == today,
                     "available": not sold_out and not tracked_out, "rate_bp": r["rate_bp"],
@@ -361,7 +413,10 @@ class PosFrontDesk:
                 item["offer"] = json.loads(r["offer"]) if "offer" in r.keys() and r["offer"] else None
             except (TypeError, ValueError):
                 item["offer"] = None
+            if left is not None and 0 < left <= SHOW_LEFT_UNDER and not everything:
+                item["only_left"] = round(left / 1000, 3)  # "only 2 left" (never the exact stock otherwise)
             if everything:
+                item["stock_left"] = round(left / 1000, 3) if left is not None else None
                 item["buy_only"] = buy_only
                 item["today_only_flag"] = bool(only_on)
                 item["sold_out"] = sold_out
@@ -1052,10 +1107,10 @@ class PosFrontDesk:
 
     # ------------------------------------------------------------------ placing
     def _items_from(self, conn: sqlite3.Connection, business_id: str, raw_items: List[Dict[str, Any]],
-                    user: str = "") -> List[Dict[str, Any]]:
+                    user: str = "", check_left: bool = False) -> List[Dict[str, Any]]:
         if not raw_items or len(raw_items) > 60:
             raise PosError(400, "items", "Choose 1-60 items.")
-        menu = {m["id"]: m for m in self._menu(conn, business_id)}
+        menu = {m["id"]: m for m in self._menu(conn, business_id, hold=check_left)}
         merged: Dict[str, Dict[str, Any]] = {}
         for raw in raw_items:
             pid = str(raw.get("product_id") or "")
@@ -1086,11 +1141,24 @@ class PosFrontDesk:
             line["qty_milli"] += qty
             if raw.get("note"):
                 line["note"] = _clean(raw.get("note"), 120)
+        if check_left:  # owner 2026-12-11: a buyer never orders more than is left -> "only N left, take N?"
+            left = self._left_map(conn, business_id)
+            want: Dict[str, int] = {}
+            for line in merged.values():
+                want[line["product_id"]] = want.get(line["product_id"], 0) + line["qty_milli"]
+            for pid, qty in want.items():
+                if pid in left and qty > left[pid]:
+                    have = max(0, left[pid])
+                    name = menu[pid]["name"]
+                    raise PosError(409, "short", f"{name}: {have / 1000:g} మాత్రమే ఉంది (only {have / 1000:g} left).", product_id=pid, left_milli=have, name=name)
         return list(merged.values())
 
     def place(self, user: str, code: Optional[str], payload: Dict[str, Any], *, business_id: Optional[str] = None,
-              source: Optional[str] = None) -> Dict[str, Any]:
-        """A customer (code = the QR text) or a staff member for a walk-in (business_id + source counter / reception)."""
+              source: Optional[str] = None, awaiting_pay: bool = False, basket_id: str = "") -> Dict[str, Any]:
+        """A customer (code = the QR text) or a staff member for a walk-in (business_id + source counter / reception).
+
+        awaiting_pay (owner 2026-12-11): a cart order paid through the safe-pay partner -- saved but hidden from the
+        shop (no push, no automatic decision) until the money is held (``release_awaiting``); it lapses in 15 minutes."""
         txn = _clean(payload.get("client_txn_id"), 64)
         if len(txn) < 8:
             raise PosError(400, "client_txn_id", "client_txn_id (8-64 characters) is required.")
@@ -1146,7 +1214,8 @@ class PosFrontDesk:
                                         " AND stage NOT IN ('done', 'rejected', 'cancelled')", (business_id, user)).fetchone()["n"]
                 if open_now >= MAX_OPEN_PER_CUSTOMER:
                     raise PosError(429, "too_many", "You already have 3 orders running here. Wait for one to finish.")
-            items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user)
+            items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user,
+                                     check_left=not staff_made)
             address = _clean(payload.get("address"), 240)
             lat, lng = self._pin(payload.get("lat"), payload.get("lng"))
             if kind == "delivery" and len(address) < 6 and lat is None:
@@ -1173,12 +1242,26 @@ class PosFrontDesk:
                 (order_id, business_id, src, kind, table_id, "" if staff_made else user,
                  _clean(payload.get("name"), 40), phone[-15:], address, _clean(payload.get("landmark"), 80), lat, lng,
                  json.dumps(items), _clean(notes, 160), txn, now, now))
-            self._event(conn, order_id, business_id, "placed", user)
+            promise = self._promise_for(conn, business_id, kind, lat, lng, items)
+            conn.execute("UPDATE pos_desk_orders SET promise_by = ?, promise_how = ?, basket_id = ?, stage = ? WHERE id = ?",
+                         (promise.get("by"), promise.get("how") or "", _clean(basket_id, 40),
+                          "awaiting_pay" if awaiting_pay else "placed", order_id))
+            if awaiting_pay:
+                conn.execute("UPDATE pos_desk_orders SET pay_choice = 'escrow' WHERE id = ?", (order_id,))
+            self._event(conn, order_id, business_id, "awaiting_pay" if awaiting_pay else "placed", user)
             row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
             targets = self._targets(conn, business_id, "new")
             view = self._view(conn, row, user)
             if token:
                 view["token"] = token
+        if awaiting_pay:
+            return view
+        return self._announce(business_id, order_id, user, items, kind, targets, view, token,
+                              auto=not staff_made or src == "desk_phone")
+
+    def _announce(self, business_id: str, order_id: str, user: str, items: List[Dict[str, Any]], kind: str,
+                  targets: List[str], view: Dict[str, Any], token: int = 0, auto: bool = True) -> Dict[str, Any]:
+        """The shop hears about a new order; a customer's order then gets the owner's automatic decision."""
         total = sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
         self._push([u for u in targets if u != user], "కొత్త ఆర్డర్ · New order",
                    f"{len(items)} ఐటమ్స్ · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
@@ -1186,7 +1269,7 @@ class PosFrontDesk:
         # Owner 2026-12-01 (replaces 2026-11-17 "never accepted here"): a customer's order is accepted BY ITSELF when
         # every item is in stock and the owner's own rules are kept; a broken rule = a reject with a reason, an
         # alternative and the refund line; anything in between waits for the owner. The owner overrides in one tap.
-        if not staff_made or src == "desk_phone":  # the desk phone stands in for the customer: the owner's rules decide
+        if auto:  # the desk phone stands in for the customer: the owner's rules decide
             try:
                 decided = self._auto_decide(business_id, order_id)
                 if decided is not None and token:
@@ -1198,6 +1281,38 @@ class PosFrontDesk:
 
                 logging.getLogger(__name__).exception("desk: auto decision failed for %s", order_id)
         return view
+
+    def release_awaiting(self, order_id: str, actor: str = "system:escrow") -> Optional[Dict[str, Any]]:
+        """The safe-pay money is held -> the waiting order goes to the shop like any new order. None = not waiting."""
+        with self.store._tx() as conn:
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()
+            if row is None or row["stage"] != "awaiting_pay":
+                return None
+            row = dict(row)
+            self._set_stage(conn, row, "placed", actor, "payment held safely")
+            targets = self._targets(conn, row["business_id"], "new")
+            fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+            view = self._view(conn, fresh, row["customer_user"])
+        return self._announce(row["business_id"], order_id, row["customer_user"], json.loads(row["items_json"]),
+                              row["kind"], targets, view)
+
+    def _promise_for(self, conn: sqlite3.Connection, business_id: str, kind: str, lat: Any, lng: Any,
+                     items: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """When it reaches the buyer (delivery_promise.py); a failure never stops an order."""
+        try:
+            from app.services import delivery_promise
+
+            km = None
+            if kind == "delivery" and lat is not None and lng is not None:
+                pin = self.shop_pins([business_id]).get(business_id)
+                if pin:
+                    km = self._km(pin, (lat, lng))
+            return delivery_promise.promise(conn, business_id, kind, self._now(), km=km)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception("desk: promise failed for %s", business_id)
+            return {}
 
     def token_today(self, conn: sqlite3.Connection, business_id: str) -> int:
         """The next desk token: 1 + this shop's orders placed since midnight India time (every source counts, so the
@@ -1304,6 +1419,7 @@ class PosFrontDesk:
             owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
             items = json.loads(row["items_json"])
             stock = self.store._stock_map(conn, business_id)
+            stock.update(self._left_map(conn, business_id, exclude=order_id))  # owner 2026-12-11: minus other holds
             tracked = {r["id"]: r["track_stock"] for r in conn.execute(
                 "SELECT id, track_stock FROM pos_products WHERE business_id = ?", (business_id,))}
             short = [i["name"] for i in items if tracked.get(i["product_id"]) and stock.get(i["product_id"], 0) < i["qty_milli"]]
@@ -1411,7 +1527,7 @@ class PosFrontDesk:
             "address": row["address"], "landmark": row["landmark"], "lat": row["lat"], "lng": row["lng"],
             "maps_url": _maps_url(row["lat"], row["lng"], row["address"]) if row["kind"] == "delivery" else "",
             "assignee": row["assignee"], "assignee_user": row.get("assignee_user") or "", "placed_at": row["placed_at"], "updated_at": row["updated_at"],
-            "can_cancel": row["stage"] == "placed", "timeline": self._timeline(conn, row["id"]),
+            "can_cancel": row["stage"] in ("placed", "awaiting_pay"), "timeline": self._timeline(conn, row["id"]),
             "gst": bool(business and business["registration_type"] != "unregistered"),
             "business_phone": business["phone"] if business else "", "invoice": None, "pay": [],
             "pay_choice": row.get("pay_choice") or "",
@@ -1421,6 +1537,7 @@ class PosFrontDesk:
             # Owner 2026-12-02: the people of an order can reach each other by an ASKODOX call from it.
             "customer_on_askodox": bool(row.get("customer_user")) and not str(row.get("customer_user")).startswith("weblink-"),
         }
+        self._view_extras(conn, row, out)
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
                                (row["invoice_id"],)).fetchone()
@@ -1431,7 +1548,7 @@ class PosFrontDesk:
                 balance = max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]))
                 out["invoice"] = {"id": row["invoice_id"], "number": inv["number"], "total_paise": total,
                                   "paid_paise": total - balance, "balance_paise": balance}
-                if balance > 0 and business:
+                if balance > 0 and business and (row.get("pay_choice") or "") != "escrow":  # safe-pay: paid already
                     try:
                         out["pay"] = self.pay_to(business["owner_user_id"], balance, f"Bill {inv['number']}", row["id"])
                     except Exception:
@@ -1455,6 +1572,46 @@ class PosFrontDesk:
             out["escalated"] = bool(row["escalated_at"])
         return out
 
+    def _view_extras(self, conn: sqlite3.Connection, row: Dict[str, Any], out: Dict[str, Any]) -> None:
+        """Owner 2026-12-11 (marketplace gaps): the promised time, live tracking, the return button, the cart."""
+        out["promise"] = None
+        if row.get("promise_by") or row.get("promise_how"):
+            from app.services.delivery_promise import describe
+
+            out["promise"] = describe(row.get("promise_by"), row.get("promise_how") or "", self._now())
+        out["delivered_at"] = row.get("delivered_at")
+        out["basket_id"] = row.get("basket_id") or ""
+        out["track"] = None
+        if row["kind"] == "delivery":
+            try:
+                job = conn.execute("SELECT track_token, drop_code, minutes, status FROM pos_dlv_jobs WHERE desk_order_id = ?"
+                                   " ORDER BY created_at DESC LIMIT 1", (row["id"],)).fetchone()
+            except sqlite3.OperationalError:
+                job = None
+            if job and job["track_token"] and job["status"] != "cancelled":
+                out["track"] = {"url": f"https://askodox.com/t/{job['track_token']}", "drop_code": job["drop_code"] or "",
+                                "eta_min": job["minutes"], "status": job["status"]}
+        out["can_return"] = False
+        out["return_invoice_id"] = None
+        if row.get("invoice_id") and row["stage"] in ("delivered", "handed", "done", "served"):
+            try:
+                rules = conn.execute("SELECT enabled, days FROM pos_return_rules WHERE business_id = ?",
+                                     (row["business_id"],)).fetchone()
+            except sqlite3.OperationalError:
+                rules = None
+            since = row.get("delivered_at") or row["updated_at"]
+            open_window = True
+            if rules is not None:
+                if not rules["enabled"]:
+                    open_window = False
+                elif rules["days"] is not None:
+                    try:
+                        open_window = self._now() - datetime.fromisoformat(since) <= timedelta(days=int(rules["days"]), hours=12)
+                    except (TypeError, ValueError):
+                        open_window = True
+            out["can_return"] = bool(row.get("customer_user")) and open_window and row["kind"] != "dine_in"
+            out["return_invoice_id"] = row["invoice_id"] if out["can_return"] else None
+
     @staticmethod
     def _has_ratings(conn: sqlite3.Connection) -> bool:
         return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pos_ratings'").fetchone() is not None
@@ -1473,9 +1630,19 @@ class PosFrontDesk:
             self._event(conn, d["id"], d["business_id"], "placed", "system", "owner alerted: nobody accepted in 1 minute")
         return due
 
+    def lapse_awaiting(self, conn: sqlite3.Connection) -> int:
+        """A safe-pay order whose money never came in 15 minutes lapses (nothing was taken; the items are free again)."""
+        cutoff = (self._now() - HOLD_AWAITING).isoformat()
+        rows = [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders WHERE stage = 'awaiting_pay' AND placed_at <= ?",
+                                              (cutoff,))]
+        for r in rows:
+            self._set_stage(conn, r, "cancelled", "system", "payment not done in 15 minutes", reason="payment not done")
+        return len(rows)
+
     def escalate_due(self) -> int:
         """Called by the periodic runner and lazily by every desk / tracking read."""
         with self.store._tx() as conn:
+            self.lapse_awaiting(conn)
             due = self._escalate(conn)
             owners = {d["id"]: (conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?",
                                              (d["business_id"],)).fetchone() or [None])[0] for d in due}
@@ -1506,7 +1673,7 @@ class PosFrontDesk:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
             if row is None:
                 raise PosError(404, "order", "Order not found.")
-            if row["stage"] != "placed":
+            if row["stage"] not in ("placed", "awaiting_pay"):
                 raise PosError(409, "stage", "The shop already accepted this order. Ask the shop to cancel it.")
             conn.execute("UPDATE pos_desk_orders SET stage = 'cancelled', updated_at = ? WHERE id = ?", (self._now().isoformat(), order_id))
             self._event(conn, order_id, row["business_id"], "cancelled", user, "cancelled by the customer")
@@ -1547,6 +1714,7 @@ class PosFrontDesk:
         with self.store._connect() as conn:
             rows = [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders WHERE business_id = ? ORDER BY placed_at DESC"
                                                   " LIMIT 300", (business_id,))]
+            rows = [r for r in rows if r["stage"] != "awaiting_pay"]  # not the shop's until the money is held
             if role == "delivery":  # a delivery person sees only the orders assigned to them
                 rows = [r for r in rows if self._is_mine(r, user)]
             lanes = {
@@ -1565,7 +1733,7 @@ class PosFrontDesk:
         with self.store._connect() as conn:
             role = self._floor(conn, business_id, user, delivery_ok=True)
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
-            if row is None or (role == "delivery" and not self._is_mine(dict(row), user)):
+            if row is None or row["stage"] == "awaiting_pay" or (role == "delivery" and not self._is_mine(dict(row), user)):
                 raise PosError(404, "order", "Order not found.")
             return self._view(conn, dict(row), user, staff=True)
 
@@ -1725,6 +1893,8 @@ class PosFrontDesk:
                 if row["kind"] != "delivery":
                     raise PosError(409, "kind", "Only a delivery order goes by courier.")
                 fields.update(courier=courier, awb=awb)
+            if stage in ("delivered", "handed", "served", "done") and not row.get("delivered_at"):
+                fields["delivered_at"] = self._now().isoformat()  # the return window + safe-pay release start here
             self._set_stage(conn, row, stage, user, **fields)
             # keep the kitchen display in step
             if row["pos_order_id"] and stage in ("preparing", "ready"):
