@@ -12,6 +12,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../bargain/bargain.dart';
 import '../../bargain/group_buy.dart';
 import 'step_kit.dart';
@@ -19,8 +20,9 @@ import 'step_kit.dart';
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
 /// 1 what would you like (ONE list of the shop's menu: tap = one more, hold = less / note; the mic is the same
 /// receptionist) -> 2 how do you want it (eat here / takeaway / delivery; delivery asks the address or a map pin) ->
-/// 3 ONE big total + the chosen items, ONE big Send order. Same calls as the old page; the old page stays at
-/// `?full=1`. You pay the shop directly.
+/// 3 ONE big total + the chosen items, ONE big Send order. You pay the shop directly. The old page's own parts (visit
+/// count + your usual, the shop's stars, menu group chips, item stars) moved here and the old page was removed
+/// 2026-12-11 (stage 2 of tester advice 25).
 class AskodoxOrderDeskStepsScreen extends ConsumerStatefulWidget {
   const AskodoxOrderDeskStepsScreen({super.key, required this.code, this.kind = '', this.cart = ''});
   final String code;
@@ -51,6 +53,8 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   String _kind = 'takeaway';
   String _reply = '';
   bool _vegOnly = false;
+  /// The menu group chosen on the chips ('' = all); search words look in every group.
+  String _group = '';
   double? _lat;
   double? _lng;
   bool _busy = false;
@@ -223,7 +227,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   bool _shows(AskodoxJson m) {
     if (_vegOnly && m['food_type'] != 'veg') return false;
     final q = _search.text.trim().toLowerCase();
-    if (q.isEmpty) return true;
+    if (q.isEmpty) return _group.isEmpty || '${m['menu_group'] ?? ''}'.trim() == _group;
     return '${m['name'] ?? ''}'.toLowerCase().contains(q) ||
         '${m['name_te'] ?? ''}'.contains(q) ||
         '${m['item_no'] ?? ''}' == q ||
@@ -542,6 +546,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
               ? '${askodoxPaise(askodoxPosInt(m['price_paise']))} / ${m['unit']}'
                   '${mark.isEmpty ? '' : (mark == 'veg' ? (te ? ' · వెజ్' : ' · veg') : (te ? ' · నాన్-వెజ్' : ' · non-veg'))}'
                   '${m['today_only'] == true ? (te ? ' · ⭐ ఈ రోజు' : ' · ⭐ today') : ''}'
+                  '${_stars(m['rating'])}'
               : (te ? 'ఈ రోజు అయిపోయింది' : 'Finished for today'),
           amount: q > 0 ? '×$q' : '+',
           amountColor: q > 0 ? askodoxStepGreen : askodoxStepMuted,
@@ -549,6 +554,93 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         ),
       ),
     );
+  }
+
+  /// " · ★ 4.5 (12)" for an item people rated; nothing when nobody did.
+  static String _stars(Object? rating) {
+    final r = rating is Map ? rating : const {};
+    final avg = r['average'];
+    final n = r['count'];
+    if (avg is! num || n is! num || n == 0) return '';
+    return ' · ★ ${avg.toStringAsFixed(1)} ($n)';
+  }
+
+  /// The menu item named as this person's usual, when the shop still has it.
+  AskodoxJson? _usualItem(String name) {
+    final want = name.trim().toLowerCase();
+    if (want.isEmpty) return null;
+    for (final m in _menu) {
+      if (m['available'] == true && m['ask_price'] != true &&
+          ('${m['name'] ?? ''}'.trim().toLowerCase() == want || '${m['name_te'] ?? ''}'.trim() == name.trim())) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  /// Old page parts (owner 2026-11-17, moved 2026-12-11): "Visit N this month · Your usual" (tap = one of the usual),
+  /// the shop's stars (tap = shop page), and the menu group chips.
+  List<Widget> _stepOneTop(AskodoxJson d, bool te, List<String> groups) {
+    final welcome = askodoxPosMap(d['welcome']);
+    final biz = askodoxPosMap(d['business']);
+    final visits = askodoxPosInt(welcome['visits_this_month']);
+    final usual = '${welcome['favourite'] ?? ''}'.trim();
+    final usualItem = _usualItem(usual);
+    final rating = biz['rating'] is Map ? biz['rating'] as Map : const {};
+    final named = [for (final g in groups) if (g.isNotEmpty) g];
+    return [
+      if (visits > 1 || usual.isNotEmpty)
+        InkWell(
+          key: const Key('askodoxOrderWelcome'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: usualItem == null ? null : () => _change('${usualItem['id']}', 1),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Text(
+              [
+                if (visits > 1) te ? 'ఈ నెల $visitsవ సారి' : 'Visit $visits this month',
+                if (usual.isNotEmpty)
+                  te
+                      ? 'మీ ఇష్టం: $usual${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
+                      : 'Your usual: $usual${usualItem == null ? '' : ' (tap to add)'}',
+              ].join(' · '),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk),
+            ),
+          ),
+        ),
+      if ('${biz['id'] ?? ''}'.isNotEmpty && rating['count'] is num && (rating['count'] as num) > 0)
+        InkWell(
+          key: const Key('askodoxOrderDeskStepsShopRow'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => context.push('/shops/${biz['id']}'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Row(children: [
+              Text(te ? 'షాప్ పేజీ' : 'Shop page', style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
+              const SizedBox(width: 8),
+              askodoxRatingLine(biz['rating']),
+            ]),
+          ),
+        ),
+      if (named.length > 1)
+        SingleChildScrollView(
+          key: const Key('askodoxOrderMenuTabs'),
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            for (final g in ['', ...named])
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  key: Key('askodoxOrderDeskStepsGroup-${g.isEmpty ? 'all' : g}'),
+                  label: Text(g.isEmpty ? (te ? 'అన్నీ' : 'All') : g),
+                  selected: _group == g,
+                  onSelected: (_) => setState(() => _group = g),
+                ),
+              ),
+          ]),
+        ),
+    ];
   }
 
   Widget _stepOne(AskodoxJson d, bool te) {
@@ -567,6 +659,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           padding: const EdgeInsets.only(top: 8),
           child: AskodoxStepPill(te ? 'టేబుల్ ${table['name']}' : 'Table ${table['name']}'),
         ),
+      if (_search.text.trim().isEmpty) ..._stepOneTop(d, te, groups),
       if (_reply.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -684,14 +777,12 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final d = _data;
     final biz = askodoxPosMap(d?['business']);
     final title = '${biz['name'] ?? (te ? 'ఆర్డర్' : 'Order')}';
-    final full = '/order-desk?code=${Uri.encodeQueryComponent(widget.code)}&full=1';
-    final old = AskodoxStepMore('askodoxOrderDeskStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded, () => context.push(full));
 
     if (_error != null || d == null || d['open'] != true) {
       return AskodoxStepScaffold(
         key: const Key('askodoxOrderDeskSteps'),
         title: title,
-        more: [old],
+        more: const [],
         body: _error != null
             ? AskodoxPosError(error: _error!, onRetry: _load)
             : d == null
@@ -727,7 +818,6 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         if ('${biz['id'] ?? ''}'.isNotEmpty)
           AskodoxStepMore('askodoxOrderDeskStepsShop', te ? 'షాప్ పేజీ' : 'Shop page', Icons.storefront_outlined,
               () => context.push('/shops/${biz['id']}')),
-        old,
       ],
       body: _step == 1 ? _stepOne(d, te) : (_step == 2 ? _stepTwo(te) : _stepThree(d, te)),
       bottom: _step == 3
