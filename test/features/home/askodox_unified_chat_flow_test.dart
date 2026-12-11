@@ -54,6 +54,7 @@ import 'package:podx/features/profile/data/user_profile_repository.dart';
 import 'package:podx/features/selling/data/catalogue_repository.dart';
 import 'package:podx/shared/widgets/app_shell.dart';
 import 'package:podx/features/companion/companion_hub.dart';
+import 'package:podx/features/phone_os/phone_os.dart' show askodoxLiveMicReady, askodoxResetLiveMicForTest;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------- fakes --
@@ -4722,17 +4723,21 @@ void main() {
       PlatformException? startError,
       String? path = '/cache/askodox_voice_1.m4a',
       Future<Object?> Function(MethodCall call)? extra,
+      bool levelNullUntilStarted = false, // like the phone: no recorder = no level
     }) {
       calls.clear();
       var sample = 0;
+      var recording = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
         calls.add(call);
         switch (call.method) {
           case 'startVoiceRecording':
             if (startError != null) throw startError;
+            recording = startResult == true;
             return startResult;
           case 'voiceRecordingLevel':
+            if (levelNullUntilStarted && !recording) return null;
             if (sample >= levels.length) return levels.isEmpty ? 0 : levels.last;
             return levels[sample++];
           case 'stopVoiceRecording':
@@ -4939,6 +4944,143 @@ void main() {
       expect(methods(), contains('stopVoiceRecording'));
       expect(h.voice.calls, hasLength(1));
       expect(find.text('I need AC repair'), findsOneWidget);
+    });
+
+    // Speed fix 4 (2026-12-11): the mic shows the words while the person speaks (the phone's own recogniser) and
+    // sends them at once; the recording + server read stays as the fallback.
+    group('live mic', () {
+      const phoneOs = MethodChannel('com.askodox.app/phone_os');
+      final os = <MethodCall>[];
+
+      void mockPhone({bool liveOk = true}) {
+        os.clear();
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(phoneOs, (call) async {
+          os.add(call);
+          if (call.method == 'wakeStart') return (call.arguments as Map)['live'] == true ? liveOk : true;
+          if (call.method == 'wakeAvailable') return true;
+          if (call.method == 'wakeFinish') return true;
+          return null;
+        });
+      }
+
+      Future<void> native(WidgetTester tester, String method, Object? args) async {
+        await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+            phoneOs.name, const StandardMethodCodec().encodeMethodCall(MethodCall(method, args)), (_) {});
+        await tester.pump();
+      }
+
+      bool liveStarted() => os.any((c) => c.method == 'wakeStart' && (c.arguments as Map)['live'] == true);
+
+      setUp(() => askodoxResetLiveMicForTest(ready: true));
+      tearDown(() {
+        askodoxResetLiveMicForTest();
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(phoneOs, null);
+      });
+
+      testWidgets('words appear while speaking; Stop sends them with no recording and no server read', (tester) async {
+        mockRecorder(levels: speech(const Duration(seconds: 60)));
+        mockPhone();
+        final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), voiceTranscript: 'NOT USED');
+        await h.pump(tester);
+        await _tapVoice(tester);
+        await tester.pump(const Duration(milliseconds: 400)); // the ear lets go of the mic first
+        expect(liveStarted(), isTrue, reason: "the phone's recogniser listens");
+        expect(methods(), isNot(contains('startVoiceRecording')), reason: 'nothing is recorded for upload');
+
+        await native(tester, 'wake', {'text': 'I need', 'final': false});
+        expect(find.byKey(const Key('askodoxVoiceLiveWords')), findsOneWidget);
+        expect(find.text('I need'), findsOneWidget, reason: 'the words show while the person speaks');
+        await native(tester, 'wakeLevel', 8.0);
+        await native(tester, 'wake', {'text': 'I need AC repair', 'final': true});
+        await native(tester, 'wake', {'text': 'today', 'final': false});
+        await runFor(tester, const Duration(seconds: 1));
+        expect(find.text('I need AC repair today'), findsOneWidget);
+
+        await _tapVoice(tester); // Stop: the phone finishes the phrase in progress
+        expect(os.where((c) => c.method == 'wakeFinish'), isNotEmpty);
+        await native(tester, 'wake', {'text': 'today please', 'final': true});
+        await _Harness.settle(tester);
+        expect(h.voice.calls, isEmpty, reason: 'no 2-3 s server read');
+        expect(methods(), isNot(contains('stopVoiceRecording')));
+        expect(os.where((c) => c.method == 'wakeStop'), isNotEmpty, reason: 'the recogniser lets go of the mic');
+        expect(h.assistant.requests, hasLength(1));
+        expect(find.text('I need AC repair today please'), findsOneWidget,
+            reason: "sent as the chat turn, with the phone's final words");
+        expect(find.byKey(const Key('askodoxVoiceLiveWords')), findsNothing);
+      });
+
+      testWidgets("the phone's recogniser fails before any word: the same turn records and the server reads it",
+          (tester) async {
+        mockRecorder(levels: speech(const Duration(seconds: 60)), levelNullUntilStarted: true);
+        mockPhone();
+        final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), voiceTranscript: 'I need AC repair');
+        await h.pump(tester);
+        await _tapVoice(tester);
+        await tester.pump(const Duration(milliseconds: 400)); // the ear lets go of the mic first
+        expect(liveStarted(), isTrue);
+        await native(tester, 'wakeError', 8); // busy: one blip is retried by the phone, no fallback yet
+        expect(methods(), isNot(contains('startVoiceRecording')));
+        await native(tester, 'wakeError', 13); // language not available on this phone
+        await runFor(tester, const Duration(seconds: 1));
+        expect(methods(), contains('startVoiceRecording'), reason: 'falls back inside the same mic turn');
+        expect(find.text('Listening…'), findsOneWidget);
+        await _tapVoice(tester);
+        await _Harness.settle(tester);
+        expect(h.voice.calls, hasLength(1));
+        expect(find.text('I need AC repair'), findsOneWidget);
+        expect(askodoxLiveMicReady, isFalse, reason: 'later turns go straight to the recording');
+      });
+
+      testWidgets('no recogniser on the phone: the mic records the old way', (tester) async {
+        mockRecorder(levels: speech(const Duration(seconds: 60)));
+        mockPhone(liveOk: false);
+        final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), voiceTranscript: 'I need AC repair');
+        await h.pump(tester);
+        await _tapVoice(tester);
+        await runFor(tester, const Duration(seconds: 2));
+        expect(methods(), contains('startVoiceRecording'));
+        await _tapVoice(tester);
+        await _Harness.settle(tester);
+        expect(h.voice.calls, hasLength(1));
+        expect(find.text('I need AC repair'), findsOneWidget);
+      });
+
+      testWidgets('voice conversation: a finished phrase is answered by itself', (tester) async {
+        mockRecorder(levels: speech(const Duration(seconds: 60)));
+        mockPhone();
+        final h = _Harness(
+          matches: _FakeMatchRepository([StateError('unused')]),
+          voiceTranscript: 'NOT USED',
+          assistant: _Assistant((_) => {
+                'reply': 'Hi! How can I help?',
+                'domain': 'GENERAL',
+                'transactional': false,
+                'confidence': 0.9,
+                'source': 'universal_ai',
+              }),
+        );
+        await h.pump(tester);
+        final container = ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)));
+        container.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.action(AskodoxHubAction.voice);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(liveStarted(), isTrue);
+        await native(tester, 'wake', {'text': 'hello', 'final': true});
+        await tester.pump(const Duration(milliseconds: 500));
+        await native(tester, 'wake', {'text': 'askodox', 'final': false}); // still speaking: wait
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(h.assistant.requests, isEmpty);
+        await native(tester, 'wake', {'text': 'askodox', 'final': true});
+        await tester.pump(const Duration(milliseconds: 1000));
+        await _Harness.settle(tester);
+        expect((h.assistant.requests.single['message'] ?? h.assistant.requests.single.toString()).toString(),
+            contains('hello askodox'));
+        expect(h.voice.calls, isEmpty);
+        expect(h.assistant.requests, hasLength(1));
+        expect(find.text('Hi! How can I help?'), findsWidgets);
+        await tester.tap(find.byKey(const Key('askodoxTalkClose')));
+        await _Harness.settle(tester);
+      });
     });
 
     testWidgets('no speech yet: the mic keeps listening (no timeout) until the user stops or cancels', (tester) async {

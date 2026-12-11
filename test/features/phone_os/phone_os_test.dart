@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:podx/features/phone_os/hey_asko_ear.dart';
@@ -56,5 +57,91 @@ void main() {
     expect(w.text, 'రేపు 10 గంటలకు వస్తాను');
     expect(w.to, 'రాజు');
     expect(AskodoxWritten.from(const {}).text, '');
+  });
+
+  test('live mic words: finished phrases stay in order, the phrase being said is replaced as it grows', () {
+    final w = AskodoxLiveWords();
+    expect(w.heardAny, isFalse);
+    w.add('రాజు', isFinal: false);
+    w.add('రాజు కి 500', isFinal: false);
+    expect(w.text, 'రాజు కి 500');
+    w.add('రాజు కి 500 పంపు', isFinal: true);
+    w.add('ఇప్పుడే', isFinal: false);
+    expect(w.text, 'రాజు కి 500 పంపు ఇప్పుడే');
+    w.add('  ', isFinal: true);
+    expect(w.text, 'రాజు కి 500 పంపు', reason: 'an empty final drops the unfinished words, never adds blanks');
+    expect(w.phrases, 1);
+    expect(askodoxLiveLevel(-2), 0);
+    expect(askodoxLiveLevel(10), 1);
+    expect(askodoxLiveLevel(4), closeTo(0.5, 0.01));
+  });
+
+  group('live mic shares the "Hey Asko" recogniser safely', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final calls = <MethodCall>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    Future<void> native(String method, Object? args) => messenger.handlePlatformMessage(
+        askodoxPhoneOsChannel.name, const StandardMethodCodec().encodeMethodCall(MethodCall(method, args)), (_) {});
+
+    setUp(() {
+      calls.clear();
+      messenger.setMockMethodCallHandler(askodoxPhoneOsChannel, (call) async {
+        calls.add(call);
+        if (call.method == 'wakeStart') return true;
+        return null;
+      });
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(askodoxPhoneOsChannel, null));
+
+    test('while the mic listens live, words go to the mic (never wake the ear) and the ear cannot stop it', () async {
+      final os = AskodoxPhoneOs();
+      final live = <AskodoxLiveHeard>[];
+      final ear = <String>[];
+      final a = askodoxLiveHeard.stream.listen(live.add);
+      final b = askodoxWakeHeard.stream.listen(ear.add);
+      expect(await os.wakeStart('te'), isTrue); // the ear was listening
+      await askodoxFreeMicForRecording(); // the mic button frees the mic first
+      expect(await os.liveStart('te'), isTrue);
+      expect(calls.last.arguments, {'lang': 'te', 'live': true, 'silence': 4000}, reason: 'the chat mic lets people pause');
+
+      await native('wake', {'text': 'Hey Asko రాజు', 'final': false});
+      await native('wakeLevel', 6.5);
+      await native('wakeError', 7);
+      expect(ear, isEmpty, reason: '"Hey Asko" inside a mic turn does not start a second turn');
+      expect(live.map((e) => e.text).first, 'Hey Asko రాజు');
+      expect(live[1].level, 6.5);
+      expect(live[2].error, 7);
+
+      calls.clear();
+      await os.wakeStop(); // the ear reacting to the mic turn
+      expect(calls, isEmpty, reason: 'the ear leaves the live mic running');
+      expect(await os.wakeStart('te'), isTrue);
+      expect(calls, isEmpty, reason: 'the ear waits until the mic turn ends');
+
+      await os.liveStop();
+      expect(calls.map((c) => c.method), ['wakeStop', 'wakeStart'], reason: 'the ear listens again after the mic turn');
+      expect(calls.last.arguments, {'lang': 'te'});
+      await native('wake', {'text': 'hey asko', 'final': true});
+      expect(ear, ['hey asko']);
+      await os.wakeStop();
+      await a.cancel();
+      await b.cancel();
+    });
+
+    test('a phone without the recogniser: live start says no and words stay with the ear', () async {
+      messenger.setMockMethodCallHandler(askodoxPhoneOsChannel, (call) async => call.method == 'wakeStart' ? false : null);
+      final os = AskodoxPhoneOs(listen: false);
+      expect(await os.liveStart('en'), isFalse);
+      askodoxResetLiveMicForTest();
+      await askodoxCheckLiveMic();
+      expect(askodoxLiveMicReady, isFalse);
+      messenger.setMockMethodCallHandler(askodoxPhoneOsChannel, (call) async => call.method == 'wakeAvailable' ? true : null);
+      await askodoxCheckLiveMic();
+      expect(askodoxLiveMicReady, isTrue, reason: 'asked again once the mic is allowed');
+      askodoxLiveMicBroken = true;
+      expect(askodoxLiveMicReady, isFalse, reason: 'a failure in this app run turns it off');
+      askodoxResetLiveMicForTest();
+    });
   });
 }

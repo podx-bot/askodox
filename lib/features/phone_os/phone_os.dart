@@ -11,7 +11,109 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const askodoxPhoneOsChannel = MethodChannel('com.askodox.app/phone_os');
 
 bool _askodoxWakeOn = false;
+String _askodoxWakeLang = 'en';
 DateTime? _askodoxWakeStoppedAt;
+
+/// Speed fix 4 (2026-12-11): the chat mic borrows the "Hey Asko" recogniser to show words while the person speaks.
+/// While it does, words go to [askodoxLiveHeard] (never to the ear), and the ear's own start / stop wait until the
+/// mic turn ends.
+bool _askodoxLiveOn = false;
+
+/// Once the phone's recogniser fails for the chat mic in this app run, every later mic turn records the old way.
+bool askodoxLiveMicBroken = false;
+
+/// Null = not asked yet; false = this phone (or test / web build) has no recogniser the mic can use right now.
+bool? _askodoxLiveMicReady;
+bool _askodoxLiveMicNoPhoneSide = false;
+
+/// The chat mic may show words while the person speaks: the phone has a recogniser, the mic is allowed and it has
+/// not failed in this app run. Known ahead (see [askodoxCheckLiveMic]) so the mic button never waits to find out.
+bool get askodoxLiveMicReady => _askodoxLiveMicReady == true && !askodoxLiveMicBroken;
+
+/// Asks the phone once whether its recogniser can serve the chat mic. Asked again later only when the answer was a
+/// plain "not now" (mic not allowed yet), never when this build has no phone side.
+Future<void> askodoxCheckLiveMic([MethodChannel channel = askodoxPhoneOsChannel]) async {
+  if (_askodoxLiveMicReady == true || _askodoxLiveMicNoPhoneSide) return;
+  try {
+    _askodoxLiveMicReady = await channel.invokeMethod<bool>('wakeAvailable') ?? false;
+  } on MissingPluginException {
+    _askodoxLiveMicNoPhoneSide = true;
+    _askodoxLiveMicReady = false;
+  } catch (_) {
+    _askodoxLiveMicReady = false;
+  }
+}
+
+/// Tests only: forget what was learned about the phone's recogniser.
+void askodoxResetLiveMicForTest({bool? ready}) {
+  _askodoxLiveMicReady = ready;
+  _askodoxLiveMicNoPhoneSide = false;
+  askodoxLiveMicBroken = false;
+}
+
+/// One event from the phone's recogniser during a chat-mic turn: words ([isFinal] = a finished phrase), the mic
+/// loudness in dB ([level]) or an Android recogniser error code ([error]).
+class AskodoxLiveHeard {
+  const AskodoxLiveHeard({this.text = '', this.isFinal = false, this.level, this.error});
+  final String text;
+  final bool isFinal;
+  final double? level;
+  final int? error;
+}
+
+/// Words, loudness and errors from the phone's recogniser while the chat mic listens live.
+final askodoxLiveHeard = StreamController<AskodoxLiveHeard>.broadcast();
+
+/// Words heard in one live mic turn: the finished phrases plus the phrase being said now.
+class AskodoxLiveWords {
+  final List<String> _done = [];
+  String _now = '';
+
+  void add(String words, {required bool isFinal}) {
+    final w = words.trim();
+    if (isFinal) {
+      if (w.isNotEmpty) _done.add(w);
+      _now = '';
+    } else {
+      _now = w;
+    }
+  }
+
+  /// Words shown that the recogniser has not finished yet (its final words may still change them).
+  bool get pending => _now.isNotEmpty;
+
+  /// Everything heard so far, in order.
+  String get text => [..._done, if (_now.isNotEmpty) _now].join(' ').trim();
+  bool get heardAny => text.isNotEmpty;
+
+  /// Finished phrases so far.
+  int get phrases => _done.length;
+}
+
+/// Ends a live mic turn (also from a page being closed); the "Hey Asko" ear listens again if it wanted to.
+Future<void> askodoxLiveMicStop([MethodChannel channel = askodoxPhoneOsChannel]) async {
+  if (!_askodoxLiveOn) return;
+  _askodoxLiveOn = false;
+  _askodoxWakeStoppedAt = DateTime.now();
+  try {
+    await channel.invokeMethod<Object?>('wakeStop');
+  } catch (_) {}
+  if (_askodoxWakeOn) {
+    try {
+      _askodoxWakeOn = await channel.invokeMethod<bool>('wakeStart', {'lang': _askodoxWakeLang}) ?? false;
+    } catch (_) {
+      _askodoxWakeOn = false;
+    }
+  }
+}
+
+/// Recogniser errors after which this phone cannot show words live (no recogniser, audio, permission, language not
+/// supported / not available): the mic records the old way at once. Others (busy, client, network blips) are retried
+/// by the phone side and only a run of them falls back.
+bool askodoxLiveMicErrorIsFinal(int code) => const {-1, 3, 9, 12, 13}.contains(code);
+
+/// Android's recogniser reports loudness roughly from -2 dB (quiet) to 10 dB (loud speech): 0..1 for the mic bars.
+double askodoxLiveLevel(double rmsDb) => ((rmsDb + 2) / 12).clamp(0.0, 1.0).toDouble();
 
 /// Owner 2026-12-10 "mic nokki matladithe record avvatledu": the "Hey Asko" ear holds the phone's mic, so a
 /// recording started while it listens catches only silence. Every mic button calls this first.
@@ -126,7 +228,19 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
         if (call.method == 'wake') {
           final args = call.arguments;
           final text = args is Map ? '${args['text'] ?? ''}' : '$args';
-          if (text.trim().isNotEmpty) askodoxWakeHeard.add(text);
+          if (_askodoxLiveOn) {
+            askodoxLiveHeard.add(AskodoxLiveHeard(text: text, isFinal: args is Map && args['final'] == true));
+          } else if (text.trim().isNotEmpty) {
+            askodoxWakeHeard.add(text);
+          }
+        }
+        if (call.method == 'wakeLevel' && _askodoxLiveOn) {
+          final v = call.arguments;
+          if (v is num) askodoxLiveHeard.add(AskodoxLiveHeard(level: v.toDouble()));
+        }
+        if (call.method == 'wakeError' && _askodoxLiveOn) {
+          final v = call.arguments;
+          askodoxLiveHeard.add(AskodoxLiveHeard(error: v is int ? v : -1));
         }
         return null;
       });
@@ -154,6 +268,12 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
 
   /// "Hey Asko" listener: true when it started (the phone has a recogniser and the mic is allowed).
   Future<bool> wakeStart(String lang) async {
+    _askodoxWakeLang = lang;
+    if (_askodoxLiveOn) {
+      // The chat mic holds the recogniser right now; the ear starts again when that mic turn ends.
+      _askodoxWakeOn = true;
+      return true;
+    }
     try {
       final on = await _channel.invokeMethod<bool>('wakeStart', {'lang': lang}) ?? false;
       _askodoxWakeOn = on;
@@ -166,10 +286,42 @@ class AskodoxPhoneOs extends StateNotifier<AskodoxPhoneOsState> {
   Future<void> wakeStop() async {
     if (_askodoxWakeOn) _askodoxWakeStoppedAt = DateTime.now();
     _askodoxWakeOn = false;
+    if (_askodoxLiveOn) return; // the chat mic is using the recogniser: leave it running
     try {
       await _channel.invokeMethod<Object?>('wakeStop');
     } catch (_) {}
   }
+
+  /// The chat mic listens with the phone's own recogniser and shows words while the person speaks (speed fix 4).
+  /// False when the phone has no recogniser, the mic is not allowed or this build has no phone side; then the caller
+  /// records the old way.
+  /// [talk] = the voice conversation (a 1.5 s pause ends the phrase); the chat mic lets the person pause to think (4 s).
+  Future<bool> liveStart(String lang, {bool talk = false}) async {
+    _askodoxLiveOn = true;
+    bool ok;
+    try {
+      ok = await _channel.invokeMethod<bool>('wakeStart', {'lang': lang, 'live': true, 'silence': talk ? 1500 : 4000}) ??
+          false;
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok) _askodoxLiveOn = false;
+    return ok;
+  }
+
+  /// The chat mic's Stop: the phone finishes the phrase in progress and sends its final words. False when this phone
+  /// side cannot (older build); then the words shown so far are used.
+  Future<bool> liveFinish() async {
+    if (!_askodoxLiveOn) return false;
+    try {
+      return await _channel.invokeMethod<bool>('wakeFinish') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Ends the live mic turn; the "Hey Asko" ear listens again if it wanted to.
+  Future<void> liveStop() => askodoxLiveMicStop(_channel);
 
   /// Back to the app the person was in (the bubble write page, after "copy").
   Future<bool> backToPrevious() async {
