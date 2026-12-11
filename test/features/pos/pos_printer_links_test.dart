@@ -1,11 +1,7 @@
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/pos/data/pos_printer.dart';
-import 'package:podx/features/pos/presentation/pos_records_screens.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class _Native extends AskodoxNativePrinters {
   _Native();
@@ -63,27 +59,4 @@ void main() {
     await expectLater(native.paired(), throwsA(isA<AskodoxPrinterException>().having((e) => e.code, 'code', 'bluetooth_off')));
   });
 
-  testWidgets('printer screen: pick a paired Classic printer and test-print through it', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(900, 2000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    final native = _Native();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [askodoxNativePrintersProvider.overrideWithValue(native)],
-      child: const MaterialApp(home: AskodoxPosPrinterScreen()),
-    ));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('askodoxPosPrinterPaired')));
-    await tester.pumpAndSettle();
-    expect(find.text('MTP-II'), findsOneWidget);
-    expect(find.text('Looks like a printer'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxPosPrinterNative-classic:66:22:AA:01:02:03')));
-    await tester.pumpAndSettle();
-    expect(find.text('58 mm · Classic Bluetooth'), findsOneWidget);
-    await tester.tap(find.text('Test print'));
-    await tester.pumpAndSettle();
-    expect(native.sent, ['classic:66:22:AA:01:02:03']);
-    expect(find.text('Sent — check that it printed.'), findsOneWidget);
-  });
 }

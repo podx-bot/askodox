@@ -290,6 +290,18 @@ def test_clips_and_voice_join_into_one_vertical_video():
     assert cw.build_reel([]) == b""
 
 
+def test_added_items_find_their_own_scenes_by_name(env):
+    """The video's items were just added (the catalogue moved each scene to its item): the video is made by name."""
+    store, camera, biz, rice, _ = env
+    with store._tx() as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS pos_product_clips (product_id TEXT PRIMARY KEY, business_id TEXT NOT"
+                     " NULL, clip BLOB NOT NULL, at TEXT NOT NULL)")
+        conn.execute("INSERT INTO pos_product_clips VALUES (?, ?, ?, ?)", (rice, biz, b"rice-scene", "2026-12-11"))
+    assert camera.reel_clips(biz, OWNER, [], [], names=["sona rice 1KG", "Nothing like this"]) == [b"rice-scene"]
+    with pytest.raises(PosError):
+        camera.reel_clips(biz, "stranger", [], [], names=["Sona Rice 1kg"])
+
+
 def test_routes_need_sign_in():
     from fastapi.testclient import TestClient
 

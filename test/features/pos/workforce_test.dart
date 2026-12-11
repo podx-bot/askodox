@@ -139,26 +139,4 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('customer: work type -> businesses with prices -> book', (tester) async {
-    final api = _Api((method, path, body) {
-      if (path == '/api/hire/work-types') return {'work_types': _types};
-      if (path == '/api/hire/options') {
-        return {
-          'options': [
-            {'kind': 'authority', 'business_id': 'b1', 'name': 'Sai Travels', 'address': 'Vuyyuru', 'price_paise': 5000, 'team': 4},
-          ],
-        };
-      }
-      if (path == '/api/hire/orders' && method == 'GET') return {'orders': []};
-      return {'id': 'o1'};
-    });
-    await _pump(tester, api, const AskodoxHireScreen());
-    await tester.tap(find.byKey(const ValueKey('askodoxHireType-delivery')));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.textContaining('₹50'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxHireBook-b1')));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect((api.calls['POST /api/hire/orders'] as Map)['business_id'], 'b1');
-    expect(tester.takeException(), isNull);
-  });
 }

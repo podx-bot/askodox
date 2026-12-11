@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_fill_bar.dart';
 import '../../../shared/widgets/askodox_tile_grid.dart';
 import '../data/pos_repository.dart';
@@ -38,58 +37,6 @@ bool askodoxPosHasTables(Map<dynamic, dynamic> business) {
   final kit = business['kit'];
   if (kit is Map && kit['page_family'] != null) return '${kit['page_family']}' == 'food';
   return askodoxPosTableTemplates.contains(business['template']);
-}
-
-final _businessesProvider = FutureProvider.autoDispose<List<AskodoxJson>>(
-    (ref) => ref.watch(askodoxPosRepositoryProvider).businesses());
-
-/// POS entry (from Profile / My Business tools): the user's shops, or set one up.
-class AskodoxPosHomeScreen extends ConsumerWidget {
-  const AskodoxPosHomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final te = askodoxPosTe(context);
-    final signedIn = ref.watch(authSessionProvider).user != null;
-    final data = ref.watch(_businessesProvider);
-    return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ బిల్లింగ్ (POS)' : 'Shop billing (POS)')),
-      body: !signedIn
-          ? Center(child: Text(te ? 'బిల్లింగ్ కోసం సైన్ ఇన్ చేయండి.' : 'Sign in to use billing.'))
-          : data.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => AskodoxPosError(error: e, onRetry: () => ref.invalidate(_businessesProvider)),
-              data: (list) => list.isEmpty
-                  ? AskodoxPosSetupForm(onCreated: (id) {
-                      ref.invalidate(_businessesProvider);
-                      context.push('/pos/$id');
-                    })
-                  : ListView(key: const Key('askodoxPosBusinesses'), padding: const EdgeInsets.all(12), children: [
-                      for (final b in list)
-                        Card(
-                          child: ListTile(
-                            key: ValueKey('askodoxPosBusiness-${b['id']}'),
-                            leading: const Icon(Icons.storefront_outlined),
-                            title: Text('${b['name']}'),
-                            subtitle: Text('${askodoxPosTemplates[b['template']]?.$1 ?? b['template']} · ${b['role']}'),
-                            onTap: () => context.push('/pos/${b['id']}'),
-                          ),
-                        ),
-                      TextButton.icon(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => Scaffold(
-                                appBar: AskodoxAppBar(title: Text(te ? 'కొత్త షాపు' : 'New shop')),
-                                body: AskodoxPosSetupForm(onCreated: (id) {
-                                  ref.invalidate(_businessesProvider);
-                                  Navigator.of(context).pop();
-                                })))),
-                        icon: const Icon(Icons.add),
-                        label: Text(te ? 'ఇంకో షాపు జోడించండి' : 'Add another shop'),
-                      ),
-                    ]),
-            ),
-    );
-  }
 }
 
 class AskodoxPosSetupForm extends ConsumerStatefulWidget {
@@ -331,6 +278,8 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               _tile('advance', Icons.savings_outlined, '/pos/$id/advance'),
             if (askodoxPosCan(b, 'sell'))
               _tile('selfshop', Icons.qr_code_2, '/pos/$id/selfshop'),
+            if (askodoxPosCan(b, 'sell'))
+              _tile('camerawork', Icons.photo_camera_outlined, '/pos/$id/camera-work'),
           ].where((t) => askodoxPosToolAllowed(b, t.$1)).toList();
           return RefreshIndicator(
             onRefresh: () async {

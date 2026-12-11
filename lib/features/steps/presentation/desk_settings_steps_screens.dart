@@ -14,7 +14,7 @@ import '../../../shared/widgets/icon_tips.dart';
 /// Owner 2026-11-24 (3-step design, batch 15): the order desk settings `/desk/:id/settings`. Top = ONE question (who hears
 /// each step of an order), middle = ONE list (four steps, tap = pick the people), bottom = ONE big button (the staff page).
 /// Table asks (water / gravy / the bill ...) and the welcome words are two more small screens reached from the menu ⋮; the
-/// old page stays at `?full=1`.
+/// old page was removed 2026-12-11.
 class AskodoxDeskSettingsStepsScreen extends ConsumerStatefulWidget {
   const AskodoxDeskSettingsStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -186,8 +186,6 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       if (_view != 'welcome')
         AskodoxStepMore('askodoxDeskStepsMoreWelcome', te ? 'స్వాగతం / ధన్యవాదాలు మాటలు' : 'Welcome / thank-you words', Icons.waving_hand_outlined,
             () => setState(() => _view = 'welcome')),
-      AskodoxStepMore('askodoxDeskStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-          () => context.push('/desk/${widget.businessId}/settings?full=1')),
     ];
   }
 

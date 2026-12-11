@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/qr_poster.dart';
@@ -12,8 +11,8 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 12): shop / table QR `/desk/:id/qr`. Top = the shop QR, middle = one row per
-/// table (tap = that table's QR), bottom = ONE big button (send the order code to customers on WhatsApp). Copy, more
-/// tables and the old page are in the header menu.
+/// table (tap = that table's QR), bottom = ONE big button (send the order code to customers on WhatsApp). Copy and
+/// more tables are in the header menu.
 class AskodoxDeskQrStepsScreen extends ConsumerStatefulWidget {
   const AskodoxDeskQrStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -139,8 +138,6 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
         AskodoxStepMore('askodoxDeskQrStepsCopy', te ? 'మెసేజ్ కాపీ' : 'Copy the message', Icons.copy, () => _copy(d)),
         AskodoxStepMore('askodoxDeskQrStepsTables', tables.isEmpty ? (te ? 'టేబుల్ QR లు చేయి' : 'Make table QRs') : (te ? 'ఇంకా టేబుల్స్' : 'More tables'),
             Icons.table_restaurant_outlined, _addTables),
-        AskodoxStepMore('askodoxDeskQrStepsFull', te ? 'పాత పేజీ' : 'Old page', Icons.menu_book_rounded,
-            () => context.push('/desk/${widget.businessId}/qr?full=1')),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         Center(child: _poster(te ? 'షాప్ (పార్సిల్ / డెలివరీ)' : 'Shop (takeaway / delivery)', '${d['shop']}')),

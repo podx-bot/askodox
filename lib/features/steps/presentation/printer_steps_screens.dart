@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../devices/data/ble_gateway.dart';
 import '../../pos/data/pos_printer.dart';
@@ -162,8 +161,6 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
           _paper == 58 ? (te ? 'పేపర్ 80 mm కి మార్చు' : 'Switch paper to 80 mm') : (te ? 'పేపర్ 58 mm కి మార్చు' : 'Switch paper to 58 mm'),
           Icons.straighten,
           () => unawaited(_setPaper(_paper == 58 ? 80 : 58))),
-      AskodoxStepMore('askodoxPrinterStepsFull', te ? 'పాత పేజీ (వివరాలు)' : 'Old page (details)', Icons.menu_book_rounded,
-          () => context.push('/pos/${widget.businessId}/printer?full=1')),
     ];
   }
 
