@@ -12,7 +12,6 @@ import '../../steps/presentation/work_steps_screens.dart';
 import '../../steps/presentation/dues_steps_screen.dart';
 import 'biz_hub.dart';
 import 'biz_menu.dart';
-import 'biz_reports.dart';
 import 'biz_staff.dart';
 import 'biz_work.dart';
 import '../../followups/followups_screens.dart';
@@ -48,14 +47,11 @@ final askodoxBizRoutes = <GoRoute>[
       builder: (c, s) => AskodoxBillHistoryStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/reports',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizReportsScreen(businessId: s.pathParameters['id']!)
-          : AskodoxReportsStepsScreen(businessId: s.pathParameters['id']!)),
+      builder: (c, s) => AskodoxReportsStepsScreen(businessId: s.pathParameters['id']!)),
+  // The night report push opens one day; the old report page was removed 2026-12-11 (tester advice 25).
   GoRoute(
       path: '/biz/:id/reports/day',
-      builder: (c, s) => s.uri.queryParameters['full'] == '1'
-          ? AskodoxBizReportsScreen(businessId: s.pathParameters['id']!, date: s.uri.queryParameters['date'] ?? '')
-          : AskodoxReportsStepsScreen(businessId: s.pathParameters['id']!, date: s.uri.queryParameters['date'] ?? '')),
+      builder: (c, s) => AskodoxReportsStepsScreen(businessId: s.pathParameters['id']!, date: s.uri.queryParameters['date'] ?? '')),
   GoRoute(
       path: '/biz/:id/reports/settings',
       builder: (c, s) => AskodoxReportSettingsStepsScreen(businessId: s.pathParameters['id']!)),
