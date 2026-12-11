@@ -466,11 +466,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'విభాగం తెరిచి ఐటమ్ మార్చవచ్చు. సేవ్ నొక్కే వరకు ఏదీ మారదు.',
   ]),
   '/biz/:id/menu/section/:name': _H('One section', 'ఒక విభాగం', [
-    'Each item shows its price and whether it is out today; tap one to open it (price, on / off, details).',
-    'The three-dots menu shows only what is out today, or opens the old page with veg / non-veg and most-sold filters.',
+    'Each item shows its price, how many sold today and whether it is out today; the switch turns it on / off for today.',
+    'Chips on top: all, veg / non-veg (food shops), out today, most sold. Tap an item to open it (price, veg mark, details).',
   ], [
-    'ప్రతి ఐటమ్ ధర, ఈ రోజు లేదా అనేది చూపిస్తుంది; నొక్కితే ఆ ఐటమ్ తెరుచుకుంటుంది (ధర, ఆన్ / ఆఫ్, వివరాలు).',
-    'మూడు చుక్కల మెనూలో ఈ రోజు లేనివి మాత్రమే చూడవచ్చు, లేదా వెజ్ / నాన్-వెజ్, ఎక్కువ అమ్మినవి చిప్స్ ఉన్న పాత పేజీ తెరవవచ్చు.',
+    'ప్రతి ఐటమ్ ధర, ఈ రోజు ఎన్ని అమ్మాం, ఈ రోజు లేదా అనేది చూపిస్తుంది; స్విచ్‌తో ఈ రోజుకి ఆన్ / ఆఫ్ చేయండి.',
+    'పైన చిప్స్: అన్నీ, వెజ్ / నాన్-వెజ్ (ఆహారం షాపులకు), లేనివి, ఎక్కువ అమ్మినవి. ఐటమ్ నొక్కితే తెరుచుకుంటుంది (ధర, వెజ్ గుర్తు, వివరాలు).',
   ]),
   '/biz/:id/menu/item/:pid': _H('One item', 'ఒక ఐటమ్', [
     'Tap a button to change the price, today\'s switch, the veg mark or the section.',
@@ -580,13 +580,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి అడుగు ఇక్కడ కనిపిస్తుంది: అంగీకరించారు, పికప్ వస్తోంది, డబ్బు తిరిగి ఇచ్చారు.',
   ]),
   '/me/dues': _H('Coming up', 'కట్టాల్సినవి', [
-    'The number on top is what is due this week. The big button adds EMI, current bill, rent, recharge with the date; the phone says them 2 days before and on the day.',
+    'The number on top is what is due this week; under it, this month in all. The big button adds EMI, current bill, rent, recharge with the date; the phone says them 2 days before and on the day.',
     'Bills that came by SMS and payments that look like an EMI are at the top of the list — tap one to add it or say "Not this".',
-    'Tap a due: Paid, Edit or Delete (asks once). The old page is in ⋮.',
+    'Tap a due: Paid, Edit or Delete (asks once).',
   ], [
-    'పైన నంబర్ = ఈ వారం కట్టాల్సింది. పెద్ద బటన్ EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్ తేదీతో జోడిస్తుంది; గడువుకు 2 రోజుల ముందు, ఆ రోజు ఫోన్ చెప్తుంది.',
+    'పైన నంబర్ = ఈ వారం కట్టాల్సింది; దాని కింద ఈ నెల మొత్తం. పెద్ద బటన్ EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్ తేదీతో జోడిస్తుంది; గడువుకు 2 రోజుల ముందు, ఆ రోజు ఫోన్ చెప్తుంది.',
     'SMS లో వచ్చిన బిల్లులు, EMI లా ఉన్న పేమెంట్లు list పైన ఉంటాయి — నొక్కి జోడించండి లేదా "ఇది కాదు" అనండి.',
-    'ఒకదాన్ని నొక్కితే: కట్టాను, మార్చు, తొలగించు (ఒకసారి అడుగుతుంది). పాత పేజీ ⋮ లో.',
+    'ఒకదాన్ని నొక్కితే: కట్టాను, మార్చు, తొలగించు (ఒకసారి అడుగుతుంది).',
   ]),
   '/money': _H('My money', 'నా డబ్బు', [
     'Every payment, bill and account in one list: switch between your own money and each shop at the top.',
@@ -1419,11 +1419,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/day': _H('Close the day', 'రోజు ముగింపు', [
     'Three steps. 1: is today\'s online money right? Compare with your bank app (a difference -> today\'s bills).',
     '2: type the cash in the drawer — "should be" and the difference show live. 3: done — today\'s sales; send on WhatsApp.',
-    'Closing is final; it asks once before closing.',
+    'Closing is final; it asks once before closing. The done page also shows the expected vs counted cash and any credit notes.',
   ], [
     'మూడు స్టెప్స్. 1: ఈ రోజు ఆన్‌లైన్ డబ్బు సరేనా? బ్యాంక్ యాప్‌తో పోల్చండి (తేడా ఉంటే ఈ రోజు బిల్లులు).',
     '2: డ్రాయర్‌లో క్యాష్ టైప్ చేయండి — "ఉండాల్సింది", తేడా వెంటనే కనిపిస్తాయి. 3: అయింది — ఈ రోజు అమ్మకం; WhatsApp కి పంపండి.',
-    'ముగించిన తర్వాత మార్చలేం; ముగించే ముందు ఒకసారి అడుగుతుంది.',
+    'ముగించిన తర్వాత మార్చలేం; ముగించే ముందు ఒకసారి అడుగుతుంది. చివరి పేజీలో ఉండాల్సిన / లెక్కించిన క్యాష్, క్రెడిట్ నోట్లు కూడా కనిపిస్తాయి.',
   ]),
   '/pos/:id/link': _H('My shop link', 'నా షాప్ లింక్', [
     'Three steps. 1: choose what your free page shows — menu + prices, call, directions, your own UPI, an offer line.',
@@ -1891,10 +1891,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పైన నంబర్ సరుకు రావాల్సిన ఆర్డర్లు. "కొత్త ఆర్డర్" నొక్కి ఆర్డర్ చేయండి; ఆర్డర్ నొక్కి పంపండి లేదా సరుకు తీసుకోండి (కొంచెం కొంచెం అయినా).',
   ]),
   '/pos/:id/stock-report': _H('Expiry & stock value', 'ఎక్స్‌పైరీ & స్టాక్ విలువ', [
-    'The number on top is your stock value at cost; below are the batches expiring in 60 days.',
+    'The number on top is your stock value at cost (average recorded purchase cost before GST); the line under it says how many items have no recorded cost. Below: batches expiring in 60 days.',
     'The bottom button finds a serial / IMEI.',
   ], [
-    'పైన నంబర్ ఖర్చు ధరలో స్టాక్ విలువ; కింద 60 రోజుల్లో ఎక్స్‌పైర్ అయ్యే బ్యాచ్‌లు.',
+    'పైన నంబర్ ఖర్చు ధరలో స్టాక్ విలువ (బిల్లుల్లో రాసిన కొన్న ధర సగటు, GST లేకుండా); కింద లైన్ ఎన్ని సరుకులకు కొన్న ధర తెలియదో చెప్తుంది. కింద 60 రోజుల్లో ఎక్స్‌పైర్ అయ్యే బ్యాచ్‌లు.',
     'కింద బటన్‌తో సీరియల్ / IMEI వెతకండి.',
   ]),
 };

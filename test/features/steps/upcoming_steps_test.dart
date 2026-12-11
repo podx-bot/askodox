@@ -26,6 +26,10 @@ void main() {
     expect(find.byKey(const Key('askodoxUpcomingSteps')), findsOneWidget);
     expect(find.byKey(const Key('askodoxUpcomingStepsAdd')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxUpcomingStepsDue-d1')), findsOneWidget);
+    // This month's total under the week (the old page's box; 0 when the due falls in next month).
+    final inMonth = soon.month == DateTime.now().month;
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxUpcomingStepsMonth'))).data,
+        inMonth ? contains('1,500') : contains('₹0'));
     await tester.tap(find.byKey(const ValueKey('askodoxUpcomingStepsDue-d1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxUpcomingStepsDelete-d1')));

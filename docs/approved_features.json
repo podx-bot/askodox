@@ -3149,13 +3149,13 @@
           "askodoxPurchaseSteps",
           "askodoxPurchaseStepsComputed",
           "askodoxPosPaySupplier",
-          "askodoxPosStockReport",
+          "askodoxStockSteps",
           "askodoxPosTrackBatches"
         ],
         "symbols": [
           "AskodoxPosSuppliersScreen",
           "AskodoxPurchaseStepsScreen",
-          "AskodoxPosStockReportScreen"
+          "AskodoxStockStepsScreen"
         ]
       },
       "flags": {},
@@ -3164,7 +3164,8 @@
           "tests/test_pos_purchases.py"
         ],
         "flutter": [
-          "test/features/steps/purchase_steps_test.dart"
+          "test/features/steps/purchase_steps_test.dart",
+          "test/features/steps/glance_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3179,6 +3180,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosPurchaseForm -> askodoxPurchaseSteps, askodoxPosPurchaseComputed -> askodoxPurchaseStepsComputed, AskodoxPosPurchaseScreen -> AskodoxPurchaseStepsScreen, test/features/pos/pos_purchase_test.dart -> test/features/steps/purchase_steps_test.dart"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); valuation method + items without cost + batch moved into the 3-step page: askodoxPosStockReport -> askodoxStockSteps, AskodoxPosStockReportScreen -> AskodoxStockStepsScreen"
         }
       ]
     },
@@ -3242,7 +3247,7 @@
           "askodoxPosSerialsOk",
           "askodoxPurchaseOrdersSteps",
           "askodoxPosPoReceive",
-          "askodoxPosSerialLookup",
+          "askodoxStockStepsSerial",
           "askodoxPrinterStepsPaired",
           "askodoxPrinterStepsUsb"
         ],
@@ -3277,6 +3282,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosPurchaseOrders -> askodoxPurchaseOrdersSteps, askodoxPosPrinterPaired -> askodoxPrinterStepsPaired, askodoxPosPrinterUsb -> askodoxPrinterStepsUsb, AskodoxPosPurchaseOrdersScreen -> AskodoxPurchaseOrdersStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); serial / IMEI lookup is the 3-step page's big button: askodoxPosSerialLookup -> askodoxStockStepsSerial"
         }
       ]
     },
@@ -8459,8 +8468,8 @@
           "askodoxMoneyTotals",
           "askodoxMoneyDues",
           "askodoxMoneyMonth",
-          "askodoxDuesScreen",
-          "askodoxDueAdd",
+          "askodoxUpcomingSteps",
+          "askodoxUpcomingStepsAdd",
           "askodoxPaymentsHubMoney",
           "askodoxMineOpenMoney",
           "askodoxMineAccounts",
@@ -8491,6 +8500,10 @@
         {
           "date": "2026-11-17",
           "change": "one-page summary, footnote instead of proof labels, app over SMS for how"
+        },
+        {
+          "date": "2026-12-11",
+          "change": "old upcoming-payments page removed (tester advice 25, stage 2 group 11): askodoxDuesScreen -> askodoxUpcomingSteps, askodoxDueAdd -> askodoxUpcomingStepsAdd"
         }
       ]
     },
@@ -14060,7 +14073,10 @@
           "askodoxDaySteps2",
           "askodoxDaySteps3",
           "askodoxDayStepsClose",
-          "askodoxDayStepsSend"
+          "askodoxDayStepsSend",
+          "askodoxDayStepsNote",
+          "askodoxDayStepsCredit",
+          "askodoxDayStepsExpected"
         ],
         "symbols": [
           "AskodoxStepScaffold",
@@ -14093,7 +14109,7 @@
       ],
       "status": "approved",
       "purpose": "Owner 2026-11-22 (design artifact RGYB6de8vhoNeDwY3DBG9z, approved \"సరే ఒకసారి ఇది చేయండి\"): every second page must be understood at a glance and every job done in 3 steps -- like the phone's own apps (dialer keypad, camera, contacts, incoming call, call log, settings). Phase 1 = the four daily shop jobs.",
-      "expected_behavior": "Each page: (1) one big question / number on top, (2) big tiles or one list, (3) one big button + mic; a 1·2·3 bar; a big ✓ at the end; back = one step back; everything else in ⋮. Bill (/me/business/:id/bill): item tiles (tap = 1, tap again = more, hold = type the weight; no items = amount pad) -> cash / online / due (name + pay date) / part cash -> ✓ with WhatsApp + print; the mic fills the tiles and pre-selects the way of paying (the cashier still taps it). Dues (/biz/:id/money/dues): who -> how much (keypad, all suggested, cash | online; spread oldest bill first via bill settle amount_paise; 'bill by bill' (askodoxDuesStepsByBill, 2+ bills) marks one chosen bill paid in full: the way it came -> yes / no / stop) -> ✓ + WhatsApp receipt. Check-in (/biz/:id/staff/checkin): big round button (in / leaving from the caller's own day, attendance today `me`) -> phone lock or selfie -> ✓ time + distance. Day close (/pos/:id/day): online right? -> drawer cash keypad (should-be + difference live, asks once: final) -> ✓ sales + WhatsApp. The old full pages stay at ?full=1.",
+      "expected_behavior": "Each page: (1) one big question / number on top, (2) big tiles or one list, (3) one big button + mic; a 1·2·3 bar; a big ✓ at the end; back = one step back; everything else in ⋮. Bill (/me/business/:id/bill): item tiles (tap = 1, tap again = more, hold = type the weight; no items = amount pad) -> cash / online / due (name + pay date) / part cash -> ✓ with WhatsApp + print; the mic fills the tiles and pre-selects the way of paying (the cashier still taps it). Dues (/biz/:id/money/dues): who -> how much (keypad, all suggested, cash | online; spread oldest bill first via bill settle amount_paise; 'bill by bill' (askodoxDuesStepsByBill, 2+ bills) marks one chosen bill paid in full: the way it came -> yes / no / stop) -> ✓ + WhatsApp receipt. Check-in (/biz/:id/staff/checkin): big round button (in / leaving from the caller's own day, attendance today `me`) -> phone lock or selfie -> ✓ time + distance. Day close (/pos/:id/day): online right? -> drawer cash keypad (should-be + difference live, asks once: final) -> ✓ sales + WhatsApp, with the server's expected vs counted cash (askodoxDayStepsExpected), credit notes when any (askodoxDayStepsCredit) and the server's note on cashier-confirmed amounts (askodoxDayStepsNote). The old full pages stay at ?full=1.",
       "history": [
         {
           "date": "2026-11-22",
@@ -14106,6 +14122,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 11 (tester advice 25): dues gets 'bill by bill' (one chosen bill paid, yes / no / stop); the old dues page (AskodoxBizDuesScreen) removed."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): day close gets the server's expected cash, credit notes and the note; AskodoxPosDayScreen removed."
         }
       ]
     },
@@ -16069,7 +16089,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Baaki reminders: baaki to collect on top, one row per bill, tap = WhatsApp / new pay date, big button = remind the next person. Bills: total on top, search, tap = the bill, big button = new bill. Expiry & stock: stock value on top, batches expiring in 60 days, big button = find serial / IMEI. Cashbook: left this month on top, one row per entry (tap = remove with undo), big button = write money in / out. Reports: sales of the chosen day on top, problems below, big button = change day (today / yesterday / 7 / 30). The old pages open at ?full=1.",
+      "expected_behavior": "Baaki reminders: baaki to collect on top, one row per bill, tap = WhatsApp / new pay date, big button = remind the next person. Bills: total on top, search, tap = the bill, big button = new bill. Expiry & stock: stock value on top with how it is worked out (average recorded purchase cost before GST) and how many items have no recorded cost (askodoxStockStepsMethod), batches expiring in 60 days (batch number, expired marked), big button = find serial / IMEI. Cashbook: left this month on top, one row per entry (tap = remove with undo), big button = write money in / out. Reports: sales of the chosen day on top, problems below, big button = change day (today / yesterday / 7 / 30). The old pages open at ?full=1.",
       "history": [
         {
           "approved_by": "owner",
@@ -16079,6 +16099,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /pos/:id/dues, /biz/:id/money/cashbook (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): /pos/:id/stock-report old page removed; valuation method + items-without-cost line moved in."
         }
       ],
       "tests": {
@@ -16093,7 +16117,8 @@
           "askodoxInvoicesSteps",
           "askodoxStockSteps",
           "askodoxCashbookSteps",
-          "askodoxReportsSteps"
+          "askodoxReportsSteps",
+          "askodoxStockStepsMethod"
         ],
         "symbols": [
           "AskodoxDuesRemindersStepsScreen",
@@ -16650,12 +16675,17 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Item count on top, ONE list of sections (tap = its items; search finds an item in every section), ONE big button adds items. A section shows its items with price and out-today; tap = the item page. Sort with AI, menu photo and the old page are in the header menu.",
+      "expected_behavior": "Item count on top, ONE list of sections (tap = its items; search finds an item in every section), ONE big button adds items. A section shows its items with price, sold today and out-today, filter chips all / veg / non-veg (only where food is marked) / out today / most sold (askodoxSectionFilter-*), and an on / off-today switch per item (askodoxMenuItemOn-*); tap = the item page. Sort with AI and menu photo are in the header menu; the section's old page is gone (owner 2026-12-11, tester advice 25).",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 18 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): section page gains filter chips + on / off switch; AskodoxBizSectionScreen removed",
+          "date": "2026-12-11"
         }
       ],
       "tests": {
@@ -17173,12 +17203,17 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Due this week on top, ONE list (bills found in SMS, EMI-like payments, then my dues by date; tap = Paid / Edit / Delete, delete asks once), ONE big button adds EMI / bill / rent. Same phone-only data and voice reminders as before; the Money screen opens it too.",
+      "expected_behavior": "Due this week on top with this month's total under it (askodoxUpcomingStepsMonth), ONE list (bills found in SMS, EMI-like payments, then my dues by date; tap = Paid / Edit / Delete, delete asks once), ONE big button adds EMI / bill / rent. Same phone-only data and voice reminders as before; the Money screen opens it too. No old page (owner 2026-12-11, tester advice 25).",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 30 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-11 stage 2 group 11 (tester advice 25): month total moved in; AskodoxDuesScreen removed",
+          "date": "2026-12-11"
         }
       ],
       "tests": {
@@ -17190,7 +17225,8 @@
       "ui": {
         "keys": [
           "askodoxUpcomingSteps",
-          "askodoxUpcomingStepsAdd"
+          "askodoxUpcomingStepsAdd",
+          "askodoxUpcomingStepsMonth"
         ],
         "symbols": [
           "AskodoxUpcomingStepsScreen"
