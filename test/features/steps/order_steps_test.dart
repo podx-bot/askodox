@@ -276,4 +276,41 @@ void main() {
     expect(find.byKey(const Key('askodoxSuppliersStepsRow-s1')), findsOneWidget);
     expect(find.byKey(const Key('askodoxSuppliersStepsNew')), findsOneWidget);
   });
+
+  testWidgets('purchases (no old page): "New supplier" sheet keeps the GSTIN; without one the State is sent', (tester) async {
+    final added = <Map>[];
+    final api = _Api((method, path, body) {
+      if (method == 'POST' && path.endsWith('/suppliers')) {
+        added.add(body! as Map);
+        return {'id': 's${added.length + 1}', 'name': (body as Map)['name']};
+      }
+      return {
+        'suppliers': [
+          {'id': 's1', 'name': 'Ram Traders', 'owed_paise': 250000},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxSuppliersStepsScreen(businessId: 'b1'));
+    expect(find.byKey(const Key('askodoxSuppliersStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxPosAddSupplier')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxSupplierName')), 'Lakshmi Agencies');
+    await tester.enterText(find.byKey(const Key('askodoxSupplierGstin')), '37abcde1234f1z5');
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxSupplierState-36')), findsNothing, reason: 'the State comes from the GSTIN');
+    await tester.tap(find.byKey(const Key('askodoxSupplierSave')));
+    await tester.pumpAndSettle();
+    expect(added.single['gstin'], '37ABCDE1234F1Z5');
+    expect(added.single.containsKey('state_code'), isFalse);
+
+    await tester.tap(find.byKey(const Key('askodoxPosAddSupplier')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxSupplierName')), 'Village farmer');
+    await tester.tap(find.byKey(const Key('askodoxSupplierState-36')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxSupplierSave')));
+    await tester.pumpAndSettle();
+    expect(added.last['state_code'], '36');
+    expect(added.last.containsKey('gstin'), isFalse);
+  });
 }

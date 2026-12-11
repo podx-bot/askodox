@@ -3158,17 +3158,24 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosSuppliers",
+          "askodoxSuppliersSteps",
           "askodoxPurchaseSteps",
           "askodoxPurchaseStepsComputed",
-          "askodoxPosPaySupplier",
+          "askodoxAccountStepsPay",
           "askodoxStockSteps",
-          "askodoxPosTrackBatches"
+          "askodoxPosTrackBatches",
+          "askodoxPosAddSupplier",
+          "askodoxPurchaseStepsAddSupplier",
+          "askodoxSupplierSave",
+          "askodoxAccountStepsReference",
+          "askodoxPosSupplierStatement"
         ],
         "symbols": [
-          "AskodoxPosSuppliersScreen",
+          "AskodoxSuppliersStepsScreen",
           "AskodoxPurchaseStepsScreen",
-          "AskodoxStockStepsScreen"
+          "AskodoxStockStepsScreen",
+          "AskodoxSupplierAccountStepsScreen",
+          "askodoxAddSupplierSheet"
         ]
       },
       "flags": {},
@@ -3197,6 +3204,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); valuation method + items without cost + batch moved into the 3-step page: askodoxPosStockReport -> askodoxStockSteps, AskodoxPosStockReportScreen -> AskodoxStockStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 5b: the old supplier pages (?full=1) are gone. One add-supplier sheet (askodoxAddSupplierSheet: name, phone, GSTIN -> State, else the State, address) on the Purchases page and purchase step 1; the supplier account lists the opening line, the purchase bills and takes a payment reference."
         }
       ]
     },
