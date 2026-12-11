@@ -92,6 +92,17 @@ void main() {
       expect(fit.hidden, {'c'});
     });
 
+    test('fitTo: a new page goes right after the page shipped before it, not at the end', () {
+      const saved = AskodoxLaunchLayout([
+        AskodoxLaunchEntry.page('a'),
+        AskodoxLaunchEntry.folder('f', 'F', ['b', 'c']),
+        AskodoxLaunchEntry.page('d'),
+        AskodoxLaunchEntry.page('e'),
+      ]);
+      final fit = saved.fitTo(['new0', 'a', 'b', 'c', 'cart', 'd', 'e', 'last']);
+      expect(ids(fit), ['new0', 'a', 'f:f', 'cart', 'd', 'e', 'last']);
+    });
+
     test('saved and read back the same; a broken saved text is ignored', () {
       final l = base.hide('e').rename('f1', 'Bills');
       final again = AskodoxLaunchLayout.decode(l.encode())!;
