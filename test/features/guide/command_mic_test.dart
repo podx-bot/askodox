@@ -13,11 +13,11 @@ VoiceEndpointDecision _run(List<int> levels) {
 }
 
 void main() {
-  test('stops 2 s after the person stops talking', () {
-    final levels = [...List.filled(4, 100), ...List.filled(10, 9000), ...List.filled(14, 100)];
+  test('stops 3 s after the person stops talking (tester 2026-12-11: 2 s cut people off)', () {
+    final levels = [...List.filled(4, 100), ...List.filled(10, 9000), ...List.filled(21, 100)];
     expect(_run(levels), VoiceEndpointDecision.stopAfterSilence);
-    // A short pause (1 s) keeps listening.
-    expect(_run([...List.filled(4, 100), ...List.filled(10, 9000), ...List.filled(6, 100)]),
+    // A pause of 2 s (a breath in the middle of a sentence) keeps listening.
+    expect(_run([...List.filled(4, 100), ...List.filled(10, 9000), ...List.filled(14, 100)]),
         VoiceEndpointDecision.keepRecording);
   });
 
