@@ -9,9 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
-  'lib/features/pos/presentation/pos_routes.dart': 4,
-  'lib/features/steps/presentation/crm_steps_screens.dart': 2,
-  'lib/features/steps/presentation/people_steps_screens.dart': 4,
+  'lib/features/pos/presentation/pos_routes.dart': 1,
+  'lib/features/steps/presentation/people_steps_screens.dart': 2,
 };
 
 /// Stage 1 (and each stage-2 group as it lands): these routes always open the 3-step page; `?full=1` does nothing.
@@ -92,6 +91,10 @@ const _stage1Routes = <String>[
   '/biz/:id/staff/person/:ref',
   '/biz/:id/staff/today',
   '/biz/:id/staff/salary',
+  // Stage 2, group 10 (CRM).
+  '/pos/:id/crm',
+  '/pos/:id/crm/leads',
+  '/pos/:id/crm/lead/:lid',
 ];
 
 /// The old classes removed in stage 1: none may come back.
@@ -165,6 +168,10 @@ const _removedClasses = <String>[
   'AskodoxBizStaffPersonScreen',
   'AskodoxBizSalaryScreen',
   'AskodoxBizAttTodayScreen',
+  // Stage 2, group 10 (CRM).
+  'AskodoxPosCrmScreen',
+  'AskodoxPosCrmLeadsScreen',
+  'AskodoxPosCrmLeadScreen',
 ];
 
 final _hook = RegExp(r"queryParameters\['full'\]|full=1|fullRoute|StepsFull'");
