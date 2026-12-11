@@ -25,10 +25,13 @@ enum AskodoxEyesDvrState { ok, wrongPassword, unreachable }
 
 class AskodoxEyesDvr {
   AskodoxEyesDvr({required this.brand, required this.host, required this.user, required this.password,
-      this.custom = '', http.Client? client})
+      this.custom = '', this.uris = const {}, http.Client? client})
       : _client = client ?? http.Client();
 
   final String brand, host, user, password, custom;
+
+  /// ONVIF (phase 2): channel -> (sub, main) picture addresses the camera itself gave; used instead of the brand's.
+  final Map<int, (String, String)> uris;
   final http.Client _client;
   Map<String, String> _challenge = const {};
   int _nc = 0;
@@ -83,13 +86,18 @@ class AskodoxEyesDvr {
   Future<List<int>?> picture(int cam, {bool sub = true}) async {
     if (state == AskodoxEyesDvrState.wrongPassword) return null;
     final useSub = sub && !_noSub.contains(cam);
-    final url = askodoxEyesPictureUrl(brand, host, cam, sub: useSub, custom: custom);
+    final fixed = uris[cam];
+    final url = fixed != null
+        ? (useSub ? fixed.$1 : fixed.$2)
+        : uris.isNotEmpty
+            ? ''
+            : askodoxEyesPictureUrl(brand, host, cam, sub: useSub, custom: custom);
     final uri = Uri.tryParse(url);
     if (uri == null || url.isEmpty) return null;
     final res = await _get(uri);
     if (res == null) return null;
     if (res.statusCode == 200 && (res.headers['content-type'] ?? '').startsWith('image/')) return res.bodyBytes;
-    if (useSub && state == AskodoxEyesDvrState.ok) {
+    if (useSub && state == AskodoxEyesDvrState.ok && (fixed == null || fixed.$1 != fixed.$2)) {
       _noSub.add(cam); // this DVR has no small stream for this camera: main from now on
       return picture(cam, sub: false);
     }

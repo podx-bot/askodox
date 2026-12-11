@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 import 'eyes_dvr.dart';
+import 'eyes_onvif.dart';
 import 'eyes_helper.dart';
 import 'eyes_store.dart';
 
@@ -234,6 +235,7 @@ class AskodoxEyesSources {
   AskodoxEyesSources({
     this.phone,
     this.dvr,
+    this.onvif = const [],
     Map<int, AskodoxEyesHelperLink>? helpers,
     AskodoxEyesHelperClient? helperClient,
     this.onMoved,
@@ -243,6 +245,9 @@ class AskodoxEyesSources {
         _clock = clock ?? DateTime.now;
   final AskodoxEyesPhoneCamera? phone;
   final AskodoxEyesDvr? dvr;
+
+  /// ONVIF cameras / recorders (phase 2): camera 1000 + 100 x index + channel is channel of onvif[index].
+  final List<AskodoxEyesDvr> onvif;
   final Map<int, AskodoxEyesHelperLink> helpers;
 
   /// An old phone was found again at a new address (the router gave it another one): save the link.
@@ -261,6 +266,9 @@ class AskodoxEyesSources {
     if (cam == askodoxEyesPhoneCam) return await phone?.picture(sub: sub);
     final link = helpers[cam];
     if (link != null) return _mark(cam, await _helperClient.picture(link, sub: sub));
+    if (askodoxOnvifSplit(cam) case (final i, final ch)) {
+      return i < onvif.length ? await onvif[i].picture(ch, sub: sub) : null;
+    }
     return await dvr?.picture(cam, sub: sub);
   }
 
@@ -358,6 +366,9 @@ class AskodoxEyesSources {
   Future<void> close() async {
     await phone?.stop();
     dvr?.close();
+    for (final o in onvif) {
+      o.close();
+    }
     _client?.close();
   }
 }

@@ -19,6 +19,7 @@ import 'eyes_crypto.dart';
 import 'eyes_dvr.dart';
 import 'eyes_helper.dart';
 import 'eyes_logic.dart';
+import 'eyes_onvif.dart';
 import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
 import 'eyes_runner.dart';
@@ -70,7 +71,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, phoneCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
+enum _Step { dvr, onvif, phoneCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -98,6 +99,17 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   final Set<String> _helpersPicked = {};
   String _mainName = '';
   bool _dvrScanned = false;
+
+  // ONVIF IP cameras / NVRs (phase 2): devices found on the Wi-Fi, the one asked about, its sign-in (typed once,
+  // kept on this phone only) and the devices already added (numbers 1000 + 100 x index + channel)
+  List<AskodoxOnvifFound> _onvifFound = const [];
+  int _onvifAt = 0;
+  bool _onvifLooked = false;
+  final _onvifUserCtl = TextEditingController(text: 'admin');
+  final _onvifPass = TextEditingController();
+  String get _onvifUser => _onvifUserCtl.text.trim().isEmpty ? 'admin' : _onvifUserCtl.text.trim();
+  List<AskodoxOnvifSource> _onvif = const [];
+  final Set<int> _onvifFresh = {};
 
   // cameras step
   final Map<int, List<int>> _pictures = {};
@@ -178,6 +190,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     unawaited(_phoneCam?.stop());
     _helperClient?.close();
     _pass.dispose();
+    _onvifPass.dispose();
+    _onvifUserCtl.dispose();
     unawaited(_screen(false));
     super.dispose();
   }
@@ -206,9 +220,11 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _nightOn = _phone.cams.isEmpty
         ? (_places.where((p) => p['key'] == 'night').firstOrNull?['night_default'] == true)
         : _phone.cams.any((c) => c.night);
-    final phoneOnly = _phone.cams.isNotEmpty && _phone.cams.every((c) => c.no == askodoxEyesPhoneCam);
+    _onvif = AskodoxOnvifSource.list((await askodoxEyesRead(askodoxEyesOnvifPrefs, widget.businessId))['sources']);
+    // the DVR address is needed only when DVR channels are set up (phone, old phones and IP cameras run without it)
+    final needsDvr = _phone.cams.any((c) => c.no >= 1 && c.no <= 16);
     _usePhone = _phone.cams.any((c) => c.no == askodoxEyesPhoneCam);
-    if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && (_host.isNotEmpty || phoneOnly)) {
+    if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && (_host.isNotEmpty || !needsDvr)) {
       _step = _Step.run;
     } else if (_host.isEmpty) {
       unawaited(_scan());
@@ -272,9 +288,163 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             : 'No DVR found. No problem, this phone\'s own camera will watch. (With a DVR: this phone must be on its Wi-Fi.)';
       }
     });
-    // No CCTV: the phone's own camera is the base, so go straight to placing the phone.
-    if (found.isEmpty && _step == _Step.dvr) unawaited(_openPhoneCam());
+    if (found.isEmpty && _step == _Step.dvr) {
+      // No DVR: IP cameras (ONVIF) answer a quick Wi-Fi question; with none, the phone's own camera is the base.
+      final ip = await _findOnvif(quick: true);
+      if (!mounted || _step != _Step.dvr) return;
+      if (ip) {
+        setState(() {
+          _step = _Step.onvif;
+          _note = '';
+        });
+      } else {
+        unawaited(_openPhoneCam());
+      }
+    }
   }
+
+  // ---------------------------------------------------------------------------------------------- ONVIF IP cameras
+
+  /// Looks for ONVIF devices on this phone's Wi-Fi: the quick discovery question, or ([quick] false) also a
+  /// direct ask on every address. True when at least one was found.
+  Future<bool> _findOnvif({bool quick = false}) async {
+    setState(() {
+      _busy = true;
+      _note = _te ? 'IP కెమెరాలు (ONVIF) వెతుకుతున్నాను...' : 'Looking for IP cameras (ONVIF)...';
+    });
+    final own = await askodoxEyesOwnAddress();
+    final found = own == null ? const <AskodoxOnvifFound>[] : await (quick ? askodoxOnvifDiscover(own) : askodoxOnvifFind(own));
+    if (!mounted) return false;
+    setState(() {
+      _busy = false;
+      _note = '';
+      _onvifLooked = true;
+      // devices not added yet first
+      _onvifFound = [
+        ...found.where((f) => !_onvif.any((s) => s.host == f.host)),
+        ...found.where((f) => _onvif.any((s) => s.host == f.host)),
+      ];
+      _onvifAt = 0;
+      _onvifKeepSignIn();
+    });
+    return found.isNotEmpty;
+  }
+
+  void _onvifKeepSignIn() {
+    final f = _onvifFound.elementAtOrNull(_onvifAt);
+    final kept = f == null ? null : _onvif.where((s) => s.host == f.host).firstOrNull;
+    if (kept != null) {
+      _onvifUserCtl.text = kept.user;
+      _onvifPass.text = kept.password;
+    }
+  }
+
+  void _openOnvif() {
+    setState(() => _step = _Step.onvif);
+    if (_onvifFound.isEmpty) unawaited(_findOnvif());
+  }
+
+  /// Signs in to one device ONCE with [user] / [password] (the first refusal stops: cameras lock after wrong tries),
+  /// keeps it, and takes a picture of each channel (up to 16). Null when added, else why not.
+  Future<AskodoxOnvifState?> _addOnvif(AskodoxOnvifFound f, String user, String password) async {
+    final client = AskodoxOnvifClient(service: f.service, user: user, password: password);
+    final channels = await client.channels();
+    final state = client.state;
+    client.close();
+    if (channels.isEmpty) return state == AskodoxOnvifState.ok ? AskodoxOnvifState.notOnvif : state;
+    final src = AskodoxOnvifSource(
+        service: f.service,
+        user: user,
+        password: password,
+        name: f.name.isNotEmpty ? f.name : f.hardware,
+        uris: channels);
+    final list = [..._onvif];
+    var i = list.indexWhere((s) => s.host == src.host);
+    if (i < 0) {
+      if (list.length >= 8) return AskodoxOnvifState.unreachable;
+      list.add(src);
+      i = list.length - 1;
+    } else {
+      list[i] = src;
+    }
+    final dvr = AskodoxEyesDvr(brand: 'onvif', host: src.host, user: user, password: password, uris: channels);
+    final pics = <int, List<int>>{};
+    for (final ch in (channels.keys.toList()..sort()).take(16)) {
+      final p = await dvr.picture(ch, sub: false);
+      if (p != null) pics[askodoxOnvifCam(i, ch)] = p;
+      if (dvr.state == AskodoxEyesDvrState.wrongPassword) break;
+    }
+    dvr.close();
+    if (pics.isEmpty) {
+      return dvr.state == AskodoxEyesDvrState.wrongPassword ? AskodoxOnvifState.wrongPassword : AskodoxOnvifState.notOnvif;
+    }
+    _onvif = list;
+    await askodoxEyesWrite(
+        askodoxEyesOnvifPrefs, widget.businessId, {'sources': [for (final s in list) s.toJson()]});
+    _pictures.removeWhere((k, _) => askodoxEyesIsOnvif(k) && (k - 1000) ~/ 100 == i);
+    _pictures.addAll(pics);
+    _onvifFresh.add(i);
+    return null;
+  }
+
+  /// "Look at the cameras" on the ONVIF card: this device first, then every other one found with the same sign-in
+  /// (most shops use one password for all; each device is asked only once).
+  Future<void> _tryOnvif() async {
+    final f = _onvifFound.elementAtOrNull(_onvifAt);
+    if (f == null) return;
+    setState(() {
+      _busy = true;
+      _note = _te ? 'IP కెమెరా చూస్తున్నాను...' : 'Looking at the IP camera...';
+    });
+    final why = await _addOnvif(f, _onvifUser, _onvifPass.text);
+    if (!mounted) return;
+    if (why != null) {
+      setState(() {
+        _busy = false;
+        _note = switch (why) {
+          AskodoxOnvifState.wrongPassword => _te
+              ? 'ONVIF యూజర్ / పాస్వర్డ్ సరిపోలేదు. ఒక్కసారే ప్రయత్నించాను (కెమెరా lock అవ్వకుండా). చాలా కెమెరాల్లో ONVIF కి వేరే యూజర్ ఉంటుంది: సరిచూసి మళ్ళీ నొక్కండి.'
+              : 'ONVIF user / password did not match. I tried only once (so the camera does not lock). Many cameras have a separate ONVIF user: check it and tap again.',
+          AskodoxOnvifState.unreachable => _te
+              ? 'కెమెరా జవాబు ఇవ్వలేదు (లేదా ఇప్పటికే 8 IP కెమెరాలు ఉన్నాయి). Wi-Fi చూడండి.'
+              : 'The camera did not answer (or 8 IP cameras are already added). Check the Wi-Fi.',
+          _ => _te ? 'ఈ పరికరం ఫోటో ఇవ్వలేదు. వేరేది ఎంచుకోండి.' : 'This device gave no picture. Pick another.',
+        };
+      });
+      return;
+    }
+    // the same sign-in on the other devices found (once each, never twice)
+    final skipped = <String>[];
+    for (final o in _onvifFound) {
+      if (o.host == f.host || _onvif.any((s) => s.host == o.host)) continue;
+      if (await _addOnvif(o, _onvifUser, _onvifPass.text) != null) skipped.add(o.name.isEmpty ? o.host : o.name);
+      if (!mounted) return;
+    }
+    final added = _pictures.keys.where(askodoxEyesIsOnvif).length;
+    if (skipped.isEmpty) {
+      setState(() {
+        _busy = false;
+        _note = '';
+      });
+      await _toHelpers();
+      return;
+    }
+    // some devices have another password: ask for those, or go on with what there is ("no")
+    setState(() {
+      _busy = false;
+      _onvifAt = _onvifFound.indexWhere((o) => !_onvif.any((s) => s.host == o.host));
+      if (_onvifAt < 0) _onvifAt = 0;
+      _onvifPass.clear();
+      _note = _te
+          ? '$added IP కెమెరాలు కలిశాయి. ${skipped.join(', ')} కి వేరే పాస్వర్డ్ ఉంది: పెట్టండి, లేదా "కాదు" తో ముందుకు.'
+          : '$added IP cameras added. ${skipped.join(', ')} has another password: type it, or "no" to go on.';
+    });
+  }
+
+  /// The message for the shop's camera installer when no ONVIF device answers (copied; the person sends it).
+  String get _installerNote => _te
+      ? 'నమస్తే, మా షాప్ కెమెరాల్లో ONVIF on చేసి, ONVIF కోసం ఒక user (పేరు, పాస్వర్డ్) పెట్టగలరా? ASKODOX app కెమెరాలు చదవడానికి కావాలి.'
+      : 'Hi, could you turn on ONVIF on our shop cameras and add an ONVIF user (name and password)? The ASKODOX app needs it to read the cameras.';
 
   // ---------------------------------------------------------------------------------------------- phone camera
 
@@ -480,6 +650,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         (n == askodoxEyesPhoneCam && !_usePhone) ||
         (askodoxEyesIsHelper(n) && !_phone.helpers.containsKey(n)) ||
         (n >= 1 && n <= 16 && _dvrScanned && !_pictures.containsKey(n)) ||
+        (askodoxEyesIsOnvif(n) && !_onvifKept(n)) ||
+        (askodoxEyesIsOnvif(n) && _onvifFresh.contains((n - 1000) ~/ 100) && !_pictures.containsKey(n)) ||
         (!old.containsKey(n) && !_pictures.containsKey(n)));
     final draft = <AskodoxEyesCam>[];
     var i = 0;
@@ -508,6 +680,11 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       _step = _Step.cams;
     });
     if (!old.containsKey(draft.first.no)) unawaited(_guess(0));
+  }
+
+  bool _onvifKept(int no) {
+    final i = (no - 1000) ~/ 100;
+    return i < _onvif.length && _onvif[i].uris.containsKey(no % 100);
   }
 
   /// The AI's guess for one camera: faces pixelated on THIS phone first; nothing leaves if that fails.
@@ -716,6 +893,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   AskodoxEyesSources _sources() => AskodoxEyesSources(
         phone: _phoneCam,
         dvr: _phone.cams.any((c) => c.no >= 1 && c.no <= 16) && _host.isNotEmpty ? (_dvr ?? _newDvr()) : null,
+        onvif: _phone.cams.any((c) => c.on && askodoxEyesIsOnvif(c.no))
+            ? [
+                for (final o in _onvif)
+                  AskodoxEyesDvr(brand: 'onvif', host: o.host, user: o.user, password: o.password, uris: o.uris)
+              ]
+            : const [],
         helpers: Map.of(_phone.helpers),
         helperClient: _phone.helpers.isEmpty ? null : _helpers,
         // the router gave an old phone a new address: keep it, so the next start finds it at once
@@ -964,8 +1147,84 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   () => setState(() => _usePhone = !_usePhone)),
             for (final b in askodoxCamBrands)
               _chip('askodoxEyesBrand-$b', askodoxCamBrandName(b), _brand == b, () => setState(() => _brand = b)),
+            ActionChip(
+                key: const ValueKey('askodoxEyesOnvifOpen'),
+                label: Text(te ? 'IP కెమెరాలు (ONVIF)' : 'IP cameras (ONVIF)'),
+                onPressed: _busy ? null : _openOnvif),
           ],
         ));
+      case _Step.onvif:
+        final f = _onvifFound.elementAtOrNull(_onvifAt);
+        final fName = f == null ? '' : (f.name.isNotEmpty ? f.name : (f.hardware.isNotEmpty ? f.hardware : f.host));
+        cards.add(AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesOnvif'),
+          te: te,
+          busy: _busy,
+          title: te ? 'IP కెమెరాలు (ONVIF)' : 'IP cameras (ONVIF)',
+          line: f == null
+              ? (!_onvifLooked
+                  ? (te ? 'Wi-Fi లో IP కెమెరాలు వెతకనా?' : 'Look for IP cameras on the Wi-Fi?')
+                  : (te
+                      ? 'IP కెమెరా ఏదీ జవాబు ఇవ్వలేదు. చాలా కెమెరాల్లో ONVIF ఆఫ్ లో ఉంటుంది: installer ని ONVIF on చేసి ONVIF user పెట్టమనండి (message కింద ఉంది). మళ్ళీ వెతకనా?'
+                      : 'No IP camera answered. Many cameras have ONVIF off: ask the installer to turn ONVIF on and add an ONVIF user (message below). Look again?'))
+              : (te
+                  ? '"$fName" (${f.host}) దొరికింది. ONVIF యూజర్, పాస్వర్డ్ ఒక్కసారి పెట్టండి. ఇవి ఈ ఫోన్ లోనే ఉంటాయి, ASKODOX కి వెళ్ళవు.'
+                  : 'Found "$fName" (${f.host}). Type the ONVIF user and password once. They stay on this phone; they never go to ASKODOX.'),
+          yesLabel: f == null ? (te ? 'వెతుకు' : 'Look') : (te ? 'కెమెరాలు చూడు' : 'Look at the cameras'),
+          yes: f == null ? () => unawaited(_findOnvif()) : _tryOnvif,
+          // "no": not this one -> the next device found; with IP cameras already added, go on with them
+          no: () {
+            if (_pictures.keys.any(askodoxEyesIsOnvif)) {
+              unawaited(_toHelpers());
+            } else if (f != null && _onvifAt + 1 < _onvifFound.length) {
+              setState(() {
+                _onvifAt++;
+                _onvifKeepSignIn();
+              });
+            } else {
+              unawaited(_openPhoneCam());
+            }
+          },
+          stop: () => setState(() => _step = _Step.dvr),
+          chips: [
+            for (final (i, o) in _onvifFound.indexed)
+              _chip('askodoxEyesOnvifFound-$i', '${_onvif.any((s) => s.host == o.host) ? '✓ ' : ''}${o.name.isNotEmpty ? o.name : o.host}',
+                  i == _onvifAt, () => setState(() {
+                _onvifAt = i;
+                _onvifKeepSignIn();
+              })),
+            if (f != null)
+              for (final u in const ['admin', 'onvif'])
+                _chip('askodoxEyesOnvifUser-$u', u, _onvifUser == u, () => setState(() => _onvifUserCtl.text = u)),
+            if (f == null && _onvifLooked)
+              ActionChip(
+                  key: const ValueKey('askodoxEyesOnvifInstaller'),
+                  label: Text(te ? 'installer కి message copy' : 'Copy message for the installer'),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: _installerNote));
+                    if (mounted) setState(() => _note = te ? 'Message copy అయింది. WhatsApp లో installer కి పంపండి.' : 'Message copied. Send it to the installer on WhatsApp.');
+                  }),
+          ],
+          child: f == null
+              ? null
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
+                    key: const ValueKey('askodoxEyesOnvifUserField'),
+                    controller: _onvifUserCtl,
+                    decoration: InputDecoration(labelText: te ? 'ONVIF యూజర్' : 'ONVIF user'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  TextField(
+                    key: const ValueKey('askodoxEyesOnvifPass'),
+                    controller: _onvifPass,
+                    obscureText: true,
+                    decoration: InputDecoration(labelText: te ? 'ONVIF పాస్వర్డ్' : 'ONVIF password'),
+                  ),
+                ]),
+        ));
+        if (f == null && _onvifLooked) {
+          cards.add(Text(_installerNote, style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+        }
       case _Step.phoneCam:
         final ctrl = _phoneCam?.controller;
         cards.add(AskodoxEyesAsk(
