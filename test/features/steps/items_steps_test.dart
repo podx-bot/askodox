@@ -69,4 +69,45 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxItemsStepsItem-p2')), findsNothing);
     expect(find.byKey(const Key('askodoxItemsStepsAdd')), findsOneWidget);
   });
+
+  testWidgets('items: no old page in ⋮, the stock page only with the stock permission, offers on the row', (tester) async {
+    var perms = <String>['view', 'products'];
+    final api = _Api((m, path, b) {
+      if (path == '/api/pos/businesses/b1') return {'id': 'b1', 'permissions': perms};
+      if (path.endsWith('/products')) {
+        return {
+          'products': [
+            {
+              'id': 'p1',
+              'name': 'Soap',
+              'item_no': 1,
+              'unit': 'pcs',
+              'price_paise': 4000,
+              'rate_bp': 0,
+              'offer': {'kind': 'bxgy', 'buy': 2, 'free': 1},
+            },
+          ]
+        };
+      }
+      return {'default': 'pos', 'items': []};
+    });
+    await _pump(tester, api, const AskodoxItemsStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const ValueKey('askodoxItemsStepsItem-p1')), matching: find.textContaining('2 + 1 free')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxStepMore')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxItemsStepsFull')), findsNothing);
+    expect(find.byKey(const Key('askodoxItemsStepsStock')), findsNothing, reason: 'no stock permission');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    perms = ['view', 'products', 'stock'];
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, api, const AskodoxItemsStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxStepMore')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('askodoxItemsStepsStock')), matching: find.text('Expiry & stock value')), findsOneWidget);
+  });
 }

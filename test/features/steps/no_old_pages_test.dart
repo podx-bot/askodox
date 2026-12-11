@@ -10,10 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Old-page hooks still allowed per file (stage 2 not done yet). Code lines only, comments are not counted.
 const _allowedHooks = <String, int>{
   'lib/features/business/presentation/biz_routes.dart': 3,
-  'lib/features/pos/presentation/pos_routes.dart': 7,
+  'lib/features/pos/presentation/pos_routes.dart': 5,
   'lib/features/steps/presentation/crm_steps_screens.dart': 2,
-  'lib/features/steps/presentation/item_details_steps_screen.dart': 2,
-  'lib/features/steps/presentation/items_steps_screens.dart': 3,
   'lib/features/steps/presentation/people_steps_screens.dart': 4,
   'lib/features/steps/presentation/person_steps_screens.dart': 2,
   'lib/features/steps/presentation/pos_staff_steps_screens.dart': 2,
@@ -78,6 +76,9 @@ const _stage1Routes = <String>[
   '/desk/:id',
   // Stage 2, group 8 (quick bill).
   '/me/business/:id/bill',
+  // Stage 2, group 4 (items).
+  '/pos/:id/items',
+  '/pos/:id/item/:pid',
   // Stage 2, group 9a (bookings, monthly, jobs).
   '/biz/:id/bookings',
   '/biz/:id/monthly',
@@ -143,9 +144,14 @@ const _removedClasses = <String>[
   'AskodoxOrderDeskScreen',
   'AskodoxDeskOrdersScreen',
   'AskodoxQuickBillScreen',
+  // Stage 2, group 4 (items).
+  'AskodoxPosItemsScreen',
+  'AskodoxPosItemDetailsScreen',
+  // Stage 2, group 9a (bookings, monthly, jobs).
   'AskodoxBizBookingsScreen',
   'AskodoxBizJobsScreen',
   'AskodoxBizMonthlyScreen',
+  // Stage 2, group 5b (suppliers).
   'AskodoxPosSuppliersScreen',
   'AskodoxPosSupplierScreen',
   // Stage 2, group 5a (customers + GST).
