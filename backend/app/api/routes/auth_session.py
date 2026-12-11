@@ -44,11 +44,19 @@ def _ensure(conn) -> None:
 
 
 def logged_out(database_path: str, user_id: str, issued_at: int) -> bool:
-    """Revocation hook: this exact session was signed out."""
-    with closing(sqlite3.connect(database_path)) as conn:
+    """Revocation hook: this exact session was signed out.
+
+    Runs on EVERY signed request: the worker thread's own connection, table made only when missing (owner
+    2026-12-10, speed fix 1 -- a new connection + CREATE per request queued the app-open burst)."""
+    from app.database.reader import read_conn
+
+    conn = read_conn(database_path)
+    query = "SELECT 1 FROM session_logouts WHERE user_id=? AND issued_at=?"
+    try:
+        return conn.execute(query, (user_id, int(issued_at))).fetchone() is not None
+    except sqlite3.OperationalError:
         _ensure(conn)
-        return conn.execute("SELECT 1 FROM session_logouts WHERE user_id=? AND issued_at=?",
-                            (user_id, int(issued_at))).fetchone() is not None
+        return conn.execute(query, (user_id, int(issued_at))).fetchone() is not None
 
 
 def _bearer(request: Request) -> str:

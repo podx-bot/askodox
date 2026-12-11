@@ -1,7 +1,7 @@
 """Binds the signed-in ASKODOX user to the request so the AI usage meter can attribute provider calls to them.
 
 Pure ASGI (outermost), so the context var is set before any inner task / thread is created. Only a VALID session
-token binds a user; a missing / bad / expired token binds nothing and changes nothing else (routes still do their
+token (signature + age; revocation is the route's job) binds a user; a missing / bad / expired token binds nothing and changes nothing else (routes still do their
 own auth). Never raises into the request.
 """
 from __future__ import annotations
@@ -26,7 +26,11 @@ class AiUsageUserMiddleware:
                 if name == b"authorization":
                     raw = value.decode("latin-1").strip()
                     if raw.lower().startswith("bearer "):
-                        user = verify_token(raw[7:].strip(), self.container.settings.session_token_secret) or ""
+                        # Signature + age only: this runs on the event loop for every request, and a database lookup
+                        # here stalled every request at app open (owner 2026-12-10, speed fix 1). The route itself
+                        # still refuses a revoked session, so nothing is metered for it.
+                        user = verify_token(raw[7:].strip(), self.container.settings.session_token_secret,
+                                            check_revoked=False) or ""
                     break
         except Exception:
             user = ""

@@ -39,6 +39,7 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/pos/<id>/yield': ('Yield & rates', 'యీల్డ్ & రేట్లు'),
   '/pos/<id>/returns': ('Returns', 'రిటర్న్స్'),
   '/pos/<id>/bargains': ('Price asks', 'బేరాలు'),
+  '/pos/<id>/camera-eyes': ('Camera eyes', 'కెమెరా కళ్ళు'),
 };
 
 /// `/my-shop/<tool>` (chat + pins, "the person's own shop") -> the shop page it opens.
@@ -67,6 +68,7 @@ const askodoxShopToolPages = <String, String>{
   'deskphone': '/pos/<id>/desk-phone',
   'returns': '/pos/<id>/returns',
   'bargains': '/pos/<id>/bargains',
+  'camera-eyes': '/pos/<id>/camera-eyes',
 };
 
 final _templates = [
