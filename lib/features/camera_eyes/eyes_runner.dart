@@ -23,7 +23,12 @@ class AskodoxEyesRunnerIo {
     required this.alert,
     required this.alive,
     required this.savePhone,
+    this.look,
   });
+
+  /// Optional fast path: a grey grid straight from the camera (the phone's own camera), skipping the JPEG.
+  /// Returns null when this camera has no fast path (a DVR channel); then [picture] + [grey] are used.
+  final Future<List<int>?> Function(int cam, int w, int h)? look;
 
   /// One JPEG of camera [cam]; [sub] = the small fast stream.
   final Future<List<int>?> Function(int cam, {bool sub}) picture;
@@ -144,13 +149,22 @@ class AskodoxEyesRunner {
     if (server != null) _offset = server.toUtc().difference(_clock().toUtc());
   }
 
+  Future<List<int>?> _look(int cam, int w, int h) async {
+    final fast = io.look;
+    if (fast != null) {
+      final g = await fast(cam, w, h);
+      if (g != null) return g;
+    }
+    final jpeg = await io.picture(cam, sub: true);
+    if (jpeg == null) return null;
+    return io.grey(jpeg, w, h);
+  }
+
   bool _unloadingRecently(DateTime now) => _live.any((c) =>
       c.cam.place == 'unload' && c.lastCross != null && now.difference(c.lastCross!) < const Duration(minutes: 10));
 
   Future<void> _dayLook(_CamState c, DateTime now) async {
-    final jpeg = await io.picture(c.cam.no, sub: true);
-    if (jpeg == null) return;
-    final grey = await io.grey(jpeg, askodoxEyesGridW, askodoxEyesGridH);
+    final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
     if (grey == null) return;
     final bg = c.background;
     c.background = askodoxEyesBackground(bg, grey);
@@ -244,9 +258,7 @@ class AskodoxEyesRunner {
     for (final c in _night) {
       if (c.nextNight != null && now.isBefore(c.nextNight!)) continue;
       c.nextNight = now.add(const Duration(seconds: 5));
-      final jpeg = await io.picture(c.cam.no, sub: true);
-      if (jpeg == null) continue;
-      final grey = await io.grey(jpeg, askodoxMotionW, askodoxMotionH);
+      final grey = await _look(c.cam.no, askodoxMotionW, askodoxMotionH);
       if (grey == null) continue;
       if (!c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now))) continue;
       if (practiceNight) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:camera/camera.dart' show CameraPreview;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../services/push_registration.dart';
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../pos/data/pos_repository.dart';
 import '../shop_cameras/shop_cameras_logic.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
@@ -16,6 +18,7 @@ import 'eyes_crypto.dart';
 import 'eyes_dvr.dart';
 import 'eyes_logic.dart';
 import 'eyes_runner.dart';
+import 'eyes_source.dart';
 import 'eyes_store.dart';
 import 'eyes_vision.dart';
 import 'eyes_widgets.dart';
@@ -34,8 +37,25 @@ int askodoxEyesLiveCamsFor(int? totalMb) {
 String askodoxEyesDefaultPlace(List<String> places, int index) =>
     places.isEmpty ? 'door' : places[index.clamp(0, places.length - 1)];
 
-/// The CAMERA PHONE side: set up once (DVR, each camera's job, scale, birds per trip, night), pair with the owner's
-/// phone, then run with the screen on.
+/// What the stand guide says and shows while the person places the phone (said aloud once per change).
+String askodoxEyesStandLine(AskodoxEyesStand s, bool te) => switch (s) {
+      AskodoxEyesStand.dark => te
+          ? 'చాలా చీకటిగా ఉంది. లైట్ ఉన్న వైపు తిప్పండి, లేదా కెమెరా మీద ఏమైనా అడ్డు ఉందేమో చూడండి.'
+          : 'It is too dark. Turn it towards the light, or check nothing covers the camera.',
+      AskodoxEyesStand.bright => te
+          ? 'చాలా వెలుగు వస్తోంది. ఎండ / ట్యూబ్ లైట్ నేరుగా కనిపించకుండా కొంచెం తిప్పండి.'
+          : 'Too much light. Turn it a little so the sun or tube light is not in the picture.',
+      AskodoxEyesStand.shaking => te
+          ? 'ఫోన్ కదులుతోంది. Stand మీద గానీ, గోడకి గానీ కదలకుండా పెట్టండి.'
+          : 'The phone is moving. Put it on a stand or against a wall so it stays still.',
+      AskodoxEyesStand.waiting => te ? 'కెమెరా తెరుస్తున్నాను...' : 'Opening the camera...',
+      AskodoxEyesStand.ok => te
+          ? 'బాగుంది. సరుకు దించే దారి మొత్తం, కాటా అంకెలు కనిపిస్తుంటే అవును నొక్కండి.'
+          : 'Good. If the whole unloading path and the scale digits are in the picture, tap yes.',
+    };
+
+/// The CAMERA PHONE side: set up once (this phone's camera and / or a DVR, each camera's job, scale, birds per trip,
+/// night), pair with the owner's phone, then run with the screen on.
 class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   const AskodoxEyesCameraPhone({super.key, required this.businessId, required this.plan});
   final String businessId;
@@ -45,7 +65,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, password, cams, scale, perTrip, night, pair, run }
+enum _Step { dvr, phoneCam, password, cams, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -59,6 +79,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   bool _busy = false, _nightOn = true;
   String _note = '';
   AskodoxEyesDvr? _dvr;
+
+  // this phone's own camera (the base for shops with no CCTV; an extra camera when there is a DVR)
+  AskodoxEyesPhoneCamera? _phoneCam;
+  bool _usePhone = false;
+  AskodoxEyesStand _stand = AskodoxEyesStand.waiting;
+  List<int>? _standBefore;
+  Timer? _standTick;
 
   // cameras step
   final Map<int, List<int>> _pictures = {};
@@ -102,6 +129,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     unawaited(_runner?.stop());
     unawaited(_reader?.close());
     _dvr?.close();
+    _standTick?.cancel();
+    unawaited(_phoneCam?.stop());
     _pass.dispose();
     unawaited(_screen(false));
     super.dispose();
@@ -129,7 +158,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _nightOn = _phone.cams.isEmpty
         ? (_places.where((p) => p['key'] == 'night').firstOrNull?['night_default'] == true)
         : _phone.cams.any((c) => c.night);
-    if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && _host.isNotEmpty) {
+    final phoneOnly = _phone.cams.isNotEmpty && _phone.cams.every((c) => c.no == askodoxEyesPhoneCam);
+    _usePhone = _phone.cams.any((c) => c.no == askodoxEyesPhoneCam);
+    if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && (_host.isNotEmpty || phoneOnly)) {
       _step = _Step.run;
     } else if (_host.isEmpty) {
       unawaited(_scan());
@@ -186,10 +217,94 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         _note = '';
       } else {
         _note = _te
-            ? 'DVR దొరకలేదు. ఈ ఫోన్ DVR ఉన్న Wi-Fi లోనే ఉందా? XMEye / ఇతర DVR అయితే "ఇతర" ఎంచుకోండి.'
-            : 'No DVR found. Is this phone on the same Wi-Fi as the DVR? For XMEye / other DVRs pick "Other".';
+            ? 'DVR దొరకలేదు. పర్వాలేదు, ఈ ఫోన్ కెమెరాతోనే చూస్తాను. (DVR ఉంటే: ఈ ఫోన్ అదే Wi-Fi లో ఉండాలి.)'
+            : 'No DVR found. No problem, this phone\'s own camera will watch. (With a DVR: this phone must be on its Wi-Fi.)';
       }
     });
+    // No CCTV: the phone's own camera is the base, so go straight to placing the phone.
+    if (found.isEmpty && _step == _Step.dvr) unawaited(_openPhoneCam());
+  }
+
+  // ---------------------------------------------------------------------------------------------- phone camera
+
+  Future<void> _openPhoneCam() async {
+    setState(() {
+      _step = _Step.phoneCam;
+      _stand = AskodoxEyesStand.waiting;
+      _standBefore = null;
+    });
+    final cam = _phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
+    final ok = await cam.start();
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _note = _te
+          ? 'కెమెరా తెరవలేకపోయాను. ASKODOX కి కెమెరా అనుమతి ఇచ్చారా? (Settings → Apps → ASKODOX → Camera)'
+          : 'Could not open the camera. Did ASKODOX get camera permission? (Settings → Apps → ASKODOX → Camera)');
+      return;
+    }
+    _note = '';
+    _standTick?.cancel();
+    _standTick = Timer.periodic(const Duration(seconds: 1), (_) => _standLook());
+    setState(() {});
+  }
+
+  void _standLook() {
+    final grey = _phoneCam?.grey(askodoxEyesGridW, askodoxEyesGridH);
+    if (grey == null || !mounted) return;
+    final hint = askodoxEyesStandHint(grey, _standBefore);
+    _standBefore = grey;
+    if (hint == _stand) return;
+    setState(() => _stand = hint);
+    // tell AND show: the same line is spoken once each time it changes
+    if (hint != AskodoxEyesStand.waiting) {
+      unawaited(ref.read(askodoxGuideSpeakerProvider)(askodoxEyesStandLine(hint, _te), _te ? 'te' : 'en')
+          .catchError((_) {}));
+    }
+  }
+
+  /// The phone is placed: its picture becomes camera 0 (with any DVR cameras already set up after it).
+  Future<void> _phonePlaced() async {
+    _standTick?.cancel();
+    setState(() => _busy = true);
+    final pic = await _phoneCam?.picture(sub: false);
+    if (!mounted) return;
+    if (pic == null) {
+      setState(() {
+        _busy = false;
+        _note = _te ? 'కెమెరా నుండి ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'No picture from the camera. Try again.';
+      });
+      return;
+    }
+    _usePhone = true;
+    final old = {for (final c in _phone.cams) c.no: c};
+    _pictures
+      ..remove(askodoxEyesPhoneCam)
+      ..[askodoxEyesPhoneCam] = pic;
+    final dvrCams = [for (final c in _phone.cams) if (c.no != askodoxEyesPhoneCam) c];
+    setState(() {
+      _draft = [
+        old[askodoxEyesPhoneCam] ??
+            AskodoxEyesCam(
+              no: askodoxEyesPhoneCam,
+              place: askodoxEyesDefaultPlace(_placeKeys, 0),
+              line: const AskodoxEyesLine(0.1, 0.55, 0.9, 0.55),
+              night: _nightOn,
+            ),
+        ...dvrCams,
+      ];
+      _camAt = 0;
+      _busy = false;
+      _note = '';
+      _step = _Step.cams;
+    });
+    if (!old.containsKey(askodoxEyesPhoneCam)) unawaited(_guess(0));
+  }
+
+  Future<void> _phoneOff() async {
+    _standTick?.cancel();
+    _usePhone = false;
+    await _phoneCam?.stop();
+    _phoneCam = null;
   }
 
   Future<void> _tryPassword() async {
@@ -233,6 +348,11 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     final old = {for (final c in _phone.cams) c.no: c};
     final draft = <AskodoxEyesCam>[];
     var i = 0;
+    if (_usePhone) {
+      final cam = _phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
+      final p = await cam.start() && await cam.firstFrame() ? await cam.picture(sub: false) : null;
+      if (p != null) _pictures[askodoxEyesPhoneCam] = p;
+    }
     for (final no in _pictures.keys.toList()..sort()) {
       draft.add(old[no] ??
           AskodoxEyesCam(
@@ -311,7 +431,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   /// Reads the display once now to guess how many digits come after the point.
   Future<void> _guessDecimals() async {
     final cam = _phone.cams.where((c) => c.on && c.display != null).firstOrNull;
-    final pic = cam == null ? null : await _dvr?.picture(cam.no, sub: false);
+    final pic = cam == null ? null : await _sources().picture(cam.no, sub: false);
     if (cam == null || pic == null) return;
     final reader = _reader ??= AskodoxEyesDisplayReader();
     for (final d in const [2, 3, 1, 0]) {
@@ -354,8 +474,25 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     if (mounted) setState(() => _busy = false);
   }
 
+  AskodoxEyesSources _sources() => AskodoxEyesSources(
+        phone: _phoneCam,
+        dvr: _phone.cams.any((c) => c.no != askodoxEyesPhoneCam) && _host.isNotEmpty ? (_dvr ?? _newDvr()) : null,
+      );
+
   Future<void> _start() async {
-    final dvr = _dvr ?? _newDvr();
+    if (_phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam)) {
+      final cam = _phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _phone.liveCams <= 1);
+      if (!await cam.start() || !await cam.firstFrame()) {
+        if (mounted) {
+          setState(() => _note = _te
+              ? 'ఫోన్ కెమెరా తెరవలేకపోయాను. కెమెరా అనుమతి చూడండి, వేరే app కెమెరా వాడుతుంటే మూసేయండి.'
+              : 'Could not open the phone camera. Check camera permission and close any other app using it.');
+        }
+        return;
+      }
+    }
+    final sources = _sources();
+    await _chargingNote();
     final reader = _reader ??= AskodoxEyesDisplayReader();
     final runner = AskodoxEyesRunner(
       businessId: widget.businessId,
@@ -364,7 +501,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       nightFrom: _nightFrom,
       nightTo: _nightTo,
       io: AskodoxEyesRunnerIo(
-        picture: (cam, {bool sub = true}) => dvr.picture(cam, sub: sub),
+        picture: (cam, {bool sub = true}) => sources.picture(cam, sub: sub),
+        look: sources.look,
         grey: (jpeg, w, h) => askodoxEyesGrey(jpeg, w: w, h: h),
         readDisplay: (jpeg, box, decimals) => reader.read(jpeg, box, decimals: decimals),
         crop: (jpeg, box) {
@@ -415,12 +553,26 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     setState(() {});
   }
 
+  /// The camera phone must sit on its charger: say so when it is not.
+  Future<void> _chargingNote() async {
+    try {
+      final raw = await _device.invokeMethod<Map>('deviceHealth');
+      if (raw?['charging'] == false && mounted) {
+        setState(() => _note = _te
+            ? 'ఫోన్ ఛార్జింగ్ లో లేదు. రోజంతా చూడాలంటే ఛార్జర్ పెట్టండి.'
+            : 'This phone is not charging. Put it on the charger to watch all day.');
+      }
+    } catch (_) {}
+  }
+
   Future<void> _stop() async {
     _refresh?.cancel();
     await _runner?.stop();
     final p = _runner?.phone;
     if (p != null) await _savePhone(p);
     _runner = null;
+    await _phoneCam?.stop();
+    _phoneCam = null;
     await _screen(false);
     if (mounted) setState(() {});
   }
@@ -443,9 +595,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           busy: _busy,
           title: te ? 'DVR' : 'DVR',
           line: _host.isEmpty
-              ? (te ? 'DVR ఇంకా దొరకలేదు.' : 'No DVR found yet.')
+              ? (te
+                  ? 'DVR (CCTV) ఇంకా దొరకలేదు. ఈ ఫోన్ కెమెరాతోనే చూడనా?'
+                  : 'No DVR (CCTV) found yet. Shall this phone\'s own camera watch?')
               : (te ? '$brandName DVR $_host దొరికింది. ఇదేనా?' : 'Found $brandName DVR at $_host. Is this it?'),
-          yes: _host.isEmpty ? null : () => setState(() => _step = _Step.password),
+          yesLabel: _host.isEmpty ? (te ? 'ఫోన్ కెమెరాతో చూడు' : 'Use the phone camera') : null,
+          yes: _host.isEmpty ? _openPhoneCam : () => setState(() => _step = _Step.password),
           no: () {
             final i = _found.indexWhere((f) => f.host == _host);
             if (i >= 0 && i + 1 < _found.length) {
@@ -458,10 +613,52 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             }
           },
           chips: [
+            if (_host.isNotEmpty)
+              _chip('askodoxEyesUsePhone', te ? '+ ఈ ఫోన్ కెమెరా కూడా' : '+ this phone\'s camera too', _usePhone,
+                  () => setState(() => _usePhone = !_usePhone)),
             for (final b in askodoxCamBrands)
               _chip('askodoxEyesBrand-$b', askodoxCamBrandName(b), _brand == b, () => setState(() => _brand = b)),
           ],
         ));
+      case _Step.phoneCam:
+        final ctrl = _phoneCam?.controller;
+        cards.add(AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesPhoneCam'),
+          te: te,
+          busy: _busy,
+          title: te ? 'ఫోన్ ని ఎక్కడ పెట్టాలి' : 'Where to place the phone',
+          line: askodoxEyesStandLine(_stand, te),
+          yesLabel: te ? 'ఇలా సరే' : 'This is right',
+          yes: _stand == AskodoxEyesStand.waiting ? null : _phonePlaced,
+          no: () async {
+            // "no" = look for a DVR instead
+            await _phoneOff();
+            setState(() => _step = _Step.dvr);
+            unawaited(_scan());
+          },
+          stop: () async {
+            await _phoneOff();
+            setState(() => _step = _Step.dvr);
+          },
+          chips: [
+            for (final (k, tTe, tEn) in const [
+              ('high', 'ఎత్తుగా: తల పైన, గోడ / stand', 'High: above head height, wall or stand'),
+              ('path', 'దించే దారి + కాటా కనిపించాలి', 'Unloading path + scale in view'),
+              ('charge', 'ఛార్జర్ పెట్టి ఉంచండి', 'Keep it on the charger'),
+            ])
+              Chip(key: ValueKey('askodoxEyesStandTip-$k'), label: Text(te ? tTe : tEn)),
+          ],
+          child: ctrl == null || !ctrl.value.isInitialized
+              ? null
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AspectRatio(aspectRatio: 3 / 4, child: CameraPreview(ctrl))),
+        ));
+        cards.add(Text(
+            te
+                ? 'లైవ్ గా లెక్కపెడుతుంది. వీడియో రికార్డ్ అవ్వదు, ఫోటోలు ASKODOX కి వెళ్ళవు.'
+                : 'It counts live. No video is recorded and no photos go to ASKODOX.',
+            style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
       case _Step.password:
         cards.add(AskodoxEyesAsk(
           key: const ValueKey('askodoxEyesPassword'),
@@ -589,9 +786,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           key: const ValueKey('askodoxEyesNight'),
           te: te,
           title: te ? 'రాత్రి కాపలా' : 'Night guard',
-          line: te
-              ? 'రాత్రి $_nightFrom నుండి $_nightTo వరకు కదలిక వస్తే మీ ఫోన్ లో గట్టిగా alert పెట్టనా? మొదటి రాత్రి practice: ఏమి మోగదు, ఉదయం ఏమి మోగేదో చూపిస్తాను.'
-              : 'From $_nightFrom to $_nightTo, ring a loud alert on your phone on movement? The first night is practice: nothing rings, in the morning I show what would have.',
+          line: (te
+                  ? 'రాత్రి $_nightFrom నుండి $_nightTo వరకు కదలిక వస్తే మీ ఫోన్ లో గట్టిగా alert పెట్టనా? మొదటి రాత్రి practice: ఏమి మోగదు, ఉదయం ఏమి మోగేదో చూపిస్తాను.'
+                  : 'From $_nightFrom to $_nightTo, ring a loud alert on your phone on movement? The first night is practice: nothing rings, in the morning I show what would have.') +
+              (_phone.cams.every((c) => c.no == askodoxEyesPhoneCam)
+                  ? (te
+                      ? ' ఫోన్ కెమెరా చీకటిలో చూడలేదు: రాత్రి ఒక చిన్న లైట్ ఆన్ లో ఉంచండి.'
+                      : ' A phone camera cannot see in the dark: leave one small light on at night.')
+                  : ''),
           yes: () async {
             _nightOn = true;
             await _savePhone(_phone.copyWith(cams: [for (final c in _phone.cams) c.copyWith(night: c.on)]));
@@ -649,6 +851,20 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               : null,
           stop: runner == null ? null : _stop,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (runner != null && _phoneCam?.controller?.value.isInitialized == true)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                    height: 120,
+                    child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8), child: CameraPreview(_phoneCam!.controller!))),
+              ),
+            if (runner == null && _usePhone)
+              Text(
+                  te
+                      ? 'ఫోన్ కెమెరా screen ఆన్ లో ఉన్నంతసేపే చూస్తుంది. ASKODOX ని మూయకండి.'
+                      : 'The phone camera watches only while the screen is on. Keep ASKODOX open.',
+                  style: const TextStyle(color: AskodoxLook.muted)),
             for (final l in lines) Text('• $l', key: ValueKey('askodoxEyesToday-$l')),
             if (_runNote.isNotEmpty) Text(_runNote, style: const TextStyle(color: AskodoxLook.muted)),
           ]),

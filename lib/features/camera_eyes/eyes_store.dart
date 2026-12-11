@@ -66,7 +66,8 @@ class AskodoxEyesCam {
   final int decimals;
   final bool night, on;
 
-  String label(bool te) => name.isNotEmpty ? name : (te ? 'కెమెరా $no' : 'Camera $no');
+  String label(bool te) =>
+      name.isNotEmpty ? name : (no == 0 ? (te ? 'ఫోన్ కెమెరా' : 'Phone camera') : (te ? 'కెమెరా $no' : 'Camera $no'));
 
   AskodoxEyesCam copyWith({
     String? name,

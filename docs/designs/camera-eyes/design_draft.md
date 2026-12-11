@@ -204,3 +204,14 @@ No person / bird detector (trips, not single birds), no face / staff recognition
 knowledge DB, no purchase-bill compare, no crate tare (the owner fixes kg on "కాదు"), no background service (the page
 must stay open; the phone-down alarm tells the owner when it stops), no RTSP (XMEye-type DVRs wait for it), no
 ONVIF discovery, no masks for parts of a night picture, no "call a saved person" from the alarm.
+
+## Addendum 2026-12-11: the phone's own camera is the base
+
+Owner: "a phone alone must do this; a CCTV camera is the extra; small shops must get it with just a phone". Camera
+number 0 is the camera phone's own back camera, DVR channels stay 1..16, and one source (`AskodoxEyesSources`) serves
+every look, so trips, the scale, the yes / no / stop cards and the night guard work the same with a phone alone, a DVR
+alone, or both. When no DVR is found, setup opens the phone's camera straight away with a stand guide that says and
+shows what is wrong (too dark, too bright, moving) and three tips (high up, unloading path + scale in view, on the
+charger). The camera stream is only looked at in memory (latest brightness plane); nothing is recorded or saved. The
+phone camera needs the screen on (kept on, dimmed) and cannot see in the dark, so the phone-only night step asks for one
+small light.
