@@ -22,6 +22,7 @@ const askodoxStaffTools = <(String, String, String)>[
   ('gst', 'GST summary', 'GST'),
   ('printer', 'Printer', 'ప్రింటర్'),
   ('selfshop', 'Self-shopping', 'సెల్ఫ్ షాపింగ్'),
+  ('camerawork', 'Do it with the camera', 'కెమెరాతో పని'),
   ('price_change', 'Change prices on a bill', 'బిల్లులో ధర మార్చడం'),
 ];
 
@@ -52,6 +53,7 @@ const _toolPermissions = <String, Set<String>>{
   'day': {'day_close'},
   'gst': {'reports'},
   'selfshop': {'sell'},
+  'camerawork': {'sell'},
   'price_change': {'price_override'},
 };
 

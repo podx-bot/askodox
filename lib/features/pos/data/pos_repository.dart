@@ -460,6 +460,25 @@ class AskodoxPosRepository {
   Future<AskodoxJson> masterPhoto(String ref) => _send('GET', '/api/pos/product-master/photo', query: {'ref': ref});
   Future<AskodoxJson> deskMenuImport(String biz, List<AskodoxJson> items, {int rateBp = 0}) =>
       _send('POST', '${_b(biz)}/desk/menu/import', body: {'items': items, 'rate_bp': rateBp});
+  // ---- "Do it with the camera" (owner 2026-12-11): show a product / bill / return / video, ASKODOX does that page's
+  // work after the person's yes. Server: backend/app/api/routes/camera_work.py.
+  Future<AskodoxJson> cameraWorkKinds(String biz, {bool te = true}) =>
+      _send('GET', '${_b(biz)}/camera-work/kinds', query: {'lang': te ? 'te' : 'en'});
+  /// Photo(s) {data, mime} -> what it is + that page's PREVIEW (nothing saved). [hint] = the chip "this is a ...".
+  Future<AskodoxJson> cameraWorkRead(String biz, List<AskodoxJson> images, {String hint = ''}) =>
+      _send('POST', '${_b(biz)}/camera-work/read', body: {'images': images, 'hint': hint},
+          timeout: const Duration(seconds: 120));
+  Future<AskodoxJson> cameraWorkSale(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/camera-work/sale', body: body);
+  Future<AskodoxJson> cameraWorkReturn(String biz, AskodoxJson body) =>
+      _send('POST', '${_b(biz)}/camera-work/return', body: body);
+  Future<AskodoxJson> cameraWorkReturnPreview(String biz, String invoiceId) =>
+      _send('POST', '${_b(biz)}/camera-work/return/preview', body: {'invoice_id': invoiceId});
+  /// The video's scenes -> one vertical video (with the items read out when `voice`). Made on the server: up to 3 min.
+  Future<AskodoxJson> cameraWorkReel(String biz, AskodoxJson body) =>
+      _send('POST', '${_b(biz)}/camera-work/reel', body: body, timeout: const Duration(seconds: 180));
+  String cameraWorkReelPath(String biz, String token) => '${_b(biz)}/camera-work/reel/$token';
+  Future<List<AskodoxJson>> cameraWorkLog(String biz) async =>
+      askodoxPosList((await _send('GET', '${_b(biz)}/camera-work/log'))['log']);
   Future<AskodoxJson> deskAvailability(String biz, String product, bool available) =>
       _send('POST', '${_b(biz)}/desk/menu/$product/availability', body: {'available': available});
   Future<AskodoxJson> deskTodayOnly(String biz, String product, bool todayOnly) =>
