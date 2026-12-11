@@ -580,7 +580,7 @@ void _showQr(BuildContext context, AskodoxJson t, bool te) {
           SizedBox(
             width: 220,
             height: 220,
-            child: QrImageView(data: code, size: 220, backgroundColor: Colors.white, errorCorrectionLevel: QrErrorCorrectLevel.M),
+            child: QrImageView(data: code, size: 220, backgroundColor: AskodoxLook.paperWhite, errorCorrectionLevel: QrErrorCorrectLevel.M),
           ),
           const SizedBox(height: 8),
           Text(te ? 'గేట్ దగ్గర ఈ QR చూపండి. ఒక్కసారే లోపలికి.' : 'Show this QR at the gate. It lets you in once.',
