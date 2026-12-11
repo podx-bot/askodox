@@ -45,7 +45,7 @@ class _Fake {
         readDisplay: (jpeg, box, decimals) async => reads.isEmpty ? null : reads.removeAt(0),
         crop: (jpeg, box) => 'abc',
         ask: (b64) async => null,
-        putBox: (box, {bool news = false}) async {
+        putBox: (box, {bool news = false, String? hint}) async {
           boxes.add(box);
           return true;
         },

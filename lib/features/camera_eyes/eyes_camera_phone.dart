@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart' show CameraPreview;
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
 import 'eyes_runner.dart';
 import 'eyes_source.dart';
+import 'eyes_spots.dart';
 import 'eyes_store.dart';
 import 'eyes_vision.dart';
 import 'eyes_widgets.dart';
@@ -68,7 +70,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, phoneCam, helpers, password, cams, scale, perTrip, night, pair, run }
+enum _Step { dvr, phoneCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -102,6 +104,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   List<AskodoxEyesCam> _draft = const [];
   int _camAt = 0;
 
+  // spots step (phase 2): one camera at a time, the spot being drawn, and whether its digits are drawn next
+  int _spotAt = 0;
+  String? _spotSel;
+  bool _drawDigits = false;
+  final _rand = math.Random();
+
   // pair step
   String _key = '', _kid = '';
   DateTime? _qrUntil;
@@ -128,6 +136,27 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     }
     return key;
   }
+
+  /// Places a spot can watch here (from the plan: pieces dwell / occupy), e.g. a table, a chair, the sales scale.
+  List<Map<String, Object?>> get _spotPlaces => [
+        for (final p in _places)
+          if (p['pieces'] is List &&
+              ((p['pieces'] as List).contains('dwell') || (p['pieces'] as List).contains('occupy')))
+            p
+      ];
+
+  List<Map<String, Object?>> _planList(String key) => [
+        for (final t in (widget.plan[key] is List ? widget.plan[key] as List : const []))
+          if (t is Map) Map<String, Object?>.from(t)
+      ];
+
+  /// Cameras the spots step goes through: every day camera that is on.
+  List<AskodoxEyesCam> get _spotCams => [
+        for (final c in _phone.cams)
+          if (c.on && c.place != 'night') c
+      ];
+
+  bool get _noGuess => widget.plan['no_guess'] == true;
 
   String get _nightFrom => '${(widget.plan['night'] as Map?)?['from'] ?? '22:00'}';
   String get _nightTo => '${(widget.plan['night'] as Map?)?['to'] ?? '06:00'}';
@@ -162,6 +191,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   Future<void> _load() async {
     _phone = AskodoxEyesPhone.fromJson(await askodoxEyesRead(askodoxEyesPhonePrefs, widget.businessId));
+    final maxKg = double.tryParse('${widget.plan['scale_max_kg'] ?? ''}');
+    if (maxKg != null && maxKg != _phone.scaleMaxKg) _phone = _phone.copyWith(scaleMaxKg: maxKg);
     final cam = await askodoxEyesRead(askodoxShopCamPrefsKey, widget.businessId);
     _host = '${cam['host'] ?? ''}';
     _user = '${cam['user'] ?? 'admin'}';
@@ -481,7 +512,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   /// The AI's guess for one camera: faces pixelated on THIS phone first; nothing leaves if that fails.
   Future<void> _guess(int at) async {
-    if (at >= _draft.length) return;
+    if (at >= _draft.length || _noGuess) return; // children / patients: boxes by hand only, no AI look
     final cam = _draft[at];
     final pic = _pictures[cam.no];
     if (pic == null) return;
@@ -526,8 +557,110 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     }
     final cams = [for (final c in _draft) c.copyWith(night: _nightOn && c.on)];
     await _savePhone(_phone.copyWith(cams: cams));
-    setState(() => _step = cams.any((c) => c.on && c.display != null) ? _Step.scale : _Step.perTrip);
+    _spotAt = 0;
+    _spotSel = null;
+    if (_spotPlaces.isNotEmpty && _spotCams.isNotEmpty) {
+      setState(() => _step = _Step.spots);
+      return;
+    }
+    _afterSpots();
+  }
+
+  void _afterSpots() {
+    setState(
+        () => _step = _phone.cams.any((c) => c.on && c.allSpots.any((s) => s.scale)) ? _Step.scale : _Step.perTrip);
     if (_step == _Step.scale) unawaited(_guessDecimals());
+  }
+
+  AskodoxEyesCam? get _spotCam => _spotAt < _spotCams.length ? _spotCams[_spotAt] : null;
+
+  Future<void> _saveCam(AskodoxEyesCam cam) async {
+    await _savePhone(_phone.copyWith(cams: [for (final c in _phone.cams) c.no == cam.no ? cam : c]));
+    if (mounted) setState(() {});
+  }
+
+  /// "+ table": a new spot of [place] in the middle of the picture; two taps on the picture move it.
+  Future<void> _addSpot(String place) async {
+    final cam = _spotCam;
+    if (cam == null || cam.allSpots.length >= askodoxEyesSpotMax) return;
+    final id = askodoxEyesSpotId(_rand, [for (final s in cam.allSpots) s.id]);
+    final tables = _planList('tables'), products = _planList('products_kg');
+    final used = {
+      for (final c in _phone.cams)
+        for (final s in c.allSpots) s.tableId
+    };
+    final table = place == 'table' ? tables.where((t) => !used.contains('${t['id']}')).firstOrNull : null;
+    final product = place == 'counter_scale' ? products.firstOrNull : null;
+    final spot = AskodoxEyesSpot(
+      id: id,
+      place: place,
+      box: const AskodoxEyesBox(0.35, 0.35, 0.65, 0.65),
+      digits: place == 'counter_scale' ? (cam.display ?? const AskodoxEyesBox(0.4, 0.15, 0.6, 0.25)) : null,
+      tableId: '${table?['id'] ?? ''}',
+      tableName: '${table?['name'] ?? ''}',
+      productId: '${product?['id'] ?? ''}',
+      productName: '${product?['name'] ?? ''}',
+      decimals: cam.decimals,
+    );
+    _spotSel = id;
+    _drawDigits = false;
+    await _saveCam(cam.withSpot(spot));
+  }
+
+  AskodoxEyesSpot? get _selSpot {
+    final cam = _spotCam;
+    if (cam == null) return null;
+    final all = cam.allSpots;
+    return all.where((s) => s.id == _spotSel).firstOrNull ?? all.lastOrNull;
+  }
+
+  Future<void> _spotBox(AskodoxEyesBox box) async {
+    final cam = _spotCam, spot = _selSpot;
+    if (cam == null || spot == null) return;
+    if (_drawDigits) {
+      _drawDigits = false;
+      await _saveCam(cam.withSpot(spot.copyWith(digits: box)));
+      return;
+    }
+    // a new box needs a new empty picture
+    await _saveCam(cam.withSpot(spot.copyWith(box: box, clearRef: true)));
+    if (spot.place == 'counter_scale') setState(() => _drawDigits = true);
+  }
+
+  /// The owner said the spots are empty now: one fresh look becomes each spot's empty picture.
+  Future<void> _spotsEmpty() async {
+    final cam = _spotCam;
+    if (cam == null) return;
+    setState(() => _busy = true);
+    try {
+      final jpeg = await _sources().picture(cam.no, sub: true);
+      final grid = jpeg == null ? null : await askodoxEyesGrey(jpeg);
+      if (grid != null) {
+        var c = cam;
+        for (final s in cam.allSpots) {
+          if (!s.dwell) continue;
+          final w = AskodoxEyesSpotWatch(s)..takeReference(grid);
+          final ref = w.reference;
+          if (ref != null) c = c.withSpot(s.copyWith(ref: ref));
+        }
+        await _saveCam(c);
+        if (jpeg != null) _pictures[cam.no] = jpeg;
+      } else {
+        _note = _te ? 'కెమెరా ఫోటో రాలేదు. మళ్ళీ అవును నొక్కండి.' : 'No picture from the camera. Press yes again.';
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _busy = false);
+    if (_spotCam?.allSpots.where((s) => s.dwell).every((s) => s.ref != null) ?? false) _nextSpotCam();
+  }
+
+  void _nextSpotCam() {
+    _spotSel = null;
+    _drawDigits = false;
+    if (_spotAt + 1 < _spotCams.length) {
+      setState(() => _spotAt++);
+      return;
+    }
+    _afterSpots();
   }
 
   int _decimals = 2;
@@ -535,12 +668,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   /// Reads the display once now to guess how many digits come after the point.
   Future<void> _guessDecimals() async {
-    final cam = _phone.cams.where((c) => c.on && c.display != null).firstOrNull;
+    final cam = _phone.cams.where((c) => c.on && c.allSpots.any((s) => s.scale)).firstOrNull;
+    final digits = cam?.allSpots.firstWhere((s) => s.scale).digits;
     final pic = cam == null ? null : await _sources().picture(cam.no, sub: false);
-    if (cam == null || pic == null) return;
+    if (cam == null || pic == null || digits == null) return;
     final reader = _reader ??= AskodoxEyesDisplayReader();
     for (final d in const [2, 3, 1, 0]) {
-      final v = await reader.read(pic, cam.display!, decimals: d);
+      final v = await reader.read(pic, digits, decimals: d);
       if (v != null) {
         if (mounted) {
           setState(() {
@@ -629,10 +763,18 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             return null;
           }
         },
-        putBox: (box, {bool news = false}) async {
+        putBox: (box, {bool news = false, String? hint}) async {
           try {
-            await _repo.eyesPutBox(widget.businessId, _phone.secret, box, news: news);
+            await _repo.eyesPutBox(widget.businessId, _phone.secret, box, news: news, hint: hint);
             return true;
+          } catch (_) {
+            return false;
+          }
+        },
+        table: (tableId, sat) async {
+          try {
+            final out = await _repo.eyesTable(widget.businessId, _phone.secret, tableId, sat);
+            return out['changed'] == true;
           } catch (_) {
             return false;
           }
@@ -967,6 +1109,106 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   : 'The picture stays on this phone. One picture goes to the AI to guess, with faces blurred on this phone first.',
               style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
         }
+      case _Step.spots:
+        final cam = _spotCam;
+        if (cam != null) {
+          final spots = cam.allSpots;
+          final sel = _selSpot;
+          final noRef = spots.where((s) => s.dwell && s.ref == null).length;
+          final pic = _pictures[cam.no];
+          String name(AskodoxEyesSpot s) =>
+              s.tableName.isNotEmpty ? s.tableName : _placeName(s.place == 'unload' ? 'unload' : s.place);
+          cards.add(AskodoxEyesAsk(
+            key: ValueKey('askodoxEyesSpots-${cam.no}'),
+            te: te,
+            busy: _busy,
+            title: te
+                ? '${cam.label(te)}: చోట్లు (${_spotAt + 1}/${_spotCams.length})'
+                : '${cam.label(te)}: spots (${_spotAt + 1}/${_spotCams.length})',
+            line: _drawDigits
+                ? (te
+                    ? 'ఇప్పుడు కాటా అంకెల మీద రెండు మూలలు నొక్కండి (పచ్చ డబ్బా).'
+                    : 'Now tap two corners around the scale digits (green box).')
+                : spots.isEmpty
+                    ? (te
+                        ? 'ఈ కెమెరాలో ఏ చోటు చూడాలి? కింద ఎంచుకోండి, ఫోటో పై రెండు మూలలు నొక్కి డబ్బా పెట్టండి. ఏదీ వద్దంటే ఆపు.'
+                        : 'Which spot should this camera watch? Pick below, then tap two corners on the picture. None: stop.')
+                    : noRef > 0
+                        ? (te
+                            ? 'ఇప్పుడు ఈ $noRef చోట్లు ఖాళీగా ఉన్నాయా? అవును అంటే ఖాళీ ఫోటో గుర్తు పెట్టుకుంటాను (ఫోటో ఈ ఫోన్ లోనే).'
+                            : 'Are these $noRef spots empty right now? Yes: I remember the empty picture (it stays on this phone).')
+                        : (te ? 'ఈ చోట్లు సరేనా?' : 'Are these spots right?'),
+            yes: spots.isEmpty ? _nextSpotCam : (noRef > 0 ? _spotsEmpty : _nextSpotCam),
+            yesLabel: spots.isNotEmpty && noRef > 0 ? (te ? 'అవును, ఖాళీ' : 'Yes, empty') : null,
+            no: spots.isEmpty ? null : _nextSpotCam,
+            stop: () async {
+              var c = cam;
+              for (final sp in spots) {
+                c = c.withoutSpot(sp.id);
+              }
+              await _saveCam(c);
+              _nextSpotCam();
+            },
+            chips: [
+              for (final p in _spotPlaces)
+                if (askodoxEyesManyPlaces.contains('${p['key']}') || !spots.any((s) => s.place == p['key']))
+                  _chip('askodoxEyesAddSpot-${cam.no}-${p['key']}', '+ ${te ? p['te'] : p['en']}', false,
+                      () => _addSpot('${p['key']}')),
+              for (final (i, sp) in spots.indexed)
+                _chip('askodoxEyesSpot-${cam.no}-${sp.id}', '${i + 1}. ${name(sp)}', sp.id == sel?.id,
+                    () => setState(() => _spotSel = sp.id)),
+              if (sel != null && sel.place == 'table' && _planList('tables').length > 1)
+                _chip('askodoxEyesSpotTable-${cam.no}', te ? 'వేరే టేబుల్' : 'Other table', false, () async {
+                  final tables = _planList('tables');
+                  final i = tables.indexWhere((t) => '${t['id']}' == sel.tableId);
+                  final t = tables[(i + 1) % tables.length];
+                  await _saveCam(cam.withSpot(sel.copyWith(tableId: '${t['id']}', tableName: '${t['name'] ?? ''}')));
+                }),
+              if (sel != null && sel.sales && _planList('products_kg').length > 1)
+                _chip('askodoxEyesSpotItem-${cam.no}',
+                    sel.productName.isEmpty ? (te ? 'సరుకు' : 'Item') : sel.productName, false, () async {
+                  final items = _planList('products_kg');
+                  final i = items.indexWhere((t) => '${t['id']}' == sel.productId);
+                  final t = items[(i + 1) % items.length];
+                  await _saveCam(
+                      cam.withSpot(sel.copyWith(productId: '${t['id']}', productName: '${t['name'] ?? ''}')));
+                }),
+              if (sel != null)
+                _chip('askodoxEyesSpotDrop-${cam.no}', te ? '${name(sel)} తీసేయి' : 'Remove ${name(sel)}', false,
+                    () async {
+                  _spotSel = null;
+                  await _saveCam(cam.withoutSpot(sel.id));
+                }),
+              if (_phone.cams.any((c) => c.allSpots.any((s) => s.place == 'table' && s.tableId.isNotEmpty)))
+                _chip(
+                    'askodoxEyesTablesOn',
+                    te ? 'టేబుల్ నిండింది / ఖాళీ నేనే మార్చాలా' : 'Mark tables taken / free myself',
+                    _phone.tablesOn,
+                    () async => _savePhone(_phone.copyWith(tablesOn: !_phone.tablesOn))),
+              if (_phone.cams.any((c) => c.allSpots.any((s) => s.place == 'staff')) &&
+                  _phone.cams.any((c) => c.allSpots.any((s) => s.place == 'counter')))
+                _chip('askodoxEyesNudgeOn', te ? 'counter దగ్గర వేచి ఉంటే చెప్పాలా' : 'Tell me when people wait',
+                    _phone.nudgeOn, () async => _savePhone(_phone.copyWith(nudgeOn: !_phone.nudgeOn))),
+            ],
+            child: pic == null
+                ? null
+                : AskodoxEyesPicture(
+                    jpeg: pic,
+                    line: cam.line,
+                    spots: [
+                      for (final sp in spots)
+                        if (sp.id != sel?.id) sp,
+                      if (sel != null) sel,
+                    ],
+                    onBox: spots.isEmpty ? null : _spotBox,
+                  ),
+          ));
+          cards.add(Text(
+              te
+                  ? 'నారింజ డబ్బా = ఇంకా ఖాళీ ఫోటో లేదు. ముఖాలు, మనుషుల పేర్లు ఏమీ గుర్తుపెట్టుకోను: ఎంతసేపు నిండింది అనే అంకెలు మాత్రమే.'
+                  : 'Orange box = no empty picture yet. No faces or names are kept: only how long a spot was taken.',
+              style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+        }
       case _Step.scale:
         cards.add(AskodoxEyesAsk(
           key: const ValueKey('askodoxEyesScale'),
@@ -981,13 +1223,23 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   : 'Does the scale show $_decimals digits after the point?'),
           yes: () async {
             await _savePhone(_phone.copyWith(cams: [
-              for (final c in _phone.cams) c.display == null ? c : c.copyWith(decimals: _decimals)
+              for (final c in _phone.cams)
+                c.copyWith(
+                  decimals: c.display == null ? null : _decimals,
+                  spots: [for (final s in c.spots) s.scale ? s.copyWith(decimals: _decimals) : s],
+                )
             ]));
             setState(() => _step = _Step.perTrip);
           },
           no: () => setState(() => _decimals = (_decimals + 1) % 4),
           stop: () async {
-            await _savePhone(_phone.copyWith(cams: [for (final c in _phone.cams) c.copyWith(clearDisplay: true)]));
+            await _savePhone(_phone.copyWith(cams: [
+              for (final c in _phone.cams)
+                c.copyWith(clearDisplay: true, spots: [
+                  for (final s in c.spots)
+                    if (!s.scale) s
+                ])
+            ]));
             setState(() => _step = _Step.perTrip);
           },
           chips: [
@@ -1074,6 +1326,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       case _Step.run:
         final runner = _runner;
         final lines = runner?.todayLines(te) ?? const <String>[];
+        final noRef = [
+          for (final c in _phone.cams)
+            if (c.on)
+              for (final sp in c.allSpots)
+                if (sp.dwell && sp.ref == null && sp.id != 'z') sp
+        ].length;
         cards.add(AskodoxEyesAsk(
           key: const ValueKey('askodoxEyesRun'),
           te: te,
@@ -1109,6 +1367,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                       : 'The phone camera watches only while the screen is on. Keep ASKODOX open.',
                   style: const TextStyle(color: AskodoxLook.muted)),
             for (final l in lines) Text('• $l', key: ValueKey('askodoxEyesToday-$l')),
+            if (noRef > 0)
+              Text(
+                  te
+                      ? '$noRef చోట్లకి ఖాళీ ఫోటో లేదు: అవి ఇంకా ఏమీ లెక్కపెట్టవు. Setup లో "అవును, ఖాళీ" నొక్కండి.'
+                      : '$noRef spots have no empty picture yet: they count nothing. Press "Yes, empty" in setup.',
+                  key: const ValueKey('askodoxEyesNoRef'),
+                  style: const TextStyle(color: AskodoxLook.warnStrong)),
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
             for (final (i, l) in _loadLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),

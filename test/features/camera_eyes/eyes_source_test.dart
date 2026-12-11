@@ -99,7 +99,7 @@ void main() {
         readDisplay: (jpeg, box, d) async => null,
         crop: (jpeg, box) => null,
         ask: (b) async => null,
-        putBox: (box, {bool news = false}) async => true,
+        putBox: (box, {bool news = false, String? hint}) async => true,
         alert: (n) async {},
         alive: (f, t) async => null,
         savePhone: (p) async {},

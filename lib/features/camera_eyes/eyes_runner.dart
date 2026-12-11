@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../shop_cameras/shop_cameras_logic.dart';
 import 'eyes_crypto.dart';
 import 'eyes_logic.dart';
+import 'eyes_spots.dart';
 import 'eyes_store.dart';
 
 // Camera eyes: the loop on the CAMERA PHONE (the screen stays on while it runs, the phone on its charger).
@@ -24,7 +25,11 @@ class AskodoxEyesRunnerIo {
     required this.alive,
     required this.savePhone,
     this.look,
+    this.table,
   });
+
+  /// Phase 2: the camera marks a table taken ([sat] true) or free again. Returns true when the server took it.
+  final Future<bool> Function(String tableId, bool sat)? table;
 
   /// Optional fast path: a grey grid straight from the camera (the phone's own camera), skipping the JPEG.
   /// Returns null when this camera has no fast path (a DVR channel); then [picture] + [grey] are used.
@@ -38,7 +43,10 @@ class AskodoxEyesRunnerIo {
   /// Small base64 JPEG of the display box, for the AI's one look.
   final String? Function(List<int> jpeg, AskodoxEyesBox box) crop;
   final Future<double?> Function(String base64Jpeg) ask;
-  final Future<bool> Function(String box, {bool news}) putBox;
+
+  /// [hint] = which fixed words the owner's tray shows (server list: arrival, practice, offline, day_report,
+  /// counter_wait); [news] without a hint = the phase 1 hourly line.
+  final Future<bool> Function(String box, {bool news, String? hint}) putBox;
   final Future<void> Function(String camName) alert;
 
   /// Returns the server's time (to keep the phone's clock honest), or null.
@@ -46,10 +54,36 @@ class AskodoxEyesRunnerIo {
   final Future<void> Function(AskodoxEyesPhone phone) savePhone;
 }
 
+class _SpotState {
+  _SpotState(this.cam, this.spot, {required double maxKg})
+      : watch = spot.dwell ? AskodoxEyesSpotWatch(spot) : null,
+        unload = spot.scale && !spot.sales ? AskodoxEyesScale(decimals: spot.decimals) : null,
+        sale = spot.sales ? AskodoxEyesSaleScale(decimals: spot.decimals, maxKg: maxKg) : null,
+        table = spot.place == 'table' && spot.tableId.isNotEmpty ? AskodoxEyesTableRule() : null;
+  final AskodoxEyesCam cam;
+  final AskodoxEyesSpot spot;
+  final AskodoxEyesSpotWatch? watch;
+  final AskodoxEyesScale? unload;
+  final AskodoxEyesSaleScale? sale;
+  final AskodoxEyesTableRule? table;
+  final day = AskodoxEyesSpotDay();
+  DateTime? lastMove, lastOcr;
+  bool paused = false;
+  int saleIx = -1;
+
+  String get key => '${cam.label(false)}#${spot.id}';
+}
+
 class _CamState {
-  _CamState(this.cam) : tracker = cam.line == null ? null : AskodoxEyesTracker(cam.line!);
+  _CamState(this.cam, {double maxKg = 50})
+      : tracker = cam.line == null ? null : AskodoxEyesTracker(cam.line!),
+        spots = [
+          for (final s in cam.allSpots)
+            if (s.on) _SpotState(cam, s, maxKg: maxKg)
+        ];
   final AskodoxEyesCam cam;
   final AskodoxEyesTracker? tracker;
+  final List<_SpotState> spots;
   final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold);
   List<double>? background;
   int zoneMax = 0;
@@ -78,21 +112,45 @@ class AskodoxEyesRunner {
     DateTime Function()? clock,
     this.onNote,
   }) : _clock = clock ?? DateTime.now {
-    final day = [for (final c in phone.cams) if (c.on && (c.line != null || c.zone != null)) c];
+    final day = [
+      for (final c in phone.cams)
+        if (c.on && (c.line != null || c.allSpots.isNotEmpty)) c
+    ];
     // This phone's own camera is looked at on every tick. Old phones shrink their own picture before sending it, so
     // a few are cheap: up to [askodoxEyesHelperBatch] of them every tick, and when more join (no limit, owner
     // 2026-12-11) they take turns. DVR channels are decoded here, so the phone's memory caps them.
-    _fast = [for (final c in day) if (c.no == 0) _CamState(c)];
-    _helpers = [for (final c in day) if (askodoxEyesIsHelper(c.no)) _CamState(c)];
+    final max = phone.scaleMaxKg;
+    _fast = [
+      for (final c in day)
+        if (c.no == 0) _CamState(c, maxKg: max)
+    ];
+    _helpers = [
+      for (final c in day)
+        if (askodoxEyesIsHelper(c.no)) _CamState(c, maxKg: max)
+    ];
     _helperBatch = askodoxEyesHelperBatch(phone.liveCams);
     _live = [
-      for (final c in day.where((c) => c.no != 0 && !askodoxEyesIsHelper(c.no)).take(phone.liveCams)) _CamState(c)
+      for (final c in day.where((c) => c.no != 0 && !askodoxEyesIsHelper(c.no)).take(phone.liveCams))
+        _CamState(c, maxKg: max)
     ];
-    _night = [for (final c in phone.cams) if (c.on && c.night) _CamState(c)];
-    for (final c in [..._fast, ..._helpers, ..._live]) {
-      if (c.cam.display != null) _scale = AskodoxEyesScale(decimals: c.cam.decimals);
+    _night = [
+      for (final c in phone.cams)
+        if (c.on && c.night) _CamState(c)
+    ];
+    // a sale's spot number in the sales box = its place in phone.saleSpots (every camera, in order)
+    final sales = [
+      for (final c in phone.cams)
+        for (final s in c.allSpots)
+          if (s.sales) (c.no, s.id)
+    ];
+    for (final sp in _spots) {
+      sp.saleIx = sales.indexOf((sp.cam.no, sp.spot.id));
     }
   }
+
+  Iterable<_SpotState> get _spots => [
+        for (final c in [..._fast, ..._helpers, ..._live]) ...c.spots
+      ];
 
   final String businessId, keyB64, nightFrom, nightTo;
   AskodoxEyesPhone phone;
@@ -102,13 +160,16 @@ class AskodoxEyesRunner {
 
   late final List<_CamState> _fast, _helpers, _live, _night;
   late final int _helperBatch;
-  AskodoxEyesScale? _scale;
   AskodoxEyesArrival? _arrival;
+  final _dayWatch = AskodoxEyesDayWatch();
+  String _statsDay = '', _reportSent = '';
+  int _doorIn = 0, _salesN = 0, _salesG = 0, _trips = 0;
+  DateTime? _lastSales, _lastNudge;
   Duration _offset = Duration.zero;
   int _turn = 0, _helperTurn = 0, _unread = 0;
   DateTime? _lastAsk, _lastAlive, _lastCounts;
   bool _countsChanged = false, _wasNight = false, _busy = false;
-  final _queue = <(String, bool)>[];
+  final _queue = <(String, bool, String?)>[];
   Timer? _timer;
 
   /// Day totals per camera name: {place, in, out, zone}.
@@ -127,8 +188,34 @@ class AskodoxEyesRunner {
   Future<void> stop() async {
     _timer?.cancel();
     _timer = null;
+    final now = ist;
+    for (final sp in _spots) {
+      final s = sp.sale?.flush();
+      if (s != null) await _sale(sp, s, now);
+    }
     await _closeArrival(force: true);
     await _sendCounts(force: true);
+    await _sendSales(force: true);
+    await _keepReferences();
+  }
+
+  /// The spots' empty pictures follow the day light; keep them so the next start begins from today's light.
+  Future<void> _keepReferences() async {
+    final refs = {
+      for (final sp in _spots)
+        if (sp.watch?.reference case final r?) (sp.cam.no, sp.spot.id): r
+    };
+    if (refs.isEmpty) return;
+    phone = phone.copyWith(cams: [
+      for (final c in phone.cams)
+        c.spots.isEmpty
+            ? c
+            : c.copyWith(spots: [
+                for (final s in c.spots)
+                  if (refs[(c.no, s.id)] case final r?) s.copyWith(ref: r) else s
+              ])
+    ]);
+    await io.savePhone(phone);
   }
 
   /// One step of the loop. Public for tests.
@@ -153,8 +240,11 @@ class AskodoxEyesRunner {
       if (quick.isNotEmpty) await Future.wait([for (final c in quick) _dayLook(c, now)]);
       if (_live.isNotEmpty) await _dayLook(_live[_turn++ % _live.length], now);
       await _closeArrival();
+      await _dayEnd(now);
+      await _nudge(now);
       await _sendCounts();
       await _flush();
+      await _sendSales();
     } finally {
       _busy = false;
     }
@@ -182,6 +272,23 @@ class AskodoxEyesRunner {
   bool _unloadingRecently(DateTime now) => [..._fast, ..._helpers, ..._live].any((c) =>
       c.cam.place == 'unload' && c.lastCross != null && now.difference(c.lastCross!) < const Duration(minutes: 10));
 
+  /// The working day [now] belongs to (null for a 24-hour shop: no open / close, no day report).
+  ({DateTime from, DateTime to, String day})? _business(DateTime now) =>
+      askodoxEyesBusinessDay(nightFrom, nightTo, now);
+
+  void _statsFor(String day) {
+    if (day == _statsDay) return;
+    _statsDay = day;
+    _doorIn = _salesN = _salesG = 0;
+    for (final sp in _spots) {
+      sp.day
+        ..visits = 0
+        ..busyS = 0
+        ..maxS = 0
+        ..peak = 0;
+    }
+  }
+
   Future<void> _dayLook(_CamState c, DateTime now) async {
     final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
     if (grey == null) return;
@@ -194,6 +301,14 @@ class AskodoxEyesRunner {
       _today = day;
       today.clear();
     }
+    final biz = _business(now);
+    if (biz != null) {
+      _statsFor(biz.day);
+      // the shop is open: the first movement inside the working day, once a day
+      if (blobs.isNotEmpty && !now.isBefore(biz.from) && now.isBefore(biz.to) && _dayWatch.moved(biz.day, now)) {
+        await _seal({'t': 'open', 'day': biz.day, 'at': _wall(now)}, news: true);
+      }
+    }
     final row = today.putIfAbsent(c.cam.label(false), () => {'place': c.cam.place, 'in': 0, 'out': 0});
     if (c.tracker != null) {
       final (ins, outs) = c.tracker!.feed(blobs);
@@ -202,7 +317,13 @@ class AskodoxEyesRunner {
         row['in'] = (row['in'] as int) + ins;
         row['out'] = (row['out'] as int) + outs;
         _countsChanged = true;
-        if (c.cam.place == 'unload') _scale?.addTrips(ins);
+        if (c.cam.place == 'door') _doorIn += ins;
+        if (c.cam.place == 'unload') {
+          _trips += ins;
+          for (final sp in c.spots) {
+            sp.unload?.addTrips(ins);
+          }
+        }
       }
     }
     if (c.cam.zone != null) {
@@ -213,15 +334,198 @@ class AskodoxEyesRunner {
         _countsChanged = true;
       }
     }
-    if (c.cam.display != null && _unloadingRecently(now)) await _readScale(c, now);
+    for (final sp in c.spots) {
+      await _spotLook(c, sp, grey, blobs, now);
+    }
   }
 
-  Future<void> _readScale(_CamState c, DateTime now) async {
-    final scale = _scale;
-    if (scale == null) return;
+  Future<void> _spotLook(_CamState c, _SpotState sp, List<int> grey, List<AskodoxEyesBlob> blobs, DateTime now) async {
+    if (askodoxEyesZoneCount(blobs, sp.spot.box) > 0) {
+      sp.lastMove = now;
+      sp.paused = false;
+    }
+    final w = sp.watch;
+    if (w != null) {
+      final change = w.feed(grey, blobs, now);
+      final v = change.ended;
+      if (v != null) {
+        sp.day.add(v);
+        final row = today.putIfAbsent(sp.key, () => {'place': sp.spot.place, 'busy_s': 0, 'visits': 0});
+        row['visits'] = ((row['visits'] as int?) ?? 0) + 1;
+        row['busy_s'] = ((row['busy_s'] as int?) ?? 0) + v.seconds;
+        if (v.peak > ((row['zone'] as int?) ?? 0)) row['zone'] = v.peak;
+        _countsChanged = true;
+      }
+      final rule = sp.table, call = io.table;
+      if (rule != null && call != null && phone.tablesOn) {
+        final biz = _business(now);
+        final open = biz == null || (!now.isBefore(biz.from) && now.isBefore(biz.to));
+        final step = open ? rule.step(w, now) : null;
+        if (step == 'sat') {
+          rule.sat = await call(sp.spot.tableId, true);
+          if (rule.sat) onNote?.call('${_spotName(sp, true)}: కూర్చున్నారు', '${_spotName(sp, false)}: taken');
+        } else if (step == 'left') {
+          await call(sp.spot.tableId, false);
+          onNote?.call('${_spotName(sp, true)}: ఖాళీ', '${_spotName(sp, false)}: free');
+        }
+      }
+    }
+    if (sp.unload != null && _unloadingRecently(now)) await _readScale(c, sp, now);
+    if (sp.sale != null) await _readSale(c, sp, now);
+  }
+
+  String _spotName(_SpotState sp, bool te) =>
+      sp.spot.tableName.isNotEmpty ? sp.spot.tableName : (te ? 'టేబుల్' : 'Table');
+
+  /// The sales scale: read only while its spot moved in the last 20 s, at most once a second, and not again after
+  /// three identical reads until the spot moves (a 2 GB phone stays cool).
+  Future<void> _readSale(_CamState c, _SpotState sp, DateTime now) async {
+    final scale = sp.sale!;
+    final moved = sp.lastMove != null && now.difference(sp.lastMove!) <= const Duration(seconds: 20);
+    if (!moved && !scale.holding) return;
+    if (sp.paused) return;
+    if (sp.lastOcr != null && now.difference(sp.lastOcr!) < const Duration(seconds: 1)) return;
+    sp.lastOcr = now;
+    final jpeg = await io.picture(c.cam.no, sub: false);
+    if (jpeg == null) return;
+    final value = await io.readDisplay(jpeg, sp.spot.digits!, sp.spot.decimals);
+    final s = scale.feed(value, now);
+    if (scale.same >= 3 && !moved) sp.paused = true;
+    if (scale.same >= 3 && scale.holding) sp.paused = true;
+    if (s != null) await _sale(sp, s, now);
+  }
+
+  Future<void> _sale(_SpotState sp, AskodoxEyesSale s, DateTime now) async {
+    final a = _arrival;
+    if (askodoxEyesIsArrival(s.kg, unloadingRecently: _unloadingRecently(now), arrivalWeighings: a?.weighings ?? 0)) {
+      // the shop's one scale weighed a delivery: part of the arrival, not a sale
+      if (a == null || s.at.difference(a.last) > askodoxEyesArrivalGap) {
+        await _closeArrival(force: true);
+        _arrival = AskodoxEyesArrival(s.at);
+      }
+      _arrival!.add(AskodoxEyesWeighing(s.at, s.kg, _trips));
+      _trips = 0;
+      onNote?.call('సరుకు కాటా ${s.kg} kg', 'Stock weighed ${s.kg} kg');
+      return;
+    }
+    if (sp.saleIx < 0) return;
+    final biz = _business(s.at);
+    final day = biz?.day ?? _day(s.at);
+    final midnight =
+        DateTime(int.parse(day.substring(0, 4)), int.parse(day.substring(5, 7)), int.parse(day.substring(8)));
+    final row = [askodoxEyesDayNumber(day), s.at.difference(midnight).inSeconds, s.grams, sp.saleIx];
+    var pending = [...phone.pendingSales, row];
+    if (pending.length > askodoxEyesPendingMax) pending = pending.sublist(pending.length - askodoxEyesPendingMax);
+    phone = phone.copyWith(pendingSales: pending);
+    await io.savePhone(phone);
+    if (biz != null) _statsFor(biz.day);
+    _salesN++;
+    _salesG += s.grams;
+    onNote?.call('కాటా అమ్మకం ${s.kg} kg', 'Scale sale ${s.kg} kg');
+  }
+
+  /// Counter-scale sales go in their own boxes (not cumulative): sent every 5 minutes (or when 300 wait), dropped
+  /// from the phone only after the server took them.
+  Future<void> _sendSales({bool force = false}) async {
+    if (phone.pendingSales.isEmpty) return;
+    final now = ist;
+    if (!force && _lastSales == null) {
+      _lastSales = now; // the first send waits 5 minutes too, so a busy hour makes few boxes
+      return;
+    }
+    if (!force &&
+        phone.pendingSales.length < askodoxEyesSalesPerBox &&
+        _lastSales != null &&
+        now.difference(_lastSales!) < const Duration(minutes: 5)) {
+      return;
+    }
+    _lastSales = now;
+    for (var round = 0; round < 10; round++) {
+      final next = askodoxEyesNextSalesBox(phone.pendingSales, phone.saleSpots);
+      if (next == null) return;
+      final (payload, n) = next;
+      phone = phone.copyWith(seq: phone.seq + 1);
+      await io.savePhone(phone);
+      final box = await askodoxEyesSeal(payload, keyB64: keyB64, businessId: businessId, seq: phone.seq);
+      if (!await io.putBox(box)) return; // no net: kept, tried again in 5 minutes
+      phone = phone.copyWith(pendingSales: phone.pendingSales.sublist(n));
+      await io.savePhone(phone);
+    }
+  }
+
+  /// At the end of the working day: one report box (hint day_report) with every spot's numbers.
+  Future<void> _dayEnd(DateTime now) async {
+    final biz = _business(now);
+    if (biz == null || now.isBefore(biz.to) || _reportSent == biz.day || _statsDay != biz.day) return;
+    _reportSent = biz.day;
+    final seen = _dayWatch.day == biz.day ? _dayWatch : null;
+    final spots = _spots.toList();
+    if (seen?.opened == null && _salesN == 0 && spots.every((s) => s.day.visits == 0)) return;
+    final byPlace = <String, AskodoxEyesSpotDay>{};
+    for (final sp in spots) {
+      if (sp.watch == null || sp.spot.place == 'table' || sp.spot.place == 'drawer') continue;
+      final d = byPlace.putIfAbsent(sp.spot.place, AskodoxEyesSpotDay.new);
+      d.visits += sp.day.visits;
+      d.busyS += sp.day.busyS;
+      if (sp.day.maxS > d.maxS) d.maxS = sp.day.maxS;
+      if (sp.day.peak > d.peak) d.peak = sp.day.peak;
+    }
+    await _seal({
+      't': 'day',
+      'day': biz.day,
+      if (seen?.opened != null) 'opened': _wall(seen!.opened!).substring(11, 16),
+      if (seen?.closed != null) 'closed': _wall(seen!.closed!).substring(11, 16),
+      'visits': {for (final e in byPlace.entries) e.key: e.value.row},
+      'peaks': {
+        for (final e in byPlace.entries)
+          if (e.value.peak > 0) e.key: e.value.peak
+      },
+      'tables': [
+        for (final sp in spots)
+          if (sp.spot.place == 'table' && sp.watch != null)
+            {
+              'table_id': sp.spot.tableId,
+              'name': sp.spot.tableName,
+              'visits': sp.day.visits,
+              'busy_s': sp.day.busyS,
+            }
+      ],
+      'drawer': [
+        for (final sp in spots)
+          if (sp.spot.place == 'drawer') sp.day.visits
+      ].fold<int>(0, (a, b) => a + b),
+      'door_in': _doorIn,
+      'sales_n': _salesN,
+      'sales_g': _salesG,
+    }, news: true, hint: 'day_report');
+  }
+
+  /// One nudge an hour when people wait at the counter and nobody is at the staff spot (owner's yes at setup).
+  Future<void> _nudge(DateTime now) async {
+    if (!phone.nudgeOn) return;
+    if (_lastNudge != null && now.difference(_lastNudge!) < const Duration(hours: 1)) return;
+    final watches = [
+      for (final sp in _spots)
+        if (sp.watch != null) sp
+    ];
+    if (!askodoxEyesCounterWait([
+      for (final s in watches)
+        if (s.spot.place == 'counter') s.watch!
+    ], [
+      for (final s in watches)
+        if (s.spot.place == 'staff') s.watch!
+    ], now)) {
+      return;
+    }
+    _lastNudge = now;
+    await _seal({'t': 'wait', 'at': _wall(now)}, news: true, hint: 'counter_wait');
+  }
+
+  Future<void> _readScale(_CamState c, _SpotState sp, DateTime now) async {
+    final scale = sp.unload!;
     final jpeg = await io.picture(c.cam.no, sub: false); // the display needs the sharp stream
     if (jpeg == null) return;
-    var value = await io.readDisplay(jpeg, c.cam.display!, c.cam.decimals);
+    var value = await io.readDisplay(jpeg, sp.spot.digits!, sp.spot.decimals);
     var ai = false;
     if (value == null) {
       _unread++;
@@ -230,7 +534,7 @@ class AskodoxEyesRunner {
       if (_unread >= 6 && (_lastAsk == null || now.difference(_lastAsk!) >= const Duration(minutes: 2))) {
         _lastAsk = now;
         _unread = 0;
-        final crop = io.crop(jpeg, c.cam.display!);
+        final crop = io.crop(jpeg, sp.spot.digits!);
         if (crop != null) {
           final kg = await io.ask(crop);
           if (kg != null) {
@@ -296,18 +600,18 @@ class AskodoxEyesRunner {
     onNote?.call('$camName Wi-Fi లో లేదు', '$camName is off the Wi-Fi');
   }
 
-  Future<void> _seal(Map<String, Object?> payload, {bool news = false}) async {
+  Future<void> _seal(Map<String, Object?> payload, {bool news = false, String? hint}) async {
     phone = phone.copyWith(seq: phone.seq + 1);
     await io.savePhone(phone);
     final box = await askodoxEyesSeal(payload, keyB64: keyB64, businessId: businessId, seq: phone.seq);
-    _queue.add((box, news));
+    _queue.add((box, news, hint));
     if (_queue.length > 50) _queue.removeAt(0);
   }
 
   Future<void> _flush() async {
     while (_queue.isNotEmpty) {
-      final (box, news) = _queue.first;
-      if (!await io.putBox(box, news: news)) return; // no net: the next tick tries again
+      final (box, news, hint) = _queue.first;
+      if (!await io.putBox(box, news: news, hint: hint)) return; // no net: the next tick tries again
       _queue.removeAt(0);
     }
   }
@@ -315,9 +619,14 @@ class AskodoxEyesRunner {
   /// For the screen: what the phone counted today, one short line per camera.
   List<String> todayLines(bool te) => [
         for (final e in today.entries)
-          te
-              ? '${e.key}: లోపలికి ${e.value['in']}, బయటకి ${e.value['out']}${e.value['zone'] != null ? ', ఒకేసారి ${e.value['zone']}' : ''}'
-              : '${e.key}: in ${e.value['in']}, out ${e.value['out']}${e.value['zone'] != null ? ', at once ${e.value['zone']}' : ''}'
+          if (e.value['visits'] != null)
+            te
+                ? '${e.key.split('#').first} (${e.value['place']}): ${e.value['visits']} సార్లు, మొత్తం ${((e.value['busy_s'] as int? ?? 0) / 60).round()} ని'
+                : '${e.key.split('#').first} (${e.value['place']}): ${e.value['visits']} times, ${((e.value['busy_s'] as int? ?? 0) / 60).round()} min in all'
+          else if (te)
+            '${e.key}: లోపలికి ${e.value['in']}, బయటకి ${e.value['out']}${e.value['zone'] != null ? ', ఒకేసారి ${e.value['zone']}' : ''}'
+          else
+            '${e.key}: in ${e.value['in']}, out ${e.value['out']}${e.value['zone'] != null ? ', at once ${e.value['zone']}' : ''}'
       ];
 }
 

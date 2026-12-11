@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'eyes_logic.dart';
+import 'eyes_spots.dart';
 
 // Camera eyes: what each phone keeps for itself. All three keys are account-scoped (cleared at sign-out, see
 // `askodoxAccountScopedKeys`). The DVR address / user / password stay in the old `askodox.shopcam.v1` key.
@@ -94,6 +95,7 @@ class AskodoxEyesCam {
     this.decimals = 2,
     this.night = true,
     this.on = true,
+    this.spots = const [],
   });
 
   final int no;
@@ -103,6 +105,20 @@ class AskodoxEyesCam {
   final int decimals;
   final bool night, on;
 
+  /// Phase 2 spots set at setup (a table, a chair, the sales scale ...), at most [askodoxEyesSpotMax].
+  final List<AskodoxEyesSpot> spots;
+
+  /// Every spot this camera watches: its own spots plus the phase 1 zone / display as spots 'z' / 'd' (unless a
+  /// spot with that id was saved over them).
+  List<AskodoxEyesSpot> get allSpots {
+    final ids = {for (final s in spots) s.id};
+    return [
+      ...spots,
+      for (final s in askodoxEyesLegacySpots(place: place, zone: zone, display: display, decimals: decimals))
+        if (!ids.contains(s.id)) s,
+    ];
+  }
+
   String label(bool te) => name.isNotEmpty
       ? name
       : (no == 0
@@ -111,6 +127,27 @@ class AskodoxEyesCam {
               // the main phone is phone 1, the old phones are 2, 3, ...
               ? (te ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}' : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
               : (te ? 'కెమెరా $no' : 'Camera $no'));
+
+  /// This camera with [spot] saved (an older one with the same id is replaced; a phase 1 'z' / 'd' becomes a saved
+  /// spot this way).
+  AskodoxEyesCam withSpot(AskodoxEyesSpot spot) {
+    final i = spots.indexWhere((s) => s.id == spot.id);
+    if (i < 0 && spots.length >= askodoxEyesSpotMax) return this;
+    return copyWith(spots: [
+      if (i < 0) ...[...spots, spot] else
+        for (final (j, s) in spots.indexed) j == i ? spot : s
+    ]);
+  }
+
+  /// This camera without spot [id] (the phase 1 zone / display too, when that is the spot).
+  AskodoxEyesCam withoutSpot(String id) => copyWith(
+        spots: [
+          for (final s in spots)
+            if (s.id != id) s
+        ],
+        clearZone: id == 'z',
+        clearDisplay: id == 'd',
+      );
 
   AskodoxEyesCam copyWith({
     String? name,
@@ -124,6 +161,7 @@ class AskodoxEyesCam {
     int? decimals,
     bool? night,
     bool? on,
+    List<AskodoxEyesSpot>? spots,
   }) =>
       AskodoxEyesCam(
         no: no,
@@ -135,6 +173,7 @@ class AskodoxEyesCam {
         decimals: decimals ?? this.decimals,
         night: night ?? this.night,
         on: on ?? this.on,
+        spots: spots ?? this.spots,
       );
 
   Map<String, Object?> toJson() => {
@@ -147,6 +186,7 @@ class AskodoxEyesCam {
         'decimals': decimals,
         'night': night,
         'on': on,
+        if (spots.isNotEmpty) 'spots': [for (final s in spots) s.toJson()],
       };
 
   static AskodoxEyesCam? fromJson(Object? raw) {
@@ -163,6 +203,10 @@ class AskodoxEyesCam {
       decimals: (int.tryParse('${raw['decimals']}') ?? 2).clamp(0, 3),
       night: raw['night'] != false,
       on: raw['on'] != false,
+      spots: [
+        for (final s in (raw['spots'] is List ? raw['spots'] as List : const []))
+          if (AskodoxEyesSpot.fromJson(s) case final spot?) spot
+      ].take(askodoxEyesSpotMax).toList(),
     );
   }
 }
@@ -179,6 +223,10 @@ class AskodoxEyesPhone {
     this.liveCams = 2,
     this.helpers = const {},
     this.recordDays = 2,
+    this.pendingSales = const [],
+    this.tablesOn = false,
+    this.nudgeOn = false,
+    this.scaleMaxKg = 50,
   });
 
   final String secret, item, practiceDone;
@@ -190,6 +238,25 @@ class AskodoxEyesPhone {
 
   /// Recording on THIS phone of the phone cameras (own + old phones): days kept, 0 = off. Oldest is overwritten.
   final int recordDays;
+
+  /// Counter-scale sales not yet taken by the server: [day as yyyymmdd, second of the day, grams, spot index].
+  final List<AskodoxEyesSaleRow> pendingSales;
+
+  /// The owner's yes at setup: the camera may mark a table taken / free itself (only its own sittings).
+  final bool tablesOn;
+
+  /// The owner's yes at setup: one nudge when people wait at the counter and nobody is at the staff spot.
+  final bool nudgeOn;
+
+  /// The sales scale's top value for this shop (50 kg; wholesale 500), from the plan.
+  final double scaleMaxKg;
+
+  /// Every spot of every camera that is on, in a fixed order (a spot's index in sales boxes).
+  List<AskodoxEyesSpot> get saleSpots => [
+        for (final c in cams)
+          for (final s in c.allSpots)
+            if (s.sales) s
+      ];
 
   bool get registered => secret.isNotEmpty;
 
@@ -203,6 +270,10 @@ class AskodoxEyesPhone {
     int? liveCams,
     Map<int, AskodoxEyesHelperLink>? helpers,
     int? recordDays,
+    List<AskodoxEyesSaleRow>? pendingSales,
+    bool? tablesOn,
+    bool? nudgeOn,
+    double? scaleMaxKg,
   }) =>
       AskodoxEyesPhone(
         secret: secret ?? this.secret,
@@ -214,6 +285,10 @@ class AskodoxEyesPhone {
         liveCams: liveCams ?? this.liveCams,
         helpers: helpers ?? this.helpers,
         recordDays: recordDays ?? this.recordDays,
+        pendingSales: pendingSales ?? this.pendingSales,
+        tablesOn: tablesOn ?? this.tablesOn,
+        nudgeOn: nudgeOn ?? this.nudgeOn,
+        scaleMaxKg: scaleMaxKg ?? this.scaleMaxKg,
       );
 
   Map<String, Object?> toJson() => {
@@ -226,6 +301,10 @@ class AskodoxEyesPhone {
         'live_cams': liveCams,
         'helpers': {for (final e in helpers.entries) '${e.key}': e.value.toJson()},
         'record_days': recordDays,
+        if (pendingSales.isNotEmpty) 'pending_sales': pendingSales,
+        'tables_on': tablesOn,
+        'nudge_on': nudgeOn,
+        'scale_max_kg': scaleMaxKg,
       };
 
   static AskodoxEyesPhone fromJson(Map<String, Object?> raw) => AskodoxEyesPhone(
@@ -247,6 +326,13 @@ class AskodoxEyesPhone {
                 no: link
         },
         recordDays: (int.tryParse('${raw['record_days']}') ?? 2).clamp(0, 7),
+        pendingSales: [
+          for (final r in (raw['pending_sales'] is List ? raw['pending_sales'] as List : const []))
+            if (r is List && r.length == 4 && r.every((v) => v is int)) [for (final v in r) v as int]
+        ].reversed.take(askodoxEyesPendingMax).toList().reversed.toList(),
+        tablesOn: raw['tables_on'] == true,
+        nudgeOn: raw['nudge_on'] == true,
+        scaleMaxKg: (double.tryParse('${raw['scale_max_kg']}') ?? 50).clamp(1, 1000).toDouble(),
       );
 }
 

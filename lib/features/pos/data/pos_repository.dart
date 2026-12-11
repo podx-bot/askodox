@@ -1037,8 +1037,20 @@ class AskodoxPosRepository {
   Future<AskodoxJson> eyesAlive(String id, String secret, {String? guardFrom, String? guardTo, String? pushToken}) =>
       _send('POST', '${_b(id)}/camera-eyes/alive',
           body: {'guard_from': guardFrom, 'guard_to': guardTo, 'push_token': pushToken}, headers: _eyes(secret));
-  Future<AskodoxJson> eyesPutBox(String id, String secret, String box, {bool news = false}) =>
-      _send('POST', '${_b(id)}/camera-eyes/relay', body: {'box': box, 'news': news}, headers: _eyes(secret));
+  Future<AskodoxJson> eyesPutBox(String id, String secret, String box, {bool news = false, String? hint}) =>
+      _send('POST', '${_b(id)}/camera-eyes/relay',
+          body: {'box': box, 'news': news, if (hint != null) 'hint': hint}, headers: _eyes(secret));
+  /// Phase 2 (owner 2026-12-11): a table the camera saw taken / free again (only the camera's own sittings).
+  Future<AskodoxJson> eyesTable(String id, String secret, String tableId, bool sat) => _send(
+      'POST', '${_b(id)}/camera-eyes/table/${Uri.encodeComponent(tableId)}/${sat ? 'sat' : 'left'}',
+      headers: _eyes(secret));
+  /// Phase 2 F1: the business day's weighed bill lines, and bills made from the camera's counter-scale sales.
+  Future<AskodoxJson> eyesWeighed(String id, String day) =>
+      _send('GET', '${_b(id)}/camera-eyes/weighed', query: {'day': day});
+  Future<AskodoxJson> eyesSalesBills(String id, String day, List<AskodoxJson> rows) =>
+      _send('POST', '${_b(id)}/camera-eyes/sales-bills', body: {'day': day, 'rows': rows});
+  /// Phase 2 F3: one check-in reminder to each staff member who has not checked in today (owner / manager).
+  Future<AskodoxJson> attendanceRemind(String id) => _send('POST', '${_b(id)}/attendance/remind');
   Future<AskodoxJson> eyesBoxes(String id, int after) =>
       _send('GET', '${_b(id)}/camera-eyes/relay', query: {'after': after});
   Future<AskodoxJson> eyesAlert(String id, String secret, String camName) =>
