@@ -48,6 +48,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -1769,6 +1770,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'షాప్ లో ఉంచే పాత ఫోన్ లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
     'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, కాదు = లెక్క నేర్పు, ఆపు = ఈ లైన్లు ఆపు.',
+  ]),
+  '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
+    'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
+    'ASKODOX says what it saw and what it will do: add items, fill the purchase bill, bill the sale, or record the return. Yes does it, no changes it, stop leaves it.',
+    'A shop video gives the items, then asks: a video with voice, without voice, or none. You share the video yourself.',
+  ], [
+    'ప్యాకెట్, షెల్ఫ్, మెనూ బోర్డు, సప్లయర్ బిల్లు, మన బిల్లు / చిట్టీ, లేదా కస్టమర్ తెచ్చిన బిల్లు కెమెరాకు చూపించండి. వెలుతురు తక్కువైతే దగ్గరగా తీయండి.',
+    'ఏం కనిపించిందో, ఏం చేస్తానో ASKODOX చెబుతుంది: ఐటమ్స్ జోడించడం, కొనుగోలు బిల్లు నింపడం, అమ్మకం బిల్లు, రిటర్న్. అవును = చేస్తుంది, కాదు = మారుస్తుంది, ఆపు = వదిలేస్తుంది.',
+    'షాప్ వీడియో చూపిస్తే ఐటమ్స్ తీసి, వాయిస్‌తో వీడియో / వాయిస్ లేకుండా / వద్దు అని అడుగుతుంది. వీడియో మీరే షేర్ చేయాలి.',
   ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
     'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',
