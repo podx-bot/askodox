@@ -71,6 +71,7 @@ void main() {
         apiClientProvider.overrideWithValue(api),
         askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
         askodoxGuideSpeakerProvider.overrideWithValue((text, language) async => spoken.add(text)),
+        askodoxAnswerSpeakerProvider.overrideWithValue((text, language) async => spoken.add(text)),
         askodoxGuideAnswererProvider.overrideWithValue((q, s, st, g, l) async {
           guideAsked = true;
           return 'ask in the chat';

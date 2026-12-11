@@ -120,6 +120,15 @@ String askodoxMergeVoiceDraft(String typed, String transcript) {
 /// Voice conversation (talk mode): how long the mic waits for the person after a reply before pausing.
 const askodoxTalkNoSpeechTimeout = Duration(seconds: 10);
 
+/// How long ANY mic may record before it stops by itself: the person's own Stop ends it, this is only a safety limit
+/// (tester 2026-12-11: "మైకు ఎక్కువ సేపు వినట్లేదు, మధ్యలో ఆగిపోతుంది" -- page mics stopped at 45 s, talk at 1 min).
+/// The server reads long audio in parts.
+const askodoxPageMicMax = Duration(minutes: 3);
+
+/// Voice conversation: a pause this long after speech ends the person's turn (was 1.8 s: people were cut off while
+/// they thought of the next word).
+const askodoxTalkPauseEndsTurn = Duration(seconds: 3);
+
 /// Voice conversation: the gap between ASKODOX's voice ending and the mic opening again (no echo of its own voice).
 const askodoxTalkEchoGap = Duration(milliseconds: 700);
 

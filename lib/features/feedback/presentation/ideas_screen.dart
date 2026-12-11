@@ -136,7 +136,6 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
                 key: const Key('askodoxIdeaMic'),
                 lang: te ? 'te' : 'en',
                 followCentre: false,
-                maxDuration: const Duration(seconds: 90),
                 onText: (words) => setState(() => _text.text = [_text.text.trim(), words.trim()].where((x) => x.isNotEmpty).join(' ')),
               ),
             ]),

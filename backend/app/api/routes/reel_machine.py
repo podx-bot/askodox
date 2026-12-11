@@ -245,7 +245,11 @@ def plan_from_words(body: WordsBody, request: Request) -> Dict[str, Any]:
         shop_name = shops[body.shop]
     card = reel_machine.plan_from_words(service.write_text, body.text, side, body.lang)
     card["business_id"] = body.shop if side == "shop" else ""
-    card["card"] = reel_machine.card_lines(card["kind"], card["schedule"], card["lang"], card["wish"], shop_name)
+    card["card"] = reel_machine.card_lines(card["kind"], card["schedule"], card["lang"], card["wish"], shop_name,
+                                           now=card.get("now", False), side=side)
+    if side == "shop" and body.shop:
+        # The concept before the yes: the first items with their own photo and price (tester 2026-12-11).
+        card["preview"] = service.preview(body.shop, card["kind"], card["words"], card["lang"])
     return card
 
 

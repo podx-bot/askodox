@@ -10,14 +10,14 @@ import '../../services/voice_endpointing.dart';
 import '../home/presentation/askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
 
 /// "చెప్పు" (owner 2026-11-24): the guide's second tap = a mic that takes a COMMAND. It stops by itself after
-/// 2 s of quiet once you spoke (6 s if nothing was said), shows the words, and sends them after 3 s unless you
+/// 3 s of quiet once you spoke (6 s if nothing was said; tester 2026-12-11: 2 s cut people off mid-sentence), shows the words, and sends them after 3 s unless you
 /// tap Stop or Change. No send button needed. The words go to the ASKODOX chat, which opens the page / does the job
 /// (risky jobs still ask for a ✓ there).
 AskodoxVoiceEndpointer askodoxCommandEndpointer() => AskodoxVoiceEndpointer(
       calibration: const Duration(milliseconds: 400),
-      silenceAfterSpeech: const Duration(seconds: 2),
+      silenceAfterSpeech: askodoxTalkPauseEndsTurn,
       noSpeechTimeout: const Duration(seconds: 6),
-      maxDuration: const Duration(seconds: 45),
+      maxDuration: askodoxPageMicMax,
       minimumSpeech: const Duration(milliseconds: 500),
     );
 

@@ -133,7 +133,6 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
               followCentre: false,
               always: true,
               autoStart: true,
-              maxDuration: const Duration(seconds: 40),
               onText: (t) => unawaited(_heardWords(t)),
             ),
           ),
