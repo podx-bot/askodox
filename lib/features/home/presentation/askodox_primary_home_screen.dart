@@ -12,6 +12,7 @@ import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodo
 import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,7 +34,20 @@ import '../domain/complaint_ask.dart';
 import '../domain/home_tile_answers.dart';
 import '../domain/offline_questions.dart';
 import '../domain/own_money_records.dart';
-import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording, askodoxStripWakeWords;
+import '../../phone_os/phone_os.dart'
+    show
+        AskodoxLiveHeard,
+        AskodoxLiveWords,
+        askodoxFreeMicForRecording,
+        askodoxLiveHeard,
+        askodoxLiveLevel,
+        askodoxCheckLiveMic,
+        askodoxLiveMicBroken,
+        askodoxLiveMicErrorIsFinal,
+        askodoxLiveMicReady,
+        askodoxLiveMicStop,
+        askodoxPhoneOsProvider,
+        askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxHeyAskoInChat, askodoxHomeTilesOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
@@ -467,6 +481,18 @@ class _AskodoxPrimaryHomeScreenState
   final ValueNotifier<int> _voiceTick = ValueNotifier<int>(0); // a new mic sample: only the bars redraw
   static const _voiceLevelBars = 24;
 
+  // Speed fix 4 (2026-12-11): the mic shows the words while the person speaks, using the phone's own recogniser
+  // (the one "Hey Asko" already uses), and sends them as soon as they stop -- no upload and no 2-3 s wait for the
+  // server to read the recording. When the phone cannot (no recogniser, an error before any word, nothing heard),
+  // the mic records and the server reads it, exactly as before.
+  AskodoxLiveWords? _micLive;
+  StreamSubscription<AskodoxLiveHeard>? _micLiveSub;
+  double _micLiveLevel = 0;
+  int _micLiveErrors = 0;
+  Timer? _micLiveSendTimer; // voice conversation: answers a short moment after the last finished phrase
+  Completer<void>? _micLiveFinal; // Stop: waits briefly for the phone's final words
+  bool _micSwitching = false; // live words -> old recording inside one mic turn
+
   /// Which engine spoke the last reply: 'sarvam_bulbul_v3' or 'device'.
   String? lastReplyVoiceEngine;
   bool _voiceFallbackNoticeShown = false;
@@ -594,12 +620,20 @@ class _AskodoxPrimaryHomeScreenState
       _voiceLevels.clear();
       _voiceTicks = 0;
     });
+    _voiceFinishing = false; // before the live mic starts, so its first words are kept
     bool? started;
     try {
       await askodoxFreeMicForRecording();
-      started = await _device.invokeMethod<bool>('startVoiceRecording', <String, Object?>{
-        'languageCode': te ? 'te' : 'en',
-      });
+      final live = await _startLiveMic();
+      if (live == null || !mounted || _voicePhase != _VoicePhase.recording) {
+        started = false; // cancelled while starting: nothing is recorded
+      } else {
+        started = live ||
+            (await _device.invokeMethod<bool>('startVoiceRecording', <String, Object?>{
+                  'languageCode': te ? 'te' : 'en',
+                }) ??
+                false);
+      }
     } on PlatformException catch (error) {
       if (mounted) {
         setState(() => _voicePhase = _VoicePhase.idle);
@@ -628,12 +662,19 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted) return;
     if (started != true) {
       // Cancelled before recording began (e.g. during the permission prompt).
+      unawaited(_endLiveMic());
       setState(() => _voicePhase = _VoicePhase.idle);
       return;
     }
-    // Chat mic: stays on until the user's Stop (no silence / no-speech auto-stop). Voice conversation: a short
-    // silence after speech ends the turn so ASKODOX answers by itself (turn-taking).
-    _endpointer = _talkMode
+    _endpointer = _newEndpointer();
+    _voiceFinishing = false;
+    _voiceTicks = 0;
+    _voiceTimer = Timer.periodic(_voiceSampleInterval, (_) => _sampleVoice());
+  }
+
+  // Chat mic: stays on until the user's Stop (no silence / no-speech auto-stop). Voice conversation: a short
+  // silence after speech ends the turn so ASKODOX answers by itself (turn-taking).
+  AskodoxVoiceEndpointer _newEndpointer() => _talkMode
         ? AskodoxVoiceEndpointer(
             silenceAfterSpeech: const Duration(milliseconds: 1800),
             // Owner phone 2026-11-26 ("why does the mic keep opening"): after a reply the mic waits 10 s, not 25 s;
@@ -642,13 +683,157 @@ class _AskodoxPrimaryHomeScreenState
             maxDuration: const Duration(minutes: 1),
           )
         : AskodoxVoiceEndpointer.untilStop();
-    _voiceFinishing = false;
+
+  /// Starts the live mic (words while speaking); false = this turn records the old way.
+  /// True = this turn shows words live; false = record the old way; null = the turn was cancelled meanwhile.
+  Future<bool?> _startLiveMic() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    if (!askodoxLiveMicReady) {
+      unawaited(askodoxCheckLiveMic()); // e.g. the mic was just allowed: the next turn can show words live
+      return false;
+    }
+    if (_voicePhase != _VoicePhase.recording) return false;
+    final os = ref.read(askodoxPhoneOsProvider.notifier); // also makes sure the phone side's words reach Dart
+    _micLive = AskodoxLiveWords();
+    _micLiveLevel = 0;
+    _micLiveErrors = 0;
+    _micLiveSub = askodoxLiveHeard.stream.listen(_micLiveHeard);
+    final ok = await os.liveStart(_lang, talk: _talkMode);
+    if (!ok) {
+      askodoxLiveMicBroken = true;
+      await _endLiveMic();
+      return mounted && _voicePhase == _VoicePhase.recording ? false : null;
+    }
+    if (!mounted || _voicePhase != _VoicePhase.recording) {
+      await _endLiveMic();
+      return null;
+    }
+    return true;
+  }
+
+  Future<void> _endLiveMic() async {
+    final had = _micLive != null;
+    _micLive = null;
+    _micLiveSendTimer?.cancel();
+    _micLiveSendTimer = null;
+    final sub = _micLiveSub;
+    _micLiveSub = null;
+    unawaited(sub?.cancel()); // not awaited: nothing depends on it, and the mic should let go at once
+    if (had && mounted) await ref.read(askodoxPhoneOsProvider.notifier).liveStop();
+  }
+
+  void _micLiveHeard(AskodoxLiveHeard e) {
+    final words = _micLive;
+    if (words == null || !mounted) return;
+    final settling = _micLiveFinal;
+    if (settling != null) {
+      // After Stop: only the phone's last words count, then the turn is sent.
+      if (e.level != null) return;
+      if (e.error == null) words.add(e.text, isFinal: e.isFinal);
+      if ((e.error != null || e.isFinal) && !settling.isCompleted) settling.complete();
+      return;
+    }
+    if (_voiceFinishing || _voicePhase != _VoicePhase.recording) return;
+    if (e.level != null) {
+      _micLiveLevel = askodoxLiveLevel(e.level!);
+      return;
+    }
+    if (e.error != null) {
+      // The phone cannot show words (or keeps failing) before hearing anything: this same turn records the old way.
+      _micLiveErrors++;
+      if (!words.heardAny && (askodoxLiveMicErrorIsFinal(e.error!) || _micLiveErrors >= 3)) {
+        unawaited(_liveToRecording());
+      }
+      return;
+    }
+    words.add(e.text, isFinal: e.isFinal);
+    _micLiveLevel = math.max(_micLiveLevel, 0.5); // words arriving = the person is speaking (bars move on any phone)
+    _voiceTick.value++;
+    if (!_talkMode) return;
+    // Voice conversation: answer a moment after a finished phrase, unless the person goes on speaking.
+    _micLiveSendTimer?.cancel();
+    _micLiveSendTimer = null;
+    if (e.isFinal && words.heardAny) {
+      _micLiveSendTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted && _micLive == words) unawaited(_finishVoice(noSpeech: false));
+      });
+    }
+  }
+
+  /// Stop: let the phone finish the phrase in progress (its final words are more exact), at most 0.8 s.
+  Future<void> _settleLiveWords(AskodoxLiveWords words) async {
+    if (!words.pending) return;
+    final done = Completer<void>();
+    _micLiveFinal = done;
+    try {
+      final ok = await ref.read(askodoxPhoneOsProvider.notifier).liveFinish();
+      if (ok && !done.isCompleted) {
+        await Future.any([done.future, Future<void>.delayed(const Duration(milliseconds: 800))]);
+      }
+    } finally {
+      _micLiveFinal = null;
+    }
+  }
+
+  /// The live mic could not work on this phone: keep the same mic turn going with the old recording.
+  Future<void> _liveToRecording() async {
+    if (_micLive == null || _micSwitching) return;
+    askodoxLiveMicBroken = true;
+    _micSwitching = true; // the 200 ms ticks wait: there is no recorder to read yet
+    bool? started;
+    try {
+      await _endLiveMic();
+      if (!mounted || _voiceFinishing || _voicePhase != _VoicePhase.recording) return;
+      try {
+        await askodoxFreeMicForRecording();
+        started = await _device.invokeMethod<bool>('startVoiceRecording', <String, Object?>{
+          'languageCode': _te ? 'te' : 'en',
+        });
+      } catch (_) {
+        started = false;
+      }
+    } finally {
+      _micSwitching = false;
+    }
+    if (!mounted || _voiceFinishing || _voicePhase != _VoicePhase.recording) {
+      // The turn ended while the recorder was starting: never leave it holding the mic.
+      if (started == true) {
+        try {
+          await _device.invokeMethod<Object?>('cancelVoiceRecording');
+        } catch (_) {}
+      }
+      return;
+    }
+    if (started != true) {
+      _stopVoiceTimer();
+      setState(() => _voicePhase = _VoicePhase.idle);
+      _voiceError(_te ? 'వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.' : 'Voice could not start. Please try again.');
+      return;
+    }
+    _endpointer = _newEndpointer();
     _voiceTicks = 0;
-    _voiceTimer = Timer.periodic(_voiceSampleInterval, (_) => _sampleVoice());
+  }
+
+  /// One 200 ms tick of a live mic turn: bars, time, and the same no-speech / length limits as the recording.
+  Future<void> _micLiveSample(AskodoxLiveWords words) async {
+    _voiceTicks++;
+    _voiceLevels.add(_micLiveLevel);
+    if (_voiceLevels.length > _voiceLevelBars) _voiceLevels.removeAt(0);
+    _micLiveLevel *= 0.7;
+    _voiceTick.value++;
+    ref.read(askodoxCompanionVoiceProvider).setMicLevel(_voiceLevels.last);
+    final elapsed = _voiceSampleInterval * _voiceTicks;
+    if (_talkMode && !words.heardAny && elapsed >= askodoxTalkNoSpeechTimeout) {
+      await _finishVoice(noSpeech: true);
+    } else if (elapsed >= (_talkMode ? const Duration(minutes: 1) : const Duration(minutes: 2))) {
+      await _finishVoice(noSpeech: false);
+    }
   }
 
   Future<void> _sampleVoice() async {
-    if (_voiceFinishing || _voicePhase != _VoicePhase.recording) return;
+    if (_voiceFinishing || _micSwitching || _voicePhase != _VoicePhase.recording) return;
+    final live = _micLive;
+    if (live != null) return _micLiveSample(live);
     int? level;
     try {
       level = await _device.invokeMethod<int>('voiceRecordingLevel');
@@ -695,6 +880,25 @@ class _AskodoxPrimaryHomeScreenState
     _voiceFinishing = true;
     _stopVoiceTimer();
     final te = _te;
+    final live = _micLive;
+    if (live != null) {
+      // Live mic: the words are already here -- send them now, nothing to upload or read.
+      final spoke = _voiceSampleInterval * _voiceTicks;
+      if (!noSpeech) await _settleLiveWords(live);
+      await _endLiveMic();
+      if (!mounted) return;
+      final heard = live.text;
+      if (!noSpeech && heard.isNotEmpty) {
+        _tHeard = DateTime.now();
+        _tTranscribed = _tHeard;
+        await _sendHeard(heard);
+        return;
+      }
+      // Nothing heard after a real try: the phone's recogniser may not understand this phone / language; the next
+      // turn records the old way.
+      if (!noSpeech && spoke >= const Duration(seconds: 3)) askodoxLiveMicBroken = true;
+      noSpeech = true;
+    }
     if (noSpeech) {
       try {
         await _device.invokeMethod<Object?>('cancelVoiceRecording');
@@ -742,6 +946,11 @@ class _AskodoxPrimaryHomeScreenState
           : 'I could not understand that. Please try again or type your message.');
       return;
     }
+    await _sendHeard(transcript);
+  }
+
+  /// Sends what was heard (server transcript or the phone's live words) as the next chat turn.
+  Future<void> _sendHeard(String transcript) async {
     // ONE draft: words already typed + this transcript (+ the attachments
     // still in the composer) go together -- typed text is never dropped.
     // "Hey Asko" (owner 2026-12-08): the wake words in front are not sent with the request; said alone they are a
@@ -780,6 +989,7 @@ class _AskodoxPrimaryHomeScreenState
       if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.speaking) {
         _voiceTimer?.cancel();
         _voiceTimer = null;
+        unawaited(_endLiveMic());
         setState(() => _voicePhase = _VoicePhase.idle);
       }
     }
@@ -788,6 +998,7 @@ class _AskodoxPrimaryHomeScreenState
   Future<void> _cancelVoice() async {
     _voiceFinishing = true;
     _stopVoiceTimer();
+    await _endLiveMic();
     try {
       await _device.invokeMethod<Object?>('cancelVoiceRecording');
     } catch (_) {}
@@ -1009,6 +1220,8 @@ class _AskodoxPrimaryHomeScreenState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Speed fix 4: learn early whether the mic can show words live, so the mic button never waits to find out.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) unawaited(askodoxCheckLiveMic());
     // Owner phone 2026-12-09 ("the voice keeps coming"): a chat reply kept being read while he was on other pages.
     // Leaving Home stops the reply voice; one voice at a time in the whole app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -7070,6 +7283,13 @@ class _AskodoxPrimaryHomeScreenState
                     ),
                 ]),
               ),
+              // Live mic (speed fix 4): the words appear while the person speaks.
+              if ((_micLive?.text ?? '').isNotEmpty)
+                Text(_micLive!.text,
+                    key: const Key('askodoxVoiceLiveWords'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w600)),
             ],
           ]),
         ),
@@ -7438,6 +7658,9 @@ class _AskodoxPrimaryHomeScreenState
     _streamNote.dispose();
     _revealNote.dispose();
     _voiceTick.dispose();
+    unawaited(_micLiveSub?.cancel());
+    _micLiveSendTimer?.cancel();
+    if (_micLive != null) unawaited(askodoxLiveMicStop());
     // (No ref use while disposing.)
     _voiceTimer?.cancel();
     _voiceTimer = null;

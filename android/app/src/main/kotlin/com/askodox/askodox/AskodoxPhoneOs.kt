@@ -22,7 +22,7 @@ import io.flutter.plugin.common.MethodChannel
  *  - An OPTIONAL ASKODOX home screen: the `.AskodoxHome` activity-alias (HOME category) is DISABLED in the manifest;
  *    only the person's own switch enables it, and Android then asks which home app to use.
  * Channel `com.askodox.app/phone_os`: status, openAssistantSettings, openHomeSettings, setLauncher, launcherApps,
- * openApp, consumeLaunch, backToPrevious, wakeAvailable / wakeStart / wakeStop; events `launch` ("assist" | "home" |
+ * openApp, consumeLaunch, backToPrevious, wakeAvailable / wakeStart (lang, live, silence) / wakeFinish / wakeStop; events `wakeLevel` / `wakeError` (live only), `launch` ("assist" | "home" |
  * "write") and `wake` {text, final} while the app is open.
  */
 object AskodoxPhoneOs {
@@ -52,9 +52,26 @@ object AskodoxPhoneOs {
                     "openApp" -> result.success(openApp(activity, call.argument<String>("package") ?: ""))
                     "backToPrevious" -> result.success(activity.moveTaskToBack(true))
                     "wakeAvailable" -> result.success(AskodoxWakeListener.available(app))
-                    "wakeStart" -> result.success(AskodoxWakeListener.start(app, call.argument<String>("lang") ?: "en") { text, final ->
-                        channel?.invokeMethod("wake", mapOf("text" to text, "final" to final))
-                    })
+                    "wakeStart" -> {
+                        // live = the chat mic showing words while the person speaks (speed fix 4): loudness + errors too.
+                        val live = call.argument<Boolean>("live") == true
+                        val level: ((Float) -> Unit)? =
+                            if (live) ({ db: Float -> channel?.invokeMethod("wakeLevel", db.toDouble()) }) else null
+                        val error: ((Int) -> Unit)? =
+                            if (live) ({ code: Int -> channel?.invokeMethod("wakeError", code) }) else null
+                        result.success(AskodoxWakeListener.start(
+                            app,
+                            call.argument<String>("lang") ?: "en",
+                            offline = !live,
+                            // Chat mic: a thinking pause does not end the phrase; voice conversation: 1.5 s, as before.
+                            silence = (call.argument<Int>("silence") ?: 1500).toLong(),
+                            level = level,
+                            error = error,
+                        ) { text, final ->
+                            channel?.invokeMethod("wake", mapOf("text" to text, "final" to final))
+                        })
+                    }
+                    "wakeFinish" -> { AskodoxWakeListener.finish(); result.success(true) }
                     "wakeStop" -> { AskodoxWakeListener.stop(); result.success(true) }
                     "askMicCamera" -> {
                         val missing = listOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA)
