@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../data/intelligence_repository.dart';
 
 /// The round 2 card under an assistant reply: tax / GST facts, a scam
@@ -113,7 +113,7 @@ class AskodoxIntelligenceCard extends StatelessWidget {
           _heading(te ? 'అధికారిక మూలాలు' : 'Official sources'),
           for (final source in sources.take(4))
             InkWell(
-              onTap: () => launchUrl(Uri.parse(askodoxStr(source['url'])), mode: LaunchMode.externalApplication),
+              onTap: () => askodoxOpenOutside(context, Uri.parse(askodoxStr(source['url'])), source: AskodoxOutSource.news),
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(askodoxStr(source['title']),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/intelligence_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -32,7 +32,8 @@ class _Sources extends StatelessWidget {
             Text(te ? 'అధికారిక మూలాలు' : 'Official sources', style: const TextStyle(fontWeight: FontWeight.w800)),
           for (final raw in sources)
             InkWell(
-              onTap: () => launchUrl(Uri.parse(askodoxStr(askodoxMap(raw)['url'])), mode: LaunchMode.externalApplication),
+              onTap: () => askodoxOpenOutside(context, Uri.parse(askodoxStr(askodoxMap(raw)['url'])),
+                  source: AskodoxOutSource.news),
               child: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(askodoxStr(askodoxMap(raw)['title']),
@@ -557,7 +558,7 @@ class _AskodoxFraudDetailScreenState extends ConsumerState<AskodoxFraudDetailScr
     final contact = askodoxStr(channel['contact']);
     final url = askodoxStr(channel['url']);
     final uri = RegExp(r'^\d{3,5}$').hasMatch(contact) ? Uri.parse('tel:$contact') : (url.isEmpty ? null : Uri.parse(url));
-    if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (uri != null) askodoxOpenOutside(context, uri, source: AskodoxOutSource.service);
   }
 
   @override

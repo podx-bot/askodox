@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
@@ -481,7 +481,7 @@ class _NativeBuyCard extends StatelessWidget {
         title: Text(buy.title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(buy.price.isEmpty ? '' : '₹${buy.price}'),
         trailing: FilledButton(
-          onPressed: () => launchUrl(Uri.parse(buy.url), mode: LaunchMode.externalApplication),
+          onPressed: () => askodoxOpenOutside(context, Uri.parse(buy.url), source: AskodoxOutSource.video),
           child: Text(te ? 'కొనండి' : 'Buy'),
         ),
       ),

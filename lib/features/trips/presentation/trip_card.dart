@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
@@ -20,6 +21,10 @@ Future<void> askodoxOpenOutsideApp(WidgetRef ref, Map<String, Object?> app, {Str
   unawaited(ref.read(askodoxPosRepositoryProvider).dispatchOutsideTap('${app['id']}', kind: kind, area: area)
       .then((_) {}, onError: (_) {}));
   final url = '${app['url'] ?? ''}';
+  final package = '${app['package'] ?? ''}';
+  askodoxCountOutsideWith(
+      ref.read, Uri.parse(url.isNotEmpty ? url : (package.isNotEmpty ? 'intent://open#Intent;package=$package;end' : '')),
+      source: AskodoxOutSource.trip, category: kind, place: area);
   if (url.isNotEmpty && await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) return;
   var opened = false;
   try {

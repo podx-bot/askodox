@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
@@ -774,7 +775,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
                   ),
                   InkWell(
                     onTap: '${f['source_url'] ?? ''}'.startsWith('https://')
-                        ? () => unawaited(launchUrl(Uri.parse('${f['source_url']}'), mode: LaunchMode.externalApplication))
+                        ? () => unawaited(askodoxOpenOutside(context, Uri.parse('${f['source_url']}'), source: AskodoxOutSource.money))
                         : null,
                     child: Text(
                       '${'${f['year'] ?? ''}'.isEmpty ? _t('సంవత్సరం లేదు', 'year not given') : f['year']} · ${f['source_title'] ?? ''}',

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 
@@ -52,7 +52,7 @@ class AskodoxNewsSection extends ConsumerWidget {
             title: Text(n.title, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text([n.source, n.subtitle].where((s) => s.isNotEmpty).join(' · '),
                 maxLines: 2, overflow: TextOverflow.ellipsis),
-            onTap: n.url.isEmpty ? null : () => launchUrl(Uri.parse(n.url), mode: LaunchMode.externalApplication),
+            onTap: n.url.isEmpty ? null : () => askodoxOpenOutside(context, Uri.parse(n.url), source: AskodoxOutSource.news),
           ),
         ),
     ]);
