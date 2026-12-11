@@ -5316,6 +5316,42 @@
       ]
     },
     {
+      "id": "chat_short_answer_to_own_question",
+      "name": "A short answer to the chat's own question keeps the topic",
+      "purpose": "Tester note 24 (2026-12-11, owner: fix it at once): the chat explained life insurance and asked 'how old are you?', the person said '40 పైన' and got 'for which item or service?'. The code had also added 'shall I do it fully?' after the AI's own question, so the reply ended with two questions.",
+      "expected_behavior": "The routing and advice prompts name the questions at the end of the chat's previous reply (open_question.prompt_block; never the code's own 'bigger job' line): a short next message (number, range like 'above 40', yes / no, name, place, choice) is read first as the answer to the question it fits, and the same topic goes on. The 'bigger job, do it fully?' line (deep_think.with_offer) is not added when the AI's answer already ends with a question to the person; the yes chip still offers it. The planner sees the head and the tail of a long turn. Universal: no topic words.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_open_question.py",
+          "tests/test_deep_think.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "chat_think_deeper_offer"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "pr": null,
+          "change": "2026-12-11 tester note 24 + owner 'fix immediately'. Server only. NOT PHONE VERIFIED"
+        }
+      ]
+    },
+    {
       "id": "staff_own_brand_items",
       "name": "Staff Workspace: Own / Brand products (our photos, AI description, reel) vs store links (store data only)",
       "purpose": "Owner 2026-11-04: marketplace items (Meesho / Flipkart / Amazon) keep only the store's own data; own and brand-collaboration items may use our photos, AI text, reels and promotions.",
