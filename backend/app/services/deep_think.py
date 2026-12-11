@@ -80,11 +80,23 @@ def offer_line(user_text: str, locale: str = "") -> str:
     return OFFER_LINES[_form(user_text, locale)]
 
 
+def _asks_already(spoken: str) -> bool:
+    """The answer already ends by asking the person something (one of its last two sentences is a question)."""
+    sentences = [s for s in re.split(r"(?<=[.!?।])\s+|\n+", spoken.strip()) if s.strip()]
+    return any("?" in s for s in sentences[-2:])
+
+
 def with_offer(reply: str, user_text: str, locale: str = "") -> str:
-    """The reply with the offer line added once -- before the [[more]] details, so it is seen and spoken."""
+    """The reply with the offer line added once -- before the [[more]] details, so it is seen and spoken.
+
+    Never a second question (tester note 24, 2026-12-11): when the answer itself already ends by asking the person
+    something ("how old are you?"), the line is not added -- the person answered the AI's question and the added
+    "shall I do it fully?" after it made the next turn misread. The yes chip still offers the bigger job."""
     line = offer_line(user_text, locale)
     text = str(reply or "").rstrip()
     if not text or line in text:
+        return text
+    if _asks_already(text.split("[[more]]", 1)[0]):
         return text
     if "[[more]]" in text:
         head, tail = text.split("[[more]]", 1)

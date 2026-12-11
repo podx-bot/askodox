@@ -357,8 +357,11 @@ String askodoxEyesNightDay(DateTime ist) {
   final a = _hm(from), b = _hm(to);
   if (a == null || b == null) return null;
   final base = ist.hour < 12 ? ist.subtract(const Duration(days: 1)) : ist;
-  final start = DateTime(base.year, base.month, base.day, a.$1, a.$2);
-  var end = DateTime(base.year, base.month, base.day, b.$1, b.$2);
+  var start = DateTime(base.year, base.month, base.day, a.$1, a.$2);
+  // A FROM time before 12:00 is a closing after midnight (a hotel closing at 01:30): it belongs to the morning AFTER
+  // the night's date (phase 2 fix, the same as the server's guard_window).
+  if (a.$1 < 12) start = DateTime(base.year, base.month, base.day + 1, a.$1, a.$2);
+  var end = DateTime(start.year, start.month, start.day, b.$1, b.$2);
   if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
   return (start, end);
 }

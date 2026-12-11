@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, answer_card, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, romanized_reading
+from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, open_question, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -973,7 +973,9 @@ class UniversalAIAssistantService:
             # Owner 2026-11-19: no planning step when the turn is clearly just a greeting / thanks / ok --
             # the answer starts one model call sooner.
             return {"search": False, "query": "", "level": "simple"}
-        lines = [f"{t['role']}: {t['text'][:400]}" for t in history[-6:]]
+        # Head + tail of a long turn: a reply's question to the person sits at its END (tester note 24, 2026-12-11).
+        lines = [f"{t['role']}: {t['text'] if len(t['text']) <= 400 else t['text'][:250] + ' ... ' + t['text'][-150:]}"
+                 for t in history[-6:]]
         attachment = context[:1500] if "The customer shared attachment" in context else ""
         prompt = (PLANNER_PROMPT + "\nConversation (oldest first):\n" + ("\n".join(lines) or "(none)")
                   + ("\n\nAttachment text:\n" + attachment if attachment else "")
@@ -1510,6 +1512,7 @@ class UniversalAIAssistantService:
             + answer_corrections.prompt_block(lessons)
             + romanized_reading.prompt_block(reading)
             + f"Conversation so far JSON: {json.dumps(history, ensure_ascii=False)}\n"
+            + open_question.prompt_block(history)
             + "Knowledge honesty: never call a product, model or event fake, non-existent or not released from "
             "memory (your knowledge has a cutoff); only live evidence below may say that -- otherwise say it could not "
             "be confirmed yet. Never claim you searched or checked a website unless LIVE WEB EVIDENCE is given.\n"
@@ -2092,6 +2095,7 @@ class UniversalAIAssistantService:
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
+            + open_question.prompt_block(compact_history)
             + (f"Already searched for (the options now on screen): "
                f"{json.dumps(searched_for, ensure_ascii=False)[:1500]}\n" if searched_for else "")
             + (
