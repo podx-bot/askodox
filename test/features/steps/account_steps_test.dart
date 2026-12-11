@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
@@ -80,6 +81,51 @@ void main() {
     expect(api.calls.keys.any((k) => k.startsWith('POST')), isTrue);
   });
 
+  testWidgets('supplier (no old page): opening line, the purchase bills, and a payment reference', (tester) async {
+    final api = _Api((m, path, b) {
+      if (m == 'POST') return {'ok': true};
+      if (path.endsWith('/purchases')) {
+        return {
+          'purchases': [
+            {'id': 'pb1', 'supplier_bill_no': 'RT-101', 'bill_date': '2026-11-20', 'total_paise': 150000, 'status': 'recorded'},
+            {'id': 'pb2', 'supplier_bill_no': 'RT-099', 'bill_date': '2026-11-02', 'total_paise': 40000, 'status': 'cancelled'},
+          ],
+        };
+      }
+      return {
+        'supplier': {'name': 'Ravi Traders'},
+        'opening_paise': 20000,
+        'closing_paise': 170000,
+        'entries': [
+          {'local_date': '2026-11-20', 'note': 'Bill RT-101', 'owed_paise': 150000, 'paid_paise': 0},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxSupplierAccountStepsScreen(businessId: 'b1', supplierId: 's1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAccountStepsOpening')), findsOneWidget);
+    expect(find.text('₹200'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxSupplierBill-pb2')), 200);
+    expect(find.byKey(const Key('askodoxSupplierBill-pb1')), findsOneWidget);
+    expect(find.textContaining('cancelled'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAccountStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsPay')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxStepQuick-1700')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsToMethod')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsMethod-cheque')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('askodoxAccountStepsReference')), 'CHQ 556677');
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsSave')));
+    await tester.pumpAndSettle();
+    final body = api.calls['POST /api/pos/businesses/b1/suppliers/s1/payments']! as Map;
+    expect(body['method'], 'cheque');
+    expect(body['reference'], 'CHQ 556677');
+    expect(body['amount_paise'], 170000);
+  });
+
   testWidgets('customer: baaki on top and the received button', (tester) async {
     final api = _Api((m, path, b) {
       if (path.contains('advance')) return {'balance_paise': 0, 'entries': [], 'pending': []};
@@ -96,6 +142,38 @@ void main() {
     expect(find.byKey(const Key('askodoxCustomerAccountSteps')), findsOneWidget);
     expect(find.byKey(const Key('askodoxAccountStepsRow-0')), findsOneWidget);
     expect(find.byKey(const Key('askodoxAccountStepsPay')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('customer (no old page): the statement is shared as text from ⋮, no old-page item', (tester) async {
+    final shared = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async {
+      if (call.method == 'shareText') shared.add(call.arguments);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), null));
+    final api = _Api((m, path, b) {
+      if (path.contains('advance')) return {'balance_paise': 0, 'entries': [], 'pending': []};
+      return {
+        'customer': {'name': 'Sita'},
+        'month': '2026-11',
+        'opening_paise': 0,
+        'closing_paise': 50000,
+        'entries': [
+          {'local_date': '2026-11-21', 'kind': 'invoice', 'note': 'B1', 'debit_paise': 50000, 'credit_paise': 0, 'balance_paise': 50000},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxCustomerAccountStepsScreen(businessId: 'b1', customerId: 'c1'));
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxAccountStepsFull')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxAccountStepsShare')));
+    await tester.pumpAndSettle();
+    expect(shared, hasLength(1));
+    final text = (shared.single as Map)['text'] as String;
+    expect(text, contains('Sita'));
+    expect(text, contains('Closing balance'));
     await tester.pumpWidget(const SizedBox());
   });
 }

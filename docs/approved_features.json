@@ -2870,7 +2870,7 @@
           "askodoxPosIssue",
           "askodoxPosOfflineIssued",
           "askodoxInvoiceStepsReceipt",
-          "askodoxPosGstDisclaimer",
+          "askodoxGstStepsDisclaimer",
           "askodoxPrinterSteps"
         ],
         "symbols": [
@@ -2902,6 +2902,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosReceipt -> askodoxInvoiceStepsReceipt, askodoxPosPrinterLimits -> askodoxPrinterSteps"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosGstDisclaimer -> askodoxGstStepsDisclaimer (GST page shows B2B / B2C, HSN and the CGST / SGST / IGST split itself)"
         }
       ]
     },
@@ -3158,17 +3162,24 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosSuppliers",
+          "askodoxSuppliersSteps",
           "askodoxPurchaseSteps",
           "askodoxPurchaseStepsComputed",
-          "askodoxPosPaySupplier",
+          "askodoxAccountStepsPay",
           "askodoxStockSteps",
-          "askodoxPosTrackBatches"
+          "askodoxPosTrackBatches",
+          "askodoxPosAddSupplier",
+          "askodoxPurchaseStepsAddSupplier",
+          "askodoxSupplierSave",
+          "askodoxAccountStepsReference",
+          "askodoxPosSupplierStatement"
         ],
         "symbols": [
-          "AskodoxPosSuppliersScreen",
+          "AskodoxSuppliersStepsScreen",
           "AskodoxPurchaseStepsScreen",
-          "AskodoxStockStepsScreen"
+          "AskodoxStockStepsScreen",
+          "AskodoxSupplierAccountStepsScreen",
+          "askodoxAddSupplierSheet"
         ]
       },
       "flags": {},
@@ -3197,6 +3208,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); valuation method + items without cost + batch moved into the 3-step page: askodoxPosStockReport -> askodoxStockSteps, AskodoxPosStockReportScreen -> AskodoxStockStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 5b: the old supplier pages (?full=1) are gone. One add-supplier sheet (askodoxAddSupplierSheet: name, phone, GSTIN -> State, else the State, address) on the Purchases page and purchase step 1; the supplier account lists the opening line, the purchase bills and takes a payment reference."
         }
       ]
     },
@@ -4470,7 +4485,7 @@
         "keys": [
           "askodoxCrmAddLead",
           "askodoxCrmQuote",
-          "askodoxPosCustomerCrm"
+          "askodoxAccountStepsCrm"
         ],
         "symbols": [
           "AskodoxPosCrmScreen",
@@ -4484,7 +4499,8 @@
           "tests/test_pos_crm.py"
         ],
         "flutter": [
-          "test/features/pos/pos_crm_test.dart"
+          "test/features/pos/pos_crm_test.dart",
+          "test/features/steps/account_steps_test.dart"
         ]
       },
       "dependencies": [],
@@ -4497,6 +4513,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: AskodoxCrmEntryScreen -> AskodoxShopChooserStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosCustomerCrm -> askodoxAccountStepsCrm; customer history page lists the whole timeline (askodoxCrmCustomerStepsTimeline-)"
         }
       ]
     },
@@ -15630,6 +15650,10 @@
           "approved_by": "owner",
           "change": "new: bookings / job cards / monthly (owner 2026-11-24 'do all 4'); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 9a: the old bookings / job cards / monthly pages (?full=1) are gone; their parts live in the 3-step pages (/biz/:id/bookings, /biz/:id/jobs, /biz/:id/monthly). New job = askodoxJobStepsNew; bookable things = ⋮ askodoxBookItems; plans before a member = askodoxPlanAdd inside Add a member (askodoxMemberAdd)."
         }
       ],
       "id": "kit_bookings_jobs_monthly",
@@ -15645,23 +15669,24 @@
           "tests/test_pos_work.py"
         ],
         "flutter": [
-          "test/features/business/business_kit_pages_test.dart"
+          "test/features/business/business_kit_pages_test.dart",
+          "test/features/steps/work_steps_test.dart"
         ]
       },
       "ui": {
         "keys": [
           "askodoxBookAdd",
           "askodoxBookItems",
-          "askodoxJobAdd",
+          "askodoxJobStepsNew",
           "askodoxMemberAdd",
           "askodoxPlanAdd",
           "askodoxShopBookFind",
           "askodoxShopBook"
         ],
         "symbols": [
-          "AskodoxBizBookingsScreen",
-          "AskodoxBizJobsScreen",
-          "AskodoxBizMonthlyScreen",
+          "AskodoxBookingStepsScreen",
+          "AskodoxJobStepsScreen",
+          "AskodoxMonthlyStepsScreen",
           "AskodoxShopBookScreen",
           "AskodoxMyWorkScreen",
           "askodoxKitFlows"
@@ -16175,7 +16200,7 @@
     {
       "id": "work_pages_three_steps",
       "name": "Job cards, monthly, bookings in 3 pieces",
-      "purpose": "Owner 2026-11-22 3-step rule applied to the Business Kit work pages; old pages stay at ?full=1.",
+      "purpose": "Owner 2026-11-22 3-step rule applied to the Business Kit work pages (old pages removed 2026-12-11, tester advice 25).",
       "roles": [
         "owner",
         "staff"
@@ -16184,12 +16209,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Job cards: one number + list, tap = next status or owner UPI QR, New job = what came in -> estimate -> token. Monthly: who paid -> how much -> done (QR in the header menu). Bookings: today's number + list, tap = arrived / done / no show / cancel or QR. The old pages open at ?full=1 from the header menu. Table / parcel / delivery bills show the owner's UPI QR in the pay sheet.",
+      "expected_behavior": "Job cards: open / delivered / cancelled chips with counts, one number + list (ready-by, advance, balance on each row), tap = details + advance + balance, next status or owner UPI QR; New job = what came in (what to do, ready by) -> estimate + advance -> token. Monthly: who paid -> how much -> done (UPI QR and WhatsApp reminder on the amount step, received this month under the big number); Add a member = which plan (or a new plan with its monthly price) -> who + pay day -> done; a member's sheet lets this month go, pauses, starts again or stops, each after a yes / no / stop. Bookings: day chips (today + 6 days), the day's number + list, upcoming line, tap = arrived / done / no show / cancel or QR; Add a booking = what + when (time or nights) -> who + people -> done (QR for an advance); what can be booked (by time / by day, minutes, people, price) in the header menu. No old pages. Table / parcel / delivery bills show the owner's UPI QR in the pay sheet.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: 3-step work pages (2026-11-24 'finish the 2'); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 9a: the old bookings / job cards / monthly pages (?full=1) are gone; their parts live in the 3-step pages (/biz/:id/bookings, /biz/:id/jobs, /biz/:id/monthly). Added: job details / ready by / advance, status chips; monthly plans + add member, let a month go / pause / start / stop (yes / no / stop); booking day chips, new booking, bookable things. Fixed: 'arrived' (the server's word) instead of 'checked_in'."
         }
       ],
       "tests": {
@@ -16202,7 +16231,25 @@
         "keys": [
           "askodoxJobStepsNew",
           "askodoxJobStepsSave",
-          "askodoxMonthlyStepsGot"
+          "askodoxMonthlyStepsGot",
+          "askodoxJobDetails",
+          "askodoxJobReady",
+          "askodoxJobAdvance",
+          "askodoxMonthlyStepsQr",
+          "askodoxMonthlyStepsMember",
+          "askodoxMemberWaive",
+          "askodoxMemberPause",
+          "askodoxMemberStart",
+          "askodoxMemberStop",
+          "askodoxMonthlyAskYes",
+          "askodoxMonthlyAskNo",
+          "askodoxMonthlyAskStop",
+          "askodoxPlanSave",
+          "askodoxMemberSave",
+          "askodoxBookingSave",
+          "askodoxBookingTime",
+          "askodoxBookItemSave",
+          "askodoxBookStart"
         ],
         "symbols": [
           "AskodoxJobStepsScreen",
