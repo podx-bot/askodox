@@ -8,6 +8,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/presentation/pos_reservation_sheets.dart' show askodoxShowShopReservations;
 import '../../pack_check/pack_check.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
@@ -17,7 +18,8 @@ import '../../../core/providers/backend_providers.dart';
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
 /// Tables `/pos/:id/tables`, Suppliers & purchases `/pos/:id/suppliers`. One number on top, one list / tiles in the
 /// middle, ONE big button at the bottom; the rest in the header ⋮. The old pages stay at `?full=1`
-/// (the kitchen's was removed 2026-12-11). Delivery `/pos/:id/deliveries` is already a 3-step page (what -> who -> follow), so it is not rebuilt here.
+/// (the kitchen's and the tables' were removed 2026-12-11: add a table, reservations and the open takeaway / delivery
+/// orders are on the tables page). Delivery `/pos/:id/deliveries` is already a 3-step page (what -> who -> follow), so it is not rebuilt here.
 
 String _stage(String s, bool te) => switch (s) {
       'placed' => te ? 'కొత్త' : 'New',
@@ -525,7 +527,9 @@ class AskodoxTablesStepsScreen extends ConsumerStatefulWidget {
 
 class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
   List<AskodoxJson>? _tables;
+  List<AskodoxJson> _others = const []; // takeaway / delivery orders still open
   Object? _error;
+  final _tableName = TextEditingController();
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -536,18 +540,66 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
     unawaited(_load());
   }
 
+  @override
+  void dispose() {
+    _tableName.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     try {
       final t = await _repo.tables(widget.businessId);
+      List<AskodoxJson> others = _others;
+      try {
+        others = (await _repo.openOrders(widget.businessId)).where((o) => o['table_id'] == null).toList();
+      } catch (_) {}
       if (mounted) {
         setState(() {
           _tables = t;
+          _others = others;
           _error = null;
         });
       }
     } catch (e) {
       if (mounted && _tables == null) setState(() => _error = e);
     }
+  }
+
+  /// A new table by its name (T1, Family 2 ...).
+  Future<void> _addTable() async {
+    final te = _te;
+    _tableName.clear();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(te ? 'కొత్త టేబుల్' : 'New table'),
+        content: TextField(
+          key: const Key('askodoxTablesStepsTableName'),
+          controller: _tableName,
+          autofocus: true,
+          maxLength: 30,
+          decoration: InputDecoration(labelText: te ? 'పేరు (T1, Family 2…)' : 'Name (T1, Family 2…)', border: const OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+          FilledButton(key: const Key('askodoxTablesStepsTableSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'సేవ్' : 'Save')),
+        ],
+      ),
+    );
+    final name = _tableName.text.trim();
+    if (ok != true || name.isEmpty || !mounted) return;
+    try {
+      await _repo.addTable(widget.businessId, name);
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(te));
+      return;
+    }
+    await _load();
+  }
+
+  Future<void> _openOrder(AskodoxJson o) async {
+    await context.push('/pos/${widget.businessId}/order/${o['id']}');
+    if (mounted) await _load();
   }
 
   Future<void> _open({String? tableId, String kind = 'dine_in'}) async {
@@ -580,8 +632,10 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
       key: const Key('askodoxTablesSteps'),
       title: te ? 'టేబుల్స్' : 'Tables',
       more: [
-        AskodoxStepMore('askodoxTablesStepsFull', te ? 'పాత టేబుల్స్ పేజీ (టేబుల్ చేర్చు, రిజర్వేషన్లు)' : 'Old tables page (add table, reservations)',
-            Icons.menu_book_rounded, () => context.push('/pos/${widget.businessId}/tables?full=1')),
+        AskodoxStepMore('askodoxTablesStepsAddTable', te ? 'టేబుల్ చేర్చు' : 'Add a table', Icons.table_restaurant_outlined,
+            () => unawaited(_addTable())),
+        AskodoxStepMore('askodoxTablesStepsReservations', te ? 'రిజర్వేషన్లు' : 'Reservations', Icons.event_seat_outlined,
+            () => unawaited(askodoxShowShopReservations(context, ref, widget.businessId).then((_) => _load()))),
         AskodoxStepMore('askodoxTablesStepsWatch', te ? 'టేబుల్ వాచ్ (ఎవరు వేచి ఉన్నారు)' : 'Table watch (who is waiting)',
             Icons.visibility_outlined, () => context.push('/pos/${widget.businessId}/tables/watch')),
         AskodoxStepMore('askodoxTablesStepsKitchen', te ? 'వంటగది' : 'Kitchen', Icons.soup_kitchen_outlined,
@@ -596,17 +650,25 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber('$busy', label: te ? 'నిండిన టేబుల్స్' : 'Busy tables', size: 44),
                     const SizedBox(height: 12),
-                    if (tables.isEmpty)
+                    if (tables.isEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(te ? 'టేబుల్స్ లేవు. పైన ⋮ నుంచి చేర్చండి.' : 'No tables. Add them from ⋮ above.',
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                        child: Text(te ? 'ఇంకా టేబుల్స్ లేవు.' : 'No tables yet.',
                             key: const Key('askodoxTablesStepsNone'), textAlign: TextAlign.center),
                       ),
+                      OutlinedButton.icon(
+                        key: const Key('askodoxTablesStepsAddFirst'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                        onPressed: () => unawaited(_addTable()),
+                        icon: const Icon(Icons.table_restaurant_outlined),
+                        label: Text(te ? 'టేబుల్ చేర్చు' : 'Add a table', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                    ],
                     Wrap(spacing: 12, runSpacing: 12, children: [
                       for (final t in tables)
-                        SizedBox(
-                          width: 150,
-                          height: 96,
+                        ConstrainedBox(
+                          // Grows when the "KOT not sent" line shows (Telugu letters are tall).
+                          constraints: const BoxConstraints.tightFor(width: 150).copyWith(minHeight: 96),
                           child: InkWell(
                             key: Key('askodoxTablesStepsTable-${t['name']}'),
                             borderRadius: BorderRadius.circular(16),
@@ -618,7 +680,11 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                                 border: Border.all(color: t['order'] is Map ? askodoxStepWarn : askodoxStepGreen),
                               ),
                               padding: const EdgeInsets.all(12),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
                                 Text('${t['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                                 Text(
                                   t['order'] is Map
@@ -626,11 +692,32 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                                       : (te ? 'ఖాళీ' : 'Free'),
                                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                                 ),
+                                if (t['order'] is Map && askodoxPosInt(askodoxPosMap(t['order'])['pending']) > 0)
+                                  Text(te ? 'KOT పంపాలి' : 'KOT not sent',
+                                      key: Key('askodoxTablesStepsKot-${t['name']}'),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepBad)),
                               ]),
                             ),
                           ),
                         ),
                     ]),
+                    if (_others.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(te ? 'పార్సెల్ / డెలివరీ — ఇంకా తెరిచి ఉన్నవి' : 'Takeaway / delivery — still open',
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+                      const SizedBox(height: 6),
+                      for (final o in _others)
+                        AskodoxStepPersonRow(
+                          key: ValueKey('askodoxTablesStepsOrder-${o['id']}'),
+                          name: '${o['kind']}' == 'delivery' ? (te ? 'డెలివరీ' : 'Delivery') : (te ? 'పార్సెల్' : 'Takeaway'),
+                          sub: [
+                            te ? '${askodoxPosInt(o['item_count'])} ఐటమ్స్' : '${askodoxPosInt(o['item_count'])} items',
+                            if (askodoxPosInt(o['pending']) > 0) te ? 'KOT పంపాలి' : 'KOT not sent',
+                          ].join(' · '),
+                          amount: askodoxPaise(askodoxPosInt(o['estimate_paise'])),
+                          onTap: () => unawaited(_openOrder(o)),
+                        ),
+                    ],
                   ]),
                 ),
       bottom: AskodoxStepBottom(
