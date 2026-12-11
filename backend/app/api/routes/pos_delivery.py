@@ -48,6 +48,8 @@ class JobIn(BaseModel):
     ask: Union[str, List[str]] = "auto"
     auto_first: bool = False
     note: str = Field(default="", max_length=200)
+    # Owner 2026-12-11: the buyer's order this delivery is for -> the buyer's order page shows the live tracking
+    desk_order_id: str = Field(default="", max_length=64)
 
     model_config = {"populate_by_name": True}
 

@@ -23056,6 +23056,405 @@
       "history": [
         "2026-12-11 owner: \"ఈ ఏఐ ప్లస్ కెమెరాని వాడుకుంటూ చాలా ఫీచర్స్ చేయొచ్చు\""
       ]
+    },
+    {
+      "id": "marketplace_stock_hold_promise",
+      "name": "Stock held for open orders, delivery promise, return button",
+      "purpose": "A buyer never orders what is not on the shelf, always sees an honest 'reaches you by' time, and can start a photo-checked return from the order itself.",
+      "expected_behavior": "Open buyer orders hold their items (placed 30 min, awaiting pay 15 min); buyers see 'only N left' for 1-5 units and a 409 short asks 'N మాత్రమే ఉంది, N తీసుకోనా? అవును / కాదు / ఆపు'; auto-accept never double-sells the last unit; every order carries promise_by / promise_how from the shop's hours, prep time and distance (booking services and far orders say the shop will tell, never invented days); the order page shows the rider track link and the return button inside the shop's return days counted from delivery; returns compare with the shop's packing photo first.",
+      "roles": [
+        "customer",
+        "shop_owner"
+      ],
+      "domains": [
+        "marketplace",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/order-desk/promise",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "pos_frontdesk",
+        "pos_returns",
+        "pos_delivery_jobs"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_marketplace_stock_promise.py",
+          "tests/test_pos_returns.py"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it"
+      ]
+    },
+    {
+      "id": "listing_fill_from_photos",
+      "name": "Whole listing from photos, buyer Q&A, camera count to stock",
+      "purpose": "A seller lists an item by showing it: ASKODOX reads the photos, fills the business type's details, MRP and a suggested price, and the owner only says yes / no / stop; a camera count becomes the online stock.",
+      "expected_behavior": "Up to 8 photos (4 per AI call) are read into the business template's details (fallback product_base), the owner's own values always win, MRP read and a suggested price shown, nothing saved before the owner's yes; buyers' item Q&A is built from the current facts with the owner's own answers first; a count of an item minus billed-not-handed qty becomes its stock (stock_move count) only on the owner's yes.",
+      "roles": [
+        "shop_owner",
+        "customer"
+      ],
+      "domains": [
+        "marketplace",
+        "pos",
+        "ai"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/listing/preview",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/listing/save",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/order-desk/items/{business_id}/{product_id}/qa",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/stock/from-count",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "pos_frontdesk",
+        "pos_catalogue"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_listing_fill.py",
+          "tests/test_marketplace_stock_promise.py"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it"
+      ]
+    },
+    {
+      "id": "due_reminders_from_paper",
+      "name": "Due-date reminders from a photo of a policy, bill or RC",
+      "purpose": "Insurance, EMI, RC / PUC, rent and bill due dates are read from a photo and reminded on time, so nothing lapses.",
+      "expected_behavior": "A photo is read into title, kind, due day, amount and last 4 digits only (full numbers are never asked or kept); a yes card lists exactly what is kept before anything is stored; reminders go at the marked days (from 9 AM India, once per mark) with 'కట్టాను' (rolls forward) and 'ఆపు'; included in account export and delete.",
+      "roles": [
+        "customer"
+      ],
+      "domains": [
+        "personal",
+        "reminders"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/due/read",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/due",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/due",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/due/{rid}/paid",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/due/{rid}/stop",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/me/due/{rid}",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "push_service"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_due_reminders.py"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it"
+      ]
+    },
+    {
+      "id": "buyer_multi_shop_cart",
+      "name": "One cart from many shops, one yes",
+      "purpose": "A buyer fills one cart from many ASKODOX shops and orders from all of them with one yes.",
+      "expected_behavior": "Up to 15 shops / 60 lines; the cart groups by shop with live price, availability, 'only N left' and each shop's promise; the checkout preview lists per shop items, total, pay way and anything that stops a shop (closed, finished, short, ask the price, no delivery) before the yes and carries totals_hash (a changed cart = 409 changed + new preview); the yes places one normal buyer order per shop (source cart, idempotent per client_txn_id) and a shop never sees the other shops; placed shops leave the cart.",
+      "roles": [
+        "customer",
+        "shop_owner"
+      ],
+      "domains": [
+        "marketplace"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/cart",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/cart/items",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/me/cart",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/cart/checkout/preview",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/cart/checkout",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/cart/baskets/{basket_id}",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "pos_frontdesk",
+        "delivery_promise"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_buyer_cart_escrow.py::test_one_cart_two_shops_one_yes",
+          "tests/test_buyer_cart_escrow.py::test_short_and_closed_are_said_before_the_yes"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it"
+      ]
+    },
+    {
+      "id": "safe_pay_escrow",
+      "name": "Safe pay through a payment partner (escrow)",
+      "purpose": "Cart orders can be paid once and held by a licensed payment partner until delivery, so buyers trust new shops; ASKODOX never holds the money.",
+      "expected_behavior": "Off unless flag payments.escrow is on AND ASKODOX_ESCROW_PROVIDER is set; sandbox = testers only, every buyer and shop line says TEST, no money moves and no invoice is marked paid; Razorpay Route needs the stored keys, live approval for live keys and each shop's activated linked account (set by staff), otherwise that shop stays direct and it is said before the yes; orders wait in awaiting_pay (hidden from the shop, 15 min) until the money is HELD; a refused / cancelled order is refunded; a lower bill refunds the difference; release needs delivery proof (drop code, the buyer's 'అందింది' or 7 days quiet) and the shop's return window with no open return; 'సమస్య ఉంది' stops the release until staff decide; every change is audited in escrow_events.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "admin"
+      ],
+      "domains": [
+        "marketplace",
+        "payments"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/escrow/{basket_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/escrow/{basket_id}/pay",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/escrow/{basket_id}/confirm",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/escrow/{basket_id}/says",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/escrow-shop/{business_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/escrow",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/escrow/holds/{hold_id}/decide",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/escrow/shops/{business_id}/account",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "buyer_multi_shop_cart",
+        "command_center",
+        "razorpay"
+      ],
+      "flags": {
+        "payments.escrow": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_buyer_cart_escrow.py::test_safe_pay_sandbox_whole_life",
+          "tests/test_buyer_cart_escrow.py::test_safe_pay_gates",
+          "tests/test_buyer_cart_escrow.py::test_safe_pay_not_paid_lapses_and_dispute_stops",
+          "tests/test_buyer_cart_escrow.py::test_razorpay_route_calls"
+        ],
+        "flutter": [
+          "test/features/marketplace/marketplace_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes"
+      ]
+    },
+    {
+      "id": "seat_tickets_gate_near_repeat",
+      "name": "Ticket QR at the gate, shows near me, repeat shows, venue cancel rule",
+      "purpose": "Movie, bus and event tickets work end to end without any partner: the buyer carries a QR e-ticket, the venue checks it at the gate, people find open shows near them across all venues, owners set a week of shows in one go and their own cancel rule.",
+      "expected_behavior": "Each booked ticket has a random entry token and shows QR 'ASKODOX-TICKET:<ticket_id>.<token>'; the gate preview (customers or sell permission of that business) shows title, seats, time and ends 'లోపలికి పంపనా? అవును / కాదు / ఆపు'; only yes marks it used, once; a used, cancelled, wrong-token or other-venue ticket is refused in Telugu; a show more than 3 h ahead or ended over 3 h ago is warned. Shows near me lists open shows with free seats within the radius (default 25 km) of pinned venues, soonest first, capped. Repeat shows makes up to 8 times a day for 1-14 days and skips existing ones (settings permission). Cancel hours per venue 0-72, default 1, used by the buyer's cancel. Partner inventory stays off (flag tickets.partner_inventory false); only a sandbox TEST provider exists, merged only for testers when the flag is on; no real partner is called.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "tickets"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/gate/preview",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/gate/confirm",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/shows/repeat",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/seat-rules",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/seat-rules",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shows/near",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "seats_tickets_engine",
+        "command_center"
+      ],
+      "flags": {
+        "tickets.partner_inventory": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_seat_tickets_more.py::test_ticket_qr_lets_in_once_only_on_yes",
+          "tests/test_seat_tickets_more.py::test_gate_refuses_wrong_token_cancelled_other_venue_and_strangers",
+          "tests/test_seat_tickets_more.py::test_gate_warns_when_the_show_is_far_away",
+          "tests/test_seat_tickets_more.py::test_repeat_shows_make_a_week_and_skip_the_ones_already_there",
+          "tests/test_seat_tickets_more.py::test_venue_cancel_rule",
+          "tests/test_seat_tickets_more.py::test_shows_near_me_across_venues",
+          "tests/test_seat_tickets_more.py::test_partner_inventory_is_off_and_sandbox_only",
+          "tests/test_seat_tickets_more.py::test_routes_gate_repeat_rules_and_near"
+        ],
+        "flutter": [
+          "test/features/seats/ticket_view_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxGateCheck",
+          "askodoxGateScan",
+          "askodoxRepeatShows",
+          "askodoxShowsNear",
+          "askodoxSeatGate",
+          "askodoxSeatRepeat",
+          "askodoxSeatCancelHours",
+          "askodoxMyTicketsNear"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: BookMyShow-like tickets were missed; build every gap that needs no partner (QR e-ticket and gate check, shows near me, repeat shows, venue cancel rule) and keep a partner switch off until the owner says yes"
+      ]
     }
   ]
 }
