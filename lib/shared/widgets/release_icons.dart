@@ -8,4 +8,6 @@ const askodoxReleaseIcons = <IconData>[
   Icons.shopping_cart_outlined,
   Icons.table_restaurant,
   Icons.chat_rounded,
+  Icons.auto_fix_high,
+  Icons.public_off_outlined,
 ];
