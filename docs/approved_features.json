@@ -4483,13 +4483,14 @@
       ],
       "ui": {
         "keys": [
-          "askodoxCrmAddLead",
-          "askodoxCrmQuote",
-          "askodoxAccountStepsCrm"
+          "askodoxEnquiriesStepsNew",
+          "askodoxCrmStepsQuote",
+          "askodoxAccountStepsCrm",
+          "askodoxCrmStepsStagePill"
         ],
         "symbols": [
-          "AskodoxPosCrmScreen",
-          "AskodoxPosCrmLeadScreen",
+          "AskodoxEnquiriesStepsScreen",
+          "AskodoxCrmLeadStepsScreen",
           "AskodoxShopChooserStepsScreen"
         ]
       },
@@ -4500,7 +4501,8 @@
         ],
         "flutter": [
           "test/features/pos/pos_crm_test.dart",
-          "test/features/steps/account_steps_test.dart"
+          "test/features/steps/account_steps_test.dart",
+          "test/features/steps/crm_steps_test.dart"
         ]
       },
       "dependencies": [],
@@ -4517,6 +4519,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosCustomerCrm -> askodoxAccountStepsCrm; customer history page lists the whole timeline (askodoxCrmCustomerStepsTimeline-)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11), stage 2 group 10; the whole CRM is now on the 3-step pages: AskodoxPosCrmScreen / AskodoxPosCrmLeadsScreen -> AskodoxEnquiriesStepsScreen (view chips askodoxCrmTab-leads|today|quotations|complaints|reports; every old ?tab= value and the follow-up push land on a view; ?stage= filters; askodoxCrmMine, askodoxCrmLeadsFilter-, askodoxCrmLeadSearch; follow-up close askodoxCrmFollowup-; quotation status with yes / no / stop askodoxCrmQuote-; complaints askodoxCrmAddComplaint without a customer; reports askodoxCrmReportRange), AskodoxPosCrmLeadScreen -> AskodoxCrmLeadStepsScreen (any stage from the stage pill askodoxCrmStepsStagePill / askodoxCrmSetStage-, reopen only owner / manager after a yes askodoxCrmReopenYes, lead quotations askodoxCrmStepsQuoteRow-); keys askodoxCrmAddLead -> askodoxEnquiriesStepsNew, askodoxCrmQuote -> askodoxCrmStepsQuote; NOT PHONE VERIFIED"
         }
       ]
     },
@@ -16670,7 +16676,7 @@
     {
       "id": "crm_lead_page_three_steps_batch10",
       "name": "One enquiry / lead in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 10; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 10; owner 2026-12-11 (tester advice 25): the old page is gone, everything is here.",
       "roles": [
         "owner",
         "manager",
@@ -16680,12 +16686,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Estimated value on top with the stage, follow-ups and timeline below, ONE big button moves to the next stage (Won can pick the real bill, Lost asks a reason in the menu). Notes, follow-up, quotation, assign, save as customer and the old page are in the header menu.",
+      "expected_behavior": "Estimated value on top with the stage, quotations, follow-ups and timeline below, ONE big button moves to the next stage (Won can pick the real bill). Tapping the stage sets any stage, also back (Lost asks a reason); a Won / Lost enquiry opens again only by the owner or a manager after a yes / no / stop. A quotation row sets its status after a yes. Notes, follow-up, quotation, assign, save as customer and change stage are in the header menu.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 10 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old page removed (tester advice 25, stage 2 group 10): stage pill sets any stage (askodoxCrmStepsStagePill), reopen only owner / manager after a yes, the lead's quotations listed with status; ⋮ old-page item askodoxCrmStepsFull gone; NOT PHONE VERIFIED"
         }
       ],
       "tests": {
@@ -16697,7 +16707,8 @@
       "ui": {
         "keys": [
           "askodoxCrmLeadSteps",
-          "askodoxCrmStepsNext"
+          "askodoxCrmStepsNext",
+          "askodoxCrmStepsStagePill"
         ],
         "symbols": [
           "AskodoxCrmLeadStepsScreen"
