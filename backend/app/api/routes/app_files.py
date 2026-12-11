@@ -1,0 +1,52 @@
+"""Files the app downloads on first use instead of carrying them in the Play bundle (speed fix 7, 2026-12-11).
+
+The app keeps only what every user needs on day one. These files are fetched once, stored on the phone, and the
+app falls back to the phone's own font / the light companion when a fetch fails:
+
+* ``NotoSans<Script>-Regular.ttf`` / ``-Bold.ttf`` -- letters for the 8 scripts beyond Telugu, Devanagari, Ol Chiki and Meetei Mayek
+  (SIL Open Font License, ``OFL.txt`` beside them).
+* ``companion-engine.html`` -- the Human HD companion page (three.js + three-vrm).
+
+Public, read-only, fixed list: a name outside the list is a 404, so nothing else on disk can be reached.
+"""
+from __future__ import annotations
+
+import os
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+
+router = APIRouter(prefix="/api/app-files", tags=["app-files"])
+
+APP_FILES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                             "assets", "app_files")
+
+DOWNLOADED_FONT_FAMILIES = (
+    "NotoSansBengali", "NotoSansGujarati", "NotoSansKannada", "NotoSansMalayalam", "NotoSansOriya",
+    "NotoSansGurmukhi", "NotoSansTamil", "NotoSansArabic",
+)
+
+_TYPES = {".ttf": "font/ttf", ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
+
+ALLOWED = frozenset(
+    [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES for weight in ("Regular", "Bold")]
+    + ["companion-engine.html", "OFL.txt"]
+)
+
+
+@router.get("/{name}")
+def app_file(name: str) -> FileResponse:
+    if name not in ALLOWED:
+        raise HTTPException(status_code=404, detail="Not found")
+    path = os.path.join(APP_FILES_DIR, name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Not found")
+    # Fonts never change under the same name; the page may, so it is re-checked daily.
+    max_age = 86400 if name.endswith(".html") else 30 * 86400
+    headers = {"Cache-Control": f"public, max-age={max_age}", "X-Content-Type-Options": "nosniff",
+               "Access-Control-Allow-Origin": "*"}
+    if name.endswith(".html"):
+        # The app reads the page's text and runs it in its own WebView; a browser opening this URL on the API
+        # domain gets it sandboxed (no scripts, no cookies of this origin).
+        headers["Content-Security-Policy"] = "sandbox"
+    return FileResponse(path, media_type=_TYPES[os.path.splitext(name)[1]], headers=headers)

@@ -40,6 +40,7 @@ import 'features/vault/vault_screen.dart';
 import 'features/yield/closing_alert.dart';
 import 'core/security/app_integrity_check.dart';
 import 'core/update/patch_status.dart';
+import 'config/theme/askodox_font_loader.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +70,17 @@ void main() {
   // owner 2026-12-10: show when a Shorebird patch is downloading / ready / in (reads only, never blocks start).
   unawaited(AskodoxPatchWatcher.instance.start());
   runApp(const AskodoxAppRestart(child: _AnalyticsBootstrap()));
+  // Speed fix 7 (2026-12-11): letters for the 8 scripts not inside the app -- kept ones from disk, the app
+  // language's family fetched once if missing (askodox_font_loader.dart). Never blocks the first screen.
+  unawaited(_startFontLoader());
+}
+
+Future<void> _startFontLoader() async {
+  String? language;
+  try {
+    language = (await askodoxStartupPrefs()).getString('askodox.locale');
+  } catch (_) {}
+  await AskodoxFontLoader.instance.start(languageCode: language);
 }
 
 class _AnalyticsBootstrap extends ConsumerStatefulWidget {

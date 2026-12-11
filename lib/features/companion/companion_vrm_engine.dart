@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../core/app_files/askodox_app_files.dart';
 import 'askodox_companion.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -17,10 +19,38 @@ String askodoxVrmMood(AskodoxCompanionMood mood) => switch (mood) {
       _ => mood.name,
     };
 
+String? _companionPage;
+
+/// The Human HD page: once per run from memory, else from the phone's disk (re-checked once a day), else fetched.
+/// A failed re-check keeps the copy on disk; null only when there is no copy and no network.
+Future<String?> askodoxCompanionPage() async {
+  if (_companionPage != null) return _companionPage;
+  File? file;
+  try {
+    file = File('${(await getApplicationSupportDirectory()).path}/askodox_companion_engine.html');
+  } catch (_) {}
+  final fresh = file != null &&
+      file.existsSync() &&
+      DateTime.now().difference(file.lastModifiedSync()) < const Duration(days: 1);
+  if (!fresh) {
+    final bytes = await askodoxFetchAppFile('companion-engine.html');
+    if (bytes != null) {
+      _companionPage = utf8.decode(bytes, allowMalformed: true);
+      try {
+        await file?.writeAsBytes(bytes, flush: true);
+      } catch (_) {}
+      return _companionPage;
+    }
+  }
+  if (file != null && file.existsSync()) return _companionPage = await file.readAsString();
+  return null;
+}
+
 /// Real human avatar engine: a VRM model (VRoid Studio export) rendered by
 /// three.js + @pixiv/three-vrm inside Android's system WebView (WebGL). No
-/// engine binary is bundled -- the page is one ~700 KB asset
-/// (`assets/companion/engine.html`), the model is downloaded lazily.
+/// engine binary is bundled. The ~700 KB page is fetched from the backend
+/// (`/api/app-files/companion-engine.html`, speed fix 7 2026-12-11: not inside the app any more); a failed fetch
+/// throws, and the view hands over to the light companion. The model is downloaded lazily.
 ///
 /// Flutter stays the brain: it pushes the mood, lip-sync viseme and mic
 /// level; the page only renders. Stats (fps, worst frame, triangles, draw
@@ -43,7 +73,8 @@ class AskodoxVrmEngineController {
   final _ready = Completer<void>();
 
   Future<void> start() async {
-    final html = await rootBundle.loadString('assets/companion/engine.html');
+    final html = await askodoxCompanionPage();
+    if (html == null) throw StateError('companion page not reachable');
     await web.loadHtmlString(html, baseUrl: 'https://askodox.app/companion/');
   }
 
@@ -92,7 +123,12 @@ class _AskodoxCompanionEngineLabState extends State<AskodoxCompanionEngineLab> w
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_engine.start().then((_) => _engine.load(AskodoxCompanionEngineLab.standInUrl)));
+    unawaited(_engine
+        .start()
+        .then((_) => _engine.load(AskodoxCompanionEngineLab.standInUrl))
+        .catchError((Object e) {
+      if (mounted) setState(() => _log.insert(0, 'page not reachable: $e'));
+    }));
   }
 
   @override
