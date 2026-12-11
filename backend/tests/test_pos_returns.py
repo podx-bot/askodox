@@ -319,3 +319,39 @@ def test_read_photos_puts_the_listing_photo_first():
     svc = _Svc()
     read_photos(svc, [(b"customer", "image/jpeg")], "looks_different", ["Saree"], (b"shop", "image/jpeg"))
     assert svc.seen[1][0] == (b"shop", "image/jpeg") and "listing photo" in svc.seen[0]
+
+
+def test_packing_photo_is_the_reference_when_the_parcel_was_photographed(env):
+    """Owner 2026-12-11: what LEFT the shop (its packing photo) beats the listing photo; the reader is told which."""
+    import base64
+
+    from app.services.pos_returns import read_photos
+
+    store, returns, biz, inv, pushes, jobs, now = env
+    packed = _jpeg((200, 10, 10))
+    with sqlite3.connect(store.db_path) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS pos_desk_orders (id TEXT PRIMARY KEY, invoice_id TEXT, delivered_at TEXT)")
+        conn.execute("INSERT INTO pos_desk_orders (id, invoice_id, delivered_at) VALUES ('dsk_1', ?, ?)",
+                     (inv["id"], now[0].isoformat()))
+        conn.execute("CREATE TABLE IF NOT EXISTS pos_pack_checks (id TEXT PRIMARY KEY, order_id TEXT NOT NULL,"
+                     " business_id TEXT NOT NULL, by_user TEXT NOT NULL, created_at TEXT NOT NULL)")
+        conn.execute("CREATE TABLE IF NOT EXISTS pos_pack_photos (id TEXT PRIMARY KEY, check_id TEXT NOT NULL,"
+                     " data BLOB NOT NULL, mime TEXT NOT NULL, created_at TEXT NOT NULL)")
+        conn.execute("INSERT INTO pos_pack_checks VALUES ('pk_1', 'dsk_1', ?, ?, ?)", (biz, OWNER, now[0].isoformat()))
+        conn.execute("INSERT INTO pos_pack_photos VALUES ('pp_1', 'pk_1', ?, 'image/jpeg', ?)", (packed, now[0].isoformat()))
+    got = []
+    returns.photo_reader = lambda photos, reason, items, reference=None: got.append(reference) or {"verdict": "matches"}
+    returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                           "bring_self": True, "photos": [base64.b64encode(_jpeg()).decode()]})
+    assert got and got[0] == (packed, "image/jpeg", "packing")
+
+    class _Svc:
+        anthropic_api_key = "k"
+        seen = None
+
+        def _analyze_claude_many(self, prompt, parts):
+            _Svc.seen = (prompt, parts)
+            return {"verdict": "matches"}
+
+    read_photos(_Svc(), [(b"c", "image/jpeg")], "damaged", ["Bottle"], (b"pack", "image/jpeg", "packing"))
+    assert _Svc.seen[1][0] == (b"pack", "image/jpeg") and "while packing" in _Svc.seen[0]
