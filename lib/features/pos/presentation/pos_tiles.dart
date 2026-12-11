@@ -154,10 +154,15 @@ Future<String?> askodoxPosShrinkPhoto(Uint8List bytes, {int width = 240}) async 
 
 /// Photo + "rate by quantity" + least quantity for one item (item details page).
 class AskodoxPosRatesCard extends ConsumerStatefulWidget {
-  const AskodoxPosRatesCard({super.key, required this.businessId, required this.product, required this.onSaved});
+  const AskodoxPosRatesCard(
+      {super.key, required this.businessId, required this.product, required this.onSaved, this.confirmSave});
   final String businessId;
   final AskodoxJson product;
   final VoidCallback onSaved;
+
+  /// Asked with the new rates (per base unit) and the least quantity before they are saved (prices customers see:
+  /// yes / no / stop); false = nothing saved. Null = saved at once.
+  final Future<bool> Function(List<AskodoxJson> tiers, int? minQtyMilli)? confirmSave;
 
   @override
   ConsumerState<AskodoxPosRatesCard> createState() => _AskodoxPosRatesCardState();
@@ -235,6 +240,9 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
       askodoxPosSnack(context, te ? 'కనీస పరిమాణం సరిగ్గా రాయండి.' : 'Type the least quantity as a number.');
       return;
     }
+    final confirm = widget.confirmSave;
+    if (confirm != null && !await confirm(tiers, minimum)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       await ref.read(askodoxPosRepositoryProvider).setPricing(widget.businessId, '${widget.product['id']}', tiers, minimum);

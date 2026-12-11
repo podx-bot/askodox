@@ -887,11 +887,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '"పే" నొక్కి కస్టమర్ ఎలా కట్టారో చేర్చి "ఇష్యూ" నొక్కండి.',
   ]),
   '/pos/:id/items': _H('Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', [
-    'The number on top is how many items you have. Search the list and tap an item to open it. The big button adds an item.',
-    'Ready list, combo offers, where to sell (POS / Online / Both) and the old page with offer / stock switches are in the menu ⋮.',
+    'The number on top is how many items you have. Search the list and tap an item to open it: its stock, units, prices, offer and photo are there. The big button adds an item.',
+    'Ready list, combo offers, where the whole shop sells (POS / Online / Both) and Expiry & stock value are in the menu ⋮.',
   ], [
-    'పైన నంబర్ మీ సరుకుల సంఖ్య. లిస్ట్‌లో వెతికి, సరుకు నొక్కితే తెరుచుకుంటుంది. పెద్ద బటన్ సరుకు చేరుస్తుంది.',
-    'రెడీ లిస్ట్, కాంబో ఆఫర్లు, ఎక్కడ అమ్మాలి (POS / ఆన్‌లైన్ / రెండూ), ఆఫర్ / స్టాక్ ఉన్న పాత పేజీ ⋮ మెనూలో.',
+    'పైన నంబర్ మీ సరుకుల సంఖ్య. లిస్ట్‌లో వెతికి, సరుకు నొక్కితే తెరుచుకుంటుంది: దాని స్టాక్, యూనిట్లు, ధరలు, ఆఫర్, ఫోటో అక్కడే. పెద్ద బటన్ సరుకు చేరుస్తుంది.',
+    'రెడీ లిస్ట్, కాంబో ఆఫర్లు, షాప్ మొత్తం ఎక్కడ అమ్మాలి (POS / ఆన్‌లైన్ / రెండూ), ఎక్స్‌పైరీ & స్టాక్ విలువ ⋮ మెనూలో.',
   ]),
   '/pos/:id/catalogue': _H('Ready list', 'రెడీ లిస్ట్', [
     '1 Pick a group of items. 2 Tap the items you sell (a tick stays when you go back for another group).',
@@ -903,13 +903,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వ్యాపార రకం (ఏ రెడీ లిస్ట్ రావాలి) ⋮ లో ఉంది. బ్రాండ్‌లు, ధరలు మేము పెట్టము.',
   ]),
   '/pos/:id/item/:pid': _H('Item details', 'సరుకు వివరాలు', [
-    'The number on top = required details still missing. Tap a detail (size, colour, brand …) to pick or type it; the sheet says what to write.',
-    'What the item name already says is filled for you — check those, then tap Save.',
-    '"Fill from my words", the online price, rates by quantity, photo and units are in ⋮.',
+    'The number on top = required details still missing. Tap a detail (size, colour, brand …) to pick or type it; the sheet says what to write. What the item name already says is filled for you — check those, then tap Save.',
+    'The rows under "This item": Stock (purchase in, wastage out with the reason, or the counted stock), Units (1 box = 12 pieces), Online price, Offer, Where it is sold, and Photo + rates by quantity.',
+    'A price or offer customers see changes only after your yes: Yes = change it, No = keep changing, Stop = the old one stays. "Fill from my words" is in ⋮.',
   ], [
-    'పైన నంబర్ = ఇంకా కావాల్సిన తప్పనిసరి వివరాలు. వివరం (సైజు, రంగు, బ్రాండ్ …) నొక్కి ఎంచుకోండి / రాయండి; ఏం రాయాలో అక్కడే చెబుతుంది.',
-    'సరుకు పేరులో ఉన్నవి ఆటోగా నిండుతాయి — సరిచూసి "సేవ్" నొక్కండి.',
-    '"నా మాటలతో నింపు", ఆన్‌లైన్ ధర, రేట్లు, ఫోటో, యూనిట్లు ⋮ లో ఉన్నాయి.',
+    'పైన నంబర్ = ఇంకా కావాల్సిన తప్పనిసరి వివరాలు. వివరం (సైజు, రంగు, బ్రాండ్ …) నొక్కి ఎంచుకోండి / రాయండి; ఏం రాయాలో అక్కడే చెబుతుంది. సరుకు పేరులో ఉన్నవి ఆటోగా నిండుతాయి — సరిచూసి "సేవ్" నొక్కండి.',
+    '"ఈ సరుకు" కింద వరుసలు: స్టాక్ (కొనుగోలు +, పాడైనది − కారణంతో, లేదా లెక్కపెట్టిన స్టాక్), యూనిట్లు (1 బాక్స్ = 12 పీస్), ఆన్‌లైన్ ధర, ఆఫర్, ఎక్కడ అమ్మాలి, ఫోటో + పరిమాణం బట్టి ధర.',
+    'కస్టమర్లు చూసే ధర / ఆఫర్ మీ "అవును" తర్వాతే మారుతుంది: అవును = మార్చు, కాదు = ఇంకా మారుస్తా, ఆపు = పాతదే. "నా మాటలతో నింపు" ⋮ లో ఉంది.',
   ]),
   '/pos/:id/customers': _H('Customer list', 'కస్టమర్ల లిస్ట్', [
     'The number on top is what customers owe you. Tap a customer for bills and payments.',

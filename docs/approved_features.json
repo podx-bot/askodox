@@ -3294,7 +3294,8 @@
         "flutter": [
           "test/features/pos/pos_units_test.dart",
           "test/features/pos/pos_printer_links_test.dart",
-          "test/features/pos/pos_pdf_test.dart"
+          "test/features/pos/pos_pdf_test.dart",
+          "test/features/steps/item_details_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3314,6 +3315,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old stock report page removed (tester advice 25, stage 2 group 11); serial / IMEI lookup is the 3-step page's big button: askodoxPosSerialLookup -> askodoxStockStepsSerial"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); pack units are the Units row of the 3-step item page (askodoxPosItemUnits sheet, Save keeps askodoxPosSavePack)"
         }
       ]
     },
@@ -3515,8 +3520,8 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosOnlineCard",
-          "askodoxPosOnlineDefault",
+          "askodoxItemDetailsStepsChannel",
+          "askodoxItemsStepsWhere",
           "askodoxPosChannelState"
         ],
         "symbols": [
@@ -3530,7 +3535,8 @@
           "tests/test_pos_online.py"
         ],
         "flutter": [
-          "test/features/pos/pos_online_test.dart"
+          "test/features/pos/pos_online_test.dart",
+          "test/features/steps/item_details_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3541,6 +3547,10 @@
         {
           "pr": null,
           "change": "Owner request 2026-10-24 (branch claude/ui-guide-online); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); each item's channel is the 'Where it is sold' row on the 3-step item page (state line kept), the shop default is ⋮ 'Where to sell' on the items page: askodoxPosOnlineCard -> askodoxItemDetailsStepsChannel, askodoxPosOnlineDefault -> askodoxItemsStepsWhere"
         }
       ]
     },
@@ -3690,17 +3700,17 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosOpenCatalogue",
+          "askodoxItemsStepsCatalogue",
           "askodoxCatalogueStepsAdd",
-          "askodoxPosItemDetailsSave",
-          "askodoxPosItemMissing",
+          "askodoxItemDetailsStepsSave",
+          "askodoxItemDetailsStepsMissing",
           "askodoxPosSamePrice",
           "askodoxFieldGuideSheet",
           "askodoxWelcomeGuide"
         ],
         "symbols": [
           "AskodoxCatalogueStepsScreen",
-          "AskodoxPosItemDetailsScreen",
+          "AskodoxItemDetailsStepsScreen",
           "AskodoxFieldGuideButton",
           "askodoxAttributeGuide"
         ]
@@ -3711,7 +3721,7 @@
           "tests/test_pos_catalogue.py"
         ],
         "flutter": [
-          "test/features/pos/pos_catalogue_test.dart",
+          "test/features/steps/item_details_steps_test.dart",
           "test/features/guide/screen_help_test.dart"
         ]
       },
@@ -3728,6 +3738,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosCatalogueAdd -> askodoxCatalogueStepsAdd, AskodoxPosCatalogueScreen -> AskodoxCatalogueStepsScreen"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); item details, online price (yes / no / stop) and the ready list live on the 3-step pages: askodoxPosOpenCatalogue -> askodoxItemsStepsCatalogue, askodoxPosItemDetailsSave -> askodoxItemDetailsStepsSave, askodoxPosItemMissing -> askodoxItemDetailsStepsMissing, AskodoxPosItemDetailsScreen -> AskodoxItemDetailsStepsScreen, test pos_catalogue_test.dart -> steps/item_details_steps_test.dart"
         }
       ]
     },
@@ -3804,7 +3818,8 @@
         ],
         "flutter": [
           "test/features/pos/pos_smart_test.dart",
-          "test/features/guide/screen_help_test.dart"
+          "test/features/guide/screen_help_test.dart",
+          "test/features/steps/item_details_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -3816,6 +3831,10 @@
         {
           "pr": null,
           "change": "Owner request 2026-10-24 (branch claude/pos-smart-guide); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); item photo + rates by quantity (AskodoxPosRatesCard) open from the 3-step item page row askodoxItemDetailsStepsRates; the card takes confirmSave so new rates are saved only after yes / no / stop"
         }
       ]
     },
@@ -4006,9 +4025,8 @@
           "askodoxGuideAskGo",
           "askodoxGuideAnswer",
           "askodoxGuideMore",
-          "askodoxPosDescribe",
-          "askodoxPosSmartFill",
-          "askodoxPosDescribeCard"
+          "askodoxItemDetailsStepsWords",
+          "askodoxItemDetailsStepsFill"
         ],
         "symbols": [
           "AskodoxGuideSheet",
@@ -4027,7 +4045,7 @@
         "flutter": [
           "test/features/guide/screen_help_test.dart",
           "test/features/home/conversation_backup_test.dart",
-          "test/features/pos/pos_catalogue_test.dart"
+          "test/features/steps/item_details_steps_test.dart"
         ]
       },
       "dependencies": [
@@ -4038,6 +4056,10 @@
         {
           "pr": null,
           "change": "Owner request 2026-10-24 (branch claude/guide-fixes); NOT PHONE VERIFIED"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); item details fill from the item name and from the seller's words on the 3-step item page (⋮ 'Fill from my words'; speaking = the eye bar on every page): askodoxPosDescribe -> askodoxItemDetailsStepsWords, askodoxPosSmartFill -> askodoxItemDetailsStepsFill, askodoxPosDescribeCard dropped (same feature under askodoxItemDetailsStepsWords), test pos_catalogue_test.dart -> steps/item_details_steps_test.dart"
         }
       ]
     },
@@ -16727,7 +16749,7 @@
     {
       "id": "items_page_three_steps_batch13",
       "name": "Items in 3 pieces",
-      "purpose": "Owner 2026-11-24: 3-step rule, batch 13; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-24: 3-step rule, batch 13. Tester advice 25 (2026-12-11): the only items page, no old page.",
       "roles": [
         "owner",
         "manager"
@@ -16736,12 +16758,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "Item count (and low stock) on top, a search and ONE list (tap = that item's page), ONE big button adds an item. Ready list, combos, where to sell and the old page (per-item offer / stock / online switches) are in the header menu.",
+      "expected_behavior": "Item count (and low stock) on top, a search and ONE list (tap = that item's page with its stock, units, prices, offer and photo; an item's offer shows on its row), ONE big button adds an item. Ready list, combos, where the whole shop sells (owner) and Expiry & stock value (stock permission) are in the header menu ⋮. No old page.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 13 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); ⋮ 'Old page' item removed, the per-item offer / stock / online switches moved to the item page, 'Stock & barcodes' in ⋮ = Expiry & stock value only with the stock permission"
         }
       ],
       "tests": {
@@ -17199,7 +17225,7 @@
     {
       "id": "item_details_page_three_steps_batch36",
       "name": "Item details in 3 pieces",
-      "purpose": "Owner 2026-11-25: 3-step rule, batch 36; old page stays at ?full=1.",
+      "purpose": "Owner 2026-11-25: 3-step rule, batch 36. Tester advice 25 (2026-12-11): the only item page, no old page.",
       "roles": [
         "seller"
       ],
@@ -17207,12 +17233,16 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "/pos/:id/item/:pid: how many required details are missing on top, ONE list of detail rows (tap = one box or choice chips in a sheet, filled from the item name when empty), ONE big Save details button. Online price, rates, photos and units stay on the old page in the menu. Same setAttributes call as before.",
+      "expected_behavior": "/pos/:id/item/:pid: how many required details are missing on top, ONE list of detail rows (tap = one box or choice chips in a sheet, filled from the item name when empty), ONE big Save details button (same setAttributes call). Rows under 'This item', each opening a sheet and shown only with the server permission: Stock (stock: purchase in, wastage out with the reason, counted), Units 1 box = N pieces (products), Online price (price_override), Offer (products), Where it is sold (products), Photo + rates by quantity (AskodoxPosRatesCard). A price or offer customers see is saved only after yes (no = keep changing, stop = the old one stays). No old page.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new: batch 36 (2026-11-25); NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11: old items pages removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', stage 2 group 4); ⋮ 'Old page' item removed; stock / units / online price / offer / where it is sold / photo + rates are rows on this page (askodoxItemDetailsStepsStock, askodoxPosItemUnits, askodoxItemDetailsStepsOnlinePrice, askodoxItemDetailsStepsOffer, askodoxItemDetailsStepsChannel, askodoxItemDetailsStepsRates); prices customers see wait for askodoxItemDetailsStepsPriceYes"
         }
       ],
       "tests": {
@@ -17224,7 +17254,14 @@
       "ui": {
         "keys": [
           "askodoxItemDetailsSteps",
-          "askodoxItemDetailsStepsSave"
+          "askodoxItemDetailsStepsSave",
+          "askodoxItemDetailsStepsStock",
+          "askodoxPosItemUnits",
+          "askodoxItemDetailsStepsOnlinePrice",
+          "askodoxItemDetailsStepsOffer",
+          "askodoxItemDetailsStepsChannel",
+          "askodoxItemDetailsStepsRates",
+          "askodoxItemDetailsStepsPriceYes"
         ],
         "symbols": [
           "AskodoxItemDetailsStepsScreen"
