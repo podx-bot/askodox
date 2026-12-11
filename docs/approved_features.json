@@ -8614,10 +8614,10 @@
       ],
       "ui": {
         "keys": [
-          "askodoxPosStaff",
-          "askodoxStaffAdd",
+          "askodoxPosStaffSteps",
+          "askodoxPosStaffStepsAdd",
           "askodoxPosSaveMember",
-          "askodoxStaffAccepts"
+          "askodoxPosStaffStepsAccepting"
         ]
       },
       "flags": {},
@@ -8637,6 +8637,10 @@
         {
           "date": "2026-11-17",
           "change": "built on the owner's request (code ready, not phone verified)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /pos/:id/staff is the 3-step page only. askodoxPosStaff -> askodoxPosStaffSteps, askodoxStaffAdd -> askodoxPosStaffStepsAdd, askodoxStaffAccepts -> askodoxPosStaffStepsAccepting (may accept orders = the person sheet); askodoxPosSaveMember = OK on the name & ticks sheet; remove has Undo."
         }
       ]
     },
@@ -9187,10 +9191,12 @@
           "askodoxStaffCheckIn",
           "askodoxCheckInSteps1",
           "askodoxBizKiosk",
-          "askodoxBizStaffPerson",
-          "askodoxBizSalary",
+          "askodoxStaffPersonSteps",
+          "askodoxSalarySteps",
           "askodoxBizTasks",
-          "askodoxAttSetupSteps"
+          "askodoxAttSetupSteps",
+          "askodoxStaffPaySettings",
+          "askodoxAttendanceStepsCounts"
         ]
       },
       "flags": {},
@@ -9214,6 +9220,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxCheckInIn -> askodoxCheckInSteps1, askodoxBizAttSetup -> askodoxAttSetupSteps"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; askodoxBizStaffPerson -> askodoxStaffPersonSteps, askodoxBizSalary -> askodoxSalarySteps. Salary settings (askodoxStaffPaySettings, yes / no / stop), salary lines, OT any hours, absent / late / far counts and every attendance marker (method, at shop / far, late, from outside, old app) live in the 3-step pages; any person's salary can be marked given."
         }
       ]
     },
@@ -10137,8 +10147,9 @@
       ],
       "ui": {
         "symbols": [
-          "askodoxStaffBonus",
-          "askodoxAttSetupStepsHolidays"
+          "askodoxPersonStepsBonus",
+          "askodoxAttSetupStepsHolidays",
+          "askodoxPersonStepsSalaryLines"
         ]
       },
       "flags": {},
@@ -10160,6 +10171,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxAttHolidays -> askodoxAttSetupStepsHolidays"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; the bonus is given from the 3-step month page (askodoxStaffBonus -> askodoxPersonStepsBonus); the bonus and paid shop holidays show as their own lines in askodoxPersonStepsSalaryLines."
         }
       ]
     },
@@ -12703,6 +12718,12 @@
         "symbols": [
           "askodoxStaffTools",
           "askodoxPosToolAllowed"
+        ],
+        "keys": [
+          "askodoxPosSaveMember",
+          "askodoxStaffEditYes",
+          "askodoxStaffEditNo",
+          "askodoxStaffEditStop"
         ]
       },
       "flags": {},
@@ -12720,6 +12741,10 @@
         {
           "date": "2026-11-20",
           "change": "new; not phone verified"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; the ticks of what each person may open (payment sound is one) and the name are in the person's sheet on /pos/:id/staff (askodoxStaffEdit-<last4> -> askodoxStaffTool-<tool> -> askodoxPosSaveMember), saved only on yes (askodoxStaffEditYes / No / Stop)."
         }
       ]
     },
@@ -16375,6 +16400,10 @@
           "approved_by": "owner",
           "change": "new: work pages batch 3 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /biz/:id/staff/today and /biz/:id/staff/salary are the 3-step pages only (askodoxAttendanceStepsFull, askodoxSalaryStepsFull removed). Attendance rows show method, at shop / far, late, from outside, old app under the name; salary rows show days / OT / advance and any person can be marked given (askodoxSalaryPaid-<ref>)."
         }
       ],
       "tests": {
@@ -16386,7 +16415,9 @@
       "ui": {
         "keys": [
           "askodoxAttendanceSteps",
-          "askodoxSalarySteps"
+          "askodoxSalarySteps",
+          "askodoxAttendanceStepsCounts",
+          "askodoxSalaryStepsCashbookLine"
         ],
         "symbols": [
           "AskodoxAttendanceStepsScreen",
@@ -16567,6 +16598,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed for /biz/:id/reports/settings (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the others keep ?full=1 until stage 2 moves their missing parts."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /biz/:id/staff/person/:ref is the 3-step page only (askodoxPersonStepsFull removed): salary lines, salary settings (per month / per day, OT rate) on yes / no / stop, advance and holiday on day rows, OT any hours."
         }
       ],
       "tests": {
@@ -16578,7 +16613,12 @@
       "ui": {
         "keys": [
           "askodoxStaffPersonSteps",
-          "askodoxNightSteps"
+          "askodoxNightSteps",
+          "askodoxStaffPaySettings",
+          "askodoxPersonStepsSalaryLines",
+          "askodoxPersonStepsPayYes",
+          "askodoxPersonStepsPayNo",
+          "askodoxPersonStepsPayStop"
         ],
         "symbols": [
           "AskodoxStaffPersonStepsScreen",
@@ -16864,6 +16904,10 @@
           "approved_by": "owner",
           "change": "new: batch 14 (2026-11-24); NOT PHONE VERIFIED",
           "date": "2026-11-24"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-11 tester advice 25 stage 2 group 6 (staff): the old staff pages (?full=1) are gone; /pos/:id/staff is the 3-step page only (askodoxPosStaffStepsFull removed): name & what they can open in the person sheet (yes / no / stop), Undo after remove, what a new person can open on the done step."
         }
       ],
       "tests": {
@@ -16875,7 +16919,10 @@
       "ui": {
         "keys": [
           "askodoxPosStaffSteps",
-          "askodoxPosStaffStepsAdd"
+          "askodoxPosStaffStepsAdd",
+          "askodoxPosStaffStepsAccepting",
+          "askodoxPosStaffStepsDoneTools",
+          "askodoxStaffEditYes"
         ],
         "symbols": [
           "AskodoxPosStaffStepsScreen"

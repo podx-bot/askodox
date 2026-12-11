@@ -13,8 +13,9 @@ import 'step_kit.dart';
 const _roles = ['manager', 'cashier', 'waiter', 'kitchen', 'accountant', 'attendant', 'delivery'];
 
 /// Owner 2026-11-24 (3-step design, batch 14): the shop's people `/pos/:id/staff`. Top = how many people accept orders,
-/// middle = ONE list (tap = pause / change role / remove), bottom = ONE big button (add a person: number + name -> role ->
-/// done). What each person may open (ticks) stays on the old page in the menu ⋮.
+/// middle = ONE list (tap = pause / change role / name & what they can open / remove), bottom = ONE big button (add a
+/// person: number + name -> role -> done). Tester advice 25 (owner 2026-12-11): the old page is gone; the name and the
+/// ticks of what each person may open (payment sound is one) live in the person's sheet and change only on a yes.
 class AskodoxPosStaffStepsScreen extends ConsumerStatefulWidget {
   const AskodoxPosStaffStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -90,6 +91,11 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_nameOf(m), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             Text('${askodoxStaffRoleLabel('${m['role']}', te)} · ••••$last4', style: const TextStyle(color: askodoxStepMuted)),
+            if (active) ...[
+              const SizedBox(height: 6),
+              Text(_canOpenLine(m, te),
+                  key: Key('askodoxPosStaffStepsCanOpen-$last4'), style: const TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w600)),
+            ],
             const SizedBox(height: 12),
             if (!active)
               FilledButton(
@@ -109,6 +115,13 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'accepts'),
                   child: Text(m['accepts_orders'] == true ? (te ? 'ఆర్డర్లు ఒప్పుకోవద్దు' : 'Stop accepting orders') : (te ? 'ఆర్డర్లు ఒప్పుకోవచ్చు' : 'May accept orders'))),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                  key: Key('askodoxStaffEdit-$last4'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                  onPressed: () => Navigator.pop(ctx, 'edit'),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(te ? 'పేరు & ఏవి తెరవచ్చు' : 'Name & what they can open')),
               const SizedBox(height: 10),
               Text(te ? 'పాత్ర మార్చు' : 'Change role', style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
@@ -133,7 +146,9 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       ),
     );
     if (action == null || !mounted) return;
-    if (action == 'pause') {
+    if (action == 'edit') {
+      await _edit(m);
+    } else if (action == 'pause') {
       await _do(() => _repo.editMember(widget.businessId, last4, paused: !paused));
     } else if (action == 'accepts') {
       await _do(() => _repo.editMember(widget.businessId, last4, acceptsOrders: m['accepts_orders'] != true));
@@ -153,8 +168,177 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           ],
         ),
       );
-      if (ok == true) await _do(() => _repo.removeMember(widget.businessId, last4));
+      if (ok == true && await _do(() => _repo.removeMember(widget.businessId, last4)) && mounted) {
+        // The old page's "Undo": a removed person comes back with one tap (their row also says "Bring back").
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(te ? '${_nameOf(m)} ని తీసేశాం' : '${_nameOf(m)} removed'),
+          action: SnackBarAction(
+              label: te ? 'తిరిగి తెచ్చు' : 'Undo',
+              onPressed: () => unawaited(_do(() => _repo.editMember(widget.businessId, last4, role: '${m['role']}')))),
+        ));
+      }
     }
+  }
+
+  /// The tools this person has now (the server's `tools`; an older row without them = everything the role allows).
+  Set<String> _toolsOf(AskodoxJson m) =>
+      <String>{...((m['tools'] as List?)?.map((e) => '$e') ?? askodoxStaffToolsFor('${m['role']}'))};
+
+  String _toolNames(Iterable<String> ids, bool te) =>
+      [for (final t in askodoxStaffTools) if (ids.contains(t.$1)) te ? t.$3 : t.$2].join(', ');
+
+  String _canOpenLine(AskodoxJson m, bool te) {
+    final names = _toolNames(_toolsOf(m), te);
+    if (names.isEmpty) return te ? 'ఏవీ తెరవలేరు' : 'Can open nothing yet';
+    return te ? 'తెరవచ్చు: $names' : 'Can open: $names';
+  }
+
+  /// Owner 2026-11-20 + tester advice 25: the person's name and what they may open (only what is ticked; payment
+  /// sound is one tick). Saved only on a yes: no = keep changing, stop = everything stays as it was.
+  Future<void> _edit(AskodoxJson m) async {
+    final te = _te;
+    final last4 = '${m['phone_last4']}';
+    final role = '${m['role']}';
+    final oldName = '${m['label'] ?? ''}'.trim();
+    final oldTools = _toolsOf(m);
+    final allowed = askodoxStaffToolsFor(role);
+    var name = oldName;
+    final tools = <String>{...oldTools};
+    while (true) {
+      if (!mounted) return;
+      final ok = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheet) => StatefulBuilder(
+          builder: (sheet, setInner) => Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(te ? 'పేరు & ఏవి తెరవచ్చు' : 'Name & what they can open',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                Text('${askodoxStaffRoleLabel(role, te)} · ••••$last4', style: const TextStyle(color: askodoxStepMuted)),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('askodoxStaffName'),
+                  initialValue: name,
+                  maxLength: 40,
+                  onChanged: (v) => name = v,
+                  decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'పేరు' : 'Name'),
+                ),
+                Text(te ? 'వీళ్లు ఏవి తెరవచ్చు? (మీరు టిక్ చేసినవి మాత్రమే)' : 'What can they open? (only what you tick)',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final t in askodoxStaffTools)
+                    if (allowed.contains(t.$1))
+                      FilterChip(
+                        key: Key('askodoxStaffTool-${t.$1}'),
+                        label: Text(te ? t.$3 : t.$2),
+                        selected: tools.contains(t.$1),
+                        onSelected: (on) => setInner(() => on ? tools.add(t.$1) : tools.remove(t.$1)),
+                      ),
+                ]),
+                const SizedBox(height: 6),
+                Text(
+                    te
+                        ? '"పేమెంట్ సౌండ్" టిక్ ఉంటే షాప్‌కి వచ్చిన పేమెంట్లు వీళ్ల ఫోన్ కూడా చెబుతుంది.'
+                        : '"Payment sound" ticked: their phone also says the shop\'s payments.',
+                    style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxPosSaveMember'),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  onPressed: () => Navigator.of(sheet).pop(true),
+                  child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+      if (ok != true || !mounted) return;
+      final newName = name.trim();
+      final added = [for (final t in askodoxStaffTools) if (tools.contains(t.$1) && !oldTools.contains(t.$1)) t.$1];
+      final dropped = [for (final t in askodoxStaffTools) if (!tools.contains(t.$1) && oldTools.contains(t.$1)) t.$1];
+      if (newName == oldName && added.isEmpty && dropped.isEmpty) return;
+      final lines = [
+        if (newName != oldName)
+          te ? 'పేరు: ${oldName.isEmpty ? '—' : oldName} → ${newName.isEmpty ? '—' : newName}' : 'Name: ${oldName.isEmpty ? '—' : oldName} → ${newName.isEmpty ? '—' : newName}',
+        if (added.isNotEmpty) te ? 'కొత్తగా తెరవచ్చు: ${_toolNames(added, te)}' : 'Can now open: ${_toolNames(added, te)}',
+        if (dropped.isNotEmpty) te ? 'ఇక తెరవలేరు: ${_toolNames(dropped, te)}' : 'Can no longer open: ${_toolNames(dropped, te)}',
+      ];
+      final answer = await _askSave(te ? '${_nameOf(m)} కి ఈ మార్పు సేవ్ చేయాలా?' : 'Save this change for ${_nameOf(m)}?', lines.join('\n'));
+      if (!mounted) return;
+      if (answer == 'no') continue;
+      if (answer != 'yes') return;
+      final saved = await _do(() => _repo.editMember(widget.businessId, last4,
+          label: newName == oldName ? null : newName,
+          tools: added.isEmpty && dropped.isEmpty ? null : [for (final t in askodoxStaffTools) if (tools.contains(t.$1)) t.$1]));
+      if (saved && mounted) askodoxPosSnack(context, te ? '✓ సేవ్ అయింది' : '✓ Saved');
+      return;
+    }
+  }
+
+  /// People changes wait for a yes (owner rule: yes / no / stop). no = keep changing, stop = nothing changes.
+  Future<String?> _askSave(String title, String what) {
+    final te = _te;
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              const SizedBox(height: 8),
+              Text(what,
+                  key: const Key('askodoxStaffEditWhat'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 54,
+                child: FilledButton(
+                  key: const Key('askodoxStaffEditYes'),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  onPressed: () => Navigator.of(sheet).pop('yes'),
+                  child: Text(te ? 'అవును, సేవ్ చేయి' : 'Yes, save it', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('askodoxStaffEditNo'),
+                    onPressed: () => Navigator.of(sheet).pop('no'),
+                    child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('askodoxStaffEditStop'),
+                    onPressed: () => Navigator.of(sheet).pop('stop'),
+                    child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep it as it was'),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The person just added (found on the reloaded list by the last 4 digits of the number typed).
+  AskodoxJson? _added() {
+    final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 4) return null;
+    final last4 = digits.substring(digits.length - 4);
+    return _members?.where((m) => '${m['phone_last4']}' == last4 && m['active'] == true).firstOrNull;
   }
 
   Future<void> _save() async {
@@ -181,8 +365,6 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     return [
       AskodoxStepMore('askodoxPosStaffStepsAlerts', te ? 'ఆర్డర్ అలర్ట్స్: ఏ స్టెప్ ఎవరికి' : 'Order alerts: who hears each step', Icons.notifications_active_rounded,
           () => context.push('/desk/${widget.businessId}/settings')),
-      AskodoxStepMore('askodoxPosStaffStepsFull', te ? 'పాత పేజీ (ఏవి తెరవచ్చు)' : 'Old page (what they can open)', Icons.menu_book_rounded,
-          () => context.push('/pos/${widget.businessId}/staff?full=1')),
     ];
   }
 
@@ -272,6 +454,26 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             padding: const EdgeInsets.only(top: 10),
             child: Text(te ? 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేయాలి.' : 'They sign in to ASKODOX with that number.', textAlign: TextAlign.center),
           ),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+                te
+                    ? 'తెరవచ్చు: ${_toolNames(askodoxStaffStartTools(_role), te)}'
+                    : 'They can open: ${_toolNames(askodoxStaffStartTools(_role), te)}',
+                key: const Key('askodoxPosStaffStepsDoneTools'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+          ),
+          if (_added() case final m?)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: OutlinedButton(
+                key: const Key('askodoxPosStaffStepsDoneEdit'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                onPressed: () => unawaited(_edit(m)),
+                child: Text(te ? 'ఏవి తెరవచ్చు మార్చు' : 'Change what they can open'),
+              ),
+            ),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPosStaffStepsDone'),
@@ -316,6 +518,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             padding: const EdgeInsets.only(top: 4, bottom: 8),
             child: Text(
                 te ? 'కొత్త ఆర్డర్ వస్తే వీళ్ల ఫోన్లలో మోగుతుంది. ఎవరో ఒకరు నొక్కితే చాలు.' : 'A new order rings these phones; one tap from any is enough.',
+                key: const Key('askodoxPosStaffStepsAccepting'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: askodoxStepMuted)),
           ),

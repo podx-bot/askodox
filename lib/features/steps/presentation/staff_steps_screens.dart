@@ -12,8 +12,11 @@ import 'said_attendance_card.dart';
 import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 3): Today's attendance `/biz/:id/staff/today` and Salary
-/// `/biz/:id/staff/salary`. One number on top, one list in the middle, ONE big button at the bottom; the old pages stay
-/// at `?full=1` (header ⋮). The Tasks page already gives a task with one tap (chips + staff photos), so it is not rebuilt.
+/// `/biz/:id/staff/salary`. One number on top, one list in the middle, ONE big button at the bottom. The Tasks page
+/// already gives a task with one tap (chips + staff photos), so it is not rebuilt. Tester advice 25 (owner 2026-12-11):
+/// the old pages are gone. Each attendance row shows in / out, how it was marked (live face, shop phone, owner ...),
+/// at the shop or far, late, "from outside" and "old app -- no face check" (rule attendance.md: never hidden); a salary
+/// row shows days, OT and advance, and any person's salary can be marked given.
 
 String _todayDate() {
   final n = DateTime.now();
@@ -56,13 +59,16 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
     final ref0 = '${p['ref']}';
     final name = '${p['name']}'.isEmpty ? '••$ref0' : '${p['name']}';
     var overtime = false;
+    var otherHours = false;
+    var typedHours = '';
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(height: 12),
@@ -72,7 +78,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                     ('P', te ? 'వచ్చారు' : 'Present', askodoxStepDone),
                     ('A', te ? 'రాలేదు' : 'Absent', askodoxStepBad),
                     ('OT', te ? 'ఎక్కువ గంటలు' : 'Overtime', askodoxStepWarn),
-                    ('leave', te ? 'సెలవు' : 'Leave', const Color(0xFF0F5E63)),
+                    ('leave', te ? 'సెలవు' : 'Leave', askodoxStepInfo),
                   ])
                     FilledButton(
                       key: Key('askodoxAttStepsMark-$ref0-$s'),
@@ -102,7 +108,37 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                       },
                       child: Text('$h ${te ? 'గం' : 'h'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     ),
+                  // The old page took any hours (1.5, 6 ...): "Other" types them.
+                  OutlinedButton(
+                    key: Key('askodoxAttStepsOtOther-$ref0'),
+                    style: OutlinedButton.styleFrom(foregroundColor: askodoxStepWarn, minimumSize: const Size(80, 54)),
+                    onPressed: () => setS(() => otherHours = true),
+                    child: Text(te ? 'వేరే' : 'Other', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  ),
                 ]),
+                if (otherHours) ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: Key('askodoxAttStepsOtHours-$ref0'),
+                    initialValue: typedHours,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (v) => typedHours = v,
+                    decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఎన్ని గంటలు (ఉదా: 1.5)' : 'Hours (e.g. 1.5)'),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    key: Key('askodoxAttStepsOtOk-$ref0'),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size.fromHeight(54)),
+                    onPressed: () {
+                      final hours = double.tryParse(typedHours.trim());
+                      if (hours == null || hours <= 0 || hours > 24) return;
+                      Navigator.pop(ctx);
+                      unawaited(_mark(ref0, 'OT', otMin: (hours * 60).round()));
+                    },
+                    child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  ),
+                ],
               ],
             ]),
           ),
@@ -119,8 +155,6 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
       key: const Key('askodoxAttendanceSteps'),
       title: te ? 'ఈ రోజు హాజరు' : "Today's attendance",
       more: [
-        AskodoxStepMore('askodoxAttendanceStepsFull', te ? 'పాత హాజరు పేజీ (లొకేషన్, ఆలస్యం వివరాలు)' : 'Old attendance page (location, late details)',
-            Icons.menu_book_rounded, () => context.push('/biz/${widget.businessId}/staff/today?full=1')),
         AskodoxStepMore('askodoxAttendanceStepsKiosk', te ? 'షాప్ ఫోన్ హాజరు' : 'Shop phone attendance', Icons.phone_android_rounded,
             () => context.push('/biz/${widget.businessId}/staff/kiosk')),
         AskodoxStepMore('askodoxAttendanceStepsSetup', te ? 'హాజరు సెటప్' : 'Attendance setup', Icons.schedule_rounded,
@@ -145,6 +179,16 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                   onChanged: () => ref.invalidate(askodoxAttTodayProvider(widget.businessId)),
                 ),
               AskodoxStepBigNumber('$present / ${people.length}', label: te ? 'ఈ రోజు వచ్చారు' : 'Here today', size: 44),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                    te
+                        ? 'రాలేదు ${_absent(counts, people.length)} · ఆలస్యం ${askodoxPosInt(counts['late'])} · దూరంగా ${askodoxPosInt(counts['far'])}'
+                        : 'Absent ${_absent(counts, people.length)} · Late ${askodoxPosInt(counts['late'])} · Far away ${askodoxPosInt(counts['far'])}',
+                    key: const Key('askodoxAttendanceStepsCounts'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+              ),
               const SizedBox(height: 10),
               if (people.isEmpty)
                 Padding(
@@ -173,25 +217,65 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
       'P' => ('P', askodoxStepDone),
       'A' => ('A', askodoxStepBad),
       'OT' => ('OT', askodoxStepWarn),
-      'leave' => (te ? 'సె' : 'L', const Color(0xFF0F5E63)),
+      'leave' => (te ? 'సె' : 'L', askodoxStepInfo),
       _ => ('—', askodoxStepMuted),
     };
     final inAt = _clockOf(t['in_at']);
     final outAt = _clockOf(t['out_at']);
-    return AskodoxStepPersonRow(
-      key: Key('askodoxAttendanceStepsRow-${p['ref']}'),
-      name: name,
-      sub: [
-        '${p['role'] ?? ''}',
-        if (inAt.isNotEmpty) '${te ? 'వచ్చింది' : 'in'} $inAt',
-        if (outAt.isNotEmpty) '${te ? 'వెళ్ళింది' : 'out'} $outAt',
-        if (askodoxPosInt(t['late_min']) > 0) (te ? 'ఆలస్యం ${askodoxPosInt(t['late_min'])} ని.' : 'late ${askodoxPosInt(t['late_min'])} min'),
-      ].where((s) => s.isNotEmpty).join(' · '),
-      amount: mark,
-      amountColor: color,
-      onTap: () => unawaited(_tapPerson(p)),
-    );
+    final ref0 = '${p['ref']}';
+    final note = '${t['note'] ?? ''}';
+    final how = switch ('${t['method'] ?? ''}') {
+      'face_live' => te ? 'ముఖం లైవ్ ✓' : 'Live face ✓',
+      'kiosk_live' => te ? 'షాప్ ఫోన్ · ముఖం లైవ్ ✓' : 'Shop phone · live face ✓',
+      'device_lock' => te ? 'ఫోన్ లాక్' : 'Phone lock',
+      'photo' || 'kiosk' => te ? 'ఫోటో' : 'Photo',
+      'owner' => te ? 'ఓనర్ రాశారు' : 'By owner',
+      _ => '',
+    };
+    final distance = t['distance_m'] == null ? -1 : askodoxPosInt(t['distance_m']);
+    // Owner 2026-11-23 (attendance rule): far, field work and an old app are shown on the row, never hidden.
+    final marks = <Widget>[
+      if (how.isNotEmpty) AskodoxStepPill(how, key: Key('askodoxAttendanceStepsHow-$ref0'), kind: 'info'),
+      if (distance >= 0)
+        AskodoxStepPill(
+            t['far'] == true
+                ? (te ? 'షాప్‌కి దూరం · $distance మీ.' : 'Far from the shop · $distance m')
+                : (te ? 'షాప్ దగ్గర · $distance మీ.' : 'At the shop · $distance m'),
+            key: Key('askodoxAttendanceStepsWhere-$ref0'),
+            kind: t['far'] == true ? 'bad' : 'good'),
+      if (askodoxPosInt(t['late_min']) > 0)
+        AskodoxStepPill(te ? 'ఆలస్యం ${askodoxPosInt(t['late_min'])} ని.' : 'Late ${askodoxPosInt(t['late_min'])} min', kind: 'warn'),
+      if (note.contains('outside'))
+        AskodoxStepPill(te ? 'బయట నుంచి — మీరు ఒప్పుకోవాలి' : 'From outside — your call',
+            key: Key('askodoxAttTodayOutside-$ref0'), kind: 'warn'),
+      if (note.contains('old_app'))
+        AskodoxStepPill(te ? 'పాత యాప్ — ముఖం చెక్ లేదు' : 'Old app — no face check', key: Key('askodoxAttTodayOldApp-$ref0'), kind: 'bad'),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AskodoxStepPersonRow(
+        key: Key('askodoxAttendanceStepsRow-$ref0'),
+        name: name,
+        sub: [
+          '${p['role'] ?? ''}',
+          if (inAt.isNotEmpty) '${te ? 'వచ్చింది' : 'in'} $inAt',
+          if (outAt.isNotEmpty) '${te ? 'వెళ్ళింది' : 'out'} $outAt',
+        ].where((s) => s.isNotEmpty).join(' · '),
+        amount: mark,
+        amountColor: color,
+        onTap: () => unawaited(_tapPerson(p)),
+      ),
+      if (marks.isNotEmpty)
+        Padding(
+          key: Key('askodoxAttendanceStepsMarks-$ref0'),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: Wrap(spacing: 6, runSpacing: 6, children: marks),
+        ),
+    ]);
   }
+
+  /// Absent today = the server's count (leave is not absent); an older server without it: everyone not present.
+  int _absent(AskodoxJson counts, int people) =>
+      counts['absent'] == null ? (people - askodoxPosInt(counts['present'])).clamp(0, 999) : askodoxPosInt(counts['absent']);
 }
 
 // ============================================================================ salary
@@ -258,6 +342,64 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     await _load();
   }
 
+  /// Days worked, OT hours and the advance taken, as the old salary page showed them.
+  String _salarySub(AskodoxJson p, bool te) {
+    final s = askodoxPosMap(p['salary']);
+    final advance = askodoxPaise(askodoxPosInt(s['advance_paise']));
+    return te
+        ? '${s['days']} రోజులు · OT ${s['ot_hours'] ?? 0} గం. · అడ్వాన్స్ $advance'
+        : '${s['days']} days · OT ${s['ot_hours'] ?? 0} h · advance $advance';
+  }
+
+  /// A row: a salary still to give -> "Gave ₹X" (any person, not only the first) or their month; else their month (where
+  /// the salary is set).
+  Future<void> _tapRow(AskodoxJson p) async {
+    final month = '/biz/${widget.businessId}/staff/person/${p['ref']}';
+    if (!_due(p)) {
+      await context.push(month);
+      if (mounted) await _load();
+      return;
+    }
+    final te = _te;
+    final ref0 = '${p['ref']}';
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${p['name']}'.isEmpty ? '••$ref0' : '${p['name']}',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            Text(_salarySub(p, te), style: const TextStyle(color: askodoxStepMuted)),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: Key('askodoxSalaryPaid-$ref0'),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+              onPressed: () => Navigator.pop(ctx, 'paid'),
+              child: Text(te ? '${askodoxPaise(_net(p))} ఇచ్చేశాను' : 'Gave ${askodoxPaise(_net(p))}',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              key: Key('askodoxSalaryStepsMonth-$ref0'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              onPressed: () => Navigator.pop(ctx, 'month'),
+              child: Text(te ? 'వారి నెల, జీతం లెక్క' : 'Their month and salary lines'),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'paid') {
+      await _paid(p);
+    } else {
+      await context.push(month);
+      if (mounted) await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -268,10 +410,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxSalarySteps'),
       title: te ? 'జీతాలు ${data?['month'] ?? ''}' : 'Salary ${data?['month'] ?? ''}',
-      more: [
-        AskodoxStepMore('askodoxSalaryStepsFull', te ? 'పాత జీతాల పేజీ' : 'Old salary page', Icons.menu_book_rounded,
-            () => context.push('/biz/${widget.businessId}/staff/salary?full=1')),
-      ],
+      more: const [],
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
@@ -290,12 +429,19 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
                       AskodoxStepPersonRow(
                         key: Key('askodoxSalaryStepsRow-${p['ref']}'),
                         name: '${p['name']}'.isEmpty ? '••${p['ref']}' : '${p['name']}',
-                        sub: _set(p)
-                            ? '${askodoxPosMap(p['salary'])['days']} ${te ? 'రోజులు' : 'days'}'
-                            : (te ? 'జీతం పెట్టలేదు' : 'Salary not set'),
+                        sub: _set(p) ? _salarySub(p, te) : (te ? 'జీతం పెట్టలేదు — నొక్కి పెట్టండి' : 'Salary not set — tap to set'),
                         amount: p['paid'] != null ? '✓' : (_set(p) ? askodoxPaise(_net(p)) : '—'),
                         amountColor: p['paid'] != null ? askodoxStepDone : askodoxStepWarn,
-                        onTap: () => context.push('/biz/${widget.businessId}/staff/person/${p['ref']}'),
+                        onTap: () => unawaited(_tapRow(p)),
+                      ),
+                    if (people.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                            te ? '"ఇచ్చేశాను" నొక్కితే క్యాష్‌బుక్‌లో జీతం ఖర్చుగా ఆటోగా పడుతుంది.' : '"Given" writes it into the cashbook as salary.',
+                            key: const Key('askodoxSalaryStepsCashbookLine'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                       ),
                   ]),
                 ),
