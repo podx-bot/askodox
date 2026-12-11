@@ -19,7 +19,6 @@ import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
-import 'pos_catalogue_screens.dart';
 import 'pos_crm_screens.dart';
 import 'delivery_jobs_screens.dart';
 import 'workforce_screens.dart';
@@ -300,19 +299,18 @@ final askodoxPosRoutes = <GoRoute>[
           leadId: state.uri.queryParameters['lead'],
           customerId: state.uri.queryParameters['customer'],
           say: state.uri.queryParameters['say'])),
+  // Tester advice 25 (owner 2026-12-11): the 3-step items page only; one item's stock, units, prices, offer and where it
+  // is sold are rows on its own page below.
   GoRoute(
       path: '/pos/:id/items',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosItemsScreen(businessId: state.pathParameters['id']!)
-          : AskodoxItemsStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxItemsStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/catalogue',
       builder: (context, state) => AskodoxCatalogueStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/item/:pid',
-      builder: (context, state) => state.uri.queryParameters['full'] == '1'
-          ? AskodoxPosItemDetailsScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)
-          : AskodoxItemDetailsStepsScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)),
+      builder: (context, state) =>
+          AskodoxItemDetailsStepsScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)),
   GoRoute(
       path: '/pos/:id/returns',
       builder: (context, state) => AskodoxShopReturnsScreen(businessId: state.pathParameters['id']!)),

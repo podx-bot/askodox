@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_money.dart';
+import '../../pos/domain/pos_pricing.dart';
+import '../../pos/domain/shop_page_names.dart';
 import '../../pos/presentation/pos_combo_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_records_screens.dart' show AskodoxPosItemForm;
@@ -14,7 +16,9 @@ import 'step_kit.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 13): the shop's items `/pos/:id/items`. Top = how many items (and how many are
 /// low), middle = ONE list with a search (tap = that item's own page), bottom = ONE big button (add an item). Ready
-/// list, combos, where to sell and the old page (per-item offer / stock / online switches) are in the header menu.
+/// list, combos, where to sell and the stock value page are in the header menu. Tester advice 25 (owner 2026-12-11, no
+/// old page): stock + / −, units, the online price, the offer, where one item is sold, its photo and rates are rows on
+/// that item's own page (`/pos/:id/item/:pid`).
 class AskodoxItemsStepsScreen extends ConsumerStatefulWidget {
   const AskodoxItemsStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -110,6 +114,12 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
     }
   }
 
+  /// The stock value page's ONE name (`askodoxShopPageNames`).
+  static String _stockPageName(bool te) {
+    final names = askodoxShopPageNames['/pos/<id>/stock-report']!;
+    return te ? names.$2 : names.$1;
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -140,11 +150,11 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
         AskodoxStepMore('askodoxItemsStepsCombos', te ? 'కాంబో ఆఫర్లు' : 'Combo offers', Icons.local_offer_outlined,
             () => askodoxShowCombos(context, ref, widget.businessId, items)),
         if (_online != null && canSettings) AskodoxStepMore('askodoxItemsStepsWhere', te ? 'ఎక్కడ అమ్మాలి' : 'Where to sell', Icons.public, _where),
-        // Owner 2026-11-26: "Stock & barcodes" is not its own tile any more -- it opens from here.
-        AskodoxStepMore('askodoxItemsStepsStock', te ? 'స్టాక్ & బార్‌కోడ్' : 'Stock & barcodes', Icons.qr_code_rounded,
-            () => context.push('/pos/${widget.businessId}/items?full=1')),
-        AskodoxStepMore('askodoxItemsStepsFull', te ? 'పాత పేజీ (ఆఫర్ / స్టాక్ / ఆన్‌లైన్)' : 'Old page (offer / stock / online)', Icons.menu_book_rounded,
-            () => context.push('/pos/${widget.businessId}/items?full=1')),
+        // Tester advice 25 (owner 2026-12-11): stock + / − of one item is a row on its own page; the stock value and
+        // expiry of all items open from here.
+        if (business != null && askodoxPosCan(business, 'stock'))
+          AskodoxStepMore('askodoxItemsStepsStock', _stockPageName(te), Icons.qr_code_rounded,
+              () => context.push('/pos/${widget.businessId}/stock-report')),
       ],
       body: items.isEmpty
           ? Center(child: Text(te ? 'ఇంకా సరుకులు లేవు.' : 'No items yet.', key: const Key('askodoxItemsStepsEmpty')))
@@ -168,6 +178,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
                     sub: [
                       if (p['stock_milli'] != null) '${te ? 'స్టాక్' : 'stock'} ${askodoxQty(askodoxPosInt(p['stock_milli']), '${p['unit']}')}',
                       if (p['low_stock'] == true) (te ? 'తక్కువ' : 'LOW'),
+                      if (askodoxOfferLabel(p, te).isNotEmpty) '🏷 ${askodoxOfferLabel(p, te)}',
                     ].join(' · '),
                     // a bought item with no selling price (owner 2026-11-26): never "₹0"
                     amount: p['buy_only'] == true
