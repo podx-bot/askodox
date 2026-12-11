@@ -21581,6 +21581,114 @@
           "askodoxMenuPicksShown"
         ]
       }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/plan",
+          "response_keys": [
+            "kind",
+            "places",
+            "pieces",
+            "night",
+            "server_time",
+            "device",
+            "listening"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/device",
+          "response_keys": [
+            "secret",
+            "server_time"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/relay",
+          "response_keys": [
+            "id",
+            "server_time"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/relay",
+          "response_keys": [
+            "boxes",
+            "last",
+            "more",
+            "gap"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/alert",
+          "response_keys": [
+            "sent",
+            "reason"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/alerts",
+          "response_keys": [
+            "alerts",
+            "quiet_tonight"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/guess",
+          "response_keys": [
+            "place",
+            "line",
+            "inside",
+            "display"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/ask",
+          "response_keys": [
+            "kg"
+          ]
+        }
+      ],
+      "dependencies": [
+        "shop_cameras_ai",
+        "universal_image_service",
+        "ai_credits",
+        "push_service"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "The shop's spare phone (registered as the camera phone with its own secret) counts moving trips across a drawn line (unloading, cutting, door), reads the scale display from the main stream with fixed decimals (weighings count only while unloading), and guards the shop at night. Counts go to the owner's / managers' phones as AES-GCM sealed boxes the server cannot read, kept 7 days, read by each phone's own cursor (never deleted on read). A night movement becomes ONE alarm (own push kind the notices switch cannot mute, never on the camera phone, max 6 a night, 'quiet tonight' stops it); an armed camera phone gone quiet 15 min raises one alarm a night. Setup guess (faces blurred on the phone, ASKODOX pays, 24 a shop / 48 an account a day) and one scale crop (AI Credits, released when unread) are read and dropped. Every kind of shop has its own plan; night hours come from the owner's closing time else 22:00-06:00.",
+      "flags": {},
+      "history": [
+        "2026-12-10 owner: camera eyes phase 1 (chicken shop pilot, every business kind): DVR connect, line trips, scale display, yield link, night guard"
+      ],
+      "id": "camera_eyes_phase1",
+      "name": "Camera eyes (phase 1)",
+      "purpose": "The shop's own CCTV counts unloading / cutting / door trips, reads the scale and guards the shop at night, with every picture staying on the shop's phone.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_camera_eyes.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     }
   ]
 }

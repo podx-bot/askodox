@@ -75,4 +75,32 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxPatchBanner')), findsNothing);
     expect(find.text('page'), findsOneWidget);
   });
+
+  test('the running patch is never asked for again, and one patch is asked at most twice', () async {
+    SharedPreferences.setMockInitialValues({askodoxPatchSeenKey: 2});
+    await w.start(_FakeSource(cur: 2, nxt: 2, status: 'restart'));
+    expect(w.view.value.stage, AskodoxPatchStage.none);
+    for (var i = 0; i < 2; i++) {
+      w.resetForTest();
+      await w.start(_FakeSource(cur: 1, nxt: 2, status: 'restart'));
+      expect(w.view.value.stage, AskodoxPatchStage.ready);
+    }
+    w.resetForTest();
+    await w.start(_FakeSource(cur: 1, nxt: 2, status: 'restart'));
+    expect(w.view.value.stage, AskodoxPatchStage.none);
+  });
+
+  testWidgets('a ready patch has one Update-now button that ends the process', (tester) async {
+    var ended = 0;
+    askodoxPatchRestartNow = () => ended++;
+    w.view.value = const AskodoxPatchView(AskodoxPatchStage.ready, patch: 2);
+    await tester.pumpWidget(const MaterialApp(home: AskodoxPatchBanner(child: Text('page'))));
+    await tester.tap(find.byKey(const ValueKey('askodoxPatchRestartNow')));
+    expect(ended, 1);
+    w.view.value = const AskodoxPatchView(AskodoxPatchStage.installed, patch: 2);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('askodoxPatchRestartNow')), findsNothing);
+    w.hide();
+    await tester.pump(const Duration(seconds: 11));
+  });
 }
