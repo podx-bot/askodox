@@ -757,7 +757,11 @@ def test_shopping_mode_puts_askodox_shops_first_and_labels_outside_results(env, 
 
     off = ask("biryani", ["app_actions"], chat)
     assert off["reply"] == "Biryani is a rice dish." and "app_action" not in off
-    on = ask("biryani", ["app_actions", "shopping_mode"], chat)
+    # Owner 2026-12-11 (the AI decides): shopping mode alone never puts menus on a plain question; the AI's choice to
+    # buy / find does -- then ASKODOX shops come first.
+    plain = ask("biryani", ["app_actions", "shopping_mode"], chat)
+    assert plain == chat
+    on = ask("biryani", ["app_actions", "shopping_mode"], {**chat, "mode": "commerce", "transactional": True})
     assert on["reply"].startswith("On ASKODOX") and on["app_action"]["key"] == "order_shop"
     buy = {**chat, "mode": "commerce", "reply": "Here are TVs."}
     outside = ask("television", ["app_actions", "shopping_mode"], buy)
@@ -903,7 +907,12 @@ def test_poster_ask_never_shows_the_shop_menu(env, monkeypatch):
         return in_app_assistant._own_shop_order(None, payload, dict(brain))
 
     named = ask("Murali Hotel menu")
-    assert named["app_action"]["key"] == "order_shop" and named.get("shop_menu"), "control: a named shop opens its menu"
+    # Owner 2026-12-11: not a buy by the AI -> the answer stays and ONE chip offers the menu (never auto-opened).
+    assert "app_action" not in named and named["suggestions"][-1].startswith("Murali Hotel")
+    brain_buy = {**brain, "transactional": True, "mode": "commerce", "action": "order"}
+    payload = SimpleNamespace(message="Murali Hotel menu", history=[], locale="te", capabilities=caps)
+    bought = in_app_assistant._own_shop_order(None, payload, dict(brain_buy))
+    assert bought["app_action"]["key"] == "order_shop" and bought.get("shop_menu"), "control: a buy opens its menu"
     for text in ["Murali Hotel కి ఈ రోజు ధరల పోస్టర్ తయారు చేయి: చికెన్ బిర్యానీ ₹160",
                  "Murali Hotel biryani photo design cheyi",
                  "make a price list poster for Murali Hotel: chicken biryani Rs 160",

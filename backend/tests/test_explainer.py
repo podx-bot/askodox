@@ -184,7 +184,8 @@ def test_same_question_shows_the_kept_story_again_with_no_ai_call(tmp_path):
     first = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY}, "ఎస్కలేటర్ ఎలా పనిచేస్తుంది?",
                                        "te", payload)
     again = route._with_story_pictures(request, container, _NoBrain(),
-                                       {"reply": "ఎస్కలేటర్ గురించి.\n@@ 1 | Other | Other words here."},
+                                       {"reply": "ఎస్కలేటర్ గురించి.\n@@ 1 | Other | Other words here.",
+                                        "make": "story"},
                                        "  ఎస్కలేటర్   ఎలా పనిచేస్తుంది ", "te", payload)
     assert [p["url"] for p in again["story_pictures"]] == [p["url"] for p in first["story_pictures"]]
     assert "Other words here" not in again["reply"] and again["reply"].count("@@") == 3
@@ -210,19 +211,23 @@ def test_story_pictures_are_kept_past_a_day(tmp_path):
 
 def test_video_only_when_asked_and_for_the_earlier_story(tmp_path):
     container, request, payload = _ctx(tmp_path)
-    asked = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY},
+    # Owner 2026-12-11: the AI says a video of the story was asked (make = story_video), never the word.
+    asked = route._with_story_pictures(request, container, _Brain(), {"reply": REPLY, "make": "story_video"},
                                        "ఎస్కలేటర్ ఎలా పనిచేస్తుందో వీడియోగా చూపించు", "te", payload)
     assert asked["reply"].rstrip().endswith("/video)")
     route._with_story_pictures(request, container, _Brain(), {"reply": REPLY}, "how does an escalator work", "en",
                                payload)
     later = SimpleNamespace(message="", history=[SimpleNamespace(role="user", text="how does an escalator work"),
                                                  SimpleNamespace(role="assistant", text="...")])
-    out = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure."}, "show it as a video", "en",
-                                     later)
+    out = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure.", "make": "story_video"},
+                                     "show it as a video", "en", later)
     assert "/api/in-app/explain/" in out["reply"] and out["reply"].rstrip().endswith("/video)")
-    none = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure."}, "show it as a video", "en",
-                                      SimpleNamespace(message="", history=[]))
-    assert none == {"reply": "Sure."}
+    none = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure.", "make": "story_video"},
+                                      "show it as a video", "en", SimpleNamespace(message="", history=[]))
+    assert none == {"reply": "Sure.", "make": "story_video"}
+    words_only = route._with_story_pictures(request, container, _Brain(), {"reply": "Sure."}, "show it as a video",
+                                            "en", later)
+    assert words_only == {"reply": "Sure."}, "the word 'video' alone makes nothing"
 
 
 def test_parts_are_drawn_as_cartoon_pictures():

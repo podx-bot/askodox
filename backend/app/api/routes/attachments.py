@@ -170,8 +170,12 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     facts = attachment_facts(kind, analysis)
     if not analysis or not facts:
         raise HTTPException(status_code=422, detail=f"the {kind} could not be understood")
-    guide = _use_guide(container, request, kind, data, mime, caption, payload.language)
-    photo_token = _video_photo(container, kind, data, caption)
+    # Owner 2026-12-11: what to do with the photo is the photo AI's own choice (image_request), never a word list.
+    photo_intent = str((analysis or {}).get("image_request") or "").strip().upper() if isinstance(analysis, dict) else ""
+    guide = _use_guide(container, request, kind, data, mime, caption, payload.language, wanted=photo_intent == "STEPS")
+    photo_token = _video_photo(container, kind, data, caption, wanted=photo_intent == "VIDEO")
+    if photo_intent in ("VIDEO", "STEPS") and isinstance(analysis, dict):
+        analysis = {**analysis, "image_request": "NONE"}  # never the photo-edit studio
     if photo_token:
         # A photo sent to be made into a video (photo_video.py): kept 24 h under a token the chat turn finds; never
         # the photo-edit studio (image_request NONE).
@@ -206,11 +210,13 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     return response
 
 
-def _video_photo(container: Any, kind: str, data: bytes, caption: str | None) -> str | None:
-    """Owner 2026-12-05: a photo + words that ask for a video is kept (24 h) for the photo video; else None."""
+def _video_photo(container: Any, kind: str, data: bytes, caption: str | None, *, wanted: bool = False) -> str | None:
+    """Owner 2026-12-05: a photo sent to be made into a video (the photo AI said VIDEO, or the words ask for one) is
+    KEPT (24 h) for the photo video; else None. Storage only (design 2026-12-11 §9): nothing is made here -- the
+    video is made only when the routing AI chose ``make = video``."""
     from app.services import photo_video
 
-    if kind != "image" or not caption or not photo_video.asks_to_make(caption):
+    if kind != "image" or not caption or not (wanted or photo_video.asks_to_make(caption)):
         return None
     token = photo_video.save_photo(container.settings.database_path, data)
     print(f"ASKODOX PHOTO VIDEO: photo kept={token is not None}", flush=True)
@@ -218,12 +224,12 @@ def _video_photo(container: Any, kind: str, data: bytes, caption: str | None) ->
 
 
 def _use_guide(container: Any, request: Request, kind: str, data: bytes, mime: str, caption: str | None,
-               language: str) -> dict | None:
-    """Owner 2026-12-03 (teleprompter video): a photo sent with "how do I use this?" gets its steps drawn on the
-    photo itself (explainer.py); None for anything else or when the photo could not be read."""
+               language: str, *, wanted: bool = False) -> dict | None:
+    """Owner 2026-12-03 (teleprompter video): a photo sent with "how do I use this?" (the photo AI said STEPS) gets
+    its steps drawn on the photo itself (explainer.py); None for anything else or when the photo could not be read."""
     from app.services import explainer
 
-    if kind != "image" or not caption or not explainer.how_to_use(caption):
+    if kind != "image" or not caption or not wanted:
         return None
     try:
         guide = explainer.guide_from_photo(getattr(container, "universal_image_service", None),

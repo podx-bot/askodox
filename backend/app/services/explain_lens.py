@@ -100,6 +100,23 @@ def instruction(lens: Lens) -> str:
     return f"(Answer the question above again. {lens.rule}{_STORY})"
 
 
+KEYS = tuple(_BY_KEY)
+
+
+def chip_texts() -> set[str]:
+    """Every lens chip text (casefolded) -- ASKODOX's own words, never a person's question."""
+    return {text.casefold() for lens in LENSES for text in lens.chips.values() if text}
+
+
+def redo(key: str, question: str) -> tuple[str, bool] | None:
+    """(the earlier question + this lens's rule, deep?) for a lens the PLANNER chose (``redo``), never a word match."""
+    lens = _BY_KEY.get(str(key or ""))
+    question = str(question or "").strip()
+    if lens is None or not question:
+        return None
+    return question + "\n\n" + instruction(lens), lens.deep
+
+
 def chips(user_words: str, locale: str = "", count: int = 4) -> list[str]:
     """Lens chips in the person's letters, leaving out the lens just used."""
     current = lens_of(user_words)

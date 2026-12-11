@@ -681,11 +681,13 @@ class UniversalImageService:
             "Choose the closest domain. Never invent price, quantity, brand, model, location, intent or visible text. Confidence should reflect certainty.\n"
             "image_request comes from the caption ONLY, in any language: EDIT when the caption asks to change, retouch, combine or restyle the attached photo(s) "
             "(for example put something from one photo onto another person, remove or add a beard, change hair, clothes, background or colour); "
-            "CREATE when it asks to make a new picture, poster or design from it; NONE for anything else (questions, buying, selling, no caption, and any ask to make a VIDEO / reel from the photos).\n"
+            "CREATE when it asks to make a new picture, poster or design from it; VIDEO when it asks to make a video / reel from the photo(s); "
+            "STEPS when it asks how to use, operate, set up or fix the thing in the photo (the steps are drawn on the photo); "
+            "NONE for anything else (questions about what it is, buying, selling, no caption).\n"
             "Schema: {\"side\":\"NEED|OFFER|UNKNOWN\",\"domain\":\"PRODUCT|SERVICE|WORK|WORKERS|DOCUMENT|SCREEN|VEHICLE|PLACE|APPOINTMENT|OTHER\","
             "\"subject\":\"short free-form name\",\"visible_text\":string|null,\"brand\":string|null,\"model\":string|null,"
             "\"quantity\":number|null,\"unit\":string|null,\"price\":number|null,\"currency\":string|null,"
-            "\"when_text\":string|null,\"location_text\":string|null,\"constraints\":[string],\"image_request\":\"EDIT|CREATE|NONE\",\"confidence\":0..1}.\n"
+            "\"when_text\":string|null,\"location_text\":string|null,\"constraints\":[string],\"image_request\":\"EDIT|CREATE|VIDEO|STEPS|NONE\",\"confidence\":0..1}.\n"
             f"Caption: {cap if cap else '<none>'}"
         )
 

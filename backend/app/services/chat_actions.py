@@ -208,6 +208,24 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("photo_count", "/tools/count", "Count from photo", "ఫోటోతో లెక్క",
      "count these / ఇవి లెక్కపెట్టు / ఎన్ని ఉన్నాయి / how many bricks, bottles, bags, eggs, pipes, boxes, items on the "
      "counter or shelf: one photo -> how many, a dot on each, add more photos"),
+    # Owner 2026-12-11 ("AI decides every action"): the phone's own measuring / checking tools open only when the
+    # AI picks them by meaning -- the app's old word router acts alone only when the AI gave no answer.
+    ("smart_level", "/tools/level", "Level", "లెవెల్",
+     "is this shelf / wall / photo frame / floor / table straight or tilted, spirit level, bubble level, slope of a "
+     "surface: the phone itself shows how level it is"),
+    ("smart_protractor", "/tools/protractor", "Angle", "కోణం",
+     "measure an angle / slope / bend: what angle is this pipe / roof / ladder -- the phone itself measures it"),
+    ("smart_area", "/tools/calc/area", "Area", "వైశాల్యం",
+     "work out the area of a room / plot / wall / floor from its lengths: square feet, square metres, gajam"),
+    ("smart_inspect", "/tools/inspect", "Photo check", "ఫోటో చెక్",
+     "look at THIS thing in a photo and tell its condition: is this chicken / fish / fruit fresh, is this leaf "
+     "diseased, is this crack serious, how is this animal -- one photo, a careful look, never a certificate"),
+    ("vehicle_report", "/tools/vehicle-report", "Vehicle walk-around", "వాహనం చెక్",
+     "walk around a car / bike / scooter with the phone and get a photo report of dents, scratches, tyres before "
+     "buying, renting or handing it over"),
+    ("smart_devices", "/devices", "My devices", "నా డివైసులు",
+     "connect a Bluetooth weighing scale, thermometer, printer or other device to the phone, see the connected "
+     "devices and their live readings"),
     # Owner 2026-12-07: a seller is a buyer too -- the home side's pages, so the chat (and the sign-up interview's
     # "way out" for a home problem) can open them.
     ("family_list", "/me/family-list", "Family list", "కుటుంబ లిస్ట్",
@@ -267,6 +285,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
     "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links",
+    "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
     "money_study", "agent_study", "reel_machine", "payment_mail",  # phone_os_setup out: owner 2026-12-08 23:41

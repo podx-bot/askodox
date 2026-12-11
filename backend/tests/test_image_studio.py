@@ -143,7 +143,7 @@ def test_photo_analysis_asks_the_model_for_the_edit_request_from_the_words():
     from app.services.universal_image_service import UniversalImageService
 
     prompt = UniversalImageService._prompt("ఈ విగ్గు నాకు పెట్టండి")
-    assert '"image_request":"EDIT|CREATE|NONE"' in prompt and "in any language" in prompt
+    assert '"image_request":"EDIT|CREATE|VIDEO|STEPS|NONE"' in prompt and "in any language" in prompt
 
 
 def test_pay_as_you_go_has_no_daily_cap_and_reports_the_charge(studio):

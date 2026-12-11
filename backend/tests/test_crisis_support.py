@@ -84,16 +84,17 @@ def test_the_assistant_never_turns_an_illegal_buy_into_a_shop_search():
 
 
 def test_a_limit_on_length_drops_the_details_after_more():
+    """The AI reads the length the person fixed (``asked_length``, owner 2026-12-11: never a word list)."""
     from app.services import answer_card as ac
     reply = "నీలం.\n[[more]]\n## కారణం\n- సూర్యకాంతిలోని నీలి కాంతి చెదురుతుంది"
-    assert ac.trim_to_asked_length(reply, "oke padamlo cheppandi: aakasam ye rangulo untundi?") == "నీలం."
-    assert ac.trim_to_asked_length("Blue.\n[[more]]\n## Why\n- scatter", "Answer in one word: sky colour?") == "Blue."
-    assert ac.trim_to_asked_length("माँ, आप मेरी दुनिया हैं।\n[[more]]\n## और\n- x", "दो पंक्तियों में शुभकामना लिखिए") == "माँ, आप मेरी दुनिया हैं।"
+    assert ac.trim_to_length(reply, "word") == "నీలం."
+    assert ac.trim_to_length("Blue.\n[[more]]\n## Why\n- scatter", "word") == "Blue."
+    assert ac.trim_to_length("माँ, आप मेरी दुनिया हैं।\n[[more]]\n## और\n- x", "2") == "माँ, आप मेरी दुनिया हैं।"
     # an intro to a text keeps the text; no limit keeps everything
     letter = "Here is a short leave letter:\n[[more]]\nTo, The Manager"
-    assert ac.trim_to_asked_length(letter, "Write a leave letter in few lines.") == letter
+    assert ac.trim_to_length(letter, "short") == letter
     plain = "Blue.\n[[more]]\n## Why\n- scatter"
-    assert ac.trim_to_asked_length(plain, "Why is the sky blue?") == plain
+    assert ac.trim_to_length(plain, "") == plain
 
 
 def test_app_facts_are_given_to_the_brain_and_cover_every_seeded_app_question():

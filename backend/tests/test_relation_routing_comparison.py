@@ -212,8 +212,19 @@ def test_comparison_candidates_drop_location_metadata():
 
 
 def test_location_comparison_is_answered_from_shown_options_not_searched():
-    svc = _svc(reply="Here is how they compare.", transactional=True, action="search", domain="PRODUCT",
-               entities={"subject": "in Vuyyuru"})
+    # Owner 2026-12-11: the AI decides -- it said "answer about the options shown" (it sees them in searched_for).
+    svc = _svc(reply="Here is how they compare.", transactional=True, action="answer_about_options",
+               domain="PRODUCT", entities={"subject": "in Vuyyuru"})
     out = svc.decide('Compare "in Vuyyuru, Andhra Pradesh" with the other options', locale="en",
                      searched_for={"subject": "refurbished mobile phones", "location": "Vuyyuru, Andhra Pradesh"})
     assert out["mode"] == "follow_up" and out["search_ready"] is False and out["subject_changed"] is False
+    assert out["transactional"] is False
+
+
+def test_a_new_search_the_ai_chose_is_never_swapped_for_an_options_answer():
+    """Owner 2026-12-11: the relation engine no longer overrides the AI's own search with 'answer from shown'."""
+    svc = _svc(reply="Let me look.", transactional=True, action="search", domain="PRODUCT",
+               entities={"subject": "refurbished mobile phones"}, new_need=True)
+    out = svc.decide("show me refurbished phones in Guntur too", locale="en",
+                     searched_for={"subject": "refurbished mobile phones", "location": "Vuyyuru, Andhra Pradesh"})
+    assert out["action"] != "answer_about_options" and out["transactional"] is True

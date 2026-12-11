@@ -28,14 +28,14 @@ def test_romanized_reply_and_draft_first_rules():
 
 
 def test_plain_answer_is_trimmed_to_the_asked_lines():
-    from app.services.answer_card import trim_to_asked_length as t
+    from app.services.answer_card import trim_to_length as t
     four = "Happy birthday Amma!\nYou are my world.\nThank you for all.\nLove you always."
-    assert t(four, "Write a birthday wish for my mother in two lines").count("\n") == 1
+    assert t(four, "2").count("\n") == 1
     translated = '"Please pay by Friday" means: **దయచేసి శుక్రవారం నాటికి చెల్లించండి.**\n\n## వివరాలు\n- more'
-    assert "## " not in t(translated, "translate in one line")
+    assert "## " not in t(translated, "1")
     letter = "Here is the letter:\n\n## Letter\nDear Sir,\nI need leave."
-    assert t(letter, "write a leave letter in few lines") == letter
-    assert t(four, "tell me about birthdays") == four
+    assert t(letter, "short") == letter
+    assert t(four, "") == four
 
 
 def test_romanized_rule_is_skipped_when_a_language_is_named():

@@ -100,7 +100,8 @@ def test_photos_and_words_make_a_video_not_a_search(setup):
     service = _Service()
     decision = route._with_photo_video(setup.request, setup.container, service,
                                        {"reply": "searching shops", "transactional": True, "action": "search_videos",
-                                        "entities": {"subject": "voice recorder"}, "story_pictures": [1]},
+                                        "entities": {"subject": "voice recorder"}, "story_pictures": [1],
+                                        "make": "video"},
                                        ASK, "te", payload)
     assert decision["transactional"] is False and decision["action"] == "make_video" and decision["entities"] == {}
     assert "story_pictures" not in decision and decision["search_ready"] is False
@@ -121,7 +122,7 @@ def test_photos_from_the_last_turn_are_used(setup):
     payload = SimpleNamespace(message="video create cheyyi", history=[
         SimpleNamespace(role="user", text=f"photo pampanu\nAttachment facts: man [[photo:{token}]]"),
         SimpleNamespace(role="assistant", text="ok")])
-    decision = route._with_photo_video(setup.request, setup.container, _Service(), {"reply": "x"},
+    decision = route._with_photo_video(setup.request, setup.container, _Service(), {"reply": "x", "make": "video"},
                                        "video create cheyyi", "te", payload)
     assert decision["action"] == "make_video" and setup.made
 
@@ -129,14 +130,23 @@ def test_photos_from_the_last_turn_are_used(setup):
 def test_no_photos_asks_for_them_and_signed_out_asks_to_sign_in(setup):
     payload = SimpleNamespace(message="make a video from my photos", history=[])
     decision = route._with_photo_video(setup.request, setup.container, _Service(), {"reply": "x",
-                                       "transactional": True}, "make a video from my photos", "en", payload)
+                                       "transactional": True, "make": "video"}, "make a video from my photos", "en", payload)
     assert decision["reply"] == pv.LINES["en"]["need_photos"] and decision["transactional"] is False
     token = pv.save_photo(setup.db, _jpeg((1, 2, 3)))
     signed_out = SimpleNamespace(headers={}, base_url="http://api.example.com/")
     payload = SimpleNamespace(message=f"make a video [[photo:{token}]]", history=[])
-    decision = route._with_photo_video(signed_out, setup.container, _Service(), {"reply": "x"},
+    decision = route._with_photo_video(signed_out, setup.container, _Service(), {"reply": "x", "make": "video"},
                                        "make a video", "en", payload)
     assert decision["reply"] == pv.LINES["en"]["sign_in"] and not setup.calls
+
+
+def test_words_alone_never_make_a_video(setup):
+    """Owner 2026-12-11: 'make a video' in the words with photos kept -- still nothing unless the AI chose it."""
+    token = pv.save_photo(setup.db, _jpeg((0, 9, 0)))
+    payload = SimpleNamespace(message=f"make a video [[photo:{token}]]", history=[])
+    decision = {"reply": "Here is how to make a reel on your phone."}
+    assert route._with_photo_video(setup.request, setup.container, _Service(), decision,
+                                   "make a video", "en", payload) is decision and not setup.made
 
 
 def test_other_questions_are_untouched(setup):
@@ -159,10 +169,13 @@ def test_the_video_is_rendered(setup, monkeypatch):
 def test_attachment_route_keeps_a_photo_only_for_a_video_ask(setup):
     from app.api.routes import attachments
 
+    # Keeping is storage only (design 2026-12-11 §9): the photo AI's VIDEO or the words keep it; the video itself
+    # is made only on the routing AI's make = video.
+    assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), "what is this?", wanted=True)
     assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), ASK)
     assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), "what is this?") is None
-    assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), None) is None
-    assert attachments._video_photo(setup.container, "video", b"x", ASK) is None
+    assert attachments._video_photo(setup.container, "image", _jpeg((9, 9, 9)), None, wanted=True) is None
+    assert attachments._video_photo(setup.container, "video", b"x", ASK, wanted=True) is None
 
 
 def test_the_video_gets_its_own_open_button_card():

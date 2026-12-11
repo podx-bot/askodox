@@ -1857,6 +1857,7 @@ class SayRulesIn(BaseModel):
     text: str = Field(min_length=2, max_length=300)
     business_id: str = Field(default="", max_length=60)
     te: bool = True
+    dry_run: bool = False  # True = show what would change; the chat card saves after the owner's yes
 
 
 class OverrideIn(BaseModel):
@@ -1890,7 +1891,7 @@ def say_order_rules(body: SayRulesIn, request: Request) -> dict:
         if row is None:
             raise HTTPException(status_code=404, detail={"code": "no_shop", "message": "You have no shop on ASKODOX yet."})
         business_id = row["id"]
-    return _call(desk.say_order_rules, business_id, user, body.text, body.te)
+    return _call(desk.say_order_rules, business_id, user, body.text, body.te, body.dry_run)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/override")

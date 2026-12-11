@@ -36,8 +36,9 @@ def test_wrong_answer_button_typed_correction_review_then_the_brain_learns(monke
     class Brain:
         def decide(self, message, *, history=None, locale="", location="", lessons=None, **kwargs):
             seen.append(list(lessons or []))
+            # The routing AI marks a complaint about its last answer (owner 2026-12-11: never a word list).
             return {"reply": "Activa 7G is not released.", "domain": "GENERAL", "transactional": False,
-                    "action": "answer", "confidence": 0.8, "entities": {}}
+                    "action": "answer", "confidence": 0.8, "entities": {}, "corrected": "wrong" in message}
 
     client, container = _app(monkeypatch, tmp_path, Brain())
     from app.api.routes.platform import platform
