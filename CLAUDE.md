@@ -24,6 +24,8 @@ EGM artifact directory: docs/designs
 ## Current verified checkpoint
 - `main` #891 + #893 (2026-12-11, owner: "show it to the camera and that page's work is done"; design `docs/designs/camera-work/` section 10 binding after 2 fresh reviews): page `/pos/:id/camera-work` (`AskodoxCameraWorkScreen`, tile + staff tool `camerawork` = sell, `/my-shop/camera-work`, chat action `shop_camera_work`). Server `camera_work.py`: one read (`classify`, whose bill decided in code by name / GSTIN / phone, else `ask_whose`) -> product / shelf / menu (desk import), supplier bill (opens `AskodoxPosBillPhotoScreen(read:)` filled), our sale slip (`sale_preview` / `save_sale` via `create_invoice`, card nonce, duplicate / old date / total warnings, credit needs a customer, serial items to the counter), our bill brought back (`return_preview` / `save_return` via `create_credit_note`, walk-in = full refund, dues customer = off dues). Shop video: `deskMenuVideo` items, yes adds them, then video with voice / without / none (`build_reel` ffmpeg under the reel lock, `/camera-work/reel`, by name after adding; voiced = 1 AI Credits image use). Reads 300 / shop / day, members checked before AI, staff saves push the owner, 320 px proof 90 days, video 24 h. Chat photo / video handed over (`askodoxCameraWorkPhotoProvider`, `askodoxCatalogVideoProvider`). Dart + backend only; goes in the combined Play bundle with #889 / #890. Not phone tested.
 - Branch `claude/old-pages-removal` (2026-12-11, tester advice 25 on /me/bills, owner "అవును, పాత పేజీలు రెండు దశల్లో
+- `main` PR #892 (2026-12-11, squash fb42fb3; Shorebird patches: 2012 patch 2 from `claude/patch-2012-p2`, 2011 patch 4
+  from `claude/patch-2011-p3`, 1990 patch 9 from `claude/patch-1990-p4`; tester advice 25 on /me/bills, owner "అవును, పాత పేజీలు రెండు దశల్లో
   తీసేయండి"; design `docs/designs/old-pages-removal/` v2 after 3 fresh reviews): OLD `?full=1` PAGES GO, STAGE 1 -- 30
   routes whose 3-step page already does the job always open it (old classes + ⋮ "Old page" items deleted, whole files
   `branches_screen.dart` + `pos_selfshop_screens.dart`); added to 3-step pages: seller notice on payment methods, past
@@ -972,14 +974,17 @@ EGM artifact directory: docs/designs
 - RELEASES (owner 2026-12-10): Dart-only changes go to phones as a Shorebird PATCH (`shorebird.yml` mode patch on the
   newest Shorebird release, now 1.0.0+2012); a Play .aab only when android/ / pubspec / native scripts changed. See
   `.claude/rules/shorebird-patch.md`. The Play-release skill's .aab steps apply only to native changes.
-  RELEASE 1.0.0+2012 (2026-12-11, play-bundle-2012, after #885 front + back camera) is built from main: Dart-only merges
-  now patch 2012 straight from main. Phones still on 1.0.0+2011 (until 2012 is on Play) lack the #885 Kotlin: patches for
+  RELEASE 1.0.0+2012 (2026-12-11, play-bundle-2012, after #885 front + back camera; patch 1 = main cfad4e0 #888). Main
+  then took #889 (payment voice soft during calls, Kotlin) + #890 (camera phone keep service, Kotlin + manifest) that 2012
+  lacks, so a 2012 patch from main is REFUSED: 2012 patches are built from branch `claude/patch-2012-p2` (= cfad4e0 +
+  cherry-picked Dart-only merges: #892 -> patch 2). #889 / #890 reach phones only with a NEW Shorebird release (.aab,
+  1.0.0+2013); after it, patch that release from main again. Phones still on 1.0.0+2011 (until 2012 is on Play) lack the #885 Kotlin: patches for
   2011 are built from branch `claude/patch-2011-p3` (= main 1b1a54b, which was 2011 patch 2, + cherry-picked Dart-only
-  merges: #888 -> patch 3): cherry-pick your Dart-only squash onto it (keep the base CLAUDE.md / registry on conflicts).
+  merges: #888 -> patch 3, #892 -> patch 4): cherry-pick your Dart-only squash onto it (keep the base CLAUDE.md / registry on conflicts).
   For phones still on 1990 (until they install 2011 from Play) the old patch base below stays:
   PATCH BASE (2026-12-11): main holds #858 camera eyes (new plugin + Kotlin + manifest) that release 1.0.0+1990 lacks,
   so `shorebird patch` from main is REFUSED. Until a new Shorebird release, patches are built from branch
-  `claude/patch-1990-p4` (= patch-3 code de91563 + cherry-picked Dart-only merges: #859, #862, #863 + #876, #883, #888 -> patches 4-8): cherry-pick
+  `claude/patch-1990-p4` (= patch-3 code de91563 + cherry-picked Dart-only merges: #859, #862, #863 + #876, #883, #888, #892 -> patches 4-9): cherry-pick
   your Dart-only squash onto it, push, dispatch shorebird.yml mode patch with `ref` = that branch. A patch is the WHOLE
   Dart code: never patch from another base or earlier patches' changes vanish from phones. A patch also cannot change
   the tree-shaken icon font: never drop the last reachable use of an icon, never add an icon (or a framework widget that
