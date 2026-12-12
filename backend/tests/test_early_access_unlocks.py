@@ -104,4 +104,4 @@ def test_interview_confirm_opens_the_pages(tmp_path):
     opened = out["result"].get("opened")
     rows = EarlyAccessUnlocks(db).for_user(OWNER)
     assert opened == len(rows) and all(r["page"] in READY for r in rows)
-    assert any(r["page"] == "/rights" for r in rows), "an 'always' feature that is READY opens for everyone"
+    assert not any(r["page"] == "/rights" for r in rows), "open for everyone already (owner 2026-12-12): never asked again"

@@ -11840,6 +11840,10 @@
         {
           "pr": null,
           "change": "2026-12-11 tester advice 26: /learn/money + /learn/agents open for everyone; the page interview says what the page will do when asked"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-12 owner \"నాలుగూ తెరవండి\": /rights, /intel, /me/solutions, /tools open for everyone; /rights left the interview READY list"
         }
       ]
     },
