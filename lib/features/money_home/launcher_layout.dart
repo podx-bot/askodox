@@ -81,11 +81,24 @@ class AskodoxLaunchLayout {
         out.add(AskodoxLaunchEntry.page(kids.single));
       }
     }
-    for (final p in available) {
-      if (!seen.contains(p) && !hid.contains(p)) {
-        seen.add(p);
-        out.add(AskodoxLaunchEntry.page(p));
+    // A page the saved layout has never seen goes right after the entry that
+    // holds the page shipped just before it, so a new page shows near its
+    // neighbours instead of at the very end of a long saved layout (a page
+    // with nothing shipped before it goes first).
+    for (var i = 0; i < available.length; i++) {
+      final p = available[i];
+      if (seen.contains(p) || hid.contains(p)) continue;
+      seen.add(p);
+      var at = 0;
+      for (var j = i - 1; j >= 0; j--) {
+        final before = available[j];
+        final k = out.indexWhere((e) => e.isFolder ? e.children.contains(before) : e.page == before);
+        if (k >= 0) {
+          at = k + 1;
+          break;
+        }
       }
+      out.insert(at, AskodoxLaunchEntry.page(p));
     }
     return AskodoxLaunchLayout(out, hidden: hid);
   }
