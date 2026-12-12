@@ -281,6 +281,12 @@ def mine_cancel(order_id: str, request: Request) -> dict:
     return _call(_desk(request).cancel_mine, _user(request, "desk-cancel", 30), order_id)
 
 
+@router.post("/order-desk/mine/{order_id}/received")
+def mine_received(order_id: str, request: Request) -> dict:
+    """Owner 2026-12-12: the buyer's one tap "అందింది / I got it" -- Handed over / Served / Delivered."""
+    return _call(_desk(request).received_mine, _user(request, "desk-received", 30), order_id)
+
+
 # ------------------------------------------------------------------------------------------- shop
 @router.get("/businesses/{business_id}/desk/orders")
 def desk_orders(business_id: str, request: Request, lane: str = "active") -> dict:
@@ -313,6 +319,16 @@ def desk_reject(business_id: str, order_id: str, body: ReasonIn, request: Reques
 def desk_advance(business_id: str, order_id: str, body: AdvanceIn, request: Request) -> dict:
     return _call(_desk(request).advance, business_id, _user(request, "desk", 300), order_id, body.stage, body.assignee,
                  body.assignee_user, body.courier, body.awb)
+
+
+class NotReadyIn(BaseModel):
+    minutes: int = Field(default=10, ge=5, le=120)
+
+
+@router.post("/businesses/{business_id}/desk/orders/{order_id}/not-ready")
+def desk_not_ready(business_id: str, order_id: str, body: NotReadyIn, request: Request) -> dict:
+    """Owner 2026-12-12: the shop's one-tap correction -- back to Preparing, the buyer hears the new time."""
+    return _call(_desk(request).not_ready, business_id, _user(request, "desk", 300), order_id, body.minutes)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/courier")

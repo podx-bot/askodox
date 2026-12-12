@@ -70,6 +70,11 @@ def test_auto_accept_counts_other_holds(env):
     desk, store, biz, oil, rice, now, pushes = env
     if _stock(desk, biz, oil) != 3000:
         store.stock_move(biz, OWNER, {"kind": "count", "product_id": oil, "qty_milli": 3000})
+    # owner 2026-12-12: only a returning buyer's cash order is accepted by itself -- this buyer collected one before
+    first = _place(desk, BUYER, biz, [{"product_id": rice, "qty": 1}], "txn-auto-0000")
+    assert first["stage"] == "placed"  # a new buyer's cash order: the shop says yes / no
+    with store._tx() as conn:
+        conn.execute("UPDATE pos_desk_orders SET stage = 'done', delivered_at = ? WHERE id = ?", (T0.isoformat(), first["id"]))
     one = _place(desk, BUYER, biz, [{"product_id": oil, "qty": 3}], "txn-auto-0001")
     assert one["stage"] == "accepted"  # in stock, its own hold not counted against itself
     assert one["promise"]["how"] == "pickup" and "సిద్ధం" in one["promise"]["te"]
