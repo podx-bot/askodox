@@ -12,6 +12,7 @@ import '../returns/returns_screens.dart' show askodoxReturnPhotoPicker;
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
+import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): person-to-person posts -- a used item, a house / shop to rent, property for
 /// sale, a vehicle. ASKODOX fills the title and details from the photos; the poster says yes / no / stop. Buyers look
@@ -803,21 +804,21 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
           icon: const Icon(Icons.chat_bubble_outline_rounded),
           label: Text(te ? 'మెసేజ్‌లు చూడు' : 'Open messages'),
         ),
-      TextField(
-        key: const Key('askodoxPostMsg'),
+      // The Claude-style chat bar (owner 2026-12-12); a message to a person, so no Talk.
+      AskodoxPageChatBar(
+        keyPrefix: 'askodoxPostMsgBar',
+        fieldKey: const Key('askodoxPostMsg'),
+        sendKey: const Key('askodoxPostMsgSend'),
         controller: _msg,
-        maxLines: 2,
+        lang: te ? 'te' : 'en',
+        hint: te ? 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ దాచబడుతుంది)' : 'Message the owner (phone numbers stay hidden)',
         maxLength: 500,
-        decoration: InputDecoration(
-          border: const OutlineInputBorder(),
-          labelText: te ? 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ దాచబడుతుంది)' : 'Message the owner (phone numbers stay hidden)',
-          suffixIcon: IconButton(
-            key: const Key('askodoxPostMsgSend'),
-            tooltip: te ? 'పంపు' : 'Send',
-            icon: const Icon(Icons.send_rounded),
-            onPressed: _busy ? null : () => unawaited(_send()),
-          ),
-        ),
+        multiline: true,
+        maxLines: 2,
+        enabled: !_busy,
+        talk: false,
+        clearOnSend: false,
+        onSend: (_) => unawaited(_send()),
       ),
       if (property) ...[
         const SizedBox(height: 8),
@@ -1004,21 +1005,19 @@ class _TalkState extends ConsumerState<AskodoxPostTalkScreen> {
                 ),
       bottom: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-        child: TextField(
-          key: const Key('askodoxPostTalkMsg'),
+        // The Claude-style chat bar (owner 2026-12-12); a chat with a person, so no Talk.
+        child: AskodoxPageChatBar(
+          keyPrefix: 'askodoxPostTalkBar',
+          fieldKey: const Key('askodoxPostTalkMsg'),
+          sendKey: const Key('askodoxPostTalkSend'),
           controller: _msg,
+          lang: te ? 'te' : 'en',
+          hint: te ? 'మెసేజ్ రాయండి' : 'Write a message',
           maxLength: 500,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            isDense: true,
-            hintText: te ? 'మెసేజ్ రాయండి' : 'Write a message',
-            suffixIcon: IconButton(
-              key: const Key('askodoxPostTalkSend'),
-              tooltip: te ? 'పంపు' : 'Send',
-              icon: const Icon(Icons.send_rounded),
-              onPressed: _busy ? null : () => unawaited(_send()),
-            ),
-          ),
+          enabled: !_busy,
+          talk: false,
+          clearOnSend: false,
+          onSend: (_) => unawaited(_send()),
         ),
       ),
     );

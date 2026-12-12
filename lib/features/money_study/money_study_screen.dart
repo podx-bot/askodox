@@ -15,6 +15,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 
 /// ₹ with Indian grouping for whole rupees: 1234567 -> "₹12,34,567".
 String askodoxStudyRupees(Object? value) {
@@ -179,29 +180,20 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
             Text(_t('ఏదైనా అడగండి (కింద మైక్ కూడా), AI పూర్తిగా చెబుతుంది', 'Ask anything (or the mic below), the AI answers in full'),
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('askodoxMoneyStudyAsk'),
-                    controller: _ask,
-                    minLines: 1,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                        hintText: widget.side == 'agent'
-                            ? _t('ఉదా: హోమ్ లోన్ ఫైల్‌కి ఏ documents కావాలి?', 'e.g. documents for a home loan file?')
-                            : _t('ఉదా: టర్మ్ ఇన్సూరెన్స్ ఎంత కవర్ తీసుకోవాలి?', 'e.g. how much term cover do I need?')),
-                    onSubmitted: _askChat,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  key: const ValueKey('askodoxMoneyStudySend'),
-                  tooltip: _t('అడగండి', 'Ask'),
-                  icon: const Icon(Icons.send_rounded),
-                  onPressed: () => _askChat(_ask.text),
-                ),
-              ],
+            // The Claude-style chat bar (owner 2026-12-12): the question goes to Home's chat; Talk = Home's voice talk.
+            AskodoxPageChatBar(
+              keyPrefix: 'askodoxMoneyStudyBar',
+              fieldKey: const ValueKey('askodoxMoneyStudyAsk'),
+              sendKey: const ValueKey('askodoxMoneyStudySend'),
+              controller: _ask,
+              lang: _lang,
+              hint: widget.side == 'agent'
+                  ? _t('ఉదా: హోమ్ లోన్ ఫైల్‌కి ఏ documents కావాలి?', 'e.g. documents for a home loan file?')
+                  : _t('ఉదా: టర్మ్ ఇన్సూరెన్స్ ఎంత కవర్ తీసుకోవాలి?', 'e.g. how much term cover do I need?'),
+              multiline: true,
+              maxLines: 3,
+              clearOnSend: false,
+              onSend: _askChat,
             ),
           ],
         ),

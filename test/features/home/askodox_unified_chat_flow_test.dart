@@ -711,6 +711,7 @@ class _Harness {
 
   Future<void> send(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(TextField), text);
+    await tester.pump(); // the round button turns from Talk to Send
     await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
     await settle(tester);
   }
@@ -2500,6 +2501,7 @@ void main() {
       await attach(tester, h, 'Video', [ChatAttachment(name: 'clip.mp4', bytes: _photoBytes, mimeType: 'video/mp4')]);
       h.attachments.hold = Completer<void>();
       await tester.enterText(find.byType(TextField), 'fix this');
+      await tester.pump(); // the round button turns from Talk to Send
       await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await tester.pump();
       expect(find.byKey(const Key('askodoxAttachmentAnalyzing')), findsOneWidget);
@@ -5043,7 +5045,8 @@ void main() {
       await h.pump(tester);
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 3));
-      expect(find.textContaining('Tap the companion again to stop'), findsOneWidget);
+      // Owner 2026-12-12 (Claude-style bar): the reading box says what Stop and Send do.
+      expect(find.textContaining('Stop = words into the box'), findsOneWidget);
 
       await _tapVoice(tester);
       await _Harness.settle(tester);
@@ -5051,6 +5054,43 @@ void main() {
       expect(methods(), contains('stopVoiceRecording'));
       expect(h.voice.calls, hasLength(1));
       expect(find.text('I need AC repair'), findsOneWidget);
+    });
+
+    testWidgets('Claude-style bar: the square Stop puts the words in the box to fix; nothing is sent', (tester) async {
+      mockRecorder(levels: speech(const Duration(seconds: 60)));
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), voiceTranscript: 'I need AC repair');
+      await h.pump(tester);
+      await tester.enterText(find.byType(TextField), 'Vijayawada');
+      await tester.pump();
+      // Idle bar: + · words · eye · mic · Talk -> with words the round button is Send.
+      expect(find.byKey(const Key('askodoxComposerSend')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerTalk')), findsNothing);
+      await _tapVoice(tester);
+      await runFor(tester, const Duration(seconds: 2));
+      expect(find.byKey(const Key('askodoxComposerReading')), findsOneWidget, reason: 'the reading box above the bar');
+      expect(find.byKey(const Key('askodoxComposerRecCancel')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerRecSend')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('askodoxComposerRecStop')));
+      await _Harness.settle(tester);
+
+      expect(methods(), contains('stopVoiceRecording'));
+      expect(h.voice.calls, hasLength(1));
+      expect(h.assistant.requests, isEmpty, reason: 'Stop never sends');
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Vijayawada I need AC repair');
+      expect(find.byKey(const Key('askodoxComposerReading')), findsNothing);
+    });
+
+    testWidgets('Claude-style bar: the empty box shows Talk, and Talk opens the hands-free voice talk', (tester) async {
+      mockRecorder(levels: speech(const Duration(seconds: 60)));
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+      await h.pump(tester);
+      expect(find.byKey(const Key('askodoxComposerTalk')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerSend')), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxComposerTalk')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('askodoxTalkMode')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('askodoxTalkClose')));
+      await _Harness.settle(tester);
     });
 
     // Speed fix 4 (2026-12-11): the mic shows the words while the person speaks (the phone's own recogniser) and
@@ -5962,6 +6002,7 @@ void main() {
         find.descendant(of: find.byKey(const Key('askodoxChatStatus')), matching: find.text(text));
     Future<void> type(WidgetTester tester, String text) async {
       await tester.enterText(find.byType(TextField), text);
+      await tester.pump(); // the round button turns from Talk to Send
       await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
       await _Harness.settle(tester);
     }
@@ -6342,9 +6383,14 @@ Future<void> _stopVoice(WidgetTester tester) async {
 Future<void> _tapVoice(WidgetTester tester) async {
   final listening = find.byKey(const Key('askodoxVoiceElapsed')).evaluate().isNotEmpty;
   if (listening) {
-    await tester.ensureVisible(_companion().first);
+    // Owner 2026-12-12 (Claude-style bar): while listening the bar shows X · wave · Stop · Send; Send (the old
+    // "Stop and send", key askodoxVoiceStop) stops and sends.
+    final stop = find.byKey(const Key('askodoxCompanionStage')).evaluate().isNotEmpty
+        ? find.byKey(const Key('askodoxCompanionStage'))
+        : find.byKey(const Key('askodoxVoiceStop'));
+    await tester.ensureVisible(stop.first);
     await tester.pump();
-    await tester.tap(_companion().first);
+    await tester.tap(stop.first);
     await tester.pump();
     return;
   }

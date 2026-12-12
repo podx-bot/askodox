@@ -10,6 +10,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../guide/screen_help.dart';
@@ -246,24 +247,19 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('askodoxSoonBox'),
-                    controller: _box,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                        hintText: te ? 'మీకు ఎలా కావాలో చెప్పండి...' : 'Tell us how you want it...',
-                        border: const OutlineInputBorder()),
-                  ),
-                ),
-                IconButton(
-                    key: const Key('askodoxSoonSend'),
-                    tooltip: te ? 'పంపు' : 'Send',
-                    onPressed: () => _say(_box.text),
-                    icon: const Icon(Icons.send_rounded)),
-              ]),
+              // The Claude-style chat bar (owner 2026-12-12); this chat is about this page, so no Talk.
+              child: AskodoxPageChatBar(
+                keyPrefix: 'askodoxSoonBar',
+                fieldKey: const Key('askodoxSoonBox'),
+                sendKey: const Key('askodoxSoonSend'),
+                controller: _box,
+                lang: te ? 'te' : 'en',
+                hint: te ? 'మీకు ఎలా కావాలో చెప్పండి...' : 'Tell us how you want it...',
+                talk: false,
+                multiline: true,
+                clearOnSend: false,
+                onSend: (w) => unawaited(_say(w)),
+              ),
             ),
           ),
       ]),
