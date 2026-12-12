@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 
 String _appUser(String raw) => raw.startsWith('app-') ? raw : 'app-$raw';
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
@@ -347,27 +350,18 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _message,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: _t(context, 'Message buyer or seller', 'బయ్యర్ లేదా సెల్లర్‌కు సందేశం పంపండి'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: _sending ? null : _send,
-                  tooltip: _t(context, 'Send', 'పంపండి'),
-                  icon: _sending
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.send),
-                ),
-              ]),
+              // The Claude-style chat bar (owner 2026-12-12): mic, then Send; a chat with a person has no Talk.
+              child: AskodoxPageChatBar(
+                keyPrefix: 'askodoxDealChat',
+                controller: _message,
+                lang: _te(context) ? 'te' : 'en',
+                hint: _t(context, 'Message buyer or seller', 'బయ్యర్ లేదా సెల్లర్‌కు సందేశం పంపండి'),
+                enabled: !_sending,
+                talk: false,
+                multiline: true,
+                clearOnSend: false,
+                onSend: (_) => unawaited(_send()),
+              ),
             ),
           ),
         ],

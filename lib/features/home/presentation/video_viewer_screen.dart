@@ -9,6 +9,7 @@ import '../../matching/data/universal_match_repository.dart';
 import '../application/conversation_archive.dart';
 import '../data/askodox_video_service.dart';
 import 'video_study_panel.dart';
+import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// What the viewer returns when the user wants to discuss the video.
@@ -520,41 +521,23 @@ class _AskodoxVideoChatBarState extends State<_AskodoxVideoChatBar> {
       color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-        child: Row(children: [
-          IconButton(
-            key: const Key('askodoxVideoAttach'),
-            tooltip: te ? 'జతచేయండి' : 'Attach',
-            onPressed: _attach,
-            icon: const Icon(Icons.add_circle_outline_rounded),
-          ),
-          Expanded(
-            child: TextField(
-              key: const Key('askodoxVideoChatInput'),
-              controller: _text,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _send(),
-              minLines: 1,
-              maxLines: 3,
-              decoration: InputDecoration(
-                hintText: te ? 'ఈ వీడియో గురించి అడగండి…' : 'Ask about this video…',
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
-              ),
-            ),
-          ),
-          IconButton(
-            key: const Key('askodoxVideoMic'),
-            tooltip: te ? 'మాట్లాడండి' : 'Speak',
-            onPressed: () => Navigator.of(context).pop(askodoxVideoVoiceResult),
-            icon: const Icon(Icons.mic_none_rounded),
-          ),
-          IconButton(
-            key: const Key('askodoxVideoSend'),
-            tooltip: te ? 'పంపండి' : 'Send',
-            onPressed: _send,
-            icon: const Icon(Icons.send_rounded),
-          ),
-        ]),
+        // Owner 2026-12-12: the same Claude-style bar as every chat box. The mic hands the voice back to the chat about
+        // this video (as before); the round button is Send.
+        child: AskodoxPageChatBar(
+          keyPrefix: 'askodoxVideoChat',
+          fieldKey: const Key('askodoxVideoChatInput'),
+          sendKey: const Key('askodoxVideoSend'),
+          micKey: const Key('askodoxVideoMic'),
+          alsoKeys: const {'plus': Key('askodoxVideoAttach')},
+          controller: _text,
+          lang: te ? 'te' : 'en',
+          talk: false,
+          clearOnSend: false,
+          hint: te ? 'ఈ వీడియో గురించి అడగండి…' : 'Ask about this video…',
+          onPlus: _attach,
+          onMic: () => Navigator.of(context).pop(askodoxVideoVoiceResult),
+          onSend: (_) => _send(),
+        ),
       ),
     );
   }

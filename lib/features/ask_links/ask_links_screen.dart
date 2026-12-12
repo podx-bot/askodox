@@ -9,7 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../home/presentation/question_mic.dart';
-import '../../shared/widgets/icon_tips.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// The public address of a link (askodox.com proxies /c/* to the backend).
@@ -240,24 +240,22 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                 ]),
               ),
               if (link['open'] == true) ...[
-                Row(children: [
-                  Expanded(
-                    child: TextField(
-                        key: const Key('askodoxAskLinkReply'),
-                        controller: box,
-                        decoration: InputDecoration(hintText: _t('మీ జవాబు (వాళ్ళ పేజీలో కనిపిస్తుంది)', 'Your answer (shows on their page)'))),
-                  ),
-                  IconButton(tooltip: askodoxIconTip(Icons.send_rounded), 
-                    key: const Key('askodoxAskLinkReplySend'),
-                    icon: const Icon(Icons.send_rounded),
-                    onPressed: () async {
-                      if (box.text.trim().isEmpty) return;
-                      final next = await _post('/api/me/ask-links/${link['token']}/say', {'text': box.text.trim()});
-                      if (next != null) setSheet(() => link = next);
-                      box.clear();
-                    },
-                  ),
-                ]),
+                // The Claude-style chat bar (owner 2026-12-12); the answer goes to a person, so no Talk.
+                AskodoxPageChatBar(
+                  keyPrefix: 'askodoxAskLinkBar',
+                  fieldKey: const Key('askodoxAskLinkReply'),
+                  sendKey: const Key('askodoxAskLinkReplySend'),
+                  controller: box,
+                  lang: _te ? 'te' : 'en',
+                  hint: _t('మీ జవాబు (వాళ్ళ పేజీలో కనిపిస్తుంది)', 'Your answer (shows on their page)'),
+                  talk: false,
+                  clearOnSend: false,
+                  onSend: (words) async {
+                    final next = await _post('/api/me/ask-links/${link['token']}/say', {'text': words.trim()});
+                    if (next != null) setSheet(() => link = next);
+                    box.clear();
+                  },
+                ),
                 Row(children: [
                   TextButton.icon(
                       onPressed: () => unawaited(_share(link)),

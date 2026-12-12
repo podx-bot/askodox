@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/flags/askodox_release_phase.dart';
-import '../../home/presentation/question_mic.dart';
+import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
@@ -740,57 +740,32 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
+    // Owner 2026-12-12: the same Claude-style bar as every chat box -- ASK · words · mic · Talk / Send; the mic's
+    // words show in a reading box above it (X = throw away, Stop = into the box, Send = send now).
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-        child: Container(
-          key: const Key('askodoxAskBar'),
-          padding: const EdgeInsets.only(left: 10),
-          decoration: BoxDecoration(
-            color: AskodoxLook.sheet,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xFFEBD9BF), width: 1.5),
-            boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 2))],
-          ),
-          child: Row(children: [
-            Container(
+        child: AskodoxPageChatBar(
+          keyPrefix: 'askodoxAsk',
+          fieldKey: const Key('askodoxAskText'),
+          sendKey: const Key('askodoxAskSend'),
+          micKey: const Key('askodoxAskMic'),
+          barKey: const Key('askodoxAskBar'),
+          controller: _text,
+          lang: te ? 'te' : 'en',
+          enabled: !_busy,
+          clearOnSend: false,
+          hint: widget.hint ?? (te ? 'ఏం చేయాలో చెప్పండి — నేనే చేస్తాను' : 'Say what to do — I will do it'),
+          leading: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 15, 4, 15),
+            child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: _askPurple, borderRadius: BorderRadius.circular(8)),
               child: const Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w900)),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                key: const Key('askodoxAskText'),
-                controller: _text,
-                enabled: !_busy,
-                textInputAction: TextInputAction.send,
-                onSubmitted: _send,
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  hintText: widget.hint ?? (te ? 'ఏం చేయాలో చెప్పండి — నేనే చేస్తాను' : 'Say what to do — I will do it'),
-                  hintStyle: const TextStyle(fontSize: 13, color: _muted),
-                ),
-              ),
-            ),
-            if (_busy)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4)),
-              )
-            else ...[
-              IconButton(
-                key: const Key('askodoxAskSend'),
-                tooltip: te ? 'పంపు' : 'Send',
-                icon: const Icon(Icons.send_rounded, color: _askPurple),
-                onPressed: () => _send(_text.text),
-              ),
-              AskodoxQuestionMic(key: const Key('askodoxAskMic'), lang: te ? 'te' : 'en', followCentre: false, onText: _send),
-              const SizedBox(width: 4),
-            ],
-          ]),
+          ),
+          onSend: (words) => unawaited(_send(words)),
         ),
       ),
     );

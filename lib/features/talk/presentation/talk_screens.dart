@@ -8,9 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../shared/widgets/askodox_hub_icons.dart';
-import '../../home/presentation/question_mic.dart';
 import '../data/talk_repository.dart';
-import '../../../shared/widgets/icon_tips.dart';
+import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _ink = Color(0xFF2B1A0B);
@@ -530,38 +529,24 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
             child: muted
                 ? Text(askodoxTalkProblemText('muted', te), key: const Key('askodoxTalkMuted'),
                     style: const TextStyle(color: Color(0xFFC15315)))
-                : Row(children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('askodoxTalkInput'),
-                        controller: _text,
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 500,
-                        onChanged: (_) => _fromVoice = false,
-                        decoration: InputDecoration(
-                          counterText: '',
-                          hintText: te ? 'మీ మాట రాయండి లేదా మాట్లాడండి' : 'Write or speak',
-                          filled: true,
-                          fillColor: AskodoxLook.sheet,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                        ),
-                      ),
-                    ),
-                    AskodoxQuestionMic(
-                      lang: te ? 'te' : 'en',
-                      onText: (spoken) {
-                        _text.text = spoken;
-                        _fromVoice = true;
-                      },
-                    ),
-                    IconButton.filled(tooltip: askodoxIconTip(Icons.send_rounded), 
-                      key: const Key('askodoxTalkSend'),
-                      style: IconButton.styleFrom(backgroundColor: _ink),
-                      onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.send_rounded),
-                    ),
-                  ]),
+                // Owner 2026-12-12: the same Claude-style bar as every chat box. No Talk button here: this room is
+                // people talking to people, the round button is always Send.
+                : AskodoxPageChatBar(
+                    keyPrefix: 'askodoxTalkRoom',
+                    fieldKey: const Key('askodoxTalkInput'),
+                    sendKey: const Key('askodoxTalkSend'),
+                    controller: _text,
+                    lang: te ? 'te' : 'en',
+                    enabled: !_sending,
+                    talk: false,
+                    multiline: true,
+                    maxLength: 500,
+                    clearOnSend: false,
+                    hint: te ? 'మీ మాట రాయండి లేదా మాట్లాడండి' : 'Write or speak',
+                    onChanged: (_) => _fromVoice = false,
+                    onHeard: (_) => _fromVoice = true,
+                    onSend: (_) => unawaited(_send()),
+                  ),
           ),
         ),
       ]),

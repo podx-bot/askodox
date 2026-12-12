@@ -114,6 +114,7 @@ void main() {
     expect(pageButton.bottom, lessThanOrEqualTo(bar.top), reason: 'the page button is never under the bar');
 
     await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'how do I add an item');
+    await tester.pump(); // the round button turns from Talk to Send
     await tester.tap(find.byKey(const Key('askodoxEyeBarSend')));
     await tester.pumpAndSettle();
     // Owner 2026-12-09: the answer comes back in the small box above the bar -- no second chat room.
@@ -194,6 +195,7 @@ void main() {
 
     // Any later question on the bar: the answer + the round AI button in the small box; AI = what this page is.
     await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'how do I add an item');
+    await tester.pump(); // the round button turns from Talk to Send
     await tester.tap(find.byKey(const Key('askodoxEyeBarSend')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxEyeLineAi')));
