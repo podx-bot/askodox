@@ -416,6 +416,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskRequestSettingsSave(String biz, {List<String>? off, List<AskodoxJson>? custom}) =>
       _send('PUT', '${_b(biz)}/desk/request-settings', body: {if (off != null) 'off': off, if (custom != null) 'custom': custom});
   Future<AskodoxJson> deskCancelMine(String id) => _send('POST', '/api/pos/order-desk/mine/$id/cancel');
+  /// Owner 2026-12-12: the buyer's one tap "అందింది / I got it" -- Handed over / Served / Delivered.
+  Future<AskodoxJson> deskReceivedMine(String id) => _send('POST', '/api/pos/order-desk/mine/$id/received');
   Future<AskodoxJson> deskOrders(String biz, {String lane = 'active'}) =>
       _send('GET', '${_b(biz)}/desk/orders', query: {'lane': lane});
   Future<AskodoxJson> deskStaffPlace(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/orders', body: body);
@@ -460,6 +462,9 @@ class AskodoxPosRepository {
         if (courier.isNotEmpty) 'courier': courier,
         if (awb.isNotEmpty) 'awb': awb,
       });
+  /// Owner 2026-12-12: the shop's one-tap correction "ఇంకా సిద్ధం కాలేదు" -- back to Preparing for [minutes] more.
+  Future<AskodoxJson> deskNotReady(String biz, String id, {int minutes = 10}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/not-ready', body: {'minutes': minutes});
   /// The courier + AWB typed (or fixed) after the parcel left; a packed order goes out with it.
   Future<AskodoxJson> deskCourier(String biz, String id, String courier, String awb) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/courier', body: {'courier': courier, 'awb': awb});
