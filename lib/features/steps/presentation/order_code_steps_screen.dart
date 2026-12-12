@@ -157,7 +157,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
         AskodoxStepSearch(
           fieldKey: const Key('askodoxOrderCodeStepsSearch'),
           controller: _shop,
-          hint: te ? 'షాప్ పేరు' : 'Shop name',
+          hint: te ? 'షాప్ పేరు లేదా వస్తువు' : 'Shop name or an item',
           onChanged: (t) {
             setState(() {});
             _searchSoon(t);
@@ -169,7 +169,10 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
             AskodoxStepPersonRow(
               key: ValueKey('askodoxOrderCodeStepsShop-${s['id']}'),
               name: '${s['name'] ?? ''}',
-              sub: s['open'] == true ? (te ? 'తెరిచి ఉంది' : 'Open') : (te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now'),
+              sub: [
+                s['open'] == true ? (te ? 'తెరిచి ఉంది' : 'Open') : (te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now'),
+                if (s['matched'] is List && (s['matched'] as List).isNotEmpty) (s['matched'] as List).join(', '),
+              ].join(' · '),
               amount: '›',
               amountColor: s['open'] == true ? askodoxStepGreen : askodoxStepMuted,
               onTap: () => _open('${s['code']}'),
@@ -177,7 +180,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
           if (_searched && _shops.isEmpty)
             Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(te ? 'ఈ పేరుతో ASKODOX లో షాప్ కనబడలేదు.' : 'No shop with this name on ASKODOX.')),
+                child: Text(te ? 'ఈ పేరుతో ASKODOX లో షాప్ గానీ వస్తువు గానీ కనబడలేదు.' : 'No shop or item with this name on ASKODOX.')),
         ] else ...[
           if (_mine.isNotEmpty)
             Padding(
