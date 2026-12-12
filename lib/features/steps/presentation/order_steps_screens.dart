@@ -507,6 +507,17 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     },
                     child: Text('→ ${_stage(next, te)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   ),
+                // Owner 2026-12-12: steps move by themselves; the shop corrects with one tap.
+                if (const ['preparing', 'ready', 'packed'].contains('${o['stage']}'))
+                  OutlinedButton(
+                    key: Key('askodoxOrdersStepsNotReady-${o['id']}'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      unawaited(_run(() => _repo.deskNotReady(widget.businessId, '${o['id']}')));
+                    },
+                    child: Text(te ? 'ఇంకా సిద్ధం కాలేదు · +10 ని.' : 'Not ready yet · +10 min'),
+                  ),
                 if (askodoxPackPhotoFits(o))
                   OutlinedButton.icon(
                     key: Key('askodoxOrdersStepsPack-${o['id']}'),

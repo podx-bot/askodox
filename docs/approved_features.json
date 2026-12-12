@@ -24077,6 +24077,54 @@
       "history": [
         "2026-12-11 owner: wave 2 marketplace for every similar business; ASKODOX fills, the person says yes / no / stop, no money moves through ASKODOX: Justdial-style shops directory and lodge rooms by dates"
       ]
+    },
+    {
+      "id": "order_cash_ask_and_auto_steps",
+      "name": "New buyer's cash order asks the shop by voice; order steps after the yes move by themselves",
+      "purpose": "Orders paid online up front and cash / pay-later orders from returning customers are accepted by themselves; a new customer's cash order rings the shop for a one-tap yes / no. After the yes, Preparing, Ready, Packed / Served, Handed over and Done move by themselves for every business type, and the shop corrects with one tap.",
+      "expected_behavior": "shop_order_rules.decide(paid=, known=): not paid and not known -> owner (code new_cash); the shop gets a speaking push 'కొత్త కస్టమర్ క్యాష్ ఆర్డర్'. Paid = pay_choice escrow; known = table QR / desk phone or an earlier collected order at the same shop by the same user or phone. PosFrontDesk._auto_steps runs on every desk / tracking read for orders touched in the last 12 h when rules auto_steps is on: accepted -> preparing with ready_by (promise time, min 5 min; none for salon / repair / tailor / clinic / tuition / services / courier), preparing -> ready at ready_by (buyer told, staff step push), ready -> packed for takeaway / delivery, dine-in ready -> served after 10 min, served / handed / delivered -> done when the bill is paid (or escrow). Buyer POST /api/pos/order-desk/mine/{id}/received ('I got it') -> handed / served / delivered; a takeaway paid at the counter while ready / packed -> handed. Shop POST .../desk/orders/{id}/not-ready (minutes 5-120, default 10) -> preparing with a new ready_by, buyer told. Owner says 'status auto off' in the chat to stop it.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "shop_staff"
+      ],
+      "domains": [
+        "marketplace",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/mine/{order_id}/received",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/not-ready",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_order_auto_steps.py",
+          "tests/test_shop_order_rules.py",
+          "tests/test_marketplace_stock_promise.py"
+        ],
+        "flutter": [
+          "test/features/steps/order_track_steps_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxOrderTrackStepsGotIt"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-12 owner: '1 and 2 ok' (paid / returning cash auto, new cash asks the shop by voice) and 'statuses after acceptance should move by themselves' for every business type"
+      ]
     }
   ]
 }
