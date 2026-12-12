@@ -188,7 +188,7 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxSizeChartSave'),
           label: te ? 'ఉంచు' : 'Save',
-          icon: Icons.save_outlined,
+          icon: Icons.check_rounded,
           busy: _busy,
           onPressed: rows.isEmpty ? null : () => unawaited(_save()),
         ),
@@ -500,7 +500,7 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCompareGo'),
         label: te ? 'పోల్చు (${_picked.length})' : 'Compare (${_picked.length})',
-        icon: Icons.compare_arrows,
+        icon: Icons.compare_arrows_rounded,
         busy: _busy,
         onPressed: _picked.length >= 2 ? () => unawaited(_compare()) : null,
       ),
@@ -927,7 +927,7 @@ class _ShopExchangeState extends ConsumerState<AskodoxShopExchangeScreen> {
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxExchangePriceSave'),
           label: te ? 'పట్టికలో ఉంచు' : 'Save to the table',
-          icon: Icons.save_outlined,
+          icon: Icons.check_rounded,
           busy: _busy,
           onPressed: _model.text.trim().isNotEmpty && _paise(_base.text) > 0
               ? () {

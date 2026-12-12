@@ -352,7 +352,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
               if (_kitFlows(p).contains('1')) ...[
                 ActionChip(
                   key: const Key('askodoxShopCompare'),
-                  avatar: const Icon(Icons.compare_arrows, size: 18),
+                  avatar: const Icon(Icons.compare_arrows_rounded, size: 18),
                   label: Text(te ? 'పోల్చు / నా సైజు' : 'Compare / my size'),
                   onPressed: () => context.push(
                       '/shops/${widget.businessId}/compare?code=${Uri.encodeQueryComponent('${p['code'] ?? ''}')}'),
