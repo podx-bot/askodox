@@ -28,6 +28,8 @@ import '../../features/staff/askodox_staff_access.dart';
 import '../../config/theme/app_theme.dart';
 import 'askodox_inner_theme.dart';
 import '../../features/companion/companion_floating.dart';
+import '../../features/buddy/buddy_corner.dart';
+import '../../features/buddy/buddy_store.dart' show askodoxBuddyProvider;
 import '../../features/companion/companion_hub.dart';
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/glasses/glasses_mode.dart';
@@ -217,6 +219,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // Owner 2026-12-04 (tablets / iPads): with room for three parts the menu stays open as a side panel beside the
     // chat (the same menu, docked), so the header's ☰ is not needed there.
     final big = askodoxScreenSizeFor(MediaQuery.sizeOf(context).width) == AskodoxScreenSize.largeTablet;
+    final buddyCorner = shell.currentIndex == 0 && askodoxBuddyCornerShown(ref.watch(askodoxBuddyProvider));
     // Header + bottom bar keep the original light look; inner pages get the redesign theme.
     return Theme(data: AppTheme.light, child: Scaffold(
       backgroundColor: const Color(0xFFFFF6E8),
@@ -234,6 +237,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         titleSpacing: 14,
         title: Row(children: [
           if (big) const SizedBox(width: 48) else AskodoxHeaderMenuButton(te: isTe),
+          // The friend's corner sits on the right; the same gap on the left keeps the name in the middle (wide phones).
+          if (buddyCorner && MediaQuery.sizeOf(context).width >= 360) const SizedBox(width: askodoxBuddyCornerSize + 4),
           Expanded(
             child: Center(
               child: FittedBox(
@@ -252,6 +257,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
                 fit: BoxFit.scaleDown,
                 child: AskodoxHubIcons(color: AskodoxLook.sheet),
               ),
+            ),
+          // Owner 2026-12-12: the talking friend's small face, on the chat tab only.
+          if (buddyCorner)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: AskodoxBuddyCorner(lang: Localizations.localeOf(context).languageCode),
             ),
           AskodoxHeaderSquareButton(
             key: const Key('askodoxHeaderNewChat'),
