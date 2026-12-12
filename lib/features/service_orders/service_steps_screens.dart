@@ -212,7 +212,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                 OutlinedButton.icon(
                   key: const Key('askodoxServiceFile'),
                   onPressed: () => unawaited(_pickFile()),
-                  icon: const Icon(Icons.upload_file),
+                  icon: const Icon(Icons.cloud_upload_rounded),
                   label: Text(_file == null ? (te ? 'ప్రింట్ ఫైల్' : 'File to print') : _file!.$1),
                 ),
             ]),
@@ -892,7 +892,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
       bottom: AskodoxStepBottom(
         buttonKey: Key(_adding ? 'askodoxMeasureSave' : 'askodoxMeasureAdd'),
         label: _adding ? (te ? 'ఉంచు' : 'Save') : (te ? 'కొత్త కొలతలు' : 'New measurements'),
-        icon: _adding ? Icons.save_outlined : Icons.straighten_rounded,
+        icon: _adding ? Icons.check_rounded : Icons.straighten_rounded,
         busy: _busy,
         onPressed: _adding ? (ready ? () => unawaited(_save()) : null) : () => setState(() => _adding = true),
       ),
