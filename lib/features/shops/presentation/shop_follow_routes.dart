@@ -22,6 +22,7 @@ import '../../home_hub/home_hub_screen.dart';
 import '../../kitchen/kitchen_screen.dart';
 import '../../vault/vault_screen.dart';
 import '../../cash_count/cash_count_screen.dart';
+import '../../buddy/buddy_screen.dart';
 import '../../creator_camera/creator_camera_screen.dart';
 import '../../cash_count/note_check_screen.dart';
 import '../../seats/seats_screens.dart';
@@ -94,6 +95,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-11-27 (phase 6): bills & warranty papers, kept on the person's own phone.
   GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
   // Owner 2026-12-03: Creator Camera -- the phone watches the frame while a video is recorded (no motor tripod).
+  // Owner 2026-12-12: the talking friend (docs/designs/askodox-buddy).
+  GoRoute(path: '/me/buddy', builder: (context, state) => AskodoxBuddyScreen(start: state.uri.queryParameters['start'] ?? '')),
   GoRoute(path: '/me/creator-camera', builder: (context, state) => const AskodoxCreatorCameraScreen()),
   // Owner 2026-12-04: the shop's name (or its board photo) alone -> the whole setup, ONE preview, yes.
   GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),

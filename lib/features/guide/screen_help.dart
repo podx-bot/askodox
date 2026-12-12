@@ -1323,6 +1323,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఎరుపు లేదా నారింజ లైన్: "ఆ page తెరువు" నొక్కి, మీ ఫోన్ కి bold లో చెప్పింది చేయండి. వెనక్కి వస్తే అదే ఆకుపచ్చ అవుతుంది.',
     'ఇంకా సమస్య ఉందా? "report పంపు" నొక్కితే ఫోన్ కంపెనీ పేరు, app వెర్షన్, ఈ లైన్లు మాత్రమే వెళ్తాయి. మీరు "పంపు" నొక్కితేనే.',
   ]),
+  '/me/buddy': _H('My talking friend', 'నా బొమ్మ', [
+    'Pick a friend (chick, calf, puppy or baby elephant) and tap Yes. Tap the pencil to give it a name.',
+    'Talk: tap the mic and say something; it says your words back in its funny voice. Feed: pick a food. Tickle: tap the friend. Your recording is not kept.',
+    'Video: tap Yes, say a line, watch the 10 second video. It asks before putting it on your WhatsApp status; Kids mode never shares.',
+  ], [
+    'ఒక బొమ్మను ఎంచుకుని అవును నొక్కండి (కోడిపిల్ల, దూడ, కుక్కపిల్ల, ఏనుగు పిల్ల). పెన్సిల్ నొక్కి పేరు పెట్టండి.',
+    'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; మీ మాటలే సరదా గొంతుతో మళ్ళీ చెప్తుంది. తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
+    'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
+  ]),
   '/me/creator-camera': _H('Creator Camera', 'క్రియేటర్ కెమెరా', [
     'Stand the phone somewhere steady and step back. The voice says where to stand and if the light is low.',
     'Tap Record. If you leave the frame the recording pauses by itself and goes on when you are back; that part is not in the video.',
