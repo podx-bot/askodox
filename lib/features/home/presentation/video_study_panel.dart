@@ -7,8 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/backend_providers.dart';
 import '../data/askodox_video_service.dart';
-import 'question_mic.dart';
-import '../../../shared/widgets/icon_tips.dart';
+import '../../../shared/widgets/askodox_page_chat_bar.dart';
 
 String _pick(String lang, String en, String te, String hi) => switch (lang) { 'te' => te, 'hi' => hi, _ => en };
 
@@ -304,37 +303,21 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           ]),
         ),
       const SizedBox(height: 6),
-      Row(children: [
-        Expanded(
-          child: TextField(
-            key: const Key('askodoxVideoAskField'),
-            controller: _question,
-            textInputAction: TextInputAction.send,
-            onSubmitted: _ask,
-            decoration: InputDecoration(
-              isDense: true,
-              border: const OutlineInputBorder(),
-              hintText: _pick(lang, 'Ask about this video…', 'ఈ వీడియో గురించి అడగండి…', 'इस वीडियो के बारे में पूछें…'),
-            ),
-          ),
-        ),
-        // Speak the question here: the mic records INTO this video's Q&A.
-        AskodoxQuestionMic(
-          always: true, // a chat about this video, not a page mic
-          lang: lang,
-          onText: (words) {
-            _question.text = words;
-            if (!_asking) unawaited(_ask(words));
-          },
-        ),
-        IconButton(tooltip: askodoxIconTip(Icons.send_rounded), 
-          key: const Key('askodoxVideoAskSend'),
-          onPressed: _asking ? null : () => _ask(_question.text),
-          icon: _asking
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.send_rounded),
-        ),
-      ]),
+      // Owner 2026-12-12: the same Claude-style bar as every chat box; the mic (and the centre Ask) records INTO this
+      // video's Q&A.
+      AskodoxPageChatBar(
+        keyPrefix: 'askodoxVideoAsk',
+        fieldKey: const Key('askodoxVideoAskField'),
+        sendKey: const Key('askodoxVideoAskSend'),
+        controller: _question,
+        lang: lang,
+        enabled: !_asking,
+        talk: false,
+        clearOnSend: false,
+        followCentre: true,
+        hint: _pick(lang, 'Ask about this video…', 'ఈ వీడియో గురించి అడగండి…', 'इस वीडियो के बारे में पूछें…'),
+        onSend: (words) => unawaited(_ask(words)),
+      ),
       const SizedBox(height: 10),
       if (_market == null)
         OutlinedButton.icon(

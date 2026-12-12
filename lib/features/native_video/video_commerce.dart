@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +10,8 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../home/application/conversation_archive.dart';
 import 'native_video.dart';
-import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 
 /// Registered-video commerce on top of the backend's `/api/videos/...`
 /// (video_commerce.py): owner details + review status, metadata suggested
@@ -608,19 +610,20 @@ class _VideoQuestionsSheetState extends ConsumerState<VideoQuestionsSheet> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: Row(children: [
-                Expanded(
-                    child: TextField(
-                        key: const ValueKey('video-question-field'),
-                        controller: _text,
-                        maxLength: 1000,
-                        decoration: InputDecoration(
-                            counterText: '', hintText: t('Ask about this video…', 'ఈ వీడియో గురించి అడగండి…')))),
-                IconButton(tooltip: askodoxIconTip(Icons.send_rounded), 
-                    key: const ValueKey('video-question-send'),
-                    onPressed: _busy ? null : _post,
-                    icon: const Icon(Icons.send_rounded)),
-              ]),
+              // The Claude-style chat bar (owner 2026-12-12); questions go to the seller, so no Talk.
+              child: AskodoxPageChatBar(
+                keyPrefix: 'askodoxVideoQuestion',
+                fieldKey: const ValueKey('video-question-field'),
+                sendKey: const ValueKey('video-question-send'),
+                controller: _text,
+                lang: widget.te ? 'te' : 'en',
+                hint: t('Ask about this video…', 'ఈ వీడియో గురించి అడగండి…'),
+                maxLength: 1000,
+                enabled: !_busy,
+                talk: false,
+                clearOnSend: false,
+                onSend: (_) => unawaited(_post()),
+              ),
             ),
           ]),
         ),
