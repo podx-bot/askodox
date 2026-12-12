@@ -770,7 +770,36 @@ class PosFrontDesk:
                     found.append({"id": r["id"], "name": r["name"], "address": r["address"], "open": status == "open",
                                   "code": f"{QR_PREFIX}{r['id']}", "items": items})
         found.sort(key=lambda s: (not s["open"], not s["name"].lower().startswith(q), s["name"].lower()))
+        if len(found) < limit:  # owner test 2026-12-12: "testmilk" (an item) found no shop -- show the shops selling it
+            have = {s["id"] for s in found}
+            found += [s for s in self._shops_selling(q, limit) if s["id"] not in have]
         return found[:limit]
+
+    def _shops_selling(self, q: str, limit: int) -> List[Dict[str, Any]]:
+        """Open shops whose menu has an item matching what was typed, spaces ignored ("testmilk" = "Test Milk").
+        Each carries the matching item names so the person sees why the shop is listed."""
+        squash = re.sub(r"\s+", "", q.lower())
+        if len(squash) < 3:
+            return []
+        out: Dict[str, Dict[str, Any]] = {}
+        with self.store._connect() as conn:
+            rows = conn.execute(
+                "SELECT p.business_id AS bid, p.name AS item, b.name AS name, b.address AS address, b.status AS status"
+                " FROM pos_products p JOIN pos_businesses b ON b.id = p.business_id WHERE p.active = 1 AND"
+                " (replace(lower(p.name), ' ', '') LIKE ? OR replace(lower(p.name_te), ' ', '') LIKE ?) LIMIT 200",
+                (f"%{squash}%", f"%{squash}%")).fetchall()
+            for r in rows:
+                status = (r["status"] or "open")
+                if status == "closed":
+                    continue
+                row = out.setdefault(r["bid"], {"id": r["bid"], "name": r["name"], "address": r["address"],
+                                                "open": status == "open", "code": f"{QR_PREFIX}{r['bid']}",
+                                                "items": 0, "matched": []})
+                row["items"] += 1
+                if len(row["matched"]) < 3:
+                    row["matched"].append(r["item"])
+        shops = sorted(out.values(), key=lambda s: (not s["open"], -s["items"], s["name"].lower()))
+        return shops[:limit]
 
     def shop_pins(self, ids: List[str]) -> Dict[str, tuple]:
         """Map pins the owners set in their shop profile (shop_follows.shop_profiles: lat / lng). {} when none."""
