@@ -21,7 +21,7 @@ import 'people_common.dart';
 
 const askodoxPostKinds = <String, (String, String, IconData)>{
   'item': ('Used item', 'వాడిన వస్తువు', Icons.sell_outlined),
-  'rent': ('Rent', 'అద్దెకు', Icons.home_rounded),
+  'rent': ('Rent', 'అద్దెకు', Icons.home_outlined),
   'sale': ('Property sale', 'ఇల్లు / స్థలం అమ్మకం', Icons.apartment_rounded),
   'vehicle': ('Vehicle', 'వాహనం', Icons.directions_car),
 };
