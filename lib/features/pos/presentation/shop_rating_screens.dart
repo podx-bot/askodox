@@ -337,6 +337,35 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             if ('${b['phone'] ?? ''}'.isNotEmpty)
               action('askodoxShopCall', Icons.call_outlined, te ? 'కాల్' : 'Call', () => unawaited(_open('tel:${b['phone']}')), 3),
           ]),
+          // Marketplace wave 2 (owner 2026-12-11): a shop that takes things in gets "Send work"; a shop that sells
+          // gets compare + old-item exchange.
+          if (p['is_owner'] != true && (_kitFlows(p).contains('4') || _kitFlows(p).contains('1'))) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (_kitFlows(p).contains('4'))
+                ActionChip(
+                  key: const Key('askodoxShopSendWork'),
+                  avatar: const Icon(Icons.home_repair_service_rounded, size: 18),
+                  label: Text(te ? 'పని పంపండి' : 'Send work'),
+                  onPressed: () => context.push('/shops/${widget.businessId}/service'),
+                ),
+              if (_kitFlows(p).contains('1')) ...[
+                ActionChip(
+                  key: const Key('askodoxShopCompare'),
+                  avatar: const Icon(Icons.compare_arrows, size: 18),
+                  label: Text(te ? 'పోల్చు / నా సైజు' : 'Compare / my size'),
+                  onPressed: () => context.push(
+                      '/shops/${widget.businessId}/compare?code=${Uri.encodeQueryComponent('${p['code'] ?? ''}')}'),
+                ),
+                ActionChip(
+                  key: const Key('askodoxShopExchange'),
+                  avatar: const Icon(Icons.smartphone_rounded, size: 18),
+                  label: Text(te ? 'పాతది ఇచ్చి కొత్తది' : 'Exchange old item'),
+                  onPressed: () => context.push('/shops/${widget.businessId}/exchange'),
+                ),
+              ],
+            ]),
+          ],
           if (p['is_owner'] == true)
             Padding(
               padding: const EdgeInsets.only(top: 8),

@@ -35,7 +35,7 @@ from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
 
 IST = timezone(timedelta(hours=5, minutes=30))
 STATUSES = ("asked", "accepted", "declined", "pickup", "received", "refunded", "cancelled")
-REASONS = ("damaged", "wrong_item", "looks_different", "size", "quality", "not_needed", "other")
+REASONS = ("damaged", "wrong_item", "looks_different", "size", "fit", "quality", "not_needed", "other")
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_return_rules (business_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1,"
     " days INTEGER, never TEXT NOT NULL DEFAULT '', said TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL DEFAULT '',"
@@ -175,6 +175,7 @@ def clean_photo_check(raw: Any) -> Dict[str, str]:
 
 REASON_WORDS = {"damaged": "it is damaged / broken", "wrong_item": "a different item came",
                 "looks_different": "the colour / design is different from the shop's photo", "size": "the size is wrong",
+                "fit": "it does not fit them (size is right on the label)",
                 "quality": "the quality is poor", "not_needed": "they no longer need it", "other": "another reason"}
 PHOTO_PROMPT = (
     "A customer is returning these items to a shop: {items}. Their reason: {reason}. Look ONLY at the photos. "

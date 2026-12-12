@@ -67,9 +67,21 @@ BOOK_OPEN = ("booked", "arrived")
 BOOK_NEXT = {"booked": ("arrived", "cancelled", "no_show", "done"), "arrived": ("done", "cancelled")}
 MAX_BOOK_AHEAD_DAYS = 365
 CHECK_IN, CHECK_OUT = time(12, 0), time(11, 0)  # day bookings: from noon to 11 AM on the leaving day
-JOB_STATUSES = ("received", "working", "ready", "delivered", "cancelled")
-JOB_NEXT = {"received": ("working", "ready", "cancelled"), "working": ("ready", "cancelled"),
-            "ready": ("delivered", "working"), "delivered": (), "cancelled": ()}
+# Owner 2026-12-11 (service orders from the app, ``service_orders.py``): asked -> quoted -> (customer yes) pickup ->
+# received -> working -> ready -> drop -> delivered; the customer's no = declined. A walk-in job still starts at received.
+JOB_STATUSES = ("asked", "quoted", "pickup", "received", "working", "ready", "drop", "delivered", "declined",
+                "cancelled")
+JOB_OPEN = ("asked", "quoted", "pickup", "received", "working", "ready", "drop")
+JOB_NEXT = {"asked": ("cancelled",), "quoted": ("cancelled",), "pickup": ("received", "cancelled"),
+            "received": ("working", "ready", "cancelled"), "working": ("ready", "cancelled"),
+            "ready": ("delivered", "working", "drop"), "drop": ("delivered", "ready"), "delivered": (),
+            "declined": (), "cancelled": ()}
+# Columns the app-side service orders add to the job card (old databases get them on start).
+JOB_MIGRATIONS = (("kind", "TEXT NOT NULL DEFAULT ''"), ("pickup", "INTEGER NOT NULL DEFAULT 0"),
+                  ("pickup_addr", "TEXT NOT NULL DEFAULT ''"), ("pickup_when", "TEXT NOT NULL DEFAULT ''"),
+                  ("quote_note", "TEXT NOT NULL DEFAULT ''"), ("warranty_days", "INTEGER NOT NULL DEFAULT 0"),
+                  ("item_count", "INTEGER NOT NULL DEFAULT 0"), ("measurements", "TEXT NOT NULL DEFAULT ''"),
+                  ("delivered_at", "TEXT NOT NULL DEFAULT ''"))
 MEMBER_STATUSES = ("active", "paused", "stopped")
 MAX_PAISE = 10_00_00_000_00
 
@@ -119,6 +131,13 @@ class _Base:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            have = {r[1] for r in conn.execute("PRAGMA table_info(pos_jobs)")}
+            for column, kind in JOB_MIGRATIONS:
+                if column not in have:
+                    try:
+                        conn.execute(f"ALTER TABLE pos_jobs ADD COLUMN {column} {kind}")
+                    except sqlite3.OperationalError:
+                        pass  # another worker added it first
 
     def _now(self) -> str:
         return self.clock().isoformat()
@@ -360,6 +379,14 @@ class PosJobs(_Base):
                "balance_paise": max(0, row["estimate_paise"] - row["advance_paise"]), "ready_by": row["ready_by"],
                "status": row["status"], "customer_name": row["customer_name"], "created_at": row["created_at"],
                "history": json.loads(row["history"] or "[]")}
+        keys = row.keys()
+        if "kind" in keys and row["kind"]:
+            out.update({"kind": row["kind"], "pickup": bool(row["pickup"]), "pickup_when": row["pickup_when"],
+                        "quote_note": row["quote_note"], "warranty_days": row["warranty_days"],
+                        "item_count": row["item_count"],
+                        "measurements": json.loads(row["measurements"]) if row["measurements"] else None})
+            if for_shop:
+                out["pickup_addr"] = row["pickup_addr"]
         if for_shop:
             out["customer_phone"] = row["customer_phone"]
             out["in_app"] = bool(row["customer_user"])
@@ -403,9 +430,10 @@ class PosJobs(_Base):
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "customers")
             if status == "open":
-                rows = conn.execute("SELECT * FROM pos_jobs WHERE business_id = ? AND status IN ('received', 'working',"
-                                    " 'ready') ORDER BY CASE status WHEN 'ready' THEN 0 ELSE 1 END, ready_by = '',"
-                                    " ready_by, token", (business_id,)).fetchall()
+                rows = conn.execute("SELECT * FROM pos_jobs WHERE business_id = ? AND status IN ('asked', 'quoted',"
+                                    " 'pickup', 'received', 'working', 'ready', 'drop') ORDER BY CASE status WHEN"
+                                    " 'asked' THEN 0 WHEN 'ready' THEN 1 WHEN 'pickup' THEN 2 ELSE 3 END,"
+                                    " ready_by = '', ready_by, token", (business_id,)).fetchall()
             elif status in JOB_STATUSES:
                 rows = conn.execute("SELECT * FROM pos_jobs WHERE business_id = ? AND status = ? ORDER BY updated_at DESC"
                                     " LIMIT 100", (business_id, status)).fetchall()
@@ -449,6 +477,8 @@ class PosJobs(_Base):
             history = json.loads(row["history"] or "[]")
             if "status" in changes:
                 history.append({"status": changes["status"], "at": now})
+                if changes["status"] == "delivered":
+                    changes["delivered_at"] = now
             sets = ", ".join(f"{k} = ?" for k in changes)
             conn.execute(f"UPDATE pos_jobs SET {sets}, history = ?, updated_at = ? WHERE id = ?",
                          (*changes.values(), json.dumps(history[-20:]), now, job_id))
@@ -461,6 +491,10 @@ class PosJobs(_Base):
             if fresh["customer_user"]:
                 self.notify(fresh["customer_user"], f"{shop}: రెడీ / Ready", words, "/me/jobs", f"job-ready:{job_id}")
             out["whatsapp_url"] = _wa(fresh["customer_phone"], words)
+        if changes.get("status") in ("drop", "delivered", "cancelled") and fresh["kind"]:
+            from app.services.service_orders import after_status
+
+            after_status(self.store, fresh, shop, changes["status"], self.notify, self.clock)
         return out
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
