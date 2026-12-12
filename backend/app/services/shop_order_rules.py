@@ -10,6 +10,12 @@
 * The owner overrides with one tap (``pos_frontdesk.override``): an auto-accepted order can be turned down, an
   auto-rejected one accepted within ``OVERRIDE_MINUTES``.
 * Default: auto-accept ON (the owner's decision); a shop switches it off by saying so or with the switch.
+* Owner 2026-12-12: only an order PAID UP FRONT (safe pay) or a cash / pay-later order from a KNOWN buyer (one who has
+  collected an order from this shop before, or who is standing in the shop: table QR, the shop's desk phone) is
+  accepted by itself. A cash order from a NEW buyer rings the shop by voice and waits for its one-tap yes / no
+  (``new_cash``), so a buyer who never comes costs the shop nothing.
+* Owner 2026-12-12: after the yes the steps move by themselves (``auto_steps``, see pos_frontdesk ``_auto_steps``);
+  the owner can say "status nene marustha" / "auto steps off" to do them by hand.
 """
 from __future__ import annotations
 
@@ -22,9 +28,9 @@ OVERRIDE_MINUTES = 15
 SCHEMA = ("CREATE TABLE IF NOT EXISTS pos_order_rules (business_id TEXT PRIMARY KEY, auto_accept INTEGER NOT NULL"
           " DEFAULT 1, close_after TEXT NOT NULL DEFAULT '', open_from TEXT NOT NULL DEFAULT '', min_order_paise INTEGER"
           " NOT NULL DEFAULT 0, max_km REAL, no_delivery INTEGER NOT NULL DEFAULT 0, said TEXT NOT NULL DEFAULT '',"
-          " updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)")
+          " updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, auto_steps INTEGER NOT NULL DEFAULT 1)")
 DEFAULTS = {"auto_accept": True, "close_after": "", "open_from": "", "min_order_paise": 0, "max_km": None,
-            "no_delivery": False}
+            "no_delivery": False, "auto_steps": True}
 
 _NIGHT = r"రాత్రి|night|pm|p\.m|సాయంత్రం|evening|shaam|raat|रात|शाम"
 _MORNING = r"ఉదయం|పొద్దున|morning|am|a\.m|subah|सुबह"
@@ -52,6 +58,13 @@ def parse_said(text: str) -> Dict[str, Any]:
     raw = re.sub(r"\s+", " ", str(text or "")).strip()[:300]
     low = raw.lower()
     out: Dict[str, Any] = {}
+    if re.search(r"(?:status|స్టేటస్|steps?|స్టెప్స్?)\s*(?:ఆటో|auto)|auto\s*(?:status|steps?)|ఆటో\s*(?:స్టేటస్|స్టెప్స్?)", low):
+        if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop)|నేనే", low):
+            out["auto_steps"] = False
+        elif re.search(r"\b(?:on|పెట్టు|కావాలి|start|చేయి)", low):
+            out["auto_steps"] = True
+    elif re.search(r"(?:status|స్టేటస్)\s*(?:నేనే|nene|i will)", low):
+        out["auto_steps"] = False
     if re.search(r"auto\s*accept|ఆటో\s*(?:యాక్సెప్ట్|అంగీకారం)|ఆటోమేటిక్", low):
         if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop|నేనే చూస్తా)", low):
             out["auto_accept"] = False
@@ -100,8 +113,14 @@ def describe(rules: Dict[str, Any], te: bool = True) -> str:
         bits.append(f"{rules['max_km']:g} km దాటితే డెలివరీ వద్దు" if te else f"no delivery beyond {rules['max_km']:g} km")
     if rules.get("no_delivery"):
         bits.append("డెలివరీ ఆపారు" if te else "delivery off")
-    head = "స్టాక్ ఉన్న ఆర్డర్లు ASKODOX తనే ఒప్పుకుంటుంది" if te else "ASKODOX accepts in-stock orders by itself"
-    return head + (": " + ", ".join(bits) if bits else "") + "."
+    head = ("స్టాక్ ఉన్న ఆర్డర్లు ASKODOX తనే ఒప్పుకుంటుంది (ముందే డబ్బు కట్టినవి, పాత కస్టమర్ల క్యాష్ ఆర్డర్లు; కొత్త కస్టమర్ క్యాష్"
+            " ఆర్డర్ అయితే మిమ్మల్ని వాయిస్‌తో అడుగుతుంది)" if te else
+            "ASKODOX accepts in-stock orders by itself (paid up front, or cash from a buyer who came before; a cash order"
+            " from a new buyer asks you by voice)")
+    steps = ("" if rules.get("auto_steps", True) is False else
+             (" ఒప్పుకున్నాక తయారవుతోంది / సిద్ధం / అందజేశారు ఆటోగా మారుతాయి." if te else
+              " After the yes, Preparing / Ready / Handed over move by themselves."))
+    return head + (": " + ", ".join(bits) if bits else "") + "." + steps
 
 
 def _minutes(hhmm: str) -> int:
@@ -110,9 +129,12 @@ def _minutes(hhmm: str) -> int:
 
 
 def decide(rules: Dict[str, Any], order: Dict[str, Any], now: datetime, *, short: List[str],
-           alternatives: List[str], km: Optional[float] = None) -> Dict[str, Any]:
+           alternatives: List[str], km: Optional[float] = None, paid: bool = True,
+           known: bool = True) -> Dict[str, Any]:
     """order: kind, total_paise, item names; short = names NOT in stock; alternatives = in-stock items of this shop
-    that could stand in. Returns {"action": accept | reject | owner, "code", "te", "en", "alternative", "refund"}."""
+    that could stand in. paid = the money is already held (safe pay); known = the buyer collected an order from this
+    shop before, or is in the shop. Returns {"action": accept | reject | owner, "code", "te", "en", "alternative",
+    "refund"}."""
     refund_te = "మీ దగ్గర డబ్బులు తీసుకోలేదు — రీఫండ్ అవసరం లేదు."
     refund_en = "No money was taken from you -- nothing to refund."
     if not rules.get("auto_accept", True):
@@ -155,4 +177,7 @@ def decide(rules: Dict[str, Any], order: Dict[str, Any], now: datetime, *, short
                       (f"In stock instead: {alt}." if alt else "Try again later or a shop nearby."))
     if short:
         return {"action": "owner", "code": "partly_short", "short": short}
+    if not paid and not known:  # owner 2026-12-12: a new buyer's cash order -> the shop's one-tap yes / no
+        return {"action": "owner", "code": "new_cash", "te": "కొత్త కస్టమర్ క్యాష్ ఆర్డర్ — ఒప్పుకుంటారా? అవును / కాదు",
+                "en": "A new buyer's cash order -- accept it? Yes / No"}
     return {"action": "accept", "code": "in_stock_rules_ok"}

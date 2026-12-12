@@ -81,6 +81,18 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     }
   }
 
+  /// Owner 2026-12-12: the buyer says "I got it" -- the shop's order moves to Handed over / Served / Delivered.
+  Future<void> _gotIt() async {
+    try {
+      final o = await _repo.deskReceivedMine(widget.orderId);
+      if (!mounted) return;
+      setState(() => _order = o);
+      askodoxPosSnack(context, _te ? 'షాప్‌కి చెప్పాం: మీకు అందింది' : 'The shop knows you got it');
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, '$e');
+    }
+  }
+
   Future<void> _cancel() async {
     final te = _te;
     final sure = await showDialog<bool>(
@@ -271,6 +283,15 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               child: Text('${promise['te']}',
                   key: const Key('askodoxOrderTrackStepsPromise'),
                   style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
+            ),
+          if (const ['ready', 'packed', 'out_for_delivery'].contains('${o['stage']}'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: FilledButton.tonal(
+                key: const Key('askodoxOrderTrackStepsGotIt'),
+                onPressed: _gotIt,
+                child: Text(te ? 'అందింది' : 'I got it'),
+              ),
             ),
           if (trackUrl.startsWith('https://'))
             Align(

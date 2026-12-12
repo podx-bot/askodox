@@ -83,4 +83,31 @@ void main() {
     expect((api.calls['POST /api/pos/order-desk/mine/o1/pay-choice'] as Map)['choice'], 'cash');
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('owner 2026-12-12: a ready order shows "I got it"; one tap tells the shop', (tester) async {
+    final api = _Api((m, path, b) {
+      final got = m == 'POST' && path.endsWith('/received');
+      return {
+        'id': 'o2',
+        'business_name': 'Test Shop',
+        'kind': 'takeaway',
+        'stage': got ? 'handed' : 'packed',
+        'stage_text': {'en': got ? 'Handed over' : 'Packed', 'te': got ? 'అందజేశారు' : 'ప్యాక్'},
+        'flow': ['placed', 'accepted', 'preparing', 'ready', 'packed', 'handed', 'done'],
+        'timeline': const [],
+        'items': const [],
+        'estimate_paise': 0,
+        'can_cancel': false,
+      };
+    });
+    await _pump(tester, api, const AskodoxOrderTrackStepsScreen(orderId: 'o2'));
+    final gotIt = find.byKey(const Key('askodoxOrderTrackStepsGotIt'));
+    expect(gotIt, findsOneWidget);
+    await tester.ensureVisible(gotIt);
+    await tester.tap(gotIt);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(api.calls.containsKey('POST /api/pos/order-desk/mine/o2/received'), isTrue);
+    expect(find.byKey(const Key('askodoxOrderTrackStepsGotIt')), findsNothing);
+  });
 }
