@@ -1,0 +1,794 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/providers/backend_providers.dart';
+import '../../services/voice_endpointing.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
+import '../guide/eye_bar.dart';
+import '../money_home/money_home_store.dart' show askodoxMyShopsProvider, askodoxPickShop;
+import '../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
+import '../reel_machine/reel_machine_logic.dart' show askodoxReelChoiceOf;
+import 'buddy_api.dart';
+import 'buddy_logic.dart';
+import 'buddy_store.dart';
+import 'buddy_widgets.dart';
+
+/// The friend's own mic: a child's short "hi" counts (0.25 s), it stops 1.2 s after the words end, 8 s at most.
+AskodoxVoiceEndpointer askodoxBuddyEndpointer() => AskodoxVoiceEndpointer(
+      calibration: const Duration(milliseconds: 300),
+      silenceAfterSpeech: const Duration(milliseconds: 1200),
+      noSpeechTimeout: const Duration(seconds: 6),
+      maxDuration: const Duration(seconds: 8),
+      minimumSpeech: const Duration(milliseconds: 250),
+    );
+
+/// A question on the page that the person answers with yes / no / stop (by tap or on the eye bar).
+class _Ask {
+  const _Ask(this.id, this.question, {this.stop = false, this.value = ''});
+  final String id;
+  final String question;
+  final bool stop;
+  final String value;
+}
+
+enum _Busy { none, listening, thinking, playing, video }
+
+/// `/me/buddy` -- the talking friend (owner 2026-12-12, docs/designs/askodox-buddy).
+class AskodoxBuddyScreen extends ConsumerStatefulWidget {
+  const AskodoxBuddyScreen({super.key, this.start = ''});
+
+  /// `feed` = the morning hello's yes (the food chips are open).
+  final String start;
+
+  @override
+  ConsumerState<AskodoxBuddyScreen> createState() => _AskodoxBuddyScreenState();
+}
+
+class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with WidgetsBindingObserver {
+  static const _device = MethodChannel('com.askodox.app/device');
+  static const _pattern = '/me/buddy';
+
+  final _player = AskodoxBuddyPlayer();
+  final _tickle = AskodoxBuddyTickle();
+  final _clock = Stopwatch();
+  final _played = Stopwatch();
+  AskodoxVoiceEndpointer _ear = askodoxBuddyEndpointer();
+  Timer? _micPoll, _poseTimer;
+
+  String _pose = 'idle';
+  double _level = 0;
+  String _bubble = '';
+  String _note = '';
+  _Busy _busy = _Busy.none;
+  bool _feeding = false;
+  bool _forVideo = false;
+  bool _restAsked = false;
+  _Ask? _ask;
+  String _picked = ''; // the animal being looked at in the picker
+  File? _clip;
+  VideoPlayerController? _clipPlayer;
+
+  String get _lang => askodoxBuddyLang(Localizations.localeOf(context).languageCode);
+  String _t(String en, String te, String hi) => _lang == 'te' ? te : (_lang == 'hi' ? hi : en);
+  AskodoxBuddyApi get _api => AskodoxBuddyApi(ref.read(askodoxSignedApiProvider));
+  AskodoxBuddyState get _me => ref.read(askodoxBuddyProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _feeding = widget.start == 'feed';
+    _played.start();
+    unawaited(_clearOldClips());
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_opened()));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    AskodoxEyeBarWords.release(_pattern, _onWords);
+    _micPoll?.cancel();
+    _poseTimer?.cancel();
+    unawaited(_player.stop());
+    if (_busy == _Busy.listening) _device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null);
+    unawaited(_dropClip());
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      unawaited(_player.stop());
+      if (_busy == _Busy.listening) unawaited(_cancelListening());
+    }
+  }
+
+  Future<void> _opened() async {
+    // The chat's reply voice stops: two voices never talk at once.
+    try {
+      await _device.invokeMethod<bool>('stopSpeaking');
+    } catch (_) {}
+    final me = _me;
+    if (me.picked) {
+      unawaited(AskodoxBuddyPictures.instance.warm(me.animal));
+      if (!_feeding) await _say('hello');
+    }
+  }
+
+  // --- answers by voice on the eye bar ----------------------------------------------------------------------
+
+  void _setAsk(_Ask? ask) {
+    setState(() => _ask = ask);
+    if (ask == null) {
+      AskodoxEyeBarWords.release(_pattern, _onWords);
+    } else {
+      AskodoxEyeBarWords.take(_pattern, _onWords);
+    }
+  }
+
+  void _onWords(String text) {
+    final choice = askodoxReelChoiceOf(text);
+    if (choice.isNotEmpty && _ask != null) unawaited(_answer(choice));
+  }
+
+  Future<void> _answer(String choice) async {
+    final ask = _ask;
+    if (ask == null) return;
+    _setAsk(null);
+    final notifier = ref.read(askodoxBuddyProvider.notifier);
+    switch (ask.id) {
+      case 'pick':
+        if (choice == 'yes') {
+          await notifier.pick(ask.value);
+          unawaited(AskodoxBuddyPictures.instance.warm(ask.value));
+          setState(() => _picked = '');
+          await _say('hello');
+        } else {
+          setState(() => _picked = '');
+        }
+      case 'video':
+        if (choice == 'yes') await _startListening(forVideo: true);
+      case 'share':
+        if (choice == 'yes') {
+          await _share();
+        } else {
+          await _dropClip();
+          setState(() => _note = _t('The video is gone from this phone.', 'వీడియో ఈ ఫోన్ నుంచి తీసేశాను.',
+              'वीडियो इस फ़ोन से हटा दिया।'));
+        }
+      case 'kids_off':
+        if (choice == 'yes') await notifier.setMode(ask.value);
+      case 'rest':
+        if (choice == 'yes' || choice == 'stop') {
+          await _say('bye');
+          if (mounted) context.pop();
+        }
+    }
+  }
+
+  // --- talking ------------------------------------------------------------------------------------------------
+
+  Future<void> _say(String line) async {
+    final me = _me;
+    if (!me.picked) return;
+    final pose = line.startsWith('giggle') || line == 'enough' ? 'laugh' : (line == 'yum' ? 'eat' : 'talk');
+    setState(() {
+      _bubble = askodoxBuddyLine(line, _lang);
+      _pose = pose;
+    });
+    final audio = await _api.line(me.animal, me.mode, line, _lang);
+    if (!mounted) return;
+    if (audio != null) {
+      setState(() => _busy = _Busy.playing);
+      await _player.play(audio, _lang, (level) {
+        if (mounted) setState(() => _level = level);
+      });
+      if (!mounted) return;
+      setState(() => _busy = _Busy.none);
+    }
+    _settle(audio == null ? 2200 : 400);
+  }
+
+  /// Back to the waiting pose after a moment (sleepy when the belly is low).
+  void _settle(int afterMs) {
+    _poseTimer?.cancel();
+    _poseTimer = Timer(Duration(milliseconds: afterMs), () {
+      if (!mounted || _busy != _Busy.none) return;
+      setState(() {
+        _pose = ref.read(askodoxBuddyProvider.notifier).bellyNow() <= 30 ? 'sleepy' : 'idle';
+        _level = 0;
+      });
+    });
+  }
+
+  Future<void> _startListening({bool forVideo = false}) async {
+    if (_busy != _Busy.none) return;
+    await _player.stop();
+    bool? started;
+    try {
+      await askodoxFreeMicForRecording();
+      started = await _device.invokeMethod<bool>('startVoiceRecording', {'languageCode': _lang});
+    } catch (_) {
+      started = false;
+    }
+    if (!mounted) return;
+    if (started != true) {
+      setState(() => _note = _t('The mic did not start. Allow the microphone for ASKODOX and tap again.',
+          'మైక్ మొదలవ్వలేదు. ASKODOX కి మైక్ అనుమతి ఇచ్చి మళ్ళీ నొక్కండి.',
+          'माइक शुरू नहीं हुआ। ASKODOX को माइक की अनुमति देकर फिर दबाइए।'));
+      return;
+    }
+    _ear = askodoxBuddyEndpointer();
+    _clock
+      ..reset()
+      ..start();
+    setState(() {
+      _forVideo = forVideo;
+      _busy = _Busy.listening;
+      _note = '';
+      _pose = 'idle';
+      _bubble = _t('I am listening... say something!', 'వింటున్నాను... ఏదైనా చెప్పు!', 'सुन रहा हूँ... कुछ बोलो!');
+    });
+    _micPoll?.cancel();
+    _micPoll = Timer.periodic(const Duration(milliseconds: 150), (_) => unawaited(_micTick()));
+  }
+
+  Future<void> _micTick() async {
+    if (_busy != _Busy.listening) return;
+    int amplitude = 0;
+    try {
+      amplitude = await _device.invokeMethod<int>('voiceRecordingLevel') ?? 0;
+    } catch (_) {}
+    if (!mounted || _busy != _Busy.listening) return;
+    setState(() => _level = (amplitude / 12000).clamp(0.0, 1.0));
+    if (_ear.add(amplitude, _clock.elapsed) != VoiceEndpointDecision.keepRecording) unawaited(_stopListening());
+  }
+
+  Future<void> _cancelListening() async {
+    _micPoll?.cancel();
+    try {
+      await _device.invokeMethod<Object?>('cancelVoiceRecording');
+    } catch (_) {}
+    if (mounted) setState(() => _busy = _Busy.none);
+  }
+
+  Future<void> _stopListening() async {
+    if (_busy != _Busy.listening) return;
+    _micPoll?.cancel();
+    setState(() => _busy = _Busy.thinking);
+    String? path;
+    try {
+      path = await _device.invokeMethod<String>('stopVoiceRecording');
+    } catch (_) {}
+    Uint8List? recording;
+    if (path != null && path.isNotEmpty) {
+      final file = File(path);
+      try {
+        recording = await file.readAsBytes();
+      } catch (_) {}
+      try {
+        await file.delete(); // the person's voice never stays on the phone either
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (recording == null || recording.isEmpty || !_ear.heardSpeech) {
+      setState(() {
+        _busy = _Busy.none;
+        _bubble = _t('I did not hear you. Tap and say it a little louder!', 'నాకు వినిపించలేదు. నొక్కి కొంచెం గట్టిగా చెప్పు!',
+            'मुझे सुनाई नहीं दिया। दबाकर थोड़ा ज़ोर से बोलो!');
+      });
+      return;
+    }
+    if (_forVideo) {
+      await _makeVideo(recording);
+    } else {
+      await _talkBack(recording);
+    }
+  }
+
+  Future<void> _talkBack(Uint8List recording) async {
+    final me = _me;
+    setState(() => _bubble = '...');
+    final out = await _api.voice(recording, me.animal, me.mode);
+    if (!mounted) return;
+    final audio = out.value;
+    if (audio == null) {
+      setState(() {
+        _busy = _Busy.none;
+        _bubble = _missWords(out.miss);
+      });
+      return;
+    }
+    setState(() {
+      _busy = _Busy.playing;
+      _pose = 'talk';
+      _bubble = '';
+    });
+    await _player.play(audio, _lang, (level) {
+      if (mounted) setState(() => _level = level);
+    });
+    if (!mounted) return;
+    setState(() => _busy = _Busy.none);
+    _settle(300);
+    _maybeRest();
+  }
+
+  String _missWords(AskodoxBuddyMiss? miss) {
+    switch (miss) {
+      case AskodoxBuddyMiss.noVoice:
+        return _t('I did not hear any words. Say it again!', 'మాటలు వినిపించలేదు. మళ్ళీ చెప్పు!', 'कोई बात सुनाई नहीं दी। फिर से बोलो!');
+      case AskodoxBuddyMiss.dayDone:
+        return _t('I am tired for today. Let us play again tomorrow!', 'ఈ రోజుకి అలసిపోయాను. రేపు మళ్ళీ ఆడదాం!',
+            'आज के लिए थक गया। कल फिर खेलेंगे!');
+      case AskodoxBuddyMiss.busy:
+        return _t('Many friends are talking now. Try again in a minute.', 'ఇప్పుడు చాలామంది మాట్లాడుతున్నారు. ఒక నిమిషంలో మళ్ళీ నొక్కు.',
+            'अभी बहुत लोग बात कर रहे हैं। एक मिनट में फिर दबाइए।');
+      case AskodoxBuddyMiss.offline:
+      case null:
+        return _t('No internet now. Check the net and tap again.', 'ఇప్పుడు నెట్ లేదు. నెట్ చూసి మళ్ళీ నొక్కు.',
+            'अभी नेट नहीं है। नेट देखकर फिर दबाइए।');
+    }
+  }
+
+  /// Kids mode: after 20 minutes the friend asks for a rest (once).
+  void _maybeRest() {
+    if (_me.mode != 'kids' || _restAsked || _played.elapsed < askodoxBuddyKidsRest) return;
+    _restAsked = true;
+    unawaited(_say('rest'));
+    _setAsk(_Ask('rest', _t('Shall we stop for now?', 'ఇప్పటికి ఆపుదామా?', 'अभी के लिए रुकें?')));
+  }
+
+  // --- feed and tickle ----------------------------------------------------------------------------------------
+
+  Future<void> _feed(AskodoxBuddyFood food) async {
+    if (_busy != _Busy.none) return;
+    final out = await ref.read(askodoxBuddyProvider.notifier).feed();
+    if (!mounted) return;
+    setState(() => _feeding = false);
+    if (out.ate) {
+      setState(() => _pose = 'eat');
+      await _say(out.full ? 'full' : 'yum');
+    } else {
+      await _say('full');
+    }
+    _maybeRest();
+  }
+
+  Future<void> _tap() async {
+    if (_busy == _Busy.listening || _busy == _Busy.video) return;
+    final line = _tickle.tap(DateTime.now());
+    if (line == null) return;
+    await _player.stop();
+    if (!mounted) return;
+    setState(() => _busy = _Busy.none);
+    await _say(line);
+    _maybeRest();
+  }
+
+  // --- the video ----------------------------------------------------------------------------------------------
+
+  Future<void> _makeVideo(Uint8List recording) async {
+    final me = _me;
+    setState(() {
+      _busy = _Busy.video;
+      _bubble = _t('Making your video...', 'నీ వీడియో చేస్తున్నాను...', 'तुम्हारा वीडियो बना रहा हूँ...');
+    });
+    var businessId = '';
+    if (me.mode == 'shop') {
+      final shops = ref.read(askodoxMyShopsProvider).valueOrNull ?? const [];
+      businessId = '${askodoxPickShop(shops, null)?['id'] ?? ''}';
+    }
+    final out = await _api.video(recording,
+        animal: me.animal, mode: me.mode, name: me.nameIn(_lang), lang: _lang, businessId: businessId);
+    if (!mounted) return;
+    final bytes = out.value;
+    if (bytes == null) {
+      setState(() {
+        _busy = _Busy.none;
+        _bubble = _missWords(out.miss);
+      });
+      return;
+    }
+    await _dropClip();
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/buddy_${DateTime.now().millisecondsSinceEpoch}.mp4');
+      await file.writeAsBytes(bytes, flush: true);
+      final controller = VideoPlayerController.file(file);
+      await controller.initialize();
+      await controller.play();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _clip = file;
+        _clipPlayer = controller;
+        _busy = _Busy.none;
+        _bubble = '';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _busy = _Busy.none);
+      return;
+    }
+    if (_me.mode == 'kids') {
+      // Kids mode never offers sharing.
+      setState(() => _note = _t('Here is your video! It stays only on this page.', 'ఇదిగో నీ వీడియో! ఇది ఈ పేజీలోనే ఉంటుంది.',
+          'यह रहा तुम्हारा वीडियो! यह इसी पेज पर रहेगा।'));
+      return;
+    }
+    _setAsk(_Ask('share', _t('Put this video on your WhatsApp status? Your contacts will see it.',
+        'ఈ వీడియో మీ WhatsApp స్టేటస్‌లో పెట్టనా? మీ కాంటాక్ట్స్ చూస్తారు.',
+        'यह वीडियो आपके WhatsApp स्टेटस पर लगाऊँ? आपके कॉन्टैक्ट देखेंगे।'), stop: true));
+  }
+
+  Future<void> _share() async {
+    final clip = _clip;
+    if (clip == null) return;
+    try {
+      await _device.invokeMethod<bool>('shareFile', {
+        'path': clip.path,
+        'mime': 'video/mp4',
+        'title': _t('Share video', 'వీడియో షేర్', 'वीडियो शेयर'),
+        'packages': ['com.whatsapp', 'com.whatsapp.w4b'],
+      });
+      if (mounted) {
+        setState(() => _note = _t('In WhatsApp, pick "My status".', 'WhatsApp లో "My status" ఎంచుకోండి.',
+            'WhatsApp में "My status" चुनिए।'));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _dropClip() async {
+    final player = _clipPlayer;
+    final clip = _clip;
+    _clipPlayer = null;
+    _clip = null;
+    try {
+      await player?.dispose();
+    } catch (_) {}
+    try {
+      await clip?.delete();
+    } catch (_) {}
+  }
+
+  /// A video left behind when the app was closed mid-way is removed the next time the page opens.
+  Future<void> _clearOldClips() async {
+    try {
+      final dir = await getTemporaryDirectory();
+      await for (final entry in dir.list()) {
+        final name = entry.uri.pathSegments.isEmpty ? '' : entry.uri.pathSegments.last;
+        if (entry is File && name.startsWith('buddy_') && name.endsWith('.mp4')) await entry.delete();
+      }
+    } catch (_) {}
+  }
+
+  // --- the person's choices -------------------------------------------------------------------------------------
+
+  Future<void> _setMode(String mode) async {
+    final me = _me;
+    if (mode == me.mode) return;
+    if (me.mode == 'kids') {
+      _setAsk(_Ask('kids_off', _t('Leaving Kids mode: is a grown-up choosing this?', 'పిల్లల మోడ్ నుంచి మారుస్తున్నారు: పెద్దవాళ్ళే మారుస్తున్నారా?',
+          'बच्चों का मोड बदल रहे हैं: क्या कोई बड़ा बदल रहा है?'), value: mode));
+      return;
+    }
+    await ref.read(askodoxBuddyProvider.notifier).setMode(mode);
+  }
+
+  Future<void> _rename() async {
+    final me = _me;
+    final controller = TextEditingController(text: me.nameIn(_lang));
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_t('Friend\'s name', 'బొమ్మ పేరు', 'दोस्त का नाम')),
+        content: TextField(
+          key: const Key('askodoxBuddyNameBox'),
+          controller: controller,
+          autofocus: true,
+          maxLength: 24,
+          decoration: InputDecoration(helperText: _t('Up to 16 letters, no numbers.', '16 అక్షరాల వరకు, అంకెలు వద్దు.',
+              '16 अक्षर तक, अंक नहीं।')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('No', 'కాదు', 'नहीं'))),
+          FilledButton(
+              key: const Key('askodoxBuddyNameYes'),
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: Text(_t('Yes', 'అవును', 'हाँ'))),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (typed == null) return;
+    await ref.read(askodoxBuddyProvider.notifier).rename(typed);
+  }
+
+  // --- the page -----------------------------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final me = ref.watch(askodoxBuddyProvider);
+    final title = me.picked ? me.nameIn(_lang) : _t('Pick your friend', 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो');
+    return Scaffold(
+      backgroundColor: AskodoxLook.bg,
+      appBar: AskodoxAppBar(
+        title: Text(title),
+        actions: [
+          if (me.picked) ...[
+            IconButton(
+                key: const Key('askodoxBuddyRename'),
+                tooltip: _t('Change the name', 'పేరు మార్చు', 'नाम बदलो'),
+                icon: const Icon(Icons.edit_rounded),
+                onPressed: _busy == _Busy.none ? _rename : null),
+            IconButton(
+                key: const Key('askodoxBuddySwap'),
+                tooltip: _t('Another friend', 'వేరే బొమ్మ', 'दूसरा दोस्त'),
+                icon: const Icon(Icons.swap_horiz_rounded),
+                onPressed: _busy == _Busy.none
+                    ? () => ref.read(askodoxBuddyProvider.notifier).update(me.copy(animal: '', name: ''))
+                    : null),
+          ],
+        ],
+      ),
+      body: !me.loaded
+          ? const SizedBox.shrink()
+          : SafeArea(child: me.picked ? _friend(me) : _picker(me)),
+    );
+  }
+
+  Widget _picker(AskodoxBuddyState me) {
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+      Text(
+        _t('Pick a friend. It talks back in a funny voice, eats, laughs and makes little videos.',
+            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, తింటుంది, నవ్వుతుంది, చిన్న వీడియోలు చేస్తుంది.',
+            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, खाता है, हँसता है, छोटे वीडियो बनाता है।'),
+        style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
+      ),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.85,
+        children: [
+          for (final animal in askodoxBuddyAnimals)
+            InkWell(
+              key: Key('askodoxBuddyPick-$animal'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                setState(() => _picked = animal);
+                final kind = askodoxBuddyKinds[animal]![_lang]!;
+                _setAsk(_Ask('pick', _t('Make the $kind your friend?', '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
+                    value: animal));
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _picked == animal ? AskodoxLook.tealTint : AskodoxLook.cardA,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _picked == animal ? AskodoxLook.accentText : AskodoxLook.line, width: 2),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: Column(children: [
+                  Expanded(child: AskodoxBuddyFace(animal: animal, pose: 'idle')),
+                  Text(askodoxBuddyKinds[animal]![_lang]!,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                ]),
+              ),
+            ),
+        ],
+      ),
+      if (_ask != null) ...[const SizedBox(height: 12), _askCard(_ask!)],
+      const SizedBox(height: 8),
+      TextButton(
+        key: const Key('askodoxBuddyNoThanks'),
+        onPressed: () async {
+          await ref.read(askodoxBuddyProvider.notifier).update(me.copy(pickerOff: true));
+          if (mounted) context.pop();
+        },
+        child: Text(_t('No thanks, don\'t show it', 'వద్దు, చూపించకు', 'नहीं, मत दिखाओ')),
+      ),
+    ]);
+  }
+
+  Widget _friend(AskodoxBuddyState me) {
+    final belly = ref.read(askodoxBuddyProvider.notifier).bellyNow();
+    final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const [];
+    final modes = <String>['fun', if (shops.isNotEmpty || me.mode == 'shop') 'shop', 'kids'];
+    final working = _busy != _Busy.none;
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Row(children: [
+          Text(_t('Tummy', 'కడుపు', 'पेट'), style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                key: const Key('askodoxBuddyBelly'),
+                value: belly / 100,
+                minHeight: 10,
+                backgroundColor: AskodoxLook.line,
+                color: AskodoxLook.accent,
+              ),
+            ),
+          ),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final mode in modes)
+            ChoiceChip(
+              key: Key('askodoxBuddyMode-$mode'),
+              selected: me.mode == mode,
+              label: Text(mode == 'fun'
+                  ? _t('Fun', 'సరదా', 'मज़ा')
+                  : (mode == 'shop' ? _t('Shop', 'షాప్', 'दुकान') : _t('Kids', 'పిల్లలు', 'बच्चे'))),
+              onSelected: working ? null : (_) => unawaited(_setMode(mode)),
+            ),
+        ]),
+      ),
+      Expanded(
+        child: LayoutBuilder(builder: (context, box) {
+          final side = box.maxHeight.clamp(120.0, 420.0);
+          return Stack(alignment: Alignment.center, children: [
+            if (_clipPlayer != null && _clipPlayer!.value.isInitialized)
+              AspectRatio(
+                key: const Key('askodoxBuddyClip'),
+                aspectRatio: _clipPlayer!.value.aspectRatio,
+                child: VideoPlayer(_clipPlayer!),
+              )
+            else
+              GestureDetector(
+                key: const Key('askodoxBuddyStage'),
+                onTap: () => unawaited(_tap()),
+                child: SizedBox(
+                  height: side,
+                  width: side,
+                  child: Transform.scale(
+                    scaleY: _busy == _Busy.playing ? askodoxBuddyStretch(_level) : 1.0,
+                    alignment: Alignment.bottomCenter,
+                    child: AskodoxBuddyFace(animal: me.animal, pose: _pose),
+                  ),
+                ),
+              ),
+            if (_bubble.isNotEmpty && _clipPlayer == null)
+              Positioned(
+                top: 6,
+                left: 16,
+                right: 16,
+                child: AskodoxBuddyBubble(key: const Key('askodoxBuddyBubble'), text: _bubble),
+              ),
+            if (_busy == _Busy.thinking || _busy == _Busy.video)
+              const Positioned(bottom: 8, child: CircularProgressIndicator()),
+          ]);
+        }),
+      ),
+      if (_note.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Text(_note, key: const Key('askodoxBuddyNote'),
+              textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+        ),
+      if (_ask != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: _askCard(_ask!)),
+      if (_feeding && _ask == null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
+            for (final (i, food) in askodoxBuddyFoods[me.animal]!.indexed)
+              ActionChip(
+                key: Key('askodoxBuddyFood-$i'),
+                label: Text('${food.emoji} ${food.say(_lang)}', style: const TextStyle(fontSize: 16)),
+                onPressed: () => unawaited(_feed(food)),
+              ),
+          ]),
+        ),
+      if (_clipPlayer != null && _ask == null)
+        TextButton(
+          key: const Key('askodoxBuddyClipClose'),
+          onPressed: () async {
+            await _dropClip();
+            if (mounted) setState(() => _note = '');
+          },
+          child: Text(_t('Close the video', 'వీడియో మూసేయి', 'वीडियो बंद करो')),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+        child: Row(children: [
+          _button('askodoxBuddyTalk', _busy == _Busy.listening && !_forVideo ? '⏹' : '🎤',
+              _busy == _Busy.listening && !_forVideo ? _t('Stop', 'ఆపు', 'रोको') : _t('Talk', 'మాట్లాడు', 'बोलो'),
+              _busy == _Busy.listening
+                  ? () => unawaited(_stopListening())
+                  : (working ? null : () => unawaited(_startListening()))),
+          _button('askodoxBuddyFeed', '🍽️', _t('Feed', 'తినిపించు', 'खिलाओ'),
+              working ? null : () => setState(() => _feeding = !_feeding)),
+          _button('askodoxBuddyTickle', '🤭', _t('Tickle', 'గిలిగింత', 'गुदगुदी'), working ? null : () => unawaited(_tap())),
+          _button('askodoxBuddyVideo', _busy == _Busy.listening && _forVideo ? '⏹' : '🎬',
+              _busy == _Busy.listening && _forVideo ? _t('Stop', 'ఆపు', 'रोको') : _t('Video', 'వీడియో చెయ్', 'वीडियो'),
+              _busy == _Busy.listening
+                  ? () => unawaited(_stopListening())
+                  : (working
+                      ? null
+                      : () => _setAsk(_Ask('video', _t('Make a 10 second video? Say a line after you tap Yes.',
+                          '10 సెకన్ల వీడియో చేయనా? అవును నొక్కాక ఒక మాట చెప్పు.',
+                          '10 सेकंड का वीडियो बनाऊँ? हाँ दबाकर एक बात बोलो।'))))),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _button(String key, String emoji, String label, VoidCallback? onTap) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Material(
+            color: onTap == null ? AskodoxLook.raised : AskodoxLook.cardA,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              key: Key(key),
+              borderRadius: BorderRadius.circular(18),
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AskodoxLook.line),
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(emoji, style: const TextStyle(fontSize: 24)),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _askCard(_Ask ask) => Container(
+        key: const Key('askodoxBuddyAsk'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        decoration: BoxDecoration(
+          color: AskodoxLook.cardA,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AskodoxLook.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(ask.question, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+          const SizedBox(height: 10),
+          Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 6, children: [
+            if (ask.stop)
+              TextButton(
+                  key: const Key('askodoxBuddyStop'),
+                  onPressed: () => unawaited(_answer('stop')),
+                  child: Text(_t('Stop', 'ఆపు', 'रोको'))),
+            OutlinedButton(
+                key: const Key('askodoxBuddyNo'),
+                onPressed: () => unawaited(_answer('no')),
+                child: Text(_t('No', 'కాదు', 'नहीं'))),
+            FilledButton(
+                key: const Key('askodoxBuddyYes'),
+                onPressed: () => unawaited(_answer('yes')),
+                child: Text(_t('Yes', 'అవును', 'हाँ'))),
+          ]),
+        ]),
+      );
+}

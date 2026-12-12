@@ -135,6 +135,9 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   // Owner 2026-12-03: record a video with a frame guide (auto pause when you leave, earbuds key). For everyone = Me side.
   AskodoxLaunchPage('b.creatorcam', 'Creator Camera', 'క్రియేటర్ కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
       route: '/me/creator-camera'),
+  // Owner 2026-12-12: the talking friend -- talks back in a funny voice, eats, laughs, makes a short video.
+  AskodoxLaunchPage('b.buddy', 'My talking friend', 'నా బొమ్మ', Icons.pets_outlined, AskodoxLook.accentText,
+      route: '/me/buddy'),
   // Owner 2026-12-11: Camera AI -- count at the gate, ripe / raw, road watch, home alerts, birth watch, exercise.
   AskodoxLaunchPage('b.cameraai', 'Camera AI', 'కెమెరా AI', Icons.center_focus_strong_rounded, AskodoxLook.accentText,
       route: '/me/camera-ai'),  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup). At the end: new pages never

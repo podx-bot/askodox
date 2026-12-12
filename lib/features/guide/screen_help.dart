@@ -1325,6 +1325,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఎరుపు లేదా నారింజ లైన్: "ఆ page తెరువు" నొక్కి, మీ ఫోన్ కి bold లో చెప్పింది చేయండి. వెనక్కి వస్తే అదే ఆకుపచ్చ అవుతుంది.',
     'ఇంకా సమస్య ఉందా? "report పంపు" నొక్కితే ఫోన్ కంపెనీ పేరు, app వెర్షన్, ఈ లైన్లు మాత్రమే వెళ్తాయి. మీరు "పంపు" నొక్కితేనే.',
   ]),
+  '/me/buddy': _H('My talking friend', 'నా బొమ్మ', [
+    'Pick a friend (chick, calf, puppy or baby elephant) and tap Yes. Tap the pencil to give it a name.',
+    'Talk: tap the mic and say something; it says your words back in its funny voice. Feed: pick a food. Tickle: tap the friend. Your recording is not kept.',
+    'Video: tap Yes, say a line, watch the 10 second video. It asks before putting it on your WhatsApp status; Kids mode never shares.',
+  ], [
+    'ఒక బొమ్మను ఎంచుకుని అవును నొక్కండి (కోడిపిల్ల, దూడ, కుక్కపిల్ల, ఏనుగు పిల్ల). పెన్సిల్ నొక్కి పేరు పెట్టండి.',
+    'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; మీ మాటలే సరదా గొంతుతో మళ్ళీ చెప్తుంది. తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
+    'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
+  ]),
   '/me/camera-ai': _H('Camera AI', 'కెమెరా AI', [
     'Pick one job and tap Yes: count at the gate, ripe / raw count, while driving, baby / elder at home, birth watch or exercise. Everything runs on this phone; no photo, video or sound is sent.',
     'Answer the yes / no cards (what to count, which vehicle and limit, which sounds), point the phone and tap Start. Keep the page open; it slows down when the phone is hot or the battery is low.',

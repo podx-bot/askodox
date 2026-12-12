@@ -676,6 +676,10 @@ def create_app() -> FastAPI:
     from app.api.routes.camera_ai import router as camera_ai_router
 
     app.include_router(camera_ai_router)
+    # The talking friend (owner 2026-12-12, docs/designs/askodox-buddy).
+    from app.api.routes.buddy import router as buddy_router
+
+    app.include_router(buddy_router)
     from app.api.routes.shop_autosetup import router as shop_autosetup_router
 
     app.include_router(shop_autosetup_router)

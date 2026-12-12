@@ -246,6 +246,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             row('profile-mobility', 'me', Icons.local_taxi_outlined, 'Rides, parcels & carpool', 'రైడ్స్, పార్సెల్స్ & కార్‌పూల్',
                 'Book, track, or drive / deliver.', 'బుక్, ట్రాక్, లేదా డ్రైవ్ / డెలివర్.', () => context.push('/mobility'), route: '/mobility',
                 guide: 'screen_mobility', words: ['ride', 'parcel', 'auto', 'taxi', 'రైడ్', 'పార్సెల్']),
+            row('profile-buddy', 'me', Icons.pets_outlined, 'My talking friend', 'నా బొమ్మ',
+                'Talks back in a funny voice, eats, laughs, makes a video.', 'సరదా గొంతుతో మాట్లాడుతుంది, తింటుంది, నవ్వుతుంది, వీడియో చేస్తుంది.',
+                () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', 'buddy', 'दोस्त']),
             if (askodoxShowSmartTools && askodoxShownNow('profile-smart-tools'))
             row('profile-smart-tools', 'me', Icons.handyman_outlined, 'Smart Tools', 'స్మార్ట్ టూల్స్',
                 'Level, compass, calculators, photo inspection.', 'లెవెల్, దిక్సూచి, లెక్కలు, ఫోటో పరిశీలన.',
