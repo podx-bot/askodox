@@ -2242,7 +2242,7 @@ class PosFrontDesk:
                 self.bills.settle(business_id, user, row["invoice_id"], str(p.get("app") or p.get("method") or "cash"),
                                   min(int(p.get("amount_paise") or 0) or left, left), f"{txn}:s{index}"[:64])
             if payments:
-                self._paid_at_counter(business_id, user, row)
+                self._money_in(business_id, user, row)
             return self.order(business_id, user, order_id)
         line_discounts: Dict[str, int] = {}
         try:  # agreed prices (pos_bargain.py) come off the bill as line discounts
@@ -2265,24 +2265,42 @@ class PosFrontDesk:
             self.bills.share_to_user(business_id, result["id"], row["customer_user"], user)
         except Exception:
             pass
+        if payments:  # paid while billing (a table paying after eating, a delivery's cash at the door): it moves on too
+            self._money_in(business_id, user, {**row, "invoice_id": result["id"]})
         out = self.order(business_id, user, order_id)
         out["invoice_number"] = result.get("number")
         return out
 
-    def _paid_at_counter(self, business_id: str, user: str, row: Dict[str, Any]) -> None:
-        """Owner 2026-12-12: a ready takeaway that is paid at the counter has been handed over -- the buyer is standing
-        there. Done follows by itself once nothing is due."""
-        if row["kind"] != "takeaway" or row["stage"] not in ("ready", "packed"):
-            return
+    def _money_in(self, business_id: str, user: str, row: Dict[str, Any]) -> None:
+        """Owner 2026-12-12 ("డబ్బు తీసుకున్నాను" button): money recorded for an order's bill. A ready takeaway paid at the
+        counter has been handed over (the buyer is standing there); a delivery whose cash is in has been delivered (the
+        money was taken at the door). Then Done once nothing is due -- for every business type."""
         with self.store._tx() as conn:
-            fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["id"],)).fetchone())
-            if fresh["stage"] not in ("ready", "packed") or pos_pack_check.blocked(conn, row["id"]):
+            fresh = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["id"],)).fetchone()
+            if fresh is None:
                 return
-            self._set_stage(conn, fresh, "handed", user, "కౌంటర్‌లో డబ్బు తీసుకున్నారు (paid at the counter)",
-                            delivered_at=fresh.get("delivered_at") or self._now().isoformat())
+            fresh = dict(fresh)
+            if fresh["stage"] in ("done", "rejected", "cancelled"):
+                return
+            if fresh["kind"] == "takeaway" and fresh["stage"] in ("ready", "packed") \
+                    and not pos_pack_check.blocked(conn, row["id"]):
+                self._set_stage(conn, fresh, "handed", user, "కౌంటర్‌లో డబ్బు తీసుకున్నారు (paid at the counter)",
+                                delivered_at=fresh.get("delivered_at") or self._now().isoformat())
+            elif fresh["kind"] == "delivery" and fresh["stage"] == "out_for_delivery" and self._paid_up(conn, fresh):
+                self._set_stage(conn, fresh, "delivered", user, "డోర్ దగ్గర డబ్బు తీసుకున్నారు (paid at the door)",
+                                delivered_at=fresh.get("delivered_at") or self._now().isoformat())
             fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["id"],)).fetchone())
-            if self._paid_up(conn, fresh) and self._rules(conn, business_id).get("auto_steps", True) is not False:
+            if fresh["stage"] in ("handed", "served", "delivered") and self._paid_up(conn, fresh) \
+                    and self._rules(conn, business_id).get("auto_steps", True) is not False:
                 self._set_stage(conn, fresh, "done", "system:auto", "ఆటో: డబ్బు అందింది, పూర్తి (auto, paid)")
+
+    def money_in_for_bill(self, business_id: str, user: str, invoice_id: str) -> None:
+        """Money taken later from the Bills page (bill_settle): the order behind that bill moves on too."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE business_id = ? AND invoice_id = ?",
+                               (business_id, invoice_id)).fetchone()
+        if row is not None:
+            self._money_in(business_id, user, dict(row))
 
     def _assign_user(self, conn: sqlite3.Connection, row: Dict[str, Any], person_id: str) -> Dict[str, Any]:
         people = {p["id"]: p for p in self._people(conn, row["business_id"])}

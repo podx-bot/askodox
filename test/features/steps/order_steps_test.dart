@@ -183,6 +183,47 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('billed but not paid: money received buttons (cash / UPI / part), none once paid', (tester) async {
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/desk/requests')) return {'requests': []};
+      if (method == 'POST') return {'ok': true};
+      return {
+        'counts': {'new': 0},
+        'orders': [
+          {
+            'id': 'o3', 'stage': 'handed', 'kind': 'takeaway', 'customer_name': 'Ravi', 'estimate_paise': 20000, 'invoice_id': 'i3',
+            'invoice': {'id': 'i3', 'total_paise': 20000, 'balance_paise': 15000},
+            'items': [{'name': 'Tea', 'qty': 2, 'product_id': 'p3'}],
+          },
+          {
+            'id': 'o4', 'stage': 'done', 'kind': 'takeaway', 'estimate_paise': 9000, 'invoice_id': 'i4',
+            'invoice': {'id': 'i4', 'total_paise': 9000, 'balance_paise': 0},
+            'items': [{'name': 'Vada', 'qty': 1, 'product_id': 'p4'}],
+          },
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxOrdersStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxOrdersStepsGotMoneyUpi-o3')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOrdersStepsGotMoneyPart-o3')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxOrdersStepsGotMoneyCash-o3')));
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsGotMoneyCash-o3')));
+    await tester.pumpAndSettle();
+    final bill = api.calls.entries.firstWhere((e) => e.key.endsWith('/desk/orders/o3/bill')).value as Map;
+    expect(bill['payments'], [
+      {'method': 'cash', 'amount_paise': 15000}
+    ]);
+    if (find.byKey(const Key('askodoxOrdersStepsRow-o4')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o4')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('askodoxOrdersStepsGotMoneyCash-o4')), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('kitchen: new tickets number, tap = ready', (tester) async {
     final api = _Api((method, path, body) {
       if (method == 'POST') return {'ok': true};

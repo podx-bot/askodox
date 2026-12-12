@@ -24127,6 +24127,55 @@
       ]
     },
     {
+      "id": "order_money_received_button",
+      "name": "Money received button on a billed, unpaid order; the order finishes by itself",
+      "purpose": "A takeaway or delivery order is billed unpaid when the shop accepts it, so once the buyer pays by cash or UPI the shop taps one button and the order moves to Handed over / Delivered and Done by itself, for every business type.",
+      "expected_behavior": "On the live orders screen an order with an invoice and invoice.balance_paise > 0 (not rejected / cancelled) shows 'డబ్బు తీసుకున్నాను · క్యాష్', '· UPI' and 'కొంత / కార్డ్'; cash / UPI send POST .../desk/orders/{id}/bill with payments [{method, amount_paise: balance}] and a fresh client_txn_id; part opens the bill sheet with the balance. PosFrontDesk._money_in after any recorded payment (desk bill on an already-billed or new bill, or POST .../bills/{invoice_id}/settle from the Bills page): takeaway ready / packed -> handed; delivery out_for_delivery and paid up -> delivered; handed / served / delivered and paid up -> done (actor system:auto) when rules auto_steps is on. Works even after the 12 h auto window. A part payment leaves the order where it is.",
+      "roles": [
+        "shop_owner",
+        "shop_staff"
+      ],
+      "domains": [
+        "pos",
+        "marketplace"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/bill",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/bills/{invoice_id}/settle",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "order_cash_ask_and_auto_steps"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_order_auto_steps.py"
+        ],
+        "flutter": [
+          "test/features/steps/order_steps_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxOrdersStepsGotMoneyCash-${o['id']}",
+          "askodoxOrdersStepsGotMoneyUpi-${o['id']}",
+          "askodoxOrdersStepsGotMoneyPart-${o['id']}"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-12 owner: 'ఆ బటన్ కూడా పెట్టు' (a billed order with no payment yet gets a money received button; a recorded cash / UPI payment finishes the order by itself)"
+      ]
+    },
+    {
       "id": "claude_style_chat_bar",
       "name": "Claude-style chat bar on every chat box",
       "purpose": "Every chat box in the app looks and works the same as Claude's: one pill with the eye, the mic and Talk, and the words being heard shown in a separate box above it.",

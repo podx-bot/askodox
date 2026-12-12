@@ -165,3 +165,74 @@ def test_old_open_orders_are_left_for_the_shop(tmp_path):
     now[0] = T0 + timedelta(hours=13)
     desk.orders(biz, OWNER)
     assert _stage(desk, biz, o["id"]) == "accepted"
+
+
+# Owner 2026-12-12 "ఆ బటన్ కూడా పెట్టు": a billed order that is not paid yet gets "డబ్బు తీసుకున్నాను"; the money
+# moves the order on by itself, for every business type.
+def test_money_received_later_finishes_a_handed_takeaway_even_the_next_day(tmp_path):
+    desk, store, biz, item, now, pushes = _env(tmp_path)
+    _returning(desk, store, biz, item)
+    o = _place(desk, biz, item, "txn-later-00001")
+    desk.orders(biz, OWNER)
+    now[0] = T0 + timedelta(minutes=45)
+    desk.orders(biz, OWNER)
+    desk.orders(biz, OWNER)
+    assert desk.received_mine(BUYER, o["id"])["stage"] == "handed"
+    view = desk.order(biz, OWNER, o["id"])
+    assert view["invoice"]["balance_paise"] == 2000, "billed on accept, nothing paid yet"
+    now[0] = T0 + timedelta(hours=20)  # outside the 12 h window of the automatic steps
+    desk.orders(biz, OWNER)
+    assert _stage(desk, biz, o["id"]) == "handed"
+    part = desk.bill(biz, OWNER, o["id"], [{"method": "cash", "amount_paise": 500}], "txn-part-000001")
+    assert part["stage"] == "handed" and part["invoice"]["balance_paise"] == 1500, "part paid: not done yet"
+    out = desk.bill(biz, OWNER, o["id"], [{"method": "upi", "amount_paise": 1500}], "txn-rest-000001")
+    assert out["stage"] == "done" and out["invoice"]["balance_paise"] == 0
+
+
+def test_money_from_the_bills_page_moves_the_order_too(tmp_path):
+    desk, store, biz, item, now, pushes = _env(tmp_path)
+    _returning(desk, store, biz, item)
+    o = _place(desk, biz, item, "txn-billspage-01")
+    desk.orders(biz, OWNER)
+    now[0] = T0 + timedelta(minutes=45)
+    desk.orders(biz, OWNER)
+    assert _stage(desk, biz, o["id"]) == "ready"
+    invoice_id = desk.order(biz, OWNER, o["id"])["invoice"]["id"]
+    desk.bills.settle(biz, OWNER, invoice_id, "cash", 0, "txn-settle-0001")
+    desk.money_in_for_bill(biz, OWNER, invoice_id)
+    assert _stage(desk, biz, o["id"]) == "done", "paid at the counter: handed over, then done"
+
+
+def test_delivery_cash_at_the_door_is_delivered_and_done(tmp_path):
+    desk, store, biz, item, now, pushes = _env(tmp_path, template="general")
+    _returning(desk, store, biz, item)
+    o = desk.place(BUYER, f"{QR_PREFIX}{biz}", {"items": [{"product_id": item}], "kind": "delivery",
+                                                "address": "4-12 Gandhi Road, Vuyyuru", "client_txn_id": "txn-door-00001"})
+    if o["stage"] == "placed":
+        desk.confirm(biz, OWNER, o["id"])
+    with store._tx() as conn:
+        conn.execute("UPDATE pos_desk_orders SET stage = 'out_for_delivery' WHERE id = ?", (o["id"],))
+    assert desk.order(biz, OWNER, o["id"])["invoice"]["balance_paise"] > 0
+    due = desk.order(biz, OWNER, o["id"])["invoice"]["balance_paise"]
+    out = desk.bill(biz, OWNER, o["id"], [{"method": "cash", "amount_paise": due}])
+    assert out["stage"] == "done"
+    with store._connect() as conn:
+        stages = [r["stage"] for r in conn.execute("SELECT stage FROM pos_desk_events WHERE order_id = ? ORDER BY id",
+                                                    (o["id"],))]
+    assert stages[-2:] == ["delivered", "done"], "cash at the door = delivered, then done"
+
+
+def test_table_paying_after_eating_is_done(tmp_path):
+    desk, store, biz, item, now, pushes = _env(tmp_path)
+    _returning(desk, store, biz, item)
+    table = PosRestaurant(store).add_table(biz, OWNER, {"name": "T2"})["id"]
+    o = desk.place(BUYER, f"{QR_PREFIX}{biz}:{table}", {"items": [{"product_id": item}], "kind": "dine_in",
+                                                        "client_txn_id": "txn-tablepay-01"})
+    desk.orders(biz, OWNER)
+    now[0] = T0 + timedelta(minutes=45)
+    desk.orders(biz, OWNER)
+    now[0] += timedelta(minutes=11)
+    desk.orders(biz, OWNER)
+    assert _stage(desk, biz, o["id"]) == "served"
+    out = desk.bill(biz, OWNER, o["id"], [{"method": "cash", "amount_paise": 2000}])
+    assert out["stage"] == "done"
