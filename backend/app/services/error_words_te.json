@@ -779,5 +779,7 @@
 "At most {} models.": "ఎక్కువలో ఎక్కువ {0} models.",
 "This exchange is already closed.": "ఈ exchange ఇప్పటికే మూసేశారు.",
 "The shop has not given a price yet.": "షాపు ఇంకా ధర చెప్పలేదు.",
-"This price has ended. Ask the shop again.": "ఈ ధర గడువు అయిపోయింది. షాపుని మళ్లీ అడగండి."
+"This price has ended. Ask the shop again.": "ఈ ధర గడువు అయిపోయింది. షాపుని మళ్లీ అడగండి.",
+"This order already left the shop.": "ఈ ఆర్డర్ ఇప్పటికే షాప్ నుంచి వెళ్ళిపోయింది.",
+"The shop has not made it ready yet.": "షాప్ ఇంకా ఆర్డర్ సిద్ధం చేయలేదు."
 }
