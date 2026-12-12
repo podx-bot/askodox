@@ -8,7 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
 import '../early_access/ready_for_you.dart';
 import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxGuideSpeakerProvider;
-import '../home/presentation/question_mic.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../location/application/location_controller.dart';
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../pos/data/pos_repository.dart';
@@ -347,41 +347,25 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               child: Text(te ? 'చాలు, తయారైనది చూపించు' : 'Enough, show what you built'),
             ),
           ),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('askodoxInterviewInput'),
-              controller: _input,
-              minLines: 1,
-              maxLines: 3,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (t) => unawaited(_say(t)),
-              decoration: InputDecoration(
-                hintText: _it.reviewing
-                    ? (te ? 'ఏమి మార్చాలో చెప్పండి…' : 'Say what to change…')
-                    : (te ? 'మాటతో లేదా టైప్ చేసి చెప్పండి…' : 'Speak or type…'),
-                filled: true,
-                fillColor: AskodoxLook.bg,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-            ),
-          ),
-          AskodoxQuestionMic(
-            key: const Key('askodoxInterviewMic'),
-            onText: (t) => unawaited(_say(t)),
-            lang: _lang,
-            followCentre: false,
-            always: true,
-          ),
-          IconButton.filled(
-            key: const Key('askodoxInterviewSend'),
-            tooltip: te ? 'పంపు' : 'Send',
-            style: IconButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
-            onPressed: _busy ? null : () => unawaited(_say(_input.text)),
-            icon: const Icon(Icons.arrow_upward_rounded),
-          ),
-        ]),
+        // Owner 2026-12-12: the same Claude-style bar as every chat box. This talk is the sign-up interview itself,
+        // so the round button is always Send (no Talk that would leave the interview).
+        AskodoxPageChatBar(
+          keyPrefix: 'askodoxInterview',
+          fieldKey: const Key('askodoxInterviewInput'),
+          micKey: const Key('askodoxInterviewMic'),
+          sendKey: const Key('askodoxInterviewSend'),
+          controller: _input,
+          lang: _lang,
+          enabled: !_busy,
+          talk: false,
+          multiline: true,
+          maxLines: 3,
+          clearOnSend: false,
+          hint: _it.reviewing
+              ? (te ? 'ఏమి మార్చాలో చెప్పండి…' : 'Say what to change…')
+              : (te ? 'మాటతో లేదా టైప్ చేసి చెప్పండి…' : 'Speak or type…'),
+          onSend: (t) => unawaited(_say(t)),
+        ),
       ]),
     );
   }

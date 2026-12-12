@@ -70,9 +70,11 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxAskHere')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAskSheet')), findsOneWidget);
-    // The sheet keeps its own mic even though page mics are off.
-    expect(find.byKey(const Key('askodoxQuestionMic')), findsOneWidget);
+    // The sheet keeps its own mic even though page mics are off (owner 2026-12-12: the Claude-style bar's mic).
+    expect(find.byKey(const Key('askodoxAskSheetMic')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAskSheetTalk')), findsOneWidget, reason: 'empty box: the round Talk button');
     await tester.enterText(find.byKey(const Key('askodoxAskBox')), 'how do I add an item');
+    await tester.pump(); // the round button turns from Talk to Send
     await tester.tap(find.byKey(const Key('askodoxAskSend')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAskAnswer')), findsOneWidget);
@@ -83,6 +85,7 @@ void main() {
     expect(container.read(askodoxChatRequestProvider), isNull);
 
     await tester.enterText(find.byKey(const Key('askodoxAskBox')), 'nothing here');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxAskSend')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAskNone')), findsOneWidget);

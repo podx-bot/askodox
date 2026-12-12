@@ -248,6 +248,7 @@ void main() {
     expect(find.textContaining('Complete my profile'), findsOneWidget, reason: "the profile screen's own walkthrough");
     expect(find.textContaining('Upload a video'), findsNothing, reason: 'never the video guide on another screen');
     await tester.enterText(find.byKey(const Key('askodoxGuideAskField')), 'how do I upload a video?');
+    await tester.pump(); // the round button turns from Talk to Send
     await tester.tap(find.byKey(const Key('askodoxGuideAskGo')));
     await tester.pumpAndSettle();
     expect(_asked.single, 'Tools|how do I upload a video?');
