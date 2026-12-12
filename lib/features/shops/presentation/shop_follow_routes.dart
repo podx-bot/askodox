@@ -11,6 +11,8 @@ import '../../try_on/try_on_screen.dart';
 import 'my_business_screens.dart';
 import 'shop_follow_screens.dart';
 import 'shop_post_screens.dart';
+import '../../service_orders/service_steps_screens.dart';
+import '../../service_orders/shop_extras_screens.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
 import '../../memberships/memberships_screens.dart';
@@ -28,11 +30,29 @@ import '../../rights/rights_help_screen.dart';
 import '../../money_study/money_study_screen.dart';
 import '../../ask_links/ask_links_screen.dart';
 import '../../face_talk/face_talk_screen.dart';
+import '../../people_market/directory_screen.dart';
+import '../../people_market/posts_screens.dart';
+import '../../people_market/rx_screens.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
 final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/following', builder: (context, state) => const AskodoxFollowingShopsScreen()),
+  // Marketplace wave 2B (owner 2026-12-11): the shops directory (before /shops/:id), prescriptions to nearby
+  // pharmacies, and people's own posts (used items, rent, property sale, vehicles).
+  GoRoute(
+      path: '/shops/directory',
+      builder: (context, state) => AskodoxShopsDirectoryScreen(kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/me/prescriptions/new', builder: (context, state) => const AskodoxRxAskScreen()),
+  GoRoute(path: '/me/prescriptions', builder: (context, state) => const AskodoxMyRxScreen()),
+  GoRoute(path: '/posts', builder: (context, state) => AskodoxPostsBrowseScreen(kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/posts/new', builder: (context, state) => AskodoxPostNewScreen(kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/posts/mine', builder: (context, state) => const AskodoxMyPostsScreen()),
+  GoRoute(path: '/posts/:id', builder: (context, state) => AskodoxPostScreen(postId: state.pathParameters['id']!)),
+  GoRoute(
+      path: '/posts/:id/talk/:thread',
+      builder: (context, state) =>
+          AskodoxPostTalkScreen(postId: state.pathParameters['id']!, threadId: state.pathParameters['thread']!)),
   GoRoute(
       path: '/shops/:id',
       builder: (context, state) => AskodoxShopPageScreen(businessId: state.pathParameters['id']!)),
@@ -48,6 +68,23 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/shows/near', builder: (context, state) => const AskodoxShowsNearStepsScreen()),
   GoRoute(path: '/me/bookings', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'bookings')),
   GoRoute(path: '/me/jobs', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'jobs')),
+  // Marketplace wave 2 (owner 2026-12-11): send work to any shop that takes things in; size, compare, exchange.
+  GoRoute(
+      path: '/shops/:id/service',
+      builder: (context, state) => AskodoxServiceAskStepsScreen(
+          businessId: state.pathParameters['id']!, kind: state.uri.queryParameters['kind'] ?? '')),
+  GoRoute(path: '/me/service-orders', builder: (context, state) => const AskodoxMyServiceOrdersScreen()),
+  GoRoute(path: '/me/measurements', builder: (context, state) => const AskodoxMeasurementsScreen()),
+  GoRoute(
+      path: '/shops/:id/products/:pid/size',
+      builder: (context, state) =>
+          AskodoxBuyerSizeScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)),
+  GoRoute(
+      path: '/shops/:id/compare',
+      builder: (context, state) => AskodoxCompareScreen(
+          businessId: state.pathParameters['id']!, code: state.uri.queryParameters['code'] ?? '')),
+  GoRoute(path: '/shops/:id/exchange', builder: (context, state) => AskodoxExchangeAskScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/me/exchange', builder: (context, state) => const AskodoxMyExchangesScreen()),
   GoRoute(path: '/me/monthly', builder: (context, state) => const AskodoxMyWorkScreen(kind: 'monthly')),
   GoRoute(path: '/me/memberships', builder: (context, state) => const AskodoxMyMembershipsScreen()),
   // Owner 2026-12-01: every shop's follow-up steps for today (medicine, exercise, service, care) in one list.

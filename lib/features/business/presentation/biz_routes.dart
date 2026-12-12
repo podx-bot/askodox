@@ -10,6 +10,8 @@ import '../../steps/presentation/report_steps_screens.dart';
 import '../../steps/presentation/staff_steps_screens.dart';
 import '../../steps/presentation/work_steps_screens.dart';
 import '../../steps/presentation/dues_steps_screen.dart';
+import '../../service_orders/service_steps_screens.dart';
+import '../../service_orders/shop_extras_screens.dart';
 import 'biz_hub.dart';
 import 'biz_menu.dart';
 import 'biz_staff.dart';
@@ -19,6 +21,7 @@ import '../../memberships/memberships_screens.dart';
 import '../../school/school_screens.dart';
 import '../../seats/seats_screens.dart';
 import '../../seats/ticket_steps_screens.dart';
+import '../../people_market/rx_screens.dart' show AskodoxShopRxScreen;
 
 /// The business hub's pages (owner 2026-11-18): `/biz/:id` is the hub, `/biz/:id/:group` a group page.
 final askodoxBizRoutes = <GoRoute>[
@@ -93,6 +96,12 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(
       path: '/biz/:id/jobs',
       builder: (c, s) => AskodoxJobStepsScreen(businessId: s.pathParameters['id']!)),
+  // Marketplace wave 2 (owner 2026-12-11): a service job (pickup -> work -> drop), size charts, old-item exchange.
+  GoRoute(
+      path: '/biz/:id/jobs/:job',
+      builder: (c, s) => AskodoxShopServiceJobScreen(businessId: s.pathParameters['id']!, jobId: s.pathParameters['job']!)),
+  GoRoute(path: '/biz/:id/size-charts', builder: (c, s) => AskodoxSizeChartsScreen(businessId: s.pathParameters['id']!)),
+  GoRoute(path: '/biz/:id/exchange', builder: (c, s) => AskodoxShopExchangeScreen(businessId: s.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 3): term members + attendance for every business that sells time by the term.
   GoRoute(path: '/biz/:id/members', builder: (c, s) => AskodoxMembersScreen(businessId: s.pathParameters['id']!)),
   // Owner 2026-12-01: follow-up plans after a sale / treatment, for every business.
@@ -103,6 +112,8 @@ final askodoxBizRoutes = <GoRoute>[
       path: '/biz/:id/op/token/:token',
       builder: (c, s) => AskodoxDoctorTokenScreen(businessId: s.pathParameters['id']!, tokenId: s.pathParameters['token']!)),
   GoRoute(path: '/biz/:id/pharmacy', builder: (c, s) => AskodoxPharmacyScreen(businessId: s.pathParameters['id']!)),
+  // Marketplace wave 2B (owner 2026-12-11): prescription photos from buyers nearby; the pharmacist answers.
+  GoRoute(path: '/biz/:id/rx', builder: (c, s) => AskodoxShopRxScreen(businessId: s.pathParameters['id']!)),
   GoRoute(path: '/biz/:id/follow-ups', builder: (c, s) => AskodoxFollowUpBoardScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/members/attendance',
