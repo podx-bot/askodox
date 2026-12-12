@@ -22,11 +22,12 @@ from typing import Any, Dict, Iterable, List, Optional
 # nothing else (the app matches routes to templates with ``askodoxShopPagePlace``). ``<id>`` = the person's shop.
 READY = (
     # the interview's own FEATURES rows (signup_interview.FEATURES)
-    # (payment voice pages are open for everyone already, so they are not here -- they would only use up the 8 rows)
+    # (payment voice pages and the help pages /rights, /learn, /intel, /tools, /me/solutions are open for everyone
+    # already, so they are not here -- they would only use up the 8 rows)
     "/desk/<id>/menu", "/pos/<id>/cameras", "/pos/<id>/desk-phone",
     "/pos/<id>/dues", "/pos/<id>/deliveries", "/biz/<id>/staff/today", "/pos/<id>/yield", "/pos/<id>/purchase/new",
     "/pos/<id>/link", "/pos/<id>/printer", "/pos/<id>/meeting", "/glasses", "/face-talk", "/me/vault",
-    "/me/family-list", "/rights",
+    "/me/family-list",
     # finished shop pages a problem the person said may point at (signup_interview._solutions)
     "/pos/<id>/sale", "/desk/<id>", "/pos/<id>/invoices", "/pos/<id>/customers", "/pos/<id>/items", "/me/bills",
 )

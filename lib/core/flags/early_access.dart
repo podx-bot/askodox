@@ -21,6 +21,9 @@ const askodoxEarlyAccessOpen = <String>[
   '/privacy', '/me/ai-credits',
   // finished learning pages (owner 2026-12-11, tester advice 26: "డబ్బు చదువు" showed 🚧 though it works)
   '/learn/money', '/learn/agents',
+  // finished help pages, no setup or money (owner 2026-12-12 "నాలుగూ తెరవండి"): rights help, fraud / tax / GST /
+  // tricks, problem -> solution cards, smart tools
+  '/rights', '/intel', '/me/solutions', '/tools',
 ];
 
 final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/payment-alerts(/|$)');
