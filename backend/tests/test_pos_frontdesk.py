@@ -509,6 +509,10 @@ def test_shop_search_and_chat_card(env):
     desk, store, rest, biz, table, biryani, fry, now, pushes = env
     assert [s["id"] for s in desk.search_shops("mura")] == [biz]
     assert desk.search_shops("m") == [] and desk.search_shops("zzz") == []
+    # owner test 2026-12-12: an ITEM typed in the shop box (spaces left out too) shows the shops selling it
+    found = desk.search_shops("chickenfry")
+    assert [s["id"] for s in found] == [biz] and found[0]["matched"] == ["Chicken Fry"]
+    assert [s["id"] for s in desk.search_shops("biryani")] == [biz]
     card = desk.chat_card(biz, CUSTOMER, "murali hotel")
     assert card["open"] and card["prepared"] == [] and {i["id"] for i in card["items"]} == {biryani, fry}
     assert all(i["item_no"] for i in card["items"]) and "takeaway" in card["modes"] and "dine_in" not in card["modes"]
