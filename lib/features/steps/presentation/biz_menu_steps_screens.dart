@@ -44,6 +44,11 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
       if (askodoxRouteShownNow('/pos/$id/items'))
         AskodoxStepMore('askodoxBizMenuStepsStock', te ? 'స్టాక్ & బార్‌కోడ్' : 'Stock & barcodes', Icons.inventory_2_outlined,
             () => context.push('/pos/$id/items')),
+      // Marketplace wave 2 (owner 2026-12-11): clothes / footwear size charts and old phone / item exchange.
+      AskodoxStepMore('askodoxBizMenuStepsSizes', te ? 'సైజు చార్ట్‌లు' : 'Size charts', Icons.straighten_rounded,
+          () => context.push('/biz/$id/size-charts')),
+      AskodoxStepMore('askodoxBizMenuStepsExchange', te ? 'పాత వస్తువు మార్పిడి' : 'Old item exchange', Icons.smartphone_rounded,
+          () => context.push('/biz/$id/exchange')),
     ];
     if (menu.hasError && !menu.hasValue) {
       return AskodoxStepScaffold(

@@ -54,6 +54,8 @@ OPTIONAL_TOOLS: Dict[str, Dict[str, Any]] = {
     # Customers scan and bill items themselves: shops that sell packed items at a counter.
     "selfshop": {"kinds": ["kirana", "supermarket", "stationery", "pharmacy", "clothing", "electronics", "hardware"],
                  "subs": [], "flows": []},
+    # Marketplace wave 2B (owner 2026-12-11): medical shops answer prescription photos from buyers nearby.
+    "rx": {"kinds": ["pharmacy"], "subs": ["medical_shop"], "flows": []},
     # Owner 2026-12-07: agents' study (what they need, what to ask, documents, loan processing, comparison).
     "agentstudy": {"kinds": [], "subs": ["insurance_agent", "loan_agent", "real_estate_agent_broker", "plots_ventures",
                                          "flats_apartments", "ca_tax_gst_consultant", "money_transfer_bank_point"],
@@ -2528,6 +2530,12 @@ def page_family(flows: Iterable[str], main_flows: Optional[List[str]] = None) ->
     return "retail"
 
 
+# Rooms by date (owner 2026-12-11, wave 2B): the bookings page already books by DAY (``pos_work.PosBookings`` mode
+# "day": from_date -> to_date, capacity, price a day). Stays and day rentals open that page with "by day" ready.
+DAY_BOOK_SUBS = ("hotel_lodge", "resort_homestay", "guest_house_service_apartment", "dress_rental",
+                 "self_drive_bike_rental", "tractor_harvester_rental", "tent_house")
+
+
 def shop_kit(category_key: str, subcategory_key: str, more: Any = "", template: str = "") -> Dict[str, Any]:
     """Everything a shop's picks decide. With no pick yet, the main pick follows the shop's kind (template)."""
     main = sub(subcategory_key)
@@ -2548,6 +2556,7 @@ def shop_kit(category_key: str, subcategory_key: str, more: Any = "", template: 
         "catalogue": main["catalogue"] if main else "",
         "try_on": sorted({s["try_on"] for s in picks if s["try_on"]}),
         "high_stakes": any(s["high_stakes"] for s in picks),
+        "book_mode": "day" if main and main["key"] in DAY_BOOK_SUBS else "slot",
         # Optional tools (owner 2026-12-03): the app shows such a page on "My Business" only when it is listed here.
         "tools": optional_tools(picks) if picks else sorted(OPTIONAL_TOOLS),
     }
