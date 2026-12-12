@@ -60,7 +60,10 @@ def test_customer_order_is_accepted_by_itself_and_declined_after_the_owners_hour
     desk, biz, biryani, pushes = _desk(tmp_path, now)
     ok = desk.place(customer, f"{QR_PREFIX}{biz}", {"items": [{"product_id": biryani}], "kind": "takeaway",
                                                     "client_txn_id": "txn-auto-0001"})
-    assert ok["stage"] == "accepted" and ok["auto"] == {"action": "accept"}
+    # Owner 2026-12-12: a NEW buyer's cash order is not accepted by itself -- the shop hears it and says yes / no.
+    assert ok["stage"] == "placed" and "auto" not in ok
+    assert any(p[0] == owner and "కొత్త కస్టమర్ క్యాష్" in p[1] for p in pushes), "the shop hears the new cash order"
+    assert desk.confirm(biz, owner, ok["id"])["stage"] == "accepted", "the shop's one-tap yes"
     # The chat card shows what WOULD change first (owner 2026-12-11: saved only after the owner's yes).
     preview = desk.say_order_rules(biz, owner, "రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు", dry_run=True)
     assert preview["dry_run"] is True and preview["would_change"] is True and preview["close_after"] == "22:00"
