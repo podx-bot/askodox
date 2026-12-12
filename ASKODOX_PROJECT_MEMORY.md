@@ -179,3 +179,9 @@ Owner ask (2026-12-11): whatever any camera reads (DVR / CCTV, the phone camera,
 - #880: ONVIF IP cameras / NVRs on the camera phone (found on the Wi-Fi, sign-in typed once, stops at the first wrong password).
 - Not done: camera budget priority, too-many-cameras line, cash-drawer picture count, sales line inside day close, purchases for non-meat shops, ONVIF events / PTZ.
 - Dart + backend only: Shorebird patch on 2011, no new .aab. Nothing phone verified.
+
+## My talking friend (ASKODOX buddy) — 2026-12-12
+Owner ask (2026-12-12, "start now"): a fun original talking character inside ASKODOX, 4 animals, talk / feed / tickle / video to WhatsApp status after yes, chat corner face, Profile option, payment cheer, morning hello. Design `docs/designs/askodox-buddy/` (section 12 = review fixes, binding).
+- Server: `app/services/buddy.py` + `routes/buddy.py` (`/api/buddy/voice|line|video`), pictures `buddy-<animal>-<pose>-v1.webp` via `/api/app-files`, caps in table `buddy_uses`.
+- App: `lib/features/buddy/` (`/me/buddy`, header `AskodoxBuddyCorner`, Me page `b.buddy`, Profile `profile-buddy`, chat action `buddy`).
+- Free (ffmpeg + lines said once). Recording never kept. Kids mode never shares. No new icon, no native change: Shorebird patch. Nothing phone verified.

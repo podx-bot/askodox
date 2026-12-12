@@ -15,6 +15,7 @@ import '../../service_orders/service_steps_screens.dart';
 import '../../service_orders/shop_extras_screens.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
+import '../../buddy/buddy_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../business_story/business_story.dart';
@@ -97,6 +98,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-12-03: Creator Camera -- the phone watches the frame while a video is recorded (no motor tripod).
   GoRoute(path: '/me/creator-camera', builder: (context, state) => const AskodoxCreatorCameraScreen()),
   // Owner 2026-12-11: Camera AI for everyone (farm gate count, ripe / raw, road, home, birth, exercise), on the phone.
+  // Owner 2026-12-12: the talking friend (docs/designs/askodox-buddy).
+  GoRoute(path: '/me/buddy', builder: (context, state) => AskodoxBuddyScreen(start: state.uri.queryParameters['start'] ?? '')),
   GoRoute(path: '/me/camera-ai', builder: (context, state) => AskodoxCameraAiScreen(job: state.uri.queryParameters['job'] ?? '')),
   // Owner 2026-12-04: the shop's name (or its board photo) alone -> the whole setup, ONE preview, yes.
   GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),

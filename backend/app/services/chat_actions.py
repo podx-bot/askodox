@@ -185,6 +185,9 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Camera cash counting was REMOVED (owner 2026-12-07: slower than counting by hand; keep only if faster than a
     # counting machine). The chat never sends anyone to it.
     # Owner 2026-12-03: record a video / reel with a frame guide -- no motor tripod needed.
+    # Owner 2026-12-12: the talking friend (docs/designs/askodox-buddy).
+    ("buddy", "/me/buddy", "My talking friend", "నా బొమ్మ",
+     "a cute talking friend to play with: a chick, calf, puppy or baby elephant that says the person's words back in a funny voice, eats, laughs when tickled and makes a 10 second video to share"),
     # Owner 2026-12-11: Camera AI for everyone, on the phone (no shop needed).
     ("camera_ai", "/me/camera-ai", "Camera AI", "కెమెరా AI",
      "count cattle / buffaloes / sheep / hens at the farm gate and say which did not come back, ripe / raw tomato count, "
@@ -301,7 +304,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "camera_ai", "rights_help", "photo_count", "face_talk", "ask_links",
+    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "camera_ai", "buddy", "rights_help", "photo_count", "face_talk", "ask_links",
     "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",

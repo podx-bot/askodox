@@ -7081,6 +7081,93 @@
       }
     },
     {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/buddy/voice"
+        },
+        {
+          "method": "GET",
+          "path": "/api/buddy/line/{character}/{mode}/{line}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/buddy/video"
+        },
+        {
+          "method": "GET",
+          "path": "/api/app-files/{name}"
+        }
+      ],
+      "dependencies": [
+        "video_player",
+        "imageio-ffmpeg",
+        "elevenlabs_tts"
+      ],
+      "domains": [
+        "buyer"
+      ],
+      "expected_behavior": "Me page b.buddy, Profile row profile-buddy, the header corner (askodoxBuddyCorner, chat tab only) and chat action buddy open /me/buddy (AskodoxBuddyScreen). First time: 4 ORIGINAL animals (chick, calf, puppy, baby elephant; transparent WebP pictures buddy-<animal>-<pose>-v1.webp fetched once from /api/app-files and kept in the app folder, emoji until then) -> tap one -> yes / no card. Talk (askodoxBuddyTalk): the phone records (own endpointer: 0.25 s speech counts, stops 1.2 s after, 8 s max), the m4a goes to POST /api/buddy/voice (ftyp checked, ffmpeg mov demuxer + protocol whitelist file, resample to 44.1 kHz then pitch per animal x mode, length kept), back comes mp3 + mouth levels every 60 ms; the talk pose bounces with the level; the recording file is deleted on the phone and nothing is kept on the server. Fixed lines (hello, yum, full, giggle1-3, enough, morning, rest, bye) are said ONCE by the one app voice (ElevenLabs keep model) and kept pitched on disk; no engine = 503 with the words, the bubble shows them, never a second voice. Feed (askodoxBuddyFeed): 3 foods, +25 belly, full at 100 until under 80, belly down 4 an hour to 20, never a hunger notification. Tickle (askodoxBuddyTickle or tap the friend): laughs more within 2 s, the 6th asks a 5 s rest. Video (askodoxBuddyVideo): yes card -> say a line -> POST /api/buddy/video (540x960 H.264 yuv420p main + AAC faststart from 3 still frames, own render gate 2, name cleaned of digits / links / bad words, shop band = the shop's own name read after a member check) -> plays on the page -> share card yes / no / stop -> WhatsApp (shareFile packages com.whatsapp / w4b, 'pick My status'); no = deleted; Kids mode never shares, leaving Kids mode asks a grown-up yes. Daily caps in the database (voice 300, video 30 per India day). Corner: 🐣 before a pick, the friend after; once a day from 5 am a dot -> morning card yes / no / stop; money that really came in on this phone in the last 5 min (not excluded / doubt / test / summary / moved / info) shows the cheer picture + 'Rs X came in' for 4 s, never a voice (payment voice already spoke). Prefs askodox.buddy.v1 is account-scoped.",
+      "flags": {},
+      "history": [
+        {
+          "date": "2026-12-12",
+          "change": "Built from the owner's ask (start now): 4 original animals, talk back, feed, tickle, video to WhatsApp status after yes, chat corner, payment cheer, morning hello. Design docs/designs/askodox-buddy after 2 fresh reviews."
+        }
+      ],
+      "id": "askodox_buddy",
+      "name": "My talking friend (4 original animals that talk back, eat, laugh and make a short video)",
+      "purpose": "A fun, original talking friend inside ASKODOX for every user (shops, homes, children) that teaches the yes / no / stop way and brings people back daily, without copying any other app's character.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_buddy.py",
+          "tests/test_app_files.py",
+          "tests/test_chat_actions.py"
+        ],
+        "flutter": [
+          "test/features/buddy/buddy_logic_test.dart",
+          "test/features/buddy/buddy_screen_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxBuddyTalk",
+          "askodoxBuddyFeed",
+          "askodoxBuddyTickle",
+          "askodoxBuddyVideo",
+          "askodoxBuddyAsk",
+          "askodoxBuddyYes",
+          "askodoxBuddyNo",
+          "askodoxBuddyStop",
+          "askodoxBuddyCorner",
+          "askodoxBuddyHello",
+          "askodoxBuddyBelly",
+          "askodoxBuddyBubble",
+          "askodoxBuddyRename",
+          "askodoxBuddySwap",
+          "askodoxBuddyNoThanks"
+        ],
+        "symbols": [
+          "AskodoxBuddyScreen",
+          "AskodoxBuddyCorner",
+          "askodoxBuddyCornerShown",
+          "AskodoxBuddyApi",
+          "AskodoxBuddyPlayer",
+          "AskodoxBuddyPictures",
+          "askodoxBuddyCheerFrom",
+          "askodoxBuddyFeed",
+          "AskodoxBuddyTickle",
+          "askodoxBuddyHelloDue",
+          "askodoxBuddyCleanName"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [],
       "domains": [

@@ -70,3 +70,16 @@ def test_app_pins_the_same_model_hashes():
                 encoding="utf-8").read()
     for name, sha in _MODEL_SHA256.items():
         assert name in dart and sha in dart, name
+
+
+def test_buddy_pictures_are_transparent_webp():
+    from app.api.routes.app_files import BUDDY_FILES
+
+    c = _client()
+    assert len(BUDDY_FILES) == 24
+    for name in BUDDY_FILES:
+        r = c.get(f"/api/app-files/{name}")
+        assert r.status_code == 200, name
+        assert r.headers["content-type"] == "image/webp"
+        assert r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP"
+        assert len(r.content) < 60_000, name
