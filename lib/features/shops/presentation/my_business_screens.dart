@@ -78,9 +78,10 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       var states = _states;
       String? status;
       if (_selected != null && !shops.any((b) => '${b['id']}' == _selected)) _selected = null;
-      if (shops.isEmpty) {
-        states = askodoxPosMap((await repo.meta())['states']);
-      } else {
+      // Owner test 2026-12-12: "Add another business" showed an empty State list (states were loaded only for the
+      // first business), so Start stayed grey. Load them whenever they are missing.
+      if (states.isEmpty) states = askodoxPosMap((await repo.meta())['states']);
+      if (shops.isNotEmpty) {
         final shop = await repo.shopState(_selected ?? '${shops.first['id']}');
         status = '${askodoxPosMap(shop['profile'])['status'] ?? ''}';
       }
@@ -332,7 +333,12 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                               key: const Key('askodoxMyBusinessAdd'),
                               onPressed: () {
                                 Navigator.pop(sheet);
-                                setState(() => _adding = true);
+                                setState(() {
+                                  _adding = true;
+                                  // the new shop is most likely in the same state as this one
+                                  final here = '${current['state_code'] ?? ''}';
+                                  if (_state == null && _states.containsKey(here)) _state = here;
+                                });
                               },
                               icon: const Icon(Icons.add_business_outlined),
                               label: Text(te ? 'ఇంకో బిజినెస్ చేర్చండి' : 'Add another business'),
