@@ -152,6 +152,14 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.groupbuy', 'Buy together', 'కలిసి కొనుగోలు', Icons.groups_rounded, AskodoxLook.accentText,
       route: '/group-buy'),
   // Owner 2026-12-07: money study library (insurance, loans, cards, score, frauds, savings).
+  // Marketplace wave 2B (owner 2026-12-11): shops near me (directory), a prescription to nearby pharmacies, and
+  // people's own posts (used items, rent, property sale, vehicles).
+  AskodoxLaunchPage('b.directory', 'Shops near me', 'దగ్గర షాపులు', Icons.store_mall_directory_outlined,
+      AskodoxLook.accentText, route: '/shops/directory'),
+  AskodoxLaunchPage('b.prescription', 'Send a prescription', 'ప్రిస్క్రిప్షన్ పంపండి', Icons.local_pharmacy_rounded,
+      AskodoxLook.good, route: '/me/prescriptions'),
+  AskodoxLaunchPage('b.posts', 'Buy / rent near me', 'దగ్గర్లో కొను / అద్దె', Icons.sell_outlined, AskodoxLook.accentText,
+      route: '/posts'),
   AskodoxLaunchPage('b.moneystudy', 'Money study', 'డబ్బు చదువు', Icons.menu_book_rounded, AskodoxLook.accentText,
       route: '/learn/money'),
 ];
@@ -257,6 +265,9 @@ const _sellerSpecs = <_SellerSpec>[
       tool: 'customers|sale', perm: 'customers', flow: '9'),
   _SellerSpec('s.pharmacy', 'orders.pharmacy', 'Pharmacy prescriptions', 'మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు',
       Icons.medication_rounded, AskodoxLook.good, tool: 'customers|sale', perm: 'customers', flow: '9'),
+  // Marketplace wave 2B (owner 2026-12-11): medical shops answer prescription photos from buyers nearby.
+  _SellerSpec('s.rx', 'orders.rx', 'Prescription photos', 'ప్రిస్క్రిప్షన్ ఫోటోలు', Icons.local_pharmacy_rounded,
+      AskodoxLook.good, tool: 'customers|sale', perm: 'sell', need: 'rx'),
   _SellerSpec('s.followups', 'money.followups', 'Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', Icons.task_alt_rounded,
       AskodoxLook.good, tool: 'customers|sale', perm: 'customers'),
   _SellerSpec('s.members', 'money.members', 'Members & attendance', 'సభ్యులు & హాజరు', Icons.badge_rounded,
@@ -424,6 +435,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.op'),
       AskodoxLaunchEntry.page('s.kiosk'),
       AskodoxLaunchEntry.page('s.pharmacy'),
+      AskodoxLaunchEntry.page('s.rx'),
       AskodoxLaunchEntry.page('s.followups'),
       AskodoxLaunchEntry.page('s.members'),
       AskodoxLaunchEntry.page('s.school'),

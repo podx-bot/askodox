@@ -1618,6 +1618,156 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'రిపేర్ / కుట్టడం / తయారు కోసం షాప్‌కి ఇచ్చినవి: టోకెన్, ఎక్కడి వరకు వచ్చింది, ఇంకా ఎంత కట్టాలి.',
   ]),
+  '/shops/:id/service': _H('Send work to the shop', 'షాపుకి పని పంపండి', [
+    'Pick the work: laundry, ironing, stitching, printing, a repair or a vehicle service.',
+    'Say what it is and add a photo (for printing, the file). For stitching, pick your measurements.',
+    'Choose: the shop collects it, or you bring it. The shop sends a price; nothing starts until you say yes.',
+  ], [
+    'ఏ పని: లాండ్రీ, ఇస్త్రీ, కుట్టు, ప్రింట్, రిపేర్ లేదా బండి సర్వీస్ ఎంచుకోండి.',
+    'ఏమిటో రాసి ఫోటో పెట్టండి (ప్రింట్ కి ఫైల్). కుట్టుకి మీ కొలతలు ఎంచుకోండి.',
+    'షాపు తీసుకెళ్ళాలా, మీరే ఇస్తారా చెప్పండి. షాపు ధర పంపుతుంది; మీరు అవును అనే వరకు పని మొదలవదు.',
+  ]),
+  '/me/service-orders': _H('My work at shops', 'నా పనులు (షాపుల్లో)', [
+    'Every piece of work you sent: token, where it is, and the price.',
+    'When a price comes, answer yes, no or stop. Before the shop has it, you can stop the work.',
+  ], [
+    'మీరు పంపిన ప్రతి పని: టోకెన్, ఎక్కడి వరకు వచ్చింది, ధర.',
+    'ధర వస్తే అవును / కాదు / ఆపు చెప్పండి. షాపుకి చేరక ముందు పని ఆపేయొచ్చు.',
+  ]),
+  // Marketplace wave 2B (owner 2026-12-11): prescriptions, people's posts, the shops directory.
+  '/me/prescriptions/new': _H('Send a prescription', 'ప్రిస్క్రిప్షన్ పంపండి', [
+    'Take a photo of the prescription (up to 3 pages).',
+    'Turn on location; the 3 nearest medical shops are picked. Change them if you like, then send.',
+    'The shop\'s pharmacist checks it and sends the items and the price. ASKODOX never picks or doses medicines.',
+  ], [
+    'ప్రిస్క్రిప్షన్ ఫోటో తీయండి (3 పేజీల వరకు).',
+    'లొకేషన్ ఆన్ చేయండి; దగ్గర 3 మెడికల్ షాపులు ఎంచుకుంటాను. కావాలంటే మార్చి పంపండి.',
+    'షాప్ ఫార్మసిస్ట్ చెక్ చేసి మందులు, ధర పంపుతారు. ASKODOX మందులు ఎంచుకోదు, డోస్ చెప్పదు.',
+  ]),
+  '/me/prescriptions': _H('My prescriptions', 'నా ప్రిస్క్రిప్షన్లు', [
+    'Each shop\'s answer: the items and the price, or not available.',
+    'Answer yes, no or stop. Yes sends a normal order to that shop; pay the shop directly.',
+    'Schedule H / X medicines: go to the shop with the original prescription. Photos are deleted after 30 days.',
+  ], [
+    'ప్రతి షాప్ జవాబు: మందులు, ధర, లేదా "లేవు".',
+    'అవును / కాదు / ఆపు చెప్పండి. అవును అంటే ఆ షాపుకి మామూలు ఆర్డర్ వెళ్తుంది; డబ్బు నేరుగా షాపుకే.',
+    'షెడ్యూల్ H / X మందులు: అసలు ప్రిస్క్రిప్షన్‌తో షాపుకి వెళ్ళండి. ఫోటోలు 30 రోజుల్లో తీసేస్తాము.',
+  ]),
+  '/biz/:id/rx': _H('Prescription photos', 'ప్రిస్క్రిప్షన్ ఫోటోలు', [
+    'Buyers nearby send prescription photos. Tap Check and answer, look at the photo.',
+    'Names the AI read are only a start: check each one, write the quantity and price.',
+    'Tick that the pharmacist checked it, mark Schedule H / X if needed, then send, or tap Not available.',
+  ], [
+    'దగ్గర కొనేవారు ప్రిస్క్రిప్షన్ ఫోటో పంపుతారు. "చూసి జవాబు ఇవ్వండి" నొక్కి ఫోటో చూడండి.',
+    'AI చదివిన పేర్లు మొదలు మాత్రమే: ప్రతిదీ చెక్ చేసి ఎన్ని, ధర రాయండి.',
+    'ఫార్మసిస్ట్ చెక్ చేశారని టిక్ పెట్టి, అవసరమైతే H / X గుర్తు పెట్టి పంపండి, లేదా "లేవు" నొక్కండి.',
+  ]),
+  '/posts': _H('Buy / rent near me', 'దగ్గర్లో కొను / అద్దె', [
+    'Used items, houses for rent, property for sale and vehicles posted by people near you.',
+    'Pick the kind and the distance, set a top price, then tap a post.',
+    'Tap Post mine to sell or rent out your own.',
+  ], [
+    'దగ్గర్లో వాళ్ళు పెట్టిన వాడిన వస్తువులు, అద్దె ఇళ్ళు, అమ్మకానికి స్థలాలు, వాహనాలు.',
+    'రకం, దూరం ఎంచుకుని, గరిష్ఠ ధర పెట్టి, పోస్ట్ నొక్కండి.',
+    'మీది అమ్మాలన్నా అద్దెకివ్వాలన్నా "నేను పోస్ట్ చేస్తా" నొక్కండి.',
+  ]),
+  '/posts/new': _H('Post it', 'పోస్ట్ చేయండి', [
+    'Pick what it is: used item, rent, property sale or vehicle.',
+    'Add photos and the area; ASKODOX fills the title and details.',
+    'Check them, set the price, then say yes, no or stop. It shows for 30 days; your phone number stays hidden.',
+  ], [
+    'ఏమిటో ఎంచుకోండి: వాడిన వస్తువు, అద్దె, అమ్మకం లేదా వాహనం.',
+    'ఫోటోలు, ఏరియా పెట్టండి; పేరు, వివరాలు ASKODOX నింపుతుంది.',
+    'సరిచూసి ధర పెట్టి అవును / కాదు / ఆపు చెప్పండి. 30 రోజులు కనిపిస్తుంది; మీ ఫోన్ నంబర్ దాచబడుతుంది.',
+  ]),
+  '/posts/mine': _H('My posts', 'నా పోస్ట్‌లు', [
+    'Your posts with how many people asked.',
+    'Tap one to answer messages, mark it sold or rented, renew it or remove it.',
+  ], [
+    'మీ పోస్ట్‌లు, ఎంత మంది అడిగారు.',
+    'ఒకటి నొక్కి మెసేజ్‌లకు జవాబు, అమ్మేశా / అద్దెకిచ్చేశా, ఇంకో 30 రోజులు లేదా తీసేయండి.',
+  ]),
+  '/posts/:id': _H('A post', 'ఒక పోస్ట్', [
+    'Photos, price and details. Message the owner here; phone numbers stay hidden.',
+    'For a house or property, pick a day and a time to see it and ask the owner.',
+    'Looks fake? Tap Report. After 3 reports the ASKODOX team checks it.',
+  ], [
+    'ఫోటోలు, ధర, వివరాలు. ఇక్కడే ఓనర్‌కి మెసేజ్ చేయండి; ఫోన్ నంబర్లు దాచబడతాయి.',
+    'ఇల్లు / స్థలం అయితే చూడటానికి రోజు, సమయం ఎంచుకుని ఓనర్‌ని అడగండి.',
+    'నకిలీ అనిపిస్తే రిపోర్ట్ నొక్కండి. 3 రిపోర్ట్‌లు వస్తే ASKODOX టీమ్ చూస్తుంది.',
+  ]),
+  '/posts/:id/talk/:thread': _H('Messages', 'మెసేజ్‌లు', [
+    'Talk about the post here. Phone numbers and links are hidden for safety.',
+  ], [
+    'పోస్ట్ గురించి ఇక్కడే మాట్లాడండి. భద్రత కోసం ఫోన్ నంబర్లు, లింకులు దాచబడతాయి.',
+  ]),
+  '/shops/directory': _H('Shops near me', 'దగ్గర షాపులు', [
+    'Every kind of shop on ASKODOX near you, nearest first, with open now and the rating.',
+    'Pick a kind and the distance, or search by name or area. Tap a shop to open its page.',
+  ], [
+    'మీ దగ్గర ASKODOX లో ఉన్న అన్ని రకాల షాపులు, దగ్గరివి ముందు, తెరిచి ఉందా, రేటింగ్‌తో.',
+    'రకం, దూరం ఎంచుకోండి, లేదా పేరు / ఏరియాతో వెతకండి. షాప్ నొక్కితే దాని page తెరుచుకుంటుంది.',
+  ]),
+  '/me/measurements': _H('My measurements', 'నా కొలతలు', [
+    'Write measurements once (one per line, like chest 36) and use them for stitching and size charts.',
+    'They are yours: they go only to a shop you pick, and you can delete them any time.',
+  ], [
+    'కొలతలు ఒకసారి రాయండి (ఒక్కో లైన్‌కి ఒకటి, chest 36 లా); కుట్టుకి, సైజు చార్ట్‌కి వాడతాం.',
+    'ఇవి మీవే: మీరు ఎంచుకున్న షాపుకే వెళ్తాయి; ఎప్పుడైనా తీసేయొచ్చు.',
+  ]),
+  '/shops/:id/products/:pid/size': _H('My size', 'నా సైజు', [
+    'From your own measurements and the shop\'s size chart, ASKODOX says which size fits.',
+    'Say yes to take it, no to see the whole chart, or stop.',
+  ], [
+    'మీ కొలతలు, షాపు సైజు చార్ట్ చూసి ఏ సైజు సరిపోతుందో ASKODOX చెబుతుంది.',
+    'అవును అంటే అదే, కాదు అంటే మొత్తం చార్ట్ చూపిస్తాం, లేదా ఆపు.',
+  ]),
+  '/shops/:id/compare': _H('Compare items', 'పోల్చి చూడండి', [
+    'Tick 2 or 3 items and tap Compare.',
+    'Their specs come side by side; the lines that differ are coloured.',
+  ], [
+    '2 లేదా 3 వస్తువులు ఎంచుకుని పోల్చు నొక్కండి.',
+    'వివరాలు పక్కపక్కన వస్తాయి; తేడా ఉన్న లైన్లు రంగులో ఉంటాయి.',
+  ]),
+  '/shops/:id/exchange': _H('Exchange your old item', 'పాతది ఇచ్చి కొత్తది', [
+    'Type the model and add photos of the old phone or item.',
+    'Answer four quick questions (switches on, screen, body, battery).',
+    'You see a rough price from the shop\'s own table; the shop then sends its price for you to say yes or no.',
+  ], [
+    'మోడల్ రాసి పాత ఫోన్ / వస్తువు ఫోటోలు పెట్టండి.',
+    'నాలుగు ప్రశ్నలకు జవాబు (ఆన్ అవుతుందా, స్క్రీన్, బాడీ, బ్యాటరీ).',
+    'షాపు పట్టిక ప్రకారం సుమారు ధర కనిపిస్తుంది; తర్వాత షాపు ధర పంపుతుంది, మీరు అవును / కాదు చెప్పండి.',
+  ]),
+  '/me/exchange': _H('My exchanges', 'నా మార్పిడులు', [
+    'Your old-item exchange asks and the shops\' prices.',
+    'Answer yes, no or stop. The price is taken off your new bill at the shop; no money moves here.',
+  ], [
+    'మీ పాత వస్తువు మార్పిడి అడిగినవి, షాపుల ధరలు.',
+    'అవును / కాదు / ఆపు చెప్పండి. ఆ ధర షాపులో కొత్త బిల్లులో తగ్గిస్తారు; ఇక్కడ డబ్బు కదలదు.',
+  ]),
+  '/biz/:id/jobs/:job': _H('A service job', 'ఒక సర్వీస్ పని', [
+    'See the customer\'s photos or file, then type the price (and warranty days) and send it.',
+    'After they say yes: add a before photo when it comes in and an after photo when it is done.',
+    'Move it along: received, working, ready, drop, delivered. For laundry the before photo counts the clothes.',
+  ], [
+    'కస్టమర్ ఫోటోలు / ఫైల్ చూసి ధర (వారంటీ రోజులు) రాసి పంపండి.',
+    'అవును అన్నాక: వచ్చినప్పుడు ముందు ఫోటో, అయ్యాక తర్వాత ఫోటో పెట్టండి.',
+    'ముందుకు జరపండి: చేరింది, పని, రెడీ, తీసుకెళ్తున్నారు, ఇచ్చేశాం. లాండ్రీకి ముందు ఫోటో బట్టలు లెక్కపెడుతుంది.',
+  ]),
+  '/biz/:id/size-charts': _H('Size charts', 'సైజు చార్ట్‌లు', [
+    'Name the chart, list the measures (chest, length) and pick inches or cm.',
+    'Type one line per size: S 38 27. Buyers then see which size fits them.',
+  ], [
+    'చార్ట్ పేరు, కొలతలు (chest, length), అంగుళాలా సెం.మీ.నా ఎంచుకోండి.',
+    'ఒక్కో సైజుకి ఒక లైన్: S 38 27. కొనేవారికి ఏ సైజు సరిపోతుందో కనిపిస్తుంది.',
+  ]),
+  '/biz/:id/exchange': _H('Old item exchange', 'పాత వస్తువు మార్పిడి', [
+    'Buyers\' old phones / items with photos and answers. Type your price and send; they say yes or no.',
+    'In the price table, write what you give for a model in good shape; the app shows buyers a rough range.',
+  ], [
+    'కొనేవారి పాత ఫోన్లు / వస్తువులు ఫోటోలు, జవాబులతో. మీ ధర రాసి పంపండి; వాళ్ళు అవును / కాదు చెబుతారు.',
+    'ధరల పట్టికలో మంచి స్థితిలోని మోడల్‌కి ఎంత ఇస్తారో రాయండి; యాప్ కొనేవారికి సుమారు ధర చూపిస్తుంది.',
+  ]),
   '/me/monthly': _H('My monthly plans', 'నా నెలవారీ', [
     'Plans you pay every month (milk, tuition, gym, PG) and what is left to pay this month.',
   ], [

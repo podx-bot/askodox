@@ -23459,6 +23459,533 @@
       "history": [
         "2026-12-11 owner: BookMyShow-like tickets were missed; build every gap that needs no partner (QR e-ticket and gate check, shows near me, repeat shows, venue cancel rule) and keep a partner switch off until the owner says yes"
       ]
+    },
+    {
+      "id": "service_orders_pickup_drop",
+      "name": "Send work to a shop: pickup, price yes/no, work stages, photo proof, drop, warranty reminder",
+      "purpose": "Every shop that takes things in (laundry, ironing, tailoring / alteration, printing / xerox, phone, TV, AC and appliance repair, bike / car service) gets one service-order flow on the existing job card: the customer asks with a photo (or the file to print), the shop quotes, the customer says yes / no / stop, the shop moves it through pickup, work and drop with before / after photos.",
+      "expected_behavior": "POST service-requests needs a known kind and an item; printing needs a file or a photo; at most 4 photos and 5 open asks per shop; a closed shop refuses. The shop quotes a price (customers permission) with optional warranty days; the customer sees '... చేయనా? అవును / కాదు / ఆపు'; yes moves it to pickup, no to declined, stop changes nothing; the customer may cancel while asked / quoted / pickup. Laundry and ironing before-photos give a count guess the shop confirms with yes or types; without a vision helper the shop types it. Tailoring copies the customer's chosen measurement set; measurements are the customer's own and are erased with the account. Delivered with warranty days adds a due reminder (7 and 1 days before). Ask / file photos are pruned 90 days after close. No money moves through ASKODOX; the price is paid to the shop by the existing pay rules.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "services"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/service-kinds",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/service-requests",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/service-orders",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/service-orders/{job_id}/answer",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/service-photos/{photo_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}/quote",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}/photos",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/jobs/{job_id}/count",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/service-photos/{photo_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/measurements",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/measurements",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/me/measurements/{mid}",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "command_center"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_service_orders.py::test_every_kind_of_work_shop_is_covered",
+          "tests/test_service_orders.py::test_repair_ask_quote_yes_pickup_photos_drop_delivered_warranty",
+          "tests/test_service_orders.py::test_no_declines_and_cancel_before_the_shop_has_it",
+          "tests/test_service_orders.py::test_laundry_count_is_a_guess_the_shop_confirms",
+          "tests/test_service_orders.py::test_printing_needs_the_file_and_keeps_it",
+          "tests/test_service_orders.py::test_tailoring_measurements_are_the_customers_own_and_erasable",
+          "tests/test_service_orders.py::test_old_photos_are_pruned_after_close",
+          "tests/test_service_orders.py::test_routes_ask_quote_answer_photos_and_measurements"
+        ],
+        "flutter": [
+          "test/features/service_orders/service_view_test.dart",
+          "test/features/service_orders/service_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxServiceItem",
+          "askodoxServiceSend",
+          "askodoxMyServiceOrders",
+          "askodoxShopServiceJob",
+          "askodoxJobQuoteSend",
+          "askodoxJobBefore",
+          "askodoxJobAfter",
+          "askodoxMeasurements",
+          "askodoxMeasureSave",
+          "askodoxShopSendWork"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: pickup -> work -> drop service orders for laundry, ironing, tailoring, printing, repairs and vehicle service, ending on yes / no / stop, ready for every similar business"
+      ]
+    },
+    {
+      "id": "shop_extras_size_compare_exchange",
+      "name": "Size charts and 'fit' returns, compare 2-3 items, old-phone exchange price, warranty reminder after purchase",
+      "purpose": "Category extras for every shop that sells clothes, footwear, mobiles, electronics, appliances or vehicles: the buyer's size from their own measurements, a side-by-side compare, an old-item exchange price from the shop, and a warranty reminder after a done order.",
+      "expected_behavior": "The shop types a size chart once (products permission; product ids limited to its own items). The buyer's size is the smallest size whose shared measures are at least theirs (inches / cm converted) and ends 'ఇదేనా? అవును / కాదు'. 'fit' is a return reason beside 'size'. Compare takes 2-3 active items of one shop and lines up their listing attributes with template labels, marking what differs. Exchange: the buyer sends the model, at least one photo and four answers (switches on, screen, body, battery); the app shows a rough range only from the shop's own price table less its cuts (low = 85% of high, whole rupees); an AI look note goes to the shop only; the shop's offer lasts 3 days and ends 'సరేనా? అవును / కాదు / ఆపు'; an expired offer is refused; the exchange is a record only and no money moves. A done desk order whose item text names a warranty (1 year, 6 months) gets one due reminder per line. EMI and courier APIs stay out.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "catalogue"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/size-charts",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/size-charts",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/businesses/{business_id}/size-charts/{chart_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shops/{business_id}/products/{product_id}/size",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/compare",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/exchange-questions",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shops/{business_id}/exchange",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/exchange",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/exchange/{rid}/answer",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/exchange",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/exchange/prices",
+          "response_keys": []
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/businesses/{business_id}/exchange/prices/{price_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/exchange/cuts",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/exchange/{rid}/offer",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "command_center",
+        "service_orders_pickup_drop"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_shop_extras.py::test_fit_is_a_return_reason",
+          "tests/test_shop_extras.py::test_warranty_words",
+          "tests/test_shop_extras.py::test_size_chart_picks_the_buyers_size",
+          "tests/test_shop_extras.py::test_compare_two_or_three",
+          "tests/test_shop_extras.py::test_old_phone_exchange_range_offer_and_yes",
+          "tests/test_shop_extras.py::test_exchange_offer_ends",
+          "tests/test_shop_extras.py::test_warranty_reminder_after_a_done_order",
+          "tests/test_shop_extras.py::test_routes_size_compare_exchange"
+        ],
+        "flutter": [
+          "test/features/service_orders/service_view_test.dart",
+          "test/features/service_orders/service_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSizeChartAdd",
+          "askodoxSizeChartSave",
+          "askodoxBuyerSize",
+          "askodoxBuyerSizeReply",
+          "askodoxCompare",
+          "askodoxCompareGo",
+          "askodoxExchangeModel",
+          "askodoxExchangeSend",
+          "askodoxMyExchanges",
+          "askodoxShopExchange",
+          "askodoxExchangePriceSave",
+          "askodoxShopCompare"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: clothes, footwear, mobiles and accessories were missed; add size chart with fit return, compare, old-phone exchange and warranty reminder for every such shop, with no partner and no money moving"
+      ]
+    },
+    {
+      "id": "rx_photo_to_nearby_pharmacies",
+      "name": "Prescription photo to up to 3 nearby pharmacies, pharmacist reply, yes becomes a desk order",
+      "purpose": "A buyer sends a prescription photo to up to 3 nearby open pharmacy shops (any shop whose kit is pharmacy or medical shop); the shop's pharmacist checks it and replies with items and price or not available.",
+      "expected_behavior": "Photos are private to the buyer and the asked shops and are deleted after 30 days or with the account. The 3 nearest open pharmacies are preselected and the buyer can drop any. The AI only pre-fills medicine names for the pharmacist and never picks or doses; nothing is sent until the pharmacist ticks that they checked the prescription. The buyer sees 'the shop's pharmacist checks the prescription' and answers yes / no / stop; yes becomes a normal desk order (pickup or delivery). Schedule H/X replies mean pickup in person with the original prescription. The pharmacy page shows under the seller money home only for pharmacy kits (kit tool rx). No payment.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "marketplace",
+        "health"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/rx/pharmacies",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/rx",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/rx",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/me/rx/{rid}/answer",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/me/rx-photos/{photo_id}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/rx",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/rx/{rid}/reply",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/rx-photos/{photo_id}",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "front_desk_orders",
+        "business_kit"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_rx_orders.py::test_ask_goes_to_the_three_nearest_open_pharmacies_only",
+          "tests/test_rx_orders.py::test_a_shop_the_owner_marked_as_medical_shop_counts_and_closed_shops_do_not",
+          "tests/test_rx_orders.py::test_ai_reads_names_for_the_pharmacist_only_and_never_doses",
+          "tests/test_rx_orders.py::test_pharmacist_must_check_then_buyer_yes_makes_a_desk_order",
+          "tests/test_rx_orders.py::test_schedule_h_means_pickup_with_the_original",
+          "tests/test_rx_orders.py::test_buyer_no_and_photo_privacy",
+          "tests/test_rx_orders.py::test_open_asks_expire_and_photos_go_after_30_days_and_with_the_account",
+          "tests/test_rx_orders.py::test_no_pharmacy_nearby_and_limits",
+          "tests/test_marketplace_people_routes.py::test_routes_posts_directory_and_prescriptions"
+        ],
+        "flutter": [
+          "test/features/people_market/people_market_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxRxNext",
+          "askodoxRxSend",
+          "askodoxMyRxNew",
+          "askodoxMyRx",
+          "askodoxShopRx"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: wave 2 marketplace for every similar business; ASKODOX fills, the person says yes / no / stop, no money moves through ASKODOX: prescription photo to nearby pharmacies"
+      ]
+    },
+    {
+      "id": "people_posts_items_property_vehicles",
+      "name": "Person-to-person posts: used items, property rent and sale, vehicles, with hidden-number chat and visit slots",
+      "purpose": "Anyone can post a used item, a property to rent or sell, or a vehicle; ASKODOX fills the title and details from photos and the poster says yes / no / stop. Buyers browse by kind, distance and price.",
+      "expected_behavior": "Nothing goes live without the poster's yes; no drops the draft and its photos. Browse filters by kind, km from the buyer, price and words. Buyers talk in the app with phone numbers hidden; property posts take visit slot requests the poster accepts or declines. The poster marks sold or rented, renews, or removes. 3 reports hide a post for staff review at /admin/cc/posts. Posts expire after 30 days unless renewed and go with the account. No payment.",
+      "roles": [
+        "customer",
+        "staff"
+      ],
+      "domains": [
+        "marketplace"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/posts/kinds",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts/mine",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts/{pid}",
+          "response_keys": []
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/posts/{pid}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts/{pid}/answer",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts/{pid}/mark",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts/photos/{photo_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts/{pid}/messages",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts/{pid}/threads",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts/{pid}/threads/{thread_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts/{pid}/visits",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts/{pid}/visits/{visit_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts/{pid}/report",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/posts/hidden",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/posts/{pid}/decide",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "business_kit"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_classifieds.py::test_every_kind_has_its_fields",
+          "tests/test_classifieds.py::test_ai_fills_the_draft_and_nothing_goes_live_without_yes",
+          "tests/test_classifieds.py::test_poster_no_drops_the_draft_and_its_photos",
+          "tests/test_classifieds.py::test_browse_by_kind_distance_and_price",
+          "tests/test_classifieds.py::test_talk_hides_phone_numbers_and_the_poster_sees_buyer_labels",
+          "tests/test_classifieds.py::test_property_visit_slot",
+          "tests/test_classifieds.py::test_mark_sold_rented_and_renew",
+          "tests/test_classifieds.py::test_three_reports_hide_the_post_for_staff",
+          "tests/test_classifieds.py::test_posts_expire_after_30_days_unless_renewed_and_go_with_the_account",
+          "tests/test_classifieds.py::test_photos_of_a_draft_are_private",
+          "tests/test_marketplace_people_routes.py::test_routes_posts_directory_and_prescriptions"
+        ],
+        "flutter": [
+          "test/features/people_market/people_market_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPostsNew",
+          "askodoxPostsMine",
+          "askodoxPostNewFill",
+          "askodoxPostMarkDone",
+          "askodoxPostRenew",
+          "askodoxPostReport",
+          "askodoxPostVisitAsk",
+          "askodoxPostTalkSend"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: wave 2 marketplace for every similar business; ASKODOX fills, the person says yes / no / stop, no money moves through ASKODOX: people's posts for items, property and vehicles"
+      ]
+    },
+    {
+      "id": "shops_directory_nearby",
+      "name": "Shops directory by kind and area with distance, open now and rating; lodges book rooms by dates",
+      "purpose": "A buyer finds shops near them by kind and distance, sees which are open now and their rating, and opens a shop page. Lodges, hotels and day rentals use the existing bookings day mode (kit book_mode day).",
+      "expected_behavior": "Kinds come from the business kits. Results are sorted by distance within the chosen km, can be limited to open now and searched by words, and show stars from reviews. Reachable from the money home buyer pages. Lodge rooms by dates reuse the bookings day mode; nothing is rebuilt.",
+      "roles": [
+        "customer"
+      ],
+      "domains": [
+        "marketplace"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/directory/kinds",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/directory",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "business_kit",
+        "kit_bookings_jobs_monthly"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_shop_directory.py::test_directory_by_kind_distance_open_and_stars",
+          "tests/test_shop_directory.py::test_lodges_and_day_rentals_book_by_day",
+          "tests/test_marketplace_people_routes.py::test_routes_posts_directory_and_prescriptions"
+        ],
+        "flutter": [
+          "test/features/people_market/people_market_screens_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxShopsDirectory",
+          "askodoxDirSearch",
+          "askodoxDirOpenNow"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-11 owner: wave 2 marketplace for every similar business; ASKODOX fills, the person says yes / no / stop, no money moves through ASKODOX: Justdial-style shops directory and lodge rooms by dates"
+      ]
     }
   ]
 }

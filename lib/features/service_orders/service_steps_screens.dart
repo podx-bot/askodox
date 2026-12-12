@@ -1,0 +1,901 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../pos/data/pos_repository.dart';
+import '../pos/presentation/pos_common.dart';
+import '../returns/returns_screens.dart' show askodoxReturnPhotoPicker;
+import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../steps/presentation/step_kit.dart';
+import 'domain/service_view.dart';
+
+/// Marketplace wave 2 (owner 2026-12-11): pickup -> work -> drop for every shop that takes things in -- laundry,
+/// ironing, tailoring, printing, phone / TV / AC / appliance repair, bike / car service. ONE flow on the job card.
+/// `/shops/:id/service`   the customer asks with a photo (or the file to print) -> pickup or bring it.
+/// `/me/service-orders`   the customer's asks: the shop's price -> అవును / కాదు / ఆపు; where the work is.
+/// `/biz/:id/jobs/:job`   the shop: give the price, before / after photos, laundry count, move it on.
+/// `/me/measurements`     the customer's own measurements (tailoring, size charts); delete any time.
+
+/// Picks the file to print (PDF or a photo, up to 8 MB) -> (name, base64); null when cancelled. Tests replace it.
+typedef AskodoxPrintFilePicker = Future<(String, String)?> Function();
+
+AskodoxPrintFilePicker askodoxPrintFilePicker = () async {
+  final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png']);
+  if (file == null) return null;
+  final bytes = await file.readAsBytes();
+  if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) return null;
+  return (file.name, base64Encode(bytes));
+};
+
+String _err(Object e, bool te) => e is AskodoxPosException ? e.message(te) : (te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work.');
+
+// ------------------------------------------------------------------------------------------- customer asks --
+class AskodoxServiceAskStepsScreen extends ConsumerStatefulWidget {
+  const AskodoxServiceAskStepsScreen({super.key, required this.businessId, this.kind = ''});
+  final String businessId;
+  final String kind;
+
+  @override
+  ConsumerState<AskodoxServiceAskStepsScreen> createState() => _AskState();
+}
+
+class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
+  int _step = 1;
+  String _kind = '';
+  final _item = TextEditingController();
+  final _details = TextEditingController();
+  final _addr = TextEditingController();
+  final _photos = <String>[];
+  (String, String)? _file;
+  List<AskodoxJson> _measures = const [];
+  String _measureId = '';
+  bool _pickup = false;
+  String _when = 'evening';
+  bool _busy = false;
+  AskodoxJson? _sent;
+  String _txn = askodoxNewTxnId();
+
+  bool get _te => askodoxPosTe(context);
+  AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    if (askodoxServiceKinds.containsKey(widget.kind)) {
+      _kind = widget.kind;
+      _step = 2;
+    }
+  }
+
+  @override
+  void dispose() {
+    _item.dispose();
+    _details.dispose();
+    _addr.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickKind(String k) async {
+    setState(() {
+      _kind = k;
+      _step = 2;
+    });
+    if (k == 'tailoring' && _measures.isEmpty) {
+      try {
+        final m = await _repo.myMeasurements();
+        if (mounted) setState(() => _measures = m);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _photo(bool camera) async {
+    if (_photos.length >= 4) return;
+    final p = await askodoxReturnPhotoPicker(camera);
+    if (p != null && mounted) setState(() => _photos.add(p));
+  }
+
+  Future<void> _pickFile() async {
+    final f = await askodoxPrintFilePicker();
+    if (!mounted) return;
+    if (f == null) {
+      askodoxPosSnack(context, _te ? 'PDF లేదా ఫోటో (8 MB లోపు) ఎంచుకోండి.' : 'Pick a PDF or photo (up to 8 MB).');
+      return;
+    }
+    setState(() => _file = f);
+  }
+
+  Future<void> _send() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final out = await _repo.askService(widget.businessId, {
+        'kind': _kind,
+        'item': _item.text.trim(),
+        'details': _details.text.trim(),
+        'pickup': _pickup,
+        'pickup_addr': _pickup ? _addr.text.trim() : '',
+        'pickup_when': _pickup ? _when : '',
+        'photos': _photos,
+        if (_file != null) 'file': _file!.$2,
+        if (_file != null) 'file_name': _file!.$1,
+        if (_measureId.isNotEmpty) 'measurement_id': _measureId,
+        'client_txn_id': _txn,
+      });
+      if (mounted) {
+        setState(() {
+          _sent = out;
+          _step = 4;
+        });
+      }
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool get _whatOk =>
+      _item.text.trim().isNotEmpty && (_kind != 'printing' || _file != null || _photos.isNotEmpty);
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final title = te ? 'పని పంపండి' : 'Send work';
+    switch (_step) {
+      case 1:
+        return AskodoxStepScaffold(
+          key: const Key('askodoxServiceAsk1'),
+          title: title,
+          step: 1,
+          question: te ? 'ఏం పని?' : 'What work?',
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+            for (final k in askodoxServiceKinds.keys)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AskodoxStepChoice(
+                  key: Key('askodoxServiceKind-$k'),
+                  icon: Icons.home_repair_service_rounded,
+                  color: askodoxStepInfo,
+                  title: askodoxServiceKindName(k, te),
+                  sub: askodoxServiceKindName(k, !te),
+                  selected: _kind == k,
+                  onTap: () => unawaited(_pickKind(k)),
+                ),
+              ),
+          ]),
+        );
+      case 2:
+        return AskodoxStepScaffold(
+          key: const Key('askodoxServiceAsk2'),
+          title: title,
+          sub: askodoxServiceKindName(_kind, te),
+          step: 2,
+          question: te ? 'ఏమిటి? ఫోటో తీయండి' : 'What is it? Add a photo',
+          onBack: () => setState(() => _step = 1),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+            TextField(
+              key: const Key('askodoxServiceItem'),
+              controller: _item,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  hintText: te ? '2 చొక్కాలు, Redmi Note 9, 20 పేజీలు…' : '2 shirts, Redmi Note 9, 20 pages…'),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('askodoxServiceDetails'),
+              controller: _details,
+              maxLines: 2,
+              decoration: InputDecoration(
+                  border: const OutlineInputBorder(), labelText: te ? 'ఏం చేయాలి (ఐచ్ఛికం)' : 'What to do (optional)'),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton.icon(
+                key: const Key('askodoxServicePhoto'),
+                onPressed: _photos.length >= 4 ? null : () => unawaited(_photo(true)),
+                icon: const Icon(Icons.photo_camera),
+                label: Text(te ? 'ఫోటో (${_photos.length}/4)' : 'Photo (${_photos.length}/4)'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('askodoxServiceGallery'),
+                onPressed: _photos.length >= 4 ? null : () => unawaited(_photo(false)),
+                icon: const Icon(Icons.image_rounded),
+                label: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+              ),
+              if (_kind == 'printing')
+                OutlinedButton.icon(
+                  key: const Key('askodoxServiceFile'),
+                  onPressed: () => unawaited(_pickFile()),
+                  icon: const Icon(Icons.upload_file),
+                  label: Text(_file == null ? (te ? 'ప్రింట్ ఫైల్' : 'File to print') : _file!.$1),
+                ),
+            ]),
+            if (_kind == 'tailoring') ...[
+              const SizedBox(height: 14),
+              Text(te ? 'మీ కొలతలు' : 'Your measurements', style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              if (_measures.isEmpty)
+                TextButton.icon(
+                  key: const Key('askodoxServiceAddMeasure'),
+                  onPressed: () async {
+                    await context.push('/me/measurements');
+                    if (!mounted) return;
+                    try {
+                      final m = await _repo.myMeasurements();
+                      if (mounted) setState(() => _measures = m);
+                    } catch (_) {}
+                  },
+                  icon: const Icon(Icons.straighten_rounded),
+                  label: Text(te ? 'కొలతలు రాయండి' : 'Write measurements'),
+                ),
+              for (final m in _measures)
+                AskodoxStepChoice(
+                  key: Key('askodoxServiceMeasure-${m['id']}'),
+                  icon: Icons.straighten_rounded,
+                  color: askodoxStepInfo,
+                  title: '${m['label']}',
+                  sub: askodoxPosMap(m['values']).entries.map((e) => '${e.key} ${e.value}').join(' · '),
+                  selected: _measureId == '${m['id']}',
+                  onTap: () => setState(() => _measureId = _measureId == '${m['id']}' ? '' : '${m['id']}'),
+                ),
+            ],
+          ]),
+          bottom: AskodoxStepBottom(
+            buttonKey: const Key('askodoxServiceNext2'),
+            label: te ? 'తర్వాత' : 'Next',
+            icon: Icons.arrow_forward,
+            onPressed: _whatOk ? () => setState(() => _step = 3) : null,
+          ),
+        );
+      case 3:
+        return AskodoxStepScaffold(
+          key: const Key('askodoxServiceAsk3'),
+          title: title,
+          sub: askodoxServiceKindName(_kind, te),
+          step: 3,
+          question: te ? 'షాపు తీసుకెళ్ళాలా, మీరు ఇస్తారా?' : 'Shop collects, or you bring it?',
+          onBack: () => setState(() => _step = 2),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+            AskodoxStepChoice(
+              key: const Key('askodoxServiceBring'),
+              icon: Icons.storefront,
+              color: askodoxStepInfo,
+              title: te ? 'నేనే షాపుకి ఇస్తాను' : 'I will bring it',
+              sub: te ? 'ధర సరేనంటే మీరు తీసుకెళ్ళండి' : 'Take it once the price is fine',
+              selected: !_pickup,
+              onTap: () => setState(() => _pickup = false),
+            ),
+            const SizedBox(height: 8),
+            AskodoxStepChoice(
+              key: const Key('askodoxServicePickup'),
+              icon: Icons.route_rounded,
+              color: askodoxStepInfo,
+              title: te ? 'షాపు వచ్చి తీసుకోవాలి' : 'Shop collects it',
+              sub: te ? 'పని అయ్యాక తిరిగి తెస్తారు' : 'They bring it back when done',
+              selected: _pickup,
+              onTap: () => setState(() => _pickup = true),
+            ),
+            if (_pickup) ...[
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('askodoxServiceAddr'),
+                controller: _addr,
+                maxLines: 2,
+                decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఎక్కడ నుంచి' : 'Collect from'),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final w in askodoxServiceWhens.entries)
+                  w.key == _when
+                      ? FilledButton(
+                          key: Key('askodoxServiceWhen-${w.key}'),
+                          onPressed: () => setState(() => _when = w.key),
+                          child: Text(te ? w.value.$2 : w.value.$1))
+                      : OutlinedButton(
+                          key: Key('askodoxServiceWhen-${w.key}'),
+                          onPressed: () => setState(() => _when = w.key),
+                          child: Text(te ? w.value.$2 : w.value.$1)),
+              ]),
+            ],
+            const SizedBox(height: 12),
+            Text(te ? 'షాపు ధర చెప్పాకే పని మొదలు. డబ్బు నేరుగా షాపుకే.' : 'Work starts only after you say yes to the price. Pay the shop directly.',
+                style: const TextStyle(color: askodoxStepMuted)),
+          ]),
+          bottom: AskodoxStepBottom(
+            buttonKey: const Key('askodoxServiceSend'),
+            label: te ? 'షాపుకి పంపు' : 'Send to the shop',
+            icon: Icons.done_all_rounded,
+            busy: _busy,
+            onPressed: (_pickup && _addr.text.trim().isEmpty) ? null : _send,
+          ),
+        );
+    }
+    return AskodoxStepScaffold(
+      key: const Key('askodoxServiceAskDone'),
+      title: title,
+      step: 3,
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
+        const Center(child: AskodoxStepDoneMark()),
+        const SizedBox(height: 18),
+        AskodoxStepBigNumber('${te ? 'టోకెన్' : 'Token'} ${_sent?['token'] ?? ''}', label: '${_sent?['item'] ?? ''}', size: 34),
+        const SizedBox(height: 12),
+        Text('${_sent?['reply'] ?? ''}', key: const Key('askodoxServiceReply'), textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+      ]),
+      bottom: AskodoxStepBottom(
+        buttonKey: const Key('askodoxServiceMine'),
+        label: te ? 'నా పనులు' : 'My work',
+        icon: Icons.arrow_forward,
+        onPressed: () {
+          _txn = askodoxNewTxnId();
+          context.push('/me/service-orders');
+        },
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------- customer's list --
+class AskodoxMyServiceOrdersScreen extends ConsumerStatefulWidget {
+  const AskodoxMyServiceOrdersScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxMyServiceOrdersScreen> createState() => _MineState();
+}
+
+class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
+  List<AskodoxJson>? _orders;
+  Object? _error;
+  String _busy = '';
+
+  bool get _te => askodoxPosTe(context);
+  AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final o = await _repo.myServiceOrders();
+      if (mounted) {
+        setState(() {
+          _orders = o;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _answer(AskodoxJson o, String answer) async {
+    setState(() => _busy = '${o['id']}');
+    try {
+      final out = await _repo.answerService('${o['id']}', answer);
+      if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    }
+    if (mounted) setState(() => _busy = '');
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final orders = _orders;
+    return AskodoxStepScaffold(
+      key: const Key('askodoxMyServiceOrders'),
+      title: te ? 'నా పనులు (షాపుల్లో)' : 'My work at shops',
+      more: [
+        AskodoxStepMore('askodoxMyServiceMeasures', te ? 'నా కొలతలు' : 'My measurements', Icons.straighten_rounded,
+            () => context.push('/me/measurements')),
+      ],
+      body: _error != null && orders == null
+          ? AskodoxPosError(error: _error!, onRetry: _load)
+          : orders == null
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+                    if (orders.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(te ? 'ఇంకా ఏ పనీ పంపలేదు.' : 'No work sent yet.', textAlign: TextAlign.center),
+                      ),
+                    for (final o in orders)
+                      Card(
+                        key: Key('askodoxMyService-${o['id']}'),
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${o['shop'] ?? ''} · #${o['token']}', style: const TextStyle(color: askodoxStepMuted)),
+                            Text('${o['item']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                            const SizedBox(height: 4),
+                            AskodoxStepPill(askodoxServiceStatus('${o['status']}', te),
+                                kind: '${o['status']}' == 'quoted' ? 'warn' : ('${o['status']}' == 'delivered' ? 'good' : 'info')),
+                            if (askodoxPosInt(o['estimate_paise']) > 0) ...[
+                              const SizedBox(height: 4),
+                              Text('${te ? 'ధర' : 'Price'} ${askodoxRupeesText(askodoxPosInt(o['estimate_paise']))}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                            ],
+                            if (askodoxPosMap(o['proof'])['after'] == true)
+                              Text(te ? 'పని తర్వాత ఫోటో ఉంది' : 'After-work photo added',
+                                  style: const TextStyle(color: askodoxStepDone)),
+                            if ('${o['status']}' == 'quoted') ...[
+                              const SizedBox(height: 8),
+                              Text('${o['reply'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 8),
+                              AskodoxYesNoStop(
+                                keyPrefix: 'askodoxMyService-${o['id']}',
+                                busy: _busy == '${o['id']}',
+                                onYes: () => unawaited(_answer(o, 'yes')),
+                                onNo: () => unawaited(_answer(o, 'no')),
+                                onStop: () => unawaited(_answer(o, 'stop')),
+                              ),
+                            ] else if (askodoxServiceCanCancel('${o['status']}'))
+                              TextButton.icon(
+                                key: Key('askodoxMyServiceCancel-${o['id']}'),
+                                onPressed: _busy.isNotEmpty ? null : () => unawaited(_answer(o, 'cancel')),
+                                icon: const Icon(Icons.cancel),
+                                label: Text(te ? 'ఆపేయి' : 'Stop it'),
+                              ),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------- shop's job --
+class AskodoxShopServiceJobScreen extends ConsumerStatefulWidget {
+  const AskodoxShopServiceJobScreen({super.key, required this.businessId, required this.jobId});
+  final String businessId;
+  final String jobId;
+
+  @override
+  ConsumerState<AskodoxShopServiceJobScreen> createState() => _ShopJobState();
+}
+
+class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
+  AskodoxJson? _job;
+  Object? _error;
+  bool _busy = false;
+  final _price = TextEditingController();
+  final _warranty = TextEditingController();
+  final _note = TextEditingController();
+  int? _guess;
+  String _guessLine = '';
+
+  bool get _te => askodoxPosTe(context);
+  AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _price.dispose();
+    _warranty.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final j = await _repo.shopJob(widget.businessId, widget.jobId);
+      if (mounted) {
+        setState(() {
+          _job = j;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _run(Future<AskodoxJson> Function() call) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final out = await call();
+      final reply = '${out['reply'] ?? ''}';
+      if (mounted && reply.isNotEmpty) askodoxPosSnack(context, reply);
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    }
+    if (mounted) setState(() => _busy = false);
+    await _load();
+  }
+
+  Future<void> _quote() => _run(() => _repo.quoteJob(widget.businessId, widget.jobId, {
+        'estimate_paise': ((double.tryParse(_price.text.trim()) ?? 0) * 100).round(),
+        'warranty_days': int.tryParse(_warranty.text.trim()) ?? 0,
+        'note': _note.text.trim(),
+      }));
+
+  Future<void> _photo(String stage) async {
+    final p = await askodoxReturnPhotoPicker(true);
+    if (p == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final out = await _repo.jobPhoto(widget.businessId, widget.jobId, stage, p);
+      if (mounted) {
+        setState(() {
+          _guess = out['count_guess'] is num ? (out['count_guess'] as num).toInt() : null;
+          _guessLine = '${out['reply'] ?? ''}';
+        });
+      }
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    }
+    if (mounted) setState(() => _busy = false);
+    await _load();
+  }
+
+  Future<void> _typeCount() async {
+    final te = _te;
+    final c = TextEditingController();
+    final n = await showDialog<int>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(te ? 'ఎన్ని బట్టలు?' : 'How many clothes?'),
+        content: TextField(key: const Key('askodoxJobCountType'), controller: c, keyboardType: TextInputType.number, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(d, int.tryParse(c.text.trim())), child: Text(te ? 'సరే' : 'OK')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (n != null && n > 0 && mounted) {
+      setState(() => _guess = null);
+      await _run(() => _repo.jobCount(widget.businessId, widget.jobId, n));
+    }
+  }
+
+  Future<void> _view(AskodoxJson p) async {
+    try {
+      final out = await _repo.shopServicePhoto(widget.businessId, '${p['id']}');
+      if (!mounted) return;
+      final mime = '${out['mime']}';
+      if (!mime.startsWith('image/')) {
+        askodoxPosSnack(context, _te ? 'ఇది PDF ఫైల్ — ప్రింట్ కోసం పంపారు.' : 'This is a PDF sent for printing.');
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(child: InteractiveViewer(child: Image.memory(base64Decode('${out['image_base64']}')))),
+      );
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final j = _job;
+    if (j == null) {
+      return AskodoxStepScaffold(
+        title: te ? 'పని' : 'Work',
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final status = '${j['status']}';
+    final photos = askodoxPosList(j['photos']);
+    final measures = askodoxPosMap(j['measurements']);
+    const moves = <String, List<String>>{
+      'pickup': ['received'],
+      'received': ['working', 'ready'],
+      'working': ['ready'],
+      'ready': ['drop', 'delivered'],
+      'drop': ['delivered'],
+    };
+    final quoting = status == 'asked' || status == 'quoted';
+    return AskodoxStepScaffold(
+      key: const Key('askodoxShopServiceJob'),
+      title: '#${j['token']} ${j['item']}',
+      sub: askodoxServiceKindName('${j['kind'] ?? ''}', te),
+      question: quoting ? (te ? 'ఎంత అవుతుంది?' : 'How much will it cost?') : askodoxServiceStatus(status, te),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+        if ('${j['details'] ?? ''}'.isNotEmpty) Text('${j['details']}', style: const TextStyle(fontSize: 16)),
+        if (j['pickup'] == true)
+          Text('${te ? 'తీసుకోవాలి' : 'Collect'}: ${j['pickup_addr'] ?? ''} · ${askodoxServiceWhens['${j['pickup_when']}']?.$2 ?? ''}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+        if (measures.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('${te ? 'కొలతలు' : 'Measurements'} (${measures['unit'] ?? ''}): '
+              '${askodoxPosMap(measures['values']).entries.map((e) => '${e.key} ${e.value}').join(' · ')}'),
+        ],
+        if (askodoxPosInt(j['item_count']) > 0) Text('${te ? 'లెక్క' : 'Count'}: ${j['item_count']}'),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final p in photos)
+            ActionChip(
+              key: Key('askodoxJobPhoto-${p['id']}'),
+              avatar: Icon(p['mime'] == 'application/pdf' ? Icons.picture_as_pdf : Icons.image_rounded, size: 18),
+              label: Text(switch ('${p['stage']}') {
+                'before' => te ? 'ముందు' : 'Before',
+                'after' => te ? 'తర్వాత' : 'After',
+                'file' => te ? 'ప్రింట్ ఫైల్' : 'Print file',
+                _ => te ? 'కస్టమర్ ఫోటో' : 'Customer photo',
+              }),
+              onPressed: () => unawaited(_view(p)),
+            ),
+        ]),
+        if (quoting) ...[
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('askodoxJobQuotePrice'),
+            controller: _price,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            decoration: InputDecoration(border: const OutlineInputBorder(), prefixText: '₹ ', labelText: te ? 'ధర' : 'Price'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('askodoxJobQuoteWarranty'),
+            controller: _warranty,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+                border: const OutlineInputBorder(), labelText: te ? 'వారంటీ రోజులు (ఐచ్ఛికం)' : 'Warranty days (optional)'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('askodoxJobQuoteNote'),
+            controller: _note,
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఒక మాట (ఐచ్ఛికం)' : 'A note (optional)'),
+          ),
+          if (status == 'quoted')
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: AskodoxStepPill(
+                  '${te ? 'పంపిన ధర' : 'Price sent'} ${askodoxRupeesText(askodoxPosInt(j['estimate_paise']))} — '
+                  '${te ? 'customer జవాబు కోసం' : 'waiting for the customer'}',
+                  kind: 'info'),
+            ),
+        ],
+        if (!quoting && moves.containsKey(status)) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+              key: const Key('askodoxJobBefore'),
+              onPressed: _busy ? null : () => unawaited(_photo('before')),
+              icon: const Icon(Icons.photo_camera),
+              label: Text(te ? 'ముందు ఫోటో' : 'Before photo'),
+            ),
+            OutlinedButton.icon(
+              key: const Key('askodoxJobAfter'),
+              onPressed: _busy ? null : () => unawaited(_photo('after')),
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(te ? 'తర్వాత ఫోటో' : 'After photo'),
+            ),
+          ]),
+          if (_guessLine.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(_guessLine, key: const Key('askodoxJobCountLine'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            if (_guess != null)
+              AskodoxYesNoStop(
+                keyPrefix: 'askodoxJobCount',
+                busy: _busy,
+                onYes: () {
+                  final n = _guess!;
+                  setState(() {
+                    _guess = null;
+                    _guessLine = '';
+                  });
+                  unawaited(_run(() => _repo.jobCount(widget.businessId, widget.jobId, n)));
+                },
+                onNo: () => unawaited(_typeCount()),
+                onStop: () => setState(() {
+                  _guess = null;
+                  _guessLine = '';
+                }),
+              )
+            else
+              TextButton(key: const Key('askodoxJobCountTypeOpen'), onPressed: () => unawaited(_typeCount()),
+                  child: Text(te ? 'లెక్క రాయండి' : 'Type the count')),
+          ],
+          const SizedBox(height: 12),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final s in moves[status]!)
+              FilledButton(
+                key: Key('askodoxJobMove-$s'),
+                style: FilledButton.styleFrom(minimumSize: const Size(140, 54)),
+                onPressed: _busy ? null : () => unawaited(_run(() => _repo.updateJob(widget.businessId, widget.jobId, {'status': s}))),
+                child: Text(askodoxServiceStatus(s, te)),
+              ),
+          ]),
+        ],
+      ]),
+      bottom: quoting
+          ? AskodoxStepBottom(
+              buttonKey: const Key('askodoxJobQuoteSend'),
+              label: te ? 'ధర పంపు' : 'Send the price',
+              icon: Icons.request_quote_rounded,
+              busy: _busy,
+              onPressed: (double.tryParse(_price.text.trim()) ?? 0) > 0 ? () => unawaited(_quote()) : null,
+            )
+          : null,
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------ measurements --
+class AskodoxMeasurementsScreen extends ConsumerStatefulWidget {
+  const AskodoxMeasurementsScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxMeasurementsScreen> createState() => _MeasureState();
+}
+
+class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
+  List<AskodoxJson>? _sets;
+  Object? _error;
+  bool _adding = false;
+  bool _busy = false;
+  String _unit = 'in';
+  final _label = TextEditingController();
+  final _values = TextEditingController();
+
+  bool get _te => askodoxPosTe(context);
+  AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _values.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final s = await _repo.myMeasurements();
+      if (mounted) {
+        setState(() {
+          _sets = s;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      final out = await _repo.saveMeasurement(
+          {'label': _label.text.trim(), 'unit': _unit, 'values': askodoxParseMeasures(_values.text)});
+      if (mounted) {
+        askodoxPosSnack(context, '${out['reply'] ?? ''}');
+        setState(() {
+          _adding = false;
+          _label.clear();
+          _values.clear();
+        });
+      }
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    }
+    if (mounted) setState(() => _busy = false);
+    await _load();
+  }
+
+  Future<void> _delete(AskodoxJson m) async {
+    try {
+      await _repo.deleteMeasurement('${m['id']}');
+    } catch (e) {
+      if (mounted) askodoxPosSnack(context, _err(e, _te));
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final sets = _sets;
+    final ready = _label.text.trim().isNotEmpty && askodoxParseMeasures(_values.text).isNotEmpty;
+    return AskodoxStepScaffold(
+      key: const Key('askodoxMeasurements'),
+      title: te ? 'నా కొలతలు' : 'My measurements',
+      question: _adding ? (te ? 'కొలతలు రాయండి' : 'Write the measurements') : null,
+      hint: _adding ? (te ? 'ఒక్కో లైన్‌కి ఒకటి: chest 36' : 'One per line: chest 36') : null,
+      onBack: _adding ? () => setState(() => _adding = false) : null,
+      body: _error != null && sets == null
+          ? AskodoxPosError(error: _error!, onRetry: _load)
+          : sets == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+                  if (_adding) ...[
+                    TextField(
+                      key: const Key('askodoxMeasureLabel'),
+                      controller: _label,
+                      decoration: InputDecoration(
+                          border: const OutlineInputBorder(), labelText: te ? 'పేరు (నా జాకెట్, నాన్న చొక్కా)' : 'Name (my blouse, father\'s shirt)'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      for (final u in const ['in', 'cm'])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: u == _unit
+                              ? FilledButton(
+                                  key: Key('askodoxMeasureUnit-$u'),
+                                  onPressed: () => setState(() => _unit = u),
+                                  child: Text(u == 'in' ? (te ? 'అంగుళాలు' : 'Inches') : (te ? 'సెం.మీ.' : 'cm')))
+                              : OutlinedButton(
+                                  key: Key('askodoxMeasureUnit-$u'),
+                                  onPressed: () => setState(() => _unit = u),
+                                  child: Text(u == 'in' ? (te ? 'అంగుళాలు' : 'Inches') : (te ? 'సెం.మీ.' : 'cm'))),
+                        ),
+                    ]),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('askodoxMeasureValues'),
+                      controller: _values,
+                      maxLines: 6,
+                      decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'chest 36\nwaist 30\nlength 27'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(te ? 'ఇవి మీవే. ఎప్పుడైనా తీసేయొచ్చు; మీరు ఎంచుకున్న షాపుకే వెళ్తాయి.' : 'These are yours. Delete any time; they go only to a shop you pick.',
+                        style: const TextStyle(color: askodoxStepMuted)),
+                  ] else ...[
+                    if (sets.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(te ? 'ఇంకా కొలతలు లేవు.' : 'No measurements yet.', textAlign: TextAlign.center),
+                      ),
+                    for (final m in sets)
+                      ListTile(
+                        key: Key('askodoxMeasure-${m['id']}'),
+                        leading: const Icon(Icons.straighten_rounded),
+                        title: Text('${m['label']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text('${m['unit']}: ${askodoxPosMap(m['values']).entries.map((e) => '${e.key} ${e.value}').join(' · ')}'),
+                        trailing: IconButton(
+                          key: Key('askodoxMeasureDelete-${m['id']}'),
+                          tooltip: te ? 'తీసేయి' : 'Delete',
+                          icon: const Icon(Icons.delete_forever_outlined),
+                          onPressed: () => unawaited(_delete(m)),
+                        ),
+                      ),
+                  ],
+                ]),
+      bottom: AskodoxStepBottom(
+        buttonKey: Key(_adding ? 'askodoxMeasureSave' : 'askodoxMeasureAdd'),
+        label: _adding ? (te ? 'ఉంచు' : 'Save') : (te ? 'కొత్త కొలతలు' : 'New measurements'),
+        icon: _adding ? Icons.save_outlined : Icons.straighten_rounded,
+        busy: _busy,
+        onPressed: _adding ? (ready ? () => unawaited(_save()) : null) : () => setState(() => _adding = true),
+      ),
+    );
+  }
+}

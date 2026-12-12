@@ -175,6 +175,33 @@ def erase_account(db_path: str, user_id: str) -> dict:
                           "guide_feature_waiters", "me_due_reminders", "buyer_cart_items", "buyer_baskets"):
             if own_table in tables:  # phone reports the person sent + the cards they put away go with the account
                 conn.execute(f"DELETE FROM {own_table} WHERE user_id=?", (user_id,))
+        if "pos_service_photos" in tables:  # wave 2: the person's ask photos / print files and old-phone photos go
+            conn.execute("DELETE FROM pos_service_photos WHERE (stage IN ('ask', 'file') AND owner_kind = 'job' AND"
+                         " owner_id IN (SELECT id FROM pos_jobs WHERE customer_user = ?)) OR (owner_kind = 'exchange'"
+                         " AND owner_id IN (SELECT id FROM pos_exchange_requests WHERE user_id = ?))", (user_id, user_id))
+        for own_table in ("me_measurements", "pos_exchange_requests"):  # tailoring measurements, exchange asks
+            if own_table in tables:
+                conn.execute(f"DELETE FROM {own_table} WHERE user_id=?", (user_id,))
+        if "pos_jobs" in tables:  # the shop keeps its job card; the person's address and measurement copy leave it
+            pos_job_cols = {r[1] for r in conn.execute("PRAGMA table_info(pos_jobs)")}
+            if "measurements" in pos_job_cols:
+                conn.execute("UPDATE pos_jobs SET measurements = '', pickup_addr = '' WHERE customer_user = ?", (user_id,))
+        if "rx_requests" in tables:  # wave 2B: prescription photos, the asks and the shops' replies go with the account
+            conn.execute("DELETE FROM rx_photos WHERE request_id IN (SELECT id FROM rx_requests WHERE user_id=?)", (user_id,))
+            conn.execute("DELETE FROM rx_targets WHERE request_id IN (SELECT id FROM rx_requests WHERE user_id=?)",
+                         (user_id,))
+            done["prescriptions_removed"] = conn.execute("DELETE FROM rx_requests WHERE user_id=?", (user_id,)).rowcount
+        if "cl_posts" in tables:  # wave 2B: the person's own posts (photos, chats, visits, reports) and their chats go
+            own = "SELECT id FROM cl_posts WHERE user_id=?"
+            conn.execute(f"DELETE FROM cl_messages WHERE thread_id IN (SELECT id FROM cl_threads WHERE post_id IN ({own})"
+                         " OR buyer_user=?)", (user_id, user_id))
+            for child in ("cl_threads", "cl_photos", "cl_visits", "cl_reports"):
+                conn.execute(f"DELETE FROM {child} WHERE post_id IN ({own})", (user_id,))
+            conn.execute("DELETE FROM cl_threads WHERE buyer_user=?", (user_id,))
+            conn.execute("DELETE FROM cl_messages WHERE from_user=?", (user_id,))
+            conn.execute("DELETE FROM cl_visits WHERE buyer_user=?", (user_id,))
+            conn.execute("DELETE FROM cl_reports WHERE user_id=?", (user_id,))
+            done["posts_removed"] = conn.execute("DELETE FROM cl_posts WHERE user_id=?", (user_id,)).rowcount
         if "family_list_members" in tables:  # family shopping list: the person leaves; the others keep the list
             from app.services.family_lists import FamilyLists
 
