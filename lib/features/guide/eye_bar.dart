@@ -10,8 +10,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
-import '../home/presentation/question_mic.dart';
-import '../../shared/widgets/icon_tips.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 
@@ -230,7 +229,9 @@ final askodoxGuideSayProvider = Provider<AskodoxGuideSay>((ref) => (english, loc
       return '';
     });
 
-/// The bar itself: + (photo / file into the chat), the box with the eye inside it, mic, send.
+/// The bar itself (owner 2026-12-12: like Claude's, the same as Home's): + (photo / file into the chat), the words, the
+/// eye, mic, and the round Talk (hands-free voice talk) / Send button. The mic shows the words being heard in a reading
+/// box above the bar; X throws them away, Stop puts them in the box, Send sends at once.
 class AskodoxEyeBar extends ConsumerStatefulWidget {
   const AskodoxEyeBar({
     super.key,
@@ -258,17 +259,6 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
     super.dispose();
   }
 
-  void _send([String? spoken]) {
-    final text = (spoken ?? _box.text).trim();
-    if (text.isEmpty) {
-      widget.focusNode.requestFocus();
-      return;
-    }
-    _box.clear();
-    widget.focusNode.unfocus();
-    widget.onSend(text);
-  }
-
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
@@ -278,51 +268,24 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
       key: const Key('askodoxEyeBar'),
       color: AskodoxLook.sheet,
       child: Container(
-        height: askodoxEyeBarHeight,
+        constraints: const BoxConstraints(minHeight: askodoxEyeBarHeight),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(children: [
-          IconButton(
-            key: const Key('askodoxEyeBarPlus'),
-            tooltip: te ? 'ఫోటో / ఫైల్' : 'Photo / file',
-            onPressed: widget.onPlus,
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AskodoxLook.accentText),
-          ),
-          Expanded(
-            child: TextField(
-              key: const Key('askodoxEyeBarBox'),
-              controller: _box,
-              focusNode: widget.focusNode,
-              maxLines: 1,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _send(),
-              decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: AskodoxLook.bg,
-                contentPadding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
-                hintText: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : 'Ask anything about this page',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                suffixIcon: IconButton(
-                  key: const Key('askodoxEyeBarEye'),
-                  tooltip: eyeOn
-                      ? (te ? 'కన్ను తెరిచి ఉంది: తప్పు జరిగితే చెప్తాను' : 'Eye open: I speak when something goes wrong')
-                      : (te ? 'కన్ను మూసి ఉంది' : 'Eye closed'),
-                  onPressed: () => widget.onEye(!eyeOn),
-                  icon: Icon(eyeOn ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                      color: eyeOn ? AskodoxLook.accentText : AskodoxLook.muted),
-                ),
-              ),
-            ),
-          ),
-          AskodoxQuestionMic(lang: lang, followCentre: false, always: true, onText: _send),
-          IconButton(
-            key: const Key('askodoxEyeBarSend'),
-            tooltip: askodoxIconTip(Icons.send_rounded),
-            onPressed: _send,
-            icon: const Icon(Icons.send_rounded, color: AskodoxLook.accent),
-          ),
-        ]),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 3),
+        child: AskodoxPageChatBar(
+          keyPrefix: 'askodoxEyeBar',
+          fieldKey: const Key('askodoxEyeBarBox'),
+          sendKey: const Key('askodoxEyeBarSend'),
+          plusKey: const Key('askodoxEyeBarPlus'),
+          eyeKey: const Key('askodoxEyeBarEye'),
+          controller: _box,
+          focusNode: widget.focusNode,
+          lang: lang,
+          hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : 'Ask anything about this page',
+          onPlus: widget.onPlus,
+          eyeOn: eyeOn,
+          onEye: widget.onEye,
+          onSend: widget.onSend,
+        ),
       ),
     );
   }

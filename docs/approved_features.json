@@ -24125,6 +24125,57 @@
       "history": [
         "2026-12-12 owner: '1 and 2 ok' (paid / returning cash auto, new cash asks the shop by voice) and 'statuses after acceptance should move by themselves' for every business type"
       ]
+    },
+    {
+      "id": "claude_style_chat_bar",
+      "name": "Claude-style chat bar on every chat box",
+      "purpose": "Every chat box in the app looks and works the same as Claude's: one pill with the eye, the mic and Talk, and the words being heard shown in a separate box above it.",
+      "expected_behavior": "Every chat box (Home, the eye bar on inner pages, the Ask sheet, the guide sheet, the business ASK bar, mentor, talk rooms, video study and video page chats, video questions, deal chat, post messages, ask-link replies, reel machine, money study, coming-soon chat, sign-up interview) is one rounded bar: + (or the page's own attach / badge), the text box, the EYE in the circled place (a bar without an eye shows the camera there; one constant askodoxChatBarCircled switches it), the mic, then a round button: Talk (Home's hands-free voice talk) while the box is empty, Send once there are words or a photo. Chats with a person, and page-only chats, have no Talk: the round button is always Send. Tapping the mic turns the bar into X (cancel: nothing kept), a live wave, Stop (the heard words go INTO the box to fix, nothing sent) and Send (stop and send at once); the words being heard show live in a separate reading box above the bar (Listening... / Reading..., the clock and 'Stop = words into the box, Send = send now'). Labels are Telugu + English (e.g. 'కెమెరా · Camera', 'మాట్లాడు · Talk', 'ఆపు · Stop', 'పంపు · Send', 'వద్దు · Cancel'); every tap target is at least 48 px; colours come from the theme so light and dark both read.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "buyer",
+        "seller",
+        "onboarding"
+      ],
+      "dependencies": [
+        "chat_bar_eye_every_page"
+      ],
+      "flags": {},
+      "api": [],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/shared/askodox_chat_bar_test.dart",
+          "test/features/home/askodox_unified_chat_flow_test.dart::Claude-style bar: the square Stop puts the words in the box to fix; nothing is sent",
+          "test/features/home/askodox_unified_chat_flow_test.dart::Claude-style bar: the empty box shows Talk, and Talk opens the hands-free voice talk"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxComposerField",
+          "askodoxComposerMic",
+          "askodoxComposerSend",
+          "askodoxComposerReading",
+          "askodoxEyeBarEye",
+          "askodoxAskSheet",
+          "askodoxAskBar"
+        ],
+        "symbols": [
+          "AskodoxChatBar",
+          "AskodoxPageChatBar",
+          "AskodoxChatBarReading",
+          "askodoxChatBarCircled",
+          "AskodoxBarSlot",
+          "askodoxOpenTalkMode"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this."
+      ]
     }
   ]
 }

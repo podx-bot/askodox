@@ -9,11 +9,10 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../shared/widgets/askodox_mascot.dart';
 import '../home/application/conversation_archive.dart';
-import '../home/presentation/question_mic.dart';
 import 'command_mic.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
-import '../../shared/widgets/icon_tips.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 
 /// Answers "how do I ...?" about the app, grounded on THIS screen's help and the guide list
 /// (backend `/api/in-app/guide/ask`). "" when no answer came (the sheet says so honestly).
@@ -354,32 +353,17 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                   AskodoxCommandMic(lang: te ? 'te' : 'en', onSend: _command, autoStart: true),
                 ]),
               ),
-            // Ask the guide: type or speak.
-            Container(
-              padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
-              decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFEBD9BF))),
-              child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('askodoxGuideAskField'),
-                    controller: _ask,
-                    onSubmitted: (_) => _askNow(),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: te ? 'గైడ్‌ని అడగండి… ఉదా: పావు కిలో ధర ఎలా పెట్టాలి?' : 'Ask the guide… e.g. how do I set a ¼ kg rate?',
-                    ),
-                  ),
-                ),
-                AskodoxQuestionMic(lang: te ? 'te' : 'en', always: true, onText: (text) => _askNow(text)),
-                IconButton(tooltip: askodoxIconTip(Icons.send), 
-                  key: const Key('askodoxGuideAskGo'),
-                  onPressed: _asking ? null : () => _askNow(),
-                  icon: _asking
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.send),
-                ),
-              ]),
+            // Ask the guide: type or speak (owner 2026-12-12: the same Claude-style bar as every chat box).
+            AskodoxPageChatBar(
+              keyPrefix: 'askodoxGuideAsk',
+              fieldKey: const Key('askodoxGuideAskField'),
+              sendKey: const Key('askodoxGuideAskGo'),
+              controller: _ask,
+              lang: te ? 'te' : 'en',
+              enabled: !_asking,
+              clearOnSend: false,
+              hint: te ? 'గైడ్‌ని అడగండి… ఉదా: పావు కిలో ధర ఎలా పెట్టాలి?' : 'Ask the guide… e.g. how do I set a ¼ kg rate?',
+              onSend: (text) => _askNow(text),
             ),
             if (_answer != null)
               Container(

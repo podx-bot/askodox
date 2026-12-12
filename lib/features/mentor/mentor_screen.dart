@@ -12,6 +12,7 @@ import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import 'mentor_logic.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// ASKODOX Mentor (owner 2026-12-07, after the Founder OS plugin): a mentor for a shop owner, someone starting a
@@ -384,31 +385,16 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
         ]),
       );
 
-  /// Only when the bottom eye bar is switched off: a plain box to type the question.
+  /// Only when the bottom eye bar is switched off: the same Claude-style bar as every chat box (owner 2026-12-12).
   Widget _typeBox(bool te) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('askodoxMentorBox'),
-              controller: _box,
-              textInputAction: TextInputAction.send,
-              decoration: InputDecoration(hintText: te ? 'మీ ప్రశ్న రాయండి…' : 'Type your question…'),
-              onSubmitted: (v) {
-                _box.clear();
-                _onWords(v);
-              },
-            ),
-          ),
-          IconButton(
-            tooltip: te ? 'అడుగు' : 'Ask',
-            onPressed: () {
-              final v = _box.text;
-              _box.clear();
-              _onWords(v);
-            },
-            icon: const Icon(Icons.send_rounded, color: AskodoxLook.accentText),
-          ),
-        ]),
+        child: AskodoxPageChatBar(
+          keyPrefix: 'askodoxMentor',
+          fieldKey: const Key('askodoxMentorBox'),
+          controller: _box,
+          lang: te ? 'te' : 'en',
+          hint: te ? 'మీ ప్రశ్న రాయండి…' : 'Type your question…',
+          onSend: _onWords,
+        ),
       );
 }

@@ -144,7 +144,8 @@ import '../data/availability_watch_repository.dart';
 import '../domain/answer_card.dart';
 import 'answer_card_view.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
-import '../../../shared/widgets/icon_tips.dart';
+import '../../../shared/widgets/askodox_chat_bar.dart';
+import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const _ink = Color(0xFF2B1A0B);
@@ -912,7 +913,8 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Ends the recording (genuine silence, max duration or the user's Stop)
   /// and sends the Sarvam transcript into the chat.
-  Future<void> _finishVoice({required bool noSpeech}) async {
+  /// [toField] (the bar's Stop, owner 2026-12-12): the words go into the message box to fix, nothing is sent.
+  Future<void> _finishVoice({required bool noSpeech, bool toField = false}) async {
     if (_voiceFinishing || _voicePhase != _VoicePhase.recording) return;
     _voiceFinishing = true;
     _stopVoiceTimer();
@@ -926,6 +928,10 @@ class _AskodoxPrimaryHomeScreenState
       if (!mounted) return;
       final heard = live.text;
       if (!noSpeech && heard.isNotEmpty) {
+        if (toField) {
+          _heardToField(heard);
+          return;
+        }
         _tHeard = DateTime.now();
         _tTranscribed = _tHeard;
         await _sendHeard(heard);
@@ -983,7 +989,20 @@ class _AskodoxPrimaryHomeScreenState
           : 'I could not understand that. Please try again or type your message.');
       return;
     }
+    if (toField) {
+      _heardToField(transcript);
+      return;
+    }
     await _sendHeard(transcript);
+  }
+
+  /// The bar's Stop: what was heard joins the words already typed, in the box, to fix before sending.
+  void _heardToField(String transcript) {
+    final heard = askodoxStripWakeWords(transcript);
+    _controller.text = askodoxMergeVoiceDraft(_controller.text, heard.isEmpty ? transcript : heard);
+    _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+    setState(() => _voicePhase = _VoicePhase.idle);
+    _focusNode.requestFocus();
   }
 
   /// Sends what was heard (server transcript or the phone's live words) as the next chat turn.
@@ -7663,8 +7682,12 @@ class _AskodoxPrimaryHomeScreenState
             color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // Owner 2026-12-12 (Claude-style bar): while the mic listens, the words being heard show in a separate
+        // reading box above the bar.
+        if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.transcribing)
+          ValueListenableBuilder<int>(valueListenable: _voiceTick, builder: (_, __, ___) => _readingBox(te))
         // Owner 2026-12-01: while a reply is spoken, its controls are small icons UNDER that reply, not a big bar.
-        if (_voicePhase != _VoicePhase.idle && !(_voicePhase == _VoicePhase.speaking && _lastReplyIndex != null))
+        else if (_voicePhase != _VoicePhase.idle && !(_voicePhase == _VoicePhase.speaking && _lastReplyIndex != null))
           ValueListenableBuilder<int>(valueListenable: _voiceTick, builder: (_, __, ___) => _voicePanel(te)),
         if (_attachments.isNotEmpty) _attachmentPreview(te),
         // Owner 2026-12-08: "Hey Asko" without pressing the mic, ONLY while this chat is in front and idle.
@@ -7674,79 +7697,53 @@ class _AskodoxPrimaryHomeScreenState
             lang: _lang,
             onWake: () => unawaited(_startVoice()),
           ),
-        Row(children: [
-        if (_voicePhase == _VoicePhase.recording)
-          IconButton(
-            key: const Key('askodoxVoiceCancel'),
-            onPressed: _cancelVoice,
-            tooltip: te ? 'రద్దు చేయండి' : 'Cancel voice',
-            icon: const Icon(Icons.close_rounded, color: _muted))
-        else
+        // Owner 2026-12-12: ONE bar like Claude's -- + · words · eye · mic · Talk (Send once there are words / photos).
+        // Mic: X (throw away) · live wave · Stop (words into the box) · Send (stop and send). Hold the mic = the ways
+        // to talk (AI talk / face to face / AI link).
+        AskodoxChatBar(
+          controller: _controller,
+          focusNode: _focusNode,
+          te: te,
+          // Owner phone 2026-11-28 (a friend's test): Enter starts the next line (the box grows to 5 lines); the round
+          // up-arrow sends.
+          multiline: true,
+          maxLines: 5,
+          hint: te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
+          keyPrefix: 'askodoxComposer',
+          fieldKey: const Key('askodoxComposerField'),
+          micKey: const Key('askodoxComposerMic'),
+          sendKey: const Key('askodoxComposerSend'),
+          // Older keys the voice tests and the feature registry use.
+          alsoKeys: const {
+            'mic': Key('askodoxComposerMicHold'),
+            'recCancel': Key('askodoxVoiceCancel'),
+            'recSend': Key('askodoxVoiceStop'),
+          },
+          enabled: !_sending,
           // The ONE attachment control: Camera / Photos / Videos / Files.
-          AskodoxAttachButton(
+          leading: AskodoxAttachButton(
             lang: _lang,
             enabled: !_sending,
             onPick: (choice) => choice == 'picture' ? _makePicture() : unawaited(_pickAttachment(choice)),
           ),
-        Expanded(
-          child: TextField(
-          key: const Key('askodoxComposerField'),
-          controller: _controller,
-          focusNode: _focusNode,
-          enabled: !_sending,
-          // Owner phone 2026-11-28 (a friend's test): Enter sent the message at once, so nobody could write a letter or
-          // a list line by line. Enter now starts the next line (the box grows to 5 lines); the round up-arrow sends.
-          keyboardType: TextInputType.multiline,
-          textInputAction: TextInputAction.newline,
-          minLines: 1,
-          maxLines: 5,
-          cursorColor: const Color(0xFF0F5E63),
-          style: const TextStyle(
-            color: _ink, fontSize: 16, fontWeight: FontWeight.w600),
-          decoration: InputDecoration(
-          hintText:
-            te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
-          // The mic inside the box (owner 2026-11-14): same voice turn as the centre Ask button.
-          // Owner 2026-12-01: press and HOLD the mic = the ways to talk (AI live talk / face to face / AI link).
-          suffixIcon: GestureDetector(
-            key: const Key('askodoxComposerMicHold'),
-            onLongPress: _sending ? null : () => unawaited(_voiceModes(te)),
-            // No tooltip here: a tooltip takes the long press for itself, so holding the mic only showed
-            // "Speak" and the talk ways never opened (owner phone 2026-12-02). The words stay for screen readers.
-            child: Semantics(
-            label: _voicePhase == _VoicePhase.recording
-                ? (te ? 'ఆపండి' : 'Stop')
-                : (te ? 'మాట్లాడండి' : 'Speak'),
-            child: IconButton(tooltip: askodoxIconTip(Icons.stop_circle_rounded), 
-            key: const Key('askodoxComposerMic'),
-            onPressed: _sending ? null : () => unawaited(_startVoice()),
-            icon: Icon(
-                _voicePhase == _VoicePhase.recording ? Icons.stop_circle_rounded : Icons.mic_rounded,
-                color: _voicePhase == _VoicePhase.recording ? const Color(0xFFCF1D17) : AskodoxLook.accent)))),
-          hintStyle: const TextStyle(
-            color: Color(0xFF5F4933), fontWeight: FontWeight.w500),
-          filled: true,
-          fillColor: const Color(0xFFFFF6E8),
-          contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: const BorderSide(
-              color: AskodoxLook.line, width: 1.5)),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: const BorderSide(
-              color: Color(0xFF0F5E63), width: 2)),
-          ),
-        )),
-        IconButton.filled(tooltip: askodoxIconTip(Icons.arrow_upward_rounded), 
-          onPressed: _sending ? null : _sendFromComposer,
-          style: IconButton.styleFrom(
-            backgroundColor: _blue,
-            minimumSize: const Size(40, 40),
-            padding: EdgeInsets.zero),
-          icon: const Icon(Icons.arrow_upward_rounded, color: AskodoxLook.inkOnLight)),
-        ]),
+          eyeOn: ref.watch(askodoxEyeOnProvider),
+          onEye: (on) => _eyeFromChat(on, te),
+          onCamera: () => unawaited(_pickAttachment('camera')),
+          onMic: () => unawaited(_startVoice()),
+          onMicLongPress: () => unawaited(_voiceModes(te)),
+          onTalk: _enterTalkMode,
+          onSend: () => unawaited(_sendFromComposer()),
+          hasContent: _attachments.isNotEmpty,
+          recording: _voicePhase == _VoicePhase.recording,
+          reading: _voicePhase == _VoicePhase.transcribing,
+          waveTick: _voiceTick,
+          waveLevel: _barLevel,
+          waveBars: _voiceLevelBars,
+          waveKeyPrefix: 'askodoxLevelBar',
+          onCancel: () => unawaited(_cancelVoice()),
+          onStop: () => unawaited(_finishVoice(noSpeech: false, toField: true)),
+          onSendNow: () => unawaited(_finishVoice(noSpeech: false)),
+        ),
         // ONE small, global accuracy note (instead of a warning on every
         // result): shown once results / answers are on screen.
         if (_active)
@@ -7766,14 +7763,42 @@ class _AskodoxPrimaryHomeScreenState
       ]),
       );
 
-  /// Proof ASKODOX is hearing: a pulsing mic and level bars driven by the
-  /// real microphone amplitude, elapsed time, status and a separate Stop.
-  Widget _voicePanel(bool te) {
+  /// While the mic listens (owner 2026-12-12, like Claude): a separate reading box above the bar with what is being
+  /// heard, word by word, and the time spoken. The bar itself shows the live wave, X, Stop and Send.
+  Widget _readingBox(bool te) {
     final listening = _voicePhase == _VoicePhase.recording;
-    final current = _voiceLevels.isEmpty ? 0.0 : _voiceLevels.last;
     final elapsed = _voiceSampleInterval * _voiceTicks;
     final mm = elapsed.inMinutes.toString().padLeft(2, '0');
     final ss = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
+    return KeyedSubtree(
+      key: const Key('askodoxVoicePanel'),
+      child: AskodoxChatBarReading(
+        key: const Key('askodoxComposerReading'),
+        status: listening ? (te ? 'వింటున్నాను…' : 'Listening…') : (te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…'),
+        statusKey: const Key('askodoxVoiceStatus'),
+        // Live mic (speed fix 4): the words appear while the person speaks.
+        words: listening ? (_micLive?.text ?? '') : '',
+        wordsKey: const Key('askodoxVoiceLiveWords'),
+        elapsed: listening ? '$mm:$ss' : '',
+        elapsedKey: const Key('askodoxVoiceElapsed'),
+        hint: listening
+            ? (te ? 'ఆపు = మాటలు బాక్స్‌లోకి · పంపు = వెంటనే పంపు' : 'Stop = words into the box · Send = send now')
+            : '',
+      ),
+    );
+  }
+
+  /// The eye in the chat bar (the same eye as the bar on every page): open = it watches the ASKODOX screen and
+  /// speaks when something goes wrong; closed = it answers only when asked.
+  void _eyeFromChat(bool on, bool te) {
+    unawaited(ref.read(askodoxEyeOnProvider.notifier).set(on));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(SnackBar(content: Text(askodoxEyeSwitchLine(on, te))));
+  }
+
+  /// While ASKODOX thinks or speaks: status and the reply's voice controls (pause / mute / stop).
+  Widget _voicePanel(bool te) {
     final status = switch (_voicePhase) {
       _VoicePhase.recording => te ? 'వింటున్నాను…' : 'Listening…',
       _VoicePhase.transcribing => te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…',
@@ -7783,7 +7808,6 @@ class _AskodoxPrimaryHomeScreenState
     };
     return Container(
       key: const Key('askodoxVoicePanel'),
-      // Owner 2026-11-17: a compact pill like Claude's voice bar -- live wave, time and one round Stop.
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
       decoration: BoxDecoration(
@@ -7792,95 +7816,22 @@ class _AskodoxPrimaryHomeScreenState
           border: Border.all(color: AskodoxLook.line),
           boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 2))]),
       child: Row(children: [
-        AnimatedScale(
+        // The docked companion above listens/thinks/speaks; the panel keeps the plain mic/speaker cue.
+        CircleAvatar(
           key: const Key('askodoxVoicePulse'),
-          scale: listening ? 1 + current * 0.45 : 1,
-          duration: const Duration(milliseconds: 180),
-          // The docked companion above listens/thinks/speaks; the panel keeps
-          // the plain mic/speaker cue.
-          child: CircleAvatar(
-                  radius: 14,
-                  backgroundColor: listening ? const Color(0xFFCF1D17) : const Color(0xFF0F5E63),
-                  child: Icon(
-                      _voicePhase == _VoicePhase.speaking
-                          ? Icons.volume_up_rounded
-                          : Icons.mic_rounded,
-                      color: AskodoxLook.sheet,
-                      size: 16),
-                ),
+          radius: 14,
+          backgroundColor: const Color(0xFF0F5E63),
+          child: Icon(_voicePhase == _VoicePhase.speaking ? Icons.volume_up_rounded : Icons.mic_rounded,
+              color: AskodoxLook.sheet, size: 16),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(
-                child: Text(status,
-                    key: const Key('askodoxVoiceStatus'),
-                    style: const TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
-              ),
-              if (listening) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                      switch (_lang) {
-                        'te' => 'ఆపడానికి సహచరుడిని మళ్లీ నొక్కండి',
-                        'hi' => 'रोकने के लिए साथी को फिर दबाएँ',
-                        _ => 'Tap the companion again to stop',
-                      },
-                      key: const Key('askodoxVoiceStopHint'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 10.5, fontWeight: FontWeight.w600)),
-                ),
-              ],
-              if (listening) ...[
-                const Spacer(),
-                Text('$mm:$ss',
-                    key: const Key('askodoxVoiceElapsed'),
-                    style: const TextStyle(color: _muted, fontWeight: FontWeight.w700)),
-              ],
-            ]),
-            if (listening) ...[
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 30,
-                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  for (var i = 0; i < _voiceLevelBars; i++)
-                    Expanded(
-                      child: Center(
-                        child: AnimatedContainer(
-                          key: ValueKey('askodoxLevelBar-$i'),
-                          duration: const Duration(milliseconds: 150),
-                          width: 3,
-                          height: 3 + 27 * _barLevel(i),
-                          decoration: BoxDecoration(
-                              color: const Color(0xFF0F5E63),
-                              borderRadius: BorderRadius.circular(2)),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
-              // Live mic (speed fix 4): the words appear while the person speaks.
-              if ((_micLive?.text ?? '').isNotEmpty)
-                Text(_micLive!.text,
-                    key: const Key('askodoxVoiceLiveWords'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w600)),
-            ],
-          ]),
+          child: Text(status,
+              key: const Key('askodoxVoiceStatus'),
+              style: const TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: 6),
-        if (listening)
-          IconButton.filled(
-            key: const Key('askodoxVoiceStop'),
-            tooltip: te ? 'ఆపండి' : 'Stop',
-            onPressed: () => _finishVoice(noSpeech: false),
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFFCF1D17), fixedSize: const Size(44, 44)),
-            icon: const Icon(Icons.stop_rounded, color: AskodoxLook.sheet),
-          )
-        else if (_voicePhase == _VoicePhase.speaking) ...[
+        if (_voicePhase == _VoicePhase.speaking) ...[
           IconButton(
             key: Key(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking'),
             tooltip: _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'ఆపి ఉంచు' : 'Pause'),

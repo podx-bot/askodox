@@ -18,6 +18,7 @@ import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'reel_machine_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -671,27 +672,15 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
 
   Widget _typeBox(bool te) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('askodoxReelWords'),
-              controller: _box,
-              decoration: InputDecoration(hintText: te ? 'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి' : 'Say when and what reel you want'),
-              onSubmitted: (t) {
-                _box.clear();
-                _onWords(t);
-              },
-            ),
-          ),
-          IconButton(
-            tooltip: te ? 'పంపు' : 'Send',
-            onPressed: () {
-              final t = _box.text;
-              _box.clear();
-              _onWords(t);
-            },
-            icon: const Icon(Icons.send_rounded),
-          ),
-        ]),
+        // The Claude-style chat bar (owner 2026-12-12): mic words show live above, Stop puts them in the box.
+        child: AskodoxPageChatBar(
+          keyPrefix: 'askodoxReelBar',
+          fieldKey: const Key('askodoxReelWords'),
+          controller: _box,
+          lang: te ? 'te' : 'en',
+          hint: te ? 'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి' : 'Say when and what reel you want',
+          talk: false,
+          onSend: _onWords,
+        ),
       );
 }

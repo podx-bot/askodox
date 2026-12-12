@@ -20,14 +20,13 @@ import '../location/application/location_controller.dart' show deviceLocationGat
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../location/presentation/map_pin_picker.dart';
 import 'guide_watch.dart';
-import '../home/presentation/question_mic.dart';
 import 'guide_sheet.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import 'in_app_guide.dart';
 import 'screen_help.dart';
-import '../../shared/widgets/icon_tips.dart';
+import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../page_feedback/page_feedback.dart';
 
 /// Owner 2026-11-26: no Guide chip, no guide button, no mics inside pages -- ONE "Ask" button on every page. The five
@@ -1564,30 +1563,17 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                 ]),
             ]),
           ),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                key: const Key('askodoxAskBox'),
-                controller: _box,
-                minLines: 1,
-                maxLines: 3,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _go(),
-                decoration: InputDecoration(
-                    border: const OutlineInputBorder(),
-                    hintText: te ? 'ఇక్కడ రాయండి, లేదా మైక్ నొక్కి చెప్పండి' : 'Type here, or tap the mic and speak'),
-              ),
-            ),
-            AskodoxQuestionMic(lang: _lang, followCentre: false, always: true, onText: (text) => _go(text)),
-            IconButton(
-              tooltip: askodoxIconTip(Icons.send),
-              key: const Key('askodoxAskSend'),
-              onPressed: _asking ? null : () => _go(),
-              icon: _asking
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.send),
-            ),
-          ]),
+          // Owner 2026-12-12: the same Claude-style bar as every chat box (+ none here · words · mic · Talk / Send).
+          AskodoxPageChatBar(
+            keyPrefix: 'askodoxAskSheet',
+            fieldKey: const Key('askodoxAskBox'),
+            sendKey: const Key('askodoxAskSend'),
+            controller: _box,
+            lang: _lang,
+            enabled: !_asking,
+            hint: te ? 'ఇక్కడ రాయండి, లేదా మైక్ నొక్కి చెప్పండి' : 'Type here, or tap the mic and speak',
+            onSend: (text) => _go(text),
+          ),
         ]),
         ),
       ),
