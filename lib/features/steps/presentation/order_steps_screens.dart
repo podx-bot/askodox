@@ -252,9 +252,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   }
 
   /// Bill with what was really paid: any amount (0 = not paid yet, the rest stays as balance), cash / UPI / card.
-  Future<void> _billPart(AskodoxJson o) async {
+  /// [due] > 0 (owner 2026-12-12): the order is billed and this is money received later for that bill.
+  Future<void> _billPart(AskodoxJson o, {int due = 0}) async {
     final te = _te;
-    final estimate = askodoxPosInt(o['estimate_paise']);
+    final estimate = due > 0 ? due : askodoxPosInt(o['estimate_paise']);
     var method = 'cash';
     var paid = (estimate / 100).toStringAsFixed(estimate % 100 == 0 ? 0 : 2);
     final go = await showModalBottomSheet<bool>(
@@ -266,7 +267,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(te ? 'ఎంత కట్టారు?' : 'How much was paid?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text(o['gst'] == true ? (te ? 'GST బిల్లులో కలుస్తుంది.' : 'GST is added on the bill.') : (te ? 'GST లేని బిల్లు.' : 'Bill without GST.'),
+            Text(
+                due > 0
+                    ? (te ? 'బాకీ ${askodoxPaise(due)}' : 'Balance ${askodoxPaise(due)}')
+                    : (o['gst'] == true ? (te ? 'GST బిల్లులో కలుస్తుంది.' : 'GST is added on the bill.') : (te ? 'GST లేని బిల్లు.' : 'Bill without GST.')),
                 style: const TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
             TextFormField(
@@ -292,7 +296,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               key: const Key('askodoxDeskBillGo'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(te ? 'బిల్లు' : 'Bill', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              child: Text(due > 0 ? (te ? 'డబ్బు తీసుకున్నాను' : 'Money received') : (te ? 'బిల్లు' : 'Bill'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           ]),
         ),
@@ -300,6 +305,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     );
     final amount = askodoxParsePaise(paid) ?? 0;
     if (go != true || !mounted) return;
+    if (due > 0 && amount <= 0) return;
     await _run(() => _repo.deskBill(widget.businessId, '${o['id']}', amount > 0 ? [{'method': method, 'amount_paise': amount}] : const []));
   }
 
@@ -389,6 +395,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     final stage = '${o['stage']}';
     final next = o['next_stage'] as String?;
     final billed = o['invoice'] is Map;
+    final due = billed ? askodoxPosInt((o['invoice'] as Map)['balance_paise']) : 0;
     final estimate = askodoxPosInt(o['estimate_paise']);
     await showModalBottomSheet<void>(
       context: context,
@@ -569,6 +576,37 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       unawaited(_billPart(o));
                     },
                     child: Text(te ? 'బిల్లు · కొంత / కార్డ్' : 'Bill · part / card'),
+                  ),
+                ],
+                // Owner 2026-12-12 "ఆ బటన్ కూడా పెట్టు": billed but not paid yet -- one tap records the money, and the
+                // order moves to Handed over / Delivered / Done by itself.
+                if (billed && due > 0 && !const ['rejected', 'cancelled'].contains(stage)) ...[
+                  FilledButton.tonal(
+                    key: Key('askodoxOrdersStepsGotMoneyCash-${o['id']}'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(110, 54)),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}', [{'method': 'cash', 'amount_paise': due}])));
+                    },
+                    child: Text(te ? 'డబ్బు తీసుకున్నాను · క్యాష్' : 'Money received · cash'),
+                  ),
+                  FilledButton.tonal(
+                    key: Key('askodoxOrdersStepsGotMoneyUpi-${o['id']}'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(110, 54)),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}', [{'method': 'upi', 'amount_paise': due}])));
+                    },
+                    child: Text(te ? 'డబ్బు తీసుకున్నాను · UPI' : 'Money received · UPI'),
+                  ),
+                  OutlinedButton(
+                    key: Key('askodoxOrdersStepsGotMoneyPart-${o['id']}'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      unawaited(_billPart(o, due: due));
+                    },
+                    child: Text(te ? 'కొంత / కార్డ్' : 'Part / card'),
                   ),
                 ],
                 if (!const ['done', 'rejected', 'cancelled'].contains(stage))
