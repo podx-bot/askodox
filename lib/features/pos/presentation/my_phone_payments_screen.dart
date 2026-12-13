@@ -15,6 +15,7 @@ import '../data/pos_hardware.dart' show AskodoxScanException;
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import '../domain/money_accounts.dart';
+import '../domain/money_ledger.dart' show askodoxBillAnswer, askodoxBillNotKey, askodoxBillPaidKey, askodoxBillStopKey;
 import '../domain/voice_language.dart';
 import 'offline_voice_card.dart';
 import 'pos_collect_screens.dart' show askodoxQrReaderProvider;
@@ -1187,6 +1188,45 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     await _change((x) => x.assigned = {...x.assigned, '${e['local_id']}': picked});
   }
 
+  /// Owner 2026-12-13: a bill row asks "already paid?" -- అవును (no more reminders), కాదు (reminded 2 days before and
+  /// on the day), ఆపు (this company's bills are never said or reminded again). The answer shows on the row after.
+  Widget _withBillAsk(AskodoxMyPhoneAlerts m, AskodoxJson e, bool te, Widget lines) {
+    if (e['info'] != 'bill') return lines;
+    final id = '${e['local_id']}';
+    final party = '${e['party'] ?? ''}'.trim();
+    final answer = askodoxBillAnswer(e, m.dismissed);
+    Widget pick(String key, String label, Set<String> add) => TextButton(
+          key: ValueKey('askodoxBill$key-$id'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 40), padding: const EdgeInsets.symmetric(horizontal: 10)),
+          onPressed: () => _change((x) => x.dismissed = {...x.dismissed, ...add}),
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+        );
+    final paid = askodoxBillPaidKey(e['amount_paise'], e['due_date']);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      lines,
+      if (answer == null)
+        Wrap(key: ValueKey('askodoxBillAsk-$id'), crossAxisAlignment: WrapCrossAlignment.center, spacing: 2, children: [
+          Text(te ? 'కట్టేశారా?' : 'Already paid?', style: const TextStyle(fontWeight: FontWeight.w700)),
+          pick('Yes', te ? 'అవును' : 'Yes', {paid}),
+          pick('No', te ? 'కాదు' : 'No', {askodoxBillNotKey(id)}),
+          // A bill with no company name cannot stop "that company": ఆపు then just ends this bill's reminders.
+          pick('Stop', te ? 'ఆపు' : 'Stop', {paid, if (party.isNotEmpty) askodoxBillStopKey(party)}),
+        ])
+      else
+        Padding(
+          key: ValueKey('askodoxBillAnswer-$id'),
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+              switch (answer) {
+                'paid' => te ? '✓ కట్టేశారు — ఇక గుర్తు చేయను' : '✓ Paid — no more reminders',
+                'not' => te ? 'ఇంకా కట్టలేదు — 2 రోజుల ముందు, ఆ రోజు గుర్తు చేస్తాను' : 'Not paid yet — reminded 2 days before and on the day',
+                _ => te ? 'ఈ కంపెనీ బిల్లులు ఇక గుర్తు చేయను' : "This company's bills are not reminded any more",
+              },
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AskodoxLook.good)),
+        ),
+    ]);
+  }
+
   /// Owner 2026-11-21: one row -- the message it was read from (kept on this phone only), "wrong" corrections that
   /// also teach the phone, and the account. A correction never sends anything anywhere.
   Future<void> _rowSheet(AskodoxMyPhoneAlerts m, AskodoxJson e, String current, bool te) async {
@@ -1410,7 +1450,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                       fontWeight: FontWeight.w800,
                       color: e['excluded'] == true ? const Color(0xFF7A5E42) : null,
                       decoration: e['excluded'] == true ? TextDecoration.lineThrough : null)),
-              subtitle: Text([
+              subtitle: _withBillAsk(m, e, te, Text([
                 if (askodoxRowDoubt(e) case final d?) te ? d.$2 : d.$1,
                 if (e['note'] == 'refund') te ? 'రిఫండ్ జమ' : 'Refund received',
                 if (e['note'] == 'cashback') te ? 'క్యాష్‌బ్యాక్' : 'Cashback',
@@ -1420,7 +1460,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                 if (askodoxBankConfirmedLabel(e) case final b?) te ? b.$2 : b.$1,
                 _time(e['detected_at']),
                 (te ? askodoxSpokenLabel('${e['spoken']}').$2 : askodoxSpokenLabel('${e['spoken']}').$1),
-              ].where((x) => x.isNotEmpty).join(' · ')),
+              ].where((x) => x.isNotEmpty).join(' · '))),
               trailing: IconButton(
                 key: ValueKey('askodoxMineEventDelete-${e['local_id']}'),
                 tooltip: te ? 'తొలగించు' : 'Delete',

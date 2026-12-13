@@ -24232,6 +24232,44 @@
       ]
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "payments",
+        "any"
+      ],
+      "expected_behavior": "A bill / due message (electricity, water, gas, phone, DTH, card, EMI, premium, fee, rent; SMS from any -S / -T / -G sender, bank mail or app) is SAID as a reminder: the company, the amount, the days left when the message gives a date, then 'just reminding -- if you already paid, ignore this'. Its history row asks 'already paid?' with Yes (no more reminders), No (reminded 2 days before and on the day, with the same ignore line) and Stop (that company's bills are never said or reminded again; the phone gets them as bill_stop). A registered sender's money message the phone cannot read is said with its amount and asked once in the app (never said as came / went). The customer line names the app and what it does ('the app that tells you money came is ASKODOX -- free for you too'), never with the morning hello, at most once an hour; it does not mention the Play Store until the public launch.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner (Telugu): -S / -T / -G messages incl. bill pending must read the amount; a bill reminder must say 'if already paid, ignore'; ask yes / no in the app because a payment made in another service sends no message; customers asked 'what is free, which app?' -- say it short, once an hour; Play Store words only after launch. NOT PHONE VERIFIED"
+      ],
+      "id": "bill_reminder_ignore_if_paid_and_customer_line",
+      "name": "Bill reminders with 'ignore if paid' + yes / no / stop, and the clearer customer line",
+      "purpose": "People pay bills in many apps; ASKODOX reminds without nagging and learns from one tap, and customers who hear the voice learn which app it is.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/pos/money_ledger_test.dart",
+          "test/features/pos/my_phone_payments_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxBillAnswer",
+          "askodoxBillPaidKey",
+          "askodoxBillNotKey",
+          "askodoxBillStopKey",
+          "askodoxBillStops"
+        ]
+      }
+    },
+    {
       "id": "payment_voice_first_after_signin",
       "name": "Payment voice set up first, right after sign-in",
       "purpose": "Closed testing needs every tester's phone to keep speaking payments for 14 days, so the payment voice is set up before anything else, the moment a person signs in.",

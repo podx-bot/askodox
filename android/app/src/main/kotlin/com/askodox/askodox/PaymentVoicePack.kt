@@ -10,7 +10,7 @@ package com.askodox.askodox
  * Also the ASKODOX lines (owner 2026-11-23, all ON by default, each can be switched off):
  *  - an ASKODOX tune before every payment voice (Player, raw resource `askodox_tune`);
  *  - "Namaste, today ASKODOX tells your payments" before the FIRST payment of the day ([brandChoice]);
- *  - "This voice is ASKODOX's -- free for you too" at most twice a day, never on the first payments;
+ *  - "The app that tells you money came is ASKODOX -- free for you too" at most once an hour, never with the hello;
  *  - the night "ASKODOX count" ([nightParts]) -- only on a day that had payments (no payment = no sound, no notice).
  * Money never "came through ASKODOX": the lines name ASKODOX as the voice, never as where the money went.
  */
@@ -170,6 +170,9 @@ object PaymentVoicePack {
             parts += PaymentAlertParser.bonusParts(a, language, "cashback")
             parts += PaymentAlertParser.bonusParts(a, language, "interest")
             for (k in NOTICE_KINDS) parts += PaymentAlertParser.noticeParts(k, a, language, null)
+            // Owner 2026-12-13: a bill / due says how many days are left (any number = number words + fixed words).
+            for (k in listOf("bill", "due_remind")) for (left in DAYS_LEFT_SAMPLES)
+                parts += PaymentAlertParser.noticeParts(k, a, language, null, left)
             parts += nightParts(1, a, language)
             parts += nightParts(12, a, language)
         }
@@ -184,7 +187,10 @@ object PaymentVoicePack {
 
     private const val NAME_MARK = "QXZ"
     private val NOTICE_KINDS = listOf("refund_started", "pending", "failed", "cancelled", "bill", "autopay", "autopay_off",
-        "request", "unsure", "late_in", "late_out", "sorry_out", "sorry_in", "suspect")
+        "request", "unsure", "late_in", "late_out", "sorry_out", "sorry_in", "suspect", "ask", "due_remind")
+
+    /** Days-left values whose words differ (past / today / tomorrow / any number of days). */
+    val DAYS_LEFT_SAMPLES = listOf(-3, 0, 1, 2, 9)
 
     // ------------------------------------------------------------------------------------------- ASKODOX lines
 
@@ -331,19 +337,21 @@ object PaymentVoicePack {
         "ur" to "آداب! آج کی پیمنٹس آسکوڈوکس بتائے گا۔",
     )
 
+    // Owner 2026-12-13 (customers asked "what is free? which app?"): the line names the app AND what it does, then
+    // "free for you too". "On the Play Store" is added only after the app is open to everyone there.
     private val CUSTOMER: Map<String, String> = mapOf(
-        "te" to "ఈ సౌండ్ ఆస్కోడాక్స్ ది. మీకు కూడా ఫ్రీ.",
-        "hi" to "यह आवाज़ आस्कोडॉक्स की है। आपके लिए भी फ्री।",
-        "en" to "This voice is from Askodox. Free for you too.",
-        "ta" to "இந்த குரல் அஸ்கோடாக்ஸ் உடையது. உங்களுக்கும் இலவசம்.",
-        "kn" to "ಈ ಧ್ವನಿ ಅಸ್ಕೋಡಾಕ್ಸ್‌ನದು. ನಿಮಗೂ ಉಚಿತ.",
-        "ml" to "ഈ ശബ്ദം അസ്കോഡോക്സിന്റേതാണ്. നിങ്ങൾക്കും സൗജന്യം.",
-        "bn" to "এই আওয়াজ আস্কোডক্সের। আপনার জন্যও ফ্রি।",
-        "mr" to "हा आवाज आस्कोडॉक्सचा आहे. तुमच्यासाठीही मोफत.",
-        "gu" to "આ અવાજ આસ્કોડોક્સનો છે. તમારા માટે પણ મફત.",
-        "pa" to "ਇਹ ਆਵਾਜ਼ ਆਸਕੋਡੌਕਸ ਦੀ ਹੈ। ਤੁਹਾਡੇ ਲਈ ਵੀ ਮੁਫ਼ਤ।",
-        "or" to "ଏହି ସ୍ୱର ଆସ୍କୋଡକ୍ସର। ଆପଣଙ୍କ ପାଇଁ ମଧ୍ୟ ମାଗଣା।",
-        "ur" to "یہ آواز آسکوڈوکس کی ہے۔ آپ کے لیے بھی مفت۔",
+        "te" to "డబ్బు వచ్చిందని చెప్పే ఈ యాప్ పేరు ఆస్కోడాక్స్. మీకు కూడా ఫ్రీ.",
+        "hi" to "पैसे आने पर बताने वाले इस ऐप का नाम आस्कोडॉक्स है। आपके लिए भी फ्री।",
+        "en" to "The app that tells you money came is Askodox. Free for you too.",
+        "ta" to "பணம் வந்ததைச் சொல்லும் இந்த ஆப்பின் பெயர் அஸ்கோடாக்ஸ். உங்களுக்கும் இலவசம்.",
+        "kn" to "ಹಣ ಬಂದಿದೆ ಎಂದು ಹೇಳುವ ಈ ಆ್ಯಪ್ ಹೆಸರು ಅಸ್ಕೋಡಾಕ್ಸ್. ನಿಮಗೂ ಉಚಿತ.",
+        "ml" to "പണം വന്നെന്ന് പറയുന്ന ഈ ആപ്പിന്റെ പേര് അസ്കോഡോക്സ്. നിങ്ങൾക്കും സൗജന്യം.",
+        "bn" to "টাকা আসার খবর দেওয়া এই অ্যাপের নাম আস্কোডক্স। আপনার জন্যও ফ্রি।",
+        "mr" to "पैसे आल्याचे सांगणाऱ्या या ॲपचे नाव आस्कोडॉक्स आहे. तुमच्यासाठीही मोफत.",
+        "gu" to "પૈસા આવ્યા એ કહેતી આ એપનું નામ આસ્કોડોક્સ છે. તમારા માટે પણ મફત.",
+        "pa" to "ਪੈਸੇ ਆਉਣ ਬਾਰੇ ਦੱਸਣ ਵਾਲੀ ਇਸ ਐਪ ਦਾ ਨਾਮ ਆਸਕੋਡੌਕਸ ਹੈ। ਤੁਹਾਡੇ ਲਈ ਵੀ ਮੁਫ਼ਤ।",
+        "or" to "ଟଙ୍କା ଆସିବା କଥା କହୁଥିବା ଏହି ଆପ୍‌ର ନାମ ଆସ୍କୋଡକ୍ସ। ଆପଣଙ୍କ ପାଇଁ ମଧ୍ୟ ମାଗଣା।",
+        "ur" to "پیسے آنے کا بتانے والی اس ایپ کا نام آسکوڈوکس ہے۔ آپ کے لیے بھی مفت۔",
     )
 
     /** language -> [head, one payment, {n} payments, total {money}, goodbye]. */
@@ -364,10 +372,13 @@ object PaymentVoicePack {
 
     // ------------------------------------------------------------------------------------------- when to say them
 
-    /** The customer line: from the 3rd payment of the day, at most twice a day, at least 2 hours apart. */
-    const val CUSTOMER_FROM_PAYMENT = 3
-    const val CUSTOMER_PER_DAY = 2
-    const val CUSTOMER_GAP_MS = 2 * 60 * 60_000L
+    /**
+     * The customer line: never with the morning hello (the day's first payment), then at most ONCE AN HOUR, on a
+     * payment that is spoken (owner 2026-12-13: "remind once an hour"; was 2 a day, 2 h apart).
+     */
+    const val CUSTOMER_FROM_PAYMENT = 2
+    const val CUSTOMER_PER_DAY = Int.MAX_VALUE
+    const val CUSTOMER_GAP_MS = 60 * 60_000L
 
     /** What the phone remembers between payments (kept in its own preferences). */
     data class BrandState(val payDay: Long = -1, val payCount: Int = 0, val helloDay: Long = -1,

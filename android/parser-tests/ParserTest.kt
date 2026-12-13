@@ -856,8 +856,12 @@ fun voicePackChecks() {
     ok("call volume: at least one step", P.callVolumeIndex(7, 7, 10) == 1)
     ok("call volume: no stream = 0", P.callVolumeIndex(0, 0, 25) == 0)
     // Owner 2026-11-26: the customer line says "free for YOU too" (any person, not only a shop owner).
-    ok("customer line te = for you", P.customerPart("te") == "ఈ సౌండ్ ఆస్కోడాక్స్ ది. మీకు కూడా ఫ్రీ.")
-    ok("customer line en = for you", P.customerPart("en") == "This voice is from Askodox. Free for you too.")
+    // Owner 2026-12-13: customers asked "what is free? which app?" -- the line names the app and what it does.
+    ok("customer line te = app name + what it does + free for you", P.customerPart("te") == "డబ్బు వచ్చిందని చెప్పే ఈ యాప్ పేరు ఆస్కోడాక్స్. మీకు కూడా ఫ్రీ.")
+    ok("customer line en = app name + what it does + free for you", P.customerPart("en") == "The app that tells you money came is Askodox. Free for you too.")
+    ok("customer line never claims the Play Store yet (owner: add after the public launch)", listOf("te", "hi", "en", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "ur").none {
+        val l = P.customerPart(it).lowercase(); l.contains("play") || l.contains("ప్లే") || l.contains("प्ले")
+    })
     ok("customer line never says shop", listOf("te", "hi", "en", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "ur").none {
         val l = P.customerPart(it).lowercase()
         l.contains("shop") || l.contains("షాప్") || l.contains("दुकान") || l.contains("கடை") || l.contains("ಅಂಗಡಿ") ||
@@ -898,8 +902,11 @@ fun voicePackChecks() {
             sentences += PaymentAlertParser.announcementParts(a, lang, false, null, null)
             sentences += PaymentAlertParser.billPaidParts(a, lang, null, true)
             sentences += PaymentAlertParser.bonusParts(a, lang, "cashback")
-            for (k in listOf("refund_started", "failed", "unsure", "late_in", "sorry_in", "request"))
+            for (k in listOf("refund_started", "failed", "unsure", "late_in", "sorry_in", "request", "ask"))
                 sentences += PaymentAlertParser.noticeParts(k, a, lang, null)
+            // Owner 2026-12-13: bills / dues with ANY number of days left (number words + the pack's fixed words).
+            for (k in listOf("bill", "due_remind")) for (left in listOf(null, -1, 0, 1, 3, 17, 45))
+                sentences += PaymentAlertParser.noticeParts(k, a, lang, null, left)
             sentences += P.nightParts(3, a, lang)
             for (s in sentences) for (part in s) {
                 val clips = P.clipsFor(part, lang)
@@ -927,7 +934,8 @@ fun voicePackChecks() {
     ok("night count = today's counted payments only", P.dayTotals(rows, 20_000) == (2 to 80_000L))
     ok("a day with no payment = nothing", P.dayTotals(rows, 20_001) == (0 to 0L) && P.dayTotals(emptyList(), 5) == (0 to 0L))
 
-    // Hello before the FIRST payment of the day; customer line from the 3rd payment, max 2 a day, 2 h apart.
+    // Hello before the FIRST payment of the day; customer line never with the hello, then at most once an hour
+    // (owner 2026-12-13, was 2 a day, 2 h apart).
     val h = 60 * 60_000L
     var st = PaymentVoicePack.BrandState()
     val day = 20_000L
@@ -938,8 +946,8 @@ fun voicePackChecks() {
         seen += "${i + 1}:" + (if (c.hello) "H" else "") + (if (c.customer) "C" else "")
         st = c.next
     }
-    ok("hello once, customer on the 3rd and again 2 h later, never a 3rd time -- $seen",
-        seen == listOf("1:H", "2:", "3:C", "4:", "5:C", "6:", "7:"))
+    ok("hello once, then the customer line at most once an hour -- $seen",
+        seen == listOf("1:H", "2:C", "3:", "4:", "5:C", "6:C", "7:C"))
     val next = P.brandChoice(day + 1, t0 + 25 * h, st, helloOn = true, customerOn = true)
     ok("a new day starts with hello again", next.hello && !next.customer && next.next.payCount == 1)
     var off = PaymentVoicePack.BrandState()
@@ -948,6 +956,26 @@ fun voicePackChecks() {
     ok("hello switched off is never said", offSeen.none { it })
     val noLine = P.brandChoice(day, t0, PaymentVoicePack.BrandState(day, 5, day, -1, 0, 0), helloOn = true, customerOn = false)
     ok("customer line switched off is never said", !noLine.customer)
+
+    // Owner 2026-12-13: a bill is said as a REMINDER -- days left + "if you already paid, ignore this".
+    ok("bill te, 3 days left", PaymentAlertParser.noticeParts("bill", 96_200, "te", "కరెంట్", 3) ==
+        listOf("కరెంట్ బిల్లు 962 రూపాయలు వచ్చింది. ఇంకా 3 రోజుల్లో కట్టాలి. గుర్తు చేస్తున్నాను. ఇప్పటికే కట్టేసి ఉంటే పట్టించుకోకండి."))
+    ok("bill te, no date", PaymentAlertParser.noticeParts("bill", 10_000, "te", null) ==
+        listOf("బిల్లు 100 రూపాయలు వచ్చింది. గుర్తు చేస్తున్నాను. ఇప్పటికే కట్టేసి ఉంటే పట్టించుకోకండి."))
+    ok("bill te, today / tomorrow / passed", PaymentAlertParser.noticeParts("bill", 10_000, "te", null, 0)[0].contains("ఈరోజే కట్టాలి") &&
+        PaymentAlertParser.noticeParts("bill", 10_000, "te", null, 1)[0].contains("రేపటి లోపు") &&
+        PaymentAlertParser.noticeParts("bill", 10_000, "te", null, -2)[0].contains("దాటిపోయింది"))
+    ok("bill en says ignore if paid", PaymentAlertParser.noticeParts("bill", 10_000, "en", "Airtel", 2)[0] ==
+        "A bill from Airtel of 100 rupees has come. It is due in 2 days. Just a reminder: if you have already paid, please ignore this.")
+    ok("due reminder te names the payment", PaymentAlertParser.noticeParts("due_remind", 194_100, "te", "EMI", 2) ==
+        listOf("EMI 1941 రూపాయలు: ఇంకా 2 రోజుల్లో కట్టాలి. గుర్తు చేస్తున్నాను. ఇప్పటికే కట్టేసి ఉంటే పట్టించుకోకండి."))
+    ok("❓ ask says the amount, never came / went as a fact", PaymentAlertParser.noticeParts("ask", 100, "te").single()
+        .let { it.startsWith("1 రూపాయి") || it.contains("రూపాయ") } && PaymentAlertParser.voiceKindOf("ask") == "check")
+    ok("due reminder follows the due switch", PaymentAlertParser.voiceKindOf("due_remind") == "due")
+    // EMI / premium / fee DUE messages (no date) are bills to pay, never money moved.
+    ok("EMI due = bill", PaymentAlertParser.notice("JK-HDFCBK-S", "Dear Customer, your EMI of Rs 1,941 for loan a/c XX1234 is due. Please keep balance.")?.kind == "bill")
+    ok("premium due = bill", PaymentAlertParser.notice("AD-LICIND-G", "Premium of Rs 2,500 for policy 123456 is due. Pay by 20-Dec.")?.kind == "bill")
+    ok("school fee due = bill", PaymentAlertParser.notice("VM-SCHOOL-S", "Term fee of Rs 12,000 for your ward is overdue.")?.kind == "bill")
 
     // The night count at 21:00 local time (India +5:30).
     val ist = 19_800_000L

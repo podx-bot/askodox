@@ -38,8 +38,9 @@ const _pending = AskodoxVoiceKind('pending', 'Pending / processing', 'పెం�
     '"499 రూపాయల రీఫండ్ మొదలైంది — ఇంకా రాలేదు"');
 const _failed = AskodoxVoiceKind('failed', 'Failed / cancelled', 'ఫెయిల్ / క్యాన్సిల్', '"Payment of 300 rupees failed"',
     '"300 రూపాయల పేమెంట్ ఫెయిల్ అయింది"');
-const _due = AskodoxVoiceKind('due', 'Bill generated / due', 'బిల్లు వచ్చింది / కట్టాలి', '"Electricity bill of 962 rupees -- to be paid"',
-    '"కరెంట్ బిల్లు 962 రూపాయలు — కట్టాలి"');
+const _due = AskodoxVoiceKind('due', 'Bill generated / due', 'బిల్లు వచ్చింది / కట్టాలి',
+    '"Electricity bill of 962 rupees, due in 5 days -- if you already paid, ignore this"',
+    '"కరెంట్ బిల్లు 962 రూపాయలు, ఇంకా 5 రోజుల్లో కట్టాలి — కట్టేసి ఉంటే పట్టించుకోకండి"');
 const _autopay = AskodoxVoiceKind('autopay', 'Autopay set / stopped', 'ఆటోపే', '"Autopay of 499 rupees set for Netflix"',
     '"Netflix కి 499 రూపాయల ఆటోపే పెట్టారు"');
 const _request = AskodoxVoiceKind('request', 'Money asked (collect)', 'డబ్బు అడిగారు', '"Someone asked for 2000 rupees -- check before you pay"',
@@ -69,8 +70,8 @@ const _night = AskodoxVoiceKind('night', 'Night ASKODOX count', 'రాత్ర
     '"ASKODOX count: 45 payments came today, total 12400 rupees." -- 9 pm, only on a day with payments',
     '"ASKODOX లెక్క: ఈరోజు 45 పేమెంట్స్ వచ్చాయి, మొత్తం 12400 రూపాయలు." — రాత్రి 9కి, పేమెంట్ వచ్చిన రోజే');
 const _customer = AskodoxVoiceKind('customer', 'ASKODOX line for customers', 'Customers కి ASKODOX మాట',
-    '"This voice is from ASKODOX. Free for you too." -- at most twice a day',
-    '"ఈ సౌండ్ ASKODOX ది. మీకు కూడా ఫ్రీ." — రోజుకు 2 సార్లు మాత్రమే');
+    '"The app that tells you money came is ASKODOX. Free for you too." -- at most once an hour',
+    '"డబ్బు వచ్చిందని చెప్పే ఈ యాప్ పేరు ASKODOX. మీకు కూడా ఫ్రీ." — గంటకు ఒకసారి మాత్రమే');
 
 /// The ASKODOX lines, the same on my phone and on a shop counter.
 const askodoxBrandVoiceKinds = [_tune, _hello, _night, _customer];
