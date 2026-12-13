@@ -9,6 +9,7 @@ import 'package:podx/features/camera_eyes/camera_eyes_screen.dart';
 import 'package:podx/features/camera_eyes/eyes_crypto.dart';
 import 'package:podx/features/camera_eyes/eyes_fill.dart';
 import 'package:podx/features/camera_eyes/eyes_store.dart';
+import 'package:podx/features/camera_eyes/eyes_sync.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +25,7 @@ AskodoxEyesBillLine _line(int afterS, double kg, {String txn = '', bool cancelle
     at: askodoxEyesSaleAt('2026-12-10', 36000).add(Duration(seconds: afterS)), kg: kg, txn: txn, cancelled: cancelled);
 
 void main() {
+  setUp(AskodoxEyesBookStore.forget); // one in-memory book per business (phase 3)
   group('the book keeps the new boxes', () {
     test('sales rows: item from the spot, no double rows, learning week start, saved and read back', () {
       final book = AskodoxEyesBook();

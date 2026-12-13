@@ -300,6 +300,7 @@ def test_day_close_is_final_and_counts_cash(store):
                                       "payments": [{"method": "upi", "amount_paise": 12000}]})
     day = store.day_summary(biz, OWNER, "2026-10-23")
     assert day["invoices"] == 2 and day["sales_paise"] == 36000
+    assert day["cash_bills"] == 1  # camera eyes phase 3: the drawer line compares with this
     assert day["payments"]["upi"]["cashier_confirmed_paise"] == 12000
     closed = store.close_day(biz, OWNER, {"local_date": "2026-10-23", "opening_float_paise": 50000,
                                           "counted_cash_paise": 73000})
