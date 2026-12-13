@@ -12,6 +12,7 @@ import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'live_face_screen.dart';
 import 'step_kit.dart';
+import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -116,7 +117,9 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
   }
 
   Future<void> _addDoc(String kind) => _do(() async {
+        if (!await askodoxCameraClaim(context)) return null; // camera eyes may hold the camera (phase 3 F)
         final file = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1200, imageQuality: 70);
+        askodoxCameraDone();
         if (file == null) return null;
         final bytes = await file.readAsBytes();
         return _repo.addWorkDoc(kind, base64Encode(bytes), 'image/jpeg');
