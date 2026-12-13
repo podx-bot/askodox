@@ -134,6 +134,13 @@ def _rupees(paise: Any) -> str:
         n = 0
     return f"₹{n // 100}" + (f".{n % 100:02d}" if n % 100 else "")
 
+class _SameStage(Exception):
+    """advance() to the stage the order is already at."""
+
+
+_GOT_IT_OR_DONE = ("handed", "served", "delivered", "done")
+
+
 class PosFrontDesk:
     def __init__(self, store: PosStore, restaurant: Any, *,
                  notify: Optional[Callable[[str, str, str, str, str], None]] = None,
@@ -2128,48 +2135,53 @@ class PosFrontDesk:
             raise PosError(400, "courier", "Say which courier it went by.")
         if courier and awb and not _clean(assignee, 40):
             assignee = courier
-        with self.store._tx() as conn:
-            role = self._floor(conn, business_id, user, delivery_ok=True)
-            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
-            if row is None or (role == "delivery" and not self._is_mine(dict(row), user)):
-                raise PosError(404, "order", "Order not found.")
-            row = dict(row)
-            if role == "delivery" and stage not in ("out_for_delivery", "delivered"):
-                raise PosError(403, "permission", "A delivery person can only mark an order out for delivery or delivered.")
-            if _clean(assignee_user, 60) and role != "delivery":
-                self._assign_user(conn, row, _clean(assignee_user, 60))
-                row["assignee_user"] = _clean(assignee_user, 60)
-            flow = FLOWS[row["kind"]]
-            if row["stage"] in CLOSED or row["stage"] == "placed":
-                raise PosError(409, "stage", "Accept the order first." if row["stage"] == "placed" else "This order is closed.")
-            if stage not in flow or flow.index(stage) <= flow.index(row["stage"]):
-                raise PosError(409, "stage", f"A {row['stage']} order cannot go to {stage}.")
-            expected = flow[flow.index(row["stage"]) + 1]
-            if stage != expected and not (row["stage"] == "accepted" and stage == "ready"):
-                raise PosError(409, "stage", f"Next step is {expected}.")
-            if stage in pos_pack_check.LEAVING and pos_pack_check.blocked(conn, order_id):
-                raise PosError(409, "pack_no", "The customer said no to the packing photo. Fix it and send a new photo first.")
-            if stage == "done" and not row["invoice_id"]:
-                raise PosError(409, "bill", "Make the bill before closing the order.")
-            if stage == "out_for_delivery" and not (_clean(assignee, 40) or row["assignee"]):
-                raise PosError(400, "assignee", "Say who is taking it (delivery person's name).")
-            fields: Dict[str, Any] = {}
-            if _clean(assignee, 40):
-                fields["assignee"] = _clean(assignee, 40)
-            if courier and awb:
-                if row["kind"] != "delivery":
-                    raise PosError(409, "kind", "Only a delivery order goes by courier.")
-                fields.update(courier=courier, awb=awb)
-            if stage in ("delivered", "handed", "served", "done") and not row.get("delivered_at"):
-                fields["delivered_at"] = self._now().isoformat()  # the return window + safe-pay release start here
-            self._set_stage(conn, row, stage, user, **fields)
-            self._sync_kot(conn, row, stage)  # keep the kitchen display in step
-        if stage in ("ready", "out_for_delivery") or stage in _THANKS:
-            extra = f"{fields.get('assignee', row['assignee'])} తీసుకొస్తున్నారు" if stage == "out_for_delivery" else ""
-            if stage == "out_for_delivery" and fields.get("awb"):
-                extra = f"{fields['courier']} కొరియర్‌లో పంపారు · AWB {fields['awb']}"
-            self._tell_customer(row, stage, extra)
-        self._tell_staff_step(row, stage, user)
+        try:
+            with self.store._tx() as conn:
+                role = self._floor(conn, business_id, user, delivery_ok=True)
+                row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+                if row is None or (role == "delivery" and not self._is_mine(dict(row), user)):
+                    raise PosError(404, "order", "Order not found.")
+                row = dict(row)
+                if role == "delivery" and stage not in ("out_for_delivery", "delivered"):
+                    raise PosError(403, "permission", "A delivery person can only mark an order out for delivery or delivered.")
+                if _clean(assignee_user, 60) and role != "delivery":
+                    self._assign_user(conn, row, _clean(assignee_user, 60))
+                    row["assignee_user"] = _clean(assignee_user, 60)
+                flow = FLOWS[row["kind"]]
+                if row["stage"] == stage and stage in _GOT_IT_OR_DONE:  # already there (moved by itself when the money came in): no error
+                    raise _SameStage()
+                if row["stage"] in CLOSED or row["stage"] == "placed":
+                    raise PosError(409, "stage", "Accept the order first." if row["stage"] == "placed" else "This order is closed.")
+                if stage not in flow or flow.index(stage) <= flow.index(row["stage"]):
+                    raise PosError(409, "stage", f"A {row['stage']} order cannot go to {stage}.")
+                expected = flow[flow.index(row["stage"]) + 1]
+                if stage != expected and not (row["stage"] == "accepted" and stage == "ready"):
+                    raise PosError(409, "stage", f"Next step is {expected}.")
+                if stage in pos_pack_check.LEAVING and pos_pack_check.blocked(conn, order_id):
+                    raise PosError(409, "pack_no", "The customer said no to the packing photo. Fix it and send a new photo first.")
+                if stage == "done" and not row["invoice_id"]:
+                    raise PosError(409, "bill", "Make the bill before closing the order.")
+                if stage == "out_for_delivery" and not (_clean(assignee, 40) or row["assignee"]):
+                    raise PosError(400, "assignee", "Say who is taking it (delivery person's name).")
+                fields: Dict[str, Any] = {}
+                if _clean(assignee, 40):
+                    fields["assignee"] = _clean(assignee, 40)
+                if courier and awb:
+                    if row["kind"] != "delivery":
+                        raise PosError(409, "kind", "Only a delivery order goes by courier.")
+                    fields.update(courier=courier, awb=awb)
+                if stage in ("delivered", "handed", "served", "done") and not row.get("delivered_at"):
+                    fields["delivered_at"] = self._now().isoformat()  # the return window + safe-pay release start here
+                self._set_stage(conn, row, stage, user, **fields)
+                self._sync_kot(conn, row, stage)  # keep the kitchen display in step
+            if stage in ("ready", "out_for_delivery") or stage in _THANKS:
+                extra = f"{fields.get('assignee', row['assignee'])} తీసుకొస్తున్నారు" if stage == "out_for_delivery" else ""
+                if stage == "out_for_delivery" and fields.get("awb"):
+                    extra = f"{fields['courier']} కొరియర్‌లో పంపారు · AWB {fields['awb']}"
+                self._tell_customer(row, stage, extra)
+            self._tell_staff_step(row, stage, user)
+        except _SameStage:
+            pass
         return self.order(business_id, user, order_id)
 
     def set_courier(self, business_id: str, user: str, order_id: str, courier: str, awb: str) -> Dict[str, Any]:
@@ -2242,7 +2254,7 @@ class PosFrontDesk:
                 self.bills.settle(business_id, user, row["invoice_id"], str(p.get("app") or p.get("method") or "cash"),
                                   min(int(p.get("amount_paise") or 0) or left, left), f"{txn}:s{index}"[:64])
             if payments:
-                self._paid_at_counter(business_id, user, row)
+                self._money_in(business_id, user, row)
             return self.order(business_id, user, order_id)
         line_discounts: Dict[str, int] = {}
         try:  # agreed prices (pos_bargain.py) come off the bill as line discounts
@@ -2265,24 +2277,49 @@ class PosFrontDesk:
             self.bills.share_to_user(business_id, result["id"], row["customer_user"], user)
         except Exception:
             pass
+        if payments:  # paid while billing (a table paying after eating, a delivery's cash at the door): it moves on too
+            self._money_in(business_id, user, {**row, "invoice_id": result["id"]})
         out = self.order(business_id, user, order_id)
         out["invoice_number"] = result.get("number")
         return out
 
-    def _paid_at_counter(self, business_id: str, user: str, row: Dict[str, Any]) -> None:
-        """Owner 2026-12-12: a ready takeaway that is paid at the counter has been handed over -- the buyer is standing
-        there. Done follows by itself once nothing is due."""
-        if row["kind"] != "takeaway" or row["stage"] not in ("ready", "packed"):
-            return
+    def _money_in(self, business_id: str, user: str, row: Dict[str, Any]) -> None:
+        """Owner 2026-12-12 ("డబ్బు తీసుకున్నాను" button): money recorded for an order's bill. A ready takeaway paid at the
+        counter has been handed over (the buyer is standing there); a delivery whose cash is in has been delivered (the
+        money was taken at the door). Then Done once nothing is due -- for every business type."""
+        moved: list = []
         with self.store._tx() as conn:
-            fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["id"],)).fetchone())
-            if fresh["stage"] not in ("ready", "packed") or pos_pack_check.blocked(conn, row["id"]):
+            fresh = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["id"],)).fetchone()
+            if fresh is None:
                 return
-            self._set_stage(conn, fresh, "handed", user, "కౌంటర్‌లో డబ్బు తీసుకున్నారు (paid at the counter)",
-                            delivered_at=fresh.get("delivered_at") or self._now().isoformat())
+            fresh = dict(fresh)
+            if fresh["stage"] in ("done", "rejected", "cancelled"):
+                return
+            if fresh["kind"] == "takeaway" and fresh["stage"] in ("ready", "packed") \
+                    and not pos_pack_check.blocked(conn, row["id"]):
+                self._set_stage(conn, fresh, "handed", user, "కౌంటర్‌లో డబ్బు తీసుకున్నారు (paid at the counter)",
+                                delivered_at=fresh.get("delivered_at") or self._now().isoformat())
+                moved.append(("handed", user))
+            elif fresh["kind"] == "delivery" and fresh["stage"] == "out_for_delivery" and self._paid_up(conn, fresh):
+                self._set_stage(conn, fresh, "delivered", user, "డోర్ దగ్గర డబ్బు తీసుకున్నారు (paid at the door)",
+                                delivered_at=fresh.get("delivered_at") or self._now().isoformat())
+                moved.append(("delivered", user))
             fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["id"],)).fetchone())
-            if self._paid_up(conn, fresh) and self._rules(conn, business_id).get("auto_steps", True) is not False:
+            if fresh["stage"] in ("handed", "served", "delivered") and self._paid_up(conn, fresh) \
+                    and self._rules(conn, business_id).get("auto_steps", True) is not False:
                 self._set_stage(conn, fresh, "done", "system:auto", "ఆటో: డబ్బు అందింది, పూర్తి (auto, paid)")
+                moved.append(("done", "system:auto"))
+        for stage, actor in moved:  # the buyer gets the same "thank you" as a tapped step; staff see the step
+            self._tell_customer(fresh, stage)
+            self._tell_staff_step(fresh, stage, actor)
+
+    def money_in_for_bill(self, business_id: str, user: str, invoice_id: str) -> None:
+        """Money taken later from the Bills page (bill_settle): the order behind that bill moves on too."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE business_id = ? AND invoice_id = ?",
+                               (business_id, invoice_id)).fetchone()
+        if row is not None:
+            self._money_in(business_id, user, dict(row))
 
     def _assign_user(self, conn: sqlite3.Connection, row: Dict[str, Any], person_id: str) -> Dict[str, Any]:
         people = {p["id"]: p for p in self._people(conn, row["business_id"])}

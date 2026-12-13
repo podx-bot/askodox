@@ -703,8 +703,13 @@ def bill_send(business_id: str, invoice_id: str, body: BillSendIn, request: Requ
 
 @router.post("/businesses/{business_id}/bills/{invoice_id}/settle")
 def bill_settle(business_id: str, invoice_id: str, body: BillSettleIn, request: Request) -> dict:
-    return _call(_bills(request).settle, business_id, _user(request, "bill-settle", 120), invoice_id, body.pay,
-                 body.amount_paise, body.client_txn_id)
+    user = _user(request, "bill-settle", 120)
+    out = _call(_bills(request).settle, business_id, user, invoice_id, body.pay, body.amount_paise, body.client_txn_id)
+    try:  # owner 2026-12-12: the order behind this bill moves to Handed over / Delivered / Done by itself
+        _desk(request).money_in_for_bill(business_id, user, invoice_id)
+    except Exception:
+        pass
+    return out
 
 
 class ChatBillIn(BaseModel):
