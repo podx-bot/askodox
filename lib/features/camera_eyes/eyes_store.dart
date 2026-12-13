@@ -19,6 +19,10 @@ const askodoxEyesPhonePrefs = 'askodox.eyes.phone.v1';
 /// only, never the server.
 const askodoxEyesOnvifPrefs = 'askodox.eyes.onvif.v1';
 
+/// RTSP recorders / cameras on the camera phone (brand, address, the sign-in typed once, channels): this phone only,
+/// never the server.
+const askodoxEyesRtspPrefs = 'askodox.eyes.rtsp.v1';
+
 /// {business: the owner's book (cursor, arrivals with their answers, day counts, learning answers)}.
 const askodoxEyesBookPrefs = 'askodox.eyes.book.v1';
 
@@ -70,6 +74,10 @@ bool askodoxEyesIsOwnPhone(int no) => no == 0 || no == askodoxEyesFrontCam;
 
 /// ONVIF IP cameras / NVRs (phase 2): 1000 + 100 x source + channel, at most 8 sources of 64 channels each.
 bool askodoxEyesIsOnvif(int no) => no > 1000 && no < 1800 && no % 100 >= 1 && no % 100 <= 64;
+
+/// RTSP cameras / recorders (phase 3 H): 1800 + 64 x source + channel, at most 8 sources of 64 channels each.
+const askodoxEyesRtspBase = 1800;
+bool askodoxEyesIsRtsp(int no) => no > askodoxEyesRtspBase && no <= askodoxEyesRtspBase + 64 * 8;
 
 /// The first free old-phone camera number.
 int askodoxEyesFreeHelperNo(Iterable<int> taken) {
@@ -153,7 +161,10 @@ class AskodoxEyesCam {
                   : askodoxEyesIsOnvif(no)
                       // IP camera 3, or 2.3 when there is more than one ONVIF device
                       ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : 'IP camera ${_onvifNo(no)}')
-                      : (te ? 'కెమెరా $no' : 'Camera $no'));
+                      : askodoxEyesIsRtsp(no)
+                          // RTSP 2 · ch 3 (the second RTSP device's channel 3)
+                          ? 'RTSP ${(no - askodoxEyesRtspBase - 1) ~/ 64 + 1} · ch ${(no - askodoxEyesRtspBase - 1) % 64 + 1}'
+                          : (te ? 'కెమెరా $no' : 'Camera $no'));
 
   static String _onvifNo(int no) {
     final source = (no - 1000) ~/ 100, ch = no % 100;
@@ -227,8 +238,11 @@ class AskodoxEyesCam {
   static AskodoxEyesCam? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final no = int.tryParse('${raw['no']}');
-    // 0 = this phone's own camera, 20 = its front camera, 1..16 DVR, 21.. old phones, 1001.. ONVIF IP cameras
-    if (no == null || no < 0 || (no > askodoxEyesCamMax && !askodoxEyesIsOnvif(no))) return null;
+    // 0 = this phone's own camera, 20 = its front camera, 1..16 DVR, 21.. old phones, 1001.. ONVIF IP cameras,
+    // 1801.. RTSP cameras
+    if (no == null || no < 0 || (no > askodoxEyesCamMax && !askodoxEyesIsOnvif(no) && !askodoxEyesIsRtsp(no))) {
+      return null;
+    }
     return AskodoxEyesCam(
       no: no,
       name: '${raw['name'] ?? ''}',

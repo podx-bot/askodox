@@ -118,7 +118,7 @@ guess for peaks when available; the blob guess stays the fallback (old releases 
 Never names, faces or who; counts only. Children / patients rule (`no_guess`) still: counting allowed, no AI setup
 guess. Hot / low battery: skipped (camera AI's `deviceHealth` rule).
 
-## H. RTSP cameras (`AskodoxEyesRtsp.kt`, `eyes_rtsp.dart`)
+## H. RTSP cameras (`AskodoxEyesRtsp.kt`, `eyes_rtsp.dart`) -- built on branch claude/camera-eyes3-rtsp
 Many cheap DVRs (XMEye / "NetSurveillance", Godrej, Zebronics, unbranded NVRs) and Wi-Fi cameras (TP-Link Tapo /
 VIGI, Imou, EZVIZ in LAN mode) give no picture URL, only RTSP on port 554. No new library (app size rule): a small
 Kotlin RTSP-over-TCP client (OPTIONS / DESCRIBE / SETUP interleaved / PLAY / TEARDOWN, Basic + Digest auth, RTP
