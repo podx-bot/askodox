@@ -143,7 +143,9 @@ Future<List<AskodoxOnvifFound>> askodoxOnvifDiscover(String ownAddress,
 String askodoxOnvifEnvelope(String body, {String header = ''}) => '<?xml version="1.0" encoding="UTF-8"?>'
     '<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" '
     'xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" '
-    'xmlns:tt="http://www.onvif.org/ver10/schema">'
+    'xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:tev="http://www.onvif.org/ver10/events/wsdl" '
+    'xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl" '
+    'xmlns:wsa="http://www.w3.org/2005/08/addressing">'
     '${header.isEmpty ? '' : '<s:Header>$header</s:Header>'}<s:Body>$body</s:Body></s:Envelope>';
 
 String askodoxOnvifIso(DateTime t) {
@@ -184,8 +186,11 @@ bool askodoxOnvifRefused(int status, String body) =>
 
 /// One media profile: its token, the camera input it shows and its picture size.
 class AskodoxOnvifProfile {
-  const AskodoxOnvifProfile({required this.token, required this.source, this.width = 0, this.height = 0});
-  final String token, source;
+  const AskodoxOnvifProfile(
+      {required this.token, required this.source, this.vsc = '', this.width = 0, this.height = 0});
+
+  /// [vsc] = the video source configuration's own token (events may name it instead of the source).
+  final String token, source, vsc;
   final int width, height;
 }
 
@@ -196,11 +201,13 @@ List<AskodoxOnvifProfile> askodoxOnvifProfiles(String xml) {
     if (token.isEmpty) continue;
     final vsc = askodoxOnvifBlocks(body, 'VideoSourceConfiguration');
     final source = vsc.isEmpty ? '' : (askodoxOnvifText(vsc.first.$2, 'SourceToken') ?? '');
+    final vscToken = vsc.isEmpty ? '' : (vsc.first.$1['token'] ?? '');
     final enc = askodoxOnvifBlocks(body, 'VideoEncoderConfiguration');
     final res = enc.isEmpty ? const <(Map<String, String>, String)>[] : askodoxOnvifBlocks(enc.first.$2, 'Resolution');
     out.add(AskodoxOnvifProfile(
       token: token,
       source: source,
+      vsc: vscToken,
       width: res.isEmpty ? 0 : int.tryParse(askodoxOnvifText(res.first.$2, 'Width') ?? '') ?? 0,
       height: res.isEmpty ? 0 : int.tryParse(askodoxOnvifText(res.first.$2, 'Height') ?? '') ?? 0,
     ));
@@ -249,7 +256,7 @@ enum AskodoxOnvifState { ok, wrongPassword, unreachable, notOnvif }
 /// One ONVIF device: clock, profiles, and per channel the (sub, main) snapshot addresses.
 class AskodoxOnvifClient {
   AskodoxOnvifClient({required this.service, required this.user, required this.password, http.Client? client,
-      Random? random, DateTime Function()? clock})
+      Random? random, DateTime Function()? clock, this.reclockOnce = false})
       : _client = client ?? http.Client(),
         _random = random ?? Random.secure(),
         _clock = clock ?? DateTime.now;
@@ -261,9 +268,21 @@ class AskodoxOnvifClient {
   Duration _skew = Duration.zero;
   AskodoxOnvifState state = AskodoxOnvifState.ok;
 
+  /// Phase 3 (events / PTZ, design camera-eyes-3 V2 E): before a "wrong password" verdict the device clock is read
+  /// again and the call tried ONCE more (a camera whose clock jumped refuses a good password). Setup keeps the
+  /// phase 2 rule: the first refusal stops.
+  final bool reclockOnce;
+  bool _reclocked = false;
+
+  /// Phase 3: from GetCapabilities (all): the events and PTZ service addresses (null = the device has none), and
+  /// per channel (main profile token, video source token, video source configuration token).
+  String? events, ptz;
+  final Map<int, (String, String, String)> chans = {};
+
   void close() => _client.close();
 
-  Future<(int, String)?> _post(String url, String body, String action) async {
+  Future<(int, String)?> _post(String url, String body, String action,
+      {Duration timeout = const Duration(seconds: 6)}) async {
     final u = Uri.tryParse(url);
     if (u == null || !askodoxOnvifPrivate(u.host)) {
       state = AskodoxOnvifState.notOnvif;
@@ -273,7 +292,7 @@ class AskodoxOnvifClient {
       final res = await _client
           .post(u,
               headers: {'Content-Type': 'application/soap+xml; charset=utf-8; action="$action"'}, body: body)
-          .timeout(const Duration(seconds: 6));
+          .timeout(timeout);
       return (res.statusCode, utf8.decode(res.bodyBytes, allowMalformed: true));
     } catch (_) {
       state = AskodoxOnvifState.unreachable;
@@ -295,16 +314,23 @@ class AskodoxOnvifClient {
     return true;
   }
 
-  Future<String?> _ask(String url, String body, String action) async {
+  Future<String?> _ask(String url, String body, String action,
+      {String addressing = '', Duration timeout = const Duration(seconds: 6)}) async {
     if (state == AskodoxOnvifState.wrongPassword) return null;
     final nonce = List<int>.generate(16, (_) => _random.nextInt(256));
     final r = await _post(
         url,
-        askodoxOnvifEnvelope(body, header: askodoxOnvifSecurity(user, password, _clock().toUtc().add(_skew), nonce)),
-        action);
+        askodoxOnvifEnvelope(body,
+            header: askodoxOnvifSecurity(user, password, _clock().toUtc().add(_skew), nonce) + addressing),
+        action,
+        timeout: timeout);
     if (r == null) return null;
     if (askodoxOnvifRefused(r.$1, r.$2)) {
-      state = AskodoxOnvifState.wrongPassword; // stop at the FIRST refusal
+      if (reclockOnce && !_reclocked) {
+        _reclocked = true;
+        if (await clock()) return _ask(url, body, action, addressing: addressing, timeout: timeout);
+      }
+      state = AskodoxOnvifState.wrongPassword; // stop at the FIRST refusal (events / PTZ: after one re-clocked try)
       return null;
     }
     if (r.$1 != 200) return null;
@@ -317,10 +343,12 @@ class AskodoxOnvifClient {
     if (!await clock()) return const {};
     var media = service;
     final caps = await _ask(service,
-        '<tds:GetCapabilities><tds:Category>Media</tds:Category></tds:GetCapabilities>',
+        '<tds:GetCapabilities><tds:Category>All</tds:Category></tds:GetCapabilities>',
         'http://www.onvif.org/ver10/device/wsdl/GetCapabilities');
     if (state == AskodoxOnvifState.wrongPassword) return const {};
     final m = caps == null ? null : askodoxOnvifMediaService(caps);
+    events = caps == null ? null : askodoxOnvifXAddr(caps, 'Events');
+    ptz = caps == null ? null : askodoxOnvifXAddr(caps, 'PTZ');
     if (m != null && askodoxOnvifPrivate(Uri.parse(m).host)) media = m;
     final xml = await _ask(media, '<trt:GetProfiles/>', 'http://www.onvif.org/ver10/media/wsdl/GetProfiles');
     if (xml == null) return const {};
@@ -331,7 +359,14 @@ class AskodoxOnvifClient {
             '<trt:GetSnapshotUri><trt:ProfileToken>${_esc(token)}</trt:ProfileToken></trt:GetSnapshotUri>',
             'http://www.onvif.org/ver10/media/wsdl/GetSnapshotUri') ??
         '');
-    for (final e in askodoxOnvifChannels(askodoxOnvifProfiles(xml)).entries) {
+    final profiles = askodoxOnvifProfiles(xml);
+    final byToken = {for (final p in profiles) p.token: p};
+    chans.clear();
+    for (final e in askodoxOnvifChannels(profiles).entries) {
+      final p = byToken[e.value.$2];
+      if (p != null) chans[e.key] = (p.token, p.source, p.vsc);
+    }
+    for (final e in askodoxOnvifChannels(profiles).entries) {
       final sub = await snap(e.value.$1);
       final main = await snap(e.value.$2);
       if (state == AskodoxOnvifState.wrongPassword) return const {};
@@ -392,10 +427,27 @@ Future<List<AskodoxOnvifFound>> askodoxOnvifFind(String ownAddress, {http.Client
 /// sign-in typed once, and per channel the (sub, main) picture addresses it gave.
 class AskodoxOnvifSource {
   const AskodoxOnvifSource({required this.service, required this.user, required this.password, this.name = '',
-      this.uris = const {}});
+      this.uris = const {}, this.events = '', this.ptz = '', this.chans = const {}});
 
   final String service, user, password, name;
   final Map<int, (String, String)> uris;
+
+  /// Phase 3: the events / PTZ service addresses ('' = none) and per channel (main profile, source, source
+  /// configuration) tokens. An older save has no [chans]: it is read again once when the camera phone starts.
+  final String events, ptz;
+  final Map<int, (String, String, String)> chans;
+
+  bool get needsDetails => chans.isEmpty;
+
+  AskodoxOnvifSource withDetails(AskodoxOnvifClient c) => AskodoxOnvifSource(
+      service: service,
+      user: user,
+      password: password,
+      name: name,
+      uris: uris,
+      events: c.events ?? '',
+      ptz: c.ptz ?? '',
+      chans: Map.of(c.chans));
 
   String get host => Uri.tryParse(service)?.host ?? '';
 
@@ -405,6 +457,9 @@ class AskodoxOnvifSource {
         'password': password,
         if (name.isNotEmpty) 'name': name,
         'uris': {for (final e in uris.entries) '${e.key}': [e.value.$1, e.value.$2]},
+        if (events.isNotEmpty) 'events': events,
+        if (ptz.isNotEmpty) 'ptz': ptz,
+        if (chans.isNotEmpty) 'chans': {for (final e in chans.entries) '${e.key}': [e.value.$1, e.value.$2, e.value.$3]},
       };
 
   static AskodoxOnvifSource? fromJson(Object? raw) {
@@ -421,12 +476,29 @@ class AskodoxOnvifSource {
         uris[ch] = ('${v[0]}', '${v[1]}');
       }
     }
+    final chans = <int, (String, String, String)>{};
+    if (raw['chans'] is Map) {
+      for (final e in (raw['chans'] as Map).entries) {
+        final ch = int.tryParse('${e.key}');
+        final v = e.value;
+        if (ch == null || ch < 1 || ch > 64 || v is! List || v.length < 3) continue;
+        chans[ch] = ('${v[0]}', '${v[1]}', '${v[2]}');
+      }
+    }
+    String private(Object? a) {
+      final u = Uri.tryParse('${a ?? ''}');
+      return u != null && askodoxOnvifPrivate(u.host) ? '$a' : '';
+    }
+
     return AskodoxOnvifSource(
       service: service,
       user: '${raw['user'] ?? ''}',
       password: '${raw['password'] ?? ''}',
       name: '${raw['name'] ?? ''}',
       uris: uris,
+      events: private(raw['events']),
+      ptz: private(raw['ptz']),
+      chans: chans,
     );
   }
 
@@ -434,4 +506,231 @@ class AskodoxOnvifSource {
         for (final x in (raw is List ? raw : const []))
           if (AskodoxOnvifSource.fromJson(x) case final s?) s
       ].take(8).toList();
+}
+
+// ------------------------------------------------------------------------------------------------ phase 3 E: events
+
+/// A service address from a GetCapabilities answer ('Media', 'Events', 'PTZ'), private hosts only; null = none.
+String? askodoxOnvifXAddr(String xml, String service) {
+  for (final (_, body) in askodoxOnvifBlocks(xml, service)) {
+    final x = askodoxOnvifText(body, 'XAddr');
+    final u = x == null ? null : Uri.tryParse(x);
+    if (u != null && (u.scheme == 'http' || u.scheme == 'https') && askodoxOnvifPrivate(u.host)) return x;
+  }
+  return null;
+}
+
+/// WS-Addressing for the events service (some cameras answer nothing without it).
+String askodoxOnvifAddressing(String action, String to, String messageId) =>
+    '<wsa:Action>${_esc(action)}</wsa:Action><wsa:MessageID>urn:uuid:$messageId</wsa:MessageID>'
+    '<wsa:To>${_esc(to)}</wsa:To>';
+
+/// The pull point address from a CreatePullPointSubscription answer (private hosts only).
+String? askodoxOnvifSubscription(String xml) {
+  final ref = askodoxOnvifBlocks(xml, 'SubscriptionReference');
+  final a = askodoxOnvifText(ref.isEmpty ? xml : ref.first.$2, 'Address')?.replaceAll('&amp;', '&');
+  final u = a == null ? null : Uri.tryParse(a);
+  if (u == null || !(u.scheme == 'http' || u.scheme == 'https') || !askodoxOnvifPrivate(u.host)) return null;
+  return a;
+}
+
+/// From one PullMessages answer: the source tokens that report "moving now" ('' = the device did not say which).
+/// Motion = `CellMotionDetector/Motion` IsMotion true, `VideoSource/MotionAlarm` State true,
+/// `FieldDetector/ObjectsInside` IsInside true, or any `LineDetector/Crossed`.
+Set<String> askodoxOnvifMotion(String xml) {
+  final out = <String>{};
+  for (final (_, msg) in askodoxOnvifBlocks(xml, 'NotificationMessage')) {
+    final topic = (askodoxOnvifText(msg, 'Topic') ?? '').toLowerCase();
+    final items = <String, String>{};
+    for (final m in RegExp(r'<(?:[A-Za-z0-9_-]+:)?SimpleItem\s([^>]*?)/?>').allMatches(msg)) {
+      final a = {
+        for (final x in RegExp(r'([A-Za-z_]+)\s*=\s*"([^"]*)"').allMatches(m.group(1)!)) x.group(1)!: x.group(2)!
+      };
+      if (a['Name'] != null) items[a['Name']!] = a['Value'] ?? '';
+    }
+    bool on(String k) => (items[k] ?? '').toLowerCase() == 'true';
+    final motion = topic.endsWith('cellmotiondetector/motion')
+        ? on('IsMotion')
+        : topic.endsWith('videosource/motionalarm')
+            ? on('State')
+            : topic.endsWith('fielddetector/objectsinside')
+                ? on('IsInside')
+                : topic.endsWith('linedetector/crossed');
+    if (!motion) continue;
+    out.add(items['VideoSourceConfigurationToken'] ??
+        items['VideoSourceToken'] ??
+        items['Source'] ??
+        items['InputToken'] ??
+        '');
+  }
+  return out;
+}
+
+/// The channels that [tokens] name: a channel matches its source or its source configuration token; '' = all.
+Set<int> askodoxOnvifMotionChannels(Set<String> tokens, Map<int, (String, String, String)> chans) => {
+      for (final t in tokens)
+        for (final e in chans.entries)
+          if (t.isEmpty || e.value.$2 == t || e.value.$3 == t) e.key
+    };
+
+const _evCreate = 'http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest';
+const _evPull = 'http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest';
+const _evRenew = 'http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest';
+const _evUnsub = 'http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest';
+
+/// One ONVIF device's movement events while the camera phone runs: a pull point (10 minutes, renewed every 5),
+/// pulled with a 5 s wait. Any fault = a new pull point after a pause (30 s, doubling to 5 minutes). A wrong password
+/// (after one re-clocked try) turns events off for this run only; snapshots are a separate client and keep working.
+class AskodoxOnvifEvents {
+  AskodoxOnvifEvents({
+    required this.client,
+    required this.address,
+    required this.chans,
+    required this.onMotion,
+    DateTime Function()? clock,
+    Future<void> Function(Duration)? pause,
+  })  : _now = clock ?? DateTime.now,
+        _pause = pause;
+
+  final AskodoxOnvifClient client;
+  final String address;
+  final Map<int, (String, String, String)> chans;
+  final void Function(int channel) onMotion;
+  final DateTime Function() _now;
+  final Future<void> Function(Duration)? _pause;
+  final _random = Random.secure();
+
+  bool _stop = false;
+  bool get off => client.state == AskodoxOnvifState.wrongPassword;
+  String? _sub;
+  Completer<void>? _wake;
+
+  String _id() => _uuid(_random);
+
+  Future<void> run() async {
+    var wait = const Duration(seconds: 30);
+    if (!await client.clock()) {
+      // try again later: the camera may be rebooting
+    }
+    while (!_stop && !off) {
+      final pulled = await _once();
+      if (_stop || off) break;
+      if (pulled) wait = const Duration(seconds: 30);
+      await _sleep(wait);
+      final next = wait * 2;
+      wait = next > const Duration(minutes: 5) ? const Duration(minutes: 5) : next;
+    }
+    await _unsubscribe();
+  }
+
+  Future<void> _sleep(Duration d) async {
+    if (_pause != null) return _pause(d);
+    final w = _wake = Completer<void>();
+    final t = Timer(d, () {
+      if (!w.isCompleted) w.complete();
+    });
+    await w.future;
+    t.cancel();
+  }
+
+  /// One pull point: true when at least one pull answered.
+  Future<bool> _once() async {
+    final created = await client._ask(
+        address,
+        '<tev:CreatePullPointSubscription><tev:InitialTerminationTime>PT10M</tev:InitialTerminationTime>'
+            '</tev:CreatePullPointSubscription>',
+        _evCreate,
+        addressing: askodoxOnvifAddressing(_evCreate, address, _id()));
+    final sub = created == null ? null : askodoxOnvifSubscription(created);
+    if (sub == null) return false;
+    _sub = sub;
+    var renewAt = _now().add(const Duration(minutes: 5));
+    var pulled = false;
+    while (!_stop) {
+      final r = await client._ask(
+          sub,
+          '<tev:PullMessages><tev:Timeout>PT5S</tev:Timeout><tev:MessageLimit>20</tev:MessageLimit></tev:PullMessages>',
+          _evPull,
+          addressing: askodoxOnvifAddressing(_evPull, sub, _id()),
+          timeout: const Duration(seconds: 10));
+      if (r == null) break;
+      pulled = true;
+      for (final ch in askodoxOnvifMotionChannels(askodoxOnvifMotion(r), chans)) {
+        onMotion(ch);
+      }
+      if (!_now().isBefore(renewAt)) {
+        final ok = await client._ask(sub, '<wsnt:Renew><wsnt:TerminationTime>PT10M</wsnt:TerminationTime></wsnt:Renew>',
+            _evRenew,
+            addressing: askodoxOnvifAddressing(_evRenew, sub, _id()));
+        if (ok == null) break;
+        renewAt = _now().add(const Duration(minutes: 5));
+      }
+    }
+    await _unsubscribe();
+    return pulled;
+  }
+
+  Future<void> _unsubscribe() async {
+    final sub = _sub;
+    _sub = null;
+    if (sub == null || off) return;
+    await client._ask(sub, '<wsnt:Unsubscribe/>', _evUnsub, addressing: askodoxOnvifAddressing(_evUnsub, sub, _id()));
+  }
+
+  /// Stops after the pull that is running (at most about 10 s); the pull point is let go.
+  void stop() {
+    _stop = true;
+    final w = _wake;
+    if (w != null && !w.isCompleted) w.complete();
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ phase 3 E: PTZ
+
+const askodoxOnvifPresetName = 'ASKODOX';
+
+/// {preset name: token} from a GetPresets answer.
+Map<String, String> askodoxOnvifPresets(String xml) => {
+      for (final (attrs, body) in askodoxOnvifBlocks(xml, 'Preset'))
+        if ((attrs['token'] ?? '').isNotEmpty) (askodoxOnvifText(body, 'Name') ?? ''): attrs['token']!
+    };
+
+/// A camera that turns (PTZ): one saved place named ASKODOX, and a way back to it. No patrols, no joystick.
+class AskodoxOnvifPtz {
+  AskodoxOnvifPtz({required this.client, required this.address, required this.profile});
+
+  final AskodoxOnvifClient client;
+  final String address, profile;
+
+  static const _ns = 'http://www.onvif.org/ver20/ptz/wsdl';
+
+  /// True when the device answers GetNodes with at least one PTZ node.
+  Future<bool> moves() async {
+    final r = await client._ask(address, '<tptz:GetNodes/>', '$_ns/GetNodes');
+    return r != null && askodoxOnvifBlocks(r, 'PTZNode').isNotEmpty;
+  }
+
+  /// The ASKODOX preset's token: an existing one is reused, else the place shown now is saved under that name.
+  Future<String?> keepHere() async {
+    final p = '<tptz:ProfileToken>${_esc(profile)}</tptz:ProfileToken>';
+    final list = await client._ask(address, '<tptz:GetPresets>$p</tptz:GetPresets>', '$_ns/GetPresets');
+    if (client.state == AskodoxOnvifState.wrongPassword) return null;
+    final old = list == null ? null : askodoxOnvifPresets(list)[askodoxOnvifPresetName];
+    final set = await client._ask(
+        address,
+        '<tptz:SetPreset>$p<tptz:PresetName>$askodoxOnvifPresetName</tptz:PresetName>'
+            '${old == null ? '' : '<tptz:PresetToken>${_esc(old)}</tptz:PresetToken>'}</tptz:SetPreset>',
+        '$_ns/SetPreset');
+    if (set == null) return null;
+    return askodoxOnvifText(set, 'PresetToken') ?? old;
+  }
+
+  /// Turns the camera back to [preset].
+  Future<bool> goHome(String preset) async =>
+      await client._ask(
+          address,
+          '<tptz:GotoPreset><tptz:ProfileToken>${_esc(profile)}</tptz:ProfileToken>'
+              '<tptz:PresetToken>${_esc(preset)}</tptz:PresetToken></tptz:GotoPreset>',
+          '$_ns/GotoPreset') !=
+      null;
 }

@@ -30,7 +30,11 @@ class AskodoxEyesRunnerIo {
     this.generation,
     this.holdBack,
     this.motionAt,
+    this.ptzHome,
   });
+
+  /// Phase 3 E: turn a moving (PTZ) camera back to its saved ASKODOX place; true when the camera said done.
+  final Future<bool> Function(int cam)? ptzHome;
 
   /// Phase 3: when a recorder / IP camera itself last reported movement (ONVIF events); null = not known. Used only
   /// to look at that camera sooner (and at night on the next tick).
@@ -110,6 +114,15 @@ class _CamState {
 
   /// Phase 3: the last look that saw anything move (blobs), for the camera priority boost.
   DateTime? lastMove;
+
+  /// Phase 3 E: the night guard's last look (device clock: compared with the camera's own movement events).
+  DateTime? nightLooked;
+
+  /// Phase 3 E, a camera that turns: since when its whole picture is different, when it was last turned back (looks
+  /// wait 6 s for it to settle), the returns in the last hour, and "auto-return off for this run".
+  DateTime? turnedSince, settleUntil;
+  final returns = <DateTime>[];
+  bool ptzOff = false, ptzAsked = false;
 }
 
 String _wall(DateTime t) =>
@@ -381,9 +394,13 @@ class AskodoxEyesRunner {
 
   /// Returns false when no picture came.
   Future<bool> _dayLook(_CamState c, DateTime now) async {
+    if (c.settleUntil != null && now.isBefore(c.settleUntil!)) return false;
     final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
     if (grey == null) return false;
     _fresh(c);
+    if (await _turnedBack(c, grey, now)) return true;
+    // turned away, not back yet: keep the old view (no learning, no counting from the wrong place)
+    if (c.turnedSince != null) return true;
     final bg = c.background;
     c.background = askodoxEyesBackground(bg, grey);
     if (bg == null) return true;
@@ -671,10 +688,73 @@ class AskodoxEyesRunner {
     await _seal({'t': 'counts', 'day': _today, 'cams': today});
   }
 
+  /// Cameras whose auto-return the owner may want to stop (turned back twice within an hour): the run card asks once.
+  List<AskodoxEyesCam> get ptzAsks => [
+        for (final c in [..._fast, ..._helpers, ..._live])
+          if (!c.ptzOff && !c.ptzAsked && c.returns.length >= 2) c.cam
+      ];
+
+  /// The owner's answer to "someone keeps turning camera N, stop turning it back?": 'yes' = stop for this run,
+  /// 'no' = keep turning it back (not asked again), 'stop' = never turn it back (its saved place is forgotten).
+  Future<void> ptzAnswer(int cam, String answer) async {
+    for (final c in [..._fast, ..._helpers, ..._live]) {
+      if (c.cam.no != cam) continue;
+      c.ptzAsked = true;
+      if (answer == 'yes' || answer == 'stop') c.ptzOff = true;
+    }
+    if (answer == 'stop') {
+      phone = phone.copyWith(cams: [
+        for (final x in phone.cams) x.no == cam ? x.copyWith(ptz: '') : x,
+      ]);
+      await io.savePhone(phone);
+    }
+  }
+
+  /// Phase 3 E: a moving camera that someone turned away (its whole picture changed for 10 s, in daylight, with
+  /// nothing busy there) is turned back to its saved place; then the looks wait 6 s and its learning starts again.
+  /// At most 6 returns an hour per camera. True = this look is used up.
+  Future<bool> _turnedBack(_CamState c, List<int> grey, DateTime now) async {
+    final bg = c.background;
+    if (c.cam.ptz.isEmpty || c.ptzOff || io.ptzHome == null || bg == null || _wasNight) {
+      c.turnedSince = null;
+      return false;
+    }
+    if (!askodoxEyesTurned(bg, grey)) {
+      c.turnedSince = null;
+      return false;
+    }
+    c.turnedSince ??= now;
+    if (now.difference(c.turnedSince!) < const Duration(seconds: 10) || busy(c.cam.no)) return false;
+    c.returns.removeWhere((t) => now.difference(t) > const Duration(hours: 1));
+    if (c.returns.length >= 6) {
+      c.ptzOff = true;
+      c.turnedSince = null;
+      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆపాను',
+          'Someone keeps turning ${c.cam.label(false)}; auto-return stopped');
+      return false;
+    }
+    var ok = false;
+    try {
+      ok = await io.ptzHome!(c.cam.no);
+    } catch (_) {}
+    c.turnedSince = null;
+    if (!ok) return false;
+    c.returns.add(now);
+    c.settleUntil = now.add(const Duration(seconds: 6));
+    c.background = null;
+    c.tracker?.reset();
+    onNote?.call('${c.cam.label(true)} తిప్పారు, తిరిగి పెట్టాను', '${c.cam.label(false)} was turned; turned it back');
+    return true;
+  }
+
   Future<void> _nightLook(DateTime now) async {
     for (final c in _night) {
-      if (c.nextNight != null && now.isBefore(c.nextNight!)) continue;
+      // the camera itself said "movement" since the last look (ONVIF events): look now, not after its 5 s turn
+      final ev = askodoxEyesIsOnvif(c.cam.no) ? io.motionAt?.call(c.cam.no) : null;
+      final told = ev != null && (c.nightLooked == null || ev.isAfter(c.nightLooked!));
+      if (!told && c.nextNight != null && now.isBefore(c.nextNight!)) continue;
       c.nextNight = now.add(const Duration(seconds: 5));
+      c.nightLooked = _clock();
       final grey = await _look(c.cam.no, askodoxMotionW, askodoxMotionH);
       if (grey == null) continue;
       _fresh(c);
