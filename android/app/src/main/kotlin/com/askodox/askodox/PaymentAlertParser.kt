@@ -220,8 +220,9 @@ object PaymentAlertParser {
         // (it was read as money received because of the words "payment of").
         if (!learned) paidOut(joined, lower, body, title)?.let { return it }
         if (!learned) cardSpent(joined, lower, body)?.let { return it }
-        if (!learned && (incoming + moreIncoming).none { it.isNotEmpty() && lower.contains(it.lowercase()) }) {
-            if (rejected) return outgoingOrIgnored(joined, view, body, title)
+        if (!learned && (incoming + moreIncoming).none { it.isNotEmpty() && lower.contains(it.lowercase()) } &&
+            !crAfterAcct.containsMatchIn(joined)) {
+            if (rejected || drAfterAcct.containsMatchIn(joined)) return outgoingOrIgnored(joined, view, body, title)
             val only = paymentAmounts(joined).toSet()
             // "Paid ₹10 to Bhagya": clear outgoing wording with a payee is a debit, not a question for the person.
             val payee = payeeName(body) ?: payeeName(title)
@@ -610,6 +611,13 @@ object PaymentAlertParser {
     private val sentFrom = Regex("""\bsent\s+$AMT\s+from\b""", RegexOption.IGNORE_CASE)
 
     /** Bank of Baroda and others: "Rs.448.00 Dr. from A/C XXXXXX1234 and Cr. to x@y" -- the bank's own debit SMS. */
+    /**
+     * Owner 2026-12-13 (Union Bank on a staff phone asked "came or went?"): "A/c*3776 Dr Rs1.00 on 13-12-26 21:05 by MB
+     * ... Fv.NAME" = debit; "A/c*3776 Cr Rs500.00 ..." = credit. "Dr" / "Cr" right after the account, before the amount.
+     */
+    private val drAfterAcct = Regex("""\b(?:a/?c|acct?|account)\s*(?:no\.?)?\s*[*xX]*\d{3,}\s+dr\.?\s*$AMT""", RegexOption.IGNORE_CASE)
+    private val crAfterAcct = Regex("""\b(?:a/?c|acct?|account)\s*(?:no\.?)?\s*[*xX]*\d{3,}\s+cr\.?\s*$AMT""", RegexOption.IGNORE_CASE)
+
     private val drFrom = Regex("""$AMT\s+dr\.?\s+(?:from|in|to)\s+(?:your\s+)?(?:a/?c|acct?|account)\b""", RegexOption.IGNORE_CASE)
 
     /**
@@ -649,7 +657,7 @@ object PaymentAlertParser {
     private fun outgoingOrIgnored(joined: String, lower: String, text: String?, title: String?): Result {
         // The bank's own "Sent Rs.X From ... A/C" (HDFC, Kotak) / "Rs.X Dr. from A/C" (BoB) is a debit as sure as "debited"
         // (owner 2026-11-23: "To JIO PREPAID RECHARGE" / "to jiorecharge@paytm" made those SMS disappear).
-        val bankSent = sentFrom.containsMatchIn(joined) || drFrom.containsMatchIn(joined)
+        val bankSent = sentFrom.containsMatchIn(joined) || drFrom.containsMatchIn(joined) || drAfterAcct.containsMatchIn(joined)
         if (!bankSent && debitWords.none { lower.contains(it) }) return Result.Ignored
         val view = withoutPayee(lower)
         // "Rs 1,941 debited from A/c XX1234 towards EMI of loan", "debited ... for Jio recharge", "you paid ... bill
@@ -679,6 +687,7 @@ object PaymentAlertParser {
         Regex("""$AMT\s+(?:sent|paid)\s+from\s+.{0,60}?\s+to\s+(\S.{1,60}?)$END""", RegexOption.IGNORE_CASE),
         Regex(""";\s*([A-Za-z][A-Za-z .]{1,40}?)\s+credited""", RegexOption.IGNORE_CASE),            // ICICI debit SMS
         Regex("""\bcr\.?\s+to\s+(\S.{1,60}?)$END""", RegexOption.IGNORE_CASE),                          // BoB debit SMS
+        Regex("""\bfv\.\s*([A-Za-z][A-Za-z .]{1,40}?)(?=\s*,|\s+bal\b|$)""", RegexOption.IGNORE_CASE),   // Union Bank: "Fv.NAME, Bal"
         Regex("""upi/p2[am]/\d+/([A-Za-z][A-Za-z .]{1,40}?)(?:/|$END)""", RegexOption.IGNORE_CASE),     // Axis
         // HDFC e-mail: "towards VPA ******1234@ybl (RAVI TEJA)" -- the name in brackets after the UPI id.
         Regex("""\b(?:to|towards)\s+vpa\s+\S+@\S+\s*\(([A-Za-z][A-Za-z .]{1,40}?)\)""", RegexOption.IGNORE_CASE),
