@@ -51,6 +51,11 @@ class AskodoxCameraEyesScreen extends ConsumerStatefulWidget {
 
 class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScreen> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
+  String get _lang => switch (Localizations.localeOf(context).languageCode) { 'te' => 'te', 'hi' => 'hi', _ => 'en' };
+
+  /// Phase 3 D: stock that comes in turns into a yield lot only in a meat / fish shop (an unknown plan keeps the
+  /// phase 1 behaviour); every shop gets the purchase-bill card.
+  bool get _meatShop => _plan['kind'] == null || _plan['kind'] == 'meat_fish';
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
   bool _loading = true, _syncing = false;
@@ -669,6 +674,23 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (mounted) setState(() => _askingCount = null);
   }
 
+  /// అవును: the purchase steps open with the camera's note and the bill photo; the arrival is asked again once the
+  /// next day if no purchase was saved from it.
+  Future<void> _purchaseYes(AskodoxEyesBookArrival a) async {
+    _book.purchase(a.id, 'opened', day: askodoxYieldDayKey(_nowIst));
+    await _saveBook();
+    if (!mounted) return;
+    setState(() {});
+    await context.push('/pos/${widget.businessId}/purchase/new?eyes=${Uri.encodeQueryComponent(a.id)}');
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _purchaseAnswer(AskodoxEyesBookArrival a, String answer) async {
+    _book.purchase(a.id, answer);
+    await _saveBook();
+    if (mounted) setState(() {});
+  }
+
   Future<void> _stopArrivals(AskodoxEyesBookArrival a) async {
     _book.answer(a.id, 'stop');
     await _saveBook();
@@ -719,7 +741,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     }
     final yieldBook = ref.watch(askodoxYieldProvider).book(widget.businessId);
     final factor = _book.factor;
-    for (final a in _book.waiting.take(5)) {
+    for (final a in _book.waiting.where((a) => _meatShop && a.kg > 0).take(5)) {
       final item = askodoxEyesItem(a.item);
       final birds = askodoxEyesBirds(a.trips, a.perTrip, factor);
       final lots = yieldBook.of(askodoxEyesYieldItem(a.item));
@@ -728,7 +750,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       out.add(AskodoxEyesAsk(
         key: ValueKey('askodoxEyesArrival-${a.id}'),
         te: te,
-        title: te ? 'సరుకు వచ్చింది · ${_clock(a.at)}' : 'Stock arrived · ${_clock(a.at)}',
+        title: te ? 'సరుకు వచ్చింది · ${askodoxEyesArrivalClock(a.at)}' : 'Stock arrived · ${askodoxEyesArrivalClock(a.at)}',
         line: asking
             ? (te ? 'నిజానికి ఎన్ని ${item.te}? (దీనితో లెక్క నేర్చుకుంటాను)' : 'How many ${item.en} really? (I learn from this)')
             : askodoxEyesArrivalLine(
@@ -749,6 +771,33 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
                   ActionChip(key: ValueKey('askodoxEyesReal-$n'), label: Text('$n'), onPressed: () => _real(a, n)),
               ]
             : const [],
+      ));
+    }
+    for (final a in _book.purchaseWaiting(askodoxYieldDayKey(_nowIst)).take(3)) {
+      out.add(AskodoxEyesAsk(
+        key: ValueKey('askodoxEyesPurchase-${a.id}'),
+        te: te,
+        title: te
+            ? 'కొనుగోలు బిల్లు · ${askodoxEyesArrivalClock(a.at)}'
+            : 'Purchase bill · ${askodoxEyesArrivalClock(a.at)}',
+        line: _meatShop && a.kg > 0
+            ? askodoxEyesMeatPurchaseLine(_lang)
+            : askodoxEyesPurchaseAsk(trips: a.trips, kg: a.kg, at: a.at, last: a.last, lang: _lang),
+        yesLabel: te ? 'అవును, రాయి' : 'Yes, write it',
+        yes: () => _purchaseYes(a),
+        no: () => _purchaseAnswer(a, 'no'),
+        stop: () => _purchaseAnswer(a, 'stop'),
+      ));
+    }
+    if (_book.purchaseOff) {
+      out.add(TextButton(
+        key: const ValueKey('askodoxEyesPurchaseOn'),
+        onPressed: () async {
+          _book.purchaseOff = false;
+          await _saveBook();
+          setState(() {});
+        },
+        child: Text(te ? 'కొనుగోలు బిల్లు లైన్లు మళ్ళీ చూపించు' : 'Show purchase-bill lines again'),
       ));
     }
     final saved = _book.arrivals.where((a) => _savedLots.contains(a.id)).toList();

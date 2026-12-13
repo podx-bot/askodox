@@ -456,7 +456,8 @@ final askodoxPosRoutes = <GoRoute>[
           AskodoxSupplierAccountStepsScreen(businessId: state.pathParameters['id']!, supplierId: state.pathParameters['sid']!)),
   GoRoute(
       path: '/pos/:id/purchase/new',
-      builder: (context, state) => AskodoxPurchaseStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPurchaseStepsScreen(
+          businessId: state.pathParameters['id']!, eyes: state.uri.queryParameters['eyes'] ?? '')),
   GoRoute(
       path: '/pos/:id/purchase-orders',
       builder: (context, state) => AskodoxPurchaseOrdersStepsScreen(businessId: state.pathParameters['id']!)),
