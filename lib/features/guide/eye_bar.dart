@@ -29,7 +29,8 @@ bool askodoxEyeWatchOn = false;
 const askodoxEyeBarHeight = 64.0;
 
 /// Pages that keep their own bottom box: Home IS the chat.
-const askodoxEyeBarHiddenOn = {'/'};
+// The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
+const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
 
 /// How long an empty box the person is on waits before the eye says what to write in it and shows ready choices
 /// (owner 2026-12-08: at once, not after the person is already stuck).

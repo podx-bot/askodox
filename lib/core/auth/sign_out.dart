@@ -136,6 +136,7 @@ Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) a
     await prefs.remove(key);
   }
   AskodoxStartupHint.onboardingComplete = false;
+  AskodoxStartupHint.checkPayVoice = false;
 }
 
 /// Brings back what [askodoxStashAccountData] put away for this account.

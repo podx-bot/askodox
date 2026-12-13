@@ -1,4 +1,5 @@
 import '../../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
+import '../../money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstOn, askodoxPayVoiceFirstLocation;
 import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
@@ -982,6 +983,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     AskodoxStartupHint.justOnboarded = true;
     // Owner 2026-12-07: a returning number whose interview never finished gets it too (Home checks once).
     AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn && !widget.signIn;
+    // Owner 2026-12-13: the payment voice is set up on THIS phone first (new and returning numbers alike); Home checks.
+    AskodoxStartupHint.checkPayVoice = askodoxPayVoiceFirstOn;
     // The session is live at once (no restart needed to act).
     await ref.read(authSessionProvider.notifier).completeOnboarding(
           mobile: account,
@@ -1008,7 +1011,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } else if (askodoxSignupInterviewOn && !_returning && token != null && token.isNotEmpty) {
       // A NEW person goes straight into the short talk that fills Me + My Business (owner 2026-12-06).
       AskodoxStartupHint.checkInterview = false;
-      context.go('/me/interview');
+      if (askodoxPayVoiceFirstOn) {
+        // Owner 2026-12-13: payment voice FIRST (closed testing: the phone speaks every payment for 14 days), then the
+        // introduction. The setup goes straight on where the phone has nothing to set up (web / iPhone).
+        AskodoxStartupHint.checkPayVoice = false;
+        context.go(askodoxPayVoiceFirstLocation('/me/interview'));
+      } else {
+        context.go('/me/interview');
+      }
     } else {
       context.go('/');
     }
