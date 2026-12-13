@@ -27,6 +27,22 @@ String askodoxSoonPattern(String path) {
   return clean;
 }
 
+/// The 🚧 page's own first line when the AI gave none: being built -> what the page will do (its first help line) ->
+/// the first question. Never only the question (tester advice 2026-12-13: "first tell me what you do").
+String askodoxSoonFirstLine(String title, List<String> steps, {required bool te}) {
+  final does = steps.isEmpty ? '' : steps.first.trim();
+  if (te) {
+    return '$title పేజీ ఇప్పుడు తయారవుతోంది, త్వరలో వస్తుంది. '
+        '${does.isEmpty ? '' : 'ఈ పేజీ చేసేది: $does '}'
+        'మీకు ఎలా కావాలో మీ మాటలతోనే కడతాం. '
+        'ఈ పని మీరు ఇప్పుడు ఎలా చేస్తున్నారు? నోట్ బుక్, కాగితం, వేరే యాప్, లేక గుర్తుపెట్టుకుని?';
+  }
+  return 'The $title page is being built and is coming soon. '
+      '${does.isEmpty ? '' : 'What it will do: $does '}'
+      'We build it from what you tell us. '
+      'How do you do this work today? A notebook, paper, another app, or from memory?';
+}
+
 /// EARLY ACCESS page (owner 2026-12-09): "🚧 this page is being built". ASKODOX says what the page will do, then
 /// interviews the person -- how they do this work today, numbers in their words, what goes wrong, what the page must
 /// do, a reference photo / video. The talk goes to the owner's page-feedback list (kind `page_wish`).
@@ -67,15 +83,41 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _savedLang = _lang;
-      final te = _te;
-      final first = te
-          ? '${_title(true)} పేజీ ఇప్పుడు తయారవుతోంది, త్వరలో వస్తుంది. మీకు ఎలా కావాలో మీ మాటలతోనే కడతాం. '
-              'ఈ పని మీరు ఇప్పుడు ఎలా చేస్తున్నారు? నోట్ బుక్, కాగితం, వేరే యాప్, లేక గుర్తుపెట్టుకుని?'
-          : 'The ${_title(false)} page is being built and is coming soon. We build it from what you tell us. '
-              'How do you do this work today? A notebook, paper, another app, or from memory?';
-      setState(() => _talk.add((me: false, text: first)));
-      unawaited(ref.read(askodoxGuideSpeakerProvider)(first, _lang).catchError((Object _) {}));
+      unawaited(_open());
     });
+  }
+
+  /// What the page will do, for the AI (all of its help lines, never cut to two).
+  String get _what {
+    final all = (_help?.steps(false) ?? const <String>[]).join(' ');
+    return all.length > 1100 ? all.substring(0, 1100) : all;
+  }
+
+  /// Tester advice 29 / 30 / 32 (2026-12-13): "first tell me what you do and how, then I will tell". The talk opens
+  /// with what the page will do + one example (the server's AI line), then the first question. No answer in 10 s =
+  /// [askodoxSoonFirstLine] from the page help in the person's language.
+  Future<void> _open() async {
+    setState(() => _waiting = true);
+    var first = '';
+    try {
+      final r = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/page-wish/turn', body: {
+        'page': _pattern,
+        'title': _title(false),
+        'what': _what,
+        'lang': _lang,
+        'talk': const <Object>[],
+        'said': '',
+      }).timeout(const Duration(seconds: 10));
+      if (r is ApiSuccess<Map<String, Object?>>) first = '${r.data['reply'] ?? ''}'.trim();
+    } catch (_) {}
+    if (!mounted) return;
+    final te = _te;
+    if (first.isEmpty) first = askodoxSoonFirstLine(_title(te), _help?.steps(te) ?? const <String>[], te: te);
+    setState(() {
+      _talk.add((me: false, text: first));
+      _waiting = false;
+    });
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(first, _lang).catchError((Object _) {}));
   }
 
   @override
@@ -103,7 +145,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
       final r = await api.post<Map<String, Object?>>('/api/me/page-wish/turn', body: {
         'page': _pattern,
         'title': _title(false),
-        'what': (_help?.steps(false) ?? const <String>[]).take(2).join(' '),
+        'what': _what,
         'lang': _lang,
         'talk': [
           for (final t in _talk.take(_talk.length - 1)) {'who': t.me ? 'me' : 'askodox', 'text': t.text}

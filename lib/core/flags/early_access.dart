@@ -24,6 +24,9 @@ const askodoxEarlyAccessOpen = <String>[
   // finished help pages, no setup or money (owner 2026-12-12 "నాలుగూ తెరవండి"): rights help, fraud / tax / GST /
   // tricks, problem -> solution cards, smart tools
   '/rights', '/intel', '/me/solutions', '/tools',
+  // My money (owner 2026-12-13, tester advice 32 "అవును, రెండూ చేయండి"): the payments the payment voice heard, in
+  // one list
+  '/money',
 ];
 
 final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/payment-alerts(/|$)');
