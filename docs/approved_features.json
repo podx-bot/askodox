@@ -24225,6 +24225,59 @@
       "history": [
         "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this."
       ]
+    },
+    {
+      "id": "payment_voice_first_after_signin",
+      "name": "Payment voice set up first, right after sign-in",
+      "purpose": "Closed testing needs every tester's phone to keep speaking payments for 14 days, so the payment voice is set up before anything else, the moment a person signs in.",
+      "expected_behavior": "A new person, after sign-in, lands on /me/payments/voice-start before the 'me / my business' introduction (/me/interview). One step at a time, ASKODOX says and shows: switch My phone voice on (every installed bank, UPI and SMS app found by itself), notification access, battery, autostart on makers that have that page, then a test voice ('100 rupees received'). Each step lists numbered taps with the exact button words for Samsung, Xiaomi/Redmi/Poco, Vivo/iQOO, Oppo/Realme/OnePlus and stock Android. The person only answers Yes / No (later) / Stop. Coming back from Android settings re-checks the phone and moves on by itself; a greyed permission switch gets the 'Allow restricted settings' taps. Stop (or Back) goes on to the next page and remembers it: not again for 12 hours, after 3 stops only once a week. Home re-opens it at most once a day while unfinished, and again when a finished setup breaks (permission or voice switched off). Web, iPhone and test builds skip it. Works without a business; staff phones already speaking the shop's payments count as on.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "onboarding",
+        "payments",
+        "seller"
+      ],
+      "dependencies": [],
+      "flags": {},
+      "api": [],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/money_home/pay_voice_first_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPayVoiceFirst",
+          "askodoxPayVoiceFirstProgress",
+          "askodoxPayVoiceFirstTitle",
+          "askodoxPayVoiceFirstYes",
+          "askodoxPayVoiceFirstNo",
+          "askodoxPayVoiceFirstStop",
+          "askodoxPayVoiceFirstSayAgain",
+          "askodoxPayVoiceFirstHeardYes",
+          "askodoxPayVoiceFirstHeardNo",
+          "askodoxPayVoiceFirstDone",
+          "askodoxPayVoiceFirstContinue"
+        ],
+        "symbols": [
+          "AskodoxPayVoiceFirstScreen",
+          "askodoxPayVoiceSteps",
+          "askodoxPayVoiceShouldOpen",
+          "askodoxPayVoiceTaps",
+          "askodoxSwitchOnMyPhoneVoice",
+          "AskodoxStartupHint.checkPayVoice",
+          "askodoxPayVoiceFirstOn",
+          "askodoxPayVoiceFirstSpeaks"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-13 owner (Telugu): we are going to closed testing; testers must use the app 14 days, so right after login first follow up the payment voice setup -- tell them tap this, tap that -- before the 'me / my business' introduction, so the app keeps speaking for those 14 days."
+      ]
     }
   ]
 }
