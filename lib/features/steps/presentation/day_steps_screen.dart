@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../camera_eyes/eyes_sync.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
@@ -236,6 +237,12 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
   Widget _onlineStep(bool te) {
     final methods = _payments.keys.where((k) => k != 'cash' && _net(k) != 0).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), children: [
+      // camera eyes phase 3: up to two camera lines (sales scale vs bills, drawer vs cash bills); never blocks
+      AskodoxEyesDayCloseLines(
+        businessId: widget.businessId,
+        cashBills: _day?.containsKey('cash_bills') == true ? askodoxPosInt(_day!['cash_bills']) : null,
+        onBack: () => unawaited(_load()),
+      ),
       AskodoxStepBigNumber(askodoxStepRupees(_online),
           label: methods.isEmpty
               ? (te ? 'ఈ రోజు ఆన్‌లైన్ డబ్బు లేదు' : 'No online money today')

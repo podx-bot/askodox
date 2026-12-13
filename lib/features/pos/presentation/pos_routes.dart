@@ -407,7 +407,10 @@ final askodoxPosRoutes = <GoRoute>[
   // Owner 2026-12-04: ASKODOX Desk on the entrance phone / tablet (orders, owner UPI QR, token, owner PIN lock).
   GoRoute(path: '/pos/:id/desk-phone', builder: (context, state) => AskodoxDeskKioskScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/cameras', builder: (context, state) => AskodoxShopCamerasScreen(businessId: state.pathParameters['id']!)),
-  GoRoute(path: '/pos/:id/camera-eyes', builder: (context, state) => AskodoxCameraEyesScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(
+      path: '/pos/:id/camera-eyes',
+      builder: (context, state) => AskodoxCameraEyesScreen(
+          businessId: state.pathParameters['id']!, card: state.uri.queryParameters['card'] ?? '')),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),
