@@ -328,9 +328,22 @@ class PosPaymentAlerts:
         if role is None:
             raise PosError(404, "business", "Business not found.")
         settings = self._settings_row(conn, business_id)
-        if role != "owner" and role not in settings["roles"]:
+        # The shop's role list, or the owner's per-person tick "Payment sound" (owner 2026-12-13: a ticked attendant
+        # must open it even though attendants are not in the role list).
+        if role != "owner" and role not in settings["roles"] and not self._may_hear(conn, business_id, user, role, settings):
             raise PosError(403, "payment_alerts", "The owner has not allowed your role to see payment alerts.")
         return role
+
+    def _may_hear(self, conn: sqlite3.Connection, business_id: str, user: str, role: str,
+                  settings: Dict[str, Any]) -> bool:
+        """Owner 2026-12-13: the owner's per-person tick "Payment sound" decides first (a ticked attendant hears,
+        an unticked manager does not); only a person with no ticks yet falls back to the shop's role list."""
+        if role == "owner":
+            return True
+        ticked = self.store._member_tools(conn, business_id, user, role)
+        if ticked is not None:
+            return "payalerts" in ticked
+        return role in settings["roles"]
 
     def _require_feature(self) -> None:
         if not self.feature_on():
@@ -929,11 +942,8 @@ class PosPaymentAlerts:
         allowed = {owner}
         for r in conn.execute("SELECT app_user_id, role FROM pos_members WHERE business_id = ? AND active = 1",
                               (business_id,)):
-            if r["app_user_id"] and r["role"] in settings["roles"]:
-                # The owner's per-person tick "Payment sound" decides too (None = nothing ticked yet = role default).
-                ticked = self.store._member_tools(conn, business_id, r["app_user_id"], r["role"])
-                if ticked is not None and "payalerts" not in ticked:
-                    continue
+            # The owner's per-person tick "Payment sound" decides first (None = nothing ticked yet = role default).
+            if r["app_user_id"] and self._may_hear(conn, business_id, r["app_user_id"], r["role"], settings):
                 allowed.add(r["app_user_id"])
         with_devices = {r["user_id"] for r in conn.execute(
             "SELECT DISTINCT user_id FROM pos_alert_devices WHERE business_id = ? AND revoked = 0 AND alerts_on = 1",
