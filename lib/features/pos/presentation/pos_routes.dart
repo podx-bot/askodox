@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../camera_study/camera_study_screen.dart';
 import '../../money_home/money_route_screens.dart';
+import '../../money_home/pay_voice_first_screen.dart';
 import '../../steps/presentation/account_steps_screens.dart';
 import '../../steps/presentation/day_steps_screen.dart';
 import '../../steps/presentation/bulk_price_steps_screen.dart';
@@ -111,6 +112,11 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   GoRoute(
       path: '/me/dues',
       builder: (context, state) => const AskodoxMyDuesRouteScreen()),
+  // Owner 2026-12-13: right after sign-in, the payment voice is set up FIRST (one spoken step at a time), then `next`.
+  GoRoute(
+      path: '/me/payments/voice-start',
+      builder: (context, state) => AskodoxPayVoiceFirstScreen(
+          next: state.uri.queryParameters['next'] ?? '/', reason: state.uri.queryParameters['reason'] ?? 'first')),
   GoRoute(
       path: '/me/payments/phone',
       builder: (context, state) => AskodoxMyPhonePaymentsScreen(

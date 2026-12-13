@@ -669,6 +669,46 @@ class AskodoxMyPhoneAlerts {
   }
 }
 
+/// Payment voice first (owner 2026-12-13): ONE "అవును" switches My phone voice on -- the same choices the My phone page
+/// makes on its first visit: every payment / bank / SMS / mail app really installed on THIS phone is added (any bank,
+/// any UPI app, any phone), the phone's SMS app joins, the voice speaks [language], and the native listener is
+/// configured. The person can remove any app later on `/me/payments/phone`. Returns the phone's new status.
+Future<AskodoxJson> askodoxSwitchOnMyPhoneVoice(AskodoxPaymentAlertsBridge bridge,
+    {required String language, String baseUrl = '', String token = ''}) async {
+  final mine = await AskodoxMyPhoneAlerts.load();
+  final installed = await bridge.installedApps();
+  final found = <String, String>{
+    for (final a in installed)
+      if (askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
+          askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email')
+        '${a['package']}': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}',
+  };
+  if (!mine.setupDone) {
+    if (installed.isNotEmpty) {
+      final ids = {for (final a in installed) '${a['package']}'};
+      mine.apps = {
+        for (final e in mine.apps.entries)
+          if (ids.contains(e.key)) e.key: e.value,
+        ...found,
+      };
+      if (mine.apps.isEmpty) mine.apps = AskodoxMyPhoneAlerts.defaultApps();
+    }
+    mine.language = language;
+    mine.setupDone = true;
+  } else {
+    mine.apps = {...mine.apps, ...found};
+  }
+  final status = await bridge.status();
+  final sms = '${status['smsApp'] ?? ''}';
+  if (sms.isNotEmpty && !mine.apps.containsKey(sms)) {
+    mine.apps = {...mine.apps, sms: askodoxMoneyAppCatalog[sms]?.$1 ?? 'Messages'};
+  }
+  mine.enabled = true;
+  await mine.save();
+  return bridge.configurePersonal(
+      mine.nativeConfig(baseUrl: baseUrl, token: token, autoDues: await mine.autoBillDues(bridge)));
+}
+
 /// Owner 2026-11-20 ("each staff phone needs setup -- no"): every shop where this person is STAFF is joined by itself
 /// at app start, so the shop's payments are spoken on their phone with no page to open. Run once per app start
 /// (`main()` turns it on); errors are ignored (the next start tries again).

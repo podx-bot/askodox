@@ -1,10 +1,12 @@
 import '../../config/theme/askodox_look.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/navigation/top_route.dart';
 
 import '../../core/providers/backend_providers.dart' show apiClientProvider;
@@ -23,6 +25,8 @@ import 'guide_watch.dart';
 import '../home/presentation/question_mic.dart';
 import 'guide_sheet.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
+import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
+import '../money_home/pay_voice_first_logic.dart';
 import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import 'in_app_guide.dart';
@@ -871,6 +875,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _prefilled = const [];
     if (!askodoxEyeWatchOn) return;
     _pageTimer = Timer(askodoxEyePageSettle, () async {
+      // Owner 2026-12-13: the payment voice setup comes FIRST, then the introduction (it returns to '/' after).
+      if (pattern == '/' && AskodoxStartupHint.checkPayVoice && await _payVoiceFirst()) return;
       if (pattern == '/' && AskodoxStartupHint.checkInterview && await _interviewFirst()) return;
       if (!_watching(page: true) || _where().$1 != pattern) return;
       final path = _where().$2;
@@ -896,6 +902,33 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       // Questions go on the bottom bar; the answers come back in the same small box. No room opens by itself.
       _offerExplain(line);
     });
+  }
+
+  /// At start / after sign-in: when this PHONE's payment voice is not set up (or its voice stopped), open the guided
+  /// setup -- at most once a day, never in the 12 hours after the person said ఆపు, weekly after three ఆపు in a row.
+  Future<bool> _payVoiceFirst() async {
+    AskodoxStartupHint.checkPayVoice = false;
+    if (!askodoxPayVoiceFirstOn) return false;
+    try {
+      final status = await ref.read(askodoxPaymentAlertsBridgeProvider).status().timeout(const Duration(seconds: 4));
+      final prefs = await SharedPreferences.getInstance();
+      AskodoxPayVoiceMemory memory;
+      try {
+        memory = AskodoxPayVoiceMemory.fromJson(jsonDecode(prefs.getString(askodoxPayVoiceFirstKey) ?? '{}'));
+      } catch (_) {
+        memory = AskodoxPayVoiceMemory();
+      }
+      final confirmed = (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet();
+      final now = DateTime.now();
+      final reason = askodoxPayVoiceShouldOpen(status, memory, now, confirmed: confirmed);
+      if (reason == null || !mounted || _where().$1 != '/') return false;
+      memory.askedDay = askodoxPayVoiceDay(now);
+      await prefs.setString(askodoxPayVoiceFirstKey, jsonEncode(memory.toJson()));
+      widget.router?.go('${askodoxPayVoiceFirstLocation('/')}&reason=$reason');
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// After sign-up (new or returning number): when this account's sign-up interview is not done, open it once.

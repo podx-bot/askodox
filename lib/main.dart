@@ -31,6 +31,7 @@ import 'core/ui/ui_switches.dart';
 import 'config/router/app_router.dart' show appRouterProvider;
 import 'features/business_story/about_you_interview.dart';
 import 'features/signup_interview/interview_logic.dart' show askodoxInterviewSpeaks, askodoxSignupInterviewOn;
+import 'features/money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstOn, askodoxPayVoiceFirstSpeaks;
 import 'features/guide/eye_bar.dart' show askodoxEyeWatchOn;
 import 'features/home/domain/result_board.dart';
 import 'features/morning_brief/morning_brief_screen.dart';
@@ -54,6 +55,8 @@ void main() {
   askodoxClosingChip = true; // owner 2026-11-27: after his closing time a chip asks to close the stock
   askodoxVaultChip = true; // owner 2026-11-27: a warranty ending within 30 days shows above the chat
   askodoxSignupInterviewOn = true; // owner 2026-12-06: after sign-up, the interview fills Me + My Business
+  askodoxPayVoiceFirstOn = true; // owner 2026-12-13: after sign-in the payment voice is set up FIRST, then the interview
+  askodoxPayVoiceFirstSpeaks = true; // owner 2026-12-13: each payment voice step is spoken, tap by tap
   askodoxEyeWatchOn = true; // owner 2026-12-07: the eye on every page's bar speaks by itself (errors, empty boxes, new pages)
   askodoxInterviewSpeaks = true; // owner 2026-12-06: every interview question is spoken ("నాకు చదవడం రాదు")
   askodoxAboutYouChip = true; // owner canvas 2026-11-29 (Interview): first run, "tell me about you" above the chat
@@ -162,6 +165,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
       // introduction + interview existed never saw it. Home asks the server once per app start and opens it when this
       // account has not finished (or said 'skip' to) it.
       AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn;
+      AskodoxStartupHint.checkPayVoice = askodoxPayVoiceFirstOn;
       unawaited(_openLinkedShop());
       await _verifySession(ref.read(authSessionProvider).tokenPlaceholder);
       return;
