@@ -46,3 +46,43 @@ def test_asked_about_the_page_the_prompt_says_what_it_will_do():
     assert out["used_ai"]
     assert seen["prompt"].count("Ask any money question: the AI answers it fully.") >= 2
     assert 'never only "I will tell you"' in seen["prompt"]
+
+
+def test_the_talk_opens_with_what_the_page_does_and_an_example_then_the_question():
+    """Tester advice 29 / 30 / 32 (2026-12-13): "first tell me what you do and how, then I will tell"."""
+    seen = {}
+
+    def model(prompt):
+        seen["prompt"] = prompt
+        return '{"reply": "This page is coming soon. Every payment in one list -- for example ₹500 from Ramesh. How do you keep it today?", "done": false}'
+
+    what = "Every payment, bill and account in one list."
+    out = page_wish.turn(title="My money", what=what, lang="te", talk=[], said="", write_text=model)
+    assert out["opening"] and out["used_ai"] and not out["done"]
+    assert "for example" in out["reply"]
+    assert what in seen["prompt"] and "ONE small everyday example" in seen["prompt"]
+    assert "Telugu" in seen["prompt"]
+
+
+def test_opening_without_a_model_lets_the_app_use_its_own_page_line():
+    out = page_wish.turn(title="My money", what="x", lang="te", talk=[], said="")
+    assert out == {"reply": "", "done": False, "used_ai": False, "opening": True}
+    broken = page_wish.turn(title="My money", what="x", lang="en", talk=[], said="", write_text=lambda p: "no json")
+    assert broken["reply"] == "" and broken["opening"]
+
+
+def test_you_means_askodox_a_question_about_how_askodox_does_it_is_about_the_page():
+    """Tester 2026-12-13: "how will you prepare this?" was read as "how do YOU prepare stock"."""
+    seen = {}
+
+    def model(prompt):
+        seen["prompt"] = prompt
+        return '{"reply": "Every payment the phone hears comes here. How do you note them today?", "done": false}'
+
+    long_what = "Every payment, bill and account in one list. " * 12
+    page_wish.turn(title="My money", what=long_what, lang="te",
+                   talk=[{"who": "askodox", "text": "How do you do this today?"}, {"who": "me", "text": "notebook"}],
+                   said="అసలు మీరు ఎలా ప్రిపేర్ చేస్తారు అసలు దీన్ని", write_text=model)
+    assert 'means ASKODOX' in seen["prompt"]
+    assert "question ABOUT THE PAGE" in seen["prompt"]
+    assert long_what.strip()[:500] in seen["prompt"], "the whole page plan reaches the model, not 200 letters"

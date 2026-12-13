@@ -19,7 +19,7 @@ void main() {
     askodoxEarlyAccessOn = true;
     for (final open in ['/', '/me/payment-alerts', '/pos/b1/payment-alerts', '/payment-voice?shop=b1', '/money-home',
         '/profile', '/me/interview', '/onboarding', '/soon', '/learn/money', '/learn/agents?say=x', '/rights', '/intel/fraud/3',
-        '/me/solutions?card=stock', '/tools/count']) {
+        '/me/solutions?card=stock', '/tools/count', '/money?owner=me&lock=1']) {
       expect(askodoxEarlyAccessSoon(open), isFalse, reason: open);
     }
     for (final soon in ['/me/dues', '/pos/b1/dues', '/me/kitchen', '/biz/b1/school']) {
@@ -28,6 +28,15 @@ void main() {
     expect(askodoxSoonRoute('/pos/b1/dues?x=1'), '/soon?to=%2Fpos%2Fb1%2Fdues%3Fx%3D1');
     askodoxEarlyAccessFull = true;
     expect(askodoxEarlyAccessSoon('/me/dues'), isFalse, reason: 'the owner / staff see every page');
+  });
+
+  test('the 🚧 page opens with what the page will do, then the question (tester advice 2026-12-13)', () {
+    final te = askodoxSoonFirstLine('నా డబ్బు', const ['ప్రతి పేమెంట్, బిల్లు ఒకే లిస్ట్‌లో.', 'రెండో లైన్'], te: true);
+    expect(te, contains('ఈ పేజీ చేసేది: ప్రతి పేమెంట్, బిల్లు ఒకే లిస్ట్‌లో.'));
+    expect(te.indexOf('ఈ పేజీ చేసేది'), lessThan(te.indexOf('ఎలా చేస్తున్నారు')));
+    final en = askodoxSoonFirstLine('My money', const ['Every payment in one list.'], te: false);
+    expect(en, contains('What it will do: Every payment in one list.'));
+    expect(askodoxSoonFirstLine('X', const [], te: false), isNot(contains('What it will do')));
   });
 
   test('a real path finds its page help pattern', () {

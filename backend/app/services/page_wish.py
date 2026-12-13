@@ -52,6 +52,10 @@ Rules:
   one or two lines first.
 - If they ask what this page is or will do ("tell me about the page"), SAY it first in one or two plain lines from
   what it will do: %(what)s -- never only "I will tell you" without telling. Then ask your next question.
+- In their words "you" (మీరు / आप) means ASKODOX. When they ask how ASKODOX will do, make or prepare this page, or
+  say "first tell me what you do, then I will tell", that is a question ABOUT THE PAGE, not about their own work:
+  answer it from what the page will do, in two plain lines with ONE small everyday example (say it is an example),
+  then ask your next question. Never turn it into a question about how they buy, prepare or sell.
 - Cover, in the order that fits: how they do this work today (notebook, paper, another app), their day around it,
   numbers in THEIR words (buying / selling price a unit, what comes out after waste, daily costs -- ranges are fine,
   never push for exact money), where money / stock / time leaks or frauds happen, what this page must do for them
@@ -61,6 +65,20 @@ Rules:
 - When the main points are covered (or after %(max)d questions, or they say stop / enough), thank them and end.
 
 Answer ONLY JSON: {"reply": "<your next line>", "done": true|false}"""
+
+# Tester advice 29 / 30 / 32 (2026-12-13): "first tell me what you do and how, then I will tell" -- the talk opens
+# with what the page will do, with one example, BEFORE the first question.
+_OPEN_PROMPT = """You are ASKODOX, a friendly AI helper app in India. The page "%(title)s" is still being built (Early
+Access). What it will do: %(what)s
+
+Open the talk with this person in %(lang_name)s, short and warm, in plain words a shopkeeper or a mother understands
+(no app words like "tap", "switch", "list view"):
+1. One short line: this page is being built and comes soon.
+2. One or two lines: what this page will do for them, with ONE small everyday example (say it is an example, e.g.
+   "for example, when Ramesh sends ₹500 ..."). Never say it works now, never a date.
+3. One question: how they do this work today -- a notebook, paper, another app, or from memory?
+
+Answer ONLY JSON: {"reply": "<these lines>", "done": false}"""
 
 _LANG_NAMES = {"te": "Telugu", "en": "English", "hi": "Hindi"}
 
@@ -82,7 +100,7 @@ def _parse(raw: str) -> Optional[Dict[str, Any]]:
         data = json.loads(m.group(0))
     except Exception:
         return None
-    reply = _clean(data.get("reply"), 500)
+    reply = _clean(data.get("reply"), 800)
     return {"reply": reply, "done": bool(data.get("done"))} if reply else None
 
 
@@ -96,12 +114,14 @@ def turn(*, title: str, what: str, lang: str, talk: List[Dict[str, Any]], said: 
     lang = _lang(lang)
     asked = sum(1 for t in talk if t.get("who") == "askodox")
     words = _clean(said)
+    if not words and not talk:
+        return _opening(title=title, what=what, lang=lang, write_text=write_text)
     if re.search(r"^(ఆపు|చాలు|stop|enough|बस|रुको)\W*$", words, re.I) or asked >= MAX_TURNS:
         return {"reply": THANKS[lang], "done": True, "used_ai": False}
     if write_text is not None:
         lines = "\n".join(f"{'ASKODOX' if t.get('who') == 'askodox' else 'Person'}: {_clean(t.get('text'), 400)}"
                           for t in talk[-16:])
-        prompt = _PROMPT % {"title": _clean(title, 80), "what": _clean(what, 200) or "a page of the app",
+        prompt = _PROMPT % {"title": _clean(title, 80), "what": _clean(what, 900) or "a page of the app",
                             "lang_name": _LANG_NAMES[lang], "talk": lines or "(nothing yet)", "said": words or "(none)",
                             "max": MAX_TURNS}
         try:
@@ -115,3 +135,18 @@ def turn(*, title: str, what: str, lang: str, talk: List[Dict[str, Any]], said: 
     if asked >= len(FALLBACK):
         return {"reply": THANKS[lang], "done": True, "used_ai": False}
     return {"reply": FALLBACK[asked][lang], "done": False, "used_ai": False}
+
+
+def _opening(*, title: str, what: str, lang: str, write_text: Optional[Callable[[str], str]]) -> Dict[str, Any]:
+    """The first line of the talk: what the page will do (with one example), then the first question. No model =
+    an empty reply: the app opens with its own line built from the page help in the person's language."""
+    if write_text is not None:
+        prompt = _OPEN_PROMPT % {"title": _clean(title, 80), "what": _clean(what, 900) or "a page of the app",
+                                 "lang_name": _LANG_NAMES[lang]}
+        try:
+            data = _parse(write_text(prompt) or "")
+        except Exception:
+            data = None
+        if data:
+            return {"reply": data["reply"], "done": False, "used_ai": True, "opening": True}
+    return {"reply": "", "done": False, "used_ai": False, "opening": True}

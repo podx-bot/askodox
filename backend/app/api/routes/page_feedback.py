@@ -59,7 +59,7 @@ def _call(fn, *args, **kwargs):
 class WishTurnBody(BaseModel):
     page: str = Field(min_length=1, max_length=120)
     title: str = Field(default="", max_length=80)
-    what: str = Field(default="", max_length=300)
+    what: str = Field(default="", max_length=1200)
     lang: str = Field(default="te", max_length=10)
     talk: list[Dict[str, Any]] = Field(default_factory=list, max_length=40)
     said: str = Field(default="", max_length=1500)
@@ -75,7 +75,7 @@ def page_wish_turn(body: WishTurnBody, request: Request) -> Dict[str, Any]:
     ai = getattr(container, "universal_ai_assistant_service", None)
 
     def write_text(prompt: str) -> str:
-        return ai.write_text(prompt, max_tokens=400) or ""
+        return ai.write_text(prompt, max_tokens=700) or ""
 
     usable = ai is not None and hasattr(ai, "write_text")
     return page_wish.turn(title=body.title, what=body.what, lang=body.lang, talk=body.talk, said=body.said,
