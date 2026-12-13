@@ -371,6 +371,10 @@ object PaymentAlertParser {
                 "will be presented", "will be executed", "will be recovered").any { cleanLower.contains(it) } -> Notice("pending", amount)
             Regex("""\bbill\b.{0,40}?\b(?:generated|amount|of|for|is|due)\b|\bstatement\b|\btotal\s+(?:amount\s+)?due\b|\bamount\s+due\b""")
                 .containsMatchIn(cleanLower) -> Notice("bill", billAmount(clean) ?: amount)
+            // Owner 2026-12-13 ("bill pending messages etc."): an EMI / premium / fee / rent / instalment that is DUE
+            // ("Your EMI of Rs 1,941 is due", "premium due", "pay by", "last date") is a bill to pay, not money moved.
+            Regex("""\b(?:emi|premium|instal+ment|fees?|rent|dues?|subscription|renewal)\b.{0,50}?\b(?:due|pay\s+by|payable|last\s+date|overdue)\b|\boverdue\b""")
+                .containsMatchIn(cleanLower) -> Notice("bill", billAmount(clean) ?: amount)
             else -> null
         }
     }
@@ -1009,13 +1013,27 @@ object PaymentAlertParser {
      * Owner 2026-11-22: what the phone SAYS for a money message that is not a payment. Never the word for "received"
      * (that is only for money that came in). [kind] = a [Notice] kind; [amountPaise] may be null (a fake, a request).
      */
-    fun noticeParts(kind: String, amountPaise: Long?, language: String, party: String? = null): List<String> {
+    fun noticeParts(kind: String, amountPaise: Long?, language: String, party: String? = null, daysLeft: Int? = null): List<String> {
         val money = amountPaise?.let { moneyWords(it, language) }
         val who = party?.trim()?.takeIf { it.isNotEmpty() }
         val te = language == "te"
         val hi = language == "hi"
         val m = money ?: ""
         val ofMoney = if (money != null) " of $money" else ""
+        // Owner 2026-12-13: a bill / due is said as a REMINDER -- how many days are left, and "if you already paid,
+        // ignore this" (he may have paid in an app that sends no message; the row in ASKODOX asks yes / no / stop).
+        val left = when {
+            daysLeft == null -> ""
+            daysLeft < 0 -> when { te -> "కట్టాల్సిన రోజు దాటిపోయింది."; hi -> "भरने की तारीख निकल गई।"; else -> "The due date has passed." }
+            daysLeft == 0 -> when { te -> "ఈరోజే కట్టాలి."; hi -> "आज ही भरना है।"; else -> "It is due today." }
+            daysLeft == 1 -> when { te -> "రేపటి లోపు కట్టాలి."; hi -> "कल तक भरना है।"; else -> "It is due tomorrow." }
+            else -> when { te -> "ఇంకా $daysLeft రోజుల్లో కట్టాలి."; hi -> "$daysLeft दिन में भरना है।"; else -> "It is due in $daysLeft days." }
+        }
+        val ifPaid = when {
+            te -> "గుర్తు చేస్తున్నాను. ఇప్పటికే కట్టేసి ఉంటే పట్టించుకోకండి."
+            hi -> "बस याद दिला रही हूँ, भर दिया हो तो ध्यान न दें।"
+            else -> "Just a reminder: if you have already paid, please ignore this."
+        }
         val text = when (kind) {
             "refund_started" -> when {
                 te -> "$m రీఫండ్ మొదలైంది. ఇంకా ఖాతాలో పడలేదు."
@@ -1038,9 +1056,22 @@ object PaymentAlertParser {
                 else -> "Payment$ofMoney was cancelled."
             }
             "bill" -> when {
-                te -> "${who ?: ""} బిల్లు $m వచ్చింది. ఇంకా కట్టాల్సి ఉంది."
-                hi -> "${who ?: ""} बिल $m आया है। अभी भरना बाकी है।"
-                else -> "A bill" + (if (who != null) " from $who" else "") + "$ofMoney has come. It is still to be paid."
+                te -> "${who ?: ""} బిల్లు $m వచ్చింది. $left $ifPaid"
+                hi -> "${who ?: ""} बिल $m आया है। $left $ifPaid"
+                else -> "A bill" + (if (who != null) " from $who" else "") + "$ofMoney has come. $left $ifPaid"
+            }
+            // The phone's own reminder (2 days before / on the day) of a bill or an upcoming payment the person keeps.
+            "due_remind" -> when {
+                te -> "${who ?: "బిల్లు"} $m: $left $ifPaid"
+                hi -> "${who ?: "बिल"} $m: $left $ifPaid"
+                else -> "Reminder: ${who ?: "a bill"}$ofMoney. $left If you have already paid, please ignore this."
+            }
+            // Owner 2026-12-13 ("-S / -T / -G messages: read the amount"): a registered sender's money message the phone
+            // could not read is SAID with its amount -- never as came / went -- and asked once in the app (❓ row).
+            "ask" -> when {
+                te -> "$m బ్యాంక్ మెసేజ్ వచ్చింది. డబ్బు వచ్చిందో వెళ్ళిందో అర్థం కాలేదు. యాప్‌లో ఒకసారి చెప్పండి."
+                hi -> "$m का बैंक मैसेज आया है। पैसे आए या गए, समझ नहीं आया। ऐप में एक बार बता दें।"
+                else -> "A bank message" + (if (money != null) " about $money" else "") + " came. I could not tell if money came in or went out. Please tell me once in the app."
             }
             "autopay" -> when {
                 te -> "${who ?: ""} ఆటోపే $m సెట్ అయింది."
@@ -1110,7 +1141,8 @@ object PaymentAlertParser {
         "suspect" -> "fake"
         // Owner 2026-11-23: "check once" for an unsure message and "sorry" for a wrong earlier voice have no switch
         // yet (on); a payment heard of late follows the switch of its own direction.
-        "unsure" -> "check"
+        "unsure", "ask" -> "check"
+        "due_remind" -> "due"
         "late_in" -> "in"
         "late_out" -> "out"
         "sorry_out", "sorry_in" -> "sorry"

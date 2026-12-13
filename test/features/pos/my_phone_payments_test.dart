@@ -174,6 +174,34 @@ void main() {
     expect(events.firstWhere((e) => e['local_id'] == 'b2')['direction'], 'in');
   });
 
+  testWidgets('owner 2026-12-13: a bill row asks already paid? and ఆపు stops that company on the phone', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    final today = DateTime.now().toUtc().toIso8601String();
+    events
+      ..clear()
+      ..addAll([
+        {'local_id': 'k1', 'direction': 'info', 'info': 'bill', 'excluded': true, 'amount_paise': 308100, 'party': 'AIRTEL',
+         'due_date': '2099-01-05', 'source_label': 'Messages', 'detected_at': today, 'spoken': 'announced'},
+        {'local_id': 'k2', 'direction': 'info', 'info': 'bill', 'excluded': true, 'amount_paise': 96200, 'party': 'APCPDC',
+         'due_date': '2099-01-09', 'source_label': 'Messages', 'detected_at': today, 'spoken': 'announced'},
+      ]);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxBillAsk-k1')), findsOneWidget, reason: 'asks already paid? on the row');
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxBillYes-k1')));
+    await tester.tap(find.byKey(const ValueKey('askodoxBillYes-k1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxBillAsk-k1')), findsNothing);
+    expect(find.byKey(const ValueKey('askodoxBillAnswer-k1')), findsOneWidget, reason: 'the answer shows on the row');
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxBillStop-k2')));
+    await tester.tap(find.byKey(const ValueKey('askodoxBillStop-k2')));
+    await tester.pumpAndSettle();
+    expect(lastConfig['bill_stop'], contains('apcpdc'), reason: 'the phone keeps that company quiet');
+    expect(lastConfig['bill_stop'], isNot(contains('airtel')), reason: 'a paid bill never stops its company');
+  });
+
   testWidgets('apps can be removed and added; accounts can be named and deleted; debits switch is saved', (tester) async {
     tester.view.physicalSize = const Size(1080, 7000);
     tester.view.devicePixelRatio = 2.0;

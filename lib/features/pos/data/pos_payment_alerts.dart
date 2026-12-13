@@ -669,6 +669,8 @@ class AskodoxMyPhoneAlerts {
           // owner 2026-11-26: bills the phone saw in an SMS (with a due date) are reminded by themselves
           ...autoDues,
         ],
+        // owner 2026-12-13: companies whose bills the person stopped (ఆపు on the bill row)
+        'bill_stop': askodoxBillStops(dismissed),
         'business_id': '',
         'device_id': '',
         'base_url': baseUrl, // the chosen ElevenLabs voice for "My phone" too (device voice when empty / offline)

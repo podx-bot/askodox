@@ -78,7 +78,9 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     (came in / went out / not a payment, in the row's "Read wrongly?") is learned by `skeleton` for every later
     message of that kind. `PaymentAlertParser.unreadBankMoney` stays conservative (OTP, limit, offer, due, statement,
     mandate, failed / future payments, fake signs = never asked); at most 3 questions a day (`ASK_PER_DAY`); a kind
-    already answered is never asked again. Nothing is uploaded.
+    already answered is never asked again. Nothing is uploaded. Owner 2026-12-13 ("-S / -T / -G messages: read the
+    amount"): the ❓ row is now SAID with its amount (`noticeParts("ask")`, voice switch "check") -- never as came /
+    went. "Dr" / "Cr" right after the account ("A/c*3776 Dr Rs1.00 ... Fv.NAME") = debit / credit (`drAfterAcct`).
 
 17. Money the person SENT (owner 2026-11-25: own Rs 6,500 paid 14:03, bank SMS at once, PhonePe's notification of
     the same payment at 22:10 was said + written again): the bank's debit SMS and a UPI / bank app's message of the same
@@ -119,6 +121,17 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     the call's own sound. Checked for every payment AND every 0.4 s while a voice plays (a call answered mid-voice turns
     it soft); after the call the next payment is loud again. The voice is never skipped on a call: row + notification
     stay as before. Never bring back "max volume + boost" without checking the call first.
+
+22. A bill / due is a REMINDER, never a nag (owner 2026-12-13): `noticeParts("bill" | "due_remind", ..., daysLeft)` says
+    the company, the amount, the days left (any number: number words + fixed words, all in the pack), then "just
+    reminding -- if you already paid, ignore this". EMI / premium / fee / rent "is due / overdue / pay by" messages are
+    bills too (`notice`). The bill row asks "already paid?" -- Yes (`askodoxBillPaidKey`: no reminder), No
+    (`askodoxBillNotKey`: reminded 2 days before + on the day by `checkDues`), Stop (`askodoxBillStopKey`: that
+    company's bills are never said or reminded; native config `bill_stop`). Answers live in the person's own
+    `dismissed` set on the phone.
+
+23. The customer line names the app and what it does, "free for you too", never with the hello, at most once an hour
+    (`CUSTOMER_GAP_MS`). Never say "Play Store" in it until ASKODOX is public there (owner 2026-12-13).
 
 ## How a message joins a row (`pickSamePayment`)
 

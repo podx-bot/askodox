@@ -1806,9 +1806,22 @@ object AskodoxPaymentAlerts {
             ?: PaymentAlertParser.billerName(title)?.takeIf { !PaymentAlertParser.looksLikePersonNumber(title) }
         party?.let { event.put("party", it) }
         putRaw(event, title, text)
+        // Owner 2026-12-13: a company the person said "stop" to (ఆపు on its bill row) is kept quiet: row only.
+        val stopped = n.kind == "bill" && billStopped(cfg, party)
+        if (stopped) event.put("bill_answer", "stop")
         // Owner 2026-11-22: said aloud when the person keeps this kind ON (Payment voice folder) -- never as "received".
-        if (speakNotice(context, cfg, n, party, whenMillis)) event.put("spoken", "announced")
+        if (!stopped && speakNotice(context, cfg, n, party, whenMillis, dueDate)) event.put("spoken", "announced")
         synchronized(this) { val list = events(context); list.put(event); saveEvents(context, list) }
+        // Owner 2026-12-13: a bill that came asks ONCE "already paid?" -- the row in ASKODOX has yes / no / stop.
+        if (n.kind == "bill" && !stopped) {
+            val te = cfg.optString("language", "te") == "te"
+            val rupees = n.amountPaise?.let { "₹${it / 100}" } ?: ""
+            val who = party?.let { "$it " } ?: ""
+            showPaymentNotification(context, "bill|$localId",
+                if (te) "🧾 ${who}బిల్లు $rupees వచ్చింది" else "🧾 ${who}bill $rupees came",
+                if (te) "కట్టేశారా? ASKODOX లో ఆ బిల్లు వరుసలో అవును / కాదు నొక్కండి. కట్టకపోతే ముందే గుర్తు చేస్తాను."
+                else "Already paid? Tap yes / no on the bill row in ASKODOX. If not, I will remind you before the date.")
+        }
         if (n.kind == "suspect") {
             val te = cfg.optString("language", "te") == "te"
             showPaymentNotification(context, key, if (te) "⚠️ అనుమానాస్పద డబ్బు message" else "⚠️ Suspicious money message",
@@ -1842,7 +1855,23 @@ object AskodoxPaymentAlerts {
      * A money message that is not a payment, SAID (never "received"): refund started / pending, failed / cancelled, a bill
      * that came, AutoPay set / stopped, someone asking for money, a fake message. Quiet hours and late messages stay silent.
      */
-    private fun speakNotice(context: Context, cfg: JSONObject, n: PaymentAlertParser.Notice, party: String?, whenMillis: Long): Boolean {
+    /** Owner 2026-12-13: the companies whose bills the person stopped (ఆపు): the app sends them as "bill_stop". */
+    private fun billStopped(cfg: JSONObject, party: String?): Boolean {
+        val name = party?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } ?: return false
+        val list = cfg.optJSONArray("bill_stop") ?: return false
+        return (0 until list.length()).any { list.optString(it).trim().lowercase(Locale.ROOT) == name }
+    }
+
+    /** Days from today to a "yyyy-MM-dd" date (negative = passed), or null. */
+    private fun daysUntil(date: String?): Int? {
+        val parts = date?.split("-")?.mapNotNull { it.toIntOrNull() } ?: return null
+        if (parts.size != 3) return null
+        val cal = Calendar.getInstance().apply { clear(); set(parts[0], parts[1] - 1, parts[2]) }
+        return (dayNumber(cal) - dayNumber(Calendar.getInstance())).toInt()
+    }
+
+    private fun speakNotice(context: Context, cfg: JSONObject, n: PaymentAlertParser.Notice, party: String?, whenMillis: Long,
+                            dueDate: String? = null): Boolean {
         if (!voiceOn(context, cfg, PaymentAlertParser.voiceKindOf(n.kind))) return false
         val now = System.currentTimeMillis()
         if (now - paymentTime(whenMillis, now) > LATE_MS) return false
@@ -1850,7 +1879,8 @@ object AskodoxPaymentAlerts {
         if (PaymentAlertParser.inQuietHours(cfg.optString("quiet_start"), cfg.optString("quiet_end"),
                 cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE))) return false
         val language = cfg.optString("language", "te").ifEmpty { "te" }
-        val parts = PaymentAlertParser.noticeParts(n.kind, n.amountPaise, language, party)
+        val parts = PaymentAlertParser.noticeParts(n.kind, n.amountPaise, language, party,
+            if (n.kind == "bill") daysUntil(dueDate) else null)
         if (parts.isEmpty()) return false
         CloudVoice.say(context, parts, language, cfg, null)
         return true
@@ -1870,7 +1900,7 @@ object AskodoxPaymentAlerts {
             "cashback" -> PaymentAlertParser.bonusParts(5000, language, "cashback")
             "pending" -> PaymentAlertParser.noticeParts("refund_started", 49900, language)
             "failed" -> PaymentAlertParser.noticeParts("failed", 30000, language)
-            "due" -> PaymentAlertParser.noticeParts("bill", 96200, language, if (te) "కరెంట్" else "Electricity")
+            "due" -> PaymentAlertParser.noticeParts("bill", 96200, language, if (te) "కరెంట్" else "Electricity", 5)
             "autopay" -> PaymentAlertParser.noticeParts("autopay", 49900, language, "Netflix")
             "request" -> PaymentAlertParser.noticeParts("request", 200000, language)
             "fake" -> PaymentAlertParser.noticeParts("suspect", null, language)
@@ -1929,15 +1959,13 @@ object AskodoxPaymentAlerts {
             val mark = "due_said:${d.optString("id")}:${d.optString("date")}:$left"
             if (p.getBoolean(mark, false)) continue
             p.edit().putBoolean(mark, true).apply()
-            val name = d.optString("name").ifEmpty { "Bill" }
-            val rupees = d.optLong("amount_paise") / 100
-            val text = when (language) {
-                "te" -> if (left == 0) "$name ₹$rupees ఈ రోజు కట్టాలి." else "$name ₹$rupees రెండు రోజుల్లో కట్టాలి."
-                "hi" -> if (left == 0) "$name ₹$rupees आज भरना है।" else "$name ₹$rupees दो दिन में भरना है।"
-                else -> if (left == 0) "$name ₹$rupees is due today." else "$name ₹$rupees is due in 2 days."
-            }
+            val name = d.optString("name").trim().takeIf { it.isNotEmpty() }
+            if (billStopped(cfg, name)) continue
+            // Owner 2026-12-13: said as a reminder -- days left + "if you already paid, ignore this".
+            val parts = PaymentAlertParser.noticeParts("due_remind", d.optLong("amount_paise"), language, name, left)
+            val text = parts.joinToString(" ")
             showPaymentNotification(context, mark, if (language == "te") "కట్టాల్సిన చెల్లింపు" else "Payment due", text)
-            if (!cfg.optBoolean("quiet_dues", false)) CloudVoice.say(context, listOf(text), language, cfg) { }
+            if (!cfg.optBoolean("quiet_dues", false) && voiceOn(context, cfg, "due")) CloudVoice.say(context, parts, language, cfg) { }
         }
     }
 

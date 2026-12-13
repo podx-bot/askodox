@@ -483,6 +483,29 @@ DateTime? askodoxNextDue(AskodoxDue d, DateTime today) {
 }
 
 /// Due reminders the phone saw ("₹1,941 due on Nov 21") that are not in the list yet: offered with one tap.
+/// Owner 2026-12-13: a bill that came asks "already paid?" on its row -- అవును (paid: no more reminders), కాదు (not
+/// yet: reminded 2 days before and on the day), ఆపు (this company's bills are never reminded again). The answers live
+/// in the person's own `dismissed` set (kept on the phone), so every place that reads it follows them.
+String askodoxBillPaidKey(Object? amountPaise, Object? dueDate) =>
+    'billpaid|${amountPaise is num ? amountPaise.toInt() : amountPaise ?? ''}|${dueDate ?? ''}';
+String askodoxBillNotKey(Object? localId) => 'billnot|${localId ?? ''}';
+String askodoxBillStopKey(Object? party) => 'billstop|${'${party ?? ''}'.trim().toLowerCase()}';
+
+/// The answer on a bill row ('paid' | 'not' | 'stop'), or null while it is still asking.
+String? askodoxBillAnswer(Map<String, Object?> e, Set<String> dismissed) {
+  final party = '${e['party'] ?? ''}'.trim();
+  if (e['bill_answer'] == 'stop' || (party.isNotEmpty && dismissed.contains(askodoxBillStopKey(party)))) return 'stop';
+  if (dismissed.contains(askodoxBillPaidKey(e['amount_paise'], e['due_date']))) return 'paid';
+  if (dismissed.contains(askodoxBillNotKey(e['local_id']))) return 'not';
+  return null;
+}
+
+/// The companies the person stopped (sent to the phone's listener as "bill_stop": no voice, no reminder).
+List<String> askodoxBillStops(Set<String> dismissed) => [
+      for (final d in dismissed)
+        if (d.startsWith('billstop|') && d.length > 'billstop|'.length) d.substring('billstop|'.length),
+    ];
+
 List<Map<String, Object?>> askodoxDueSuggestions(Iterable<Map<String, Object?>> phoneEvents, List<AskodoxDue> dues,
     Set<String> dismissed, DateTime today) {
   final out = <Map<String, Object?>>[];
@@ -504,6 +527,9 @@ List<Map<String, Object?>> askodoxDueSuggestions(Iterable<Map<String, Object?>> 
     if (date.isBefore(DateTime(today.year, today.month, today.day).subtract(const Duration(days: 1)))) continue;
     final key = '${amount.toInt()}|${askodoxDay(date)}';
     if (!seen.add(key) || dismissed.contains('${e['local_id']}')) continue;
+    // Owner 2026-12-13: "already paid" or "stop this company" on the bill row = no reminder.
+    if (dismissed.contains(askodoxBillPaidKey(amount.toInt(), e['due_date']))) continue;
+    if ('${e['party'] ?? ''}'.trim().isNotEmpty && dismissed.contains(askodoxBillStopKey(e['party']))) continue;
     final have = dues.any((d) =>
         d.amountPaise == amount.toInt() &&
         askodoxDueDates(d, limit: 24).any((x) => askodoxDay(x) == askodoxDay(date)));

@@ -114,6 +114,33 @@ void main() {
     expect(askodoxDueSuggestions([reminder, {'local_id': 'i', 'direction': 'in', 'amount_paise': 96200, 'at_ms': 2000}], [], {}, today), hasLength(1));
   });
 
+  test('owner 2026-12-13: a bill row asks already paid? -- yes / no / stop decide the reminders', () {
+    final today = DateTime(2026, 12, 13);
+    final due = {'local_id': 'due-1', 'direction': 'due', 'amount_paise': 96200, 'due_date': '2026-12-18', 'party': 'APCPDC', 'at_ms': 1000};
+    final note = {'local_id': 'info-1', 'direction': 'info', 'info': 'bill', 'amount_paise': 96200, 'due_date': '2026-12-18', 'party': 'APCPDC'};
+    final other = {'local_id': 'due-2', 'direction': 'due', 'amount_paise': 49900, 'due_date': '2026-12-20', 'party': 'Airtel', 'at_ms': 1000};
+    List<Object?> ids(Set<String> d) => askodoxAutoBillDues([due, other], [], d, today).map((e) => e['id']).toList();
+    // still asking: both reminded
+    expect(askodoxBillAnswer(note, {}), isNull);
+    expect(ids({}), ['bill-due-1', 'bill-due-2']);
+    // అవును = paid: that bill is never reminded; the other stays
+    final paid = {askodoxBillPaidKey(96200, '2026-12-18')};
+    expect(askodoxBillAnswer(note, paid), 'paid');
+    expect(ids(paid), ['bill-due-2']);
+    // కాదు = not yet: reminders go on
+    final notYet = {askodoxBillNotKey('info-1')};
+    expect(askodoxBillAnswer(note, notYet), 'not');
+    expect(ids(notYet), ['bill-due-1', 'bill-due-2']);
+    // ఆపు = this company: every APCPDC bill is quiet (any amount, any date), the phone gets the name
+    final stop = {askodoxBillPaidKey(96200, '2026-12-18'), askodoxBillStopKey('APCPDC')};
+    expect(askodoxBillAnswer(note, stop), 'stop');
+    final nextMonth = {...due, 'local_id': 'due-3', 'amount_paise': 101000, 'due_date': '2027-01-18'};
+    expect(askodoxAutoBillDues([nextMonth, other], [], stop, today).map((e) => e['id']), ['bill-due-2']);
+    expect(askodoxBillStops(stop), ['apcpdc']);
+    // the phone itself marked a row of a stopped company
+    expect(askodoxBillAnswer({...note, 'bill_answer': 'stop'}, {}), 'stop');
+  });
+
   test('a paid bill row: the "Bill Paid" SMS of the bank is the bank word, and an electricity board is Current', () {
     final rows = askodoxItemsFromPhone([
       {'local_id': 'b1', 'direction': 'out', 'amount_paise': 96200, 'at_ms': 1000, 'kind': 'billpay', 'party': 'APCPDC Ele Bill',
