@@ -24362,6 +24362,57 @@
           "askodoxEyesOffProposal"
         ]
       }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/day/{local_date}"
+        }
+      ],
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "On a phone paired to the camera eyes (owner / manager, or a one-phone shop's camera phone), the day close's first step shows up to two camera lines, each with a Say it button, never blocking the close and never filling the counted cash: (1) today's sales scale vs bills when today's camera weighings are not all on bills -- learning week: Yes / No answered right there (same answers as the camera eyes page); after it: Show opens the camera eyes page straight on the rows to bill (?card=sales) and coming back refreshes the expected cash; nothing once the day is closed or the sales card was answered or switched off; (2) the cash drawer's camera count (only where the owner said yes to a drawer spot) next to today's cash bills from the day summary (cash_bills = issued invoices with a cash payment), with the words 'change and expenses too'. te / hi / en. Offline or no permission: no lines. The owner book is synced in one place for every screen (one sync at a time).",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 B; camera note-picture counting stays removed, owner 2026-12-07)"
+      ],
+      "id": "camera_eyes_phase3_dayclose",
+      "name": "Camera eyes (camera lines in the day close)",
+      "purpose": "At day close the owner sees what the camera saw (scale weighings with no bill, drawer openings) next to the bills, and fixes it in one tap.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_sync_test.dart",
+          "test/features/camera_eyes/eyes_fill_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesDayCloseSales",
+          "askodoxEyesDayCloseSalesYes",
+          "askodoxEyesDayCloseSalesNo",
+          "askodoxEyesDayCloseSalesShow",
+          "askodoxEyesDayCloseDrawer"
+        ],
+        "symbols": [
+          "AskodoxEyesDayCloseLines",
+          "AskodoxEyesBookStore",
+          "askodoxEyesDrawerLine",
+          "askodoxEyesDayCloseSalesLine"
+        ]
+      }
     }
   ]
 }

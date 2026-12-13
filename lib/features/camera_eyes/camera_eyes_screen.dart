@@ -11,12 +11,12 @@ import '../pos/presentation/live_scan_screen.dart';
 import '../yield/yield_math.dart';
 import '../yield/yield_store.dart';
 import 'eyes_camera_phone.dart';
-import 'eyes_crypto.dart';
 import 'eyes_fill.dart';
 import 'eyes_helper_phone.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
 import 'eyes_store.dart';
+import 'eyes_sync.dart';
 import 'eyes_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -39,8 +39,11 @@ List<int> askodoxEyesCountChips(int estimate) {
 /// CAMERA EYES (owner 2026-12-10): one page, two sides. The shop's spare phone is the CAMERA PHONE (it watches the
 /// DVR); the owner's phone reads the sealed counts and answers each line with అవును / కాదు / ఆపు.
 class AskodoxCameraEyesScreen extends ConsumerStatefulWidget {
-  const AskodoxCameraEyesScreen({super.key, required this.businessId});
+  const AskodoxCameraEyesScreen({super.key, required this.businessId, this.card = ''});
   final String businessId;
+
+  /// 'sales' = open straight on the sales scale card's rows (from the day close).
+  final String card;
 
   @override
   ConsumerState<AskodoxCameraEyesScreen> createState() => _AskodoxCameraEyesScreenState();
@@ -87,9 +90,11 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     }
     final phone = AskodoxEyesPhone.fromJson(await askodoxEyesRead(askodoxEyesPhonePrefs, widget.businessId));
     _key = '${(await askodoxEyesRead(askodoxEyesKeyPrefs, widget.businessId))['key'] ?? ''}';
-    _book = AskodoxEyesBook.fromJson(await askodoxEyesRead(askodoxEyesBookPrefs, widget.businessId));
+    _book = await AskodoxEyesBookStore.load(widget.businessId);
     final helperPaired = await askodoxEyesHelperPaired();
-    if (phone.registered) {
+    if (widget.card == 'sales' && _key.isNotEmpty) {
+      _side = 'owner'; // from the day close: the fills view, even on a one-phone shop's camera phone
+    } else if (phone.registered) {
       _side = 'camera';
     } else if (helperPaired) {
       _side = 'helper';
@@ -122,25 +127,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
   Future<void> _sync() async {
     if (_syncing || _key.isEmpty) return;
     setState(() => _syncing = true);
-    var otherKey = false;
     try {
-      var after = _book.cursor;
-      for (var round = 0; round < 10; round++) {
-        final out = await _repo.eyesBoxes(widget.businessId, after);
-        for (final b in (out['boxes'] is List ? out['boxes'] as List : const [])) {
-          if (b is! Map) continue;
-          final opened = await askodoxEyesOpen('${b['box']}', keyB64: _key, businessId: widget.businessId);
-          if (opened.payload != null) {
-            _book.add(opened.payload!, opened.seq);
-          } else if (opened.fail == AskodoxEyesOpenFail.otherKey) {
-            otherKey = true;
-          }
-        }
-        after = int.tryParse('${out['last']}') ?? after;
-        if (out['more'] != true) break;
-      }
-      _book.cursor = after;
-      await askodoxEyesWrite(askodoxEyesBookPrefs, widget.businessId, _book.toJson());
+      final otherKey = await AskodoxEyesBookStore.sync(_repo, widget.businessId, _key);
       if (otherKey) {
         _note = _te
             ? 'కెమెరా ఫోన్ కొత్త QR తో జత అయ్యింది. కొత్త QR scan చేయండి.'
@@ -164,7 +152,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (mounted) setState(() => _syncing = false);
   }
 
-  Future<void> _saveBook() => askodoxEyesWrite(askodoxEyesBookPrefs, widget.businessId, _book.toJson());
+  Future<void> _saveBook() => AskodoxEyesBookStore.save(widget.businessId);
 
   // ---------------------------------------------------------------------------------------------- phase 2 fills
 
@@ -200,6 +188,13 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (!_book.salesOff) {
       final days = askodoxEyesSalesDays(
           sales: _book.sales, answers: _book.salesAnswers, reported: _book.reports.keys.toSet(), today: today);
+      // from the day close: today's card even before the camera phone's day report came
+      if (widget.card == 'sales' &&
+          !days.contains(today) &&
+          !_book.salesAnswers.containsKey(today) &&
+          _book.sales.any((x) => x.day == today)) {
+        days.insert(0, today);
+      }
       for (final day in days.take(3)) {
         try {
           final out = await _repo.eyesWeighed(widget.businessId, day);
@@ -216,6 +211,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             continue;
           }
           _salesCard = card;
+          if (widget.card == 'sales' && card.mode == AskodoxEyesSalesMode.offer) _salesShowing = true;
           break;
         } catch (_) {
           break; // no reports permission / no net: asked again on the next refresh
