@@ -25,6 +25,7 @@ import 'eyes_logic.dart';
 import 'eyes_onvif.dart';
 import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
+import 'eyes_budget.dart';
 import 'eyes_runner.dart';
 import 'eyes_source.dart';
 import 'eyes_spots.dart';
@@ -118,6 +119,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   Timer? _stillTick;
   AppLifecycleState _life = AppLifecycleState.resumed;
   AskodoxEyesBatteryAsk _batteryAsk = const AskodoxEyesBatteryAsk();
+  AskodoxEyesTooManyAsk _tooManyAsk = const AskodoxEyesTooManyAsk();
   bool? _batteryFree;
   DateTime? _lastKeepRenew, _stoppedSentAt;
 
@@ -307,6 +309,57 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     if (mounted) setState(() {});
   }
 
+  /// Phase 3 "too many cameras": yes = switch off the proposed (least important) cameras and start again; no = quiet
+  /// today; stop = never ask on this phone.
+  Future<void> _tooManyAnswer(String answer, List<AskodoxEyesCam> off) async {
+    _tooManyAsk = AskodoxEyesTooManyAsk(answer: answer, at: _runner?.ist ?? DateTime.now());
+    await askodoxEyesWrite(AskodoxEyesTooManyAsk.prefs, widget.businessId, _tooManyAsk.toJson());
+    if (answer == 'yes' && off.isNotEmpty) {
+      final nos = {for (final c in off) c.no};
+      final running = _runner != null;
+      if (running) await _stop();
+      await _savePhone(_phone.copyWith(cams: [for (final c in _phone.cams) nos.contains(c.no) ? c.copyWith(on: false) : c]));
+      if (running) await _start();
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// The "too many cameras" ask for the run card, or null.
+  Widget? _tooManyCard(bool te) {
+    final runner = _runner;
+    if (runner == null || !_tooManyAsk.show(runner.ist)) return null;
+    final slow = runner.slowCams;
+    if (slow.isEmpty) {
+      final pool = runner.poolCams.length, gap = askodoxEyesPoolGapS(pool);
+      if (gap <= 3) return null;
+      return Text(
+          te
+              ? '$pool కెమెరాలు: ఒక్కోటి సుమారు ప్రతి ${gap.round()} సెకన్లకు ఒకసారి చూస్తుంది (ముఖ్యమైనవి తరచుగా).'
+              : '$pool cameras: each is looked at about every ${gap.round()} s (the important ones more often).',
+          key: const ValueKey('askodoxEyesPoolGap'),
+          style: const TextStyle(color: AskodoxLook.muted));
+    }
+    final off = askodoxEyesOffProposal(runner.poolCams);
+    final gap = [for (final c in slow) runner.gapSeconds(c.no)].fold<int>(0, (a, b) => b > a ? b : a);
+    final line = askodoxEyesTooManyLine(
+        slow: [for (final c in slow) c.label(te)], off: [for (final c in off) c.label(te)], gapS: gap, lang: te ? 'te' : 'en');
+    if (off.isEmpty) {
+      return Text(line, key: const ValueKey('askodoxEyesTooMany'), style: const TextStyle(color: AskodoxLook.warnStrong));
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesTooManyAsk'),
+        te: te,
+        title: te ? 'కెమెరాలు ఎక్కువ' : 'Too many cameras',
+        line: line,
+        yes: () => _tooManyAnswer('yes', off),
+        no: () => _tooManyAnswer('no', off),
+        stop: () => _tooManyAnswer('stop', off),
+      ),
+    );
+  }
+
   /// Back / front / both (the person's choice). Cameras 0 and 20 on / off, night with them; while watching it
   /// starts again with the new choice. Front / both before the front camera is set up: set it up first.
   Future<void> _chooseSide(String side) async {
@@ -371,6 +424,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _togetherFailedAt = DateTime.tryParse('${dual['failed_at'] ?? ''}');
     _local = AskodoxEyesLocal.from(dual);
     _batteryAsk = AskodoxEyesBatteryAsk.from(await askodoxEyesRead(AskodoxEyesBatteryAsk.prefs, widget.businessId));
+    _tooManyAsk = AskodoxEyesTooManyAsk.from(await askodoxEyesRead(AskodoxEyesTooManyAsk.prefs, widget.businessId));
     _dual = await askodoxEyesDualSupport();
     unawaited(_batteryCheck());
     if (_phone.registered && _phone.cams.isNotEmpty && _key.isNotEmpty && (_host.isNotEmpty || !needsDvr)) {
@@ -2198,6 +2252,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   key: const ValueKey('askodoxEyesNoRef'),
                   style: const TextStyle(color: AskodoxLook.warnStrong)),
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
+            if (_tooManyCard(te) case final w?) w,
             for (final (i, l) in _loadLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
