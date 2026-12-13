@@ -14,6 +14,10 @@ class AskodoxStartupHint {
   /// it when not (owner 2026-12-07: a returning number went straight to Home with no interview).
   static bool checkInterview = false;
 
+  /// Set at start (signed in) and when sign-in finishes: Home opens the payment voice setup FIRST when this phone has
+  /// not finished it or its voice stopped (owner 2026-12-13: closed testing, the phone must speak for 14 days).
+  static bool checkPayVoice = false;
+
   /// Where a freshly built router should start.
   static String get initialLocation => onboardingComplete ? '/' : '/onboarding';
 }
