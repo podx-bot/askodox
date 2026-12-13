@@ -11915,6 +11915,7 @@
         ],
         "symbols": [
           "AskodoxSoonScreen",
+          "askodoxSoonFirstLine",
           "askodoxEarlyAccessSoon",
           "askodoxEarlyAccessOn"
         ]
@@ -11931,6 +11932,10 @@
         {
           "pr": null,
           "change": "2026-12-12 owner \"నాలుగూ తెరవండి\": /rights, /intel, /me/solutions, /tools open for everyone; /rights left the interview READY list"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-13 tester advice 29 / 30 / 32 + owner \"రెండూ చేయండి\": the 🚧 talk opens with what the page will do + one example before the first question (page_wish opening turn, askodoxSoonFirstLine), 'you' = ASKODOX in the interview prompt; /money (My money) open for everyone"
         }
       ]
     },
