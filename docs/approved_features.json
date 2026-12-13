@@ -24453,7 +24453,7 @@
         "seller",
         "pos"
       ],
-      "expected_behavior": "While a queue, floor, chair, table, counter or bay spot is taken and moving, the camera phone asks the on-phone AI (camera AI's object finder) how many people are inside the spot, at most once every 10 s per spot and once every 2 s on the phone (5 s on 2 GB phones), skipped when the phone is warm or the battery is low. A visit's peak is the larger of the AI count and the rough count from moving things. Counts only: never faces, names or who. On an app that has the on-phone AI but not its file, the run card asks once to download it (yes = download now; no = not this time; stop = never on this phone). Older apps keep the rough count.",
+      "expected_behavior": "Once the camera phone is watching, leaving its page keeps it watching: the runner, cameras, lenses, recorder and keep-awake go on, and opening the page again shows the same run. The screen dims only while the page is shown. Watching stops only on the Stop button, logout, or the keep service ending. Another camera screen (live face, cash live, live scan, creator camera, work doc photo) first asks before taking the phone's own camera: yes pauses only the phone's own lenses (IP cameras, old phones and the recorder go on) and they resume when that screen closes; no closes that screen. Home shows a line 10 s after the page was left that opens it again; another business's page shows that a run is going on elsewhere.",
       "flags": {},
       "history": [
         "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 F, design docs/designs/camera-eyes-3/)"
