@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../shop_cameras/shop_cameras_logic.dart';
+import 'eyes_budget.dart';
 import 'eyes_crypto.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
@@ -28,7 +29,12 @@ class AskodoxEyesRunnerIo {
     this.table,
     this.generation,
     this.holdBack,
+    this.motionAt,
   });
+
+  /// Phase 3: when a recorder / IP camera itself last reported movement (ONVIF events); null = not known. Used only
+  /// to look at that camera sooner (and at night on the next tick).
+  final DateTime? Function(int cam)? motionAt;
 
   /// Camera AI (owner 2026-12-11, design camera-ai-modes 7): just before a night alarm rings, a few looks with the
   /// on-phone AI. True = in good light it saw only a cat / dog / bird, no person: this alarm is held back. Null /
@@ -101,6 +107,9 @@ class _CamState {
   int zoneMax = 0;
   DateTime? lastCross;
   DateTime? nextNight;
+
+  /// Phase 3: the last look that saw anything move (blobs), for the camera priority boost.
+  DateTime? lastMove;
 }
 
 String _wall(DateTime t) =>
@@ -141,10 +150,13 @@ class AskodoxEyesRunner {
         if (askodoxEyesIsHelper(c.no)) _CamState(c, maxKg: max)
     ];
     _helperBatch = askodoxEyesHelperBatch(phone.liveCams);
+    // Phase 3 (design camera-eyes-3 A): EVERY recorder / IP camera joins the pool (before: only the first 1 / 2 / 4,
+    // the rest were never looked at); one of them per tick, the important places more often.
     _live = [
-      for (final c in day.where((c) => !askodoxEyesIsOwnPhone(c.no) && !askodoxEyesIsHelper(c.no)).take(phone.liveCams))
+      for (final c in day.where((c) => !askodoxEyesIsOwnPhone(c.no) && !askodoxEyesIsHelper(c.no)))
         _CamState(c, maxKg: max)
     ];
+    _budget = AskodoxEyesBudget({for (final c in _live) c.cam.no: askodoxEyesCamWeight(c.cam)});
     _night = [
       for (final c in phone.cams)
         if (c.on && c.night) _CamState(c)
@@ -172,13 +184,14 @@ class AskodoxEyesRunner {
 
   late final List<_CamState> _fast, _helpers, _live, _night;
   late final int _helperBatch;
+  late final AskodoxEyesBudget _budget;
   AskodoxEyesArrival? _arrival;
   final _dayWatch = AskodoxEyesDayWatch();
   String _statsDay = '', _reportSent = '';
   int _doorIn = 0, _salesN = 0, _salesG = 0, _trips = 0;
   DateTime? _lastSales, _lastNudge;
   Duration _offset = Duration.zero;
-  int _turn = 0, _helperTurn = 0, _unread = 0;
+  int _helperTurn = 0, _unread = 0;
   DateTime? _lastAsk, _lastAlive, _lastCounts;
   bool _countsChanged = false, _wasNight = false, _busy = false;
   final _queue = <(String, bool, String?)>[];
@@ -250,7 +263,7 @@ class AskodoxEyesRunner {
       if (_helpers.length > _helperBatch) _helperTurn = (_helperTurn + _helperBatch) % _helpers.length;
       final quick = [..._fast, ...helpers];
       if (quick.isNotEmpty) await Future.wait([for (final c in quick) _dayLook(c, now)]);
-      if (_live.isNotEmpty) await _dayLook(_live[_turn++ % _live.length], now);
+      if (_live.isNotEmpty) await _poolLook(now);
       await _closeArrival();
       await _dayEnd(now);
       await _nudge(now);
@@ -331,14 +344,51 @@ class AskodoxEyesRunner {
     }
   }
 
-  Future<void> _dayLook(_CamState c, DateTime now) async {
+  /// One recorder / IP camera per tick, picked by [AskodoxEyesBudget].
+  Future<void> _poolLook(DateTime now) async {
+    final no = _budget.pick(now, boosted: (cam) => _boosted(cam, now));
+    if (no == null) return;
+    final c = _live.firstWhere((x) => x.cam.no == no);
+    // a line counted from looks too far apart would invent or miss crossings: start its tracks fresh
+    final last = _budget.lastLook(no);
+    if (last != null && now.difference(last) > const Duration(seconds: 3)) c.tracker?.reset();
+    if (await _dayLook(c, now)) _budget.looked(no, now);
+  }
+
+  bool _boosted(int cam, DateTime now) {
+    const recent = Duration(seconds: 10);
+    final c = _live.where((x) => x.cam.no == cam).firstOrNull;
+    if (c?.lastMove != null && now.difference(c!.lastMove!) < recent) return true;
+    final ev = io.motionAt?.call(cam);
+    if (ev != null && _clock().difference(ev) < recent) return true;
+    return busy(cam);
+  }
+
+  /// Recorder / IP cameras that need regular looks (line, scale, tables) but got one less often than every 3 s for
+  /// 2 minutes. The camera phone's run card turns them into the "too many cameras" line.
+  List<AskodoxEyesCam> get slowCams {
+    final now = ist;
+    final paced = [for (final c in _live) if (askodoxEyesCamNeedsPace(c.cam)) c.cam.no];
+    final slow = _budget.slow(now, paced).toSet();
+    return [for (final c in _live) if (slow.contains(c.cam.no)) c.cam];
+  }
+
+  /// Every recorder / IP camera in the pool.
+  List<AskodoxEyesCam> get poolCams => [for (final c in _live) c.cam];
+
+  /// The measured seconds between looks of [cam] (0 when unknown).
+  int gapSeconds(int cam) => (_budget.gapOf(cam, ist)?.inMilliseconds ?? 0) ~/ 1000;
+
+  /// Returns false when no picture came.
+  Future<bool> _dayLook(_CamState c, DateTime now) async {
     final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
-    if (grey == null) return;
+    if (grey == null) return false;
     _fresh(c);
     final bg = c.background;
     c.background = askodoxEyesBackground(bg, grey);
-    if (bg == null) return;
+    if (bg == null) return true;
     final blobs = askodoxEyesBlobs([for (final v in bg) v.round()], grey, askodoxEyesGridW, askodoxEyesGridH);
+    if (blobs.isNotEmpty) c.lastMove = now;
     final day = _day(now);
     if (day != _today) {
       _today = day;
@@ -380,6 +430,7 @@ class AskodoxEyesRunner {
     for (final sp in c.spots) {
       await _spotLook(c, sp, grey, blobs, now);
     }
+    return true;
   }
 
   Future<void> _spotLook(_CamState c, _SpotState sp, List<int> grey, List<AskodoxEyesBlob> blobs, DateTime now) async {

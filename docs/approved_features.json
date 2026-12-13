@@ -24321,6 +24321,47 @@
       "history": [
         "2026-12-13 owner (Telugu): we are going to closed testing; testers must use the app 14 days, so right after login first follow up the payment voice setup -- tell them tap this, tap that -- before the 'me / my business' introduction, so the app keeps speaking for those 14 days."
       ]
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "Any number of DVR / IP cameras on one camera phone are ALL looked at, one per 0.6 s tick, picked by weight (selling scale 8, unload / cutting 6, tables 4, queue / chairs / bays 3, door / counter 2-3, other 1), a camera that just saw movement or is mid-weighing 4x, and none left waiting over 30 s. When a camera that needs regular looks (line, scale, sales or table spot) is looked at less often than every 3 s for 2 minutes, the run card says which and proposes switching off up to 3 least important cameras (yes switches them off and restarts, no = quiet today, stop = never on this phone); with nothing sensible to switch off it suggests another old phone. Before that, a line says about how often each camera is looked at when the pool is large. A line's tracks start fresh after a gap over 3 s.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_priority",
+      "name": "Camera eyes (many cameras: priority and too-many line)",
+      "purpose": "Every camera counts, the important places are looked at most, and the phone says plainly when it has more cameras than it can watch well.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_budget_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesTooManyAsk",
+          "askodoxEyesTooMany",
+          "askodoxEyesPoolGap"
+        ],
+        "symbols": [
+          "AskodoxEyesBudget",
+          "AskodoxEyesTooManyAsk",
+          "askodoxEyesCamWeight",
+          "askodoxEyesOffProposal"
+        ]
+      }
     }
   ]
 }
