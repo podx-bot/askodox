@@ -21,6 +21,9 @@ const askodoxEyesDwellPlaces = {
   'kitchen'
 };
 
+/// Phase 3 G: places whose spots also get a people count from the on-phone AI while taken (counts only, never who).
+const askodoxEyesPeoplePlaces = {'queue', 'floor', 'chair', 'table', 'counter', 'bay'};
+
 /// Places one camera can have many spots of (each table / chair / bay is its own spot).
 const askodoxEyesManyPlaces = {'table', 'chair', 'bay'};
 
@@ -224,6 +227,12 @@ class AskodoxEyesSpotWatch {
 
   /// The most moving things seen in the spot during this visit (0 while free).
   int get peakNow => busy ? _peak : 0;
+
+  /// Phase 3 G: the on-phone AI counted [people] in the spot: the visit's peak is the larger of that and the rough
+  /// count from moving things.
+  void seen(int people) {
+    if (busy && people > _peak) _peak = people;
+  }
 
   /// The spot's empty picture now (it follows the day light slowly), to save.
   List<int>? get reference => _ref == null ? null : [for (final v in _ref!) v.round().clamp(0, 255)];

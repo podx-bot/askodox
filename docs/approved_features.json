@@ -24403,6 +24403,46 @@
           "askodoxOnvifPresetName"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_priority"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "While a queue, floor, chair, table, counter or bay spot is taken and moving, the camera phone asks the on-phone AI (camera AI's object finder) how many people are inside the spot, at most once every 10 s per spot and once every 2 s on the phone (5 s on 2 GB phones), skipped when the phone is warm or the battery is low. A visit's peak is the larger of the AI count and the rough count from moving things. Counts only: never faces, names or who. On an app that has the on-phone AI but not its file, the run card asks once to download it (yes = download now; no = not this time; stop = never on this phone). Older apps keep the rough count.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 G, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_people",
+      "name": "Camera eyes (people counts with the on-phone AI)",
+      "purpose": "How many people waited or sat at a spot is counted person by person instead of guessed from movement.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_people_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesPeopleAsk"
+        ],
+        "symbols": [
+          "askodoxEyesPeopleIn",
+          "askodoxEyesPeopleCrop",
+          "askodoxEyesPeopleOk",
+          "askodoxEyesPeoplePlaces",
+          "askodoxEyesPeopleAskPrefs"
+        ]
+      }
     }
   ]
 }
