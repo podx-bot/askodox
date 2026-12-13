@@ -2,9 +2,13 @@
 services/escrow.py). The signed-in app user is the buyer; a shop never sees the other shops of a basket."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _call, _user
@@ -14,6 +18,8 @@ from app.services.escrow import FLAG, RazorpayRoute, SafePay, SandboxProvider
 
 router = APIRouter(prefix="/api/me", tags=["Cart and safe pay"])
 admin_router = APIRouter(prefix="/admin/cc/escrow", tags=["command-center"])
+page_router = APIRouter(tags=["Cart and safe pay"])  # the hosted Razorpay checkout page (no app session)
+PAY_LINK_TTL_SECONDS = 30 * 60
 
 
 def _cart(request: Request) -> BuyerCart:
@@ -129,7 +135,7 @@ def cart_checkout(body: CheckoutIn, request: Request) -> dict:
     user = _user(request, "cart-checkout", 30)
     out = _call(_cart(request).checkout, user, body.model_dump(), escrow_ok=_escrow_ok(request))
     if out.get("pay_way") == "escrow":
-        out["escrow"] = _call(_safe(request).start, user, out["id"])
+        out["escrow"] = _with_pay_url(request, _call(_safe(request).start, user, out["id"]))
     return out
 
 
@@ -156,7 +162,7 @@ class BuyerSaysIn(BaseModel):
 
 @router.get("/escrow/{basket_id}")
 def escrow_view(basket_id: str, request: Request) -> dict:
-    return _call(_safe(request).view, _user(request, "escrow", 240), basket_id[:64])
+    return _with_pay_url(request, _call(_safe(request).view, _user(request, "escrow", 240), basket_id[:64]))
 
 
 @router.post("/escrow/{basket_id}/pay")
@@ -190,6 +196,147 @@ def escrow_shop(business_id: str, request: Request) -> dict:
         return {"holds": _safe(request).shop_lines(business_id)}
 
     return _call(lines)
+
+
+# ------------------------------------------------------------------------------- hosted checkout page ---
+# Razorpay Standard Checkout runs in a browser, outside the app's session (same pattern as /billing/pay).
+# The link carries a short-lived token bound to ONE basket; amount, order and key come from the server,
+# and the server checks Razorpay's signature before any money counts as held. Sandbox (TEST) baskets use
+# the in-app అవును / కాదు / ఆపు sheet instead, so they never get a link.
+def _link_key(container: Any) -> bytes:
+    return ("safe-pay-link:" + str(container.settings.session_token_secret)).encode()
+
+
+def pay_token(container: Any, basket_id: str, *, ttl: int = PAY_LINK_TTL_SECONDS) -> str:
+    expires = int(time.time()) + int(ttl)
+    sig = hmac.new(_link_key(container), f"{basket_id}.{expires}".encode(), hashlib.sha256).hexdigest()[:40]
+    return f"{expires}.{sig}"
+
+
+def check_pay_token(container: Any, basket_id: str, token: str) -> bool:
+    try:
+        expires_s, sig = str(token or "").split(".", 1)
+        expires = int(expires_s)
+    except ValueError:
+        return False
+    if expires < time.time():
+        return False
+    expected = hmac.new(_link_key(container), f"{basket_id}.{expires}".encode(), hashlib.sha256).hexdigest()[:40]
+    return hmac.compare_digest(expected, sig)
+
+
+def _with_pay_url(request: Request, view: dict) -> dict:
+    if isinstance(view, dict) and view.get("checkout") and not view.get("test"):
+        from app.api.routes.partners import _public_base
+
+        basket_id = str(view["basket_id"])
+        view["pay_url"] = (f"{_public_base(request)}/safe-pay/{basket_id}"
+                           f"?t={pay_token(request.app.state.container, basket_id)}")
+    return view
+
+
+def _linked(request: Request, basket_id: str, token: str) -> str:
+    """The buyer of a basket whose link token is valid, else 404."""
+    basket_id = basket_id[:64]
+    buyer = _safe(request).buyer_of(basket_id) if check_pay_token(request.app.state.container, basket_id, token) else None
+    if not buyer:
+        raise HTTPException(status_code=404, detail="This payment link is invalid or has expired")
+    return buyer
+
+
+class PageConfirmIn(BaseModel):
+    t: str = Field(min_length=10, max_length=80)
+    razorpay_order_id: str = Field(min_length=3, max_length=64)
+    razorpay_payment_id: str = Field(min_length=3, max_length=64)
+    razorpay_signature: str = Field(min_length=10, max_length=200)
+
+
+def _page_state(view: dict) -> dict:
+    return {"status": view.get("status"), "total_paise": view.get("total_paise"), "test": bool(view.get("test"))}
+
+
+@page_router.post("/api/safe-pay/{basket_id}/confirm")
+def safe_pay_page_confirm(basket_id: str, body: PageConfirmIn, request: Request) -> dict:
+    from app.services import rate_limit
+
+    rate_limit.check(request, "safe_pay_page_confirm", limit=20)
+    buyer = _linked(request, basket_id, body.t)
+    return _page_state(_call(_safe(request).confirm, buyer, basket_id[:64], body.razorpay_order_id,
+                             body.razorpay_payment_id, body.razorpay_signature))
+
+
+@page_router.get("/api/safe-pay/{basket_id}/status")
+def safe_pay_page_status(basket_id: str, t: str, request: Request) -> dict:
+    buyer = _linked(request, basket_id, t)
+    return _page_state(_call(_safe(request).view, buyer, basket_id[:64]))
+
+
+_PAY_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://*.razorpay.com; "
+            "frame-src https://api.razorpay.com https://*.razorpay.com; connect-src 'self' https://*.razorpay.com; "
+            "img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.razorpay.com; "
+            "base-uri 'none'; form-action 'self'")
+_PAGE_HEADERS = {"Content-Security-Policy": _PAY_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+                 "Cache-Control": "no-store"}
+
+
+@page_router.get("/safe-pay/{basket_id}", response_class=HTMLResponse)
+def safe_pay_page(basket_id: str, request: Request, t: str = "") -> HTMLResponse:
+    """Razorpay Standard Checkout for ONE safe-pay basket (money goes to the partner, not ASKODOX)."""
+    import html as h
+    import json as js
+
+    try:
+        buyer = _linked(request, basket_id, t)
+        view = _safe(request).view(buyer, basket_id[:64])
+    except Exception:
+        return HTMLResponse(_PAGE.replace("__BODY__", "<h1>లింక్ పాతది</h1><p>ఈ పే లింక్ పని చేయదు లేదా సమయం అయిపోయింది. "
+                                          "ASKODOX యాప్‌కి వెళ్లి మళ్లీ మొదలుపెట్టండి.</p>").replace("__CONFIG__", "null")
+                            .replace("__ID__", '""').replace("__T__", '""'), status_code=404, headers=_PAGE_HEADERS)
+    checkout = view.get("checkout") if not view.get("test") else None
+    config = None
+    if view.get("status") == "CREATED" and checkout and checkout.get("key_id") and checkout.get("order_id"):
+        config = {"key": checkout["key_id"], "order_id": checkout["order_id"], "amount": int(checkout["amount"]),
+                  "currency": checkout.get("currency") or "INR", "name": "ASKODOX",
+                  "description": f"సేఫ్ పే · {len(view.get('holds') or [])} షాప్‌లు",
+                  "notes": checkout.get("notes") or {}}
+    shops = "".join(f"<li>{h.escape(str(x.get('shop') or 'షాప్'))} · &#8377;{int(x.get('amount_paise') or 0) / 100:,.2f}</li>"
+                    for x in view.get("holds") or [])
+    body = (f'<h1>సేఫ్ పే</h1><p class="amt">&#8377;{int(view.get("total_paise") or 0) / 100:,.2f}</p><ul>{shops}</ul>'
+            f'<p id="status">స్థితి: <b>{h.escape(str(view.get("status")))}</b></p>'
+            + ('<button id="pay">ఇప్పుడు కట్టు</button>' if config else '')
+            + '<button id="check" class="sec">స్థితి చూడు</button>'
+            '<p class="note">డబ్బు payment partner దగ్గర ఉంటుంది, ASKODOX దగ్గర కాదు. డెలివరీ తర్వాతే షాప్‌కి వెళ్తుంది. '
+            'Card / UPI వివరాలు Razorpay పేజీలోనే వేస్తారు; ASKODOX చూడదు. అయిపోయాక ASKODOX యాప్‌కి తిరిగి వెళ్లండి.</p>')
+    page = _PAGE.replace("__BODY__", body).replace("__CONFIG__", js.dumps(config).replace("</", "<\\/"))
+    page = page.replace("__ID__", js.dumps(basket_id[:64])).replace("__T__", js.dumps(t))
+    return HTMLResponse(page, headers=_PAGE_HEADERS)
+
+
+_PAGE = """<!doctype html><html lang="te"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>ASKODOX సేఫ్ పే</title>
+<style>body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:24px 16px;color:#101828;background:#fff}
+h1{font-size:22px;margin:18px 0 4px}.amt{font-size:28px;font-weight:800;margin:0 0 12px}ul{padding-left:18px}
+button{display:block;width:100%;padding:14px;margin:10px 0;border:0;border-radius:10px;font-size:16px;font-weight:700;
+background:#2563EB;color:#fff}button.sec{background:#EEF2F6;color:#101828}.note{font-size:13px;color:#667085}</style>
+</head><body>__BODY__
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const CFG=__CONFIG__, ID=__ID__, T=__T__;
+const WORD={HELD:"డబ్బు partner దగ్గర సురక్షితంగా ఉంది. యాప్‌కి వెళ్లండి.",CREATED:"",CANCELLED:"రద్దయింది."};
+const show=(s,extra)=>{const el=document.getElementById("status");if(el)el.innerHTML="స్థితి: <b>"+s+"</b>"+((extra||WORD[s])?"<br>"+(extra||WORD[s]):"");
+  if(s!=="CREATED"){const b=document.getElementById("pay");if(b)b.remove()}};
+async function check(){const r=await fetch("/api/safe-pay/"+encodeURIComponent(ID)+"/status?t="+encodeURIComponent(T));
+  const d=await r.json().catch(()=>({}));if(d.status)show(d.status)}
+const c=document.getElementById("check");if(c)c.onclick=check;
+const p=document.getElementById("pay");
+if(p&&CFG&&window.Razorpay){p.onclick=()=>{const rzp=new Razorpay({key:CFG.key,order_id:CFG.order_id,amount:CFG.amount,
+  currency:CFG.currency,name:CFG.name,description:CFG.description,notes:CFG.notes,
+  handler:async(resp)=>{show("చూస్తున్నాం");const r=await fetch("/api/safe-pay/"+encodeURIComponent(ID)+"/confirm",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({t:T},resp))});
+    const d=await r.json().catch(()=>({}));if(d.status)show(d.status);else show("చెక్ కాలేదు","స్థితి చూడు నొక్కండి.")}});
+  rzp.on("payment.failed",()=>show("CREATED","ఆ ప్రయత్నం కాలేదు. మళ్లీ కట్టొచ్చు."));rzp.open()}}
+else if(p){p.disabled=true;show("CREATED","Razorpay పేజీ రాలేదు. నెట్ చూసి మళ్లీ తెరవండి.")}
+</script></body></html>"""
 
 
 def run_release(container: Any) -> Dict[str, int]:

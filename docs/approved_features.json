@@ -23326,7 +23326,7 @@
       "id": "buyer_multi_shop_cart",
       "name": "One cart from many shops, one yes",
       "purpose": "A buyer fills one cart from many ASKODOX shops and orders from all of them with one yes.",
-      "expected_behavior": "Up to 15 shops / 60 lines; the cart groups by shop with live price, availability, 'only N left' and each shop's promise; the checkout preview lists per shop items, total, pay way and anything that stops a shop (closed, finished, short, ask the price, no delivery) before the yes and carries totals_hash (a changed cart = 409 changed + new preview); the yes places one normal buyer order per shop (source cart, idempotent per client_txn_id) and a shop never sees the other shops; placed shops leave the cart.",
+      "expected_behavior": "Up to 15 shops / 60 lines; the cart groups by shop with live price, availability, 'only N left' and each shop's promise; the checkout preview lists per shop items, total, pay way and anything that stops a shop (closed, finished, short, ask the price, no delivery) before the yes and carries totals_hash (a changed cart = 409 changed + new preview); the yes places one normal buyer order per shop (source cart, idempotent per client_txn_id) and a shop never sees the other shops; placed shops leave the cart. The shop menu card in the chat has 'కార్ట్‌లో పెట్టు' (askodoxChatShopMenuToCart) once items are picked (takeaway / delivery): it puts them in this cart (POST /api/me/cart/items per item), places no order, and offers 'కార్ట్ చూడు' to /cart.",
       "roles": [
         "customer",
         "shop_owner"
@@ -23377,22 +23377,27 @@
           "tests/test_buyer_cart_escrow.py::test_short_and_closed_are_said_before_the_yes"
         ],
         "flutter": [
-          "test/features/marketplace/marketplace_view_test.dart"
+          "test/features/marketplace/marketplace_view_test.dart",
+          "test/features/home/chat_menu_confirm_test.dart"
         ]
       },
       "ui": {
-        "keys": []
+        "keys": [
+          "askodoxChatShopMenuToCart",
+          "askodoxChatShopMenuInCart"
+        ]
       },
       "status": "approved",
       "history": [
-        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it"
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it",
+        "2026-12-13 owner: 'ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి' (finish the remaining marketplace gaps while the phone test waits): put in cart from the chat shop menu card"
       ]
     },
     {
       "id": "safe_pay_escrow",
       "name": "Safe pay through a payment partner (escrow)",
       "purpose": "Cart orders can be paid once and held by a licensed payment partner until delivery, so buyers trust new shops; ASKODOX never holds the money.",
-      "expected_behavior": "Off unless flag payments.escrow is on AND ASKODOX_ESCROW_PROVIDER is set; sandbox = testers only, every buyer and shop line says TEST, no money moves and no invoice is marked paid; Razorpay Route needs the stored keys, live approval for live keys and each shop's activated linked account (set by staff), otherwise that shop stays direct and it is said before the yes; orders wait in awaiting_pay (hidden from the shop, 15 min) until the money is HELD; a refused / cancelled order is refunded; a lower bill refunds the difference; release needs delivery proof (drop code, the buyer's 'అందింది' or 7 days quiet) and the shop's return window with no open return; 'సమస్య ఉంది' stops the release until staff decide; every change is audited in escrow_events.",
+      "expected_behavior": "Off unless flag payments.escrow is on AND ASKODOX_ESCROW_PROVIDER is set; sandbox = testers only, every buyer and shop line says TEST, no money moves and no invoice is marked paid; Razorpay Route needs the stored keys, live approval for live keys and each shop's activated linked account (set by staff), otherwise that shop stays direct and it is said before the yes; orders wait in awaiting_pay (hidden from the shop, 15 min) until the money is HELD; a refused / cancelled order is refunded; a lower bill refunds the difference; release needs delivery proof (drop code, the buyer's 'అందింది' or 7 days quiet) and the shop's return window with no open return; 'సమస్య ఉంది' stops the release until staff decide; every change is audited in escrow_events. With the partner (not sandbox) the escrow view carries pay_url, a 30-minute link bound to ONE basket (HMAC of the session secret) to the hosted Razorpay Standard Checkout page /safe-pay/{basket_id}; the page shows the server's order, amount and shops, never a secret, and POST /api/safe-pay/{basket_id}/confirm marks the money HELD only after Razorpay's signature checks out; a forged, expired or other basket's link is 404. In the app the cart asks అవును / కాదు / ఆపు: అవును opens the page outside the app, 'స్థితి చూడు' asks the server; కాదు / ఆపు cancels the unpaid orders (a partner basket is never marked paid by the app).",
       "roles": [
         "customer",
         "shop_owner",
@@ -23442,6 +23447,21 @@
           "method": "POST",
           "path": "/admin/cc/escrow/shops/{business_id}/account",
           "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/safe-pay/{basket_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/safe-pay/{basket_id}/confirm",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/safe-pay/{basket_id}/status",
+          "response_keys": []
         }
       ],
       "dependencies": [
@@ -23457,18 +23477,26 @@
           "tests/test_buyer_cart_escrow.py::test_safe_pay_sandbox_whole_life",
           "tests/test_buyer_cart_escrow.py::test_safe_pay_gates",
           "tests/test_buyer_cart_escrow.py::test_safe_pay_not_paid_lapses_and_dispute_stops",
-          "tests/test_buyer_cart_escrow.py::test_razorpay_route_calls"
+          "tests/test_buyer_cart_escrow.py::test_razorpay_route_calls",
+          "tests/test_buyer_cart_escrow.py::test_hosted_safe_pay_page_pays_only_on_a_valid_link_and_signature",
+          "tests/test_buyer_cart_escrow.py::test_partner_basket_pays_only_on_its_page_but_no_cancels"
         ],
         "flutter": [
-          "test/features/marketplace/marketplace_view_test.dart"
+          "test/features/marketplace/marketplace_view_test.dart",
+          "test/features/steps/cart_safe_pay_test.dart"
         ]
       },
       "ui": {
-        "keys": []
+        "keys": [
+          "askodoxCartEscrowLive",
+          "askodoxCartEscrowCheck",
+          "askodoxCartEscrowLater"
+        ]
       },
       "status": "approved",
       "history": [
-        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes"
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes",
+        "2026-12-13 owner: 'ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి' (finish the remaining marketplace gaps while the phone test waits): the hosted Razorpay checkout page for safe pay, still behind payments.escrow (OFF)"
       ]
     },
     {

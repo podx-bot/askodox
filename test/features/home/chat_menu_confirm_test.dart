@@ -105,4 +105,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(api.calls.where((c) => c.endsWith('/order-desk/orders')), hasLength(1), reason: 'sent on the yes');
   });
+
+  testWidgets('"put in cart" moves the picked items into the one cart from many shops, no order is placed',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final api = _Api();
+    final container = ProviderContainer(overrides: [
+      askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        routerConfig: GoRouter(routes: [
+          GoRoute(
+              path: '/',
+              builder: (_, __) => const Scaffold(
+                  body: SingleChildScrollView(child: AskodoxChatShopMenuCard(card: _card, te: true)))),
+          GoRoute(path: '/cart', builder: (_, __) => const Scaffold(body: Text('CART PAGE'))),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxChatShopMenuToCart')), findsNothing, reason: 'nothing picked yet');
+    await tester.tap(find.byKey(const Key('askodoxChatShopMenuAdd-p1')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxChatShopMenuToCart')));
+    await tester.tap(find.byKey(const Key('askodoxChatShopMenuToCart')));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c == 'POST /api/me/cart/items'), hasLength(1));
+    expect(api.calls.where((c) => c.endsWith('/order-desk/orders')), isEmpty, reason: 'the cart pays later, once');
+    expect(find.byKey(const Key('askodoxChatShopMenuInCart')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChatShopMenuToCart')), findsNothing, reason: 'the picked items moved out');
+    await tester.tap(find.text('కార్ట్ చూడు'));
+    await tester.pumpAndSettle();
+    expect(find.text('CART PAGE'), findsOneWidget);
+  });
 }
