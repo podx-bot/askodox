@@ -1962,10 +1962,10 @@ object AskodoxPaymentAlerts {
             val name = d.optString("name").trim().takeIf { it.isNotEmpty() }
             if (billStopped(cfg, name)) continue
             // Owner 2026-12-13: said as a reminder -- days left + "if you already paid, ignore this".
-            val parts = PaymentAlertParser.noticeParts("due_remind", d.optLong("amount_paise"), language, name, left)
-            val text = parts.joinToString(" ")
+            val said = PaymentAlertParser.noticeParts("due_remind", d.optLong("amount_paise"), language, name, left)
+            val text = said.joinToString(" ")
             showPaymentNotification(context, mark, if (language == "te") "కట్టాల్సిన చెల్లింపు" else "Payment due", text)
-            if (!cfg.optBoolean("quiet_dues", false) && voiceOn(context, cfg, "due")) CloudVoice.say(context, parts, language, cfg) { }
+            if (!cfg.optBoolean("quiet_dues", false) && voiceOn(context, cfg, "due")) CloudVoice.say(context, said, language, cfg) { }
         }
     }
 
