@@ -387,7 +387,10 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
       'bank_sms' => (te ? '✓ బ్యాంక్ SMS లో అందింది' : '✓ Received (bank SMS)', _green),
       'provider' => (te ? '✓ Razorpay లో అందింది' : '✓ Received (Razorpay)', _green),
       'cashier' => (te ? '✓ క్యాషియర్ నమోదు చేశారు' : '✓ Entered by the cashier', _green),
-      _ => i.kind == 'payment' ? (te ? '⏳ బ్యాంక్ SMS ఇంకా రాలేదు' : '⏳ Bank SMS not seen yet', const Color(0xFF5A4530)) : null,
+      // Owner 2026-12-13: a row that IS a bank SMS (Messages app) never says "bank SMS not seen yet".
+      _ => i.kind == 'payment' && i.how != 'sms'
+          ? (te ? '⏳ బ్యాంక్ SMS ఇంకా రాలేదు' : '⏳ Bank SMS not seen yet', const Color(0xFF5A4530))
+          : null,
     };
   }
 

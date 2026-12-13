@@ -120,6 +120,9 @@ fun main() {
     check("te sms", null, "మీ ఖాతా XX1234 లో రూ. జమ Rs.500 అయ్యింది", "IN 50000")
     // Bank SMS -- debits
     check("sbi out", null, "Dear UPI user A/C X1234 debited by 20.0 on date 15Nov26 trf to RAMESH Refno 532012345678. If not u? call 1800111109. -SBI", "OUT 2000 to=RAMESH acct=1234")
+    // Owner 2026-12-13: Union Bank debit / credit with "Dr" / "Cr" after the account (staff phone asked "came or went?").
+    check("union dr out", "JK-UNIONB-S", "Union Bank of India A/c*3776 Dr Rs1.00 on 13-12-26 21:05 by MB 071263717143 Fv.BHUKY, Bal Rs27.56 Not U?Call 18002333/SMS BLOCK 3776 to 8879635472", "OUT 100 to=BHUKY acct=3776")
+    check("union cr in", "JK-UNIONB-S", "Union Bank of India A/c*3776 Cr Rs250.00 on 13-12-26 21:05 by UPI 634712345678 Bal Rs277.56", "IN 25000")
     check("hdfc out", null, "Sent Rs.100.00 From HDFC Bank A/C *1234 To RAMESH STORES On 15/11/26 Ref 532012345678 Not You? Call 18002586161/SMS BLOCK UPI to 7308080808", "OUT 10000 to=RAMESH STORES acct=1234")
     check("icici out", null, "ICICI Bank Acct XX123 debited for Rs 100.00 on 15-Nov-26; RAMESH credited. UPI:532012345678. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.", "OUT 10000 to=RAMESH acct=123")
     check("axis out", null, "INR 100.00 debited A/c no. XX1234 15-11-26 10:20:30 UPI/P2M/532012345678/SHOP NAME Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank", "OUT 10000 to=SHOP NAME acct=1234")

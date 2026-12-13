@@ -150,3 +150,18 @@ def test_staff_whose_account_was_deleted_never_hears(env):
     pushes.clear()
     _fire(alerts, biz, devs, OWNER, "9")
     assert CASH_A not in _heard(pushes)
+
+
+def test_attendant_ticked_for_payment_sound_opens_alerts_and_hears(env):
+    """Owner 2026-12-13 (Chintayya): an attendant (role not in the shop's role list) whom the owner ticked for
+    "Payment sound" must open the alerts page and hear payments -- the per-person tick decides, not the role."""
+    store, alerts, biz, devs, pushes = env
+    store.set_member(biz, OWNER, "9400000406", "attendant", tools=["payalerts"])
+    att = "app-phone-9400000406"
+    store.business(biz, att)
+    assert alerts.settings(biz, att)["my_role"] == "attendant"
+    alerts.events(biz, att)
+    devs[att] = alerts.register_device(biz, att, {"device_key": "attendant-phone-01"})["device_id"]
+    pushes.clear()
+    _fire(alerts, biz, devs, OWNER, "9")
+    assert att in _heard(pushes)
