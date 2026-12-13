@@ -1,0 +1,211 @@
+# QR print: send a file, pay the owner's UPI, the shop prints (owner 2026-12-13)
+
+Owner screenshot: Svindo APM (a QR stand at a xerox counter → customer sends a file + pays → the shop computer prints →
+money in the shop's account). Owner: "అవును, డిజైన్ రాయండి". Brief: `concepts_brief.md`.
+
+Goal in one line: a customer with no app scans the shop's QR, picks a PDF / photo, sees the total, pays the OWNER's
+UPI, and the job reaches the shop's computer (or phone) ready to print with one tap — or by itself when the owner
+allows it. No AI, no AI Credits, nothing held by ASKODOX.
+
+## 1. Who gets it (data, never per-category code)
+- `business_kit.OPTIONAL_TOOLS["print"] = {"kinds": ["stationery"], "subs": ["printing_xerox",
+  "mee_seva_online_services", "library_reading_room", "photography", "photo_videography"], "flows": []}`.
+  Any other shop: a staff row's `tools` (existing mechanism). The app reads it via `askodoxKitTools`.
+- The tool shows the setup page `/pos/:id/print` (owner / manager) and the print card on Live orders. The customer side
+  appears ONLY when the shop has at least one print rate (section 2) AND the owner's default UPI is set.
+
+## 2. Rates = the shop's own items (one engine: bills, GST, tiers, reports, day close all work unchanged)
+- A print rate is a normal POS product whose `attributes` carry `{"print": {"colour": "bw"|"colour", "sides": 1|2,
+  "size": "A4"|"A3"|"Legal"|"4x6"|"5x7"}}`, unit pcs, price = per PRINTED PAGE (both-sides rate is still per page,
+  e.g. B&W one side ₹2, B&W both sides ₹1.50). Bulk prices = the existing `pos_price_tiers` on that item.
+- Names are made from the spec in the shop's language ("B&W ప్రింట్ A4 · ఒక వైపు"); the counter bill uses the same
+  items for walk-in xerox (nothing new there).
+- Print-rate items are left out of every CUSTOMER menu (`PosFrontDesk._menu` for buyers, shop link menu, search
+  `find_items`) -- a buyer never "orders a B&W page" without a file. The counter / staff lists keep them.
+- Setting rates (yes / no / stop): the owner SAYS or types "B&W 2, colour 10, రెండు వైపులా 1.50, A3 4" →
+  `pos_print.parse_rates(text)` (code, te / hi / en number + word table: bw / black / బ్లాక్ / కలర్ / colour / రెండు
+  వైపులా / both / double / A3 / legal / 4x6 / 5x7 / photo) → preview rows → yes = create / update the items, no = boxes
+  to type, stop = nothing. Unparsed words are shown back ("ఇది అర్థం కాలేదు: ..."), never guessed.
+- Suggestion chips (tap = fill): the median of the same spec in 2+ other ASKODOX print shops (same as the menu's
+  `_suggest_rates`); none when fewer than 2 shops. Never a built-in price.
+- A combination without a rate is simply not offered to customers (no colour rate = no colour choice).
+
+## 3. Files
+- Allowed: PDF (pages counted by pypdf), JPG / PNG / WebP photos (1 page each, Pillow, decompression-bomb limit on),
+  and "other" (Word / Excel / PowerPoint / anything else): pages are TOLD by the customer and the whole order becomes
+  "price at the counter" (section 5). HEIC / zip / exe / html: refused with a plain line ("ఫోటోని JPG గా / ఫైల్‌ని PDF
+  గా పంపండి").
+- Limits: 25 MB a file, 10 files and 50 MB an order, 300 pages counted a PDF, 500 printed pages an order (copies
+  included). Password / broken PDF → "పాస్‌వర్డ్ తీసి / మళ్ళీ సేవ్ చేసి పంపండి".
+- Per file the customer picks: pages ("అన్నీ" or "1-5, 8"), copies 1-50. Per order: B&W / colour, one / both sides,
+  size (only sizes that have a rate; photos default to the photo size when the shop has one, else A4).
+- Storage: `print_files/<business_id>/<file_id>.bin` on the volume next to the DB (like `answer_files/`), AES-256-GCM,
+  key = HKDF("print-files") of `ASKODOX_FIELD_KEY` else `ASKODOX_SECRETS_KEY`, random nonce a file. NO key = the tool
+  is off (503 `print_not_ready`), never plain files. Files never go in the DB, so the nightly DB backup never holds them.
+- Table `pos_print_files` (id, business_id, order_id NULL until placed, draft_token, owner_ref (customer user / web
+  ref), name (kept only while the file lives), kind pdf|image|other, bytes, pages, page_range, copies, path,
+  uploaded_at, deleted_at). Table `pos_print_jobs` (order_id PK, business_id, colour, sides, size, printed_pages,
+  pay_mode first|counter, paid_notice_at, print_ok_at, print_ok_by, sent_at, sent_how auto|tap|phone, printed_at).
+- Deleting (periodic job `print_purge`, every 10 min, also lazily on read): a draft not placed in 1 h; every file of
+  an order 2 h after it is handed / done, at once when rejected / cancelled, and 24 h after upload at the latest
+  (an order still open then shows "ఫైల్ తీసేశాం — మళ్ళీ పంపండి" to both sides). The row keeps pages / copies;
+  `name` becomes "ఫైల్ 1". Deleting a shop or an account deletes its files.
+
+## 4. The print order IS a front desk order (no second order system)
+- `PosFrontDesk.place(...)` gets an optional `print` block: `{files: [{token, range, copies}], colour, sides, size,
+  pay: "first"|"counter"}`. `pos_print.lines_for(...)` turns it into the desk lines (one line per rate item, qty =
+  printed pages), attaches the draft files to the order and writes `pos_print_jobs`. Kind = takeaway. Source stays
+  what it is (`shop_qr` in the app, `shop_link` on the web). Extra add-ons (binding, lamination) = the shop's normal
+  items in the same order.
+- Print orders always get today's TOKEN (`token_today`, same as the desk phone): "Token 12." in notes, shown big to the
+  customer and on the shop card. People collect by token.
+- `_cash_ask` is skipped for print orders (nothing is printed before money or a staff tap, so an unknown buyer is no
+  risk); the owner's auto accept rule applies as for any order. Off auto accept = the usual accept tap.
+- Customer step words (`STAGE_TEXT` keyed by kind print): accepted = "షాప్ తీసుకుంది · డబ్బు కట్టండి" (pay first)
+  / "షాప్ తీసుకుంది · కౌంటర్‌లో కట్టండి"; preparing = "ప్రింట్ అవుతోంది"; ready = "ప్రింట్ రెడీ · టోకెన్ 12 ·
+  కౌంటర్‌లో తీసుకోండి"; handed / done as today.
+
+## 5. Paying (the owner's own UPI; ASKODOX never holds money)
+- PAY FIRST (default for PDF / photo orders): on accept the order is billed unpaid (`_bill_on_accept`, already does
+  takeaway) AND a collect request is made for it as the owner (`pos_collect_refs.ask(kind="desk")` called by the
+  system, `create_request(any_member=True)`), so the +1 paise rule keeps two same-amount orders apart. The customer's
+  pay button / link uses THAT request's amount (₹96.01 when bumped), never the plain bill amount.
+- The shop phone's payment notice matches it (`_match_request`) → new hook (next to `_service_money_seen`): a `desk:`
+  key whose order has a print job sets `paid_notice_at` and makes the job "ready to print" (section 6). Money stays
+  `matched` until the owner confirms, exactly as today. On the owner's confirm, `settle` (kind desk) ALSO records the
+  UPI payment on the order's bill (method upi, the confirmed request id as reference, once) so the order can reach
+  `done`; today it only sets `pay_choice` -- this extra step is for print orders only in phase 1.
+- No payment voice on the shop phone (iPhone, setup not done): the shop sees "కస్టమర్ కట్టారని చెబుతున్నారు?" only
+  when the customer taps "కట్టాను"; staff check their own UPI app and tap "డబ్బు వచ్చింది" = print ok.
+- PAY AT THE COUNTER: the customer picks "కౌంటర్‌లో కడతాను" (cash or UPI there), or the order has an "other" file.
+  No collect request; the job waits for a staff tap "ప్రింట్ చేయి" (the person is usually standing there).
+- Never refunds through ASKODOX: a job the shop cannot print after money = reject with reason + "డబ్బు షాప్ తిరిగి
+  ఇస్తుంది" line (the shop's own UPI / cash), same as rejected orders today.
+
+## 6. Ready to print → printing
+A job is READY TO PRINT when: pay first + (`paid_notice_at` OR owner confirmed OR staff tapped "డబ్బు వచ్చింది"), or
+pay at counter + staff tapped "ప్రింట్ చేయి". Then ONE push to the desk "kitchen" event people (the shop's routing,
+default owner + floor) "🖨 టోకెన్ 12 · 24 పేజీలు B&W · ప్రింట్ చేయండి", and the shop pages / PC page show it on top.
+
+Print file: `GET .../desk/orders/{oid}/print.pdf` builds ONE PDF on the fly (never stored): each PDF file's chosen
+pages × copies (collated), each photo fitted on its paper size with a 5 mm margin; "other" files are not in it (they
+are downloaded as they are and printed from Word). A cover line is NOT added (paper is the customer's).
+
+### 6a. The shop computer: "ASKODOX ప్రింట్ డెస్క్" (no install)
+- Address to type on the PC: `askodox.com/print` (website Caddy proxies `/print*` to the backend `/print-desk*`).
+  Backend page `GET /print-desk` + `/print-desk/static/desk.js` (CSP: script-src 'self', no outside script).
+- Pairing (yes in the app): the page asks `POST /api/print-desk/start` → a 6-digit code (10 min) + an HttpOnly,
+  Secure, SameSite=Strict cookie with the device secret (only its hash is stored). The owner / manager types the code in
+  the app setup page step 3 → `POST /api/pos/businesses/{id}/print/devices {code}` → yes → bound. Table
+  `pos_print_devices` (id, business_id, secret_hash, name, paired_by, paired_at, last_seen, auto_print, revoked);
+  max 3 a shop; the owner removes one in the app. A device acts with the permissions of the person who paired it,
+  checked on every call (that person removed from the shop = the device stops).
+- The page: today's print orders (count only -- money stays in the owner's app), "ప్రింట్ చేయండి" list on top
+  (token, pages, B&W / colour, sides, copies said in big words), waiting-for-money list below. It waits on
+  `GET /api/print-desk/jobs?wait=25` (the live-refresh long wait, `shop_changes`), so a paid job shows in seconds.
+- Print button: the PDF is fetched as a blob into a hidden iframe and `print()` is called → Chrome / Edge print
+  dialog with the shop's default printer; then the page calls `POST /api/print-desk/jobs/{oid}/sent` (stage →
+  preparing, `sent_how` tap). Buttons after: "ప్రింట్ అయింది" (→ ready, customer told) and "క్యాష్ తీసుకున్నాం"
+  (records cash on the bill as the pairing person, same as the app's money-in button).
+- AUTO PRINT (owner's answer decides whether it exists, section 12): a device switch "ఆటో ప్రింట్". When on, a job that
+  is ready to print AND B&W AND one side AND A4 AND only PDF / photos AND total ≤ the shop's cap (default ₹100) is
+  printed by the page itself the moment it arrives; ready follows 2 minutes later unless someone taps "ఆగు". The page
+  tells the shop, once, how to make Chrome print without the dialog: a desktop shortcut with `--kiosk-printing` and the
+  B&W copier as the default printer (shown with pictures; ASKODOX installs nothing). Colour, both-sides, other sizes
+  and Word files are never auto-printed (the browser cannot choose the printer / colour / duplex): they wait for the tap.
+
+### 6b. The shop phone (no computer)
+- Live orders print card: files, pages, options, token, money state, buttons "ప్రింట్ చేయి" / "డబ్బు వచ్చింది" /
+  "ప్రింట్ అయింది". Print opens the prepared PDF through a signed 5-minute link (`/api/pos/print/f/{signed}`, HMAC,
+  one order, read-only) with `url_launcher` → the phone's PDF viewer → its own Print → a Wi-Fi printer (Mopria / the
+  printer's plugin). The card says this in one line the first time.
+- Direct printing from the app (Android PrintManager) needs native code = a new .aab: NOT in phase 1 (section 11).
+
+## 7. Customer surfaces
+- WEB (main path, no app): `GET /s/{slug}/print` = plain HTML form (no script, like the shop link order form):
+  files (`<input type=file multiple accept=".pdf,image/*,...">`), B&W / colour, sides, size, copies, a "pages" box per
+  file is not possible in plain HTML before upload → step 2 page after upload: `POST /s/{slug}/print` uploads + counts,
+  then shows a REVIEW page (each file: name, pages counted, pages box "అన్నీ", copies box; options; total by the
+  server; name + 10-digit phone; pay first / at counter) → `POST /s/{slug}/print/{draft}/send` places the order →
+  redirect to the existing order page `/s/{slug}/o/{token}` (meta refresh 20 s), which now also shows the token big, the
+  files summary, and the UPI pay button (`upi://pay` with the request amount + note "ASKODOX <token>") + "కట్టాను".
+  Honeypot + `MAX_LINK_ORDERS_PER_DAY` + 3 running per phone as today; own cap 300 print orders a shop a day.
+- `/s/{slug}` shows a big "📄 ప్రింట్ కోసం ఫైల్ పంపండి" button for print shops.
+- QR stand: the existing QR poster gets a print variant ("📄 ప్రింట్ కోసం స్కాన్ చేయండి · Scan to print", QR =
+  `https://askodox.com/s/<slug>/print`), from setup step 2. A shop without a shop link gets one made with the owner's
+  yes (existing `ShopLinks.save`, slug suggested).
+- APP (3-step page `/order-desk/print?code=` or from the shop card): 1 files (file picker + the paper scanner
+  `media_picker` source `scan` for a paper to copy) → 2 how (chips, copies, pages per file, total from
+  `POST /api/pos/order-desk/{biz}/print/quote`) → 3 send → the order track page (token, pay button, steps).
+  Upload `POST /api/pos/order-desk/{biz}/print/files` (one file a call, returns token + pages).
+- Totals always come from the server quote (same tier rule as `PosStore._issue`), never computed in Dart or HTML.
+
+## 8. Shop surfaces
+- Setup `/pos/:id/print` (owner / manager; 3 steps): 1 rates (say / type, chips, preview yes / no / stop) → 2 QR
+  stand (needs UPI: link to add it; needs shop link: one yes) → 3 computer (code box, paired devices, auto print
+  switch + cap) and the phone line. Top line for the owner: "ఈరోజు ప్రింట్ ఆర్డర్లు 23 · ₹1,290" (reports perm).
+- One page name everywhere (`shop_page_names`, `pos_hub`, `chat_actions`): "ఫైల్ ప్రింట్ / File printing", key
+  `print`; Money pages seller key `s.print`; `/my-shop/print`; chat action `shop_print` (the AI picks it from the
+  catalogue when the owner talks about print orders; no word rule).
+- Live orders card (section 6b); the same card on the order steps page.
+
+## 9. Privacy and notes
+- Data note `print_files` in `data_notices.py` (short + why / kept / shared, te / en) + RETENTION row (hours) +
+  `AskodoxDataNote` under the file picker and on the web form: "షాప్ ప్రింట్ కోసమే. ప్రింట్ అయిన 2 గంటల్లో, లేదా
+  24 గంటల్లో తీసేస్తాం. ఎవరికీ ఇవ్వం, AI చదవదు."
+- Only shop members with `sell` and paired devices read files; every download writes a desk event ("ఫైల్ తెరిచారు ·
+  <who>"). Files are never sent to any AI, never shown in chat, never in reports.
+- The customer's phone on the web form is their own word (not OTP), as the shop link already says.
+
+## 10. Every case
+| Case | What happens |
+|---|---|
+| Customer at the counter, PDF, pays UPI, PC auto print on | scan → upload → review → send → pay → notice matches → PC prints → ready in 2 min → collects → owner confirms later |
+| Same, no auto print | PC / phone shows it on top with one "ప్రింట్ చేయి" tap |
+| Customer sends from home ("running late") | same; token waits; ready before they come |
+| Pays cash at the counter | pay at counter → staff tap print → "క్యాష్ తీసుకున్నాం" |
+| Word / Excel file | pages told by the customer, pay at counter, shop downloads and prints from Word |
+| Colour or both sides | never auto; tap; the page says "కలర్ / రెండు వైపులా ప్రింటర్‌లో ఎంచుకోండి" |
+| Same amount from two customers | +1 paise rule keeps them apart (₹96 and ₹96.01) |
+| Notice never comes (no payment voice) | customer taps "కట్టాను" → staff check own UPI app → "డబ్బు వచ్చింది" |
+| Fake payment notice | the phone's fake-SMS checks first; at worst a small auto job (≤ cap) prints; money stays unconfirmed |
+| Customer never comes | files deleted at 24 h; bill stays unpaid like any order; shop may cancel |
+| Shop cannot print (printer down) | reject with reason; money back by the shop itself |
+| Password PDF / broken file | refused on upload with the fix line |
+| Shop has no UPI / no rates | customer side not shown; setup asks for them |
+| Shop closed / paused | form says closed (existing shop status) |
+| Customer with the app | same flow inside the app, pushes instead of page refresh |
+| Huge job (500+ pages) | refused: "పెద్ద జాబ్ — షాప్‌కి వెళ్ళి ఇవ్వండి" |
+| Disk nearly full | new uploads refused (503 "కాసేపాగి"), alert in the Command Center |
+| Staff member removed | their paired PC stops at the next call |
+| Photo studio, 4x6 photos | size 4x6 offered only when the studio set a 4x6 rate; photos fitted on 4x6 |
+
+## 11. Not in phase 1 (said in the hand-over)
+- Printing straight from the ASKODOX phone app (Android PrintManager) → needs a new .aab.
+- A Windows helper that prints colour / duplex / copies to a chosen printer by itself (true "Svindo" auto print for
+  every job) → native install, later.
+- Word / Excel turned into PDF on the server (needs LibreOffice in the image; heavy).
+- WhatsApp file intake (ASKODOX does not use WhatsApp for this).
+
+## 12. The one owner question (yes / no)
+"కస్టమర్ UPI లో డబ్బు కట్టినట్టు షాప్ ఫోన్‌కి మెసేజ్ రాగానే, ₹100 లోపు B&W ప్రింట్ దానంతట అదే మొదలవ్వాలా?
+అవును / కాదు (కాదు = షాప్‌లో ఒక్క టచ్ తర్వాతే ప్రింట్)". Until he answers, build the tap path; auto print is the
+one switch in section 6a.
+
+## 13. Pieces (each a PR, merged on green)
+1. Server engine `pos_print.py` + routes `routes/pos_print.py`: kit tool, rates (parse / suggest / save), files
+   (upload, count, encrypt, purge job), quote, `place` print block, prepared PDF, collect request at bill, matched hook,
+   settle step, devices + print-desk APIs, data note + retention. Tests.
+2. Web: `/s/{slug}/print` form + review + order page additions + `/print-desk` page + website Caddy `/print*`.
+3. App (Dart only → Shorebird patch on 2012 / 2011 / 1990, using only icons the releases already draw):
+   customer 3-step print page, Live orders print card, setup page, page names, chat action, poster variant.
+   Registry entry `qr_print_files`.
+
+## 14. Checks
+- pytest: rates parse (te / hi / en, unparsed shown), suggestion only with 2+ shops, menu hides rate items, upload
+  limits + refusals (password, broken, HEIC, 26 MB, 11 files), page count, quote with tiers == bill total, place with
+  print block (token, lines, `_cash_ask` skipped), collect request at accept (+1 paise on a same-amount twin),
+  matched → ready to print, confirm → payment on the bill once, prepared PDF (range × copies, photo fit), purge times,
+  no key = 503, device pairing / revoke / removed member stops, signed link expiry, `/s/{slug}/print` without script.
+- flutter: print page steps (quote shown, send), Live orders card buttons, setup page steps, no old-page hook.
+- By hand on a PC: Chrome + Edge print dialog from the hidden iframe; kiosk-printing shortcut prints B&W A4 silently.
