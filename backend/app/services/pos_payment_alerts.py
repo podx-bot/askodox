@@ -1425,7 +1425,7 @@ class PosPaymentAlerts:
                     row = conn.execute("SELECT * FROM pos_payment_requests WHERE id = ?", (request_id,)).fetchone()
                 pos_collect_refs.settle(self.store, business_id, row)
             except Exception:
-                pass
+                logging.getLogger(__name__).exception("collect: settle failed for %s", request_id)
         return out
 
     def _decide_request(self, business_id: str, user: str, request_id: str, action: str, *,
@@ -1445,6 +1445,11 @@ class PosPaymentAlerts:
             if action == "reopen":
                 if not self._can_reopen(row):
                     raise PosError(409, "reopen_window", "Only a confirmation from the last 15 minutes can be undone.")
+                if str(row["ref_key"] or "").startswith("print:"):
+                    billed = conn.execute("SELECT billed_at FROM pos_print_jobs WHERE order_id = ?",
+                                          (str(row["ref_key"])[6:],)).fetchone()
+                    if billed is not None and billed["billed_at"]:
+                        raise PosError(409, "billed", "బిల్ చేశాం · బిల్‌లో సరిచేయండి (already billed: fix it on the bill).")
                 status = "matched" if row["matched_event_id"] else "pending"
                 conn.execute("UPDATE pos_payment_requests SET status = ?, confirm_basis = NULL, confirmed_at = NULL,"
                              " confirmed_by = NULL, updated_at = ? WHERE id = ?", (status, now, request_id))
@@ -1478,14 +1483,23 @@ class PosPaymentAlerts:
         if not amount:
             return
         since = (self._now() - self.MATCH_WINDOW).isoformat()
+        # QR print (owner 2026-12-13): a print order's request matches for 24 h (its paise are unique for that long)
+        print_since = (self._now() - timedelta(hours=24)).isoformat()
         row = conn.execute("SELECT id FROM pos_payment_requests WHERE business_id = ? AND status = 'pending'"
-                           " AND amount_paise = ? AND created_at >= ? ORDER BY created_at LIMIT 1",
-                           (business_id, int(amount), since)).fetchone()
+                           " AND amount_paise = ? AND (created_at >= ? OR (ref_key LIKE 'print:%' AND created_at >= ?))"
+                           " ORDER BY created_at LIMIT 1",
+                           (business_id, int(amount), since, print_since)).fetchone()
         if row:
             conn.execute("UPDATE pos_payment_requests SET status = 'matched', matched_event_id = ?, updated_at = ?"
                          " WHERE id = ?", (event_id, self._now().isoformat(), row["id"]))
             self._tell_both(conn, business_id, row["id"])
             self._service_money_seen(conn, row["id"])
+            try:  # a QR print order: READY TO PRINT (one staff tap), never billed or printed by itself
+                from app.services import pos_print
+
+                pos_print.money_seen(conn, row["id"], self._now())
+            except Exception:
+                pass
             shop_changed(business_id)  # the desk / collect page waiting on this money moves on now (speed fix 5)
 
     def _service_money_seen(self, conn: sqlite3.Connection, request_id: str) -> None:

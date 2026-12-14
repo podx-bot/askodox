@@ -12770,6 +12770,112 @@
       ]
     },
     {
+      "id": "qr_print_server",
+      "name": "QR print: customers send files, pay the owner's own UPI, the shop prints (server, piece 1)",
+      "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15): a stationery / xerox / Mee Seva / photo shop takes print jobs from the customer's phone without WhatsApp, money straight to the owner's own UPI.",
+      "expected_behavior": "Rates said in words -> pos_print_rates (bw / colour x 1 / 2 sides x A4 / A3 / Legal / 4x6 / 5x7) as pos products the buyer menu never shows. One file per upload request (PDF / JPG / PNG / WebP counted, office files counter only, HEIC / password PDF / broken / > 25 MB / 11th file refused), AES-GCM chunks on disk, no key = 503 print_not_ready. Quote = a rolled-back run of the real bill engine; the desk order (takeaway, today's token) carries print lines. Pay first = owner UPI with unique paise (24 h match); a notice only makes it ready to print; the owner's confirm makes ONE bill paid in full by UPI (walk-in); counter cash / UPI bills once. Claim is atomic (409 already_claimed / not_ready); printed -> ready; files go 1 h unsent, at once on reject / cancel, 2 h after handed, 24 h max (job print_purge). Shop computer pairs by a 6-digit code + both yeses (max 3), JSON API /print/api/*; auto print only on gateway-verified money (never in piece 1). Phone file link signed, 5 minutes. Flag print.enabled OFF = 404 everywhere.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/{business_id}/print/files",
+          "response_keys": [
+            "token",
+            "pages",
+            "kind",
+            "url"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/{business_id}/print/quote",
+          "response_keys": [
+            "total_paise",
+            "lines",
+            "printed_pages"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shop-links/{slug}/print-info",
+          "response_keys": [
+            "rates",
+            "ready"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/print/rates",
+          "response_keys": [
+            "rates",
+            "saved"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/mine/{order_id}/print/pay",
+          "response_keys": [
+            "amount_paise",
+            "upi_link"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/print/api/start",
+          "response_keys": [
+            "code"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/print/api/jobs",
+          "response_keys": [
+            "today_count",
+            "jobs"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/print/api/jobs/{order_id}/claim",
+          "response_keys": [
+            "stage"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxDataNotes"
+        ]
+      },
+      "flags": {
+        "print.enabled": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_pos_print.py"
+        ],
+        "flutter": [
+          "test/features/privacy/data_notes_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: QR print server piece 1 (owner 2026-12-13 design, 2026-12-14 auto print only on gateway-verified money)",
+          "date": "2026-12-14"
+        }
+      ]
+    },
+    {
       "api": [
         {
           "method": "POST",

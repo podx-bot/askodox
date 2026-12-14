@@ -823,8 +823,13 @@ class ReelMachine:
         except sqlite3.OperationalError:
             return []
         today = now.astimezone(IST).date().isoformat()
+        from app.services.pos_print import rate_product_ids
+
+        print_rates = rate_product_ids(conn, biz)  # QR print rates are a service price, never a reel item
         items = []
         for r in rows:
+            if r["id"] in print_rates:
+                continue
             if (r["sold_out_on"] or "") == today:  # out of stock today: never in a reel
                 continue
             try:
