@@ -164,7 +164,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
     if acts:
         parts.append(f'<div class="acts">{"".join(acts)}</div>')
     if page.get("print_ok"):  # QR print: files to print, straight to the shop's own UPI
-        from app.services.pos_print_pages import shop_button
+        from app.services.print_web_pages import shop_button
 
         parts.append(shop_button(page))
     if page["status"] != "open":

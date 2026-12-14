@@ -205,7 +205,7 @@ def shop_order_status(slug: str, token: str, request: Request):
         return HTMLResponse(pages.missing_html(), status_code=404, headers=HEADERS)
     if view.get("print"):  # QR print: the pay box needs the owner-UPI request with the exact paise
         from app.api.routes.pos_print_web import with_pay
-        from app.services.pos_print_pages import lang_of, order_html
+        from app.services.print_web_pages import lang_of, order_html
 
         view = with_pay(request, page, token, view)
         return HTMLResponse(order_html(page, view, token, lang_of(request)), headers=HEADERS)

@@ -4,7 +4,7 @@ Customers WITHOUT the app (no script, plain forms, CSP script-src 'none'):
 ``GET|POST /s/{slug}/print`` (one file box -> 303 to the review), ``GET|POST /s/{slug}/print/{draft}`` (review:
 re-quote / send / stop), ``POST /s/{slug}/print/{draft}/file`` (+ another file), ``POST /s/{slug}/o/{token}/paid``
 ("కట్టాను"). The order page ``/s/{slug}/o/{token}`` itself lives in ``routes/shop_links.py`` (its print part:
-``with_pay`` here + ``pos_print_pages.order_html``).
+``with_pay`` here + ``print_web_pages.order_html``).
 The shop's computer: ``GET /print`` + ``/print/static/desk.js|desk.css`` (the page talks to ``/print/api/*``).
 Everything answers 404 while ``print.enabled`` is off. Web drafts belong to ``web:<draft>`` (the draft token is the
 secret); the order is placed as ``weblink-<phone>`` with client_txn_id ``print-<draft>`` (a second send = the same order).
@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.api.routes.pos_print import _engine, _on, _stream_file
 from app.api.routes.shop_links import HEADERS, _order_error, _page_or_redirect, links
 from app.services import pos_print, rate_limit
-from app.services import pos_print_pages as pages
+from app.services import print_web_pages as pages
 from app.services.pos_store import PosError
 from app.services.shop_links import WEB_CUSTOMER_PREFIX, ten_digits
 
