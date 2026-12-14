@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show askodoxTableAskIcon;
 import '../../pos/presentation/pos_reservation_sheets.dart' show askodoxShowShopReservations;
 import '../../pack_check/pack_check.dart';
+import '../../print/print_order_card.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
@@ -486,7 +487,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   },
                   child: Text(te ? 'వద్దు' : 'Reject'),
                 ),
-              ] else ...[
+              ] else if (o['print'] is! Map) ...[
                 if (next != null && !(next == 'done' && !billed))
                   FilledButton(
                     key: Key('askodoxOrdersStepsNext-${o['id']}'),
@@ -674,6 +675,15 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                             key: const Key('askodoxOrdersStepsNone'), textAlign: TextAlign.center),
                       ),
                     for (final o in shown)
+                      if (o['print'] is Map)
+                        AskodoxPrintOrderCard(
+                          key: Key('askodoxOrdersStepsPrint-${o['id']}'),
+                          businessId: widget.businessId,
+                          order: o,
+                          onChanged: _load,
+                          onOpen: () => unawaited(_tapOrder(o)),
+                        )
+                      else
                       AskodoxStepPersonRow(
                         key: Key('askodoxOrdersStepsRow-${o['id']}'),
                         name: '${_kindName(o, te)}${'${o['customer_name'] ?? ''}'.isEmpty ? '' : ' · ${o['customer_name']}'}',
