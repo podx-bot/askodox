@@ -175,3 +175,44 @@ class WebChatProxyTest(unittest.TestCase):
         cfg = json.loads((ROOT / "config" / "site.json").read_text())
         self.assertEqual(cfg["app"]["web_app_url"], "/chat")
         self.assertIn(("/chat", "nav.chat"), build.NAV)
+
+
+class IphoneWebAppTest(unittest.TestCase):
+    """Owner 2026-12-14: iPhones use the Flutter web app at askodox.com/app/ (no App Store version yet)."""
+
+    def test_caddy_serves_the_web_app_with_its_own_rules(self):
+        caddy = (ROOT / "server" / "Caddyfile").read_text()
+        block = caddy.split("@askodox_web_app path /app/*")[1].split("\n\t}\n")[0]
+        self.assertIn("'wasm-unsafe-eval'", block)
+        self.assertIn("microphone=(self)", block)
+        self.assertIn("screen-wake-lock=(self)", block)
+        self.assertIn('Cache-Control "no-cache"', block)
+        self.assertIn("rewrite * /app/firebase-messaging-sw.js", caddy)
+        # the app files are never proxied: they are plain files from the public CI release
+        self.assertNotIn("reverse_proxy", block)
+
+    def test_fetcher_refuses_paths_outside_the_app_folder(self):
+        import importlib.util
+        import io
+        import tempfile
+        import zipfile
+
+        spec = importlib.util.spec_from_file_location("fetch_app", ROOT / "server" / "fetch_app.py")
+        fetch_app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fetch_app)
+
+        def zipped(names):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                for name in names:
+                    archive.writestr(name, "x")
+            return buffer.getvalue()
+
+        with tempfile.TemporaryDirectory() as folder:
+            fetch_app.safe_extract(zipped(["index.html", "main.dart.js", "assets/a.txt"]), folder)
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                fetch_app.safe_extract(zipped(["index.html", "../evil.txt"]), folder)
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                fetch_app.safe_extract(zipped(["main.dart.js"]), folder)
