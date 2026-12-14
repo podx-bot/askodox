@@ -401,6 +401,10 @@ class AskodoxEyesBookArrival {
     this.ai = false,
     this.answer = '',
     this.real,
+    this.last = '',
+    this.purchase = '',
+    this.purchaseOn = '',
+    this.purchaseTries = 0,
   });
 
   final String id, at, item, answer;
@@ -409,8 +413,34 @@ class AskodoxEyesBookArrival {
   final bool ai;
   final int? real;
 
-  AskodoxEyesBookArrival answered(String a, {int? real}) => AskodoxEyesBookArrival(
-      id: id, at: at, kg: kg, trips: trips, item: item, perTrip: perTrip, ai: ai, answer: a, real: real ?? this.real);
+  /// Phase 3 D: the arrival's last weighing or line crossing (wall time), and the purchase-bill question: ''
+  /// (not asked), 'opened' (the purchase screen was opened on [purchaseOn], [purchaseTries] times), 'done' (a
+  /// purchase was saved from it) or 'no' (not stock).
+  final String last, purchase, purchaseOn;
+  final int purchaseTries;
+
+  AskodoxEyesBookArrival _copy({String? answer, int? real, String? purchase, String? purchaseOn, int? tries}) =>
+      AskodoxEyesBookArrival(
+        id: id,
+        at: at,
+        kg: kg,
+        trips: trips,
+        item: item,
+        perTrip: perTrip,
+        ai: ai,
+        answer: answer ?? this.answer,
+        real: real ?? this.real,
+        last: last,
+        purchase: purchase ?? this.purchase,
+        purchaseOn: purchaseOn ?? this.purchaseOn,
+        purchaseTries: tries ?? purchaseTries,
+      );
+
+  AskodoxEyesBookArrival answered(String a, {int? real}) => _copy(answer: a, real: real);
+
+  AskodoxEyesBookArrival purchased(String p, {String day = ''}) => p == 'opened'
+      ? _copy(purchase: p, purchaseOn: day, tries: purchaseTries + 1)
+      : _copy(purchase: p);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -422,6 +452,10 @@ class AskodoxEyesBookArrival {
         if (ai) 'ai': true,
         'answer': answer,
         if (real != null) 'real': real,
+        if (last.isNotEmpty) 'last': last,
+        if (purchase.isNotEmpty) 'purchase': purchase,
+        if (purchaseOn.isNotEmpty) 'purchase_on': purchaseOn,
+        if (purchaseTries > 0) 'purchase_tries': purchaseTries,
       };
 
   static AskodoxEyesBookArrival? fromJson(Object? raw) {
@@ -438,6 +472,10 @@ class AskodoxEyesBookArrival {
       ai: raw['ai'] == true,
       answer: '${raw['answer'] ?? ''}',
       real: int.tryParse('${raw['real'] ?? ''}'),
+      last: '${raw['last'] ?? ''}',
+      purchase: '${raw['purchase'] ?? ''}',
+      purchaseOn: '${raw['purchase_on'] ?? ''}',
+      purchaseTries: int.tryParse('${raw['purchase_tries'] ?? ''}') ?? 0,
     );
   }
 }
@@ -450,6 +488,7 @@ class AskodoxEyesBook {
     List<AskodoxEyesBookArrival>? arrivals,
     Map<String, Map<String, Object?>>? days,
     this.arrivalsOff = false,
+    this.purchaseOff = false,
     this.practice = 0,
     List<String>? offline,
     List<AskodoxEyesBookSale>? sales,
@@ -483,6 +522,9 @@ class AskodoxEyesBook {
   /// "camera name|since" for a phone camera that dropped off the shop Wi-Fi (newest last, 20 kept).
   final List<String> offline;
   bool arrivalsOff;
+
+  /// Phase 3 D: "purchase bill?" cards off for this shop (meat yield cards are separate: [arrivalsOff]).
+  bool purchaseOff;
   final List<AskodoxEyesBookArrival> arrivals;
 
   /// {day: {cam name: {place, in, out}}} -- the latest day totals from the camera phone.
@@ -560,6 +602,7 @@ class AskodoxEyesBook {
           item: '${box['item'] ?? 'chicken'}',
           perTrip: int.tryParse('${box['per_trip']}') ?? 10,
           ai: box['ai'] == true,
+          last: '${box['last'] ?? ''}',
         ));
         if (arrivals.length > 200) arrivals.removeRange(0, arrivals.length - 200);
         return 'arrival';
@@ -624,6 +667,39 @@ class AskodoxEyesBook {
   List<AskodoxEyesBookArrival> get waiting =>
       arrivalsOff ? const [] : [for (final a in arrivals.reversed) if (a.answer.isEmpty) a];
 
+  /// Phase 3 D: arrivals whose purchase bill can be asked about on [today] (India day 'YYYY-MM-DD'): from today or
+  /// yesterday, not answered, or opened on an earlier day without a purchase saved (asked again once).
+  List<AskodoxEyesBookArrival> purchaseWaiting(String today) {
+    if (purchaseOff || today.length < 10) return const [];
+    final from = DateTime.parse(today).subtract(const Duration(days: 1));
+    final fromDay = from.toIso8601String().substring(0, 10);
+    return [
+      for (final a in arrivals.reversed)
+        if (a.at.length >= 10 &&
+            a.at.substring(0, 10).compareTo(fromDay) >= 0 &&
+            (a.purchase.isEmpty ||
+                (a.purchase == 'opened' && a.purchaseTries < 2 && a.purchaseOn.compareTo(today) < 0)))
+          a
+    ];
+  }
+
+  void purchase(String id, String p, {String day = ''}) {
+    final i = arrivals.indexWhere((x) => x.id == id);
+    if (i < 0) return;
+    if (p == 'stop') {
+      purchaseOff = true;
+      return;
+    }
+    arrivals[i] = arrivals[i].purchased(p, day: day);
+  }
+
+  AskodoxEyesBookArrival? arrival(String id) {
+    for (final a in arrivals) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
   void answer(String id, String a, {int? real}) {
     final i = arrivals.indexWhere((x) => x.id == id);
     if (i < 0) return;
@@ -646,6 +722,7 @@ class AskodoxEyesBook {
         'arrivals': [for (final a in arrivals) a.toJson()],
         'days': days,
         'arrivals_off': arrivalsOff,
+        if (purchaseOff) 'purchase_off': true,
         'practice': practice,
         'offline': offline,
         'sales': [for (final x in sales) x.toJson()],
@@ -681,6 +758,7 @@ class AskodoxEyesBook {
               if (e.value is Map) '${e.key}': Map<String, Object?>.from(e.value as Map)
         },
         arrivalsOff: raw['arrivals_off'] == true,
+        purchaseOff: raw['purchase_off'] == true,
         practice: int.tryParse('${raw['practice']}') ?? 0,
         offline: [for (final o in (raw['offline'] is List ? raw['offline'] as List : const [])) '$o'],
         sales: [

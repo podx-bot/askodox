@@ -24563,6 +24563,100 @@
           "AskodoxEyesRtsp"
         ]
       }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/day/{local_date}"
+        }
+      ],
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "On a phone paired to the camera eyes (owner / manager, or a one-phone shop's camera phone), the day close's first step shows up to two camera lines, each with a Say it button, never blocking the close and never filling the counted cash: (1) today's sales scale vs bills when today's camera weighings are not all on bills -- learning week: Yes / No answered right there (same answers as the camera eyes page); after it: Show opens the camera eyes page straight on the rows to bill (?card=sales) and coming back refreshes the expected cash; nothing once the day is closed or the sales card was answered or switched off; (2) the cash drawer's camera count (only where the owner said yes to a drawer spot) next to today's cash bills from the day summary (cash_bills = issued invoices with a cash payment), with the words 'change and expenses too'. te / hi / en. Offline or no permission: no lines. The owner book is synced in one place for every screen (one sync at a time).",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 B; camera note-picture counting stays removed, owner 2026-12-07)"
+      ],
+      "id": "camera_eyes_phase3_dayclose",
+      "name": "Camera eyes (camera lines in the day close)",
+      "purpose": "At day close the owner sees what the camera saw (scale weighings with no bill, drawer openings) next to the bills, and fixes it in one tap.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_pos.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_sync_test.dart",
+          "test/features/camera_eyes/eyes_fill_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesDayCloseSales",
+          "askodoxEyesDayCloseSalesYes",
+          "askodoxEyesDayCloseSalesNo",
+          "askodoxEyesDayCloseSalesShow",
+          "askodoxEyesDayCloseDrawer"
+        ],
+        "symbols": [
+          "AskodoxEyesDayCloseLines",
+          "AskodoxEyesBookStore",
+          "askodoxEyesDrawerLine",
+          "askodoxEyesDayCloseSalesLine"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "domains": [
+        "seller",
+        "pos",
+        "purchases"
+      ],
+      "expected_behavior": "Goods carried in over the camera's unload line open an arrival on the camera phone even with no scale (at least 2 line crossings; kg 0 allowed; one crossing is dropped). In a shop that is not a meat / fish shop (plan kind != meat_fish) a sales-scale weighing during unloading counts as stock only when it is at least 5 kg AND the unload line was crossed at least 3 times in the last 2 minutes; otherwise it stays a sale (meat shops keep the phase 1 rule). On the owner phone every arrival from today or yesterday shows a purchase-bill card: non-meat = 'Stock came in, about N trips[, about X kg] (9:40 AM - 10:05 AM). Write the purchase bill?' and no chicken yield lot; meat shops keep the yield-lot card and get 'If there is a supplier bill, write the purchase too.' under it. Yes opens the purchase steps with the camera's note as the first line and the bill photo opened once; a saved purchase (rows or photo) marks the arrival done; opened but not saved = asked again once the next day. No = not stock. Stop = purchase cards off for this shop (Show again button; meat yield cards untouched). Never written blind: no supplier bill, no purchase. Arrival times show as the camera phone wrote them (India wall time). te / hi / en.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 D)"
+      ],
+      "id": "camera_eyes_phase3_purchases",
+      "name": "Camera eyes (camera phase 3 D): purchase bill from stock that came in, every shop",
+      "purpose": "Every shop, not only meat, gets 'stock came in, write the purchase bill?' from the camera, and says only yes / no / stop.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "flutter": [
+          "test/features/camera_eyes/eyes_purchase_test.dart",
+          "test/features/camera_eyes/eyes_runner_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesPurchaseOn",
+          "askodoxPurchaseStepsEyesNote"
+        ],
+        "symbols": [
+          "askodoxEyesPurchaseAsk",
+          "askodoxEyesPurchaseNote",
+          "askodoxEyesMeatPurchaseLine",
+          "askodoxEyesArrivalClock",
+          "purchaseWaiting",
+          "purchaseOff"
+        ]
+      }
     }
   ]
 }

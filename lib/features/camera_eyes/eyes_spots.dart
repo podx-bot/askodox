@@ -380,8 +380,11 @@ class AskodoxEyesSaleScale {
 
 /// One scale can be both the unloading scale and the sales scale: a weighing is part of an ARRIVAL when goods were
 /// carried in the last 10 minutes AND it is at least 5 kg (or the arrival already has 3 weighings); else a SALE.
-bool askodoxEyesIsArrival(double kg, {required bool unloadingRecently, int arrivalWeighings = 0}) =>
-    unloadingRecently && (kg >= 5 || arrivalWeighings >= 3);
+/// Phase 3 D: in a shop that is not a meat shop a customer's 5 kg rice bag is a sale, so there a weighing is stock
+/// only when it is at least 5 kg AND the unload line was crossed at least 3 times in the last 2 minutes.
+bool askodoxEyesIsArrival(double kg,
+        {required bool unloadingRecently, int arrivalWeighings = 0, bool meat = true, int recentCrossings = 0}) =>
+    unloadingRecently && (meat ? (kg >= 5 || arrivalWeighings >= 3) : (kg >= 5 && recentCrossings >= 3));
 
 /// One sale as the camera phone keeps it until the server has taken it: [day, second of the day, grams, spot index].
 typedef AskodoxEyesSaleRow = List<int>;

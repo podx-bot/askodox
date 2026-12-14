@@ -316,13 +316,27 @@ class AskodoxEyesArrival {
   DateTime last = DateTime.fromMillisecondsSinceEpoch(0);
   double kg = 0;
   int trips = 0, weighings = 0;
+
+  /// Phase 3 D: unload-line `in` crossings during this arrival (a shop with no scale still gets an arrival).
+  int crossed = 0;
   bool aiRead = false;
+
+  /// Trips as the owner reads them: the weighings' trips, or the line crossings when they are more.
+  int get tripsSeen => trips > crossed ? trips : crossed;
+
+  /// Worth an owner card: a scale read it, or the unload line was crossed at least twice.
+  bool get worthAsking => weighings > 0 || crossed >= 2;
+
+  void cross(int ins, DateTime at) {
+    crossed += ins;
+    if (at.isAfter(last)) last = at;
+  }
 
   void add(AskodoxEyesWeighing w, {bool ai = false}) {
     kg = double.parse((kg + w.kg).toStringAsFixed(3));
     trips += w.trips;
     weighings++;
-    last = w.at;
+    if (w.at.isAfter(last)) last = w.at;
     aiRead = aiRead || ai;
   }
 
@@ -330,8 +344,9 @@ class AskodoxEyesArrival {
         'at': start.toIso8601String(),
         'last': last.toIso8601String(),
         'kg': kg,
-        'trips': trips,
+        'trips': tripsSeen,
         'weighings': weighings,
+        if (crossed > 0) 'crossed': crossed,
         if (aiRead) 'ai': true,
       };
 }
@@ -504,6 +519,61 @@ String askodoxEyesQr(String businessId, String kid, String keyB64) => 'askodox-e
   if (parts[2].isEmpty || !RegExp(r'^[0-9a-f]{16}$').hasMatch(parts[3])) return null;
   if (!RegExp(r'^[A-Za-z0-9_\-]{43}=?$').hasMatch(parts[4])) return null;
   return (parts[2], parts[3], parts[4]);
+}
+
+// ------------------------------------------------------------------------------------------------ phase 3 D: purchases
+
+/// h:mm AM/PM of a camera-phone time. The runner writes India wall time (sometimes with a Z), so the hour is read as
+/// written and never shifted again.
+String askodoxEyesArrivalClock(String iso) {
+  final t = DateTime.tryParse(iso);
+  if (t == null) return iso;
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+}
+
+String _eyesSpan(String at, String last) {
+  final a = askodoxEyesArrivalClock(at);
+  if (last.isEmpty) return a;
+  final b = askodoxEyesArrivalClock(last);
+  return a == b ? a : '$a - $b';
+}
+
+String _eyesKg(double kg) => kg == kg.roundToDouble() ? '${kg.toInt()}' : '$kg';
+
+/// The owner card for goods that came in at a shop that is not a meat shop: "about 6 trips came (9:40 - 10:05).
+/// Write the purchase bill?" A scale reading adds the kg.
+String askodoxEyesPurchaseAsk(
+    {required int trips, required double kg, required String at, String last = '', String lang = 'te'}) {
+  final span = _eyesSpan(at, last);
+  final parts = <String>[
+    if (trips > 0) lang == 'te' ? 'సుమారు $trips trips' : (lang == 'hi' ? 'लगभग $trips चक्कर' : 'about $trips trips'),
+    if (kg > 0) lang == 'te' ? 'సుమారు ${_eyesKg(kg)} kg' : (lang == 'hi' ? 'लगभग ${_eyesKg(kg)} kg' : 'about ${_eyesKg(kg)} kg'),
+  ];
+  final what = parts.join(', ');
+  return switch (lang) {
+    'te' => 'సరుకు ${what.isEmpty ? '' : '$what '}వచ్చింది ($span). Purchase bill రాయనా?',
+    'hi' => 'सामान ${what.isEmpty ? '' : '$what '}आया ($span). खरीद बिल लिखूँ?',
+    _ => 'Stock came in${what.isEmpty ? '' : ', $what'} ($span). Write the purchase bill?',
+  };
+}
+
+/// Under a meat shop's yield card: its purchases are records too.
+String askodoxEyesMeatPurchaseLine(String lang) => switch (lang) {
+      'te' => 'Supplier bill ఉంటే purchase కూడా రాయండి.',
+      'hi' => 'सप्लायर का बिल हो तो खरीद भी लिखें।',
+      _ => 'If there is a supplier bill, write the purchase too.',
+    };
+
+/// The first line of the purchase steps opened from an arrival.
+String askodoxEyesPurchaseNote(
+    {required int trips, required double kg, required String at, String last = '', String lang = 'te'}) {
+  final parts = <String>[
+    if (trips > 0) lang == 'te' ? 'సరుకు సుమారు $trips trips' : (lang == 'hi' ? 'सामान लगभग $trips चक्कर' : 'about $trips trips'),
+    if (kg > 0) lang == 'te' ? 'సుమారు ${_eyesKg(kg)} kg' : (lang == 'hi' ? 'लगभग ${_eyesKg(kg)} kg' : 'about ${_eyesKg(kg)} kg'),
+    _eyesSpan(at, last),
+  ];
+  return '${lang == 'te' ? 'కెమెరా' : (lang == 'hi' ? 'कैमरा' : 'Camera')}: ${parts.join(', ')}';
 }
 
 // ------------------------------------------------------------------------------------------------ phase 3 E: PTZ
