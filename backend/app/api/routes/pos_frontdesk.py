@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
 from app.api.routes.pos import _call, _restaurant, _store, _user
+from app.api.routes.pos_print import PrintIn, _block as _print_block, _on as _print_on, attach as _attach_printer
 from app.services.pos_frontdesk import PosFrontDesk
 
 router = APIRouter(prefix="/api/pos", tags=["POS front desk"])
@@ -43,6 +44,11 @@ def _desk(request: Request) -> PosFrontDesk:
             container.pos_frontdesk = existing
         except Exception:
             pass
+    if existing.printer is None:
+        try:  # the QR print engine rides on the desk (its reject / cancel / money hooks call it back)
+            _attach_printer(request, existing)
+        except Exception:
+            pass
     return existing
 
 
@@ -54,7 +60,9 @@ class LineIn(BaseModel):
 
 class OrderIn(BaseModel):
     code: Optional[str] = Field(default=None, max_length=120)
-    items: List[LineIn] = Field(min_length=1, max_length=60)
+    items: List[LineIn] = Field(default_factory=list, max_length=60)
+    # QR print (owner 2026-12-13): files + options instead of menu items (lines are made from the shop's print rates)
+    print: Optional[PrintIn] = None
     kind: Optional[str] = Field(default=None, pattern="^(dine_in|takeaway|delivery)$")
     name: str = Field(default="", max_length=40)
     phone: str = Field(default="", max_length=20)
@@ -65,6 +73,12 @@ class OrderIn(BaseModel):
     notes: str = Field(default="", max_length=160)
     reservation_id: Optional[str] = Field(default=None, max_length=40)
     client_txn_id: str = Field(min_length=8, max_length=64)
+
+    @model_validator(mode="after")
+    def _items_or_print(self) -> "OrderIn":
+        if not self.items and self.print is None:
+            raise ValueError("Choose 1-60 items.")
+        return self
 
 
 class StaffOrderIn(OrderIn):
@@ -253,6 +267,11 @@ def assist(body: AssistIn, request: Request) -> dict:
 def place(body: OrderIn, request: Request) -> dict:
     user = _user(request, "desk-place", 20)
     payload = body.model_dump()
+    if body.print is not None:
+        _print_on(request)  # 404 while the print flag is off
+        payload["print"] = _print_block(body.print)
+    else:
+        payload.pop("print", None)
     return _call(_desk(request).place, user, body.code, {**payload, "items": [i for i in payload["items"]]})
 
 
@@ -302,6 +321,8 @@ def desk_order(business_id: str, order_id: str, request: Request) -> dict:
 def desk_place(business_id: str, body: StaffOrderIn, request: Request) -> dict:
     user = _user(request, "desk-staff-place", 120)
     payload = body.model_dump()
+    if payload.pop("print", None) is not None:  # a print order comes only from the customer's own files
+        raise HTTPException(status_code=400, detail={"code": "print", "message": "Print orders come from the customer."})
     return _call(_desk(request).place, user, None, payload, business_id=business_id, source=body.source)
 
 

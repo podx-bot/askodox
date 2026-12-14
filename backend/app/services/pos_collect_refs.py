@@ -72,6 +72,11 @@ def settle(store: Any, business_id: str, request_row: Any, notify: Optional[Call
     if not key:
         return
     kind, _, rest = key.partition(":")
+    if kind == "print":  # QR print: ONE bill, paid in full by UPI (opens its own transactions)
+        from app.services import pos_print
+
+        pos_print.settle_request(store, business_id, request_row)
+        return
     amount = int(request_row["amount_paise"])
     now = datetime.now(timezone.utc).isoformat()
     with store._tx() as conn:

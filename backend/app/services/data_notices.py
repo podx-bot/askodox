@@ -137,6 +137,30 @@ ITEMS: List[Dict[str, Any]] = [
             "te": "చదవడానికి మాత్రమే ఫోటో మా AI రీడర్‌కు వెళ్తుంది.",
         },
     },
+    {
+        # QR print (owner 2026-12-13, design docs/designs/qr-print section 15.11)
+        "id": "print_files",
+        "title": {"en": "Files you send to print", "te": "ప్రింట్‌కి పంపే ఫైళ్ళు"},
+        "short": {
+            "en": "Only for the shop to print. Gone 2 hours after you get it, or in 24 hours.",
+            "te": "ఫైల్ షాప్ ప్రింట్ కోసమే. ASKODOX లో: ఇచ్చేసిన 2 గంటల్లో, లేదా 24 గంటల్లో తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం. "
+                  "షాప్ తన ఫోన్ / కంప్యూటర్‌లో సేవ్ చేసిన కాపీ షాప్ బాధ్యత.",
+        },
+        "why": {
+            "en": "So the shop you chose can print it.",
+            "te": "మీరు ఎంచుకున్న షాప్ ప్రింట్ చేయడానికి.",
+        },
+        "kept": {
+            "en": "Locked (encrypted) on our server: an unsent file 1 hour, then 2 hours after you get the prints, "
+                  "24 hours at most; at once when the order is cancelled. A copy the shop saves is the shop's.",
+            "te": "మా సర్వర్‌లో లాక్ చేసి ఉంచుతాం: పంపని ఫైల్ 1 గంట, ప్రింట్ తీసుకున్న 2 గంటల తర్వాత, గరిష్ఠం 24 గంటలు; "
+                  "ఆర్డర్ రద్దు అయితే వెంటనే. షాప్ సేవ్ చేసిన కాపీ షాప్ బాధ్యత.",
+        },
+        "shared": {
+            "en": "Only the shop you sent it to. No AI reads it.",
+            "te": "మీరు పంపిన షాప్‌కి మాత్రమే. AI చదవదు.",
+        },
+    },
 ]
 
 # How long each kind of data is kept (owner 2026-12-01, DPDP rule 8). Every number here is the one the code uses --
@@ -176,6 +200,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "కెమెరా AI: ఫోటోలు, శబ్దాలు ఫోన్‌లోనే ఉంటాయి, ఎక్కడికీ పంపం; అలర్ట్ రకం, సమయం (మీరు జత చేసిన ఫోన్లు) మాత్రమే, అలర్ట్‌లు 30 రోజులు."},
     {"id": "outbound_taps", "days": 90, "en": "Taps on links to other sites (Amazon, Flipkart, insurance and others): the site's name, the kind of item, the search (never one with numbers, ids or health / money-trouble words), a coded app id (never your name or number) and your town; 90 days, then only day totals without any id or search for 400 days.",
      "te": "బయటి sites links నొక్కినప్పుడు (Amazon, Flipkart, insurance మొదలైనవి): site పేరు, వస్తువు రకం, మీరు వెతికిన మాట (నంబర్లు, ID లు, ఆరోగ్యం / అప్పు మాటలు ఉంటే దాచం), coded app id (మీ పేరు / నంబర్ కాదు), మీ ఊరు; 90 రోజులు, తర్వాత id, search లేని రోజువారీ మొత్తాలు మాత్రమే 400 రోజులు."},
+    {"id": "print_files", "hours": 24, "en": "Files sent to print: 1 hour if not sent, 2 hours after you get the prints, 24 hours at most; never read by AI.",
+     "te": "ప్రింట్‌కి పంపిన ఫైళ్ళు: పంపకపోతే 1 గంట, ప్రింట్ తీసుకున్న 2 గంటల తర్వాత, గరిష్ఠం 24 గంటలు; AI చదవదు."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},
     {"id": "phone_only", "en": "Bills & warranty papers, kitchen list, your own payment rows: on your phone only.",
      "te": "బిల్లులు & వారంటీ, కిచెన్ లిస్ట్, మీ పేమెంట్ వరుసలు: మీ ఫోన్‌లోనే."},

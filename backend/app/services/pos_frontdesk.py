@@ -193,6 +193,11 @@ class PosFrontDesk:
             except sqlite3.OperationalError:
                 pass
 
+            from app.services import pos_print as _pos_print
+
+            _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
+        # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
+        self.printer: Any = None
         self.requests = PosDeskRequests(self)  # table service requests (water / gravy / onions / bill)
         self._ratings = None
         _ = self.ratings  # ratings / reviews / welcome tables made now, never inside a read
@@ -383,8 +388,13 @@ class PosFrontDesk:
             "SELECT id FROM pos_products WHERE business_id = ? AND track_stock = 1", (business_id,))}
 
     def _menu(self, conn: sqlite3.Connection, business_id: str, *, everything: bool = False,
-              hold: bool = True) -> List[Dict[str, Any]]:
+              hold: bool = True, print_items: Optional[bool] = None) -> List[Dict[str, Any]]:
+        """``print_items`` False hides the shop's print-rate items (QR print, owner 2026-12-13): a buyer never orders
+        "B&W print A4" from a menu, only through the print page. Default = shown only on the owner's ``everything``."""
         today = self._today()
+        from app.services.pos_print import rate_product_ids
+
+        hidden = set() if (everything if print_items is None else print_items) else rate_product_ids(conn, business_id)
         stock = self.store._stock_map(conn, business_id)
         left_map = self._left_map(conn, business_id) if hold else {}
         PosBills.number_items(conn, business_id)  # every item has its menu number (billing by number)
@@ -412,6 +422,8 @@ class PosFrontDesk:
             except Exception:
                 pass
         for r in conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY item_no, name", (business_id,)):
+            if r["id"] in hidden:
+                continue
             buy_only = bool(r["buy_only"]) if "buy_only" in r.keys() else False
             if buy_only and not everything:
                 continue  # bought, not sold as it is (owner 2026-11-26): never on a customer's menu
@@ -812,7 +824,7 @@ class PosFrontDesk:
             rows = conn.execute(
                 "SELECT p.business_id AS bid, p.name AS item, b.name AS name, b.address AS address, b.status AS status"
                 " FROM pos_products p JOIN pos_businesses b ON b.id = p.business_id WHERE p.active = 1 AND"
-                " (replace(lower(p.name), ' ', '') LIKE ? OR replace(lower(p.name_te), ' ', '') LIKE ?) LIMIT 200",
+                " p.id NOT IN (SELECT product_id FROM pos_print_rates) AND (replace(lower(p.name), ' ', '') LIKE ? OR replace(lower(p.name_te), ' ', '') LIKE ?) LIMIT 200",
                 (f"%{squash}%", f"%{squash}%")).fetchall()
             for r in rows:
                 status = (r["status"] or "open")
@@ -927,7 +939,7 @@ class PosFrontDesk:
                 if not business_kit.looks_like_question(text):
                     return ""
                 with self.store._connect() as conn:
-                    menu = self._menu(conn, business_id, everything=True)
+                    menu = self._menu(conn, business_id, everything=True, print_items=False)
                 heard = pos_menu_voice.assist(text, menu, te=te, cart=[], last_items=[]) if menu else {}
                 if heard.get("add") or heard.get("suggest") or heard.get("options"):
                     return ""  # it names an item (any script): the menu card answers that
@@ -1220,6 +1232,12 @@ class PosFrontDesk:
             business_id, table_id = ref["business_id"], ref["table_id"]
         if not business_id:
             raise PosError(400, "code", "Scan the shop's QR first.")
+        print_block = payload.get("print") if isinstance(payload.get("print"), dict) else None
+        if print_block is not None:  # QR print (owner 2026-12-13): a takeaway order of print-rate lines + files
+            if self.printer is None:
+                raise PosError(404, "print", "This shop does not take print orders.")
+            payload = {**payload, "kind": "takeaway"}
+            table_id = None
         kind = str(payload.get("kind") or ("dine_in" if table_id else "takeaway"))
         if kind not in FLOWS:
             raise PosError(400, "kind", "kind must be dine_in, takeaway or delivery.")
@@ -1261,12 +1279,19 @@ class PosFrontDesk:
             else:
                 table_id = None
             if not staff_made:
+                # a print order counts only until it is handed over (the money may come a little later)
                 open_now = conn.execute("SELECT COUNT(*) AS n FROM pos_desk_orders WHERE business_id = ? AND customer_user = ?"
-                                        " AND stage NOT IN ('done', 'rejected', 'cancelled')", (business_id, user)).fetchone()["n"]
+                                        " AND stage NOT IN ('done', 'rejected', 'cancelled') AND NOT (stage = 'handed' AND"
+                                        " id IN (SELECT order_id FROM pos_print_jobs))", (business_id, user)).fetchone()["n"]
                 if open_now >= MAX_OPEN_PER_CUSTOMER:
                     raise PosError(429, "too_many", "You already have 3 orders running here. Wait for one to finish.")
-            items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user,
-                                     check_left=not staff_made)
+            print_quote = None
+            if print_block is not None:
+                made = self.printer.lines_for(conn, business_id, user, print_block)
+                items, print_quote = made["items"], made["quote"]
+            else:
+                items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user,
+                                         check_left=not staff_made)
             address = _clean(payload.get("address"), 240)
             lat, lng = self._pin(payload.get("lat"), payload.get("lng"))
             if kind == "delivery" and len(address) < 6 and lat is None:
@@ -1281,7 +1306,7 @@ class PosFrontDesk:
                     pos_bargain.spend_deal(conn, line["deal_id"], order_id, now)
             notes = reserved_note + str(payload.get("notes") or "")
             token = 0
-            if src == "desk_phone":
+            if src == "desk_phone" or print_quote is not None:
                 # Owner 2026-12-04: the customer at the entrance desk gets a TOKEN (today's count of this shop's orders,
                 # India day) and the kitchen sees the same number on the order.
                 token = self.token_today(conn, business_id)
@@ -1299,6 +1324,8 @@ class PosFrontDesk:
                           "awaiting_pay" if awaiting_pay else "placed", order_id))
             if awaiting_pay:
                 conn.execute("UPDATE pos_desk_orders SET pay_choice = 'escrow' WHERE id = ?", (order_id,))
+            if print_quote is not None:
+                self.printer.attach(conn, business_id, order_id, token, print_quote)
             self._event(conn, order_id, business_id, "awaiting_pay" if awaiting_pay else "placed", user)
             row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
             targets = self._targets(conn, business_id, "new")
@@ -1505,6 +1532,12 @@ class PosFrontDesk:
         out = self.set_order_rules(business_id, user, got, said=text, te=te)
         return {**out, "changed": found, "reply": ("సరే. " if te else "Done. ") + out["summary"]}
 
+    @staticmethod
+    def _is_print(conn: sqlite3.Connection, order_id: str) -> bool:
+        from app.services.pos_print import job_row
+
+        return job_row(conn, order_id) is not None
+
     def _paid_or_known(self, row: Dict[str, Any]) -> tuple:
         """Owner 2026-12-12: (paid up front, known buyer). Paid = the safe-pay money is held. Known = the buyer is in the
         shop (table QR, the shop's desk phone) or has COLLECTED an order from this shop before (same app account or
@@ -1530,6 +1563,8 @@ class PosFrontDesk:
                 if not self._rules(conn, business_id)["auto_accept"]:
                     return False
                 row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+                if self._is_print(conn, order_id):
+                    return False  # a print order: money first or at the counter, never the cash-order ask
             paid, known = self._paid_or_known(row)
             return not paid and not known
         except Exception:
@@ -1569,6 +1604,9 @@ class PosFrontDesk:
                 km = round(self._km(pin, (row["lat"], row["lng"])), 1)
         total = sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
         paid, known = self._paid_or_known(row)
+        with self.store._connect() as conn:
+            if self._is_print(conn, order_id):
+                known = True  # a print order is never a "new buyer's cash order": the money comes first or at the counter
         verdict = decide(rules, {"kind": row["kind"], "total_paise": total, "items": [i["name"] for i in items]},
                          self._now(), short=short, alternatives=alternatives, km=km, paid=paid, known=known)
         if verdict["action"] == "accept":
@@ -1667,6 +1705,19 @@ class PosFrontDesk:
             # Owner 2026-12-02: the people of an order can reach each other by an ASKODOX call from it.
             "customer_on_askodox": bool(row.get("customer_user")) and not str(row.get("customer_user")).startswith("weblink-"),
         }
+        from app.services import pos_print
+
+        printed = pos_print.job_view(conn, row)
+        if printed is not None:  # QR print: its own words, lane and cancel rule (design section 15.4)
+            job = pos_print.job_row(conn, row["id"])
+            words = pos_print.stage_words(job, row["stage"], printed["token"])
+            if words:
+                out["stage_text"] = {"en": words[0], "te": words[1]}
+            out["flow"] = list(pos_print.PRINT_FLOW)
+            out["next_stage"] = {"ready": "handed", "handed": "done"}.get(row["stage"])
+            out["can_cancel"] = row["stage"] in ("placed", "accepted") and not job["sent_at"]
+            out["print"] = printed
+            out["token"] = printed["token"]
         self._view_extras(conn, row, out)
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
@@ -1831,6 +1882,12 @@ class PosFrontDesk:
                 continue
             stage, kind = row["stage"], row["kind"]
             new, fields, note = None, {}, ""
+            if self._is_print(conn, row["id"]):
+                # a print order moves only by the print taps (claim / printed / handed); here only handed + paid -> done
+                if stage == "handed" and self._paid_up(conn, row):
+                    self._set_stage(conn, row, "done", "system:auto", "ఆటో: డబ్బు అందింది, పూర్తి (auto, paid)")
+                    moved.append((row, "done"))
+                continue
             if stage == "accepted":
                 new, note = "preparing", "ఆటో: తయారీ మొదలైంది (auto)"
                 fields["ready_by"] = self._ready_by(conn, row)
@@ -1945,11 +2002,20 @@ class PosFrontDesk:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
             if row is None:
                 raise PosError(404, "order", "Order not found.")
-            if row["stage"] not in ("placed", "awaiting_pay"):
+            from app.services.pos_print import job_row
+
+            job = job_row(conn, order_id)
+            open_print = job is not None and row["stage"] == "accepted" and not job["sent_at"] and not job["billed_at"]
+            if row["stage"] not in ("placed", "awaiting_pay") and not open_print:
                 raise PosError(409, "stage", "The shop already accepted this order. Ask the shop to cancel it.")
             conn.execute("UPDATE pos_desk_orders SET stage = 'cancelled', updated_at = ? WHERE id = ?", (self._now().isoformat(), order_id))
             self._event(conn, order_id, row["business_id"], "cancelled", user, "cancelled by the customer")
-            return self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), user)
+            view = self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), user)
+        if job is not None and self.printer is not None:
+            self.printer.on_closed(order_id, "cancelled")
+            with self.store._connect() as conn:
+                view = self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), user)
+        return view
 
     def set_pay_choice(self, user: str, order_id: str, choice: str) -> Dict[str, Any]:
         """Owner 2026-11-18: the customer chooses cash or online. Cash = the shop collects it at the counter / table;
@@ -2027,6 +2093,13 @@ class PosFrontDesk:
         if not row.get("customer_user"):
             return
         en, te = STAGE_TEXT[stage]
+        from app.services import pos_print
+
+        with self.store._connect() as conn:
+            job = pos_print.job_row(conn, row["id"])
+        words = pos_print.stage_words(job, stage, int(job["token"] or 0)) if job is not None else None
+        if words:
+            en, te = words
         title = f"{te.split('.')[0]}" if stage not in _THANKS else te
         self._push([row["customer_user"]], title[:70], (extra or en)[:160], f"/order-desk/track/{row['id']}", f"desk:{row['id']}:{stage}")
 
@@ -2066,6 +2139,22 @@ class PosFrontDesk:
                 self._set_stage(conn, row, "rejected", user, note or "no item available", reason=_clean(note, 160) or "not_available")
         if not kept:
             self._tell_customer(row, "rejected", "ఈ ఐటమ్స్ ఇప్పుడు లేవు (these items are finished)")
+            if self.printer is not None:
+                self.printer.on_closed(order_id, "rejected")
+            return self.order(business_id, user, order_id)
+        with self.store._connect() as conn:
+            is_print = self._is_print(conn, order_id)
+        if is_print:  # QR print: no KOT, no kitchen push, no unpaid bill -- the money / print taps move it
+            with self.store._tx() as conn:
+                row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+                self._set_stage(conn, row, "accepted", user, note)
+                job = conn.execute("SELECT pay_mode FROM pos_print_jobs WHERE order_id = ?", (order_id,)).fetchone()
+                if job is not None and job["pay_mode"] == "counter":  # the buyer pays at the counter: print it now
+                    conn.execute("UPDATE pos_print_jobs SET print_ok_at = COALESCE(print_ok_at, ?), print_ok_by ="
+                                 " COALESCE(print_ok_by, ?) WHERE order_id = ?", (self._now().isoformat(), user, order_id))
+            self._tell_customer(row, "accepted")
+            if self.printer is not None:
+                self.printer._became_ready(business_id, order_id)
             return self.order(business_id, user, order_id)
         # the real POS order + KOT, made as the owner (a system action; the actor is in the desk timeline)
         try:
@@ -2122,6 +2211,8 @@ class PosFrontDesk:
                 raise PosError(409, "stage", "This order is already closed.")
             self._set_stage(conn, row, "rejected", user, reason, reason=_clean(reason, 160))
         self._tell_customer(row, "rejected", _clean(reason, 120))
+        if self.printer is not None:
+            self.printer.on_closed(order_id, "rejected")
         return self.order(business_id, user, order_id)
 
     def advance(self, business_id: str, user: str, order_id: str, stage: str, assignee: str = "",
@@ -2148,6 +2239,11 @@ class PosFrontDesk:
                     self._assign_user(conn, row, _clean(assignee_user, 60))
                     row["assignee_user"] = _clean(assignee_user, 60)
                 flow = FLOWS[row["kind"]]
+                if self._is_print(conn, order_id):
+                    # QR print: preparing only by a claim, ready only by "printed"; a tap here hands over / closes
+                    flow = ("placed", "accepted", "preparing", "ready", "handed", "done")
+                    if stage not in ("handed", "done") and row["stage"] != stage:
+                        raise PosError(409, "stage", "ప్రింట్ ఆర్డర్: 'ప్రింట్ చేయి' / 'ప్రింట్ అయింది' బటన్లు వాడండి.")
                 if row["stage"] == stage and stage in _GOT_IT_OR_DONE:  # already there (moved by itself when the money came in): no error
                     raise _SameStage()
                 if row["stage"] in CLOSED or row["stage"] == "placed":
@@ -2231,7 +2327,8 @@ class PosFrontDesk:
         self._push([u for u in who if u != actor], title, f"#{row['id'][-5:]}", f"/desk/{biz}", f"desk:{row['id']}:{stage}:step")
 
     def bill(self, business_id: str, user: str, order_id: str, payments: Optional[List[Dict[str, Any]]] = None,
-             client_txn_id: str = "", customer_id: Optional[str] = None) -> Dict[str, Any]:
+             client_txn_id: str = "", customer_id: Optional[str] = None,
+             pay_full: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
         """Bill through the POS core (GST only if the shop is registered). ``payments`` are the cashier's confirmation of
         what was paid; a bill not fully paid needs a ``customer_id`` (the balance goes on that customer's credit)."""
         with self.store._connect() as conn:
@@ -2242,6 +2339,15 @@ class PosFrontDesk:
             if row is None:
                 raise PosError(404, "order", "Order not found.")
             row = dict(row)
+            is_print = self._is_print(conn, order_id)
+        if is_print and not row["invoice_id"] and pay_full is None and self.printer is not None:
+            # QR print at the counter: a bill is made only when the money is taken, paid in full, walk-in
+            method = str(((payments or [{}])[0] or {}).get("method") or "cash")
+            if method not in ("cash", "upi"):
+                method = "upi" if method in ("card", "online", "other_upi") else "cash"
+            if not payments:
+                raise PosError(409, "money_first", "ప్రింట్ ఆర్డర్: డబ్బు తీసుకున్నప్పుడే బిల్ (cash / UPI ఎంచుకోండి).")
+            return self.printer.confirm_money(business_id, user, order_id, method)
         if not row["pos_order_id"]:
             raise PosError(409, "stage", "Accept the order before billing it.")
         txn = _clean(client_txn_id, 64) or f"dskbill-{order_id}"
@@ -2266,9 +2372,11 @@ class PosFrontDesk:
                 line_discounts = pos_bargain.deal_discounts(items, prices)
         except Exception:
             line_discounts = {}
-        result = self.restaurant.bill(business_id, user, row["pos_order_id"],
-                                      {"client_txn_id": txn, "payments": payments or [], "include_unsent": True,
-                                       "customer_id": customer_id, "line_discounts": line_discounts})
+        bill_data = {"client_txn_id": txn, "payments": payments or [], "include_unsent": True,
+                     "customer_id": customer_id, "line_discounts": line_discounts}
+        if pay_full:  # paid in full by one way (QR print: the owner confirmed the UPI / the counter took it)
+            bill_data.update(pay_full_method=pay_full.get("method") or "cash", pay_reference=pay_full.get("reference"))
+        result = self.restaurant.bill(business_id, user, row["pos_order_id"], bill_data)
         with self.store._tx() as conn:
             conn.execute("UPDATE pos_desk_orders SET invoice_id = ?, updated_at = ? WHERE id = ?",
                          (result["id"], self._now().isoformat(), order_id))
@@ -2277,7 +2385,7 @@ class PosFrontDesk:
             self.bills.share_to_user(business_id, result["id"], row["customer_user"], user)
         except Exception:
             pass
-        if payments:  # paid while billing (a table paying after eating, a delivery's cash at the door): it moves on too
+        if payments or pay_full:  # paid while billing (a table paying after eating, a delivery's cash at the door): it moves on too
             self._money_in(business_id, user, {**row, "invoice_id": result["id"]})
         out = self.order(business_id, user, order_id)
         out["invoice_number"] = result.get("number")
