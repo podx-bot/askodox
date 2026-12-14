@@ -120,6 +120,14 @@ fun main() {
     check("te sms", null, "మీ ఖాతా XX1234 లో రూ. జమ Rs.500 అయ్యింది", "IN 50000")
     // Bank SMS -- debits
     check("sbi out", null, "Dear UPI user A/C X1234 debited by 20.0 on date 15Nov26 trf to RAMESH Refno 532012345678. If not u? call 1800111109. -SBI", "OUT 2000 to=RAMESH acct=1234")
+    // Owner 2026-12-14 (super.money adverts on a staff phone asked "is this money you received?"): never money.
+    for ((n, t) in listOf(
+        "tv advert" to "📺 32\" led tvs at ₹1954/m. grab now!",
+        "laptop advert" to "💻 macbook air at ₹24999/m. go!",
+        "phone advert" to "📱 poco & vivo at just ₹2799/m",
+        "watch advert" to "⌚ watches & headsets at just ₹9. hurry!",
+        "referral" to "share your link & invite a friend. they get flat ₹21*",
+    )) check("super.money $n = not money", "super.money", t, "IGNORED")
     // Owner 2026-12-13: Union Bank debit / credit with "Dr" / "Cr" after the account (staff phone asked "came or went?").
     check("union dr out", "JK-UNIONB-S", "Union Bank of India A/c*3776 Dr Rs1.00 on 13-12-26 21:05 by MB 071263717143 Fv.BHUKY, Bal Rs27.56 Not U?Call 18002333/SMS BLOCK 3776 to 8879635472", "OUT 100 to=BHUKY acct=3776")
     check("union cr in", "JK-UNIONB-S", "Union Bank of India A/c*3776 Cr Rs250.00 on 13-12-26 21:05 by UPI 634712345678 Bal Rs277.56", "IN 25000")
@@ -160,6 +168,9 @@ fun main() {
     check("has paid you stays in", null, "Ramesh has paid you ₹300", "IN 30000 payer=Ramesh")
     check("has paid to you stays in", null, "Ramesh has paid ₹300 to you", "IN 30000")
     fun yes(name: String, ok: Boolean) { if (!ok) fails++; println((if (ok) "ok   " else "FAIL ") + name) }
+    yes("a kept advert shape is recognised too", PaymentAlertParser.looksAdvert("📺 32\" led tvs at ₹#/m. grab now!"))
+    yes("a real credit is never an advert", !PaymentAlertParser.looksAdvert("₹500 received from RAMESH KUMAR") &&
+        !PaymentAlertParser.looksAdvert("Rs.1,200 credited to A/c XX1234 by UPI ref 123456789012"))
     yes("bank sender JD-HDFCBK-S", PaymentAlertParser.isBankSender("JD-HDFCBK-S"))
     yes("bank sender old AD-HDFCBK", PaymentAlertParser.isBankSender("AD-HDFCBK"))
     yes("bank sender VM-ICICIT-T", PaymentAlertParser.isBankSender(" VM-ICICIT-T "))

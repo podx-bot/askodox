@@ -126,7 +126,10 @@ DEFAULT_ROLES = ("owner", "manager", "cashier")
 # Extra wording the phones use on top of the phrases built into the app (PaymentAlertParser.kt), so new
 # payment-app wording is fixed with a server deploy instead of a new app build. Lower case.
 EXTRA_INCOMING_PHRASES = ("money received", "has sent you", "transferred to your")
-EXTRA_REJECT_PHRASES: tuple = ()
+# Owner 2026-12-14 (super.money adverts "32\" led tvs at ₹1954/m. grab now!" asked "is this money you received?"):
+# reach the phones already installed at once; the next app build also knows them itself (looksAdvert).
+EXTRA_REJECT_PHRASES: tuple = ("grab now", "at just ₹", "hurry!", "invite a friend", "share your link", "shop now",
+                               "buy now", "/m. go!")
 # Bank / provider confirmation comes ONLY through pos_payment_providers (signed webhook + API re-check),
 # which calls record_verified(). A phone can never mark an event verified.
 VERIFIED_PROVIDERS: Dict[str, str] = {"razorpay": "Razorpay"}

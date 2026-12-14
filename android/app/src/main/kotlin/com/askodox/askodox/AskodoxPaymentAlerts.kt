@@ -828,8 +828,17 @@ object AskodoxPaymentAlerts {
     fun learned(context: Context, key: String): List<String> =
         try { strings(JSONArray(prefs(context).getString(key, "[]") ?: "[]")) } catch (_: Exception) { emptyList() }
 
-    fun unknowns(context: Context): JSONArray =
-        try { JSONArray(prefs(context).getString("unknown", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+    fun unknowns(context: Context): JSONArray {
+        val all = try { JSONArray(prefs(context).getString("unknown", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        // Owner 2026-12-14: adverts an older build kept as "did you receive this?" are dropped (never asked again).
+        val keep = JSONArray()
+        for (i in 0 until all.length()) {
+            val item = all.optJSONObject(i) ?: continue
+            if (!PaymentAlertParser.looksAdvert(item.optString("template"))) keep.put(item)
+        }
+        if (keep.length() != all.length()) prefs(context).edit().putString("unknown", keep.toString()).apply()
+        return keep
+    }
 
     /** A payment-app message with one amount whose wording we do not know yet: kept ON THIS PHONE (max 20) for
      * the person to answer "did you receive this?". Only the shape (amount as ₹#) + amount + app + time. */
