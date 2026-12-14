@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="te"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Te';src:url('../../../assets/fonts/noto/NotoSansTelugu-Regular.ttf');font-weight:400}
+@font-face{font-family:'Te';src:url('../../../assets/fonts/noto/NotoSansTelugu-Bold.ttf');font-weight:700}
+:root{--cream:#FFF6E8;--teal:#0F5E63;--teal2:#E3F0EF;--saf:#FF8A3D;--saf2:#FFE7D6;--brown:#2B1A0B;--line:#EBD9BF;--green:#1E7A3C;--green2:#E2F3E7;--grey:#8a7a66;--red:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d2c4;font-family:'Inter','Te','DejaVu Sans','Noto Color Emoji',sans-serif;color:var(--brown)}
+section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display:block}
+.p440{width:440px}.p920{width:920px}.p520{width:520px}
+.cap{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;background:var(--teal);color:#fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+.num.shop{background:var(--saf);color:var(--brown)}
+.who{font-size:14px;font-weight:700;color:var(--saf)}
+.who.shop{color:var(--teal)}
+.title{font-size:21px;font-weight:700;line-height:1.35}
+.sub{font-size:14.5px;color:#5a4636;line-height:1.5;margin-top:2px}
+.phone{width:372px;margin:0 auto;border:10px solid #1f1f22;border-radius:38px;background:var(--cream);overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.sbar{display:flex;justify-content:space-between;font-size:12px;padding:6px 16px 4px;background:#fff;color:#333;font-weight:600}
+.url{background:#fff;padding:2px 10px 8px}
+.url div{background:#f0ede6;border-radius:18px;padding:7px 12px;font-size:12.5px;color:#444}
+.appbar{background:var(--teal);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:16px}
+.appbar .sq{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:16px}
+.appbar .sp{flex:1}
+.screen{padding:14px;min-height:600px}
+.pagetitle{font-size:18px;font-weight:700;margin:2px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.small{font-size:12.5px;color:#6b5847;line-height:1.5}
+.t15{font-size:15px;line-height:1.5}
+.b{font-weight:700}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13.5px;margin:6px 5px 0 0;background:#fff}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn{display:block;text-align:center;border-radius:16px;padding:14px;font-weight:700;font-size:16.5px;margin-top:9px}
+.btn.main{background:var(--saf);color:var(--brown)}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.out{border:2px solid var(--teal);color:var(--teal);background:#fff}
+.btn.grey{border:1.5px solid var(--line);color:#6b5847;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.note{background:var(--teal2);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.5;color:#123f42;margin-top:8px}
+.eyebar{display:flex;align-items:center;gap:8px;background:#fff;border-top:1px solid var(--line);padding:8px 10px}
+.eyebar .box{flex:1;border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;color:#9a8b78}
+.eyebar .ic{width:30px;height:30px;border-radius:50%;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:14px}
+.token{font-size:56px;font-weight:700;color:var(--teal);text-align:center;line-height:1.1}
+.steps{display:flex;justify-content:space-between;margin:10px 0 4px}
+.steps div{flex:1;text-align:center;font-size:11.5px;color:#8a7a66}
+.steps .dot{width:22px;height:22px;border-radius:50%;margin:0 auto 4px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.steps .done .dot{background:var(--green);border-color:var(--green)}
+.steps .now .dot{background:var(--saf);border-color:var(--saf)}
+.steps .done,.steps .now{color:var(--brown);font-weight:700}
+.amount{font-size:34px;font-weight:700;text-align:center}
+.okline{background:var(--green2);color:var(--green);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.waitline{background:var(--saf2);color:#8a4210;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.file{display:flex;gap:10px;align-items:center}
+.file .fi{width:38px;height:44px;border-radius:8px;background:var(--saf2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px;margin-top:6px}
+.stepper span{padding:4px 11px}.stepper .m{background:#f4efe6}
+.sumrow{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.sumtot{display:flex;justify-content:space-between;font-size:18px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.banner{background:#1f1f22;color:#fff;border-radius:14px;padding:10px 12px;margin:8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.banner .bi{width:34px;height:34px;border-radius:9px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700}
+/* desk */
+.pc{border-radius:12px;overflow:hidden;border:1px solid #bdb3a3;box-shadow:0 8px 24px rgba(0,0,0,.15);background:#fff}
+.pcbar{background:#e8e4dc;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.pcbar .d{width:11px;height:11px;border-radius:50%;background:#d0c8ba}
+.pcbar .u{flex:1;background:#fff;border-radius:14px;padding:5px 12px;font-size:12.5px;color:#444;margin-left:10px}
+.deskhead{background:var(--teal);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.deskhead .t{font-size:19px;font-weight:700;flex:1}
+.deskhead .c{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 12px;font-size:14px}
+.job{display:grid;grid-template-columns:92px 1fr 190px 200px;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fff}
+.job.top{background:#fffaf2}
+.job .tk{font-size:30px;font-weight:700;color:var(--teal);text-align:center;line-height:1}
+.job .tk small{display:block;font-size:12px;color:#8a7a66;font-weight:400;margin-top:4px}
+.job .st{font-size:14px;font-weight:700;border-radius:10px;padding:7px 10px;text-align:center}
+.st.ok{background:var(--green2);color:var(--green)}.st.wait{background:var(--saf2);color:#8a4210}.st.done{background:#eee;color:#555}
+.job .bt{display:flex;flex-direction:column;gap:6px}
+.job .bt div{border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:15px}
+.switch{display:inline-block;width:46px;height:26px;border-radius:13px;background:#d6cfc3;position:relative;vertical-align:middle}
+.switch:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+/* kit map */
+.kit{display:grid;grid-template-columns:44px 1fr 92px;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.kit .e{font-size:26px;text-align:center}
+.kit .n{font-size:15px;font-weight:700;line-height:1.4}
+.kit .w{font-size:13px;color:#5a4636;line-height:1.45;margin-top:2px}
+.kit .s{font-size:13px;font-weight:700;border-radius:10px;padding:6px 4px;text-align:center}
+.kit .s.y{background:var(--green2);color:var(--green)}.kit .s.n{background:var(--saf2);color:#8a4210}
+.kit.now{border:2.5px solid var(--saf)}
+/* overview */
+.ov{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:6px}
+.ov .e{width:48px;height:48px;border-radius:14px;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.ov .e.s{background:var(--saf2)}
+.ov .tx{font-size:15.5px;line-height:1.45}
+.ov .wh{font-size:12px;font-weight:700;color:var(--saf)}
+.ov .wh.s{color:var(--teal)}
+.arrow{text-align:center;color:var(--teal);font-size:18px;line-height:1;margin:0 0 6px}
+.foot{background:var(--teal);color:#fff;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin-top:12px}
+/* poster */
+.counter{background:linear-gradient(#efe6d6,#e2d4bd);border-radius:18px;padding:26px 0 0;position:relative;height:640px;overflow:hidden}
+.poster{width:300px;margin:0 auto;background:#fff;border-radius:14px;padding:18px 18px 14px;text-align:center;box-shadow:0 10px 22px rgba(0,0,0,.2);border-top:12px solid var(--teal)}
+.stand{width:120px;height:26px;background:#bfae93;margin:0 auto;border-radius:0 0 10px 10px}
+.desk{position:absolute;left:0;right:0;bottom:0;height:70px;background:#9c7f5a}
+</style></head><body>
+
+<!-- P0 overview -->
+<section id="p0" class="p440">
+  <div class="title" style="font-size:22px">🖨️ జిరాక్స్ షాప్‌లో QR ప్రింట్</div>
+  <div class="sub" style="margin-bottom:14px">కస్టమర్ తన ఫోన్ నుంచే ఫైల్ పంపుతారు. షాప్ ఒక్క టచ్‌తో ప్రింట్ చేస్తుంది. కింది బొమ్మలు ఒక్కొక్కటి చూపిస్తాయి.</div>
+  <div class="ov"><div class="e">📷</div><div><div class="wh">కస్టమర్</div><div class="tx">కౌంటర్ దగ్గర <b>QR స్కాన్</b> చేస్తారు. యాప్ అక్కర్లేదు.</div></div></div>
+  <div class="arrow">▼</div>
+  <div class="ov"><div class="e">📄</div><div><div class="wh">కస్టమర్</div><div class="tx">PDF / ఫోటో పంపుతారు. కాపీలు, B&amp;W / కలర్ ఎంచుకుంటారు.</div></div></div>
+  <div class="arrow">▼</div>
+  <div class="ov"><div class="e">₹</div><div><div class="wh">కస్టమర్</div><div class="tx">మొత్తం కనిపిస్తుంది. <b>షాప్ ఓనర్ UPI కే</b> కడతారు (లేదా ప్రింట్ అయ్యాక కౌంటర్‌లో).</div></div></div>
+  <div class="arrow">▼</div>
+  <div class="ov"><div class="e s">🔔</div><div><div class="wh s">షాప్</div><div class="tx">ఫోన్ చెబుతుంది: “22 రూపాయలు వచ్చాయి”. ప్రింట్ కార్డ్ పైకి వస్తుంది.</div></div></div>
+  <div class="arrow">▼</div>
+  <div class="ov"><div class="e s">🖨️</div><div><div class="wh s">షాప్</div><div class="tx">కంప్యూటర్ / ఫోన్‌లో <b>“ప్రింట్ చేయి”</b> ఒక్క టచ్. ప్రింటర్ ప్రింట్ చేస్తుంది.</div></div></div>
+  <div class="arrow">▼</div>
+  <div class="ov"><div class="e">✅</div><div><div class="wh">కస్టమర్</div><div class="tx">“ప్రింట్ రెడీ · టోకెన్ 12” వస్తుంది. కౌంటర్‌లో తీసుకుంటారు.</div></div></div>
+  <div class="foot">🔒 కొత్త మిషన్ అక్కర్లేదు: QR స్టాండ్ + షాప్‌లో ఉన్న కంప్యూటర్ / ఫోన్ + ప్రింటర్.<br>డబ్బు నేరుగా ఓనర్‌కే వెళ్తుంది. ASKODOX పట్టుకోదు. ఫైల్ 2 గంటల్లో తీసేస్తాం.</div>
+</section>
+
+<!-- P1 QR stand -->
+<section id="p1" class="p440">
+  <div class="cap"><div class="num">1</div><div><div class="who">కస్టమర్</div><div class="title">కౌంటర్ మీద QR స్టాండ్</div><div class="sub">ఫోన్ కెమెరా లేదా Google Lens తో స్కాన్ చేస్తే, షాప్ ప్రింట్ పేజీ తెరుచుకుంటుంది.</div></div></div>
+  <div class="counter">
+    <div class="poster">
+      <div class="small b" style="color:var(--teal);font-size:14px">శ్రీ సాయి జిరాక్స్</div>
+      <div style="font-size:23px;font-weight:700;margin:8px 0 2px">📄 ప్రింట్ కోసం<br>స్కాన్ చేయండి</div>
+      <div style="font-size:15px;color:#555">Scan to print</div>
+      <canvas id="qr" width="200" height="200" style="margin:12px auto 6px;display:block"></canvas>
+      <div class="small">కెమెరా / Google Lens తో స్కాన్ చేయండి<br>(PhonePe / GPay తో కాదు)</div>
+      <div class="small" style="margin-top:8px;color:var(--teal);font-weight:700">ASKODOX</div>
+    </div>
+    <div class="stand"></div>
+    <div class="desk"></div>
+  </div>
+  <div class="note">ఈ పోస్టర్ ఓనర్ సెటప్‌లోనే వస్తుంది. ఒక్క టచ్‌తో ప్రింట్ చేసి స్టాండ్‌లో పెట్టొచ్చు. (బొమ్మలోని QR నమూనా మాత్రమే.)</div>
+</section>
+
+<!-- P2 pick file -->
+<section id="p2" class="p440">
+  <div class="cap"><div class="num">2</div><div><div class="who">కస్టమర్</div><div class="title">ఫైల్ పంపడం</div><div class="sub">యాప్ లేకపోయినా పనిచేస్తుంది. ఫోన్ బ్రౌజర్‌లోనే.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>10:24</span><span>📶 🔋</span></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/print</div></div>
+    <div class="screen">
+      <div class="small b" style="color:var(--teal);font-size:14px">శ్రీ సాయి జిరాక్స్ · ఓపెన్</div>
+      <div class="pagetitle" style="font-size:21px">📄 ప్రింట్ కోసం ఫైల్ పంపండి</div>
+      <div class="card" style="text-align:center;border:2px dashed var(--teal);background:var(--teal2)">
+        <div style="font-size:36px">📎</div>
+        <div class="b t15">ఫైల్ ఎంచుకోండి</div>
+        <div class="small">PDF · ఫోటో (JPG, PNG) · Word / Excel</div>
+      </div>
+      <div class="card">
+        <div class="file"><div class="fi">📄</div><div><div class="b">resume.pdf</div><div class="small">ఎంచుకున్నారు · 240 KB</div></div></div>
+      </div>
+      <div class="btn main">పంపు</div>
+      <div class="note">🔒 ఫైల్ షాప్ ప్రింట్ కోసమే. ఇచ్చేసిన 2 గంటల్లో, లేదా 24 గంటల్లో తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం.</div>
+      <div class="small" style="margin-top:12px">ఇంకో ఫైల్ తర్వాతి పేజీలో కలపొచ్చు (10 ఫైళ్ళ వరకు).</div>
+    </div>
+  </div>
+</section>
+
+<!-- P3 review -->
+<section id="p3" class="p440">
+  <div class="cap"><div class="num">3</div><div><div class="who">కస్టమర్</div><div class="title">ఎలా ప్రింట్ కావాలి · మొత్తం</div><div class="sub">పేజీలు ASKODOX లెక్కిస్తుంది. రేట్లు షాప్ పెట్టినవే. బిల్‌లో ఇదే మొత్తం.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>10:25</span><span>📶 🔋</span></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/print/…</div></div>
+    <div class="screen" style="padding-top:10px">
+      <div class="card">
+        <div class="file"><div class="fi">📄</div><div><div class="b">resume.pdf</div><div class="small">3 పేజీలు ఉన్నాయి</div></div></div>
+        <div class="small" style="margin-top:8px">పేజీలు: <span class="chip on" style="margin:0 4px">అన్నీ</span> కాపీలు: <span class="stepper"><span class="m">−</span><span class="b">2</span><span class="m">+</span></span></div>
+        <div><span class="chip on">B&amp;W</span><span class="chip">కలర్</span><span class="chip on">ఒక వైపు</span><span class="chip">రెండు వైపులా</span><span class="chip on">A4</span></div>
+      </div>
+      <div class="card">
+        <div class="file"><div class="fi">🖼️</div><div><div class="b">photo.jpg</div><div class="small">1 పేజీ</div></div></div>
+        <div><span class="chip">B&amp;W</span><span class="chip on">కలర్</span><span class="chip on">A4</span><span class="chip">కాపీలు 1</span></div>
+      </div>
+      <div class="small b" style="color:var(--teal);margin:-2px 0 8px">+ ఇంకో ఫైల్</div>
+      <div class="card">
+        <div class="b t15">షాప్‌లో ఉన్నారా?</div>
+        <div><span class="chip">అవును · ప్రింట్ అయ్యాక కౌంటర్‌లో కడతా</span><span class="chip on">కాదు · ఇప్పుడే కడతా</span></div>
+        <div class="small" style="margin-top:8px">పేరు: <b>రవి</b> &nbsp; ఫోన్: <b>90000 00000</b></div>
+      </div>
+      <div class="card">
+        <div class="sumrow"><span>B&amp;W · 6 పేజీలు × ₹2</span><span>₹12</span></div>
+        <div class="sumrow"><span>కలర్ · 1 పేజీ × ₹10</span><span>₹10</span></div>
+        <div class="sumtot"><span>మొత్తం</span><span>₹22</span></div>
+      </div>
+      <div class="row"><div class="btn grey" style="font-size:14px">ఆపు</div><div class="btn main" style="flex:2">పంపు</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- P4 pay -->
+<section id="p4" class="p440">
+  <div class="cap"><div class="num">4</div><div><div class="who">కస్టమర్</div><div class="title">టోకెన్ + షాప్ UPI కి కట్టడం</div><div class="sub">డబ్బు నేరుగా షాప్ ఓనర్‌కే. ASKODOX మధ్యలో పట్టుకోదు.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>10:26</span><span>📶 🔋</span></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/o/…</div></div>
+    <div class="screen">
+      <div class="small" style="text-align:center">మీ టోకెన్</div>
+      <div class="token">12</div>
+      <div class="steps">
+        <div class="done"><div class="dot">✓</div>పంపాం</div>
+        <div class="now"><div class="dot">₹</div>కట్టండి</div>
+        <div><div class="dot"></div>ప్రింట్</div>
+        <div><div class="dot"></div>రెడీ</div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <div class="small" style="text-align:center">శ్రీ సాయి జిరాక్స్ కి (ఓనర్ UPI)</div>
+        <div class="amount">₹22.37</div>
+        <div class="small" style="text-align:center">37 పైసలు ఎక్కువ: మీ డబ్బు ఏదో షాప్ గుర్తుపట్టడానికి</div>
+        <div class="btn main">UPI యాప్‌లో కట్టు</div>
+        <div class="small" style="margin-top:8px;text-align:center">UPI ID: <b>saixerox@upi</b> &nbsp;<span style="color:var(--teal);font-weight:700">కాపీ</span></div>
+      </div>
+      <div class="btn out">కట్టాను</div>
+      <div class="small" style="margin-top:10px">ఈ పేజీ తనంతట తనే మారుతుంది. ప్రింట్ అవ్వకముందు రద్దు చేయొచ్చు.</div>
+    </div>
+  </div>
+</section>
+
+<!-- P5 shop phone -->
+<section id="p5" class="p440">
+  <div class="cap"><div class="num shop">5</div><div><div class="who shop">షాప్ ఫోన్</div><div class="title">డబ్బు రాగానే ప్రింట్ కార్డ్</div><div class="sub">పేమెంట్ వాయిస్ డబ్బు చూసి, ఆ కార్డ్‌ని పైకి తెస్తుంది. ఒక్క టచ్ = ప్రింట్.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>10:27</span><span>📶 🔋</span></div>
+    <div class="banner"><div class="bi">A</div><div>🔊 “22 రూపాయలు వచ్చాయి”<br><span style="color:#bbb;font-size:12px">ప్రింట్ టోకెన్ 12 · రవి</span></div></div>
+    <div class="appbar"><div class="sq">☰</div><div class="sp">ASKODOX</div><div class="sq">+</div></div>
+    <div class="screen" style="min-height:520px">
+      <div class="pagetitle">లైవ్ ఆర్డర్లు</div>
+      <div class="card" style="border:2px solid var(--saf)">
+        <div style="display:flex;justify-content:space-between"><span class="b" style="font-size:17px">🖨️ టోకెన్ 12 · రవి</span><span class="small">1 ని. క్రితం</span></div>
+        <div class="okline">✓ ₹22.37 UPI లో వచ్చింది</div>
+        <div class="small" style="font-size:13.5px;color:var(--brown)">📄 resume.pdf · 3 పేజీలు × 2 · B&amp;W · ఒక వైపు · A4<br>🖼️ photo.jpg · 1 × కలర్ · A4</div>
+        <div class="row"><div class="btn grey" style="font-size:14px">ఆపు</div><div class="btn main" style="flex:2">🖨️ ప్రింట్ చేయి</div></div>
+      </div>
+      <div class="card" style="opacity:.75">
+        <div class="b">🖨️ టోకెన్ 13 · సునీత</div>
+        <div class="waitline">కౌంటర్‌లో కడతారు · ₹24</div>
+        <div class="small">📄 notes.pdf · 12 పేజీలు · B&amp;W</div>
+      </div>
+      <div class="note">కంప్యూటర్ లేదా? “ప్రింట్ చేయి” నొక్కితే ఈ ఫోన్‌లోనే PDF తెరుచుకుంటుంది. అక్కడి నుంచి ప్రింటర్‌కి పంపండి.</div>
+    </div>
+    <div class="eyebar"><div class="ic">+</div><div class="box">ఈ పేజీ గురించి అడగండి…</div><div class="ic">👁</div><div class="ic">🎤</div></div>
+  </div>
+</section>
+
+<!-- P6 PC -->
+<section id="p6" class="p920">
+  <div class="cap"><div class="num shop">6</div><div><div class="who shop">షాప్ కంప్యూటర్</div><div class="title">ASKODOX ప్రింట్ డెస్క్ (ఇన్‌స్టాల్ అక్కర్లేదు)</div><div class="sub">Chrome లో askodox.com/print తెరిచి, యాప్‌లో వచ్చే కోడ్‌తో ఒక్కసారి జత చేయాలి. “ప్రింట్ చేయి” నొక్కితే Chrome ప్రింట్ బాక్స్ వస్తుంది, అక్కడి నుంచి ప్రింటర్‌కి.</div></div></div>
+  <div class="pc">
+    <div class="pcbar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="u">🔒 askodox.com/print</span></div>
+    <div class="deskhead"><div class="t">🖨️ ASKODOX ప్రింట్ డెస్క్ · శ్రీ సాయి జిరాక్స్</div><div class="c">ఈరోజు 23 ఆర్డర్లు</div></div>
+    <div class="job top">
+      <div class="tk">12<small>రవి</small></div>
+      <div class="t15">📄 resume.pdf · 3 పేజీలు × 2 · B&amp;W · A4<br>🖼️ photo.jpg · 1 × కలర్ · A4</div>
+      <div class="st ok">✓ ₹22.37 వచ్చింది</div>
+      <div class="bt"><div style="background:var(--saf);color:var(--brown)">🖨️ ప్రింట్ చేయి</div></div>
+    </div>
+    <div class="job">
+      <div class="tk">13<small>సునీత</small></div>
+      <div class="t15">📄 notes.pdf · 12 పేజీలు · B&amp;W · A4</div>
+      <div class="st wait">కౌంటర్‌లో కడతారు · ₹24</div>
+      <div class="bt"><div style="background:var(--teal);color:#fff">🖨️ ప్రింట్ చేయి</div><div style="border:1.5px solid var(--line);color:#6b5847;font-size:13px;padding:7px">క్యాష్ / UPI తీసుకున్నాం</div></div>
+    </div>
+    <div class="job">
+      <div class="tk">11<small>కిరణ్</small></div>
+      <div class="t15">📄 certificate.pdf · 1 పేజీ × 3 · B&amp;W</div>
+      <div class="st done">✓ ప్రింట్ అయింది</div>
+      <div class="bt"><div style="border:2px solid var(--teal);color:var(--teal)">ఇచ్చేశాం</div></div>
+    </div>
+    <div style="padding:14px 18px;display:flex;gap:12px;align-items:center;background:#faf6ef">
+      <span class="switch"></span>
+      <span class="t15"><b>ఆటో ప్రింట్</b> (₹100 లోపు, B&amp;W, ఒక వైపు, A4): డబ్బు రాగానే తనంతట తనే ప్రింట్ అవుతుంది. <span style="color:#8a4210;font-weight:700">మీరు “అవును” అంటేనే ఈ స్విచ్ వస్తుంది.</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- P7 ready -->
+<section id="p7" class="p440">
+  <div class="cap"><div class="num">7</div><div><div class="who">కస్టమర్</div><div class="title">ప్రింట్ రెడీ</div><div class="sub">షాప్ “ప్రింట్ అయింది” నొక్కగానే కస్టమర్ పేజీ మారుతుంది (యాప్ ఉంటే నోటిఫికేషన్ కూడా).</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>10:29</span><span>📶 🔋</span></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/o/…</div></div>
+    <div class="screen">
+      <div style="text-align:center;font-size:56px;margin-top:10px">✅</div>
+      <div class="title" style="text-align:center;font-size:24px">ప్రింట్ రెడీ</div>
+      <div class="token" style="font-size:48px">టోకెన్ 12</div>
+      <div class="t15" style="text-align:center">కౌంటర్‌లో తీసుకోండి</div>
+      <div class="steps" style="margin-top:16px">
+        <div class="done"><div class="dot">✓</div>పంపాం</div>
+        <div class="done"><div class="dot">✓</div>కట్టారు</div>
+        <div class="done"><div class="dot">✓</div>ప్రింట్</div>
+        <div class="done"><div class="dot">✓</div>రెడీ</div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="small" style="color:var(--brown);font-size:13.5px">📄 resume.pdf · 6 పేజీలు B&amp;W<br>🖼️ photo.jpg · 1 కలర్<br><b>₹22.37 · కట్టారు</b></div>
+      </div>
+      <div class="btn out">అందింది</div>
+      <div class="note">🗑️ మీ ఫైల్ ఇచ్చేసిన 2 గంటల్లో ASKODOX నుంచి తీసేస్తాం.</div>
+    </div>
+  </div>
+</section>
+
+<!-- P8 setup -->
+<section id="p8" class="p440">
+  <div class="cap"><div class="num shop">⚙</div><div><div class="who shop">ఓనర్ · ఒక్కసారి</div><div class="title">సెటప్: రేట్లు మాటలో చెప్పడం</div><div class="sub">రేట్లు షాపువే. ASKODOX ధర పెట్టదు. ఓనర్ అవును / కాదు / ఆపు మాత్రమే చెబుతారు.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>9:02</span><span>📶 🔋</span></div>
+    <div class="appbar"><div class="sq">←</div><div class="sp">ఫైల్ ప్రింట్ · సెటప్</div></div>
+    <div class="screen" style="min-height:560px">
+      <div class="steps" style="margin:0 0 10px">
+        <div class="now"><div class="dot">1</div>రేట్లు</div>
+        <div><div class="dot" style="color:#8a7a66">2</div>QR స్టాండ్</div>
+        <div><div class="dot" style="color:#8a7a66">3</div>కంప్యూటర్</div>
+      </div>
+      <div class="card" style="background:var(--teal2);border-color:var(--teal2)">
+        <div class="small">🎤 మీరు చెప్పింది</div>
+        <div class="b t15">“B&amp;W 2, కలర్ 10, రెండు వైపులా 1.50, A3 4”</div>
+      </div>
+      <div class="card">
+        <div class="sumrow"><span>B&amp;W · A4 · ఒక వైపు</span><b>₹2 / పేజీ</b></div>
+        <div class="sumrow"><span>కలర్ · A4 · ఒక వైపు</span><b>₹10 / పేజీ</b></div>
+        <div class="sumrow"><span>B&amp;W · A4 · రెండు వైపులా</span><b>₹1.50 / పేజీ</b></div>
+        <div class="sumrow"><span>B&amp;W · A3 · ఒక వైపు</span><b>₹4 / పేజీ</b></div>
+      </div>
+      <div class="b t15" style="margin:6px 0 2px">సరేనా?</div>
+      <div class="row"><div class="btn main">అవును</div><div class="btn out">కాదు</div><div class="btn grey">ఆపు</div></div>
+      <div class="card" style="margin-top:14px">
+        <div class="small"><b>2 · QR స్టాండ్:</b> ఒక్క టచ్‌తో పోస్టర్ ప్రింట్ / షేర్.<br><b>3 · కంప్యూటర్:</b> Chrome లో askodox.com/print → అక్కడ కనిపించే కోడ్ ఇక్కడ → అవును.<br>కంప్యూటర్ లేకపోతే ఫోన్ ఒక్కటే చాలు.</div>
+      </div>
+    </div>
+    <div class="eyebar"><div class="ic">+</div><div class="box">రేట్లు చెప్పండి…</div><div class="ic">👁</div><div class="ic">🎤</div></div>
+  </div>
+</section>
+
+<!-- P9 kit map -->
+<section id="p9" class="p520">
+  <div class="title" style="font-size:22px">🧰 QR కిట్: ప్రతి బిజినెస్‌కి ఒకటి</div>
+  <div class="sub" style="margin-bottom:12px">ఒకే పద్ధతి: <b>స్కాన్ → కస్టమర్ తన పని తనే → ఓనర్ UPI కి కట్టు → షాప్‌కి చేరుతుంది.</b> ఇప్పుడు ఏది ఉంది, ఏది కావాలి:</div>
+  <div class="kit"><div class="e">🛒</div><div><div class="n">కిరాణా / మెడికల్ / షాపులు</div><div class="w">షాప్ QR: మెనూ, ఆర్డర్, సెల్ఫ్ షాపింగ్, ఓనర్ UPI QR</div></div><div class="s y">✅ ఉంది</div></div>
+  <div class="kit"><div class="e">🍽️</div><div><div class="n">హోటల్ / రెస్టారెంట్</div><div class="w">టేబుల్ QR: ఆర్డర్ వంటగదికి, నీళ్ళు / బిల్ అడగటం</div></div><div class="s y">✅ ఉంది</div></div>
+  <div class="kit"><div class="e">🎬</div><div><div class="n">సినిమా / బస్ / ఈవెంట్</div><div class="w">టికెట్ QR, గేట్ దగ్గర చెక్</div></div><div class="s y">✅ ఉంది</div></div>
+  <div class="kit"><div class="e">🏥</div><div><div class="n">హాస్పిటల్ / క్లినిక్ OP</div><div class="w">OP టోకెన్ యాప్‌లో ఉంది · కౌంటర్ QR స్టాండ్ కావాలి</div></div><div class="s n">సగం</div></div>
+  <div class="kit now"><div class="e">🖨️</div><div><div class="n">జిరాక్స్ / మీసేవ / ఫోటో స్టూడియో / లైబ్రరీ</div><div class="w">ఫైల్ పంపు → కట్టు → ప్రింట్ · <b style="color:#8a4210">ఇప్పుడు ఇదే</b></div></div><div class="s n">🆕 ఇప్పుడు</div></div>
+  <div class="kit"><div class="e">💇</div><div><div class="n">సెలూన్ / పార్లర్ / స్పా</div><div class="w">QR: ఈరోజు క్యూ టోకెన్ లేదా టైమ్ స్లాట్</div></div><div class="s n">🆕 కావాలి</div></div>
+  <div class="kit"><div class="e">🔧</div><div><div class="n">రిపేర్ / టైలర్ / లాండ్రీ</div><div class="w">టోకెన్ + “రెడీ” మెసేజ్ ఉంది · కస్టమర్ తానే QR తో ఇచ్చేది కావాలి</div></div><div class="s n">సగం</div></div>
+  <div class="kit"><div class="e">🏋️</div><div><div class="n">జిమ్ / ట్యూషన్ / యోగా</div><div class="w">4 అంకెల కోడ్‌తో హాజరు ఉంది · QR స్కాన్ హాజరు కావాలి</div></div><div class="s n">సగం</div></div>
+  <div class="kit"><div class="e">🏠</div><div><div class="n">రియల్ ఎస్టేట్ / ఇన్సూరెన్స్ / ఏజెంట్లు</div><div class="w">QR: ఎంక్వైరీ చెప్పగానే CRM లో పేరు</div></div><div class="s n">🆕 కావాలి</div></div>
+  <div class="kit"><div class="e">🏫</div><div><div class="n">స్కూల్ / కాలేజీ</div><div class="w">QR: పేరెంట్ హాజరు, ఫీజు చూడటం</div></div><div class="s n">🆕 కావాలి</div></div>
+  <div class="foot">ఒక్కో బిజినెస్‌కి వేరే కోడ్ కాదు. ఒకే “QR కిట్” ఇంజిన్, బిజినెస్ కిట్ డేటాతో. 200 రకాల బిజినెస్‌లకూ అదే వస్తుంది. ప్రింట్ తర్వాత ఈ వరుసలో.</div>
+</section>
+
+<script>
+// sample QR-like pattern (not a real code)
+(function(){const c=document.getElementById('qr').getContext('2d');const n=25,s=8;c.fillStyle='#fff';c.fillRect(0,0,200,200);
+let seed=7;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+c.fillStyle='#111';for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(r()<0.47)c.fillRect(x*s,y*s,s,s)}
+function f(x,y){c.fillStyle='#fff';c.fillRect(x*s-s,y*s-s,9*s,9*s);c.fillStyle='#111';c.fillRect(x*s,y*s,7*s,7*s);c.fillStyle='#fff';c.fillRect(x*s+s,y*s+s,5*s,5*s);c.fillStyle='#111';c.fillRect(x*s+2*s,y*s+2*s,3*s,3*s)}
+f(0,0);f(18,0);f(0,18);
+c.fillStyle='#fff';c.fillRect(80,80,40,40);c.fillStyle='#0F5E63';c.font='bold 26px Inter';c.textAlign='center';c.fillText('A',100,110)})();
+</script>
+</body></html>
