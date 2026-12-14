@@ -5158,7 +5158,7 @@ void main() {
 
       // Owner phone 2026-12-14 ("the Talk button does nothing"): the phone's recogniser never answered, the talk
       // screen said "listening" for ever, and after closing it every later Talk tap was ignored.
-      testWidgets("Talk: a recogniser that never answers -> old recording; Close is at once; Talk opens again",
+      testWidgets('Talk: a recogniser that never answers -> old recording; Close is at once; Talk opens again',
           (tester) async {
         mockRecorder(levels: speech(const Duration(seconds: 60)));
         final never = Completer<Object?>();
