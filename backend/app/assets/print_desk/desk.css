@@ -1,0 +1,36 @@
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Telugu","Nirmala UI",sans-serif;background:#f4f5f7;color:#1f2430}
+small{font-size:.62em;font-weight:500;color:#6b7280;margin-left:.35em}
+.top{background:#0f5e63;color:#fff;padding:14px 20px}
+.top h1{margin:0;font-size:24px}.top small{color:#d1e7e8}
+.shop{font-size:17px;font-weight:700;margin-top:4px}
+main{max-width:980px;margin:0 auto;padding:12px 20px 40px}
+h2{font-size:21px;margin:22px 0 8px}
+.say{font-size:20px}.small{font-size:15px}
+.steps{font-size:19px;line-height:1.6}
+.code{font-size:72px;font-weight:900;letter-spacing:.18em;background:#fff;border:2px solid #0f5e63;border-radius:18px;
+  padding:16px;text-align:center;margin:14px 0}
+.shopname{font-size:40px;letter-spacing:0}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:14px 22px;font-size:20px;font-weight:800;cursor:pointer;font-family:inherit;
+  text-decoration:none;display:inline-block}
+.btn.go{background:#0f5e63;color:#fff}.btn.go small{color:#d1e7e8}
+.btn.pay{background:#15803d;color:#fff}.btn.pay small{color:#dcfce7}
+.btn.ghost{background:#e5e7eb;color:#1f2430}
+.btn[disabled]{opacity:.5;cursor:wait}
+.count{font-size:20px}.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;font-size:15px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.job{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:14px}
+.job.ready{border:3px solid #0f5e63}
+.tok{font-size:44px;font-weight:900;margin:0}
+.big{font-size:22px;font-weight:800;margin:4px 0}
+.file{font-size:15px;margin:4px 0;word-break:break-all}
+.warn{background:#fef3c7;color:#92400e;border-radius:10px;padding:8px 10px;font-weight:700;margin:8px 0}
+.money{font-size:16px;font-weight:700;margin:6px 0}.ok{color:#166534}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dl a{display:block;font-size:16px;margin:4px 0;color:#1d4ed8;font-weight:700}
+.empty{color:#6b7280}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;
+  border-radius:12px;font-size:17px;max-width:90%}
+.foot{text-align:center;color:#6b7280;font-size:14px;padding:20px}
+.offscreen{position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden}
+.offscreen iframe{width:1px;height:1px;border:0}

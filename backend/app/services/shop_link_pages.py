@@ -163,6 +163,10 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
         acts.append(f'<a class="act" href="{esc(page["upi_link"], quote=True)}" ping="/s/{slug}/c/pay"><i>₹</i>UPI కట్టు</a>')
     if acts:
         parts.append(f'<div class="acts">{"".join(acts)}</div>')
+    if page.get("print_ok"):  # QR print: files to print, straight to the shop's own UPI
+        from app.services.pos_print_pages import shop_button
+
+        parts.append(shop_button(page))
     if page["status"] != "open":
         parts.append('<div class="closed">ఈ షాప్ ఇప్పుడు ఆర్డర్లు తీసుకోవడం లేదు · Not taking orders now</div>')
     if s.get("offer"):
