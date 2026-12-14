@@ -22,6 +22,7 @@ import 'pos_collect_screens.dart' show askodoxQrReaderProvider;
 import 'pos_common.dart';
 import 'pay_alert_disclaimer.dart';
 import 'payment_source_icon.dart';
+import 'payment_sound_people.dart' show AskodoxPhoneSoundSwitch;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -270,6 +271,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       body: mine == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+              // Owner 2026-12-14: one switch for every payment sound on this phone, first thing on the page.
+              const AskodoxPhoneSoundSwitch(),
               _quickCard(mine, te),
               _mailCard(mine, te),
               if (mine.enabled) _setupCard(mine, te),

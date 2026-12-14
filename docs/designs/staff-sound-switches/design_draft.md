@@ -178,3 +178,7 @@ No Kotlin change. Every switch is Dart config.
 - Chat fact `who_hears` in `app_facts.py`.
 - Release: Kotlin changed (`destination`), so this ships in the new Shorebird release with #948. Patch branches are
   not used for it.
+- Owner follow-up 2026-12-14 ("తనకి కావాలనుకుంటే వింటాడు; ఆఫ్ చేస్తే సౌండ్ వినపడదు"): `AskodoxPhoneSoundSwitch` puts ONE
+  switch for every payment sound on THIS phone at the top of My phone payments and of the who-hears list. Native
+  `sound_all_off` keeps everything silent: cloud voice, device voice, tune and beep; other phones' payments are acked
+  `muted`. Rows and notifications still go on. The switch is hidden on app versions without the native method.

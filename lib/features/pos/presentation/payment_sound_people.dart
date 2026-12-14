@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../data/pos_repository.dart';
 import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import 'pay_alert_phones_card.dart' show askodoxPhoneSoundReason;
@@ -332,7 +333,10 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
         choice('owner', te ? 'యజమానికి మాత్రమే' : 'The owner only', te ? 'యజమాని ఫోన్‌లో మాత్రమే' : 'Only on the owner\'s phone', AskodoxLook.accentText),
         choice('none', te ? 'ఎవరికీ వద్దు' : 'Nobody', te ? 'మీ ఫోన్ మాత్రమే చెబుతుంది (షాపు హిస్టరీలో ఉంటుంది)' : 'Only your phone speaks (still in the shop history)', AskodoxLook.warnStrong),
         const SizedBox(height: 6),
-        SwitchListTile(
+        // its own (clear) Material so the tile's ink is drawn inside the coloured card
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
           key: const Key('askodoxSoundMyMute'),
           contentPadding: EdgeInsets.zero,
           value: me['muted_self'] != true,
@@ -342,6 +346,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
           subtitle: Text(me['hears'] == true
               ? (te ? 'యజమాని మీకు ఆన్ చేశారు' : 'The owner switched you on')
               : (te ? 'యజమాని మీకు ఇంకా ఆన్ చేయలేదు' : 'The owner has not switched you on')),
+          ),
         ),
       ]),
     );
@@ -387,6 +392,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
     final ownerName = _nameOf(people.firstWhere((p) => p['is_owner'] == true, orElse: () => const {}));
     final on = people.where((p) => p['hears'] == true).length;
     return Column(key: const Key('askodoxSoundPeople'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const AskodoxPhoneSoundSwitch(),
       Container(
         padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
         decoration: BoxDecoration(
@@ -433,3 +439,65 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
     ]);
   }
 }
+
+/// Owner 2026-12-14 ("తనకి కావాలనుకుంటే వింటాడు; ఆఫ్ చేస్తే సౌండ్ వినపడదు"): ONE switch for every payment sound on
+/// THIS phone -- My phone, the shop, other phones' payments, reminders, ASKODOX lines. OFF = silent; the history and
+/// the notifications go on. Hidden on an app version whose phone side has no such switch.
+class AskodoxPhoneSoundSwitch extends ConsumerStatefulWidget {
+  const AskodoxPhoneSoundSwitch({super.key});
+
+  @override
+  ConsumerState<AskodoxPhoneSoundSwitch> createState() => _PhoneSoundSwitchState();
+}
+
+class _PhoneSoundSwitchState extends ConsumerState<AskodoxPhoneSoundSwitch> {
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(askodoxPaymentAlertsBridgeProvider).soundOn().then((v) {
+      if (mounted) setState(() => _on = v);
+    }));
+  }
+
+  Future<void> _set(bool on) async {
+    final te = askodoxPosTe(context);
+    final got = await ref.read(askodoxPaymentAlertsBridgeProvider).setSoundOn(on);
+    if (!mounted || got == null) return;
+    setState(() => _on = got);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 8),
+      content: Text(got
+          ? (te ? '🔊 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : '🔊 Payment sound ON on this phone')
+          : (te ? '🔇 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్ — హిస్టరీ, నోటిఫికేషన్లు వస్తూనే ఉంటాయి' : '🔇 Payment sound OFF on this phone — history and notifications go on')),
+      action: SnackBarAction(label: te ? 'వెనక్కి' : 'Undo', onPressed: () => unawaited(_set(!got))),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = _on;
+    if (on == null) return const SizedBox.shrink();
+    final te = askodoxPosTe(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: on ? AskodoxLook.tealTint : AskodoxLook.warnBg,
+        borderRadius: BorderRadius.circular(16),
+        child: SwitchListTile(
+          key: const Key('askodoxPhoneSoundAll'),
+          value: on,
+          onChanged: (v) => unawaited(_set(v)),
+          secondary: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: on ? AskodoxLook.good : AskodoxLook.warnText),
+          title: Text(te ? 'ఈ ఫోన్‌లో పేమెంట్ సౌండ్' : 'Payment sound on this phone',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          subtitle: Text(on
+              ? (te ? 'ఆన్ — డబ్బు వస్తే ఈ ఫోన్ చెబుతుంది' : 'ON — this phone says when money comes')
+              : (te ? 'ఆఫ్ — ఏ సౌండ్ రాదు (హిస్టరీ, నోటిఫికేషన్లు వస్తాయి)' : 'OFF — no sound at all (history and notifications go on)')),
+        ),
+      ),
+    );
+  }
+}
+

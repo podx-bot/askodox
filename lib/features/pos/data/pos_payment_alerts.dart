@@ -26,6 +26,24 @@ class AskodoxPaymentAlertsBridge {
   }
 
   Future<AskodoxJson> status() => _map('status');
+
+  /// Owner 2026-12-14: ONE switch for every payment sound on this phone. null = this app version has no such switch.
+  Future<bool?> soundOn() async {
+    try {
+      return await _ch.invokeMethod<bool>('soundOn');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Turns every payment sound on this phone ON / OFF (rows and notifications go on). null = not on this version.
+  Future<bool?> setSoundOn(bool on) async {
+    try {
+      return await _ch.invokeMethod<bool>('setSoundOn', {'on': on});
+    } catch (_) {
+      return null;
+    }
+  }
   Future<AskodoxJson> configure(AskodoxJson config) => _map('configure', {'config': jsonEncode(config)});
 
   /// Staff phone: hear [businessId]'s payments with this phone's device id (nothing else changes on the phone).
