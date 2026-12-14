@@ -246,6 +246,10 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "paymail_addresses" in tables:  # ASKODOX payment mail: address, mail events and blocks go with the account
             for table in ("paymail_addresses", "paymail_events", "paymail_blocked"):
                 conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
+        if "payalert_shape_votes" in tables:  # shared bank-SMS wording: this person's answers go with the account
+            from app.services.payment_shapes import person_key
+
+            conn.execute("DELETE FROM payalert_shape_votes WHERE person=?", (person_key(user_id),))
         if "mentor_notes" in tables:  # ASKODOX Mentor answers + choices go with the account
             conn.execute("DELETE FROM mentor_notes WHERE user_id=?", (user_id,))
             conn.execute("DELETE FROM mentor_weekly_pushes WHERE user_id=?", (user_id,))

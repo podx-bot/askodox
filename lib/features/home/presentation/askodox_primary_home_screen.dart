@@ -53,6 +53,7 @@ import '../../phone_os/phone_os.dart'
 import '../../phone_os/hey_asko_ear.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -1326,6 +1327,8 @@ class _AskodoxPrimaryHomeScreenState
       if (mounted && session.user != null) {
         unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
             baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: session.tokenPlaceholder ?? ''));
+        // Owner 2026-12-14: a bank-SMS wording any phone learned is shared with every phone (shapes only).
+        unawaited(askodoxSyncPaymentShapes(ref.read(askodoxSignedApiProvider), ref.read(askodoxPaymentAlertsBridgeProvider)));
       }
     });
     // Native speech events (device TTS word ranges) drive the friend's

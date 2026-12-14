@@ -17586,12 +17586,17 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "My phone only: a registered bank sender's SMS that names the person's own account and an amount, which the parser ignored or did not know, makes ONE question row (not counted, never spoken) and one notification. In the row the person says came in / went out / not a payment; the answer is learned by the message's skeleton so the next message of that kind is read by itself. Never asked: OTP, limit, offer, due, statement, mandate, failed or future payments, fake-looking messages, a kind already answered; at most 3 questions a day. Nothing is uploaded.",
+      "expected_behavior": "My phone only: a registered bank sender's SMS that names the person's own account and an amount, which the parser ignored or did not know, makes ONE question row (not counted, never spoken) and one notification. In the row the person says came in / went out / not a payment; the answer is learned by the message's skeleton so the next message of that kind is read by itself. Never asked: OTP, limit, offer, due, statement, mandate, failed or future payments, fake-looking messages, a kind already answered; at most 3 questions a day. Only the message SHAPE of a registered bank SMS is shared (see payment_shapes_shared_wording); the message, names, numbers and amounts never leave the phone.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new (2026-11-25); the shape-only upload with consent is NOT built; NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-14: the shape is now shared with every phone (payment_shapes_shared_wording); NOT PHONE VERIFIED",
+          "date": "2026-12-14"
         }
       ],
       "tests": {
@@ -24362,6 +24367,65 @@
       "history": [
         "2026-12-14 owner (Telugu): make adding staff and the payment sound clear and neat -- an ON / OFF button per person, ON means ON, OFF means OFF, whether cashier or attendant; mail IDs and SMS ON / OFF clearly too. Design docs/designs/staff-sound-switches/ + 2 fresh reviews.",
         "2026-12-14 owner (Telugu): also one ON / OFF for all payment sound on the person's own phone -- if he wants he hears; OFF = no sound."
+      ]
+    },
+    {
+      "id": "payment_shapes_shared_wording",
+      "name": "Payment alerts: a new bank-SMS wording one phone learns is shared with every phone",
+      "purpose": "Owner 2026-11-23 / decided again 2026-12-14: a payment message in a new wording is learned once and every phone reads it by itself; only the message shape travels.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "payments"
+      ],
+      "dependencies": [
+        "payment_alert_ask_net_unread_bank_sms"
+      ],
+      "flags": {},
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/payment-shapes"
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/payment-shapes"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/payment-shapes"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/payment-shapes"
+        }
+      ],
+      "expected_behavior": "When the person answers a question row or fixes a row read from a REGISTERED bank SMS (XX-NAME-S/T/G, never -P adverts or app notifications), the phone keeps the shape (only the fixed telling words of PaymentAlertParser.skeleton, ₹# for the amount) + the sender id (e.g. HDFCBK) + the answer, and sends it at app start (shareableShape refuses any other word). The server keeps people only as a salted code, and sends a shape to every phone only when 2+ people gave the same answer and 80% of everyone agrees, unless staff blocked it (staff can approve early). Phones fetch the agreed list at most every 6 hours and use a shared answer only for that same bank's registered SMS with no fake sign; the person's own answers always win; a shared 'not a payment' only stops the question, never silences a message the parser reads. Account deletion removes the person's answers. Needs the new Play build (Kotlin); older apps do nothing.",
+      "tests": {
+        "backend": [
+          "tests/test_payment_shapes.py"
+        ],
+        "flutter": [
+          "test/features/pos/payment_shapes_sync_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxSyncPaymentShapes",
+          "pendingShapes",
+          "setSharedKinds"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-14 night build); NOT PHONE VERIFIED",
+          "date": "2026-12-14"
+        }
       ]
     },
     {
