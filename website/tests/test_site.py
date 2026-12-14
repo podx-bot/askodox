@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import tempfile
@@ -216,3 +217,20 @@ class IphoneWebAppTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
                 fetch_app.safe_extract(zipped(["main.dart.js"]), folder)
+
+        # Plain download addresses only (the GitHub API's 60-an-hour limit is shared on Railway); the zip is fetched
+        # only when the small version file changed, and a new version swaps the folder in.
+        self.assertNotIn("api.github.com", (ROOT / "server" / "fetch_app.py").read_text())
+        asked = []
+
+        def fake_get(url, accept):
+            asked.append(url.rsplit("/", 1)[1])
+            return b"7-abc" if url.endswith(".version") else zipped(["index.html"])
+
+        fetch_app._get = fake_get
+        with tempfile.TemporaryDirectory() as parent:
+            out = os.path.join(parent, "app")
+            self.assertTrue(fetch_app.install(out, "o/r", "web-app", "askodox-web-app.zip"))
+            self.assertTrue(os.path.isfile(os.path.join(out, "index.html")))
+            self.assertFalse(fetch_app.install(out, "o/r", "web-app", "askodox-web-app.zip"))
+        self.assertEqual(asked, ["askodox-web-app.version", "askodox-web-app.zip", "askodox-web-app.version"])

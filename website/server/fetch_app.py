@@ -12,14 +12,15 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import os
 import shutil
 import sys
 import urllib.request
 import zipfile
 
-RELEASE_API = "https://api.github.com/repos/{repo}/releases/tags/{tag}"
+# The plain download address, not the GitHub API: the API allows only 60 unsigned asks an hour per IP, and Railway's
+# IPs are shared, so it said "rate limit exceeded" (2026-12-14). A tiny version file says when the zip changed.
+DOWNLOAD = "https://github.com/{repo}/releases/download/{tag}/{name}"
 MAX_ZIP_BYTES = 120_000_000
 
 
@@ -30,14 +31,6 @@ def _get(url: str, accept: str) -> bytes:
     if len(data) > MAX_ZIP_BYTES:
         raise ValueError("web app zip too big")
     return data
-
-
-def newest_asset(repo: str, tag: str, name: str) -> dict:
-    release = json.loads(_get(RELEASE_API.format(repo=repo, tag=tag), "application/vnd.github+json"))
-    for asset in release.get("assets", []):
-        if asset.get("name") == name:
-            return asset
-    raise LookupError(f"{name} is not on release {tag}")
 
 
 def safe_extract(data: bytes, target: str) -> None:
@@ -55,8 +48,10 @@ def safe_extract(data: bytes, target: str) -> None:
 
 def install(out: str, repo: str, tag: str, name: str) -> bool:
     """True when a new version was put in place."""
-    asset = newest_asset(repo, tag, name)
-    stamp = f"{asset.get('id')}:{asset.get('updated_at')}"
+    version_name = name.rsplit(".", 1)[0] + ".version"
+    stamp = _get(DOWNLOAD.format(repo=repo, tag=tag, name=version_name), "text/plain").decode("utf-8").strip()
+    if not stamp or len(stamp) > 200:
+        raise ValueError("bad version file")
     stamp_file = os.path.join(out, ".askodox-version")
     try:
         with open(stamp_file, encoding="utf-8") as handle:
@@ -64,7 +59,7 @@ def install(out: str, repo: str, tag: str, name: str) -> bool:
                 return False
     except OSError:
         pass
-    data = _get(asset["browser_download_url"], "application/octet-stream")
+    data = _get(DOWNLOAD.format(repo=repo, tag=tag, name=name), "application/octet-stream")
     fresh = out.rstrip("/") + ".new"
     old = out.rstrip("/") + ".old"
     shutil.rmtree(fresh, ignore_errors=True)
