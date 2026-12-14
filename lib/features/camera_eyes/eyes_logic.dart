@@ -575,3 +575,31 @@ String askodoxEyesPurchaseNote(
   ];
   return '${lang == 'te' ? 'కెమెరా' : (lang == 'hi' ? 'कैमरा' : 'Camera')}: ${parts.join(', ')}';
 }
+
+// ------------------------------------------------------------------------------------------------ phase 3 E: PTZ
+
+/// Has the whole picture changed, the way it does when someone turns a moving camera? The old view is first brought
+/// to today's light (a light switched on is not a turn), then at least 60% of the cells must differ by more than 30.
+/// Too dark a picture never counts.
+bool askodoxEyesTurned(List<double> before, List<int> now) {
+  if (before.isEmpty || before.length != now.length) return false;
+  var sa = 0.0, sb = 0.0;
+  for (var i = 0; i < now.length; i++) {
+    sa += before[i];
+    sb += now[i];
+  }
+  if (sa / now.length < 8 || sb / now.length < 8) return false;
+  // the light change = the middle of the cell-by-cell ratios, so a light switched on, or a person close by (a part
+  // of the picture), does not count
+  final ratios = [
+    for (var i = 0; i < now.length; i++)
+      if (before[i] >= 4) now[i] / before[i]
+  ]..sort();
+  if (ratios.isEmpty) return false;
+  final gain = ratios[ratios.length ~/ 2];
+  var diff = 0;
+  for (var i = 0; i < now.length; i++) {
+    if ((before[i] * gain - now[i]).abs() > 30) diff++;
+  }
+  return diff >= now.length * 0.6;
+}

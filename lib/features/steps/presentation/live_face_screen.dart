@@ -8,6 +8,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
 import '../domain/live_face.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 
 /// Owner 2026-11-23: the live face check of attendance. The front camera takes a small picture about twice a second,
 /// Google ML Kit (free, on this phone, no internet needed) reads the face, and [AskodoxLiveCheck] decides. Pictures are
@@ -46,6 +47,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
 
   @override
   void dispose() {
+    askodoxCameraDone();
     _running = false;
     unawaited(_camera?.dispose());
     unawaited(_detector.close());
@@ -53,6 +55,11 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
   }
 
   Future<void> _start() async {
+    // camera eyes may be using this phone's camera (phase 3 F): ask first; no = this screen closes
+    if (!await askodoxCameraClaim(context)) {
+      if (mounted) unawaited(Navigator.of(context).maybePop());
+      return;
+    }
     try {
       final cameras = await availableCameras();
       final front = cameras.where((c) => c.lensDirection == CameraLensDirection.front).firstOrNull ?? cameras.firstOrNull;

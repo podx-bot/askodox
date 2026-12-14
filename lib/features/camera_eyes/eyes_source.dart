@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'eyes_dvr.dart';
 import 'eyes_onvif.dart';
 import 'eyes_helper.dart';
+import 'eyes_rtsp.dart';
 import 'eyes_store.dart';
 
 // Camera eyes: ONE camera source for every look (owner 2026-12-11). The base is the phone's own back camera, so a
@@ -322,7 +323,7 @@ List<int> _colorJpeg((Uint8List, Uint8List, Uint8List, int, int, int, int, int, 
 }
 
 /// Every look goes through here: camera 0 = this phone, 20 = its front camera, 1..16 = the DVR, 21 and up = old
-/// phones on the Wi-Fi, 1000 and up = ONVIF IP cameras. One
+/// phones on the Wi-Fi, 1000 and up = ONVIF IP cameras, 1801 and up = RTSP cameras. One
 /// place, so every camera-eyes feature works the same with a phone alone, a DVR, old phones, or all of them.
 /// It also notes, per phone camera, when its picture last MOVED (the recorder keeps more pictures then) and since
 /// when an old phone has stopped answering (off the Wi-Fi, battery dead).
@@ -333,6 +334,7 @@ class AskodoxEyesSources {
     this.closeLenses,
     this.dvr,
     this.onvif = const [],
+    this.rtsp,
     Map<int, AskodoxEyesHelperLink>? helpers,
     AskodoxEyesHelperClient? helperClient,
     this.onMoved,
@@ -350,6 +352,9 @@ class AskodoxEyesSources {
 
   /// ONVIF cameras / recorders (phase 2): camera 1000 + 100 x index + channel is channel of onvif[index].
   final List<AskodoxEyesDvr> onvif;
+
+  /// RTSP cameras (phase 3 H, cameras 1801 and up): grey grids straight from the phone's decoder.
+  final AskodoxEyesRtspHub? rtsp;
   final Map<int, AskodoxEyesHelperLink> helpers;
 
   /// An old phone was found again at a new address (the router gave it another one): save the link.
@@ -378,6 +383,8 @@ class AskodoxEyesSources {
     if (askodoxOnvifSplit(cam) case (final i, final ch)) {
       return i < onvif.length ? await onvif[i].picture(ch, sub: sub) : null;
     }
+    // RTSP: kept cameras only (the others give grey looks, never a wait)
+    if (askodoxEyesIsRtsp(cam)) return await rtsp?.picture(cam);
     return await dvr?.picture(cam, sub: sub);
   }
 
@@ -398,6 +405,8 @@ class AskodoxEyesSources {
       final t0 = _clock();
       g = _mark(cam, await _helperClient.look(link, w, h));
       if (!offlineSince.containsKey(cam)) _note(g == null || _clock().difference(t0) > const Duration(seconds: 1));
+    } else if (askodoxEyesIsRtsp(cam)) {
+      g = await rtsp?.look(cam, w, h);
     } else {
       return null;
     }
@@ -486,6 +495,7 @@ class AskodoxEyesSources {
     for (final o in onvif) {
       o.close();
     }
+    await rtsp?.close();
     _client?.close();
   }
 }

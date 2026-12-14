@@ -23326,7 +23326,7 @@
       "id": "buyer_multi_shop_cart",
       "name": "One cart from many shops, one yes",
       "purpose": "A buyer fills one cart from many ASKODOX shops and orders from all of them with one yes.",
-      "expected_behavior": "Up to 15 shops / 60 lines; the cart groups by shop with live price, availability, 'only N left' and each shop's promise; the checkout preview lists per shop items, total, pay way and anything that stops a shop (closed, finished, short, ask the price, no delivery) before the yes and carries totals_hash (a changed cart = 409 changed + new preview); the yes places one normal buyer order per shop (source cart, idempotent per client_txn_id) and a shop never sees the other shops; placed shops leave the cart.",
+      "expected_behavior": "Up to 15 shops / 60 lines; the cart groups by shop with live price, availability, 'only N left' and each shop's promise; the checkout preview lists per shop items, total, pay way and anything that stops a shop (closed, finished, short, ask the price, no delivery) before the yes and carries totals_hash (a changed cart = 409 changed + new preview); the yes places one normal buyer order per shop (source cart, idempotent per client_txn_id) and a shop never sees the other shops; placed shops leave the cart. The shop menu card in the chat has 'కార్ట్‌లో పెట్టు' (askodoxChatShopMenuToCart) once items are picked (takeaway / delivery): it puts them in this cart (POST /api/me/cart/items per item), places no order, and offers 'కార్ట్ చూడు' to /cart.",
       "roles": [
         "customer",
         "shop_owner"
@@ -23377,22 +23377,27 @@
           "tests/test_buyer_cart_escrow.py::test_short_and_closed_are_said_before_the_yes"
         ],
         "flutter": [
-          "test/features/marketplace/marketplace_view_test.dart"
+          "test/features/marketplace/marketplace_view_test.dart",
+          "test/features/home/chat_menu_confirm_test.dart"
         ]
       },
       "ui": {
-        "keys": []
+        "keys": [
+          "askodoxChatShopMenuToCart",
+          "askodoxChatShopMenuInCart"
+        ]
       },
       "status": "approved",
       "history": [
-        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it"
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it",
+        "2026-12-13 owner: 'ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి' (finish the remaining marketplace gaps while the phone test waits): put in cart from the chat shop menu card"
       ]
     },
     {
       "id": "safe_pay_escrow",
       "name": "Safe pay through a payment partner (escrow)",
       "purpose": "Cart orders can be paid once and held by a licensed payment partner until delivery, so buyers trust new shops; ASKODOX never holds the money.",
-      "expected_behavior": "Off unless flag payments.escrow is on AND ASKODOX_ESCROW_PROVIDER is set; sandbox = testers only, every buyer and shop line says TEST, no money moves and no invoice is marked paid; Razorpay Route needs the stored keys, live approval for live keys and each shop's activated linked account (set by staff), otherwise that shop stays direct and it is said before the yes; orders wait in awaiting_pay (hidden from the shop, 15 min) until the money is HELD; a refused / cancelled order is refunded; a lower bill refunds the difference; release needs delivery proof (drop code, the buyer's 'అందింది' or 7 days quiet) and the shop's return window with no open return; 'సమస్య ఉంది' stops the release until staff decide; every change is audited in escrow_events.",
+      "expected_behavior": "Off unless flag payments.escrow is on AND ASKODOX_ESCROW_PROVIDER is set; sandbox = testers only, every buyer and shop line says TEST, no money moves and no invoice is marked paid; Razorpay Route needs the stored keys, live approval for live keys and each shop's activated linked account (set by staff), otherwise that shop stays direct and it is said before the yes; orders wait in awaiting_pay (hidden from the shop, 15 min) until the money is HELD; a refused / cancelled order is refunded; a lower bill refunds the difference; release needs delivery proof (drop code, the buyer's 'అందింది' or 7 days quiet) and the shop's return window with no open return; 'సమస్య ఉంది' stops the release until staff decide; every change is audited in escrow_events. With the partner (not sandbox) the escrow view carries pay_url, a 30-minute link bound to ONE basket (HMAC of the session secret) to the hosted Razorpay Standard Checkout page /safe-pay/{basket_id}; the page shows the server's order, amount and shops, never a secret, and POST /api/safe-pay/{basket_id}/confirm marks the money HELD only after Razorpay's signature checks out; a forged, expired or other basket's link is 404. In the app the cart asks అవును / కాదు / ఆపు: అవును opens the page outside the app, 'స్థితి చూడు' asks the server; కాదు / ఆపు cancels the unpaid orders (a partner basket is never marked paid by the app).",
       "roles": [
         "customer",
         "shop_owner",
@@ -23442,6 +23447,21 @@
           "method": "POST",
           "path": "/admin/cc/escrow/shops/{business_id}/account",
           "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/safe-pay/{basket_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/safe-pay/{basket_id}/confirm",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/safe-pay/{basket_id}/status",
+          "response_keys": []
         }
       ],
       "dependencies": [
@@ -23457,18 +23477,26 @@
           "tests/test_buyer_cart_escrow.py::test_safe_pay_sandbox_whole_life",
           "tests/test_buyer_cart_escrow.py::test_safe_pay_gates",
           "tests/test_buyer_cart_escrow.py::test_safe_pay_not_paid_lapses_and_dispute_stops",
-          "tests/test_buyer_cart_escrow.py::test_razorpay_route_calls"
+          "tests/test_buyer_cart_escrow.py::test_razorpay_route_calls",
+          "tests/test_buyer_cart_escrow.py::test_hosted_safe_pay_page_pays_only_on_a_valid_link_and_signature",
+          "tests/test_buyer_cart_escrow.py::test_partner_basket_pays_only_on_its_page_but_no_cancels"
         ],
         "flutter": [
-          "test/features/marketplace/marketplace_view_test.dart"
+          "test/features/marketplace/marketplace_view_test.dart",
+          "test/features/steps/cart_safe_pay_test.dart"
         ]
       },
       "ui": {
-        "keys": []
+        "keys": [
+          "askodoxCartEscrowLive",
+          "askodoxCartEscrowCheck",
+          "askodoxCartEscrowLater"
+        ]
       },
       "status": "approved",
       "history": [
-        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes"
+        "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes",
+        "2026-12-13 owner: 'ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి' (finish the remaining marketplace gaps while the phone test waits): the hosted Razorpay checkout page for safe pay, still behind payments.escrow (OFF)"
       ]
     },
     {
@@ -24360,6 +24388,179 @@
           "AskodoxEyesTooManyAsk",
           "askodoxEyesCamWeight",
           "askodoxEyesOffProposal"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_priority"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "IP cameras (ONVIF) that report movement themselves are listened to while the camera phone watches: at night such a camera is looked at the moment it reports movement (not after its 5 s turn), by day it is looked at sooner. The device's event service is used with a pull point (renewed every 5 minutes, a pause of 30 s doubling to 5 minutes when it does not answer); a refused sign-in is tried once more after reading the camera clock, then events stay off for that run and snapshots go on as before. A camera that turns (PTZ) can keep its place under the name ASKODOX from the cameras setup step; if someone turns it away (most of the picture changed for 10 s, in daylight, with nothing busy there) it is turned back and the camera relearns its view; at most 6 times an hour. After two returns the run card asks once whether to stop turning it back (yes = this run, no = keep, stop = forget its place). Cameras without events or PTZ work as before.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 E, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_onvif",
+      "name": "Camera eyes (IP camera movement events and turning cameras)",
+      "purpose": "IP cameras that already sense movement wake the camera phone at once, and a turning camera that someone moved goes back to the place the owner chose.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_onvif_ptz_test.dart",
+          "test/features/camera_eyes/eyes_onvif_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "AskodoxOnvifEvents",
+          "AskodoxOnvifPtz",
+          "askodoxOnvifMotion",
+          "askodoxOnvifMotionChannels",
+          "askodoxEyesTurned",
+          "ptzAnswer",
+          "askodoxOnvifPresetName"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_priority"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "While a queue, floor, chair, table, counter or bay spot is taken and moving, the camera phone asks the on-phone AI (camera AI's object finder) how many people are inside the spot, at most once every 10 s per spot and once every 2 s on the phone (5 s on 2 GB phones), skipped when the phone is warm or the battery is low. A visit's peak is the larger of the AI count and the rough count from moving things. Counts only: never faces, names or who. On an app that has the on-phone AI but not its file, the run card asks once to download it (yes = download now; no = not this time; stop = never on this phone). Older apps keep the rough count.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 G, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_people",
+      "name": "Camera eyes (people counts with the on-phone AI)",
+      "purpose": "How many people waited or sat at a spot is counted person by person instead of guessed from movement.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_people_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesPeopleAsk"
+        ],
+        "symbols": [
+          "askodoxEyesPeopleIn",
+          "askodoxEyesPeopleCrop",
+          "askodoxEyesPeopleOk",
+          "askodoxEyesPeoplePlaces",
+          "askodoxEyesPeopleAskPrefs"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_priority"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "Once the camera phone is watching, leaving its page keeps it watching: the runner, cameras, lenses, recorder and keep-awake go on, and opening the page again shows the same run. The screen dims only while the page is shown. Watching stops only on the Stop button, logout, or the keep service ending. Another camera screen (live face, cash live, live scan, creator camera, work doc photo) first asks before taking the phone's own camera: yes pauses only the phone's own lenses (IP cameras, old phones and the recorder go on) and they resume when that screen closes; no closes that screen. Home shows a line 10 s after the page was left that opens it again; another business's page shows that a run is going on elsewhere.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 F, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_session",
+      "name": "Camera eyes (keeps watching when its page is left)",
+      "purpose": "Camera eyes goes on watching while the person uses other pages; other camera screens ask before taking the phone camera; Home shows a line that opens it again.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_session_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesHomeLine",
+          "askodoxCameraClaim",
+          "askodoxEyesOtherRun"
+        ],
+        "symbols": [
+          "AskodoxEyesSession",
+          "AskodoxEyesHomeLine",
+          "askodoxCameraClaim",
+          "askodoxCameraDone",
+          "askodoxCameraClaimWords",
+          "askodoxEyesHomeWords"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_onvif"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "Cameras that give only a live stream (XMEye DVRs, Hikvision, Dahua, CP Plus, Uniview, Tapo, VIGI, Imou, EZVIZ or a typed rtsp:// address) are read on the phone over RTSP: the page finds them on the shop Wi-Fi (port 554, XMEye by 34567), guesses the brand, asks only for the camera's password, shows one picture to say yes / no, and adds the recorder's other channels that answer. ONVIF channels with no photo address use the stream address the device gives. The busiest one or two cameras stay open; the others are read one at a time. Private addresses only; addresses and passwords are never logged. A wrong password, an H.265-only stream, no answer, or an app too old for RTSP each get one plain line. Needs the new app version (Android part); older apps say so.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 H, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_rtsp",
+      "name": "Camera eyes (RTSP stream cameras)",
+      "purpose": "Shops whose cameras give no photo address can still use them with camera eyes, any brand, on the phone alone.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_rtsp_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesRtspOpen",
+          "askodoxEyesRtsp",
+          "askodoxEyesRtspUrl",
+          "askodoxEyesRtspUser",
+          "askodoxEyesRtspPass",
+          "askodoxEyesRtspNoScale"
+        ],
+        "symbols": [
+          "AskodoxEyesRtspHub",
+          "askodoxEyesRtspUrl",
+          "askodoxRtspCam",
+          "askodoxRtspSplit",
+          "askodoxEyesIsRtsp",
+          "askodoxRtspPreview",
+          "askodoxRtspScan",
+          "askodoxOnvifStream",
+          "AskodoxEyesRtsp"
         ]
       }
     },

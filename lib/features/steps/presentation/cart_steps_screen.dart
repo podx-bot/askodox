@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../plans/data/plans_repository.dart' show askodoxPayLauncherProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_money.dart';
@@ -14,7 +15,9 @@ import 'step_kit.dart';
 /// Owner 2026-12-11: ONE cart from many shops `/cart`. Top = the total, middle = each shop's lines with its promise
 /// line, bottom = one button that asks the server for the preview (its own `reply` text) and then only
 /// అవును / కాదు / ఆపు. అవును checks out with the preview's totals_hash; a changed cart shows the new preview again.
-/// Safe pay (escrow) in TEST mode shows the TEST sheet with the escrow `reply` and the same three answers.
+/// Safe pay (escrow) in TEST mode shows the TEST sheet with the escrow `reply` and the same three answers. With the
+/// payment partner (flag payments.escrow, OFF by default) అవును opens the server's hosted Razorpay page (`pay_url`),
+/// then "స్థితి చూడు (Check)" asks the server; only the server's signature check marks money as held.
 class AskodoxCartStepsScreen extends ConsumerStatefulWidget {
   const AskodoxCartStepsScreen({super.key});
 
@@ -134,7 +137,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
           if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
         }
       } else {
-        askodoxPosSnack(context, '${escrow['reply'] ?? basket['reply'] ?? ''}');
+        await _partnerPay(basketId, escrow, '${basket['reply'] ?? ''}');
       }
     } else {
       askodoxPosSnack(context, '${basket['reply'] ?? ''}');
@@ -145,6 +148,52 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       context.pushReplacement('/order-desk/track/${orders.first['order_id']}');
     } else if (context.canPop()) {
       context.pop();
+    }
+  }
+
+  /// Safe pay through the partner: అవును opens the hosted checkout page, కాదు / ఆపు cancels the unpaid orders.
+  Future<void> _partnerPay(String basketId, AskodoxJson escrow, String fallback) async {
+    final url = Uri.tryParse('${escrow['pay_url'] ?? ''}');
+    if ('${escrow['status']}' != 'CREATED' || url == null || !url.hasScheme) {
+      askodoxPosSnack(context, '${escrow['reply'] ?? fallback}');
+      return;
+    }
+    final answer = await askodoxAskYesNoStop(context,
+        keyPrefix: 'askodoxCartEscrowLive', title: 'సేఫ్ పే (Safe pay)', text: '${escrow['reply'] ?? ''}');
+    if (!mounted || answer == null) return;
+    try {
+      if (answer != 'yes') {
+        final out = await _repo.escrowPay(basketId, answer);
+        if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
+        return;
+      }
+      await ref.read(askodoxPayLauncherProvider)(url);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('సేఫ్ పే (Safe pay)'),
+          content: const Text('Razorpay పేజీలో కట్టాక ఇక్కడ "స్థితి చూడు" నొక్కండి. (After paying, tap Check.)'),
+          actions: [
+            TextButton(
+              key: const Key('askodoxCartEscrowLater'),
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('తర్వాత (Later)'),
+            ),
+            FilledButton(
+              key: const Key('askodoxCartEscrowCheck'),
+              onPressed: () async {
+                final now = await _repo.escrowView(basketId);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+                if (mounted) askodoxPosSnack(context, '${now['reply'] ?? now['status'] ?? ''}');
+              },
+              child: const Text('స్థితి చూడు (Check)'),
+            ),
+          ],
+        ),
+      );
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(true));
     }
   }
 

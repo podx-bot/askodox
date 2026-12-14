@@ -18,6 +18,7 @@ import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'frame_guide.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -121,6 +122,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
 
   @override
   void dispose() {
+    askodoxCameraDone();
     _tick?.cancel();
     unawaited(_stopVoice());
     unawaited(_keepScreenOn(false));
@@ -190,6 +192,11 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   }
 
   Future<void> _open() async {
+    // camera eyes may be using this phone's camera (phase 3 F): ask first; no = this screen closes
+    if (!await askodoxCameraClaim(context)) {
+      if (mounted) unawaited(Navigator.of(context).maybePop());
+      return;
+    }
     try {
       if (_cameras.isEmpty) _cameras = await availableCameras();
       final want = _back ? CameraLensDirection.back : CameraLensDirection.front;
