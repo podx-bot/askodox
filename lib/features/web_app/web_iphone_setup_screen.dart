@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'web_bridge.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
 import 'web_pay_voice_screen.dart' show askodoxWebIphoneLimits;
 
 /// Kept once the person finished or closed the iPhone setup (the top strip stops showing).
@@ -53,7 +54,7 @@ class _IphoneSetupState extends State<AskodoxWebIphoneSetupScreen> {
     final steps = _steps;
     final last = _step >= steps.length;
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'iPhone లో ASKODOX' : 'ASKODOX on iPhone')),
+      appBar: AskodoxAppBar(title: Text(te ? 'iPhone లో ASKODOX' : 'ASKODOX on iPhone')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

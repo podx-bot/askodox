@@ -9,6 +9,7 @@ import '../../services/push_registration.dart';
 import '../../services/reply_speech_service.dart';
 import '../pos/data/pos_repository.dart';
 import 'web_bridge.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
 import 'web_pay_voice_logic.dart';
 
 /// Payment voice on an iPhone (owner 2026-12-14, "సరే ఇది కూడా అటాచ్ చేయండి చూద్దాం ఎంతవరకు వర్కౌట్ అయిద్దో").
@@ -207,7 +208,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
     final theme = Theme.of(context);
     final iphone = askodoxWebIsIos();
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'iPhone పేమెంట్ వాయిస్' : 'iPhone payment voice')),
+      appBar: AskodoxAppBar(title: Text(te ? 'iPhone పేమెంట్ వాయిస్' : 'iPhone payment voice')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
