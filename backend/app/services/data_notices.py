@@ -162,6 +162,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "ఆటో రీల్స్: రీల్ మీ అవును కోసం ఒక రోజు ఉంటుంది, తర్వాత తొలగిస్తాం; రీల్ plan కి పెట్టిన ఫోటోలు plan ఆపే వరకు లేదా అకౌంట్ తొలగించే వరకు."},
     {"id": "paymail", "en": "ASKODOX payment mail: the mail itself is never kept; bank, amount, reference and whether it was real are kept 30 days; the bank's sentence and payer name only until your phone takes them (at most a day). Account numbers: last 4 digits only.",
      "te": "ASKODOX payment mail: mail ను దాచం; bank, మొత్తం, reference, నిజమా కాదా అనేది 30 రోజులు; bank వాక్యం, పంపినవారి పేరు మీ phone తీసుకునే వరకే (గరిష్ఠం ఒక రోజు). Account నంబర్: చివరి 4 అంకెలే."},
+    {"id": "payment_shapes", "en": "Shared bank-message wording: when you say whether a bank SMS was money in or out, only its shape (fixed words like 'credited', no names, numbers or amounts), the bank's SMS id and your answer are kept, with you as a code, so every phone learns it; removed with your account.",
+     "te": "బ్యాంక్ మెసేజ్ పద్ధతి పంచుకోవడం: ఒక బ్యాంక్ SMS డబ్బు వచ్చిందా వెళ్ళిందా అని మీరు చెప్పినప్పుడు, దాని ఆకారం మాత్రమే ('credited' లాంటి మాటలు, పేర్లు, నంబర్లు, మొత్తాలు లేకుండా), బ్యాంక్ SMS id, మీ జవాబు ఒక code గా దాచుతాం, అన్ని ఫోన్లు నేర్చుకోవడానికి; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "page_feedback", "days": 90, "en": "Page advice: photos and videos you send are kept 90 days, your words 1 year; all removed with your account.",
      "te": "పేజీ సలహా: మీరు పంపిన ఫోటోలు, వీడియోలు 90 రోజులు, మీ మాటలు 1 సంవత్సరం; అకౌంట్‌తో పాటు అన్నీ తొలగిస్తాం."},
     {"id": "camera_eyes", "days": 7, "en": "Camera eyes: no picture or video is kept; sealed counts 7 days, night alert times 30 days.",

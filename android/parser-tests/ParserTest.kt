@@ -299,6 +299,24 @@ fun main() {
     yes("correction in = incoming", taught is Result.Accepted && taught.amountPaise == 4500L)
     val none = PaymentAlertParser.parse(null, "Sent ₹45 to SURESH via PhonePe", learnedKinds = mapOf(sk to "none"))
     yes("correction none = ignored", none is Result.Ignored)
+    // Owner 2026-12-14: a wording one phone learned is shared with every phone -- shapes only, bank SMS only, own wins.
+    val shareMsg = "Your A/c XX1234 is updated with Rs 500.00 by NEFT from KUMAR. Avl Bal Rs 9000"
+    val shareSk = PaymentAlertParser.skeleton(shareMsg)
+    yes("shared shape has no names or numbers", PaymentAlertParser.shareableShape(shareSk) && !shareSk.contains("kumar") && !shareSk.contains("1234"))
+    yes("a name is never shareable", !PaymentAlertParser.shareableShape("received from ramesh ₹#"))
+    yes("sender base", PaymentAlertParser.senderBase("AD-HDFCBK-S") == "HDFCBK" && PaymentAlertParser.senderBase("VM-HDFCBK-P") == null &&
+        PaymentAlertParser.senderBase("com.phonepe.app") == null)
+    val shared = mapOf("HDFCBK" to mapOf(shareSk to "in"))
+    yes("shared in counts for the same bank", PaymentAlertParser.kindsFor(emptyMap(), shared, "JD-HDFCBK-S", shareMsg, false)[shareSk] == "in")
+    yes("shared never for another sender", PaymentAlertParser.kindsFor(emptyMap(), shared, "AD-ICICIB-S", shareMsg, false).isEmpty())
+    yes("shared never for an app notification", PaymentAlertParser.kindsFor(emptyMap(), shared, "PhonePe", shareMsg, false).isEmpty())
+    yes("own answer wins", PaymentAlertParser.kindsFor(mapOf(shareSk to "out"), shared, "JD-HDFCBK-S", shareMsg, false)[shareSk] == "out")
+    val sharedNone = mapOf("HDFCBK" to mapOf(shareSk to "none"))
+    yes("shared none only stops the question", PaymentAlertParser.kindsFor(emptyMap(), sharedNone, "JD-HDFCBK-S", shareMsg, false).isEmpty() &&
+        PaymentAlertParser.kindsFor(emptyMap(), sharedNone, "JD-HDFCBK-S", shareMsg, true)[shareSk] == "none")
+    val shareFake = "Your A/c XX1234 is updated with Rs 500.00 by NEFT. Open bit.ly/abc"
+    yes("shared never for a fake-looking text", PaymentAlertParser.kindsFor(emptyMap(),
+        mapOf("HDFCBK" to mapOf(PaymentAlertParser.skeleton(shareFake) to "in")), "JD-HDFCBK-S", shareFake, false).isEmpty())
     // Owner 2026-11-22 (HDFC "Bill Paid!" SMS was kept only as a "bill generated" note): a bill that WAS paid is money
     // that went out -- every bank, UPI app and biller. (Numbers below are made up.)
     check("hdfc bill paid", "AD-HDFCBK-S", "Bill Paid!\nAPCPDC Ele Bill 1234567890123 of Rs. 962.00 paid on 22-Nov-2026 from HDFC Bank Account XXXXXXXXXX1234.\nBillPay Ref: HGANP0AAAA0012345678", "OUT 96200 to=APCPDC Ele Bill acct=1234")

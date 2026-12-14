@@ -46,6 +46,36 @@ class AskodoxPaymentAlertsBridge {
   }
   Future<AskodoxJson> configure(AskodoxJson config) => _map('configure', {'config': jsonEncode(config)});
 
+  /// Owner 2026-12-14 (share a new wording with every phone): bank-SMS SHAPES this phone learned from the person's
+  /// answers ([{s: sender id, k: shape, c: in | out | none}] -- fixed words only, never the message). null = an app
+  /// version without this.
+  Future<List<Map<String, Object?>>?> pendingShapes() async {
+    try {
+      final raw = await _ch.invokeMethod<String>('pendingShapes');
+      final list = jsonDecode(raw ?? '[]');
+      if (list is! List) return const [];
+      return [for (final o in list) if (o is Map) Map<String, Object?>.from(o)];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Forgets the shapes the server took ("SENDER|shape").
+  Future<void> clearShapes(List<String> keys) async {
+    try {
+      await _ch.invokeMethod<int>('clearShapes', {'keys': keys});
+    } catch (_) {}
+  }
+
+  /// The agreed shapes every phone uses (from the server). Returns how many were kept; null = older app.
+  Future<int?> setSharedKinds(List<Object?> shapes) async {
+    try {
+      return await _ch.invokeMethod<int>('setSharedKinds', {'shapes': jsonEncode(shapes)});
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Staff phone: hear [businessId]'s payments with this phone's device id (nothing else changes on the phone).
   Future<bool> joinShop(String businessId, String deviceId, {required String baseUrl, required String token, String language = 'te'}) async {
     try {
