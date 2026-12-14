@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../camera_eyes/eyes_logic.dart';
+import '../../camera_eyes/eyes_sync.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/domain/pos_tax.dart';
@@ -17,8 +19,12 @@ import 'supplier_sheet.dart';
 /// check) -> 3 what came: ONE list of lines (tap = quantity, cost before GST, GST %, pack, batch / expiry, serials),
 /// "+ Add item", and ONE big "Record bill". Same arithmetic and the same call as the old page had (removed 2026-12-11).
 class AskodoxPurchaseStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxPurchaseStepsScreen({super.key, required this.businessId});
+  const AskodoxPurchaseStepsScreen({super.key, required this.businessId, this.eyes = ''});
   final String businessId;
+
+  /// Camera eyes phase 3 D: the arrival (book id) this bill is for. Its note is the first line, the bill photo opens
+  /// once, and a saved purchase marks the arrival done.
+  final String eyes;
 
   @override
   ConsumerState<AskodoxPurchaseStepsScreen> createState() => _PurchaseStepsState();
@@ -59,6 +65,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
   final List<_Line> _lines = [];
   final List<_Line> _made = [];
   final _txn = askodoxNewTxnId();
+  String _eyesNote = '';
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -70,6 +77,25 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
     unawaited(_repo.products(widget.businessId).then((p) {
       if (mounted) setState(() => _products = p);
     }, onError: (_) {}));
+    if (widget.eyes.isNotEmpty) unawaited(_eyesStart());
+  }
+
+  Future<void> _eyesStart() async {
+    final book = await AskodoxEyesBookStore.load(widget.businessId);
+    final a = book.arrival(widget.eyes);
+    if (!mounted || a == null) return;
+    final lang = switch (Localizations.localeOf(context).languageCode) { 'te' => 'te', 'hi' => 'hi', _ => 'en' };
+    setState(() =>
+        _eyesNote = askodoxEyesPurchaseNote(trips: a.trips, kg: a.kg, at: a.at, last: a.last, lang: lang));
+    // the supplier bill fills the rows: open its photo once (never written blind)
+    await _photo();
+  }
+
+  Future<void> _eyesDone() async {
+    if (widget.eyes.isEmpty) return;
+    final book = await AskodoxEyesBookStore.load(widget.businessId);
+    book.purchase(widget.eyes, 'done');
+    await AskodoxEyesBookStore.save(widget.businessId);
   }
 
   @override
@@ -116,6 +142,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
   Future<void> _photo() async {
     final navigator = Navigator.of(context);
     final saved = await navigator.push<bool>(MaterialPageRoute(builder: (_) => AskodoxPosBillPhotoScreen(businessId: widget.businessId)));
+    if (saved == true) await _eyesDone();
     if (saved == true && mounted && navigator.canPop()) navigator.pop();
   }
 
@@ -278,6 +305,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
         'lines': lines,
         if (askodoxParsePaise(_total.text) != null) 'supplier_total_paise': askodoxParsePaise(_total.text),
       });
+      await _eyesDone();
       if (!mounted) return;
       askodoxPosSnack(context, te ? '✓ బిల్లు నమోదు అయింది' : '✓ Bill recorded');
       final nav = Navigator.of(context);
@@ -318,6 +346,16 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
       hint: te ? 'బిల్లు ఫోటో తీస్తే అన్నీ దానంతట అదే నిండుతాయి' : 'A photo of the bill fills everything by itself',
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        if (_eyesNote.isNotEmpty)
+          Padding(
+            key: const Key('askodoxPurchaseStepsEyesNote'),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(children: [
+              const Icon(Icons.videocam_outlined, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text(_eyesNote)),
+            ]),
+          ),
         AskodoxStepChoice(
           key: const Key('askodoxPurchaseStepsPhotoTile'),
           icon: Icons.photo_camera_outlined,

@@ -1605,6 +1605,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       keyB64: _h._key,
       nightFrom: _nightFrom,
       nightTo: _nightTo,
+      meat: widget.plan['kind'] == 'meat_fish',
       io: AskodoxEyesRunnerIo(
         picture: (cam, {bool sub = true}) => sources.picture(cam, sub: sub),
         look: sources.look,

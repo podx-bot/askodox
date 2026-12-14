@@ -2025,9 +2025,16 @@ class PosStore:
                 row["cashier_confirmed_paise"] += p["amount_paise"]
         closed = conn.execute("SELECT * FROM pos_day_close WHERE business_id = ? AND local_date = ?",
                               (business_id, local_date)).fetchone()
+        # camera eyes phase 3: bills paid (at least partly) in cash today, next to the drawer's camera count
+        cash_bills = conn.execute("SELECT COUNT(DISTINCT p.invoice_id) AS n FROM pos_payments p JOIN pos_invoices i"
+                                  " ON i.id = p.invoice_id AND i.business_id = p.business_id WHERE p.business_id = ?"
+                                  " AND p.local_date = ? AND p.method = 'cash' AND p.amount_paise > 0"
+                                  " AND i.doc_kind = 'invoice' AND i.status = 'issued'",
+                                  (business_id, local_date)).fetchone()["n"]
         return {
             "local_date": local_date,
             "invoices": len(sales),
+            "cash_bills": int(cash_bills or 0),
             "cancelled": sum(1 for r in invoices if r["status"] == "cancelled"),
             "credit_notes": len(notes),
             "sales_paise": sum(t["grand_total_paise"] for t in sales),

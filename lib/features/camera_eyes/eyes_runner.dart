@@ -149,6 +149,7 @@ class AskodoxEyesRunner {
     required this.io,
     DateTime Function()? clock,
     this.onNote,
+    this.meat = true,
     this.peopleGap = const Duration(seconds: 2),
   }) : _clock = clock ?? DateTime.now {
     final day = [
@@ -200,6 +201,10 @@ class AskodoxEyesRunner {
   final DateTime Function() _clock;
   final void Function(String te, String en)? onNote;
 
+  /// A meat / fish shop (plan kind 'meat_fish'): its stock weighings turn into yield lots. Elsewhere a weighing is
+  /// stock only during a busy unloading (see [askodoxEyesIsArrival]).
+  final bool meat;
+
   late final List<_CamState> _fast, _helpers, _live, _night;
 
   /// Phase 3 G: the shortest time between two on-phone AI people counts on this phone (5 s on 2 GB phones).
@@ -208,6 +213,7 @@ class AskodoxEyesRunner {
   late final int _helperBatch;
   late final AskodoxEyesBudget _budget;
   AskodoxEyesArrival? _arrival;
+  final _unloadAt = <DateTime>[];
   final _dayWatch = AskodoxEyesDayWatch();
   String _statsDay = '', _reportSent = '';
   int _doorIn = 0, _salesN = 0, _salesG = 0, _trips = 0;
@@ -437,11 +443,12 @@ class AskodoxEyesRunner {
         row['out'] = (row['out'] as int) + outs;
         _countsChanged = true;
         if (c.cam.place == 'door') _doorIn += ins;
-        if (c.cam.place == 'unload') {
+        if (c.cam.place == 'unload' && ins > 0) {
           _trips += ins;
           for (final sp in c.spots) {
             sp.unload?.addTrips(ins);
           }
+          await _crossed(ins, now);
         }
       }
     }
@@ -535,7 +542,11 @@ class AskodoxEyesRunner {
 
   Future<void> _sale(_SpotState sp, AskodoxEyesSale s, DateTime now) async {
     final a = _arrival;
-    if (askodoxEyesIsArrival(s.kg, unloadingRecently: _unloadingRecently(now), arrivalWeighings: a?.weighings ?? 0)) {
+    if (askodoxEyesIsArrival(s.kg,
+        unloadingRecently: _unloadingRecently(now),
+        arrivalWeighings: a?.weighings ?? 0,
+        meat: meat,
+        recentCrossings: _recentCrossings(now))) {
       // the shop's one scale weighed a delivery: part of the arrival, not a sale
       if (a == null || s.at.difference(a.last) > askodoxEyesArrivalGap) {
         await _closeArrival(force: true);
@@ -698,11 +709,31 @@ class AskodoxEyesRunner {
     onNote?.call('కాటా ${w.kg} kg చదివాను', 'Scale read ${w.kg} kg');
   }
 
+  /// Phase 3 D: goods carried in over the unload line open (or extend) an arrival even with no scale, so a kirana or
+  /// vegetable shop also gets "goods came, write the purchase bill?".
+  Future<void> _crossed(int ins, DateTime now) async {
+    for (var i = 0; i < ins; i++) {
+      _unloadAt.add(now);
+    }
+    _unloadAt.removeWhere((t) => now.difference(t) > const Duration(minutes: 2));
+    final a = _arrival;
+    if (a == null || now.difference(a.last) > askodoxEyesArrivalGap) {
+      await _closeArrival(force: true);
+      _arrival = AskodoxEyesArrival(now);
+    }
+    _arrival!.cross(ins, now);
+  }
+
+  int _recentCrossings(DateTime now) =>
+      _unloadAt.where((t) => now.difference(t) <= const Duration(minutes: 2)).length;
+
   Future<void> _closeArrival({bool force = false}) async {
     final a = _arrival;
     if (a == null) return;
     if (!force && ist.difference(a.last) < askodoxEyesArrivalGap) return;
     _arrival = null;
+    // one person stepping over the line is not a delivery
+    if (!a.worthAsking) return;
     await _seal({...a.toJson(), 't': 'arrival', 'item': phone.item, 'per_trip': phone.perTrip}, news: true);
   }
 
