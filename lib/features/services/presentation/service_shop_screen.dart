@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -238,9 +239,30 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                 },
               ),
             ),
+          // Tester advice 33 (2026-12-14): no empty dead end -- say what the page is and give the way back.
           if (_data != null && shops.isEmpty && teams.isEmpty)
-            Text(te ? 'మీకు రీఛార్జ్ షాప్ లేదు. డిస్ట్రిబ్యూటర్ / ASKODOX మిమ్మల్ని చేర్చాక ఇక్కడ రిక్వెస్ట్‌లు వస్తాయి.'
-                : 'You have no recharge shop yet. Requests come here once a distributor / ASKODOX adds you.'),
+            Card(
+              key: const Key('askodoxServiceNoShop'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(te ? 'ఈ పేజీ రీఛార్జ్ / బిల్ షాపుల కోసం' : 'This page is for recharge / bill shops',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(te
+                      ? 'కస్టమర్లు ASKODOX లో అడిగే మొబైల్ రీఛార్జ్, కరెంట్ బిల్ లాంటి పనులు ఇక్కడ షాప్‌కి వస్తాయి. '
+                          'మీకు అలాంటి షాప్ లేదు, కాబట్టి ఇక్కడ మీకు చేయాల్సింది ఏమీ లేదు.'
+                      : 'Mobile recharges and bill payments that customers ask for in ASKODOX come to the shop here. '
+                          'You do not run such a shop, so there is nothing to do here.'),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    key: const Key('askodoxServiceNoShopHome'),
+                    onPressed: () => context.go('/'),
+                    child: Text(te ? 'హోమ్‌కి వెళ్ళు' : 'Go to Home'),
+                  ),
+                ]),
+              ),
+            ),
           if (_data != null && shops.isNotEmpty && requests.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
