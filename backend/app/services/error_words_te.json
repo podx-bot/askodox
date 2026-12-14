@@ -787,5 +787,18 @@
 "This person has not signed in to ASKODOX yet.": "వీళ్లు ఇంకా ASKODOX లో సైన్ ఇన్ కాలేదు.",
 "You already asked today.": "ఈ రోజు ఇప్పటికే అడిగారు. రేపు మళ్ళీ అడగొచ్చు.",
 "They answered this week. You can ask again after a week.": "ఈ వారం వాళ్లు జవాబు ఇచ్చారు. వారం తర్వాత మళ్ళీ అడగొచ్చు.",
-"They said no twice. ASKODOX will not ask again.": "వాళ్లు రెండుసార్లు వద్దన్నారు. ASKODOX ఇక అడగదు."
+"They said no twice. ASKODOX will not ask again.": "వాళ్లు రెండుసార్లు వద్దన్నారు. ASKODOX ఇక అడగదు.",
+"Send the file as multipart form data (field 'file').": "ఫైల్‌ని form data గా పంపండి (field 'file').",
+"This shop does not take print orders.": "ఈ షాప్ ప్రింట్ ఆర్డర్లు తీసుకోదు.",
+"Give 1-20 rates.": "1 నుంచి 20 రేట్లు ఇవ్వండి.",
+"Choose a GST rate from the list.": "లిస్ట్ నుంచి GST రేటు ఎంచుకోండి.",
+"Payments are not ready.": "పేమెంట్ ఇప్పుడు సిద్ధంగా లేదు.",
+"method must be cash or upi.": "క్యాష్ లేదా UPI ఎంచుకోండి.",
+"Link not found.": "లింక్ దొరకలేదు.",
+"Only the owner or a manager pairs a computer.": "యజమాని లేదా మేనేజర్ మాత్రమే కంప్యూటర్ జత చేయగలరు.",
+"Unknown print kind.": "ఈ ప్రింట్ రకం తెలియదు.",
+"Computer not found.": "కంప్యూటర్ దొరకలేదు.",
+"prints must be bw, colour or both.": "B&W, కలర్ లేదా రెండూ ఎంచుకోండి.",
+"Rate must be a number.": "రేటు నంబర్‌గా రాయండి.",
+"Draft not found.": "ఈ ఫైళ్ళు దొరకలేదు — మళ్ళీ పంపండి."
 }

@@ -331,6 +331,9 @@ class PosRestaurant:
                                           for p, q in merged.items()],
                                 "customer_id": data.get("customer_id"), "payments": data.get("payments") or [],
                                 "notes": f"order {order_id}"}
+                if data.get("pay_full_method") and not invoice_data["payments"]:  # paid in full (print orders)
+                    invoice_data["pay_full_method"] = data["pay_full_method"]
+                    invoice_data["pay_reference"] = data.get("pay_reference")
                 digest = _digest({"order": order_id, "items": sorted(r["id"] for r in rows),
                                   "payments": data.get("payments"), "customer_id": data.get("customer_id")})
                 invoice_id = self.store._issue(conn, business_id, user, role, invoice_data, txn, digest)
