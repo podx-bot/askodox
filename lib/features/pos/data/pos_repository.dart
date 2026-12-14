@@ -1045,6 +1045,54 @@ class AskodoxPosRepository {
   Future<AskodoxJson> shopLink(String id) => _send('GET', '${_b(id)}/link');
   Future<AskodoxJson> checkShopLink(String id, String slug) => _send('GET', '${_b(id)}/link/check', query: {'slug': slug});
   Future<AskodoxJson> saveShopLink(String id, AskodoxJson body) => _send('PUT', '${_b(id)}/link', body: body);
+  // ---- QR print (pos_print.py, owner 2026-12-13): customer files -> quote -> desk order; the shop prints. Every total
+  // comes from the server's quote; the app never adds prices.
+  Future<AskodoxJson> printInfoBySlug(String slug) => _send('GET', '/api/pos/shop-links/$slug/print-info');
+  Future<AskodoxJson> printInfo(String biz) => _send('GET', '/api/pos/order-desk/$biz/print');
+
+  /// ONE file per call (the server reads it as a stream). Answers {token, pages, kind} from the server's `url`.
+  Future<AskodoxJson> printUpload(String biz, List<int> bytes, String name, {String draft = ''}) async {
+    if (authToken == null) throw const AskodoxPosException('sign_in');
+    final result = await _client.upload('/api/pos/order-desk/$biz/print/files',
+        bytes: bytes,
+        fileName: name,
+        options: _opts({if (draft.isNotEmpty) 'draft': draft}, const Duration(seconds: 120)));
+    if (result is ApiError<Uri>) _fail(result);
+    final url = (result as ApiSuccess<Uri>).data;
+    final segments = url.pathSegments.where((s) => s.isNotEmpty).toList();
+    return {
+      'token': segments.isEmpty ? '' : segments.last,
+      'pages': int.tryParse(url.queryParameters['pages'] ?? '') ?? 0,
+      'kind': url.queryParameters['kind'] ?? 'pdf',
+    };
+  }
+
+  Future<AskodoxJson> printFile(String biz, String token) => _send('GET', '/api/pos/order-desk/$biz/print/files/$token');
+  Future<AskodoxJson> printDropDraft(String biz, String draft) => _send('DELETE', '/api/pos/order-desk/$biz/print/drafts/$draft');
+  Future<AskodoxJson> printQuote(String biz, AskodoxJson block) =>
+      _send('POST', '/api/pos/order-desk/$biz/print/quote', body: block, timeout: const Duration(seconds: 40));
+  Future<AskodoxJson> printPay(String orderId) => _send('POST', '/api/pos/order-desk/mine/$orderId/print/pay');
+  Future<AskodoxJson> printSaidPaid(String orderId) => _send('POST', '/api/pos/order-desk/mine/$orderId/print/paid');
+  Future<AskodoxJson> printRates(String id) => _send('GET', '${_b(id)}/print/rates');
+  Future<AskodoxJson> printRatesPreview(String id, String text) =>
+      _send('POST', '${_b(id)}/print/rates/preview', body: {'text': text});
+  Future<AskodoxJson> printRatesSave(String id, List<AskodoxJson> rows,
+          {String answer = 'yes', int? gstBp, bool withGst = false}) =>
+      _send('PUT', '${_b(id)}/print/rates',
+          body: {'rows': rows, 'answer': answer, if (gstBp != null) 'gst_bp': gstBp, 'with_gst': withGst});
+  Future<AskodoxJson> printOk(String id, String orderId) => _send('POST', '${_b(id)}/desk/orders/$orderId/print/ok');
+  Future<AskodoxJson> printClaim(String id, String orderId) =>
+      _send('POST', '${_b(id)}/desk/orders/$orderId/print/claim', timeout: const Duration(seconds: 40));
+  Future<AskodoxJson> printLink(String id, String orderId, {String fileId = ''}) =>
+      _send('POST', '${_b(id)}/desk/orders/$orderId/print/link', body: {'file_id': fileId});
+  Future<AskodoxJson> printPrinted(String id, String orderId) => _send('POST', '${_b(id)}/desk/orders/$orderId/print/printed');
+  Future<AskodoxJson> printMoney(String id, String orderId, String method) =>
+      _send('POST', '${_b(id)}/desk/orders/$orderId/print/money', body: {'method': method});
+  Future<AskodoxJson> printDevices(String id) => _send('GET', '${_b(id)}/print/devices');
+  Future<AskodoxJson> printDevicePreview(String id, String code) =>
+      _send('POST', '${_b(id)}/print/devices/preview', body: {'code': code});
+  Future<AskodoxJson> printDevicePair(String id, String code) => _send('POST', '${_b(id)}/print/devices', body: {'code': code});
+  Future<AskodoxJson> printDeviceRemove(String id, String deviceId) => _send('DELETE', '${_b(id)}/print/devices/$deviceId');
   Future<AskodoxJson> gstReport(String id, String from, String to) =>
       _send('GET', '${_b(id)}/reports/gst', query: {'date_from': from, 'date_to': to});
   Future<List<AskodoxJson>> members(String id) async => askodoxPosList((await _send('GET', '${_b(id)}/members'))['members']);
