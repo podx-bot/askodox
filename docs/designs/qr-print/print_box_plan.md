@@ -171,9 +171,10 @@ Every print shop kind (xerox, Mee Seva, photo studio, library, college shops) us
   Razorpay payment id. Until the owner's answer to the ONE question below, the owner refunds in his own Razorpay app /
   dashboard and ASKODOX marks `refunded` from the `refund.processed` webhook (or his tap). A refund -> credit note
   (`create_credit_note`, full).
-- OWNER QUESTION: "ప్రింట్ కాకపోతే, ఓనర్ ASKODOX లో ఒక్క టచ్ నొక్కితే షాప్ Razorpay నుంచే కస్టమర్‌కి డబ్బు వెనక్కి
+- ANSWERED 2026-12-14 by the owner: YES (pictures OK + one-tap refund). The owner's tap in ASKODOX calls the shop's own Razorpay refund; never without his tap.
+- (Question was: "ప్రింట్ కాకపోతే, ఓనర్ ASKODOX లో ఒక్క టచ్ నొక్కితే షాప్ Razorpay నుంచే కస్టమర్‌కి డబ్బు వెనక్కి
   వెళ్ళాలా? (కాదు = ఓనర్ Razorpay యాప్‌లో తనే పంపాలి)". Yes = `POST /payments/{id}/refund` with the shop's keys on
-  that tap only; a failed refund (low balance) says so.
+  that tap only; a failed refund (low balance) says so.)
 - A payment that lands after the QR closed or the job was cancelled: never prints, refund_state `asked` once.
 
 ### 9.6 The box phone
