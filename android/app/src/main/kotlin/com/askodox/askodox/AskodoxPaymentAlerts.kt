@@ -198,6 +198,13 @@ object AskodoxPaymentAlerts {
                         result.success(voiceKinds(app, personal).toString())
                     }
                     "voiceKinds" -> result.success(voiceKinds(app, call.argument<String>("scope") == "personal").toString())
+                    // Owner 2026-12-14: ONE switch for every payment sound on THIS phone (My phone, the shop, other
+                    // phones' payments, reminders, ASKODOX lines). OFF = silent; rows and notifications go on.
+                    "setSoundOn" -> {
+                        prefs(app).edit().putBoolean("sound_all_off", call.argument<Boolean>("on") != true).apply()
+                        result.success(soundOn(app))
+                    }
+                    "soundOn" -> result.success(soundOn(app))
                     // "▶ Listen" in the folder: the SAME words and voice a real message of that kind gets.
                     "speakKind" -> {
                         val personal = call.argument<String>("scope") == "personal"
@@ -264,6 +271,9 @@ object AskodoxPaymentAlerts {
      * ...) goes to the shop and everything else to "My phone".
      */
     fun destination(shop: JSONObject, mine: JSONObject, pkg: String): Pair<String, JSONObject>? {
+        // Owner 2026-12-14 ("OFF means OFF"): an app the person switched OFF on this phone is read for no side.
+        val off = mine.optJSONArray("apps_off")
+        if (off != null) for (i in 0 until off.length()) if (off.optString(i) == pkg) return null
         val shopOn = shop.optBoolean("enabled", false) && shop.optString("business_id").isNotEmpty() &&
             shop.optJSONObject("apps")?.has(pkg) == true
         // Before this update "My phone" was saved as the shop config with no business id: keep it working.
@@ -479,6 +489,7 @@ object AskodoxPaymentAlerts {
             "listenerAllowed" to listenerAllowed(context),
             "enabled" to cfg.optBoolean("enabled", false),
             "personalEnabled" to personalConfig(context).optBoolean("enabled", false),
+            "soundOn" to soundOn(context),
             // the shop whose payments this phone reads (owner 2026-11-23: an account can be ON for that shop)
             "shopBusinessId" to (if (cfg.optBoolean("enabled", false)) cfg.optString("business_id") else ""),
             "autostartPage" to (autostartIntent(context) != null),
@@ -727,7 +738,10 @@ object AskodoxPaymentAlerts {
         // A phone that never opened payment alerts (no shop, not enabled, no device id for this shop) stays silent.
         val knownShop = !businessId.isNullOrEmpty() && cfg.optJSONObject("device_ids")?.has(businessId) == true
         if (cfg.optString("business_id").isEmpty() && !cfg.optBoolean("enabled", false) && !knownShop) return done("not_set_up")
-        if (!cfg.optBoolean("speaks_remote", true)) return done("muted")
+        if (!cfg.optBoolean("speaks_remote", true) || !soundOn(context)) {
+            if (fromPush && businessId != null && !soundOn(context)) ack(context, businessId, eventId, "muted")
+            return done("muted")
+        }
         val cal = Calendar.getInstance()
         if (PaymentAlertParser.inQuietHours(cfg.optString("quiet_start"), cfg.optString("quiet_end"),
                 cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE))) {
@@ -782,6 +796,7 @@ object AskodoxPaymentAlerts {
     /** Best-effort acknowledgement from the phone itself (push path, app closed). */
     /** The last resort when no voice could play: two loud beeps on the ALARM sound (heard even when media is low). */
     fun beep(context: Context) {
+        if (!soundOn(context)) return
         try {
             // Owner 2026-12-11: on a call the beeps come softly in the call's own sound (like a call-waiting tone).
             val tone = if (onCallNow(context)) android.media.ToneGenerator(AudioManager.STREAM_VOICE_CALL, 40)
@@ -1853,6 +1868,9 @@ object AskodoxPaymentAlerts {
      * Whether this kind of message is said aloud. Defaults: everything on, except "out" (an ordinary debit), which keeps
      * the older "announce debits" setting. The fake-message warning ("fake") is always on.
      */
+    /** Owner 2026-12-14: the person's one switch for every payment sound on this phone (default ON). */
+    fun soundOn(context: Context): Boolean = !prefs(context).getBoolean("sound_all_off", false)
+
     fun voiceOn(context: Context, cfg: JSONObject, kind: String): Boolean {
         if (kind == "fake") return true
         val chosen = voiceKinds(context, cfg.optString("business_id").isEmpty())
@@ -2197,6 +2215,8 @@ object AskodoxPaymentAlerts {
         fun say(context: Context, parts: List<String>, language: String, cfg: JSONObject, alt: List<String>? = null,
                 finished: ((Boolean) -> Unit)? = null) {
             val app = context.applicationContext
+            // Owner 2026-12-14: the person switched every payment sound OFF on this phone -- silent, never a fallback.
+            if (!AskodoxPaymentAlerts.soundOn(app)) { finished?.invoke(true); return }
             // Owner 2026-11-20: ONE answer per payment, always -- if no voice finished in 45 s the payment is marked
             // "stuck" (never "Speaking..." for ever) and a loud beep plays so the money is still heard.
             val answered = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -2438,6 +2458,7 @@ object AskodoxPaymentAlerts {
         @Synchronized
         fun say(context: Context, text: String, language: String, cfg: JSONObject, done: ((Boolean) -> Unit)?) {
             if (text.isBlank()) return
+            if (!AskodoxPaymentAlerts.soundOn(context)) { done?.invoke(true); return }
             appContext = context.applicationContext
             val action = { speakNow(text, language, cfg, done) }
             if (ready) { action(); return }
@@ -2707,6 +2728,7 @@ object AskodoxPaymentAlerts {
 
         /** The ASKODOX tune (res/raw/askodox_tune.ogg) on media audio (Bluetooth speaker too); false if it cannot play. */
         private fun playTune(context: Context, soft: Boolean = false): Boolean {
+            if (!AskodoxPaymentAlerts.soundOn(context)) return false
             var mp: android.media.MediaPlayer? = null
             return try {
                 val player = android.media.MediaPlayer()

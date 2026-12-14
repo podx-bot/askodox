@@ -403,7 +403,8 @@ final askodoxPosRoutes = <GoRoute>[
   // The shop's people: names, roles and what each may open live in the 3-step page (old page removed 2026-12-11).
   GoRoute(
       path: '/pos/:id/staff',
-      builder: (context, state) => AskodoxPosStaffStepsScreen(businessId: state.pathParameters['id']!)),
+      builder: (context, state) => AskodoxPosStaffStepsScreen(
+          businessId: state.pathParameters['id']!, startAdd: state.uri.queryParameters['add'] == '1')),
   // Owner 2026-11-27 (phase 6): buy in one form, sell in another -- the real cost of a kg, profit, day stock.
   GoRoute(path: '/weekly', builder: (context, state) => const AskodoxWeeklyReportScreen()),
   GoRoute(path: '/trend', builder: (context, state) => const AskodoxRateTrendScreen()),

@@ -1820,6 +1820,27 @@ def payment_alert_phones(business_id: str, request: Request) -> dict:
     return _call(_payment_alerts(request).phone_status, business_id, _user(request))
 
 
+class SoundHearsIn(BaseModel):
+    hears: bool
+
+
+@router.get("/businesses/{business_id}/payment-sound")
+def payment_sound_people(business_id: str, request: Request) -> dict:
+    """Owner 2026-12-14: who hears the shop's payments (owner's ON / OFF per person), does that phone work, where the
+    shop money reaching each phone goes."""
+    return _call(_payment_alerts(request).sound_people, business_id, _user(request))
+
+
+@router.put("/businesses/{business_id}/payment-sound/people/{key}")
+def payment_sound_hears(business_id: str, key: str, body: SoundHearsIn, request: Request) -> dict:
+    return _call(_payment_alerts(request).set_hears, business_id, _user(request), key, body.hears)
+
+
+@router.post("/businesses/{business_id}/payment-sound/people/{key}/ask")
+def payment_sound_ask(business_id: str, key: str, request: Request) -> dict:
+    return _call(_payment_alerts(request).ask_tells, business_id, _user(request), key)
+
+
 @router.post("/businesses/{business_id}/payment-alerts/devices/{device_id}/revoke")
 def revoke_payment_alert_device(business_id: str, device_id: str, request: Request) -> dict:
     return {"devices": _call(_payment_alerts(request).revoke_device, business_id, _user(request), device_id)}

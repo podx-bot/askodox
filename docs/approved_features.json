@@ -6125,7 +6125,8 @@
       "status": "approved",
       "history": [
         "2026-11-10: owner asked that chosen staff also hear the payment sound, reachable in the Phase 1 app",
-        "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPayMethodsAlerts -> askodoxPayMethodsStepsAlerts"
+        "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPayMethodsAlerts -> askodoxPayMethodsStepsAlerts",
+        "2026-12-14: who hears = one ON / OFF per person (payment_sound_people_switches); the role list and the second add form are no longer shown."
       ]
     },
     {
@@ -24296,6 +24297,72 @@
           "askodoxBillStops"
         ]
       }
+    },
+    {
+      "id": "payment_sound_people_switches",
+      "name": "Payment sound: one clear ON / OFF per person",
+      "purpose": "Owner 2026-12-14: adding staff and who hears the shop's payments must be clear -- ON means ON, OFF means OFF, this person off, that person on; cashier or attendant must not matter; SMS / apps / mail also ON / OFF.",
+      "expected_behavior": "One people list (Staff page person sheet + Payment alerts -> who hears) shows each person with the owner's 🔊 switch (saves at once, Undo 8 s; the job never decides once used: the switch writes the person's ticks keeping every other permission), the shop's master switch on top, the real phone state (✅ / ⚠ / ⏳ not signed in or ASKODOX not opened / 🔕 they stopped it; never ✅ on an OFF row) and, only for jobs that collect money, where the shop money reaching that phone goes (their own choice: everyone / owner only / nobody). The owner may ask once a day (a week after an answer, never after two no's); the push carries no number. A staff phone sees only the owner and themselves; the last 4 digits only on the owner's phone. Adding a person = number + name, job, then 'payment sound: yes / no'. A person the owner switches OFF: the phone stops the shop listening and shows the list; switching ON someone without a set-up phone sends one 'open ASKODOX' push. My phone payments -> Apps: three groups (bank SMS, UPI / bank apps, mail) with one switch per app; OFF = never read for me or the shop (apps_off), bank SMS OFF asks yes / no naming what stops. Each phone also has ONE switch for every payment sound on it (My phone payments top, who-hears page top): OFF = silent (native sound_all_off: cloud voice, device voice, tune, beep, other phones' payments acked 'muted'), history and notifications go on; hidden on app versions without it.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "payments",
+        "seller"
+      ],
+      "dependencies": [],
+      "flags": {},
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/payment-sound"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/payment-sound/people/{key}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/payment-sound/people/{key}/ask"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_payment_sound_people.py"
+        ],
+        "flutter": [
+          "test/features/steps/pos_staff_steps_test.dart",
+          "test/features/pos/pos_payment_alerts_test.dart",
+          "test/features/pos/my_phone_payments_test.dart",
+          "test/features/pos/payment_sound_switch_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxSoundPeople",
+          "askodoxSoundMaster",
+          "askodoxSoundTellsCard",
+          "askodoxSoundMyMute",
+          "askodoxSoundAdd",
+          "askodoxPosStaffStepsSoundStep",
+          "askodoxPosStaffStepsSoundYes",
+          "askodoxPosStaffStepsSoundNo",
+          "askodoxPosStaffStepsNext2",
+          "askodoxPayAlertSwitchedOff",
+          "askodoxPhoneSoundAll"
+        ],
+        "symbols": [
+          "AskodoxPaymentSoundPeople",
+          "askodoxPhoneAppsOff",
+          "readApps",
+          "AskodoxPhoneSoundSwitch"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-14 owner (Telugu): make adding staff and the payment sound clear and neat -- an ON / OFF button per person, ON means ON, OFF means OFF, whether cashier or attendant; mail IDs and SMS ON / OFF clearly too. Design docs/designs/staff-sound-switches/ + 2 fresh reviews.",
+        "2026-12-14 owner (Telugu): also one ON / OFF for all payment sound on the person's own phone -- if he wants he hears; OFF = no sound."
+      ]
     },
     {
       "id": "payment_voice_first_after_signin",

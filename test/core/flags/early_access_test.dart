@@ -19,10 +19,10 @@ void main() {
     askodoxEarlyAccessOn = true;
     for (final open in ['/', '/me/payment-alerts', '/pos/b1/payment-alerts', '/payment-voice?shop=b1', '/money-home',
         '/profile', '/me/interview', '/onboarding', '/soon', '/learn/money', '/learn/agents?say=x', '/rights', '/intel/fraud/3',
-        '/me/solutions?card=stock', '/tools/count', '/money?owner=me&lock=1']) {
+        '/me/solutions?card=stock', '/tools/count', '/money?owner=me&lock=1', '/pos/b1/staff?add=1']) {
       expect(askodoxEarlyAccessSoon(open), isFalse, reason: open);
     }
-    for (final soon in ['/me/dues', '/pos/b1/dues', '/me/kitchen', '/biz/b1/school']) {
+    for (final soon in ['/me/dues', '/pos/b1/dues', '/me/kitchen', '/biz/b1/school', '/pos/b1/staffing']) {
       expect(askodoxEarlyAccessSoon(soon), isTrue, reason: soon);
     }
     expect(askodoxSoonRoute('/pos/b1/dues?x=1'), '/soon?to=%2Fpos%2Fb1%2Fdues%3Fx%3D1');

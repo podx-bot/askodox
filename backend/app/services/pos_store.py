@@ -95,6 +95,10 @@ ROLE_START_TOOLS: Dict[str, tuple] = {
 }
 
 
+# The payment alert roles a shop has before its owner changes them (== pos_payment_alerts.DEFAULT_ROLES).
+ALERT_DEFAULT_ROLES = ("owner", "manager", "cashier")
+
+
 def start_tools(role: str) -> List[str]:
     return list(ROLE_START_TOOLS.get(role, ("payalerts",)))
 
@@ -633,6 +637,15 @@ class PosStore:
             self._require(conn, business_id, user, "members")
             rows = conn.execute("SELECT phone_key, role, active, created_at, label, accepts_orders, paused, tools"
                                 " FROM pos_members WHERE business_id = ? ORDER BY created_at", (business_id,)).fetchall()
+            # Owner 2026-12-14: the TRUE payment-sound state per person (tick first, else the payment alert roles):
+            # the staff list never guesses "can hear" from the role alone.
+            alert_roles = list(ALERT_DEFAULT_ROLES)
+            try:
+                got = conn.execute("SELECT roles FROM pos_alert_settings WHERE business_id = ?", (business_id,)).fetchone()
+                if got is not None:
+                    alert_roles = json.loads(got["roles"])
+            except (sqlite3.OperationalError, TypeError, ValueError):
+                pass
 
         def tools_of(r: sqlite3.Row) -> Optional[List[str]]:
             if r["role"] == "owner" or r["tools"] is None:
@@ -646,7 +659,9 @@ class PosStore:
                  "created_at": r["created_at"], "label": r["label"] or "",
                  "accepts_orders": r["role"] == "owner" or bool(r["accepts_orders"]),
                  "paused": bool(r["paused"]) and r["role"] != "owner", "tools": tools_of(r),
-                 "role_tools": role_tools(r["role"])}
+                 "role_tools": role_tools(r["role"]),
+                 "hears_payments": r["role"] == "owner" or (
+                     "payalerts" in tools_of(r) if tools_of(r) is not None else r["role"] in alert_roles)}
                 for r in rows]
 
     # -------------------------------------------------------------- products

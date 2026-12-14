@@ -31,7 +31,8 @@ const askodoxEarlyAccessOpen = <String>[
   '/money',
 ];
 
-final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/payment-alerts(/|$)');
+// Owner 2026-12-14: the shop's people page belongs to payment voice (add a person + their payment sound switch).
+final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/(payment-alerts|staff)(/|$)');
 
 /// Set at start from `/api/me/tester` (`staff`): staff see every page. Kept on the phone for the next start.
 bool askodoxEarlyAccessFull = false;

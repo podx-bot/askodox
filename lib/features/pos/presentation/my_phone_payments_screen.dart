@@ -22,6 +22,7 @@ import 'pos_collect_screens.dart' show askodoxQrReaderProvider;
 import 'pos_common.dart';
 import 'pay_alert_disclaimer.dart';
 import 'payment_source_icon.dart';
+import 'payment_sound_people.dart' show AskodoxPhoneSoundSwitch;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -270,6 +271,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       body: mine == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+              // Owner 2026-12-14: one switch for every payment sound on this phone, first thing on the page.
+              const AskodoxPhoneSoundSwitch(),
               _quickCard(mine, te),
               _mailCard(mine, te),
               if (mine.enabled) _setupCard(mine, te),
@@ -804,12 +807,36 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'నా యాప్‌లు / SMS' : 'My apps / SMS', style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text(te ? 'ఈ యాప్‌ల నోటిఫికేషన్లే చదువుతాం. మీకు కావలసినవి జోడించండి, వద్దనుకున్నవి తీసేయండి.' : 'Only these apps\' notifications are read. Add the ones you want; remove the rest.',
+          Text(te ? 'నా యాప్‌లు / SMS / మెయిల్' : 'My apps / SMS / mail', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(te ? 'స్విచ్ ఆన్ = ఆ యాప్ నోటిఫికేషన్ చదువుతుంది. ఆఫ్ = అస్సలు చదవదు (మీ సొంతానికీ, షాపుకీ).' : 'Switch ON = that app\'s notifications are read. OFF = never read (for you or the shop).',
               style: const TextStyle(fontSize: 12.5)),
-          // Owner 2026-12-10: one thin line per app -- name + ✓ / "not yet"; the long help sits behind ⓘ and the
-          // settings / rename / remove / shop-or-mine choices behind one ⋮.
-          for (final e in entries) _appRow(m, e.key, e.value, te),
+          // Owner 2026-12-14 ("SMS ఎలా, మెయిల్ ఎలా, ఆన్ ఆఫ్ క్లియర్ గా"): three groups, each with one plain line, one
+          // switch per app; the settings / rename / remove / shop-or-mine choices stay behind one ⋮.
+          for (final g in const ['sms', 'upi', 'email'])
+            if (entries.any((e) => _group(askodoxMoneyAppKind(e.key, e.value)) == g)) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                    switch (g) {
+                      'sms' => te ? 'బ్యాంక్ SMS' : 'Bank SMS',
+                      'email' => te ? 'మెయిల్' : 'Mail',
+                      _ => te ? 'UPI / బ్యాంక్ యాప్‌లు' : 'UPI / bank apps',
+                    },
+                    key: Key('askodoxMineAppGroup-$g'),
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+              ),
+              Text(
+                  switch (g) {
+                    'sms' => te ? 'ఈ ఫోన్ SIM కి బ్యాంక్ పంపే SMS (మెసేజ్ యాప్ నోటిఫికేషన్ నుంచి చదువుతుంది).' : 'Bank SMS reaching this phone\'s SIM (read from the messages app\'s notification).',
+                    'email' => te
+                        ? 'ఈ ఫోన్ మెయిల్ యాప్‌లో ఉన్న ప్రతి ఖాతాకు వచ్చే బ్యాంక్ మెయిల్స్ మాత్రమే. వేరే Gmail కావాలంటే: Gmail యాప్‌లో ఆ ఖాతా కలిపి, దాని నోటిఫికేషన్లు "All" పెట్టండి — లేదా ASKODOX మెయిల్ (పైన).'
+                        : 'Only bank mails reaching any account in this phone\'s mail app. Another Gmail: add it in the Gmail app and set its notifications to "All" -- or use ASKODOX mail (above).',
+                    _ => te ? 'PhonePe, GPay, Paytm, బ్యాంక్ యాప్‌ల నోటిఫికేషన్లు.' : 'Notifications of PhonePe, GPay, Paytm and bank apps.',
+                  },
+                  style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+              for (final e in entries)
+                if (_group(askodoxMoneyAppKind(e.key, e.value)) == g) _appRow(m, e.key, e.value, te),
+            ],
           const SizedBox(height: 6),
           OutlinedButton.icon(
             key: const Key('askodoxMineAppAdd'),
@@ -831,8 +858,26 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     return seen ? ('✓', true) : (te ? 'ఇంకా రాలేదు' : 'Not yet', false);
   }
 
+  /// The three groups the owner asked for (owner 2026-12-14): bank SMS, mail, and every other app.
+  static String _group(String kind) => kind == 'sms' || kind == 'email' ? kind : 'upi';
+
+  /// ON / OFF for one app on this phone. Turning bank SMS OFF says first what stops with it (yes / no).
+  Future<void> _setAppOn(AskodoxMyPhoneAlerts m, String pkg, String name, bool on, bool te) async {
+    if (!on && askodoxMoneyAppKind(pkg, name) == 'sms') {
+      final sure = await _confirm(
+          te ? 'బ్యాంక్ SMS చదవడం ఆపాలా?' : 'Stop reading bank SMS?',
+          te
+              ? '$name ఆఫ్ చేస్తే ఇవి కూడా ఆగిపోతాయి: యాప్ పేమెంట్ల బ్యాంక్ నిర్ధారణ (❓ గా ఉంటాయి), అర్థం కాని బ్యాంక్ మెసేజ్ ప్రశ్నలు, SMS నుంచి వచ్చే బిల్లు గుర్తులు, రీఛార్జ్ SMS చెక్.'
+              : 'Turning $name OFF also stops: the bank confirming app payments (they stay ❓), questions about bank messages the phone cannot read, bill reminders from SMS, the recharge SMS check.',
+          te);
+      if (!sure) return;
+    }
+    await _change((x) => x.appsOff = on ? ({...x.appsOff}..remove(pkg)) : {...x.appsOff, pkg});
+  }
+
   Widget _appRow(AskodoxMyPhoneAlerts m, String pkg, String name, bool te) {
     final kind = askodoxMoneyAppKind(pkg, name);
+    final appOn = !m.appsOff.contains(pkg);
     final (state, ok) = _appState1(pkg, te);
     final toShop = _shopListening && m.destinationOf(pkg) == 'shop';
     return InkWell(
@@ -859,6 +904,11 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                       fontSize: ok ? 15 : 12, fontWeight: FontWeight.w700,
                       color: ok ? AskodoxLook.good : AskodoxLook.muted)),
             ),
+          Switch(
+            key: ValueKey('askodoxMineAppOn-$pkg'),
+            value: appOn,
+            onChanged: (v) => unawaited(_setAppOn(m, pkg, name, v, te)),
+          ),
           if (kind == 'email')
             IconButton(
               key: ValueKey('askodoxMineMailHint-$pkg'),

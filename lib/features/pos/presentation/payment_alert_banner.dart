@@ -91,7 +91,7 @@ final askodoxPaymentAlertHealthProvider = FutureProvider.autoDispose<AskodoxAler
     } catch (_) {}
   }
   final status = await bridge.status();
-  final raw = askodoxAlertHealthOf(status, mineEnabled: mine.enabled, mineApps: mine.apps.length);
+  final raw = askodoxAlertHealthOf(status, mineEnabled: mine.enabled, mineApps: mine.readApps.length);
   var hearOnly = false;
   try {
     hearOnly = (await SharedPreferences.getInstance()).getBool(askodoxPayAlertHearOnlyKey) ?? false;
