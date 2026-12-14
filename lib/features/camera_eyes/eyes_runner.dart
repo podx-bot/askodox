@@ -31,10 +31,14 @@ class AskodoxEyesRunnerIo {
     this.holdBack,
     this.motionAt,
     this.ptzHome,
+    this.people,
   });
 
   /// Phase 3 E: turn a moving (PTZ) camera back to its saved ASKODOX place; true when the camera said done.
   final Future<bool> Function(int cam)? ptzHome;
+
+  /// Phase 3 G: how many people the on-phone AI sees inside [box] of camera [cam] now; null = no AI here.
+  final Future<int?> Function(int cam, AskodoxEyesBox box)? people;
 
   /// Phase 3: when a recorder / IP camera itself last reported movement (ONVIF events); null = not known. Used only
   /// to look at that camera sooner (and at night on the next tick).
@@ -88,7 +92,7 @@ class _SpotState {
   final AskodoxEyesSaleScale? sale;
   final AskodoxEyesTableRule? table;
   final day = AskodoxEyesSpotDay();
-  DateTime? lastMove, lastOcr;
+  DateTime? lastMove, lastOcr, peopleAt;
   bool paused = false;
   int saleIx = -1;
 
@@ -145,6 +149,7 @@ class AskodoxEyesRunner {
     required this.io,
     DateTime Function()? clock,
     this.onNote,
+    this.peopleGap = const Duration(seconds: 2),
   }) : _clock = clock ?? DateTime.now {
     final day = [
       for (final c in phone.cams)
@@ -196,6 +201,10 @@ class AskodoxEyesRunner {
   final void Function(String te, String en)? onNote;
 
   late final List<_CamState> _fast, _helpers, _live, _night;
+
+  /// Phase 3 G: the shortest time between two on-phone AI people counts on this phone (5 s on 2 GB phones).
+  final Duration peopleGap;
+  DateTime? _peopleAt;
   late final int _helperBatch;
   late final AskodoxEyesBudget _budget;
   AskodoxEyesArrival? _arrival;
@@ -467,6 +476,7 @@ class AskodoxEyesRunner {
         if (v.peak > ((row['zone'] as int?) ?? 0)) row['zone'] = v.peak;
         _countsChanged = true;
       }
+      await _people(c, sp, w, now);
       final rule = sp.table, call = io.table;
       if (rule != null && call != null && phone.tablesOn) {
         final biz = _business(now);
@@ -483,6 +493,23 @@ class AskodoxEyesRunner {
     }
     if (sp.unload != null && _unloadingRecently(now)) await _readScale(c, sp, now);
     if (sp.sale != null) await _readSale(c, sp, now);
+  }
+
+  /// Phase 3 G: while a people spot is taken and moving, the on-phone AI counts the people in it once every 10 s
+  /// (and at most once per [peopleGap] on the whole phone). No AI (old app / no file / warm phone): the rough count.
+  Future<void> _people(_CamState c, _SpotState sp, AskodoxEyesSpotWatch w, DateTime now) async {
+    final count = io.people;
+    if (count == null || !w.busy || !askodoxEyesPeoplePlaces.contains(sp.spot.place)) return;
+    if (sp.lastMove == null || now.difference(sp.lastMove!) > const Duration(seconds: 20)) return;
+    if (sp.peopleAt != null && now.difference(sp.peopleAt!) < const Duration(seconds: 10)) return;
+    if (_peopleAt != null && now.difference(_peopleAt!) < peopleGap) return;
+    sp.peopleAt = now;
+    _peopleAt = now;
+    int? n;
+    try {
+      n = await count(c.cam.no, sp.spot.box);
+    } catch (_) {}
+    if (n != null) w.seen(n);
   }
 
   String _spotName(_SpotState sp, bool te) =>

@@ -23,6 +23,7 @@ import 'eyes_helper.dart';
 import 'eyes_keep.dart';
 import 'eyes_logic.dart';
 import 'eyes_onvif.dart';
+import 'eyes_people.dart';
 import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
 import 'eyes_budget.dart';
@@ -33,7 +34,8 @@ import 'eyes_store.dart';
 import 'eyes_vision.dart';
 import 'eyes_widgets.dart';
 import '../camera_ai/ai_runner.dart' show AskodoxAiNightCheck;
-import '../camera_ai/ai_vision.dart' show AskodoxAiVision;
+import '../camera_ai/ai_frames.dart' show askodoxAiBytesSquare;
+import '../camera_ai/ai_vision.dart' show AskodoxAiKind, AskodoxAiVision, askodoxAiModels, askodoxAiVisionChannel;
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -146,6 +148,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   final List<AskodoxOnvifEvents> _onvifEvents = [];
   final Map<int, AskodoxOnvifClient> _ptzClients = {};
   final Set<int> _ptzNo = {};
+
+  // phase 3 G: people counts with the on-phone AI (the one-time download ask, this phone's warmth / battery)
+  String _peopleAnswer = '';
+  bool _peopleAskNow = false;
+  Map<String, Object?> _health = const {};
+  DateTime? _healthAt;
 
   // cameras step
   final Map<int, List<int>> _pictures = {};
@@ -421,6 +429,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         ? (_places.where((p) => p['key'] == 'night').firstOrNull?['night_default'] == true)
         : _phone.cams.any((c) => c.night);
     _onvif = AskodoxOnvifSource.list((await askodoxEyesRead(askodoxEyesOnvifPrefs, widget.businessId))['sources']);
+    _peopleAnswer = '${(await askodoxEyesRead(askodoxEyesPeopleAskPrefs, widget.businessId))['answer'] ?? ''}';
     // the DVR address is needed only when DVR channels are set up (phone, old phones and IP cameras run without it)
     final needsDvr = _phone.cams.any((c) => c.no >= 1 && c.no <= 16);
     _usePhone = _phone.cams.any((c) => c.no == askodoxEyesPhoneCam);
@@ -1372,6 +1381,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     }
     final sources = _runSources = _sources();
     await _onvifStart(sources);
+    await _peopleStart();
     await _chargingNote();
     final reader = _reader ??= AskodoxEyesDisplayReader();
     final runner = AskodoxEyesRunner(
@@ -1430,12 +1440,15 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         savePhone: _savePhone,
         motionAt: (cam) => sources.motionAt[cam],
         ptzHome: _ptzHome,
+        people: (cam, box) => _people(sources, cam, box),
         holdBack: (cam) => (_nightCheck ??= AskodoxAiNightCheck(vision: AskodoxAiVision.instance))
             .holdBack(() => sources.picture(cam, sub: true)),
       ),
       onNote: (te, en) {
         if (mounted) setState(() => _runNote = _te ? te : en);
       },
+      // 2 GB phones: one AI people count every 5 s at most
+      peopleGap: Duration(seconds: _phone.liveCams <= 1 ? 5 : 2),
     );
     _runner = runner..start();
     await _startRecorder(sources);
@@ -1707,6 +1720,106 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             : 'If someone turns ${cam.label(false)}, I turn it back to this place.';
       }
     });
+  }
+
+  // ---------------------------------------------------------------------------------------------- phase 3 G
+
+  bool get _peopleSpots =>
+      _phone.cams.any((c) => c.on && c.allSpots.any((s) => s.dwell && askodoxEyesPeoplePlaces.contains(s.place)));
+
+  /// People counts: the AI file already here -> loaded in the background; else (an app with the on-phone AI, not
+  /// asked before) the run card asks once whether to download it. Old apps: nothing, the rough count stays.
+  Future<void> _peopleStart() async {
+    _peopleAskNow = false;
+    if (!_peopleSpots) return;
+    final v = AskodoxAiVision.instance;
+    if (await v.hasFile(AskodoxAiKind.detect)) {
+      unawaited(v.ready(AskodoxAiKind.detect));
+      return;
+    }
+    if (_peopleAnswer.isNotEmpty) return;
+    try {
+      _peopleAskNow = await askodoxAiVisionChannel.invokeMethod<String>('runtime') == 'ok';
+    } catch (_) {}
+  }
+
+  /// How many people the on-phone AI sees in [box] of camera [cam] now (the spot's crop + 20%); null = no AI file,
+  /// the phone is warm or its battery is low, or no picture.
+  Future<int?> _people(AskodoxEyesSources sources, int cam, AskodoxEyesBox box) async {
+    final v = AskodoxAiVision.instance;
+    final now = DateTime.now();
+    if (_healthAt == null || now.difference(_healthAt!) >= const Duration(minutes: 1)) {
+      _healthAt = now;
+      try {
+        _health = Map<String, Object?>.from(await _device.invokeMethod<Map>('deviceHealth') ?? const {});
+      } catch (_) {}
+    }
+    if (!askodoxEyesPeopleOk(
+        loaded: v.loaded(AskodoxAiKind.detect), heat: askodoxEyesHeat(_health), lowBattery: askodoxEyesLowBattery(_health))) {
+      return null;
+    }
+    final jpeg = await sources.picture(cam, sub: true);
+    if (jpeg == null) return null;
+    final crop = askodoxEyesPeopleCrop(box);
+    final cut = askodoxEyesCrop(jpeg, crop, maxW: 320, quality: 85);
+    final square = cut == null ? null : askodoxAiBytesSquare(cut);
+    if (square == null) return null;
+    final seen = await v.detect(square, minScore: 0.5);
+    if (seen == null || seen.busy) return null;
+    return askodoxEyesPeopleIn(seen.things, crop, box);
+  }
+
+  /// yes = download the AI file now (one time); no = not this time; stop = never ask on this phone.
+  Future<void> _peopleAnswerSet(String answer) async {
+    _peopleAskNow = false;
+    if (answer == 'no') {
+      if (mounted) setState(() {});
+      return;
+    }
+    _peopleAnswer = answer;
+    await askodoxEyesWrite(askodoxEyesPeopleAskPrefs, widget.businessId, {'answer': answer});
+    if (answer != 'yes' || !mounted) {
+      if (mounted) setState(() {});
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _note = _te ? 'AI file దించుతున్నాను...' : 'Downloading the AI file...';
+    });
+    final problem = await AskodoxAiVision.instance.ready(AskodoxAiKind.detect);
+    if (problem != null) {
+      // not downloaded: ask again on the next start
+      _peopleAnswer = '';
+      await askodoxEyesWrite(askodoxEyesPeopleAskPrefs, widget.businessId, {'answer': ''});
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = problem == null
+          ? (_te ? 'ఇప్పుడు మనుషులను AI తో లెక్కపెడతాను (ఈ ఫోన్ లోనే).' : 'People are now counted with the AI (on this phone).')
+          : (_te ? 'AI file దించలేకపోయాను. నెట్ చూసి, తర్వాత మళ్ళీ అడుగుతాను.' : 'Could not download the AI file. Check the net; I will ask again later.');
+    });
+  }
+
+  /// "Download the AI file for people counts?" on the run card, or null.
+  Widget? _peopleCard(bool te) {
+    if (_runner == null || !_peopleAskNow || _peopleAnswer.isNotEmpty) return null;
+    final mb = askodoxAiModels[AskodoxAiKind.detect]!.megabytes;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesPeopleAsk'),
+        te: te,
+        busy: _busy,
+        title: te ? 'మనుషుల లెక్క' : 'People counts',
+        line: te
+            ? 'మనుషుల లెక్కకు AI file ($mb MB) దించనా? ఒకసారే, ఈ ఫోన్ లోనే నడుస్తుంది. ఎంతమంది అని మాత్రమే, ముఖాలు / ఎవరు చూడదు.'
+            : 'Download the AI file for people counts ($mb MB)? Once; it runs on this phone only. It counts people, never faces or who.',
+        yes: () => _peopleAnswerSet('yes'),
+        no: () => _peopleAnswerSet('no'),
+        stop: () => _peopleAnswerSet('stop'),
+      ),
+    );
   }
 
   /// "Someone keeps turning camera N. Stop turning it back?" on the run card, or null.
@@ -2412,6 +2525,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
             if (_tooManyCard(te) case final w?) w,
             if (_ptzCard(te) case final w?) w,
+            if (_peopleCard(te) case final w?) w,
             for (final (i, l) in _loadLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
