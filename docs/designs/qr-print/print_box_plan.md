@@ -6,6 +6,18 @@ Owner: "మనిషి లేకుండా ఇదే పద్ధతిలో
 owner 2026-12-14). Builds ON the QR print design (`design_draft.md` section 15 binding); this is phase 2 of it.
 Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
 
+OWNER DECISIONS 2026-12-14 ("జిరాక్స్‌తో పని లేదు ... రోజార్ పే లాంటి కన్ఫర్మ్డ్ పేమెంట్ ... కన్ఫర్మ్ అయిపోగానే వెంటనే ప్రింట్"):
+1. The box prints ONLY what is on the customer's phone (PDF, photos, ID card photos). No copying from the machine's
+   glass (old phase 4 dropped).
+2. ASKODOX lays every page out for this printer by itself (size, ID cards at true size side by side, sides, copies)
+   and shows the bill at once.
+3. Print starts the moment the payment is CONFIRMED by the payment company (the shop's own Razorpay: UPI QR / intent
+   with the exact amount, signed webhook + API re-check = `pos_payment_providers.record_verified`). Never on SMS /
+   notification reading. The money lands in the shop's own Razorpay account; ASKODOX holds nothing (owner rule
+   2026-10-27); the gateway fee is the shop's.
+4. The same rule answers `design_draft.md` section 12 for the attended shop: auto print only on a confirmed payment;
+   a payment-voice match only puts the job on top for one staff tap.
+
 ## 1. Hardware (no vending machine)
 - Path A (first): the shop's own Wi-Fi / LAN printer or copier (IPP Everywhere / AirPrint / Mopria: most network
   models of the last ~10 years) + an OLD Android phone / tablet on a stand, always charging, screen on (like the
@@ -47,7 +59,7 @@ Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
   with "యాప్ డౌన్‌లోడ్ చేయి" (Play with the install referrer -> opens the same shop print page after install) and
   "వద్దు, వెబ్‌లోనే కొనసాగు". The web does everything; the app is never required.
 - What: ID card copy | file (PDF / photo / Word; an e-Aadhaar PDF asks its password once, used to open it, never
-  kept) | paper photo copy | (phase 4) copy from the machine's glass (eSCL scan, then print).
+  kept) | paper photo copy (a photo on the phone).
 - ID card copy: card kind chips (Aadhaar, PAN, voter ID, licence, other), front + back photos (app = ML Kit document
   scanner crops; web = the photo fitted), the server lays them on ONE A4 side at true card size 85.6 x 54 mm, side by
   side or one under the other, several cards a page. Generic preview, no AI reading the card.
@@ -57,8 +69,8 @@ Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
 - Auto print only on money the BANK confirmed: the shop's OWN Razorpay (existing `pos_payment_providers`: UPI QR with
   the exact amount, signed webhook + API re-check -> `record_verified`). Money lands in the shop's account; ASKODOX
   holds nothing; the gateway fee is the shop's.
-- Owner decision pending: may the free payment voice (owner phone notice, `notification_unverified`) also start an
-  unattended print, capped at ₹100? Until he says yes, the box needs bank confirmation.
+- DECIDED (owner 2026-12-14): the free payment voice never starts an unattended print. A shop without its own
+  Razorpay can still use the attended flow; its box stays off.
 
 ## 5. Presence and pick-up
 - The box screen shows a LIVE QR (fresh nonce each minute). A scan of it = the customer is at the machine -> the job
@@ -88,6 +100,5 @@ Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
 1. Attended QR print (design_draft section 15) -- first.
 2. Print box Path A (old phone + network printer), ID card copy, live QR, Razorpay-only auto print.
 3. Path B (old phone + charging OTG cable for USB printers); Path D (Pi class box) only when Path B cannot run.
-4. Copy from the machine's glass (eSCL scan -> print).
 
 Every print shop kind (xerox, Mee Seva, photo studio, library, college shops) uses the same engine: no per-shop code.

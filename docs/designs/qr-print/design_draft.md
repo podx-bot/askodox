@@ -191,6 +191,8 @@ are downloaded as they are and printed from Word). A cover line is NOT added (pa
 "కస్టమర్ UPI లో డబ్బు కట్టినట్టు షాప్ ఫోన్‌కి మెసేజ్ రాగానే, ₹100 లోపు B&W ప్రింట్ దానంతట అదే మొదలవ్వాలా?
 అవును / కాదు (కాదు = షాప్‌లో ఒక్క టచ్ తర్వాతే ప్రింట్)". Until he answers, build the tap path; auto print is the
 one switch in section 6a.
+ANSWERED 2026-12-14 (see `print_box_plan.md`, owner decisions): auto print ONLY on a payment confirmed by the payment
+company (the shop's own Razorpay webhook + re-check). A payment-voice match = ready for one tap, never auto.
 
 ## 13. Pieces (each a PR, merged on green)
 1. Server engine `pos_print.py` + routes `routes/pos_print.py`: kit tool, rates (parse / suggest / save), files
