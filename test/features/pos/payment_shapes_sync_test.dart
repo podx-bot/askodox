@@ -9,8 +9,7 @@ import 'package:podx/features/pos/data/pos_payment_alerts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Api implements ApiClient {
-  _Api({this.taken, this.shared = const []});
-  final List<String>? taken;
+  _Api({this.shared = const []});
   final List<Map<String, String>> shared;
   final posts = <Object?>[];
   int gets = 0;
@@ -19,7 +18,7 @@ class _Api implements ApiClient {
   Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) async {
     posts.add(body);
     final sent = ((body as Map)['shapes'] as List).cast<Map>();
-    return ApiSuccess<T>(<String, Object?>{'taken': taken ?? [for (final s in sent) '${s['s']}|${s['k']}']} as T);
+    return ApiSuccess<T>(<String, Object?>{'taken': [for (final s in sent) '${s['s']}|${s['k']}']} as T);
   }
 
   @override
