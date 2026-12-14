@@ -494,6 +494,9 @@ def create_app() -> FastAPI:
     from app.api.routes.pos_print import router as pos_print_router
 
     app.include_router(pos_print_router)  # QR print (owner 2026-12-13), flag print.enabled
+    from app.api.routes.pos_print_web import router as pos_print_web_router
+
+    app.include_router(pos_print_web_router)  # QR print web pages (/s/{slug}/print*, /print), piece 2
     from app.api.routes.shop_follows import router as shop_follows_router
 
     app.include_router(shop_follows_router)

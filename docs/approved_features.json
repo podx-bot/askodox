@@ -12876,6 +12876,77 @@
       ]
     },
     {
+      "id": "qr_print_web",
+      "name": "QR print web: customers without the app send files on no-script pages; the shop computer prints (piece 2)",
+      "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.7 / 15.8): a customer scans the shop's QR with the camera / Google Lens, sends files from the browser and pays the OWNER's own UPI; the shop's computer at askodox.com/print pairs by a code and prints.",
+      "expected_behavior": "/s/{slug}/print = plain HTML (CSP script-src 'none', te / hi / en by ?lang= else Accept-Language): one file box + honeypot + the data note + the Google Lens line -> 303 to the review /s/{slug}/print/{draft} (per-file range / copies / colour / sides / size, + another file, in the shop yes / no, name + phone, the server's total). Re-quote shows the new total; send needs seen_total (a changed total re-shows the page), client_txn_id print-<draft> (a second send opens the same order), stop deletes the files at once. The order page /s/{slug}/o/{token} of a print order shows the token big, the files, the steps and, for pay-first orders not yet paid, the pay box: the collect request's exact amount with paise, payee, UPI ID, upi://pay with that amount + note ASKODOX <token>, and the 'I paid' form POST /s/{slug}/o/{token}/paid (customer_said_paid). The shop link home page shows the big print button only for shops with print rates + the owner's UPI. /print + /print/static/desk.js (CSP default-src 'self'; script-src 'self'; frame-src 'self' blob:; object-src 'self' blob:): pairing code, 'is this your shop?' yes / no, jobs by long wait, Print = claim + PDF blob in an off-screen iframe + print(); auto print only when the API says auto_ok. Website Caddy proxies /print and /print/* with request_body 26MB (also /s/*/print*). Flag print.enabled OFF = 404 everywhere.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/s/{slug}/print"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/print"
+        },
+        {
+          "method": "GET",
+          "path": "/s/{slug}/print/{draft}"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/print/{draft}"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/print/{draft}/file"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/o/{token}/paid"
+        },
+        {
+          "method": "GET",
+          "path": "/print"
+        },
+        {
+          "method": "GET",
+          "path": "/print/static/{name}"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {
+        "print.enabled": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_pos_print_web.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "qr_print_server"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: QR print web pages + shop computer page (piece 2 of the 2026-12-13 design)",
+          "date": "2026-12-14"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",

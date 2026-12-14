@@ -483,8 +483,14 @@ class ShopLinks:
             txn = secrets.token_hex(8)
         business_id = page["business_id"]
         with closing(self.store._connect()) as conn:
-            today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?",
-                                     (business_id, self._day())).fetchone()["n"])
+            # print orders (QR print) have their own cap (pos_print.PRINT_ORDERS_PER_DAY), never these 150
+            try:
+                today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?"
+                                         " AND order_id NOT IN (SELECT order_id FROM pos_print_jobs)",
+                                         (business_id, self._day())).fetchone()["n"])
+            except sqlite3.OperationalError:  # no print table yet = no print orders
+                today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?",
+                                         (business_id, self._day())).fetchone()["n"])
         if today >= MAX_LINK_ORDERS_PER_DAY:
             raise PosError(429, "busy", "ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి — షాప్‌కి కాల్ చేయండి.")
         note = re.sub(r"\s+", " ", str(form.get("note") or "")).strip()[:120]
@@ -492,15 +498,22 @@ class ShopLinks:
                    "notes": ("🔗 లింక్ ఆర్డర్ · ఫోన్ OTP తో నిర్ధారించలేదు. " + note).strip(),
                    "items": [{"product_id": line["id"], "qty": line["qty"]} for line in lines]}
         view = self.desk().place(WEB_CUSTOMER_PREFIX + phone, business_id, payload, source="shop_link")
+        token, fresh = self.link_token(business_id, view["id"])
+        if fresh:
+            self.count(business_id, "order_shop")
+        return {"token": token, "order": view}
+
+    def link_token(self, business_id: str, order_id: str) -> tuple:
+        """The random token of an order's public page (``/s/<slug>/o/<token>``): (token, made now). The same order sent
+        twice keeps its first token."""
         with closing(self.store._connect()) as conn:
-            row = conn.execute("SELECT token FROM shop_link_orders WHERE order_id = ?", (view["id"],)).fetchone()
-            if row:  # the same form sent twice
-                return {"token": row["token"], "order": view}
+            row = conn.execute("SELECT token FROM shop_link_orders WHERE order_id = ?", (order_id,)).fetchone()
+            if row:
+                return row["token"], False
             token = secrets.token_urlsafe(16)
             conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at) VALUES (?, ?, ?, ?, ?)",
-                         (token, view["id"], business_id, self._day(), self._now()))
-        self.count(business_id, "order_shop")
-        return {"token": token, "order": view}
+                         (token, order_id, business_id, self._day(), self._now()))
+        return token, True
 
     def _link_order(self, page: Dict[str, Any], token: str) -> Optional[sqlite3.Row]:
         with closing(self.store._connect()) as conn:
