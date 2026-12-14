@@ -1293,6 +1293,42 @@ object PaymentAlertParser {
      * a dash, the registered name, and (TRAI 2025) -S service / -T transactional / -G government. A person's number or a
      * promotional (-P) sender is never a bank confirmation.
      */
+    /** A registered SMS sender's middle part ("AD-HDFCBK-S" -> "HDFCBK"); null for adverts (-P) and anything else. */
+    fun senderBase(title: String?): String? {
+        val t = title?.trim()?.uppercase(Locale.ROOT) ?: return null
+        if (!isBankSender(t) || isPromoSender(t)) return null
+        return t.split('-').getOrNull(1)?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Owner 2026-11-23 / 2026-12-14 (share a new wording one phone learns with ALL phones): the kinds a message is read
+     * by. The person's own answers always win. Other phones' answers ([shared]: sender base -> shape -> in | out | none,
+     * sent by the server only after several people agreed) count only for a REGISTERED bank SMS from that same sender
+     * that shows no fake sign -- never for an app notification, an advert or a fake-looking text. A shared "none" only
+     * stops the "came in / went out?" question ([withNone]); it never silences a message the parser itself reads.
+     */
+    fun kindsFor(
+        own: Map<String, String>,
+        shared: Map<String, Map<String, String>>,
+        title: String?,
+        text: String?,
+        withNone: Boolean,
+    ): Map<String, String> {
+        val base = senderBase(title) ?: return own
+        if (fakeSigns(text?.replace('\n', ' ')).isNotEmpty()) return own
+        val forSender = shared[base] ?: return own
+        val out = HashMap<String, String>()
+        for ((k, c) in forSender) if (c == "in" || c == "out" || (withNone && c == "none")) out[k] = c
+        out.putAll(own)
+        return out
+    }
+
+    /** A shape is safe to share only when every word is one of the fixed telling words (no names, no numbers). */
+    fun shareableShape(shape: String): Boolean {
+        val words = shape.split(' ').filter { it.isNotEmpty() }
+        return words.size >= 3 && words.all { it == "₹#" || it in SKELETON_WORDS }
+    }
+
     fun isBankSender(title: String?): Boolean {
         val t = title?.trim()?.uppercase(Locale.ROOT) ?: return false
         return Regex("""^[A-Z]{2}-[A-Z0-9]{3,9}(-[STG])?$""").matches(t)
