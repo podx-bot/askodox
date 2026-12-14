@@ -5156,6 +5156,40 @@ void main() {
         expect(find.byKey(const Key('askodoxVoiceLiveWords')), findsNothing);
       });
 
+      // Owner phone 2026-12-14 ("the Talk button does nothing"): the phone's recogniser never answered, the talk
+      // screen said "listening" for ever, and after closing it every later Talk tap was ignored.
+      testWidgets("Talk: a recogniser that never answers -> old recording; Close is at once; Talk opens again",
+          (tester) async {
+        mockRecorder(levels: speech(const Duration(seconds: 60)));
+        final never = Completer<Object?>();
+        os.clear();
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(phoneOs, (call) {
+          os.add(call);
+          if (call.method == 'wakeStart' || call.method == 'wakeStop') return never.future;
+          return Future<Object?>.value(true);
+        });
+        final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+        await h.pump(tester);
+        await tester.tap(find.byKey(const Key('askodoxComposerTalk')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('askodoxTalkMode')), findsOneWidget);
+        expect(liveStarted(), isTrue);
+        await runFor(tester, const Duration(seconds: 5));
+        expect(methods(), contains('startVoiceRecording'), reason: 'no answer in 4 s = this turn records the old way');
+
+        await tester.tap(find.byKey(const Key('askodoxTalkClose')));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byKey(const Key('askodoxTalkMode')), findsNothing, reason: 'Close never waits for the phone');
+        await runFor(tester, const Duration(seconds: 4));
+
+        await tester.tap(find.byKey(const Key('askodoxComposerTalk')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('askodoxTalkMode')), findsOneWidget, reason: 'a later Talk tap opens it again');
+        await tester.tap(find.byKey(const Key('askodoxTalkClose')));
+        await _Harness.settle(tester);
+        await runFor(tester, const Duration(seconds: 6));
+      });
+
       testWidgets("the phone's recogniser fails before any word: the same turn records and the server reads it",
           (tester) async {
         mockRecorder(levels: speech(const Duration(seconds: 60)), levelNullUntilStarted: true);
