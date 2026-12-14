@@ -136,6 +136,21 @@ object PaymentAlertParser {
         // Owner 2026-11-22 ("etc."): autopay / mandate / standing-instruction notices of every bank and app -- not done yet.
         "will be processed", "will be charged", "will be auto", "will be paid", "will be collected", "will be presented",
         "will be executed", "will be recovered")
+    /**
+     * A payment app's advert / referral push with a price: "led tvs at ₹1954/m. grab now!", "macbook air at ₹24999/m.
+     * go!", "poco & vivo at just ₹2799/m", "watches & headsets at just ₹9. hurry!", "share your link & invite a friend.
+     * they get flat ₹21" (owner 2026-12-14). Works on the real text and on a kept shape ("₹#").
+     */
+    private val advert = Regex(
+        """[₹]\s*[\d#][\d#,.]*\s*/\s*(?:m|mo|mon|month)\b|\bper\s+month\b|\b(?:grab|hurry|shop\s+now|buy\s+now|order\s+now|""" +
+            """at\s+just|just\s+at|starting\s+(?:at|from)|starts?\s+at|invite|refer(?:ral)?|share\s+your\s+link|lowest\s+price|""" +
+            """limited\s+(?:time|period|stock)|deals?\b|offers?\b|discount|flat\s+[₹r])|\bgo!""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** True for an advert / referral push (see [advert]) -- never money, never asked about. */
+    fun looksAdvert(text: String): Boolean = advert.containsMatchIn(text)
+
     private val refRegex = Regex(
         """\b(?:utr|upi\s*ref(?:erence)?|ref(?:erence)?|txn|transaction|upi)\s*(?:id|no\.?|number)?\s*[:#.\-/]?\s*([A-Za-z0-9]{6,40})""",
         RegexOption.IGNORE_CASE,
@@ -232,6 +247,9 @@ object PaymentAlertParser {
                 return Result.Outgoing(only.first(), payeeName(body) ?: payeeName(title), accountTail(joined))
             }
             if (notPaymentHints.any { lower.contains(it) }) return Result.Ignored
+            // Owner 2026-12-14 (super.money: "32\" led tvs at ₹1954/m. grab now!" asked "is this money you received?"):
+            // a payment app's ADVERT with a price is never money and never a question.
+            if (looksAdvert(joined)) return Result.Ignored
             // "Paid ₹5,000 to HDFC Bank credit card": still money that went out when the payee is not a clean name.
             if (only.size == 1 && paidAmountTo.containsMatchIn(joined)) return Result.Outgoing(only.first(), null, accountTail(joined))
             return if (only.size == 1 && shape.contains("₹#") && shape.length >= 8) Result.Unknown(only.first(), shape)

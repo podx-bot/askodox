@@ -133,6 +133,11 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
 23. The customer line names the app and what it does, "free for you too", never with the hello, at most once an hour
     (`CUSTOMER_GAP_MS`). Never say "Play Store" in it until ASKODOX is public there (owner 2026-12-13).
 
+24. A payment app's ADVERT / referral push with a price ("led tvs at ₹1954/m. grab now!", "at just ₹9. hurry!",
+    "invite a friend ... flat ₹21") is never money and never a "did you receive this?" question
+    (`PaymentAlertParser.looksAdvert`; old kept ones are dropped in `unknowns`). Server `EXTRA_REJECT_PHRASES` carry the
+    same words to phones already installed (owner 2026-12-14).
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.
