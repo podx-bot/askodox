@@ -1335,6 +1335,33 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; మీ మాటలే సరదా గొంతుతో మళ్ళీ చెప్తుంది. తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
     'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
   ]),
+  '/me/guide-help': _H('Guide help', 'గైడ్ సహాయం', [
+    'The big switch turns all guide help on or off. The eye on the bottom bar is the same switch.',
+    'Below it, pick what help you want: explain each page, the box guide (one box at a time), mistake warnings. Pages where you stopped the guide are listed; tap "Turn on" to bring it back.',
+    'Show the app tour again, or open the picture guides for phone settings and Gmail forwarding.',
+  ], [
+    'పెద్ద స్విచ్ అన్ని గైడ్ సహాయాలను ఆన్ / ఆఫ్ చేస్తుంది. కింద బార్‌లో కన్ను బటన్ కూడా ఇదే స్విచ్.',
+    'దాని కింద ఏ సహాయం కావాలో ఎంచుకోండి: పేజీ వివరణ, బాక్స్ గైడ్ (ఒక్కో బాక్స్), పొరపాటు హెచ్చరిక. గైడ్ ఆపిన పేజీలు కింద ఉంటాయి; "మళ్లీ ఆన్" నొక్కితే తిరిగి వస్తుంది.',
+    'యాప్ టూర్ మళ్లీ చూడండి, లేదా ఫోన్ సెట్టింగ్స్, Gmail ఫార్వర్డింగ్ బొమ్మల గైడ్ తెరవండి.',
+  ]),
+  '/me/guide/phone-settings': _H('Phone settings in pictures', 'ఫోన్ సెట్టింగ్స్ బొమ్మలతో', [
+    'Each picture looks like your phone\'s own settings page. Tap the ringed thing on your phone, then tap Next.',
+    'Tap "I will open it" and ASKODOX opens the right settings page for you.',
+    'Come back with the phone\'s Back button; ASKODOX checks it is on and offers a test voice.',
+  ], [
+    'ప్రతి బొమ్మ మీ ఫోన్ సెట్టింగ్స్ పేజీ లాగానే ఉంటుంది. బంగారు రంగు గుర్తు ఉన్నదాన్ని మీ ఫోన్‌లో నొక్కి, "తర్వాత" నొక్కండి.',
+    '"నేనే తెరుస్తా" నొక్కితే ASKODOX సరైన సెట్టింగ్స్ పేజీ తానే తెరుస్తుంది.',
+    'ఫోన్ Back బటన్‌తో తిరిగి రండి; ఆన్ అయిందో ASKODOX చూసి టెస్ట్ వాయిస్ అడుగుతుంది.',
+  ]),
+  '/me/guide/gmail-forward': _H('Gmail forwarding in pictures', 'Gmail ఫార్వర్డింగ్ బొమ్మలతో', [
+    'Each picture looks like Gmail in Chrome. Do the ringed tap in Gmail, then tap Next here.',
+    'ASKODOX opens Gmail, copies your ASKODOX address and the bank filter words, and confirms Google\'s mail itself.',
+    'Only bank mails go to ASKODOX, through the filter. Your other mails stay with you.',
+  ], [
+    'ప్రతి బొమ్మ Chrome లో Gmail లాగానే ఉంటుంది. గుర్తు ఉన్నదాన్ని Gmail లో నొక్కి, ఇక్కడ "తర్వాత" నొక్కండి.',
+    'ASKODOX Gmail తెరుస్తుంది, మీ ASKODOX అడ్రస్, బ్యాంక్ ఫిల్టర్ పదాలు కాపీ చేస్తుంది, Google మెయిల్‌ను తానే ఓకే చేస్తుంది.',
+    'ఫిల్టర్ ద్వారా బ్యాంక్ మెయిల్స్ మాత్రమే ASKODOX కి వెళ్తాయి. మిగతా మెయిల్స్ మీ దగ్గరే.',
+  ]),
   '/me/camera-ai': _H('Camera AI', 'కెమెరా AI', [
     'Pick one job and tap Yes: count at the gate, ripe / raw count, while driving, baby / elder at home, birth watch or exercise. Everything runs on this phone; no photo, video or sound is sent.',
     'Answer the yes / no cards (what to count, which vehicle and limit, which sounds), point the phone and tap Start. Keep the page open; it slows down when the phone is hot or the battery is low.',

@@ -240,12 +240,16 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
     required this.onSend,
     required this.onPlus,
     required this.onEye,
+    this.onEyeLong,
   });
 
   final FocusNode focusNode;
   final ValueChanged<String> onSend;
   final VoidCallback onPlus;
   final ValueChanged<bool> onEye;
+
+  /// Press and hold the eye: the guide's quick sheet.
+  final VoidCallback? onEyeLong;
 
   @override
   ConsumerState<AskodoxEyeBar> createState() => _AskodoxEyeBarState();
@@ -285,6 +289,7 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
           onEye: widget.onEye,
+          onEyeLong: widget.onEyeLong,
           onSend: widget.onSend,
         ),
       ),

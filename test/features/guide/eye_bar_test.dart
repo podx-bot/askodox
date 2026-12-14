@@ -6,6 +6,7 @@ import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/companion/companion_hub.dart';
 import 'package:podx/features/guide/ask_everywhere.dart';
 import 'package:podx/features/guide/eye_bar.dart';
+import 'package:podx/features/guide/guide_help.dart';
 import 'package:podx/features/guide/guide_sheet.dart';
 import 'package:podx/features/guide/guide_watch.dart';
 import 'package:podx/features/guide/in_app_guide.dart';
@@ -31,7 +32,8 @@ void main() {
   setUp(() {
     _spoken.clear();
     _asked.clear();
-    SharedPreferences.setMockInitialValues({});
+    // Owner 2026-12-14: a person who already answered "ASKODOX మీకు కొత్తా?" (the new-account question has its own test).
+    SharedPreferences.setMockInitialValues({askodoxGuideHelpPrefsKey: '{"asked":true}'});
     askodoxApplyOwnerUi();
   });
   tearDown(() {
@@ -176,6 +178,21 @@ void main() {
     await tester.pump(askodoxEyeLineStays);
     await tester.pump();
     expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+  });
+
+  testWidgets('a new account is asked once "are you new?"; no = the eye closes and it counts as answered',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    askodoxEyeWatchOn = true;
+    final (container, _) = await pumpApp(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxGuideNewYes')), findsOneWidget);
+    expect(find.textContaining(askodoxGuideNewQuestion(false)), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxGuideNewNo')));
+    await tester.pumpAndSettle();
+    expect(container.read(askodoxEyeOnProvider), isFalse);
+    expect(container.read(askodoxGuideHelpProvider).asked, isTrue);
   });
 
   testWidgets('first visit: one question; no = nothing more, and no chat room ever opens by itself; AI explains',

@@ -34,6 +34,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.earlyaccess.unlocked.v1',
   'askodox.earlyaccess.card.stop.v1',
   'askodox.buddy.v1', // the talking friend: animal, name, belly, last payment cheer, hello (owner 2026-12-12)
+  'askodox.guide.help.v1', // guide help kinds, pages stopped, the new-account question (owner 2026-12-14)
   'askodox.onboarding.complete',
   'askodox.profile.mobile',
   'askodox.profile.name',

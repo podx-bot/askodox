@@ -55,6 +55,7 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
     this.onPlus,
     this.eyeOn = true,
     this.onEye,
+    this.onEyeLong,
     this.onCamera,
     this.onTalk,
     this.talk = true,
@@ -89,6 +90,7 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
   final VoidCallback? onPlus;
   final bool eyeOn;
   final ValueChanged<bool>? onEye;
+  final VoidCallback? onEyeLong;
   final VoidCallback? onCamera;
 
   /// The page's own voice conversation; null = Home's hands-free talk ([askodoxOpenTalkMode]).
@@ -487,6 +489,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
       onPlus: widget.onPlus,
       eyeOn: widget.eyeOn,
       onEye: widget.onEye,
+      onEyeLong: widget.onEyeLong,
       onCamera: widget.onCamera,
       onMic: widget.onMic ?? () => unawaited(start()),
       onTalk: !widget.talk ? null : (widget.onTalk ?? () => askodoxOpenTalkMode(context, ref)),
