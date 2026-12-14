@@ -158,6 +158,8 @@ class MainActivity : FlutterActivity() {
         // Camera eyes (owner 2026-12-11): back + front camera together on phones that support it.
         AskodoxEyesDual.register(this, flutterEngine.dartExecutor.binaryMessenger)
         AskodoxVision.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Camera eyes phase 3 H: DVRs / Wi-Fi cameras that only give RTSP (no picture URL).
+        AskodoxEyesRtsp.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
         val device = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannel)
         deviceMethods = device
@@ -1321,6 +1323,7 @@ class MainActivity : FlutterActivity() {
         AskodoxGlassesButton.onDestroy()
         AskodoxEyesDual.dispose()
         AskodoxVision.dispose()
+        AskodoxEyesRtsp.dispose()
         smsConsent?.stop()
         smsConsent = null
         smsChannel = null

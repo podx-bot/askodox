@@ -24514,6 +24514,55 @@
           "askodoxEyesHomeWords"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_onvif"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "Cameras that give only a live stream (XMEye DVRs, Hikvision, Dahua, CP Plus, Uniview, Tapo, VIGI, Imou, EZVIZ or a typed rtsp:// address) are read on the phone over RTSP: the page finds them on the shop Wi-Fi (port 554, XMEye by 34567), guesses the brand, asks only for the camera's password, shows one picture to say yes / no, and adds the recorder's other channels that answer. ONVIF channels with no photo address use the stream address the device gives. The busiest one or two cameras stay open; the others are read one at a time. Private addresses only; addresses and passwords are never logged. A wrong password, an H.265-only stream, no answer, or an app too old for RTSP each get one plain line. Needs the new app version (Android part); older apps say so.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 H, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_rtsp",
+      "name": "Camera eyes (RTSP stream cameras)",
+      "purpose": "Shops whose cameras give no photo address can still use them with camera eyes, any brand, on the phone alone.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_rtsp_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxEyesRtspOpen",
+          "askodoxEyesRtsp",
+          "askodoxEyesRtspUrl",
+          "askodoxEyesRtspUser",
+          "askodoxEyesRtspPass",
+          "askodoxEyesRtspNoScale"
+        ],
+        "symbols": [
+          "AskodoxEyesRtspHub",
+          "askodoxEyesRtspUrl",
+          "askodoxRtspCam",
+          "askodoxRtspSplit",
+          "askodoxEyesIsRtsp",
+          "askodoxRtspPreview",
+          "askodoxRtspScan",
+          "askodoxOnvifStream",
+          "AskodoxEyesRtsp"
+        ]
+      }
     }
   ]
 }

@@ -151,6 +151,31 @@ void main() {
       expect(created, everyElement('2026-12-11T06:10:05Z'));
     });
 
+    test('a channel with no snapshot asks GetStreamUri and keeps its private rtsp address (phase 3 H)', () async {
+      final client = MockClient((r) async {
+        final a = action(r).split('/').last;
+        return http.Response(switch (a) {
+          'GetSystemDateAndTime' => _soap('env', _time),
+          'GetCapabilities' => _soap('env',
+              '<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Media><tt:XAddr>http://192.168.1.64/onvif/Media</tt:XAddr></tt:Media></tds:Capabilities></tds:GetCapabilitiesResponse>'),
+          'GetProfiles' => _soap('env',
+              '<trt:GetProfilesResponse>${_profile('Profile_1', 'VideoSource_1', 1920, 1080)}${_profile('Profile_2', 'VideoSource_1', 640, 480)}</trt:GetProfilesResponse>'),
+          'GetStreamUri' => _soap('env',
+              '<trt:GetStreamUriResponse><trt:MediaUri><tt:Uri>rtsp://192.168.1.64:554/live/${RegExp(r'<trt:ProfileToken>([^<]+)<').firstMatch(r.body)!.group(1)}</tt:Uri></trt:MediaUri></trt:GetStreamUriResponse>'),
+          _ => '',
+        }, a == 'GetSnapshotUri' ? 500 : 200);
+      });
+      final onvif = AskodoxOnvifClient(
+          service: 'http://192.168.1.64/onvif/device_service',
+          user: 'admin',
+          password: 'pw',
+          client: client,
+          random: Random(1),
+          clock: () => DateTime.utc(2026, 12, 11, 6, 10, 5));
+      expect(await onvif.channels(), isEmpty);
+      expect(onvif.streams, {1: 'rtsp://192.168.1.64:554/live/Profile_2'});
+    });
+
     test('stops at the FIRST wrong-password answer (no second try that could lock the camera)', () async {
       var signed = 0;
       final client = MockClient((r) async {

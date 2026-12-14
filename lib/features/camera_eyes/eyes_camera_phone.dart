@@ -27,6 +27,7 @@ import 'eyes_people.dart';
 import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
 import 'eyes_budget.dart';
+import 'eyes_rtsp.dart';
 import 'eyes_runner.dart';
 import 'eyes_session.dart';
 import 'eyes_source.dart';
@@ -80,7 +81,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, onvif, phoneCam, frontCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
+enum _Step { dvr, onvif, rtsp, phoneCam, frontCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> with WidgetsBindingObserver {
   // phase 3 F: the page's state lives in [_EyesHold], kept by the app-level session while watching, so leaving the
@@ -96,6 +97,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   final _onvifUserCtl = TextEditingController(text: 'admin');
   final _onvifPass = TextEditingController();
   String get _onvifUser => _onvifUserCtl.text.trim().isEmpty ? 'admin' : _onvifUserCtl.text.trim();
+  // phase 3 H: RTSP cameras' sign-in (typed once, kept on this phone only) and a typed rtsp:// address
+  final _rtspUserCtl = TextEditingController(text: 'admin');
+  final _rtspPass = TextEditingController();
+  final _rtspUrl = TextEditingController();
 
   List<Map<String, Object?>> get _places => [
         for (final p in (widget.plan['places'] is List ? widget.plan['places'] as List : const []))
@@ -146,6 +151,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       _pass.text = _h.passText;
       _onvifUserCtl.text = _h.onvifUserText;
       _onvifPass.text = _h.onvifPassText;
+      _rtspUserCtl.text = _h.rtspUserText;
+      _rtspPass.text = _h.rtspPassText;
+      _rtspUrl.text = _h.rtspUrlText;
       _h._step = _Step.run;
       _bindSession();
       _session.showing(true);
@@ -196,12 +204,19 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _pass.dispose();
     _onvifPass.dispose();
     _onvifUserCtl.dispose();
+    final rtspUser = _rtspUserCtl.text, rtspPass = _rtspPass.text, rtspUrl = _rtspUrl.text;
+    _rtspUserCtl.dispose();
+    _rtspPass.dispose();
+    _rtspUrl.dispose();
     if (_watching) {
       // left while watching (phase 3 F): everything keeps running; the window is no longer dimmed, and the screen
       // stays on only when the keep service does not hold the camera
       _h.passText = _pass.text;
       _h.onvifUserText = _onvifUserCtl.text;
       _h.onvifPassText = _onvifPass.text;
+      _h.rtspUserText = rtspUser;
+      _h.rtspPassText = rtspPass;
+      _h.rtspUrlText = rtspUrl;
       _session.showing(false);
       unawaited(_screenRun());
       super.dispose();
@@ -408,6 +423,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         ? (_places.where((p) => p['key'] == 'night').firstOrNull?['night_default'] == true)
         : _h._phone.cams.any((c) => c.night);
     _h._onvif = AskodoxOnvifSource.list((await askodoxEyesRead(askodoxEyesOnvifPrefs, widget.businessId))['sources']);
+    _h._rtsp = AskodoxRtspSource.list((await askodoxEyesRead(askodoxEyesRtspPrefs, widget.businessId))['sources']);
     _h._peopleAnswer = '${(await askodoxEyesRead(askodoxEyesPeopleAskPrefs, widget.businessId))['answer'] ?? ''}';
     // the DVR address is needed only when DVR channels are set up (phone, old phones and IP cameras run without it)
     final needsDvr = _h._phone.cams.any((c) => c.no >= 1 && c.no <= 16);
@@ -516,6 +532,16 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           _h._step = _Step.onvif;
           _h._note = '';
         });
+        return;
+      }
+      // phase 3 H: cameras that only speak RTSP (port 554)
+      final rtsp = await _findRtsp();
+      if (!mounted || _h._step != _Step.dvr) return;
+      if (rtsp) {
+        setState(() {
+          _h._step = _Step.rtsp;
+          _h._note = '';
+        });
       } else {
         unawaited(_openPhoneCam());
       }
@@ -570,7 +596,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     final channels = await client.channels();
     final state = client.state;
     client.close();
-    if (channels.isEmpty) return state == AskodoxOnvifState.ok ? AskodoxOnvifState.notOnvif : state;
+    // phase 3 H: channels with no snapshot address are read through their RTSP stream (next release)
+    final streamed = client.streams.isEmpty ? false : await _addOnvifStreams(f, user, password, client.streams);
+    if (channels.isEmpty) {
+      if (streamed) return null;
+      return state == AskodoxOnvifState.ok ? AskodoxOnvifState.notOnvif : state;
+    }
     // phase 3: its events / PTZ addresses and channel tokens are kept too (read in the same sign-in)
     final src = AskodoxOnvifSource(
             service: f.service,
@@ -606,6 +637,48 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _h._pictures.addAll(pics);
     _h._onvifFresh.add(i);
     return null;
+  }
+
+  /// An ONVIF device's channels that give only an RTSP stream: kept as an RTSP source (the device's own addresses,
+  /// the same sign-in), one picture each. True when at least one gave a picture.
+  Future<bool> _addOnvifStreams(AskodoxOnvifFound f, String user, String password, Map<int, String> streams) async {
+    var src = AskodoxRtspSource(
+        brand: AskodoxRtspBrand.generic,
+        host: Uri.tryParse(f.service)?.host ?? '',
+        user: user,
+        password: password,
+        name: f.name.isNotEmpty ? f.name : f.hardware,
+        uris: Map.of(streams));
+    final pics = <int, List<int>>{};
+    for (final ch in (streams.keys.toList()..sort()).take(16)) {
+      final (p, why) = await askodoxRtspPreview(src, ch);
+      if (p != null) pics[ch] = p;
+      if (why == AskodoxRtspTrouble.wrongPassword || why == AskodoxRtspTrouble.newVersion) {
+        if (why == AskodoxRtspTrouble.newVersion && mounted) {
+          setState(() => _h._note = askodoxRtspTroubleWords(why, _te ? 'te' : 'en'));
+        }
+        break;
+      }
+    }
+    if (pics.isEmpty) return false;
+    src = src.withChannels(pics.keys.toList()..sort());
+    final list = [..._h._rtsp];
+    var i = list.indexWhere((s) => s.host == src.host && s.uris.isNotEmpty);
+    if (i < 0) {
+      if (list.length >= 8) return false;
+      list.add(src);
+      i = list.length - 1;
+    } else {
+      list[i] = src;
+    }
+    _h._rtsp = list;
+    await askodoxEyesWrite(askodoxEyesRtspPrefs, widget.businessId, {'sources': [for (final s in list) s.toJson()]});
+    _h._pictures.removeWhere((k, _) => askodoxRtspSplit(k)?.$1 == i);
+    for (final e in pics.entries) {
+      _h._pictures[askodoxRtspCam(i, e.key)] = e.value;
+    }
+    _h._rtspFresh.add(i);
+    return true;
   }
 
   /// "Look at the cameras" on the ONVIF card: this device first, then every other one found with the same sign-in
@@ -944,6 +1017,154 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     await _toHelpers();
   }
 
+  // ---------------------------------------------------------------------------------------------- RTSP (phase 3 H)
+
+  /// Looks at every address of this phone's Wi-Fi for RTSP (port 554), skipping the DVR / IP cameras already known.
+  /// True when one was found.
+  Future<bool> _findRtsp() async {
+    setState(() {
+      _h._busy = true;
+      _h._note = _te ? 'RTSP కెమెరాలు వెతుకుతున్నాను...' : 'Looking for RTSP cameras...';
+    });
+    final own = await askodoxEyesOwnAddress();
+    final found = own == null
+        ? const <AskodoxRtspFound>[]
+        : await askodoxRtspScan(own, skip: {
+            if (_h._host.isNotEmpty) _h._host,
+            for (final o in _h._onvif) o.host,
+          });
+    if (!mounted) return false;
+    setState(() {
+      _h._busy = false;
+      _h._note = '';
+      _h._rtspLooked = true;
+      _h._rtspFound = [
+        ...found.where((f) => !_h._rtsp.any((s) => s.host == f.host)),
+        ...found.where((f) => _h._rtsp.any((s) => s.host == f.host)),
+      ];
+      _h._rtspAt = 0;
+      _rtspPick();
+    });
+    return found.isNotEmpty;
+  }
+
+  /// The brand and sign-in for the device asked about now: a kept one's, else the guess from its ports.
+  void _rtspPick() {
+    final f = _h._rtspFound.elementAtOrNull(_h._rtspAt);
+    if (f == null) return;
+    final kept = _h._rtsp.where((s) => s.host == f.host).firstOrNull;
+    _h._rtspBrand = kept?.brand ?? f.guess;
+    if (kept != null) {
+      _rtspUserCtl.text = kept.user;
+      _rtspPass.text = kept.password;
+    }
+  }
+
+  void _openRtsp() {
+    setState(() {
+      _h._step = _Step.rtsp;
+      _h._rtspTrouble = AskodoxRtspTrouble.none;
+    });
+    if (_h._rtspFound.isEmpty && !_h._rtspLooked) unawaited(_findRtsp());
+  }
+
+  /// Adds the device asked about (or the typed address): ONE try of channel 1 with the sign-in (cameras lock after
+  /// wrong tries), then the other channels of a recorder until two in a row give nothing.
+  Future<void> _addRtsp() async {
+    final f = _h._rtspFound.elementAtOrNull(_h._rtspAt);
+    final brand = _h._rtspBrand;
+    final typed = brand == AskodoxRtspBrand.generic ? _rtspUrl.text.trim() : '';
+    final host = brand == AskodoxRtspBrand.generic ? (askodoxRtspTypedHost(typed) ?? '') : (f?.host ?? '');
+    if (host.isEmpty) {
+      setState(() => _h._note = _te
+          ? 'rtsp:// తో మొదలయ్యే, షాప్ Wi-Fi (192.168... / 10...) address పెట్టండి.'
+          : 'Type an rtsp:// address on the shop Wi-Fi (192.168... / 10...).');
+      return;
+    }
+    final user = _rtspUserCtl.text.trim().isEmpty ? 'admin' : _rtspUserCtl.text.trim();
+    var src = AskodoxRtspSource(
+        brand: brand, host: host, user: user, password: _rtspPass.text, typed: typed, name: brand.label);
+    setState(() {
+      _h._busy = true;
+      _h._rtspTrouble = AskodoxRtspTrouble.none;
+      _h._note = _te ? 'RTSP కెమెరా చూస్తున్నాను...' : 'Looking at the RTSP camera...';
+    });
+    final pics = <int, List<int>>{};
+    final (first, why) = await askodoxRtspPreview(src, 1);
+    if (!mounted) return;
+    if (first == null) {
+      setState(() {
+        _h._busy = false;
+        _h._note = '';
+        _h._rtspTrouble = why;
+      });
+      return;
+    }
+    pics[1] = first;
+    if (brand.recorder) {
+      var misses = 0;
+      for (var ch = 2; ch <= 16 && misses < 2; ch++) {
+        final (p, t) = await askodoxRtspPreview(src, ch);
+        if (!mounted) return;
+        if (p != null) {
+          pics[ch] = p;
+          misses = 0;
+        } else {
+          misses++;
+        }
+        if (t == AskodoxRtspTrouble.wrongPassword) break;
+      }
+    }
+    src = src.withChannels(pics.keys.toList()..sort());
+    final list = [..._h._rtsp];
+    var i = list.indexWhere((s) => s.host == host && s.typed == typed);
+    if (i < 0) {
+      if (list.length >= 8) {
+        setState(() {
+          _h._busy = false;
+          _h._note = _te ? 'ఇప్పటికే 8 RTSP పరికరాలు ఉన్నాయి.' : '8 RTSP devices are already added.';
+        });
+        return;
+      }
+      list.add(src);
+      i = list.length - 1;
+    } else {
+      list[i] = src;
+    }
+    _h._rtsp = list;
+    await askodoxEyesWrite(askodoxEyesRtspPrefs, widget.businessId, {'sources': [for (final s in list) s.toJson()]});
+    _h._pictures.removeWhere((k, _) => askodoxRtspSplit(k)?.$1 == i);
+    for (final e in pics.entries) {
+      _h._pictures[askodoxRtspCam(i, e.key)] = e.value;
+    }
+    _h._rtspFresh.add(i);
+    if (!mounted) return;
+    setState(() {
+      _h._busy = false;
+      _h._note = '';
+    });
+    await _toHelpers();
+  }
+
+  bool _rtspKept(int no) {
+    final at = askodoxRtspSplit(no);
+    return at != null && at.$1 < _h._rtsp.length && _h._rtsp[at.$1].channels.contains(at.$2);
+  }
+
+  /// One line per RTSP trouble for the run card (new version needed, wrong password, H.265).
+  List<String> _rtspLines(bool te) {
+    final hub = _h._runSources?.rtsp;
+    if (hub == null) return const [];
+    final seen = <String>{};
+    return [
+      for (final c in _h._phone.cams)
+        if (c.on && askodoxEyesIsRtsp(c.no))
+          if (hub.trouble(c.no) case final t when t != AskodoxRtspTrouble.none && t != AskodoxRtspTrouble.noAnswer)
+            if (seen.add('${t.name}${t == AskodoxRtspTrouble.noHevc ? c.no : ''}'))
+              '${c.label(te)}: ${askodoxRtspTroubleWords(t, te ? 'te' : 'en')}'
+    ];
+  }
+
   // ---------------------------------------------------------------------------------------------- old phones
 
   AskodoxEyesHelperClient get _helpers => _h._helperClient ??= AskodoxEyesHelperClient();
@@ -1037,6 +1258,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         (n >= 1 && n <= 16 && _h._dvrScanned && !_h._pictures.containsKey(n)) ||
         (askodoxEyesIsOnvif(n) && !_onvifKept(n)) ||
         (askodoxEyesIsOnvif(n) && _h._onvifFresh.contains((n - 1000) ~/ 100) && !_h._pictures.containsKey(n)) ||
+        (askodoxEyesIsRtsp(n) && !_rtspKept(n)) ||
+        (askodoxEyesIsRtsp(n) && _h._rtspFresh.contains(askodoxRtspSplit(n)!.$1) && !_h._pictures.containsKey(n)) ||
         (!old.containsKey(n) && !_h._pictures.containsKey(n)));
     final draft = <AskodoxEyesCam>[];
     var i = 0;
@@ -1093,7 +1316,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         _h._draft[at] = cam.copyWith(
           place: _placeKeys.contains(place) ? place : null,
           line: line,
-          display: display,
+          // RTSP cameras give grey only in phase 3: no scale digits on them
+          display: askodoxEyesIsRtsp(cam.no) ? null : display,
           zone: place == 'counter' ? const AskodoxEyesBox(0.2, 0.3, 0.8, 0.95) : null,
         );
       }
@@ -1161,7 +1385,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       id: id,
       place: place,
       box: const AskodoxEyesBox(0.35, 0.35, 0.65, 0.65),
-      digits: place == 'counter_scale' ? (cam.display ?? const AskodoxEyesBox(0.4, 0.15, 0.6, 0.25)) : null,
+      digits: place == 'counter_scale' && !askodoxEyesIsRtsp(cam.no)
+          ? (cam.display ?? const AskodoxEyesBox(0.4, 0.15, 0.6, 0.25))
+          : null,
       tableId: '${table?['id'] ?? ''}',
       tableName: '${table?['name'] ?? ''}',
       productId: '${product?['id'] ?? ''}',
@@ -1190,7 +1416,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     }
     // a new box needs a new empty picture
     await _saveCam(cam.withSpot(spot.copyWith(box: box, clearRef: true)));
-    if (spot.place == 'counter_scale') setState(() => _h._drawDigits = true);
+    if (spot.place == 'counter_scale' && !askodoxEyesIsRtsp(cam.no)) setState(() => _h._drawDigits = true);
   }
 
   /// The owner said the spots are empty now: one fresh look becomes each spot's empty picture.
@@ -1279,6 +1505,15 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     setState(() => _h._busy = false);
   }
 
+  /// The RTSP cameras of this run: the most important 1 (2 GB phones) or 2 stay open, the rest one frame at a time.
+  AskodoxEyesRtspHub? _rtspHub() {
+    final cams = [for (final c in _h._phone.cams) if (c.on && askodoxEyesIsRtsp(c.no)) c];
+    if (cams.isEmpty || _h._rtsp.isEmpty) return null;
+    final max = _h._phone.liveCams <= 1 ? 1 : 2;
+    return AskodoxEyesRtspHub(_h._rtsp,
+        keep: askodoxRtspKeep({for (final c in cams) c.no: askodoxEyesCamWeight(c)}, max), maxKeep: max);
+  }
+
   AskodoxEyesSources _sources() => AskodoxEyesSources(
         phone: _h._dualPhone?.back ?? _h._phoneCam,
         front: _h._dualPhone?.front,
@@ -1293,6 +1528,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   AskodoxEyesDvr(brand: 'onvif', host: o.host, user: o.user, password: o.password, uris: o.uris)
               ]
             : const [],
+        rtsp: _rtspHub(),
         helpers: Map.of(_h._phone.helpers),
         helperClient: _h._phone.helpers.isEmpty ? null : _helpers,
         // the router gave an old phone a new address: keep it, so the next start finds it at once
@@ -1873,6 +2109,102 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         no: null,
       );
 
+  /// Phase 3 H: an RTSP recorder / camera found on port 554 (or an address typed by the installer), its brand and
+  /// the sign-in typed once.
+  Widget _rtspCard(bool te) {
+    final f = _h._rtspFound.elementAtOrNull(_h._rtspAt);
+    final brand = _h._rtspBrand;
+    final typing = brand == AskodoxRtspBrand.generic;
+    final lang = te ? 'te' : 'en';
+    final help = askodoxRtspAccountHelp(brand, lang);
+    return AskodoxEyesAsk(
+      key: const ValueKey('askodoxEyesRtsp'),
+      te: te,
+      busy: _h._busy,
+      title: te ? 'RTSP కెమెరా' : 'RTSP camera',
+      line: typing
+          ? (te
+              ? 'కెమెరా RTSP address (rtsp://192.168...) పెట్టండి. ఇది ఈ ఫోన్ లోనే ఉంటుంది.'
+              : 'Type the camera\'s RTSP address (rtsp://192.168...). It stays on this phone.')
+          : f == null
+              ? (!_h._rtspLooked
+                  ? (te ? 'Wi-Fi లో RTSP కెమెరాలు వెతకనా?' : 'Look for RTSP cameras on the Wi-Fi?')
+                  : (te
+                      ? 'RTSP కెమెరా ఏదీ దొరకలేదు. Address తెలిస్తే "RTSP address" ఎంచుకుని పెట్టండి. మళ్ళీ వెతకనా?'
+                      : 'No RTSP camera found. If you know its address, pick "RTSP address" and type it. Look again?'))
+              : (te
+                  ? '${brand.label} ${f.host} దొరికింది. Brand సరిచూసి యూజర్, పాస్వర్డ్ ఒక్కసారి పెట్టండి. ఇవి ఈ ఫోన్ లోనే ఉంటాయి, ASKODOX కి వెళ్ళవు.'
+                  : 'Found ${brand.label} at ${f.host}. Check the brand and type the user and password once. They stay on this phone; they never go to ASKODOX.'),
+      yesLabel: f == null && !typing ? (te ? 'వెతుకు' : 'Look') : (te ? 'కెమెరాలు చూడు' : 'Look at the cameras'),
+      yes: f == null && !typing ? () => unawaited(_findRtsp()) : () => unawaited(_addRtsp()),
+      no: () {
+        if (_h._pictures.keys.any(askodoxEyesIsRtsp)) {
+          unawaited(_toHelpers());
+        } else if (f != null && _h._rtspAt + 1 < _h._rtspFound.length) {
+          setState(() {
+            _h._rtspAt++;
+            _h._rtspTrouble = AskodoxRtspTrouble.none;
+            _rtspPick();
+          });
+        } else {
+          unawaited(_openPhoneCam());
+        }
+      },
+      stop: () => setState(() => _h._step = _Step.dvr),
+      chips: [
+        for (final (i, o) in _h._rtspFound.indexed)
+          _chip('askodoxEyesRtspFound-$i', '${_h._rtsp.any((s) => s.host == o.host) ? '✓ ' : ''}${o.host}',
+              i == _h._rtspAt, () => setState(() {
+            _h._rtspAt = i;
+            _h._rtspTrouble = AskodoxRtspTrouble.none;
+            _rtspPick();
+          })),
+        for (final b in AskodoxRtspBrand.values)
+          _chip('askodoxEyesRtspBrand-${b.name}', b == AskodoxRtspBrand.generic ? 'RTSP address' : b.label,
+              brand == b, () => setState(() {
+            _h._rtspBrand = b;
+            _h._rtspTrouble = AskodoxRtspTrouble.none;
+          })),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (_h._rtspTrouble != AskodoxRtspTrouble.none)
+          Text(askodoxRtspTroubleWords(_h._rtspTrouble, lang, brand: brand),
+              key: const ValueKey('askodoxEyesRtspTrouble'), style: const TextStyle(color: AskodoxLook.warnStrong)),
+        if (help != null)
+          Text(help, key: const ValueKey('askodoxEyesRtspHelp'), style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+        if (typing)
+          TextField(
+            key: const ValueKey('askodoxEyesRtspUrl'),
+            controller: _rtspUrl,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(labelText: 'rtsp://'),
+          ),
+        if (f != null || typing) ...[
+          TextField(
+            key: const ValueKey('askodoxEyesRtspUser'),
+            controller: _rtspUserCtl,
+            decoration: InputDecoration(labelText: te ? 'యూజర్' : 'User'),
+          ),
+          TextField(
+            key: const ValueKey('askodoxEyesRtspPass'),
+            controller: _rtspPass,
+            obscureText: true,
+            decoration: InputDecoration(labelText: te ? 'పాస్వర్డ్' : 'Password'),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+              te
+                  ? 'RTSP కెమెరాలు బొమ్మ (grey) మాత్రమే ఇస్తాయి: లెక్కలు, రాత్రి కాపలా చేస్తాయి, కాటా అంకెలు చదవవు. కాటా కి ఫోన్ కెమెరా / DVR కెమెరా వాడండి.'
+                  : 'RTSP cameras give a grey picture only: they count and guard at night, but cannot read scale digits. Use the phone camera / a DVR camera for the scale.',
+              key: const ValueKey('askodoxEyesRtspNoScale'),
+              style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+        ),
+      ]),
+    );
+  }
+
   CameraController? get _previewCtrl {
     final c = _h._dualPhone != null ? _h._dualPhone!.controller : _h._phoneCam?.controller;
     return c != null && c.value.isInitialized ? c : null;
@@ -1922,6 +2254,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                 key: const ValueKey('askodoxEyesOnvifOpen'),
                 label: Text(te ? 'IP కెమెరాలు (ONVIF)' : 'IP cameras (ONVIF)'),
                 onPressed: _h._busy ? null : _openOnvif),
+            ActionChip(
+                key: const ValueKey('askodoxEyesRtspOpen'),
+                label: Text(te ? 'RTSP కెమెరా / XMEye DVR' : 'RTSP camera / XMEye DVR'),
+                onPressed: _h._busy ? null : _openRtsp),
           ],
         ));
       case _Step.onvif:
@@ -1945,7 +2281,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           yes: f == null ? () => unawaited(_findOnvif()) : _tryOnvif,
           // "no": not this one -> the next device found; with IP cameras already added, go on with them
           no: () {
-            if (_h._pictures.keys.any(askodoxEyesIsOnvif)) {
+            if (_h._pictures.keys.any((k) => askodoxEyesIsOnvif(k) || askodoxEyesIsRtsp(k))) {
               unawaited(_toHelpers());
             } else if (f != null && _h._onvifAt + 1 < _h._onvifFound.length) {
               setState(() {
@@ -1996,6 +2332,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         if (f == null && _h._onvifLooked) {
           cards.add(Text(_installerNote, style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
         }
+      case _Step.rtsp:
+        cards.add(_rtspCard(te));
       case _Step.phoneCam:
         final ctrl = _h._phoneCam?.controller;
         cards.add(AskodoxEyesAsk(
@@ -2546,6 +2884,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   key: const ValueKey('askodoxEyesNoRef'),
                   style: const TextStyle(color: AskodoxLook.warnStrong)),
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
+            for (final (i, l) in _rtspLines(te).indexed)
+              Text(l, key: ValueKey('askodoxEyesRtspLine-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
             if (_tooManyCard(te) case final w?) w,
             if (_ptzCard(te) case final w?) w,
             if (_peopleCard(te) case final w?) w,
@@ -2592,6 +2932,7 @@ class _EyesHold {
   bool te = false;
   late AskodoxPosRepository repo;
   String passText = '', onvifUserText = 'admin', onvifPassText = '';
+  String rtspUserText = 'admin', rtspPassText = '', rtspUrlText = '';
 
   _Step _step = _Step.dvr;
   AskodoxEyesPhone _phone = const AskodoxEyesPhone();
@@ -2646,6 +2987,16 @@ class _EyesHold {
   bool _onvifLooked = false;
   List<AskodoxOnvifSource> _onvif = const [];
   final Set<int> _onvifFresh = {};
+
+  // phase 3 H: RTSP recorders / cameras (numbers 1800 + 64 x index + channel): devices found on port 554, the one
+  // asked about, its brand, the devices added, and why the last try gave no picture
+  List<AskodoxRtspFound> _rtspFound = const [];
+  int _rtspAt = 0;
+  bool _rtspLooked = false;
+  AskodoxRtspBrand _rtspBrand = AskodoxRtspBrand.xmeye;
+  List<AskodoxRtspSource> _rtsp = const [];
+  final Set<int> _rtspFresh = {};
+  AskodoxRtspTrouble _rtspTrouble = AskodoxRtspTrouble.none;
 
   // phase 3 E: each IP camera's movement events while watching, the sign-ins used to turn cameras back to their
   // ASKODOX place, and devices that answered "I do not turn"

@@ -18,7 +18,7 @@ int askodoxOnvifCam(int source, int channel) => 1000 + 100 * source + channel;
 
 /// (source index, channel) for an ONVIF camera number, or null.
 (int, int)? askodoxOnvifSplit(int cam) {
-  if (cam < 1001) return null;
+  if (cam < 1001 || cam >= 1800) return null;
   final source = (cam - 1000) ~/ 100, channel = (cam - 1000) % 100;
   if (channel == 0) return null;
   return (source, channel);
@@ -242,6 +242,16 @@ String? askodoxOnvifSnapshot(String xml) {
   return clean;
 }
 
+/// Phase 3 H (V2): the RTSP address in a GetStreamUri answer, private hosts only; null = none.
+String? askodoxOnvifStream(String xml) {
+  final uri = askodoxOnvifText(askodoxOnvifBlocks(xml, 'MediaUri').firstOrNull?.$2 ?? xml, 'Uri');
+  if (uri == null) return null;
+  final clean = uri.replaceAll('&amp;', '&');
+  final u = Uri.tryParse(clean);
+  if (u == null || u.scheme.toLowerCase() != 'rtsp' || !askodoxOnvifPrivate(u.host)) return null;
+  return clean;
+}
+
 /// The media service address from a GetCapabilities / GetServices answer, or null.
 String? askodoxOnvifMediaService(String xml) {
   for (final (_, body) in askodoxOnvifBlocks(xml, 'Media')) {
@@ -278,6 +288,10 @@ class AskodoxOnvifClient {
   /// per channel (main profile token, video source token, video source configuration token).
   String? events, ptz;
   final Map<int, (String, String, String)> chans = {};
+
+  /// Phase 3 H: channels that give NO snapshot address -> their small stream's RTSP address (read by the phone's
+  /// RTSP reader instead).
+  final Map<int, String> streams = {};
 
   void close() => _client.close();
 
@@ -366,11 +380,23 @@ class AskodoxOnvifClient {
       final p = byToken[e.value.$2];
       if (p != null) chans[e.key] = (p.token, p.source, p.vsc);
     }
+    streams.clear();
     for (final e in askodoxOnvifChannels(profiles).entries) {
       final sub = await snap(e.value.$1);
       final main = await snap(e.value.$2);
       if (state == AskodoxOnvifState.wrongPassword) return const {};
-      if (sub == null && main == null) continue;
+      if (sub == null && main == null) {
+        final stream = await _ask(
+            media,
+            '<trt:GetStreamUri><trt:StreamSetup><tt:Stream>RTP-Unicast</tt:Stream><tt:Transport>'
+            '<tt:Protocol>RTSP</tt:Protocol></tt:Transport></trt:StreamSetup>'
+            '<trt:ProfileToken>${_esc(e.value.$1)}</trt:ProfileToken></trt:GetStreamUri>',
+            'http://www.onvif.org/ver10/media/wsdl/GetStreamUri');
+        if (state == AskodoxOnvifState.wrongPassword) return const {};
+        final rtsp = stream == null ? null : askodoxOnvifStream(stream);
+        if (rtsp != null) streams[e.key] = rtsp;
+        continue;
+      }
       out[e.key] = (sub ?? main!, main ?? sub!);
     }
     return out;
