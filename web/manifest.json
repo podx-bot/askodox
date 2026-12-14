@@ -1,11 +1,19 @@
 {
   "name": "ASKODOX",
   "short_name": "ASKODOX",
-  "start_url": ".",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#F8F8FC",
-  "theme_color": "#5B4BE8",
-  "description": "Discover products and shops near you.",
+  "background_color": "#FFF6E8",
+  "theme_color": "#FFF6E8",
+  "description": "ASKODOX — chat, shop, sell, bills and payment voice in one app.",
   "orientation": "portrait-primary",
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "lang": "te",
+  "icons": [
+    {"src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
 }
