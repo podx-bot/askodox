@@ -130,6 +130,12 @@ const Map<String, Map<String, String>> _words = {
   'stop': {'te': 'ఆపు', 'en': 'Stop', 'hi': 'रोको'},
   'copy': {'te': 'Copy', 'en': 'Copy', 'hi': 'Copy'},
   'copied': {'te': 'Copy అయింది', 'en': 'Copied', 'hi': 'Copy हो गया'},
+  'changeBanks': {'te': 'బ్యాంకులు మార్చు', 'en': 'Change banks', 'hi': 'Bank बदलें'},
+  'banksAuto': {
+    'te': 'మీ ఫోన్ పేమెంట్ల నుండి ఈ బ్యాంకులు గుర్తించాను, వీటి mails మాత్రమే ASKODOX కి వస్తాయి:',
+    'en': 'From your phone payments ASKODOX found these banks; only their mails come to ASKODOX:',
+    'hi': 'आपके phone payments से ASKODOX ने ये bank पहचाने; सिर्फ इनके mail ASKODOX को आएंगे:'
+  },
   'banksTitle': {'te': 'మీ banks ని నేనే గుర్తించాను', 'en': 'ASKODOX found your banks', 'hi': 'ASKODOX ने आपके bank पहचाने'},
   'banksNote': {
     'te': 'మీ phone కి వచ్చిన payment messages నుంచి ఈ banks కనిపించాయి. వేరే bank ఉంటే నొక్కండి, చేర్చుతాను.',
