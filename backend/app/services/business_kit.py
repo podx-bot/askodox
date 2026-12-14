@@ -60,6 +60,11 @@ OPTIONAL_TOOLS: Dict[str, Dict[str, Any]] = {
     "agentstudy": {"kinds": [], "subs": ["insurance_agent", "loan_agent", "real_estate_agent_broker", "plots_ventures",
                                          "flats_apartments", "ca_tax_gst_consultant", "money_transfer_bank_point"],
                    "flows": []},
+    # Owner 2026-12-13 (QR print): customers send files from their phone, pay the owner's UPI, the shop prints.
+    "print": {"kinds": ["stationery"],
+              "subs": ["mee_seva_online_services", "library_reading_room", "photography", "photo_videography",
+                       "advocate_notary_document_writer", "computer", "computer_institute"],
+              "flows": []},
 }
 
 

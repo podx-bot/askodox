@@ -216,6 +216,7 @@ FEATURE_FLAGS: Dict[str, str] = {
     "results.sources": "Command Center Sources (approved JSON search endpoints / site search) in results",
     "demand.alerts": "Demand opportunity alerts to registered sellers (rules still need to be ACTIVE)",
     "autoresponse.enabled": "Business auto-responses in deal chats (owner-approved FAQ only)",
+    "print.enabled": "QR print: customers send files to a shop's print rates, pay the owner's own UPI (off = 404 everywhere)",
     "pos.payment_alerts": "POS payment voice alerts (phone reads the shop's own UPI app notifications; emergency off switch)",
     "results.videos": "Related videos / reviews",
     "videos.watermark": "ASKODOX logo on videos posted inside ASKODOX (outside videos are never touched)",
@@ -267,7 +268,8 @@ FLAG_DEFAULTS: Dict[str, bool] = {"companion.screen_guide": False, "selfheal.gre
                                   "location.background_optin": False, "delivery.matching": False,
                                   "radio.enabled": False, "billing.live_pricing": False,
                                   "billing.radio_checkout": False, "services.assisted": False,
-                                  "payments.escrow": False, "tickets.partner_inventory": False}
+                                  "payments.escrow": False, "tickets.partner_inventory": False,
+                                  "print.enabled": False}
 
 ESCALATION_STATUSES = ("OPEN", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED")
 NO_MATCH_STATUSES = ("OPEN", "INVESTIGATING", "SOURCE_ADDED", "CATEGORY_ADDED", "RESOLVED", "DISMISSED")

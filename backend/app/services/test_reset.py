@@ -119,6 +119,12 @@ def run(db_path: str, erase_account: Callable[[str, str], Any]) -> Dict[str, Any
     users = accounts(db_path)
     with closing(sqlite3.connect(db_path)) as conn:
         shops = _shops(conn, _tables(conn), users)
+    try:  # QR print files of those shops leave the disk (the rows go with the shop's business_id rows below)
+        from app.services.pos_print import erase_shop_files
+
+        erase_shop_files(db_path, shops)
+    except Exception:
+        pass
     for user_id in users:  # the same steps a person's own "Delete account" takes (cloned voices, calls ...)
         try:
             erase_account(db_path, user_id)

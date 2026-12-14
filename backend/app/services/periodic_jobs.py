@@ -442,6 +442,14 @@ def _people_market(container: Any) -> Any:
     return {"rx_photos_pruned": RxOrders(store).prune(), "posts_expired": Classifieds(store, notify=notify).expire()}
 
 
+def _print_purge(container: Any) -> Any:
+    """QR print: files go on time (draft 1 h, reject / cancel at once, 2 h after handing over, 24 h at most), auto-claimed
+    jobs turn ready after 2 minutes, paid-but-not-printed warnings (pos_print.py)."""
+    from app.services import pos_print
+
+    return pos_print.tick(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
@@ -462,4 +470,4 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("due_reminders", 3600.0, _due_reminders),
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
-            ("people_market", 3600.0, _people_market)]
+            ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge)]

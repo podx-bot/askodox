@@ -142,6 +142,12 @@ def erase_account(db_path: str, user_id: str) -> dict:
     """Everything "Delete account" removes for one person (also used by the owner's test reset, test_reset.py)."""
     now = int(time.time())
     done: dict[str, int] = {}
+    try:  # QR print: the person's files leave the disk at once (own connection, before the rest)
+        from app.services.pos_print import erase_user_files
+
+        done["print_files_removed"] = erase_user_files(db_path, user_id)
+    except Exception:
+        pass
     with closing(sqlite3.connect(db_path)) as conn:
         _ensure(conn)
         tables = {t for t, _ in _user_tables(conn)}

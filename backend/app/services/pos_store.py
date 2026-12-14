@@ -1498,7 +1498,8 @@ class PosStore:
                                " (Rule 46).", missing=missing)
         payments = list(data.get("payments") or [])
         if data.get("pay_full_method") and not payments and grand > 0:
-            payments = [{"method": str(data["pay_full_method"]), "amount_paise": grand}]
+            payments = [{"method": str(data["pay_full_method"]), "amount_paise": grand,
+                         "reference": _clean(data.get("pay_reference"), 64) or None}]
         paid = 0
         for p in payments:
             if p.get("method") not in PAY_METHODS:
