@@ -1,3 +1,4 @@
+import 'features/phone_os/phone_os.dart' show askodoxLiveMicBroken;
 import 'core/flags/early_access.dart';
 import 'dart:async';
 
@@ -51,6 +52,9 @@ void main() {
   askodoxReplyFollowsInput = true; // owner 2026-12-02: typed -> text only, spoken -> voice (ElevenLabs costs)
   // Owner 2026-11-26: no guide chip / intro, no mics inside pages, ONE Ask button on every page (one place: ui_switches).
   askodoxApplyOwnerUi();
+  // Owner 2026-12-14 (advice 35, "tick tick tick all the time"): the live mic uses the phone's recogniser, which beeps
+  // on every round. Mics record the old, silent way until a beep-free recogniser ships in a new Play build.
+  askodoxLiveMicBroken = true;
   // owner 2026-12-09: staff (owner) see every page in Early Access; the pages the interview opened for this person.
   // Two small prefs reads; a tapped notification is opened later (app shell, after the session is restored).
   unawaited(Future.wait([askodoxLoadEarlyAccessFull(), askodoxLoadEarlyAccessUnlocked()]));
