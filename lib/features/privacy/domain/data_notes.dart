@@ -32,6 +32,10 @@ const Map<String, (String, String)> askodoxDataNotes = {
     'Photos are read only for the job you asked. Bills & warranty papers stay on your phone.',
     'మీరు అడిగిన పనికే ఫోటో చదువుతాం. బిల్లులు, వారంటీ పేపర్లు మీ ఫోన్‌లోనే.',
   ),
+  'print_files': (
+    'Only for the shop to print. Gone 2 hours after you get it, or in 24 hours.',
+    'ఫైల్ షాప్ ప్రింట్ కోసమే. ASKODOX లో: ఇచ్చేసిన 2 గంటల్లో, లేదా 24 గంటల్లో తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం. షాప్ తన ఫోన్ / కంప్యూటర్‌లో సేవ్ చేసిన కాపీ షాప్ బాధ్యత.',
+  ),
 };
 
 /// The one line for [id] in the person's language ('' for an unknown id).
