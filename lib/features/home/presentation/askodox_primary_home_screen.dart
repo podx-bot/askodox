@@ -144,6 +144,7 @@ import '../domain/answer_card.dart';
 import 'answer_card_view.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/askodox_chat_bar.dart';
+import '../../../core/async/within.dart';
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -659,7 +660,7 @@ class _AskodoxPrimaryHomeScreenState
     _voiceFinishing = false; // before the live mic starts, so its first words are kept
     bool? started;
     try {
-      await askodoxFreeMicForRecording();
+      await askodoxWithin(askodoxFreeMicForRecording(), const Duration(seconds: 3), null);
       final live = await _startLiveMic();
       if (live == null || !mounted || _voicePhase != _VoicePhase.recording) {
         started = false; // cancelled while starting: nothing is recorded
@@ -735,7 +736,9 @@ class _AskodoxPrimaryHomeScreenState
     _micLiveLevel = 0;
     _micLiveErrors = 0;
     _micLiveSub = askodoxLiveHeard.stream.listen(_micLiveHeard);
-    final ok = await os.liveStart(_lang, talk: _talkMode);
+    // The phone's recogniser must answer in a few seconds; silence = this turn records the old way (owner phone
+    // 2026-12-14: the talk screen said "listening" for ever).
+    final ok = await askodoxWithin(os.liveStart(_lang, talk: _talkMode), const Duration(seconds: 4), false);
     if (!ok) {
       askodoxLiveMicBroken = true;
       await _endLiveMic();
@@ -756,7 +759,9 @@ class _AskodoxPrimaryHomeScreenState
     final sub = _micLiveSub;
     _micLiveSub = null;
     unawaited(sub?.cancel()); // not awaited: nothing depends on it, and the mic should let go at once
-    if (had && mounted) await ref.read(askodoxPhoneOsProvider.notifier).liveStop();
+    if (had && mounted) {
+      await askodoxWithin(ref.read(askodoxPhoneOsProvider.notifier).liveStop(), const Duration(seconds: 2), null);
+    }
   }
 
   void _micLiveHeard(AskodoxLiveHeard e) {
@@ -1054,9 +1059,7 @@ class _AskodoxPrimaryHomeScreenState
     _voiceFinishing = true;
     _stopVoiceTimer();
     await _endLiveMic();
-    try {
-      await _device.invokeMethod<Object?>('cancelVoiceRecording');
-    } catch (_) {}
+    await askodoxWithin<Object?>(_device.invokeMethod<Object?>('cancelVoiceRecording'), const Duration(seconds: 3), null);
     if (mounted) setState(() => _voicePhase = _VoicePhase.idle);
   }
 
@@ -6006,7 +6009,9 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   void _enterTalkMode() {
-    if (_talkMode) return;
+    // Tester advice (owner phone 2026-12-14, "Talk button does nothing"): a talk that was left half-closed (the phone's
+    // recogniser never answered) kept `_talkMode` true with no screen, so every later tap was ignored. A tap now always
+    // shows the talk screen again and starts listening.
     setState(() {
       _talkMode = true;
       _talkPaused = false;
@@ -6064,8 +6069,8 @@ class _AskodoxPrimaryHomeScreenState
   Future<void> _exitTalkMode() async {
     _talkLoop?.cancel();
     _talkLoop = null;
-    if (_voicePhase == _VoicePhase.recording) await _cancelVoice();
-    if (_voicePhase == _VoicePhase.speaking) await _stopSpeaking();
+    // Close the screen FIRST: stopping the mic / voice talks to the phone and must never keep the screen (or the
+    // talk flag) stuck when the phone side is slow to answer.
     if (_talkPortal.isShowing) _talkPortal.hide();
     if (mounted) {
       setState(() {
@@ -6075,6 +6080,8 @@ class _AskodoxPrimaryHomeScreenState
         _talkIdleSince = null;
       });
     }
+    if (_voicePhase == _VoicePhase.recording) await _cancelVoice();
+    if (_voicePhase == _VoicePhase.speaking) await _stopSpeaking();
   }
 
   /// Mute = stop listening (ASKODOX may still finish its sentence); unmute = listen again.
