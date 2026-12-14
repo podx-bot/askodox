@@ -295,6 +295,38 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     }
   }
 
+  /// Owner 2026-12-13 (marketplace gaps): put these items into the ONE cart from many shops (`/cart`) instead of
+  /// ordering this shop alone, so the buyer pays once for several shops (safe pay where the shop takes it).
+  Future<void> _toCart() async {
+    final te = widget.te;
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final businessId = '${widget.card['business_id'] ?? ''}';
+    if (_qty.isEmpty || businessId.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      for (final e in _qty.entries.toList()) {
+        await repo.cartSet(businessId, e.key, e.value.toDouble());
+      }
+      if (mounted) setState(_qty.clear);
+      _publish();
+      messenger.showSnackBar(SnackBar(
+        key: const Key('askodoxChatShopMenuInCart'),
+        content: Text(te ? 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి కట్టొచ్చు.'
+            : 'Added to your cart. Add from other shops too and pay once.'),
+        action: SnackBarAction(label: te ? 'కార్ట్ చూడు' : 'See cart', onPressed: () => router.push('/cart')),
+      ));
+    } on AskodoxPosException catch (e) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(e.kind == 'sign_in'
+              ? (te ? 'కార్ట్‌లో పెట్టడానికి సైన్ ఇన్ చేయండి.' : 'Sign in to use the cart.')
+              : e.message(te))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// The shop's own menu sections, in menu order (none set -> no tabs).
   List<String> get _groups => [
         for (final g in {for (final m in _items) '${m['menu_group'] ?? ''}'.trim()}) if (g.isNotEmpty) g,
@@ -573,6 +605,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   ? (te ? 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి' : 'Add items, or say them below')
                   : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)} — ${te ? 'ఆర్డర్ పెట్టు' : 'Place order'}'),
             ),
+            if (count > 0 && _kind != 'dine_in' && _orderId == null)
+              TextButton(
+                key: const Key('askodoxChatShopMenuToCart'),
+                onPressed: _busy ? null : _toCart,
+                child: Text(te ? 'కార్ట్‌లో పెట్టు (ఇంకో షాప్ కూడా కలిపి ఒకేసారి కట్టొచ్చు)'
+                    : 'Put in cart (add other shops, pay once)'),
+              ),
           ] else
             Padding(
                 padding: const EdgeInsets.only(top: 8),
