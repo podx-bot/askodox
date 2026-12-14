@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="te"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Te';src:url('file:///home/user/askodox/assets/fonts/noto/NotoSansTelugu-Regular.ttf');font-weight:400}
+@font-face{font-family:'Te';src:url('file:///home/user/askodox/assets/fonts/noto/NotoSansTelugu-Bold.ttf');font-weight:700}
+:root{--cream:#FFF6E8;--teal:#0F5E63;--teal2:#E3F0EF;--saf:#FF8A3D;--saf2:#FFE7D6;--brown:#2B1A0B;--line:#EBD9BF;--green:#1E7A3C;--green2:#E2F3E7;--grey:#8a7a66;--red:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d2c4;font-family:'Inter','Te','DejaVu Sans','Noto Color Emoji',sans-serif;color:var(--brown)}
+section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display:block}
+.p440{width:440px}.p920{width:920px}.p520{width:520px}
+.cap{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;background:var(--teal);color:#fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+.num.shop{background:var(--saf);color:var(--brown)}
+.who{font-size:14px;font-weight:700;color:var(--saf)}
+.who.shop{color:var(--teal)}
+.title{font-size:21px;font-weight:700;line-height:1.35}
+.sub{font-size:14.5px;color:#5a4636;line-height:1.5;margin-top:2px}
+.phone{width:372px;margin:0 auto;border:10px solid #1f1f22;border-radius:38px;background:var(--cream);overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.sbar{display:flex;justify-content:space-between;font-size:12px;padding:6px 16px 4px;background:#fff;color:#333;font-weight:600}
+.url{background:#fff;padding:2px 10px 8px}
+.url div{background:#f0ede6;border-radius:18px;padding:7px 12px;font-size:12.5px;color:#444}
+.appbar{background:var(--teal);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:16px}
+.appbar .sq{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:16px}
+.appbar .sp{flex:1}
+.screen{padding:14px;min-height:600px}
+.pagetitle{font-size:18px;font-weight:700;margin:2px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.small{font-size:12.5px;color:#6b5847;line-height:1.5}
+.t15{font-size:15px;line-height:1.5}
+.b{font-weight:700}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13.5px;margin:6px 5px 0 0;background:#fff}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn{display:block;text-align:center;border-radius:16px;padding:14px;font-weight:700;font-size:16.5px;margin-top:9px}
+.btn.main{background:var(--saf);color:var(--brown)}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.out{border:2px solid var(--teal);color:var(--teal);background:#fff}
+.btn.grey{border:1.5px solid var(--line);color:#6b5847;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.note{background:var(--teal2);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.5;color:#123f42;margin-top:8px}
+.eyebar{display:flex;align-items:center;gap:8px;background:#fff;border-top:1px solid var(--line);padding:8px 10px}
+.eyebar .box{flex:1;border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;color:#9a8b78}
+.eyebar .ic{width:30px;height:30px;border-radius:50%;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:14px}
+.token{font-size:56px;font-weight:700;color:var(--teal);text-align:center;line-height:1.1}
+.steps{display:flex;justify-content:space-between;margin:10px 0 4px}
+.steps div{flex:1;text-align:center;font-size:11.5px;color:#8a7a66}
+.steps .dot{width:22px;height:22px;border-radius:50%;margin:0 auto 4px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.steps .done .dot{background:var(--green);border-color:var(--green)}
+.steps .now .dot{background:var(--saf);border-color:var(--saf)}
+.steps .done,.steps .now{color:var(--brown);font-weight:700}
+.amount{font-size:34px;font-weight:700;text-align:center}
+.okline{background:var(--green2);color:var(--green);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.waitline{background:var(--saf2);color:#8a4210;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.file{display:flex;gap:10px;align-items:center}
+.file .fi{width:38px;height:44px;border-radius:8px;background:var(--saf2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px;margin-top:6px}
+.stepper span{padding:4px 11px}.stepper .m{background:#f4efe6}
+.sumrow{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.sumtot{display:flex;justify-content:space-between;font-size:18px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.banner{background:#1f1f22;color:#fff;border-radius:14px;padding:10px 12px;margin:8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.banner .bi{width:34px;height:34px;border-radius:9px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700}
+/* desk */
+.pc{border-radius:12px;overflow:hidden;border:1px solid #bdb3a3;box-shadow:0 8px 24px rgba(0,0,0,.15);background:#fff}
+.pcbar{background:#e8e4dc;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.pcbar .d{width:11px;height:11px;border-radius:50%;background:#d0c8ba}
+.pcbar .u{flex:1;background:#fff;border-radius:14px;padding:5px 12px;font-size:12.5px;color:#444;margin-left:10px}
+.deskhead{background:var(--teal);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.deskhead .t{font-size:19px;font-weight:700;flex:1}
+.deskhead .c{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 12px;font-size:14px}
+.job{display:grid;grid-template-columns:92px 1fr 190px 200px;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fff}
+.job.top{background:#fffaf2}
+.job .tk{font-size:30px;font-weight:700;color:var(--teal);text-align:center;line-height:1}
+.job .tk small{display:block;font-size:12px;color:#8a7a66;font-weight:400;margin-top:4px}
+.job .st{font-size:14px;font-weight:700;border-radius:10px;padding:7px 10px;text-align:center}
+.st.ok{background:var(--green2);color:var(--green)}.st.wait{background:var(--saf2);color:#8a4210}.st.done{background:#eee;color:#555}
+.job .bt{display:flex;flex-direction:column;gap:6px}
+.job .bt div{border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:15px}
+.switch{display:inline-block;width:46px;height:26px;border-radius:13px;background:#d6cfc3;position:relative;vertical-align:middle}
+.switch:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+/* kit map */
+.kit{display:grid;grid-template-columns:44px 1fr 92px;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.kit .e{font-size:26px;text-align:center}
+.kit .n{font-size:15px;font-weight:700;line-height:1.4}
+.kit .w{font-size:13px;color:#5a4636;line-height:1.45;margin-top:2px}
+.kit .s{font-size:13px;font-weight:700;border-radius:10px;padding:6px 4px;text-align:center}
+.kit .s.y{background:var(--green2);color:var(--green)}.kit .s.n{background:var(--saf2);color:#8a4210}
+.kit.now{border:2.5px solid var(--saf)}
+/* overview */
+.ov{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:6px}
+.ov .e{width:48px;height:48px;border-radius:14px;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.ov .e.s{background:var(--saf2)}
+.ov .tx{font-size:15.5px;line-height:1.45}
+.ov .wh{font-size:12px;font-weight:700;color:var(--saf)}
+.ov .wh.s{color:var(--teal)}
+.arrow{text-align:center;color:var(--teal);font-size:18px;line-height:1;margin:0 0 6px}
+.foot{background:var(--teal);color:#fff;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin-top:12px}
+/* poster */
+.counter{background:linear-gradient(#efe6d6,#e2d4bd);border-radius:18px;padding:26px 0 0;position:relative;height:640px;overflow:hidden}
+.poster{width:300px;margin:0 auto;background:#fff;border-radius:14px;padding:18px 18px 14px;text-align:center;box-shadow:0 10px 22px rgba(0,0,0,.2);border-top:12px solid var(--teal)}
+.stand{width:120px;height:26px;background:#bfae93;margin:0 auto;border-radius:0 0 10px 10px}
+.desk{position:absolute;left:0;right:0;bottom:0;height:70px;background:#9c7f5a}
+</style></head><body>
+</head><body>
+<style>
+.pi{width:300px;height:196px;margin:8px auto 4px;background:#1f7a3a;border-radius:12px;position:relative;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.pi .chip{position:absolute;left:96px;top:62px;width:62px;height:62px;background:#2b2b2b;border-radius:6px;color:#bbb;font-size:10px;display:flex;align-items:center;justify-content:center}
+.pi .usb{position:absolute;right:-10px;width:44px;height:36px;background:#c9c9c9;border:2px solid #9a9a9a;border-radius:4px}
+.pi .eth{position:absolute;right:-10px;bottom:14px;width:48px;height:44px;background:#d8d8d8;border:2px solid #9a9a9a;border-radius:4px}
+.pi .pw{position:absolute;bottom:-8px;left:28px;width:30px;height:14px;background:#bbb;border-radius:3px}
+.pi .sd{position:absolute;left:-8px;top:80px;width:14px;height:30px;background:#333;border-radius:2px}
+.pi .pins{position:absolute;left:18px;top:10px;width:200px;height:14px;background:repeating-linear-gradient(90deg,#d4b04a 0 6px,transparent 6px 10px);opacity:.9}
+.lbl{position:absolute;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 6px}
+.atm{width:300px;height:189px;margin:0 auto;border-radius:12px;border:2px dashed #8a7a66;display:flex;align-items:center;justify-content:center;color:#8a7a66;font-size:14px;font-weight:700}
+.conn{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+.conn .n{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;flex:1;font-size:13px;line-height:1.35}
+.conn .n .i{font-size:28px}
+.conn .w{font-size:11.5px;color:var(--teal);font-weight:700;text-align:center;min-width:54px}
+</style>
+<section id="pi" class="p440">
+  <div class="title" style="font-size:22px">🟩 Raspberry Pi అంటే?</div>
+  <div class="sub" style="margin-bottom:10px">ATM కార్డ్ అంత చిన్న <b>కంప్యూటర్</b>. స్క్రీన్, కీబోర్డ్ ఏమీ ఉండవు. పవర్‌లో పెడితే 24 గంటలు పనిచేస్తుంది, కరెంట్ చాలా తక్కువ తీసుకుంటుంది.</div>
+  <div class="pi">
+    <div class="pins"></div><div class="chip">చిప్</div>
+    <div class="usb" style="top:24px"></div><div class="usb" style="top:70px"></div>
+    <div class="eth"></div><div class="pw"></div><div class="sd"></div>
+    <span class="lbl" style="right:42px;top:44px">USB → ప్రింటర్</span>
+    <span class="lbl" style="right:44px;bottom:22px">LAN వైర్</span>
+    <span class="lbl" style="left:8px;bottom:18px">పవర్</span>
+    <span class="lbl" style="left:16px;top:118px">మెమరీ కార్డ్</span>
+    <span class="lbl" style="left:110px;top:30px">Wi-Fi లోపలే ఉంది</span>
+  </div>
+  <div class="small" style="text-align:center;margin-bottom:6px">అసలు సైజ్ దాదాపు 8.5 × 5.6 సెం.మీ, అంటే ATM కార్డ్ అంత (బొమ్మ నమూనా మాత్రమే)</div>
+  <div class="card">
+    <div class="b t15">ప్రింట్ బాక్స్‌గా ఎలా కలుపుతారు</div>
+    <div class="conn">
+      <div class="n"><div class="i">🔌</div>పవర్<br>అడాప్టర్</div><div class="w">→</div>
+      <div class="n"><div class="i">🟩</div>Raspberry Pi<br>(ASKODOX ప్రోగ్రామ్)</div><div class="w">USB<br>వైర్ →</div>
+      <div class="n"><div class="i">🖨️</div>ప్రింటర్ /<br>జిరాక్స్</div>
+    </div>
+    <div class="small" style="text-align:center">Pi షాప్ Wi-Fi తో ఇంటర్నెట్‌కి కలుస్తుంది → ASKODOX నుంచి జాబ్‌లు తీసుకుని ప్రింట్ చేస్తుంది</div>
+  </div>
+  <div class="card">
+    <div class="b t15">షాప్ ఓనర్ చేయాల్సింది (3 పనులు)</div>
+    <div class="t15" style="margin-top:4px">1. ASKODOX రెడీ చేసిన మెమరీ కార్డ్ Pi లో పెట్టడం<br>2. పవర్, ప్రింటర్ USB వైర్ పెట్టడం<br>3. యాప్‌లో షాప్ Wi-Fi పాస్‌వర్డ్ ఒక్కసారి ఇచ్చి “అవును” అనడం</div>
+    <div class="small" style="margin-top:6px">కంప్యూటర్ జ్ఞానం అక్కర్లేదు. ప్రింటర్ డ్రైవర్లు, సెట్టింగ్‌లు అన్నీ ప్రోగ్రామ్ చూసుకుంటుంది.</div>
+  </div>
+  <div class="card">
+    <div class="b t15">ఖర్చు (సుమారు, అంచనా)</div>
+    <div class="sumrow"><span>Raspberry Pi బోర్డ్</span><span>₹2,000 – 5,000</span></div>
+    <div class="sumrow"><span>పవర్ అడాప్టర్ + మెమరీ కార్డ్ + డబ్బా</span><span>₹1,000 – 1,500</span></div>
+    <div class="sumtot"><span>మొత్తం</span><span>₹3,000 – 6,500</span></div>
+    <div class="small">ఆన్‌లైన్‌లో, ఎలక్ట్రానిక్స్ షాపుల్లో దొరుకుతుంది. ఒక్కసారి కొంటే చాలు.</div>
+  </div>
+  <div class="foot">ఎప్పుడు అక్కర్లేదు: మిషన్‌కి Wi-Fi లేదా LAN పోర్ట్ ఉంటే (చాలా జిరాక్స్ మిషన్లకు ఉంటుంది) పాత Android ఫోనే చాలు. Pi కేవలం USB మాత్రమే ఉన్న చిన్న ప్రింటర్ల కోసం.</div>
+</section>
+</body></html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="te"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Te';src:url('file:///home/user/askodox/assets/fonts/noto/NotoSansTelugu-Regular.ttf');font-weight:400}
+@font-face{font-family:'Te';src:url('file:///home/user/askodox/assets/fonts/noto/NotoSansTelugu-Bold.ttf');font-weight:700}
+:root{--cream:#FFF6E8;--teal:#0F5E63;--teal2:#E3F0EF;--saf:#FF8A3D;--saf2:#FFE7D6;--brown:#2B1A0B;--line:#EBD9BF;--green:#1E7A3C;--green2:#E2F3E7;--grey:#8a7a66;--red:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d2c4;font-family:'Inter','Te','DejaVu Sans','Noto Color Emoji',sans-serif;color:var(--brown)}
+section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display:block}
+.p440{width:440px}.p920{width:920px}.p520{width:520px}
+.cap{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;background:var(--teal);color:#fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+.num.shop{background:var(--saf);color:var(--brown)}
+.who{font-size:14px;font-weight:700;color:var(--saf)}
+.who.shop{color:var(--teal)}
+.title{font-size:21px;font-weight:700;line-height:1.35}
+.sub{font-size:14.5px;color:#5a4636;line-height:1.5;margin-top:2px}
+.phone{width:372px;margin:0 auto;border:10px solid #1f1f22;border-radius:38px;background:var(--cream);overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.sbar{display:flex;justify-content:space-between;font-size:12px;padding:6px 16px 4px;background:#fff;color:#333;font-weight:600}
+.url{background:#fff;padding:2px 10px 8px}
+.url div{background:#f0ede6;border-radius:18px;padding:7px 12px;font-size:12.5px;color:#444}
+.appbar{background:var(--teal);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:16px}
+.appbar .sq{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:16px}
+.appbar .sp{flex:1}
+.screen{padding:14px;min-height:600px}
+.pagetitle{font-size:18px;font-weight:700;margin:2px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.small{font-size:12.5px;color:#6b5847;line-height:1.5}
+.t15{font-size:15px;line-height:1.5}
+.b{font-weight:700}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13.5px;margin:6px 5px 0 0;background:#fff}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn{display:block;text-align:center;border-radius:16px;padding:14px;font-weight:700;font-size:16.5px;margin-top:9px}
+.btn.main{background:var(--saf);color:var(--brown)}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.out{border:2px solid var(--teal);color:var(--teal);background:#fff}
+.btn.grey{border:1.5px solid var(--line);color:#6b5847;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.note{background:var(--teal2);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.5;color:#123f42;margin-top:8px}
+.eyebar{display:flex;align-items:center;gap:8px;background:#fff;border-top:1px solid var(--line);padding:8px 10px}
+.eyebar .box{flex:1;border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;color:#9a8b78}
+.eyebar .ic{width:30px;height:30px;border-radius:50%;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:14px}
+.token{font-size:56px;font-weight:700;color:var(--teal);text-align:center;line-height:1.1}
+.steps{display:flex;justify-content:space-between;margin:10px 0 4px}
+.steps div{flex:1;text-align:center;font-size:11.5px;color:#8a7a66}
+.steps .dot{width:22px;height:22px;border-radius:50%;margin:0 auto 4px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.steps .done .dot{background:var(--green);border-color:var(--green)}
+.steps .now .dot{background:var(--saf);border-color:var(--saf)}
+.steps .done,.steps .now{color:var(--brown);font-weight:700}
+.amount{font-size:34px;font-weight:700;text-align:center}
+.okline{background:var(--green2);color:var(--green);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.waitline{background:var(--saf2);color:#8a4210;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.file{display:flex;gap:10px;align-items:center}
+.file .fi{width:38px;height:44px;border-radius:8px;background:var(--saf2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px;margin-top:6px}
+.stepper span{padding:4px 11px}.stepper .m{background:#f4efe6}
+.sumrow{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.sumtot{display:flex;justify-content:space-between;font-size:18px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.banner{background:#1f1f22;color:#fff;border-radius:14px;padding:10px 12px;margin:8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.banner .bi{width:34px;height:34px;border-radius:9px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700}
+/* desk */
+.pc{border-radius:12px;overflow:hidden;border:1px solid #bdb3a3;box-shadow:0 8px 24px rgba(0,0,0,.15);background:#fff}
+.pcbar{background:#e8e4dc;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.pcbar .d{width:11px;height:11px;border-radius:50%;background:#d0c8ba}
+.pcbar .u{flex:1;background:#fff;border-radius:14px;padding:5px 12px;font-size:12.5px;color:#444;margin-left:10px}
+.deskhead{background:var(--teal);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.deskhead .t{font-size:19px;font-weight:700;flex:1}
+.deskhead .c{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 12px;font-size:14px}
+.job{display:grid;grid-template-columns:92px 1fr 190px 200px;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fff}
+.job.top{background:#fffaf2}
+.job .tk{font-size:30px;font-weight:700;color:var(--teal);text-align:center;line-height:1}
+.job .tk small{display:block;font-size:12px;color:#8a7a66;font-weight:400;margin-top:4px}
+.job .st{font-size:14px;font-weight:700;border-radius:10px;padding:7px 10px;text-align:center}
+.st.ok{background:var(--green2);color:var(--green)}.st.wait{background:var(--saf2);color:#8a4210}.st.done{background:#eee;color:#555}
+.job .bt{display:flex;flex-direction:column;gap:6px}
+.job .bt div{border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:15px}
+.switch{display:inline-block;width:46px;height:26px;border-radius:13px;background:#d6cfc3;position:relative;vertical-align:middle}
+.switch:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+/* kit map */
+.kit{display:grid;grid-template-columns:44px 1fr 92px;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.kit .e{font-size:26px;text-align:center}
+.kit .n{font-size:15px;font-weight:700;line-height:1.4}
+.kit .w{font-size:13px;color:#5a4636;line-height:1.45;margin-top:2px}
+.kit .s{font-size:13px;font-weight:700;border-radius:10px;padding:6px 4px;text-align:center}
+.kit .s.y{background:var(--green2);color:var(--green)}.kit .s.n{background:var(--saf2);color:#8a4210}
+.kit.now{border:2.5px solid var(--saf)}
+/* overview */
+.ov{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:6px}
+.ov .e{width:48px;height:48px;border-radius:14px;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.ov .e.s{background:var(--saf2)}
+.ov .tx{font-size:15.5px;line-height:1.45}
+.ov .wh{font-size:12px;font-weight:700;color:var(--saf)}
+.ov .wh.s{color:var(--teal)}
+.arrow{text-align:center;color:var(--teal);font-size:18px;line-height:1;margin:0 0 6px}
+.foot{background:var(--teal);color:#fff;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin-top:12px}
+/* poster */
+.counter{background:linear-gradient(#efe6d6,#e2d4bd);border-radius:18px;padding:26px 0 0;position:relative;height:640px;overflow:hidden}
+.poster{width:300px;margin:0 auto;background:#fff;border-radius:14px;padding:18px 18px 14px;text-align:center;box-shadow:0 10px 22px rgba(0,0,0,.2);border-top:12px solid var(--teal)}
+.stand{width:120px;height:26px;background:#bfae93;margin:0 auto;border-radius:0 0 10px 10px}
+.desk{position:absolute;left:0;right:0;bottom:0;height:70px;background:#9c7f5a}
+</style></head><body>
+</head><body>
+<style>
+.scene{background:linear-gradient(#efe6d6,#e2d4bd);border-radius:18px;height:250px;position:relative;overflow:hidden;margin-bottom:12px}
+.prn{z-index:4;position:absolute;right:26px;bottom:52px;width:170px;height:110px;background:#f4f4f4;border-radius:12px;border:2px solid #bbb;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.prn:before{content:'';position:absolute;left:20px;right:20px;top:-18px;height:22px;background:#e6e6e6;border-radius:6px 6px 0 0;border:2px solid #bbb;border-bottom:none}
+.prn .slot{position:absolute;left:24px;right:24px;bottom:22px;height:8px;background:#555;border-radius:4px}
+.prn .pp{position:absolute;left:40px;right:40px;bottom:-14px;height:24px;background:#fff;border:1px solid #ccc}
+.ph{z-index:4;position:absolute;left:40px;bottom:60px;width:66px;height:120px;background:#1f1f22;border-radius:12px;padding:6px}
+.ph div{width:100%;height:100%;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;text-align:center;color:#0F5E63;font-weight:700}
+.stnd{z-index:4;position:absolute;left:30px;bottom:46px;width:86px;height:16px;background:#8f7b5c;border-radius:4px}
+.desk2{position:absolute;left:0;right:0;bottom:0;height:46px;background:#9c7f5a}
+.cable{z-index:3;position:absolute;left:73px;bottom:22px;width:200px;height:34px;border:4px solid #333;border-top:none;border-radius:0 0 30px 30px}
+.chg{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 6px}
+.tagx{position:absolute;font-size:11.5px;font-weight:700;color:#fff;background:var(--teal);border-radius:6px;padding:3px 7px}
+.way{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.way.best{border:2.5px solid var(--green)}
+.way.bad{border:2px solid #e6b3ad;background:#fffafa}
+.way .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.way .hd .t{font-size:16px;font-weight:700;line-height:1.35}
+.badge{font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.badge.g{background:var(--green2);color:var(--green)}.badge.r{background:#fde2e0;color:var(--red)}.badge.o{background:var(--saf2);color:#8a4210}
+.way .d{font-size:13.5px;color:#5a4636;line-height:1.5;margin-top:4px}
+</style>
+<section id="otg" class="p440">
+  <div class="title" style="font-size:22px">🔌 Pi లేకుండా: ఒక వైర్ చాలా?</div>
+  <div class="sub" style="margin-bottom:10px">అవును. Pi బదులు <b>షాప్ పాత ఫోన్ + ఒక OTG వైర్</b> చాలు. కస్టమర్ ఏ వైర్‌నీ ముట్టుకోరు: స్కాన్ → కట్టు → ప్రింట్.</div>
+  <div class="scene">
+    <div class="ph"><div>ASKODOX<br>ప్రింట్ బాక్స్<br>▣ QR</div></div>
+    <div class="stnd"></div>
+    <div class="cable"></div>
+    <div class="prn"><div class="slot"></div><div class="pp"></div></div>
+    <div class="desk2"></div>
+    <span class="tagx" style="left:120px;top:20px">పాత ఫోన్ (స్టాండ్ మీద)</span>
+    <span class="tagx" style="right:30px;top:20px">USB ప్రింటర్</span>
+    <span class="tagx" style="left:150px;bottom:66px;background:#333">OTG వైర్</span>
+    <span class="chg">🔌 చార్జింగ్ కూడా వచ్చే OTG వైర్</span>
+  </div>
+
+  <div class="way bad">
+    <div class="hd"><div class="t">కస్టమర్ తన ఫోన్‌నే వైర్‌తో కలపడం</div><span class="badge r">వద్దు</span></div>
+    <div class="d">• ఫోన్ వైర్ రకాలు వేరు (Type-C, పాత పిన్, iPhone)<br>• పబ్లిక్ వైర్‌కి ఫోన్ పెట్టడానికి జనం భయపడతారు (డేటా)<br>• మనిషి లేనప్పుడు వైర్ పాడవుతుంది / పోతుంది<br>• డబ్బు కట్టకుండానే ప్రింట్ చేసే దారి తెరుచుకుంటుంది</div>
+  </div>
+  <div class="way best">
+    <div class="hd"><div class="t">షాప్ పాత ఫోన్ + OTG వైర్ (USB ప్రింటర్‌కి)</div><span class="badge g">✅ ఇది</span></div>
+    <div class="d">పాత ఫోన్ ఎప్పుడూ ప్రింటర్‌కి కలిసే ఉంటుంది. ఖర్చు: చార్జింగ్ కూడా వచ్చే OTG వైర్ సుమారు ₹200–400 (అంచనా).<br><b>జాగ్రత్త:</b> కొన్ని ఫోన్లు OTG వాడుతున్నప్పుడు చార్జ్ అవ్వవు. సెటప్‌లోనే యాప్ చెక్ చేసి చెబుతుంది.</div>
+  </div>
+  <div class="way best">
+    <div class="hd"><div class="t">మిషన్‌కి Wi-Fi / LAN ఉంటే</div><span class="badge g">✅ ఇంకా సులువు</span></div>
+    <div class="d">పాత ఫోన్ చాలు, వైర్ కూడా అక్కర్లేదు. చాలా జిరాక్స్ మిషన్లకు ఇది ఉంటుంది.</div>
+  </div>
+  <div class="way">
+    <div class="hd"><div class="t">ఇమెయిల్ ప్రింట్ (కొన్ని HP / Epson మిషన్లు)</div><span class="badge o">సగం</span></div>
+    <div class="d">ఏ పరికరం అక్కర్లేదు. కానీ B&amp;W / కలర్, రెండు వైపులా ఎంచుకోలేం, పేపర్ / ఇంక్ తెలియదు, ఆధార్ ఫైల్ ఆ కంపెనీ క్లౌడ్‌కి వెళ్తుంది.</div>
+  </div>
+  <div class="foot">Pi ఇక ఆఖరి దారి మాత్రమే: పాత ఫోన్ లేనప్పుడు, లేదా ఆ ఫోన్ OTG లో చార్జ్ అవ్వనప్పుడు.</div>
+</section>
+</body></html>

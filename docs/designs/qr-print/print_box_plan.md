@@ -10,8 +10,20 @@ Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
 - Path A (first): the shop's own Wi-Fi / LAN printer or copier (IPP Everywhere / AirPrint / Mopria: most network
   models of the last ~10 years) + an OLD Android phone / tablet on a stand, always charging, screen on (like the
   camera eyes runner) = the "print box". The ASKODOX app runs in box mode on it.
-- Path B: USB-only printer -> a small Linux box (Raspberry Pi class, CUPS) with an ASKODOX print program that polls the
-  same jobs API. No screen -> printed sticker QR.
+- Path B (owner 2026-12-14 "Pi కిట్ లేకుండా అవదా? ఒక USB వైర్"): USB-only printer -> the SAME old phone stays plugged
+  into the printer with a USB OTG cable that also charges (OTG + charge splitter). The customer never touches a cable.
+  Native Kotlin (UsbManager host, `USB_DEVICE_ATTACHED` intent filter + device filter for printer class 7 so the
+  permission is asked once) -> needs a new Shorebird release (.aab). Printers with IPP-over-USB (class 7, protocol 4)
+  get IPP over USB (per-job colour / duplex / copies, status). Others (protocol 1 / 2) get printer-ready raw bytes made
+  ON THE SERVER for that model (ghostscript + the model's open driver: PCL / PWG / ESC-P / host-based) pushed by bulk
+  OUT; status by GET_PORT_STATUS (paper out / error / selected). Setup checks the phone charges while the printer is on
+  OTG (BatteryManager); no charge = this path is refused with the line to get a charging OTG cable or use Path D.
+- Customer's OWN phone on a cable: rejected (cable types, fear of public USB, cable damage / theft with nobody there,
+  iPhone cannot, and it opens printing without paying).
+- Path D (last resort): Raspberry Pi class box with CUPS for a shop with no spare phone or a phone that will not
+  charge on OTG. No screen -> printed sticker QR.
+- Email print (HP ePrint / Epson email print): no device at all, but no per-job colour / duplex, no paper / ink
+  status, and the file goes to the maker's cloud -> not used for ID cards; at most a note.
 - Path C (later): the shop PC page `/print` from section 15.8 with Chrome `--kiosk-printing` prints silently, but only
   with the printer's default settings (no per-job colour / duplex) -> not for the box.
 
@@ -53,7 +65,7 @@ Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
   prints as soon as the money is confirmed. A job sent from home (shop link / old QR) waits until its owner scans the
   live QR at the box ("మిషన్ దగ్గరికి వచ్చి స్క్రీన్ QR స్కాన్ చేయండి").
 - One job at a time. The box shows the token big and says it (app voice). The next job starts after "అందింది" or 60 s.
-- Path B (no screen): the sticker QR counts as presence (honest limit, said in setup).
+- Path D (no screen): the sticker QR counts as presence (honest limit, said in setup).
 
 ## 6. Failures (the box finds its own way)
 | Case | What happens |
@@ -75,7 +87,7 @@ Needs the EGM Goldfish review before any code (rule `design-first-egm.md`).
 ## 8. Phases
 1. Attended QR print (design_draft section 15) -- first.
 2. Print box Path A (old phone + network printer), ID card copy, live QR, Razorpay-only auto print.
-3. Path B (Raspberry Pi class box for USB printers).
+3. Path B (old phone + charging OTG cable for USB printers); Path D (Pi class box) only when Path B cannot run.
 4. Copy from the machine's glass (eSCL scan -> print).
 
 Every print shop kind (xerox, Mee Seva, photo studio, library, college shops) uses the same engine: no per-shop code.
