@@ -46,6 +46,7 @@ class AskodoxChatBar extends StatefulWidget {
     this.onPlus,
     this.eyeOn = true,
     this.onEye,
+    this.onEyeLong,
     this.onCamera,
     this.onMic,
     this.onMicLongPress,
@@ -100,6 +101,9 @@ class AskodoxChatBar extends StatefulWidget {
   /// The eye in the circled spot: open = it watches the ASKODOX screen and speaks when something goes wrong.
   final bool eyeOn;
   final ValueChanged<bool>? onEye;
+
+  /// Press and hold the eye (owner 2026-12-14): the guide's quick sheet (this page once / this page / all pages).
+  final VoidCallback? onEyeLong;
 
   /// The camera in the circled spot (a bar with no eye, or when [askodoxChatBarCircled] is camera).
   final VoidCallback? onCamera;
@@ -287,7 +291,9 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       if (slot == AskodoxBarSlot.eye)
         _also(
           'eye',
-          IconButton(
+          GestureDetector(
+            onLongPress: widget.onEyeLong,
+            child: IconButton(
             key: _key('Eye', widget.eyeKey),
             tooltip: widget.eyeOn
                 ? askodoxBarTip(te, 'కన్ను తెరిచి ఉంది', 'Eye open')
@@ -296,6 +302,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             onPressed: () => widget.onEye!(!widget.eyeOn),
             icon: Icon(widget.eyeOn ? Icons.visibility_rounded : Icons.visibility_off_rounded,
                 color: widget.eyeOn ? cs.onSurface : cs.onSurfaceVariant),
+          ),
           ),
         )
       else if (slot == AskodoxBarSlot.camera)

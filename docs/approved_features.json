@@ -24724,6 +24724,71 @@
           "purchaseOff"
         ]
       }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/paymail"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "ONE switch for all guide help: the eye on the bottom bar (askodoxEyeOnProvider) is the master switch, also in Profile row profile-guide-help -> /me/guide-help (AskodoxGuideHelpScreen: askodoxGuideHelpSwitch, kinds page / boxes / mistakes, pages where the guide was stopped with turn-on-again, app tour again via AskodoxGuideList, picture guide rows). Prefs askodox.guide.help.v1 (account-scoped, cleared on sign out). New account: on the first page the eye asks 'ASKODOX మీకు కొత్తా?' yes = guide on / no = off / later (20 h); an eye already closed counts as answered. Press and hold the eye: this page once / stop here / all settings. Box guide (AskodoxBoxWalkLayer): 'ఈ పేజీ గురించి చెప్పనా?' yes -> the page dims, each empty box is ringed in gold one at a time with what to write and example chips (a tap fills it), back / next / stop, then a read-back yes / no / stop. Guide off: errors are not spoken each time; after 2 refusals on a page one 'సహాయం కావాలా?' line. A page used often offers to stop the guide there (yes / no / never). Picture guides (AskodoxPictureGuideScreen) for steps outside ASKODOX, drawn screens (no other company's logo) with the one tap ringed in gold, spoken, back / next / stop: /me/guide/phone-settings = notification access per phone family (stock Android, Samsung, Xiaomi, Vivo / Oppo / Realme list) with 'I will open it' (openListenerSettings) and a check on return + test voice yes / no / stop; /me/guide/gmail-forward?part=1-4 = Gmail desktop site -> settings -> Forwarding and POP/IMAP -> add the ASKODOX address -> bank-only filter, with open Gmail, copy address, copy filter; opened from the payment mail guide (askodoxPayMailPictures).",
+      "flags": {},
+      "history": [
+        {
+          "date": "2026-12-14",
+          "change": "Built from the owner's ask: one On / Off switch for tour and all guide help (new users on, old users can turn it off), box highlight guide, phone settings and Gmail forwarding picture guides, as in the approved mockup canvas."
+        }
+      ],
+      "id": "guide_help_switch_box_walk_picture_guides",
+      "name": "Guide help: one On / Off switch, box highlight guide and picture guides",
+      "purpose": "New users get each page, each box and outside steps (phone settings, Gmail forwarding) shown and spoken; people who know the app turn it off with one switch and bring it back any time.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/guide/guide_help_test.dart",
+          "test/features/guide/box_walk_test.dart",
+          "test/features/guide/picture_guide_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxGuideHelpSwitch",
+          "askodoxGuideHelpMaster",
+          "askodoxGuideHelpTour",
+          "askodoxGuideHelpPhonePictures",
+          "askodoxGuideHelpGmailPictures",
+          "askodoxBoxWalk",
+          "askodoxBoxWalkNext",
+          "askodoxBoxWalkStop",
+          "askodoxBoxWalkYes",
+          "askodoxPicGuideNext",
+          "askodoxPicGuideBack",
+          "askodoxPicGuideStop",
+          "askodoxPayMailPictures",
+          "askodoxGuideNewYes",
+          "askodoxGuideQuick"
+        ],
+        "symbols": [
+          "AskodoxGuideHelpScreen",
+          "AskodoxPictureGuideScreen",
+          "AskodoxBoxWalkLayer",
+          "AskodoxMockScreen",
+          "askodoxGuideHelpProvider",
+          "askodoxNotificationAccessSteps",
+          "askodoxGmailForwardSteps"
+        ]
+      }
     }
   ]
 }

@@ -16,6 +16,8 @@ import '../../service_orders/shop_extras_screens.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
 import '../../buddy/buddy_screen.dart';
+import '../../guide/guide_help_screen.dart';
+import '../../guide/picture_guide_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../business_story/business_story.dart';
@@ -100,6 +102,20 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-12-11: Camera AI for everyone (farm gate count, ripe / raw, road, home, birth, exercise), on the phone.
   // Owner 2026-12-12: the talking friend (docs/designs/askodox-buddy).
   GoRoute(path: '/me/buddy', builder: (context, state) => AskodoxBuddyScreen(start: state.uri.queryParameters['start'] ?? '')),
+  // Owner 2026-12-14: ONE switch for all guide help + picture guides for steps outside ASKODOX.
+  GoRoute(path: '/me/guide-help', builder: (context, state) => const AskodoxGuideHelpScreen()),
+  GoRoute(path: '/me/guide/phone-settings', builder: (context, state) => const AskodoxPictureGuideScreen(kind: 'phone')),
+  GoRoute(
+      path: '/me/guide/gmail-forward',
+      builder: (context, state) {
+        final extra = state.extra is Map ? state.extra! as Map : const {};
+        return AskodoxPictureGuideScreen(
+          kind: 'gmail',
+          part: int.tryParse(state.uri.queryParameters['part'] ?? '') ?? 1,
+          address: '${extra['address'] ?? ''}',
+          filter: '${extra['filter'] ?? ''}',
+        );
+      }),
   GoRoute(path: '/me/camera-ai', builder: (context, state) => AskodoxCameraAiScreen(job: state.uri.queryParameters['job'] ?? '')),
   // Owner 2026-12-04: the shop's name (or its board photo) alone -> the whole setup, ONE preview, yes.
   GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),

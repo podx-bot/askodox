@@ -249,6 +249,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             row('profile-buddy', 'me', Icons.pets_outlined, 'My talking friend', 'నా బొమ్మ',
                 'Talks back in a funny voice, eats, laughs, makes a video.', 'సరదా గొంతుతో మాట్లాడుతుంది, తింటుంది, నవ్వుతుంది, వీడియో చేస్తుంది.',
                 () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', 'buddy', 'दोस्त']),
+            row('profile-guide-help', 'me', Icons.visibility_outlined, 'Guide help', 'గైడ్ సహాయం',
+                'One switch: page explain, box guide, mistakes, app tour.', 'ఒకే స్విచ్: పేజీ వివరణ, బాక్స్ గైడ్, పొరపాట్లు, యాప్ టూర్.',
+                () => context.push('/me/guide-help'), route: '/me/guide-help', words: ['guide', 'tour', 'help', 'గైడ్', 'టూర్', 'సహాయం']),
             if (askodoxShowSmartTools && askodoxShownNow('profile-smart-tools'))
             row('profile-smart-tools', 'me', Icons.handyman_outlined, 'Smart Tools', 'స్మార్ట్ టూల్స్',
                 'Level, compass, calculators, photo inspection.', 'లెవెల్, దిక్సూచి, లెక్కలు, ఫోటో పరిశీలన.',

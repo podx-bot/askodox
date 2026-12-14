@@ -58,6 +58,22 @@ abstract final class AskodoxLook {
   static const camLine = Color(0xFF44403C);
   static const camEdge = Color(0xFF78716C);
   static const camMuted = Color(0xFFD6D3D1);
+
+  /// Guide help (owner 2026-12-14): the gold ring of the box guide / picture guides and the dim around a lit box.
+  static const guideGold = Color(0xFFE2B33C);
+  static const guideDim = Color(0xA3041C22);
+
+  /// Picture guides draw OTHER apps' plain pages (phone settings, Gmail in Chrome): their own neutral colours,
+  /// so the picture looks like what the person will see.
+  static const mockPage = Color(0xFFFFFFFF);
+  static const mockInk = Color(0xFF1F1F1F);
+  static const mockSub = Color(0xFF5F6368);
+  static const mockBlue = Color(0xFF1A73E8);
+  static const mockLine = Color(0xFFDADCE0);
+  static const mockOff = Color(0xFFE0E0E0);
+  static const mockBar = Color(0xFFF1F3F4);
+  static const mockFrame = Color(0xFF263238);
+  static const mockScrim = Color(0x66000000);
   static const camText = Color(0xFFFFFFFF);
   static const camMint = Color(0xFF5EEAD4);
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -404,6 +405,15 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
                 : null,
           ),
         ),
+      // Owner 2026-12-14: the same steps as drawn Gmail pictures, one tap each.
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+            key: const Key('askodoxPayMailPictures'),
+            onPressed: () => context.push('/me/guide/gmail-forward?part=$_guideStep', extra: {'address': _address, 'filter': _filter}),
+            icon: const Icon(Icons.photo_library_outlined),
+            label: Text(_lang == 'en' ? 'Show in pictures' : (_lang == 'hi' ? 'तस्वीरों में दिखाओ' : 'బొమ్మలతో చూపించు'))),
+      ),
       const SizedBox(height: 8),
       if (_guideStep == 2 || _guideStep == 4)
         SelectableText(_guideStep == 2 ? _address : _filter, key: const Key('askodoxPayMailCopyText'), style: const TextStyle(fontSize: 13)),
