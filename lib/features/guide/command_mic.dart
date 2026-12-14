@@ -15,7 +15,7 @@ import '../home/presentation/askodox_primary_home_screen.dart' show askodoxVoice
 /// (risky jobs still ask for a ✓ there).
 AskodoxVoiceEndpointer askodoxCommandEndpointer() => AskodoxVoiceEndpointer(
       calibration: const Duration(milliseconds: 400),
-      silenceAfterSpeech: askodoxTalkPauseEndsTurn,
+      silenceAfterSpeech: const Duration(seconds: 3), // a spoken page command: the person may stop to think
       noSpeechTimeout: const Duration(seconds: 6),
       maxDuration: askodoxPageMicMax,
       minimumSpeech: const Duration(milliseconds: 500),
