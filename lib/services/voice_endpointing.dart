@@ -125,9 +125,9 @@ const askodoxTalkNoSpeechTimeout = Duration(seconds: 10);
 /// The server reads long audio in parts.
 const askodoxPageMicMax = Duration(minutes: 3);
 
-/// Voice conversation: a pause this long after speech ends the person's turn (was 1.8 s: people were cut off while
-/// they thought of the next word).
-const askodoxTalkPauseEndsTurn = Duration(seconds: 3);
+/// Voice conversation: a pause this long after speech ends the person's turn. Owner 2026-12-14: "1 second only, the
+/// answer must come in 1-2 seconds" (was 3 s, and 1.8 s before that).
+const askodoxTalkPauseEndsTurn = Duration(seconds: 1);
 
 /// Voice conversation: the gap between ASKODOX's voice ending and the mic opening again (no echo of its own voice).
 const askodoxTalkEchoGap = Duration(milliseconds: 700);
