@@ -95,6 +95,18 @@ final askodoxMyShopsProvider = FutureProvider.autoDispose<List<AskodoxJson>>((re
   return ref.watch(askodoxPosRepositoryProvider).businesses();
 });
 
+/// True when this person runs a recharge / bill shop or works in one (tester advice 33, 2026-12-14: the menu row
+/// "Recharge requests" showed for every seller and opened an empty page). Signed out or any error = false.
+final askodoxHasRechargeWorkProvider = FutureProvider.autoDispose<bool>((ref) async {
+  if (ref.watch(authSessionProvider).user == null) return false;
+  try {
+    final data = await ref.watch(askodoxPosRepositoryProvider).serviceShopInbox(te: true);
+    return (data['shops'] as List? ?? const []).isNotEmpty || (data['teams'] as List? ?? const []).isNotEmpty;
+  } catch (_) {
+    return false;
+  }
+});
+
 /// The shop to show: the chosen one when it is still in the list, else the first owned shop, else the first.
 AskodoxJson? askodoxPickShop(List<AskodoxJson> shops, String? chosen) {
   if (shops.isEmpty) return null;
