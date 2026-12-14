@@ -1,0 +1,308 @@
+<!DOCTYPE html><html lang="te"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Te';src:url('file:///home/user/askodox/assets/fonts/noto/NotoSansTelugu-Regular.ttf');font-weight:400}
+@font-face{font-family:'Te';src:url('file:///home/user/askodox/assets/fonts/noto/NotoSansTelugu-Bold.ttf');font-weight:700}
+:root{--cream:#FFF6E8;--teal:#0F5E63;--teal2:#E3F0EF;--saf:#FF8A3D;--saf2:#FFE7D6;--brown:#2B1A0B;--line:#EBD9BF;--green:#1E7A3C;--green2:#E2F3E7;--grey:#8a7a66;--red:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d2c4;font-family:'Inter','Te','DejaVu Sans','Noto Color Emoji',sans-serif;color:var(--brown)}
+section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display:block}
+.p440{width:440px}.p920{width:920px}.p520{width:520px}
+.cap{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;background:var(--teal);color:#fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+.num.shop{background:var(--saf);color:var(--brown)}
+.who{font-size:14px;font-weight:700;color:var(--saf)}
+.who.shop{color:var(--teal)}
+.title{font-size:21px;font-weight:700;line-height:1.35}
+.sub{font-size:14.5px;color:#5a4636;line-height:1.5;margin-top:2px}
+.phone{width:372px;margin:0 auto;border:10px solid #1f1f22;border-radius:38px;background:var(--cream);overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.sbar{display:flex;justify-content:space-between;font-size:12px;padding:6px 16px 4px;background:#fff;color:#333;font-weight:600}
+.url{background:#fff;padding:2px 10px 8px}
+.url div{background:#f0ede6;border-radius:18px;padding:7px 12px;font-size:12.5px;color:#444}
+.appbar{background:var(--teal);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:16px}
+.appbar .sq{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:16px}
+.appbar .sp{flex:1}
+.screen{padding:14px;min-height:600px}
+.pagetitle{font-size:18px;font-weight:700;margin:2px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.small{font-size:12.5px;color:#6b5847;line-height:1.5}
+.t15{font-size:15px;line-height:1.5}
+.b{font-weight:700}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13.5px;margin:6px 5px 0 0;background:#fff}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn{display:block;text-align:center;border-radius:16px;padding:14px;font-weight:700;font-size:16.5px;margin-top:9px}
+.btn.main{background:var(--saf);color:var(--brown)}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.out{border:2px solid var(--teal);color:var(--teal);background:#fff}
+.btn.grey{border:1.5px solid var(--line);color:#6b5847;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.note{background:var(--teal2);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.5;color:#123f42;margin-top:8px}
+.eyebar{display:flex;align-items:center;gap:8px;background:#fff;border-top:1px solid var(--line);padding:8px 10px}
+.eyebar .box{flex:1;border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;color:#9a8b78}
+.eyebar .ic{width:30px;height:30px;border-radius:50%;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:14px}
+.token{font-size:56px;font-weight:700;color:var(--teal);text-align:center;line-height:1.1}
+.steps{display:flex;justify-content:space-between;margin:10px 0 4px}
+.steps div{flex:1;text-align:center;font-size:11.5px;color:#8a7a66}
+.steps .dot{width:22px;height:22px;border-radius:50%;margin:0 auto 4px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.steps .done .dot{background:var(--green);border-color:var(--green)}
+.steps .now .dot{background:var(--saf);border-color:var(--saf)}
+.steps .done,.steps .now{color:var(--brown);font-weight:700}
+.amount{font-size:34px;font-weight:700;text-align:center}
+.okline{background:var(--green2);color:var(--green);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.waitline{background:var(--saf2);color:#8a4210;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin:8px 0}
+.file{display:flex;gap:10px;align-items:center}
+.file .fi{width:38px;height:44px;border-radius:8px;background:var(--saf2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px;margin-top:6px}
+.stepper span{padding:4px 11px}.stepper .m{background:#f4efe6}
+.sumrow{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.sumtot{display:flex;justify-content:space-between;font-size:18px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.banner{background:#1f1f22;color:#fff;border-radius:14px;padding:10px 12px;margin:8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.banner .bi{width:34px;height:34px;border-radius:9px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700}
+/* desk */
+.pc{border-radius:12px;overflow:hidden;border:1px solid #bdb3a3;box-shadow:0 8px 24px rgba(0,0,0,.15);background:#fff}
+.pcbar{background:#e8e4dc;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.pcbar .d{width:11px;height:11px;border-radius:50%;background:#d0c8ba}
+.pcbar .u{flex:1;background:#fff;border-radius:14px;padding:5px 12px;font-size:12.5px;color:#444;margin-left:10px}
+.deskhead{background:var(--teal);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.deskhead .t{font-size:19px;font-weight:700;flex:1}
+.deskhead .c{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 12px;font-size:14px}
+.job{display:grid;grid-template-columns:92px 1fr 190px 200px;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fff}
+.job.top{background:#fffaf2}
+.job .tk{font-size:30px;font-weight:700;color:var(--teal);text-align:center;line-height:1}
+.job .tk small{display:block;font-size:12px;color:#8a7a66;font-weight:400;margin-top:4px}
+.job .st{font-size:14px;font-weight:700;border-radius:10px;padding:7px 10px;text-align:center}
+.st.ok{background:var(--green2);color:var(--green)}.st.wait{background:var(--saf2);color:#8a4210}.st.done{background:#eee;color:#555}
+.job .bt{display:flex;flex-direction:column;gap:6px}
+.job .bt div{border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:15px}
+.switch{display:inline-block;width:46px;height:26px;border-radius:13px;background:#d6cfc3;position:relative;vertical-align:middle}
+.switch:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+/* kit map */
+.kit{display:grid;grid-template-columns:44px 1fr 92px;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.kit .e{font-size:26px;text-align:center}
+.kit .n{font-size:15px;font-weight:700;line-height:1.4}
+.kit .w{font-size:13px;color:#5a4636;line-height:1.45;margin-top:2px}
+.kit .s{font-size:13px;font-weight:700;border-radius:10px;padding:6px 4px;text-align:center}
+.kit .s.y{background:var(--green2);color:var(--green)}.kit .s.n{background:var(--saf2);color:#8a4210}
+.kit.now{border:2.5px solid var(--saf)}
+/* overview */
+.ov{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:6px}
+.ov .e{width:48px;height:48px;border-radius:14px;background:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.ov .e.s{background:var(--saf2)}
+.ov .tx{font-size:15.5px;line-height:1.45}
+.ov .wh{font-size:12px;font-weight:700;color:var(--saf)}
+.ov .wh.s{color:var(--teal)}
+.arrow{text-align:center;color:var(--teal);font-size:18px;line-height:1;margin:0 0 6px}
+.foot{background:var(--teal);color:#fff;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin-top:12px}
+/* poster */
+.counter{background:linear-gradient(#efe6d6,#e2d4bd);border-radius:18px;padding:26px 0 0;position:relative;height:640px;overflow:hidden}
+.poster{width:300px;margin:0 auto;background:#fff;border-radius:14px;padding:18px 18px 14px;text-align:center;box-shadow:0 10px 22px rgba(0,0,0,.2);border-top:12px solid var(--teal)}
+.stand{width:120px;height:26px;background:#bfae93;margin:0 auto;border-radius:0 0 10px 10px}
+.desk{position:absolute;left:0;right:0;bottom:0;height:70px;background:#9c7f5a}
+</style></head><body>
+<style>
+.dia{display:flex;flex-direction:column;align-items:center;gap:6px}
+.node{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;width:100%;display:flex;gap:12px;align-items:center}
+.node .big{font-size:34px;width:52px;text-align:center;flex:none}
+.node .h{font-size:16px;font-weight:700}
+.node .d{font-size:13.5px;color:#5a4636;line-height:1.45}
+.node.cloud{background:var(--teal);color:#fff;border-color:var(--teal)}
+.node.cloud .d{color:#d8ecea}
+.link{font-size:13px;color:var(--teal);font-weight:700;text-align:center}
+.pair{display:flex;gap:10px;width:100%;align-items:stretch}
+.pair .node{flex-direction:column;text-align:center;gap:4px}
+.wire{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:var(--teal);font-weight:700;min-width:70px}
+.tile{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.tile .ti{font-size:30px;width:46px;text-align:center}
+.tile .tt{font-size:16px;font-weight:700}
+.tile .td{font-size:12.5px;color:#6b5847;line-height:1.45}
+.tile.off{opacity:.5}
+.a4{width:236px;height:334px;background:#fff;margin:6px auto 4px;box-shadow:0 3px 10px rgba(0,0,0,.18);padding:16px 12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.idc{height:62px;border-radius:5px;border:1px solid #b9b9b9;background:#f3f3f3;position:relative;padding:5px;font-size:8.5px;color:#555}
+.idc .ph{position:absolute;left:6px;top:16px;width:18px;height:22px;border-radius:3px;background:#cfcfcf}
+.idc .ln{position:absolute;left:30px;right:6px;height:3px;background:#d6d6d6;border-radius:2px}
+.idc.back .ln{left:6px}
+.idc .tag{position:absolute;right:4px;bottom:3px;font-size:8px;color:#888}
+.screen3{display:flex;gap:14px}.screen3>div{flex:1;min-width:0}
+.box{flex:1;border:9px solid #1f1f22;border-radius:26px;background:#fff;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.boxin{padding:14px;text-align:center;min-height:470px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+.boxlabel{font-size:13px;font-weight:700;color:var(--teal);text-align:center;margin-bottom:6px}
+.pill{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;margin:2px}
+.pill.g{background:var(--green2);color:var(--green)}.pill.r{background:#fde2e0;color:var(--red)}
+.bar{width:90%;height:12px;border-radius:6px;background:#eee;overflow:hidden}.bar div{height:100%;background:var(--saf)}
+.wi{display:grid;grid-template-columns:38px 1fr;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;align-items:start}
+.wi .e{font-size:24px;text-align:center}
+.wi .q{font-size:15px;font-weight:700;line-height:1.4}
+.wi .an{font-size:13.5px;color:#5a4636;line-height:1.45;margin-top:2px}
+.ph2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start}
+.ph2 .no{background:var(--teal);color:#fff;border-radius:12px;text-align:center;font-weight:700;font-size:13px;padding:8px 2px;line-height:1.3}
+.ph2.now .no{background:var(--saf);color:var(--brown)}
+.ph2 .h{font-size:15.5px;font-weight:700;line-height:1.4}
+.ph2 .d{font-size:13px;color:#5a4636;line-height:1.45;margin-top:2px}
+</style>
+</head><body>
+<style>
+.two{display:flex;gap:10px}.two>div{flex:1}
+.mode{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px}
+.mode.a{border-color:var(--teal)}.mode.b{border-color:var(--saf)}
+.mode .h{font-size:17px;font-weight:700;margin-bottom:6px}
+.li{font-size:13.5px;line-height:1.55;color:var(--brown)}
+.chk{display:grid;grid-template-columns:30px 1fr 118px;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:7px}
+.chk .e{font-size:20px;text-align:center}.chk .t{font-size:13.5px;line-height:1.4}
+.yn{display:flex;gap:4px}.yn span{flex:1;text-align:center;border-radius:9px;padding:6px 0;font-size:12.5px;font-weight:700}
+.yn .y{background:var(--teal);color:#fff}.yn .n{border:1.5px solid var(--line);color:#6b5847}
+.cab{position:relative;width:420px;height:470px;margin:6px auto;background:#5d6b70;border-radius:10px;border:6px solid #3d474b}
+.grill{position:absolute;left:14px;right:14px;top:14px;height:250px;background:repeating-linear-gradient(90deg,#2f383b 0 4px,transparent 4px 22px);border:4px solid #2f383b;border-radius:6px}
+.inprn{position:absolute;left:40px;right:120px;top:60px;height:150px;background:#eee;border-radius:10px;border:2px solid #bbb}
+.inph{position:absolute;right:28px;top:40px;width:70px;height:120px;background:#1f1f22;border-radius:10px;border:3px solid #111}
+.inph div{margin:6px;height:96px;background:#fff;border-radius:5px;font-size:9px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--teal);font-weight:700}
+.slot2{position:absolute;left:60px;width:190px;top:226px;height:22px;background:#222;border-radius:4px;color:#fff;font-size:11px;text-align:center;line-height:22px}
+.drawer{position:absolute;left:14px;right:14px;height:58px;background:#4a565a;border:3px solid #2f383b;border-radius:6px;color:#fff;font-size:13px;display:flex;align-items:center;padding-left:12px}
+.lock{position:absolute;right:26px;top:290px;font-size:26px}
+.lab{position:absolute;font-size:11.5px;font-weight:700;color:#fff;background:var(--saf);color:var(--brown);border-radius:6px;padding:3px 7px}
+.alarm{background:#B3261E;color:#fff;border-radius:0;padding:24px 16px;text-align:center;min-height:620px}
+.alarm .big{font-size:60px}.alarm .t{font-size:24px;font-weight:700;margin:6px 0}
+.alarm .ph3{width:200px;height:130px;margin:12px auto;background:#3a3a3a;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:44px}
+.alarm .btn{background:#fff;color:#B3261E}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:12px;overflow:hidden}
+.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;line-height:1.45;text-align:left}
+.tbl th{background:var(--teal);color:#fff}
+.tray{display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;margin:6px 0}
+.tray .bar{width:100%}
+</style>
+
+<section id="k0" class="p520">
+  <div class="title" style="font-size:22px">🖨️ జిరాక్స్ / ప్రింట్ బిజినెస్ కిట్</div>
+  <div class="sub" style="margin-bottom:12px">షాప్ రెండు పద్ధతుల్లో ఏదైనా ఎంచుకోవచ్చు. రెండూ ఒకే ASKODOX ఇంజిన్. కస్టమర్ ఫోన్‌లో ఉన్నదే ప్రింట్.</div>
+  <div class="two">
+    <div class="mode a"><div class="h">👤 మనిషితో</div><div class="li">• కౌంటర్‌లో QR స్టాండ్<br>• కస్టమర్ ఫైల్ పంపుతారు, కడతారు<br>• షాప్ ఫోన్ / కంప్యూటర్‌లో “ప్రింట్ చేయి” ఒక్క టచ్<br>• క్యాష్ కూడా తీసుకోవచ్చు<br><br><b>కావాల్సింది:</b> ఏ ప్రింటర్ అయినా + షాప్ ఫోన్ / కంప్యూటర్ + UPI<br><br><b>Razorpay:</b> అక్కర్లేదు</div></div>
+    <div class="mode b"><div class="h">🤖 మనిషి లేకుండా</div><div class="li">• మిషన్ పక్కన పాత ఫోన్ = ప్రింట్ బాక్స్<br>• కట్టే QR బాక్స్ స్క్రీన్ మీద<br>• Razorpay “వచ్చింది” అనగానే దానంతట అదే ప్రింట్<br>• 24 గంటలు<br><br><b>కావాల్సింది:</b> సపోర్ట్ ఉన్న ప్రింటర్ + పాత ఫోన్ + Wi-Fi + భద్రత క్యాబిన్<br><br><b>Razorpay:</b> షాప్ సొంత ఖాతా తప్పనిసరి</div></div>
+  </div>
+  <div class="foot">చేరే ముందే ASKODOX చెబుతుంది: మీ మిషన్ పనిచేస్తుందా, ఇంకా ఏం కొనాలి, ఎలా పెట్టాలి. ఓనర్ అవును / కాదు మాత్రమే చెబుతారు.</div>
+</section>
+
+<section id="k1" class="p440">
+  <div class="cap"><div class="num shop">1</div><div><div class="who shop">చేరే ముందు</div><div class="title">మీ దగ్గర ఉన్నాయా? (మనిషి లేకుండా)</div><div class="sub">ఒక్కొక్కటి అవును / కాదు. “కాదు” అంటే ఏం కొనాలో, ఎక్కడ దొరుకుతుందో అక్కడే చెబుతుంది.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>11:02</span><span>📶 🔋</span></div>
+    <div class="appbar"><div class="sq">←</div><div class="sp">ప్రింట్ కిట్ · చెక్‌లిస్ట్</div></div>
+    <div class="screen" style="min-height:560px;padding-top:10px">
+      <div class="chk"><div class="e">🖨️</div><div class="t"><b>ప్రింటర్‌కి Wi-Fi / LAN</b></div><div class="yn"><span class="y">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="chk"><div class="e">🏷️</div><div class="t">డబ్బా మీద <b>AirPrint / Mopria</b> గుర్తు</div><div class="yn"><span class="y">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="chk"><div class="e">📑</div><div class="t"><b>ఆటో డూప్లెక్స్</b> (రెండు వైపులా దానంతట అదే)</div><div class="yn"><span class="n">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="chk"><div class="e">📱</div><div class="t">పాత Android ఫోన్ / ట్యాబ్ + చార్జర్</div><div class="yn"><span class="n">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="chk"><div class="e">📶</div><div class="t">షాప్ Wi-Fi (రాత్రి కూడా ఆన్)</div><div class="yn"><span class="n">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="chk"><div class="e">💳</div><div class="t">షాప్ సొంత <b>Razorpay</b> ఖాతా</div><div class="yn"><span class="n">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="chk"><div class="e">🔒</div><div class="t">తాళం ఉన్న ఇనుప క్యాబిన్ / గ్రిల్</div><div class="yn"><span class="n">అవును</span><span class="n">కాదు</span></div></div>
+      <div class="card" style="margin-top:6px"><div class="b t15">📸 మీ ప్రింటర్ మోడల్ చెక్</div><div class="small" style="color:var(--brown)">ప్రింటర్ మీది మోడల్ పేరు ఫోటో తీయండి లేదా టైప్ చేయండి → “పనిచేస్తుంది ✓” / “పనిచేయదు, ఇలాంటిది కావాలి”. చివరికి సెటప్‌లో టెస్ట్ పేజీతో నిజంగా చెక్ చేస్తాం.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="k2" class="p440">
+  <div class="cap"><div class="num shop">2</div><div><div class="who shop">ఓనర్ · ఒక్కసారి</div><div class="title">సెటప్ 6 అడుగులు</div><div class="sub">ప్రతి అడుగు ASKODOX చేస్తుంది, ఓనర్ అవును / కాదు.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>11:10</span><span>📶 🔋</span></div>
+    <div class="appbar"><div class="sq">←</div><div class="sp">ప్రింట్ బాక్స్ సెటప్</div></div>
+    <div class="screen" style="min-height:560px;padding-top:10px">
+      <div class="okline">✓ 1. రేట్లు: “B&amp;W 2, కలర్ 10, రెండు వైపులా 1.50”</div>
+      <div class="okline">✓ 2. Razorpay కలిపారు · టెస్ట్ ₹1 వచ్చింది</div>
+      <div class="okline">✓ 3. బాక్స్ ఫోన్ జత అయింది (కోడ్ 4821)</div>
+      <div class="okline">✓ 4. ప్రింటర్ దొరికింది: B&amp;W ✓ కలర్ ✓ రెండు వైపులా ✓ A4 ✓ A3 ✓</div>
+      <div class="card" style="border:2px solid var(--saf)">
+        <div class="b t15">5. ట్రేల్లో ఎన్ని షీట్లు పెట్టారు?</div>
+        <div class="sumrow"><span>A4 ట్రే</span><b>500</b></div>
+        <div class="sumrow"><span>A3 ట్రే</span><b>100</b></div>
+        <div class="small">పేపర్ పెట్టిన ప్రతిసారీ బాక్స్ మీద “పేపర్ పెట్టాను” నొక్కి ఎన్నో చెప్పండి.</div>
+        <div class="row"><div class="btn main">అవును</div><div class="btn out">మార్చు</div></div>
+      </div>
+      <div class="waitline">6. భద్రత టెస్ట్: బాక్స్ ఫోన్‌ని కొంచెం కదపండి → అలారం మోగిందా? అవును / కాదు</div>
+      <div class="small">చివరికి టెస్ట్ పేజీ ప్రింట్ → “సరిగ్గా వచ్చిందా? అవును / కాదు” → బాక్స్ ఆన్.</div>
+    </div>
+  </div>
+</section>
+
+<section id="k3" class="p520">
+  <div class="title" style="font-size:22px">🔒 భద్రత క్యాబిన్: ఇలా పెట్టించుకోండి</div>
+  <div class="sub" style="margin-bottom:8px">ASKODOX ఈ బొమ్మ, కొలతలతో ఇస్తుంది. లోకల్ వెల్డింగ్ / కార్పెంటర్ షాప్‌లో చేయించుకోవచ్చు.</div>
+  <div class="cab">
+    <div class="grill"></div>
+    <div class="inprn"></div>
+    <div class="inph"><div>ASKODOX<br>బాక్స్<br>▣ QR</div></div>
+    <div class="slot2">⬇ ప్రింట్ బయటికి వచ్చే స్లాట్</div>
+    <div class="drawer" style="top:280px">🔐 కింది అర: A4 పేపర్ రీమ్స్</div>
+    <div class="drawer" style="top:350px">🔐 కింది అర: A3 పేపర్ · ఇంక్ / టోనర్</div>
+    <span class="lab" style="left:20px;top:22px">ఇనుప గ్రిల్ (గాలి వెళ్తుంది)</span>
+    <span class="lab" style="right:6px;top:168px">ఫోన్ కిటికీ (గ్లాస్)</span>
+    <span class="lab" style="left:44px;top:120px">ప్రింటర్</span>
+    <span class="lab" style="left:20px;bottom:8px">గోడకి / నేలకి బోల్టులు · లోపల పవర్ బోర్డ్ (బయటి నుంచి లాగలేరు)</span>
+  </div>
+  <div class="card"><div class="small" style="color:var(--brown);font-size:13.5px">• తాళం చెవి ఓనర్ దగ్గరే · ఫోన్ స్క్రీన్ గ్లాస్ వెనక కనిపించాలి, ముట్టుకోనక్కర్లేదు<br>• ప్రింటర్ వేడి బయటికి పోవడానికి గ్రిల్ · వర్షం పడని చోట<br>• వీలైతే ఒక చిన్న UPS: కరెంట్ పోతే జాబ్ మధ్యలో ఆగదు<br>• షాప్ CCTV ఉంటే క్యాబిన్ వైపు ఒకటి</div></div>
+</section>
+
+<section id="k4" class="p440">
+  <div class="cap"><div class="num shop">3</div><div><div class="who shop">పేపర్, ఇంక్ లెక్క</div><div class="title">పేపర్ అయిపోకముందే చెబుతుంది</div><div class="sub">చాలా ప్రింటర్లు “అయిపోయింది” అని మాత్రమే చెబుతాయి. అందుకే ASKODOX ప్రతి జాబ్‌కి షీట్లు లెక్క తీసి మిగిలినవి చూపిస్తుంది.</div></div></div>
+  <div class="phone">
+    <div class="sbar"><span>6:40 PM</span><span>📶 🔋</span></div>
+    <div class="banner"><div class="bi">A</div><div>📄 A4 పేపర్ 30 షీట్లే మిగిలాయి<br><span style="color:#bbb;font-size:12px">ప్రింట్ బాక్స్ · శ్రీ సాయి జిరాక్స్</span></div></div>
+    <div class="appbar"><div class="sq">☰</div><div class="sp">ASKODOX</div><div class="sq">+</div></div>
+    <div class="screen" style="min-height:480px">
+      <div class="pagetitle">ప్రింట్ బాక్స్ · ట్రేలు</div>
+      <div class="card">
+        <div class="tray"><b>A4</b><div class="bar"><div style="width:6%;background:var(--red)"></div></div><b style="color:var(--red)">30</b></div>
+        <div class="tray"><b>A3</b><div class="bar"><div style="width:62%"></div></div><b>62</b></div>
+        <div class="tray"><b>ఇంక్</b><div class="bar"><div style="width:58%"></div></div><b>58%</b></div>
+      </div>
+      <div class="card">
+        <div class="small" style="color:var(--brown);font-size:13.5px"><b>అలర్ట్‌లు:</b><br>• 50 షీట్లు మిగిలినప్పుడు ఒకసారి<br>• 10 షీట్లు మిగిలినప్పుడు మళ్ళీ<br>• ఆ జాబ్‌కి సరిపడా పేపర్ లేకపోతే ఆ జాబ్ QR రాదు, డబ్బు అడగదు<br>• పేపర్ ఇరుక్కుంటే, ఇంక్ 10% కింద, డోర్ తెరిస్తే: వెంటనే</div>
+      </div>
+      <div class="btn main">పేపర్ పెట్టాను (ఎన్ని?)</div>
+      <div class="small" style="margin-top:6px">A2 కావాలంటే పెద్ద ప్లాటర్ మిషన్ కావాలి. అది తర్వాత.</div>
+    </div>
+  </div>
+</section>
+
+<section id="k5" class="p520">
+  <div class="title" style="font-size:22px">🚨 దొంగతనం / నష్టం: వెంటనే అలారం</div>
+  <div class="sub" style="margin-bottom:10px">బాక్స్ ఫోన్ కాపలా కాస్తుంది. ఏది జరిగినా ఓనర్ ఫోన్ సైలెంట్‌లో ఉన్నా మోగుతుంది, బాక్స్ డబ్బు తీసుకోవడం ఆపుతుంది.</div>
+  <table class="tbl">
+    <tr><th>ఏమైతే</th><th>ఎలా తెలుస్తుంది</th><th>ఏం చేస్తుంది</th></tr>
+    <tr><td>📦 క్యాబిన్ కదిపినా, కొట్టినా, పడేసినా</td><td>బాక్స్ ఫోన్ కదలిక సెన్సార్</td><td>బాక్స్ సైరన్ + ఓనర్‌కి అలారం + (ఓనర్ అవును అంటే) బాక్స్ కెమెరా ఫోటో</td></tr>
+    <tr><td>🔌 పవర్ / చార్జర్ లాగేస్తే</td><td>ఫోన్ చార్జింగ్ ఆగింది</td><td>ఓనర్‌కి అలారం, బాక్స్ బ్యాటరీతో 1–2 గంటలు నడుస్తూ చెబుతుంది</td></tr>
+    <tr><td>🖨️ ప్రింటర్ తీసేస్తే / ఆఫ్ చేస్తే</td><td>ప్రింటర్ జవాబు ఇవ్వట్లేదు</td><td>ఓనర్‌కి అలారం, QR ఆగుతుంది</td></tr>
+    <tr><td>🚪 ప్రింటర్ డోర్ / ట్రే బలవంతంగా తెరిస్తే</td><td>ప్రింటర్ “డోర్ తెరిచి ఉంది”</td><td>ఓనర్‌కి మెసేజ్, QR ఆగుతుంది</td></tr>
+    <tr><td>📱 బాక్స్ ఫోన్ తీసుకెళ్ళినా, ఆఫ్ చేసినా</td><td>సర్వర్‌కి 30 సెకన్లు సిగ్నల్ రాలేదు</td><td>ఓనర్‌కి అలారం, ప్రింట్ పేజీ “ఇప్పుడు పనిచేయట్లేదు”</td></tr>
+    <tr><td>📶 ఇంటర్నెట్ పోతే</td><td>సర్వర్‌కి సిగ్నల్ రాలేదు</td><td>ఓనర్‌కి మెసేజ్, డబ్బు తీసుకోదు</td></tr>
+    <tr><td>🧻 పేపర్ జామ్</td><td>ప్రింటర్ చెబుతుంది</td><td>జాబ్ ఆపి, ఓనర్‌కి “మళ్ళీ ప్రింట్ / వెనక్కి”</td></tr>
+  </table>
+  <div class="note" style="margin-top:10px">రాత్రి షాప్ మూసినప్పుడు ఓనర్ “రాత్రి కాపలా” ఆన్ చేస్తే, చిన్న కదలికకీ అలారం. పగలు కస్టమర్లు ముట్టుకుంటారు కాబట్టి పెద్ద కదలికకే.</div>
+</section>
+
+<section id="k6" class="p440">
+  <div class="cap"><div class="num shop">4</div><div><div class="who shop">ఓనర్ ఫోన్ · అలారం</div><div class="title">ఫోన్ లాక్‌లో ఉన్నా పూర్తి స్క్రీన్</div><div class="sub">కెమెరా కళ్ళు పేజీలో ఉన్న అదే అలారం పద్ధతి.</div></div></div>
+  <div class="phone"><div class="alarm">
+    <div class="big">🚨</div>
+    <div class="t">ప్రింట్ బాక్స్ కదిలింది!</div>
+    <div>శ్రీ సాయి జిరాక్స్ · రాత్రి 1:12</div>
+    <div class="ph3">📷</div>
+    <div class="small" style="color:#ffd9d6">బాక్స్ కెమెరా ఫోటో (ఓనర్ ఆన్ చేస్తేనే)</div>
+    <div class="btn">నేను చూసుకుంటా</div>
+    <div class="btn" style="background:transparent;color:#fff;border:2px solid #fff">బాక్స్ సైరన్ ఆపు</div>
+    <div class="small" style="color:#ffd9d6;margin-top:10px">బాక్స్ డబ్బు తీసుకోవడం ఆపింది. మళ్ళీ ఆన్ చేయడానికి ఓనర్ PIN.</div>
+  </div></div>
+</section>
+
+<section id="k7" class="p520">
+  <div class="title" style="font-size:22px">📅 రోజూ ఎలా నడుస్తుంది</div>
+  <div class="sub" style="margin-bottom:10px">మనిషితో, మనిషి లేకుండా: రెండింటిలోనూ కస్టమర్ వైపు ఒకటే.</div>
+  <table class="tbl">
+    <tr><th></th><th>👤 మనిషితో</th><th>🤖 మనిషి లేకుండా</th></tr>
+    <tr><td><b>కస్టమర్</b></td><td>స్టాండ్ QR → ఫైల్ → కట్టు (UPI / క్యాష్)</td><td>స్టాండ్ / బాక్స్ QR → ఫైల్ → బాక్స్ స్క్రీన్ QR తో కట్టు</td></tr>
+    <tr><td><b>ప్రింట్</b></td><td>షాప్‌లో “ప్రింట్ చేయి” ఒక్క టచ్</td><td>Razorpay “వచ్చింది” → దానంతట అదే</td></tr>
+    <tr><td><b>డబ్బు</b></td><td>ఓనర్ UPI / క్యాష్</td><td>షాప్ Razorpay ఖాతా</td></tr>
+    <tr><td><b>పేపర్</b></td><td>మనిషి చూసుకుంటాడు</td><td>లెక్క + 50 / 10 షీట్ల అలర్ట్</td></tr>
+    <tr><td><b>సమస్య</b></td><td>మనిషి చూస్తాడు</td><td>జాబ్ ఆపి ఓనర్‌కి “మళ్ళీ / వెనక్కి”</td></tr>
+    <tr><td><b>భద్రత</b></td><td>షాప్‌లో మనిషి</td><td>క్యాబిన్ + కదలిక / పవర్ / ప్రింటర్ అలారం</td></tr>
+    <tr><td><b>లెక్కలు</b></td><td colspan="2">ప్రతి జాబ్ బిల్‌గా ASKODOX లో · రోజు మొత్తం, ఎన్ని పేజీలు, ఎంత డబ్బు</td></tr>
+  </table>
+  <div class="foot">ఒక షాప్ పగలు మనిషితో, రాత్రి మనిషి లేకుండా కూడా నడపొచ్చు: బాక్స్‌ని ఆన్ / ఆఫ్ చేస్తే చాలు.</div>
+</section>
+</body></html>
