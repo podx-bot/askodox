@@ -173,9 +173,10 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
     setState(() {
       if (out is ApiSuccess<Map<String, Object?>>) _filter = '${out.data['query'] ?? ''}';
       _screen = 'guide';
-      _guideStep = 1;
+      // Back from "change banks" after Gmail already forwards: only the new filter words are left.
+      _guideStep = _fwd['state'] == 'confirmed' ? 4 : 1;
     });
-    unawaited(_say(askodoxPayMailSteps(_lang)[0]));
+    unawaited(_say(askodoxPayMailSteps(_lang)[_guideStep - 1]));
   }
 
   Future<void> _guideAction() async {
@@ -319,7 +320,14 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
         keyBase: 'askodoxPayMailSetup',
         yes: () async {
           if (!has) await _makeAddress();
-          if (mounted) setState(() => _screen = 'banks');
+          if (!mounted) return;
+          // Owner 2026-12-14 ("make it simple"): banks found from the phone's own payments are taken as they are --
+          // one yes goes straight to the Gmail steps; the bank list shows only when none was found (or on "change").
+          if (_found.isNotEmpty) {
+            await _toGuide();
+          } else {
+            setState(() => _screen = 'banks');
+          }
         },
         no: () => Navigator.of(context).maybePop(),
         stop: _stop,
@@ -405,6 +413,18 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
           ),
         ),
       const SizedBox(height: 8),
+      if (_guideStep == 4 && _chosen.isNotEmpty) ...[
+        Text(w('banksAuto'), style: const TextStyle(fontSize: 13)),
+        Text([for (final id in _chosen) _banks.where((b) => b.id == id).map((b) => b.name).firstOrNull ?? id].join(', '),
+            key: const Key('askodoxPayMailChosenBanks'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+              key: const Key('askodoxPayMailChangeBanks'),
+              onPressed: () => setState(() => _screen = 'banks'),
+              child: Text(w('changeBanks'))),
+        ),
+      ],
       if (_guideStep == 2 || _guideStep == 4)
         SelectableText(_guideStep == 2 ? _address : _filter, key: const Key('askodoxPayMailCopyText'), style: const TextStyle(fontSize: 13)),
       if (actionLabel.isNotEmpty)
