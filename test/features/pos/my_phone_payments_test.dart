@@ -323,4 +323,20 @@ void main() {
     expect(askodoxNoticeNote({'info': 'bill'})!.$1, contains('Bill generated'));
     expect(askodoxNoticeNote({'info': 'bill', 'due_date': 'soon'})!.$1, contains('Bill generated'));
   });
+
+  test('owner 2026-12-14: an app switched OFF is never read -- not for me, not for the shop', () async {
+    SharedPreferences.setMockInitialValues({});
+    final m = AskodoxMyPhoneAlerts(true, {'com.phonepe.app': 'PhonePe', 'com.google.android.apps.messaging': 'Messages'}, 'te',
+        true, false, {});
+    m.appsOff = {'com.phonepe.app'};
+    final cfg = m.nativeConfig();
+    expect((cfg['apps'] as Map).keys, ['com.google.android.apps.messaging']);
+    expect((cfg['kinds'] as Map).containsKey('com.phonepe.app'), isFalse);
+    expect(cfg['apps_off'], ['com.phonepe.app'], reason: 'the phone drops it for the shop side too');
+    await m.save();
+    expect(await askodoxPhoneAppsOff(), {'com.phonepe.app'});
+    final back = await AskodoxMyPhoneAlerts.load();
+    expect(back.apps.containsKey('com.phonepe.app'), isTrue, reason: 'OFF keeps it in the list');
+    expect(back.readApps.containsKey('com.phonepe.app'), isFalse);
+  });
 }

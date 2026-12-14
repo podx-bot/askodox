@@ -264,6 +264,9 @@ object AskodoxPaymentAlerts {
      * ...) goes to the shop and everything else to "My phone".
      */
     fun destination(shop: JSONObject, mine: JSONObject, pkg: String): Pair<String, JSONObject>? {
+        // Owner 2026-12-14 ("OFF means OFF"): an app the person switched OFF on this phone is read for no side.
+        val off = mine.optJSONArray("apps_off")
+        if (off != null) for (i in 0 until off.length()) if (off.optString(i) == pkg) return null
         val shopOn = shop.optBoolean("enabled", false) && shop.optString("business_id").isNotEmpty() &&
             shop.optJSONObject("apps")?.has(pkg) == true
         // Before this update "My phone" was saved as the shop config with no business id: keep it working.

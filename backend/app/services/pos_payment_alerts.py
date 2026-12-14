@@ -35,7 +35,8 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.pos_store import PERMISSIONS, ROLES, PosError, PosStore
+from app.services.pos_store import (ALERT_DEFAULT_ROLES, PERMISSIONS, ROLES, TOOL_PERMISSIONS, PosError, PosStore,
+                                    role_tools)
 from app.services.shop_changes import bump as shop_changed
 
 
@@ -122,7 +123,7 @@ _FIRST_DEFAULT_APPS = frozenset({
 
 def _shop_apps(stored: Dict[str, str]) -> Dict[str, str]:
     return dict(DEFAULT_APPS) if frozenset(stored) == _FIRST_DEFAULT_APPS else stored
-DEFAULT_ROLES = ("owner", "manager", "cashier")
+DEFAULT_ROLES = ALERT_DEFAULT_ROLES  # one list (pos_store), the staff list reads it too
 # Extra wording the phones use on top of the phrases built into the app (PaymentAlertParser.kt), so new
 # payment-app wording is fixed with a server deploy instead of a new app build. Lower case.
 EXTRA_INCOMING_PHRASES = ("money received", "has sent you", "transferred to your")
@@ -147,6 +148,10 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_alert_listen (business_id TEXT NOT NULL, listener TEXT NOT NULL,"
     " source TEXT NOT NULL, muted INTEGER NOT NULL DEFAULT 0, paused_until TEXT NOT NULL DEFAULT '',"
     " updated_at TEXT NOT NULL, PRIMARY KEY (business_id, listener, source))",
+    # Owner 2026-12-14: the owner's one polite "please let everyone hear the shop money your phone gets" (a day apart).
+    "CREATE TABLE IF NOT EXISTS pos_alert_share_asks (business_id TEXT NOT NULL, target TEXT NOT NULL,"
+    " asked_at TEXT NOT NULL, answered_at TEXT NOT NULL DEFAULT '', noes INTEGER NOT NULL DEFAULT 0,"
+    " PRIMARY KEY (business_id, target))",
     "CREATE TABLE IF NOT EXISTS pos_alert_settings (business_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0,"
     " language TEXT NOT NULL DEFAULT 'te', voice TEXT NOT NULL DEFAULT 'female', rate_pct INTEGER NOT NULL DEFAULT 100,"
     " volume_pct INTEGER NOT NULL DEFAULT 100, quiet_start TEXT NOT NULL DEFAULT '', quiet_end TEXT NOT NULL DEFAULT '',"
@@ -185,6 +190,11 @@ HEALTH_STATES = ("ok", "off", "needs_access", "no_listener", "no_apps", "no_voic
 MISSED_AFTER = timedelta(minutes=3)
 # Only recent misses are warned about (an old one found late is not news any more).
 WARN_WINDOW = timedelta(minutes=60)
+# Owner 2026-12-14: the owner may ask one person once a day to let everyone hear the shop money that reaches them.
+SHARE_ASK_GAP = timedelta(hours=20)
+SHARE_ASK_AFTER_ANSWER = timedelta(days=7)  # after any answer the owner waits a week; two "no"s = never again
+# Best phone state first: one person with two phones shows the better one.
+PHONE_STATE_ORDER = ("working", "not_answering", "permission_off", "unknown", "off")
 HEARD_STATES = ("announced", "delivered", "seen", "quiet_hours", "muted", "duplicate_local")
 
 
@@ -334,6 +344,15 @@ class PosPaymentAlerts:
             raise PosError(403, "payment_alerts", "The owner has not allowed your role to see payment alerts.")
         return role
 
+    def _in_shop(self, conn: sqlite3.Connection, business_id: str, user: str) -> str:
+        """Owner 2026-12-14: a person's OWN choices (who hears the shop money reaching their phone, their own mute)
+        need only membership -- a person the owner switched OFF can still answer the owner's ask."""
+        self.store._business_row(conn, business_id)
+        role = self.store.role_of(conn, business_id, user)
+        if role is None:
+            raise PosError(404, "business", "Business not found.")
+        return role
+
     def _may_hear(self, conn: sqlite3.Connection, business_id: str, user: str, role: str,
                   settings: Dict[str, Any]) -> bool:
         """Owner 2026-12-13: the owner's per-person tick "Payment sound" decides first (a ticked attendant hears,
@@ -427,7 +446,7 @@ class PosPaymentAlerts:
         if mode not in ("all", "none", "some"):
             raise PosError(400, "mode", "mode must be all, none or some.")
         with self.store._tx() as conn:
-            self._member(conn, business_id, user)
+            self._in_shop(conn, business_id, user)
             refs = {p["ref"] for p in self._people(conn, business_id) if p["user"] != user}
             chosen = [str(x) for x in dict.fromkeys(data.get("listeners") or []) if str(x) in refs][:50]
             now = self._now().isoformat()
@@ -435,16 +454,19 @@ class PosPaymentAlerts:
                          " ON CONFLICT(business_id, source) DO UPDATE SET mode = excluded.mode,"
                          " listeners = excluded.listeners, updated_at = excluded.updated_at",
                          (business_id, user, mode, json.dumps(chosen if mode == "some" else []), now))
+            # Owner 2026-12-14: any answer of theirs closes the owner's ask (a week's rest; two "no"s end the asking).
+            conn.execute("UPDATE pos_alert_share_asks SET answered_at = ?, noes = noes + ? WHERE business_id = ? AND"
+                         " target = ? AND answered_at = ''", (now, 0 if mode == "all" else 1, business_id, user))
             self.store._audit(conn, business_id, user, "payment_alerts.share", business_id,
                               {"mode": mode, "listeners": len(chosen)}, now)
-        return self.settings(business_id, user)
+        return self._settings_or_people(business_id, user)
 
     def set_listening(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """The listener's own choice for one source ('*' = everyone): mute, or pause for N minutes (0 = resume).
         A listener can always quiet their own phone; only the sender decides who may hear (set_share)."""
         source_ref = str(data.get("source") or "")
         with self.store._tx() as conn:
-            self._member(conn, business_id, user)
+            self._in_shop(conn, business_id, user)
             if source_ref == "*":
                 source = "*"
             else:
@@ -466,7 +488,216 @@ class PosPaymentAlerts:
                          " VALUES (?,?,?,?,?,?) ON CONFLICT(business_id, listener, source) DO UPDATE SET"
                          " muted = excluded.muted, paused_until = excluded.paused_until, updated_at = excluded.updated_at",
                          (business_id, user, source, int(muted), paused, now))
-        return self.settings(business_id, user)
+        return self._settings_or_people(business_id, user)
+
+    # ------------------------------------------------- payment sound people (owner 2026-12-14)
+    def _settings_or_people(self, business_id: str, user: str) -> Dict[str, Any]:
+        """After a person's own choice: the settings, or -- when the owner has not switched them on -- the people list."""
+        try:
+            return self.settings(business_id, user)
+        except PosError as e:
+            if e.status != 403:
+                raise
+            return self.sound_people(business_id, user)
+
+    def _tells(self, conn: sqlite3.Connection, business_id: str, user: str, owner: str) -> str:
+        """Where the shop money reaching [user]'s phone goes: all / owner / none / some (the sender's own choice)."""
+        row = conn.execute("SELECT mode, listeners FROM pos_alert_share WHERE business_id = ? AND source = ?",
+                           (business_id, user)).fetchone()
+        if row is None:
+            return "all" if user == owner else "owner"
+        if row["mode"] == "some":
+            chosen = set(json.loads(row["listeners"] or "[]"))
+            if chosen == {self._ref(business_id, owner)}:
+                return "owner"
+            return "some"
+        return row["mode"]
+
+    def _muted_self(self, conn: sqlite3.Connection, business_id: str, user: str, everyone: bool = False) -> bool:
+        """The person quieted their own phone: '*' (everyone), or -- unless [everyone] -- any one person too."""
+        now = self._now().isoformat()
+        for row in conn.execute("SELECT source, muted, paused_until FROM pos_alert_listen WHERE business_id = ? AND"
+                                " listener = ?", (business_id, user)):
+            if everyone and row["source"] != "*":
+                continue
+            if row["muted"] or (row["paused_until"] or "") > now:
+                return True
+        return False
+
+    def _ask_state(self, conn: sqlite3.Connection, business_id: str, target: str) -> str:
+        """The owner's ask to [target]: can / asked (waiting) / wait (answered this week) / no_more (two "no"s)."""
+        row = conn.execute("SELECT asked_at, answered_at, noes FROM pos_alert_share_asks WHERE business_id = ? AND"
+                           " target = ?", (business_id, target)).fetchone()
+        if row is None:
+            return "can"
+        if row["noes"] >= 2:
+            return "no_more"
+        now = self._now()
+        if not row["answered_at"]:
+            asked = _parse_time(row["asked_at"])
+            return "asked" if asked is not None and now - asked < SHARE_ASK_GAP else "can"
+        answered = _parse_time(row["answered_at"])
+        return "wait" if answered is not None and now - answered < SHARE_ASK_AFTER_ANSWER else "can"
+
+    def _best_phone(self, conn: sqlite3.Connection, business_id: str, user: str, role: str) -> Dict[str, Any]:
+        states = [self._device_state(conn, d, role) for d in conn.execute(
+            "SELECT * FROM pos_alert_devices WHERE business_id = ? AND user_id = ? AND revoked = 0", (business_id, user))]
+        if not states:
+            return {"state": "none", "reason": ""}
+        states.sort(key=lambda st: PHONE_STATE_ORDER.index(st["state"]) if st["state"] in PHONE_STATE_ORDER else 9)
+        return {"state": states[0]["state"], "reason": states[0].get("reason", "")}
+
+    def sound_people(self, business_id: str, user: str) -> Dict[str, Any]:
+        """Owner 2026-12-14 ("ON means ON, OFF means OFF, this person off, that person on"): one list -- who HEARS the
+        shop's payments (the owner's switch; the role never decides once a switch was used), whether that phone really
+        works, and where the shop money reaching that person's phone goes (their own choice). Owner / manager see
+        everyone, including people not signed in yet; anyone else sees only the owner and themselves."""
+        with self.store._connect() as conn:
+            biz = self.store._business_row(conn, business_id)
+            role = self.store.role_of(conn, business_id, user)
+            if role is None:
+                raise PosError(404, "business", "Business not found.")
+            owner = biz["owner_user_id"]
+            settings = self._settings_row(conn, business_id)
+            sees_all = role in ("owner", "manager")
+            language = settings["language"]
+            people: List[Dict[str, Any]] = []
+            owner_row = conn.execute("SELECT label FROM pos_members WHERE business_id = ? AND app_user_id = ?",
+                                     (business_id, owner)).fetchone()
+            owner_tells = self._tells(conn, business_id, owner, owner)
+            owner_share = conn.execute("SELECT listeners FROM pos_alert_share WHERE business_id = ? AND source = ?",
+                                       (business_id, owner)).fetchone()
+            owner_chosen = set(json.loads(owner_share["listeners"] or "[]")) if owner_share else set()
+            people.append({
+                "key": "owner", "ref": self._ref(business_id, owner),
+                "name": (owner_row["label"] if owner_row and owner_row["label"] else ""),
+                "role": "owner", "last4": "", "me": owner == user, "is_owner": True, "signed_in": True,
+                "hears": not self._muted_self(conn, business_id, owner, everyone=True), "hears_by": "owner",
+                "muted_self": False, "can_tell": True,
+                # a staff phone never gets the owner's phone state / choices
+                "tells": owner_tells if sees_all else "", "ask": "",
+                "phone": self._best_phone(conn, business_id, owner, "owner") if sees_all else {"state": "", "reason": ""},
+            })
+            for r in conn.execute("SELECT phone_key, role, label, app_user_id, tools FROM pos_members"
+                                  " WHERE business_id = ? AND active = 1 ORDER BY created_at", (business_id,)):
+                if r["role"] == "owner" or (r["app_user_id"] and r["app_user_id"] == owner):
+                    continue
+                uid = r["app_user_id"] or ""
+                if not sees_all and uid != user:
+                    continue
+                ticked = None
+                if r["tools"] is not None:
+                    try:
+                        ticked = [t for t in json.loads(r["tools"]) if isinstance(t, str)]
+                    except (TypeError, ValueError):
+                        ticked = None
+                hears = ("payalerts" in ticked) if ticked is not None else r["role"] in settings["roles"]
+                ref = self._ref(business_id, uid) if uid else ""
+                people.append({
+                    "key": r["phone_key"][-4:], "ref": ref,
+                    "name": r["label"] or spoken_name("", r["role"], language),
+                    # the last digits only on the owner's phone (owner 2026-11-19: the staff list is the owner's)
+                    "role": r["role"], "last4": r["phone_key"][-4:] if role == "owner" else "",
+                    "me": uid == user and bool(uid), "is_owner": False, "signed_in": bool(uid), "hears": hears,
+                    "hears_by": "tick" if ticked is not None else "role",
+                    "muted_self": bool(uid) and self._muted_self(conn, business_id, uid),
+                    # owner 2026-11-15: only roles that collect money are a payment SOURCE ("tells"); the others hear
+                    "can_tell": self.reports_payments(r["role"]),
+                    "tells": self._tells(conn, business_id, uid, owner) if uid else "owner",
+                    # the owner's own choice can keep the owner's money away from this person
+                    "gets_owner_money": owner_tells == "all" or (owner_tells == "some" and ref in owner_chosen),
+                    "ask": self._ask_state(conn, business_id, uid) if uid else "",
+                    "phone": self._best_phone(conn, business_id, uid, r["role"]) if uid else {"state": "none", "reason": ""},
+                })
+        return {"enabled": settings["enabled"], "feature_on": self.feature_on(), "can_edit": role == "owner",
+                "my_role": role, "people": people}
+
+    def set_hears(self, business_id: str, user: str, key: str, on: bool) -> Dict[str, Any]:
+        """The owner's one switch per person. Staff: the person's own ticks get / lose "payalerts" (a person with no
+        ticks yet starts from everything the role allows, so nothing else they could open changes). The owner's own
+        row: the owner's phone hears / stops hearing the staff phones' payments (own mute)."""
+        with self.store._tx() as conn:
+            biz = self.store._business_row(conn, business_id)
+            if self.store.role_of(conn, business_id, user) != "owner":
+                raise PosError(403, "owner_only", "Only the shop owner turns payment sound on or off for a person.")
+            now = self._now().isoformat()
+            wake: Optional[tuple] = None
+            if key == "owner":
+                conn.execute("INSERT INTO pos_alert_listen (business_id, listener, source, muted, paused_until, updated_at)"
+                             " VALUES (?,?,'*',?,'',?) ON CONFLICT(business_id, listener, source) DO UPDATE SET"
+                             " muted = excluded.muted, paused_until = '', updated_at = excluded.updated_at",
+                             (business_id, biz["owner_user_id"], 0 if on else 1, now))
+            else:
+                tail = "".join(ch for ch in str(key) if ch.isdigit())[-4:]
+                rows = conn.execute("SELECT phone_key, role, tools FROM pos_members WHERE business_id = ? AND active = 1"
+                                    " AND phone_key LIKE ? AND role != 'owner'", (business_id, "%" + tail)).fetchall() \
+                    if len(tail) == 4 else []
+                if not rows:
+                    raise PosError(404, "member", "No such staff member.")
+                if len(rows) > 1:
+                    raise PosError(409, "member", "Two staff share these last 4 digits; use the full number.")
+                r = rows[0]
+                try:
+                    tools = [t for t in json.loads(r["tools"]) if t in TOOL_PERMISSIONS] if r["tools"] is not None \
+                        else role_tools(r["role"])
+                except (TypeError, ValueError):
+                    tools = role_tools(r["role"])
+                tools = [t for t in tools if t != "payalerts"] + (["payalerts"] if on else [])
+                conn.execute("UPDATE pos_members SET tools = ? WHERE business_id = ? AND phone_key = ?",
+                             (json.dumps(list(dict.fromkeys(tools))), business_id, r["phone_key"]))
+                target = conn.execute("SELECT app_user_id FROM pos_members WHERE business_id = ? AND phone_key = ?",
+                                      (business_id, r["phone_key"])).fetchone()["app_user_id"]
+                if on and target and conn.execute("SELECT 1 FROM pos_alert_devices WHERE business_id = ? AND user_id = ?"
+                                                  " AND revoked = 0 AND alerts_on = 1", (business_id, target)).fetchone() is None:
+                    wake = (target, str(biz["name"] or "ASKODOX"))
+            self.store._audit(conn, business_id, user, "payment_sound.hears", key[-4:], {"on": bool(on)}, now)
+        if wake:
+            # ON with no phone set up yet: one push so their phone starts hearing at once (opening ASKODOX registers it).
+            try:
+                self.notify(wake[0], wake[1], "మీ ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్ చేశారు. ASKODOX ఒకసారి తెరవండి.",
+                            f"/me/payment-alerts/{business_id}/who", f"paysound:{business_id}:{self._ref(business_id, wake[0])}:{now[:10]}")
+            except Exception:
+                pass
+        return self.sound_people(business_id, user)
+
+    def ask_tells(self, business_id: str, user: str, key: str) -> Dict[str, Any]:
+        """Owner 2026-12-14: ONE polite push asking a staff member to let everyone hear the shop money that reaches
+        their phone. Their phone, their choice: the answer is theirs (set_share); the owner can ask once a day."""
+        with self.store._tx() as conn:
+            biz = self.store._business_row(conn, business_id)
+            if self.store.role_of(conn, business_id, user) != "owner":
+                raise PosError(403, "owner_only", "Only the shop owner can ask this.")
+            tail = "".join(ch for ch in str(key) if ch.isdigit())[-4:]
+            rows = conn.execute("SELECT app_user_id FROM pos_members WHERE business_id = ? AND active = 1 AND"
+                                " phone_key LIKE ? AND role != 'owner'", (business_id, "%" + tail)).fetchall() \
+                if len(tail) == 4 else []
+            if not rows:
+                raise PosError(404, "member", "No such staff member.")
+            if len(rows) > 1:
+                raise PosError(409, "member", "Two staff share these last 4 digits; use the full number.")
+            target = rows[0]["app_user_id"]
+            if not target:
+                raise PosError(409, "not_signed_in", "This person has not signed in to ASKODOX yet.")
+            now = self._now()
+            state = self._ask_state(conn, business_id, target)
+            if state == "asked":
+                raise PosError(429, "asked_today", "You already asked today.")
+            if state == "wait":
+                raise PosError(429, "answered_recently", "They answered this week. You can ask again after a week.")
+            if state == "no_more":
+                raise PosError(409, "said_no", "They said no twice. ASKODOX will not ask again.")
+            conn.execute("INSERT INTO pos_alert_share_asks (business_id, target, asked_at) VALUES (?,?,?)"
+                         " ON CONFLICT(business_id, target) DO UPDATE SET asked_at = excluded.asked_at, answered_at = ''",
+                         (business_id, target, now.isoformat()))
+            self.store._audit(conn, business_id, user, "payment_sound.ask", tail, {}, now.isoformat())
+            shop = str(biz["name"] or "")
+        try:
+            self.notify(target, shop or "ASKODOX",
+                        "యజమాని అడుగుతున్నారు: మీ ఫోన్‌కి వచ్చే షాపు డబ్బు, షాపులో అందరికీ వినిపించాలా? అవును / కాదు",
+                        f"/me/payment-alerts/{business_id}/who", f"payask:{business_id}:{self._ref(business_id, target)}:{now.date().isoformat()}")
+        except Exception:
+            pass
+        return self.sound_people(business_id, user)
 
     def _display_name(self, conn: sqlite3.Connection, business_id: str, user: str, language: str) -> str:
         for p in self._people(conn, business_id):

@@ -18,9 +18,8 @@ import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import '../domain/payment_alert_setup.dart';
 import '../domain/voice_language.dart';
-import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import 'offline_voice_card.dart';
-import 'pay_alert_staff_card.dart';
+import 'payment_sound_people.dart';
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import 'payment_source_icon.dart';
 import 'pos_common.dart';
@@ -217,6 +216,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
   bool _loading = true;
   bool _busy = false;
   bool _phoneOnly = false;
+  bool _switchedOff = false; // the owner switched this person's payment sound OFF (server 403 payment_alerts)
   Timer? _timer;
   final _announced = <String>{};
   // One-question-at-a-time setup (domain/payment_alert_setup.dart).
@@ -341,24 +341,6 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     );
   }
 
-  Future<void> _applySettings(Future<AskodoxJson> Function() call) async {
-    setState(() => _busy = true);
-    try {
-      final out = await call();
-      if (mounted) setState(() => _settings = {..._settings, ...out});
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(askodoxPosTe(context)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  static String _clock(String iso) {
-    final t = DateTime.tryParse(iso)?.toLocal();
-    if (t == null) return '';
-    return '${t.hour}:${t.minute.toString().padLeft(2, '0')}';
-  }
-
   /// Payment-app messages the phone could not read as money in / money out: the person answers once and the
   /// phone remembers that wording (only on this phone).
   Widget _unknownCard(bool te) {
@@ -416,110 +398,6 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     );
   }
 
-  /// Who hears MY payments (my choice) and whose payments I hear (mute / pause on my phone).
-  Widget _shareCard(bool te) {
-    final people = askodoxPosList(_settings['people']);
-    final others = people.where((p) => p['me'] != true).toList();
-    if (others.isEmpty || _phoneOnly) return const SizedBox.shrink();
-    final share = askodoxPosMap(_settings['my_share']);
-    final mode = '${share['mode'] ?? 'all'}';
-    final chosen = share['listeners'] is List ? (share['listeners'] as List).map((e) => '$e').toSet() : <String>{};
-    final listening = askodoxPosMap(_settings['my_listening']);
-    String name(AskodoxJson p) => '${p['name'] ?? ''}'.isNotEmpty ? '${p['name']}' : askodoxStaffRoleLabel('${p['role']}', te);
-    Widget modeChip(String value, String label) => ChoiceChip(
-          key: ValueKey('askodoxPayAlertShare-$value'),
-          label: Text(label),
-          selected: mode == value,
-          onSelected: _busy ? null : (_) => _applySettings(() => _repo.setAlertShare(_id, value, listeners: chosen.toList())),
-        );
-    final endOfDay = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day + 1);
-    final todayMinutes = endOfDay.difference(DateTime.now()).inMinutes.clamp(1, 1440);
-    return Card(
-      key: const Key('askodoxPayAlertSharing'),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'ఎవరు వినాలి' : 'Who hears what', style: const TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(te ? 'నా ఫోన్ కి వచ్చే పేమెంట్లు ఎవరికి వినిపించాలి?' : 'Who should hear the payments that reach my phone?'),
-          const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            modeChip('all', te ? 'అందరికీ' : 'Everyone'),
-            modeChip('none', te ? 'నాకు మాత్రమే' : 'Only me'),
-            modeChip('some', te ? 'నేను ఎంచుకున్నవాళ్ళకు' : 'People I choose'),
-          ]),
-          if (mode == 'some')
-            Wrap(spacing: 8, runSpacing: 4, children: [
-              for (final p in others)
-                FilterChip(
-                  key: ValueKey('askodoxPayAlertShareTo-${p['ref']}'),
-                  label: Text(name(p)),
-                  selected: chosen.contains('${p['ref']}'),
-                  onSelected: _busy
-                      ? null
-                      : (on) {
-                          final next = {...chosen};
-                          if (on) {
-                            next.add('${p['ref']}');
-                          } else {
-                            next.remove('${p['ref']}');
-                          }
-                          _applySettings(() => _repo.setAlertShare(_id, 'some', listeners: next.toList()));
-                        },
-                ),
-            ]),
-          const Divider(height: 20),
-          Text(te ? 'నేను వినేవి (ఈ ఫోన్ లో)' : 'What I hear (on my phones)', style: const TextStyle(fontWeight: FontWeight.w700)),
-          for (final p in others)
-            Builder(builder: (context) {
-              final ref = '${p['ref']}';
-              final mine = askodoxPosMap(listening[ref]);
-              final muted = mine['muted'] == true;
-              final paused = '${mine['paused_until'] ?? ''}';
-              return ListTile(
-                key: ValueKey('askodoxPayAlertHearRow-$ref'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.person_outline_rounded),
-                title: Text(name(p)),
-                subtitle: Text(muted
-                    ? (te ? 'మ్యూట్' : 'Muted')
-                    : paused.isNotEmpty
-                        ? (te ? '${_clock(paused)} వరకు పాజ్' : 'Paused until ${_clock(paused)}')
-                        : (te ? 'వినిపిస్తుంది' : 'You hear it')),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  PopupMenuButton<int>(
-                    key: ValueKey('askodoxPayAlertPause-$ref'),
-                    icon: const Icon(Icons.pause_circle_outline),
-                    tooltip: te ? 'పాజ్' : 'Pause',
-                    onSelected: (m) => _applySettings(() => _repo.setAlertListening(_id, ref, pauseMinutes: m)),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: 30, child: Text(te ? '30 నిమిషాలు' : '30 minutes')),
-                      PopupMenuItem(value: 60, child: Text(te ? '1 గంట' : '1 hour')),
-                      PopupMenuItem(value: todayMinutes, child: Text(te ? 'ఈ రోజు' : 'Today')),
-                      if (paused.isNotEmpty) PopupMenuItem(value: 0, child: Text(te ? 'పాజ్ తీసేయి' : 'Resume')),
-                    ],
-                  ),
-                  Switch(
-                    key: ValueKey('askodoxPayAlertHear-$ref'),
-                    value: !muted,
-                    onChanged: _busy ? null : (on) => _applySettings(() => _repo.setAlertListening(_id, ref, muted: !on)),
-                  ),
-                ]),
-              );
-            }),
-          Text(
-              te
-                  ? 'ఎవరి పేమెంట్ ఎవరికి వెళ్ళాలో ఆ వ్యక్తే నిర్ణయిస్తారు. మీరు వినేవాటిని మీరు మ్యూట్ / పాజ్ చేసుకోవచ్చు.'
-                  : 'Each person decides who hears their payments. You can mute / pause what you hear.',
-              style: const TextStyle(fontSize: 11.5)),
-        ]),
-      ),
-    );
-  }
-
-  /// ASKODOX's Razorpay partner link (server setting): a shop that wants bank-confirmed alerts opens its own
-  /// Razorpay account through it; money still goes from Razorpay straight to the shop.
   Widget _razorpaySignup(bool te) {
     final url = '${_settings['razorpay_signup_url'] ?? ''}';
     if (url.isEmpty || _settings['can_edit'] != true || _settings['verified_provider'] == true || _phoneOnly) {
@@ -562,6 +440,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     try {
       base = ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '';
     } catch (_) {}
+    final off = await askodoxPhoneAppsOff();
     _status = await _bridge.configure({
       'enabled': _settings['enabled'] == true && _settings['feature_on'] != false,
       'language': _settings['language'] ?? 'te',
@@ -579,7 +458,8 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       'chime': _settings['chime'] ?? true,
       'quiet_start': _settings['quiet_start'] ?? '',
       'quiet_end': _settings['quiet_end'] ?? '',
-      'apps': askodoxPosMap(_settings['apps']),
+      // Owner 2026-12-14: an app switched OFF on this phone (My phone payments → Apps) is never read for the shop either.
+      'apps': {for (final e in askodoxPosMap(_settings['apps']).entries) if (!off.contains(e.key)) e.key: e.value},
       if (_settings['phrases'] is Map) 'phrases': _settings['phrases'],
       'business_id': _id,
       'speaks_remote': _devices.where((d) => d['id'] == _deviceId).firstOrNull?['speaks_remote'] != false,
@@ -618,6 +498,24 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       // Server not reachable / not updated yet: the phone still listens and speaks on its own.
       if (_settings.isEmpty && (e.kind == 'not_found' || e.kind == 'network' || e.kind == 'failed')) {
         await _enterPhoneOnly();
+        return;
+      }
+      // Owner 2026-12-14 ("OFF means OFF"): the owner switched this person's payment sound off -- this phone stops
+      // reading the shop's apps and the page shows the people list (their own choices stay reachable).
+      if (e.kind == 'permission' && e.code == 'payment_alerts') {
+        try {
+          // only when this phone listens for THIS shop (never touch another shop's setup on the phone)
+          final now = await _bridge.status();
+          if ('${now['shopBusinessId'] ?? ''}' == _id) {
+            await _bridge.configure({'enabled': false, 'business_id': _id, 'apps': const <String, String>{}});
+          }
+        } catch (_) {}
+        if (mounted) {
+          setState(() {
+            _switchedOff = true;
+            _loading = false;
+          });
+        }
         return;
       }
       if (mounted) {
@@ -844,6 +742,13 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _switchedOff
+              ? ListView(key: const Key('askodoxPayAlertSwitchedOff'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+                  Text(te ? 'యజమాని మీ ఫోన్‌కి పేమెంట్ సౌండ్ ఆఫ్ చేశారు.' : 'The owner switched payment sound off for your phone.',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  AskodoxPaymentSoundPeople(businessId: _id),
+                ])
           : _error != null && _settings.isEmpty
               ? AskodoxPosError(error: _error!, onRetry: () => _refresh(first: true))
               : RefreshIndicator(
@@ -873,18 +778,11 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                       'history' => [_historyCard(te)],
                       'status' => [_statusCard(te)],
                       // Owner 2026-11-17: "who hears it" and "staff" are ONE place
-                      'who' => [
-                          if (owner && !_phoneOnly) AskodoxPayAlertStaffCard(businessId: _id, onChanged: _refresh),
-                          if (!_phoneOnly) AskodoxPayAlertPhonesCard(businessId: _id),
-                          _shareCard(te),
-                          if (owner && !_phoneOnly) _rolesCard(te),
+                      // Owner 2026-12-14: ONE people list with one ON / OFF per person (the role list, the
+                      // second add form and the share chips are gone from here); this phone's devices stay below.
+                      'who' || 'staff' => [
+                          if (!_phoneOnly) AskodoxPaymentSoundPeople(businessId: _id, onChanged: _refresh),
                           _devicesCard(te),
-                        ],
-                      'staff' => [
-                          if (owner && !_phoneOnly)
-                            AskodoxPayAlertStaffCard(businessId: _id, onChanged: _refresh)
-                          else
-                            _onlyOwner(te),
                         ],
                       'voice' => [if (owner) _settingsCard(te) else _onlyOwner(te)],
                       'bank' => [
@@ -1001,34 +899,6 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           child: Text(te ? 'ఇది షాప్ యజమాని మాత్రమే మార్చగలరు.' : 'Only the shop owner can change this.'),
         ),
       );
-
-  /// Which staff roles hear payments (owner) -- part of "who hears it".
-  Widget _rolesCard(bool te) {
-    final roles = (_settings['all_roles'] as List? ?? const []).map((e) => '$e').toList();
-    final chosen = (_settings['roles'] as List? ?? const []).map((e) => '$e').toSet();
-    if (roles.isEmpty) return const SizedBox.shrink();
-    return Card(
-      key: const Key('askodoxPayAlertRoles'),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'ఏ పాత్రల వారికి వినిపించాలి' : 'Which roles hear it', style: const TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final r in roles)
-              FilterChip(
-                key: ValueKey('askodoxPayAlertRole-$r'),
-                label: Text(askodoxStaffRoleLabel(r, te)),
-                selected: chosen.contains(r),
-                onSelected: _busy
-                    ? null
-                    : (v) => _save({'roles': v ? [...chosen, r] : chosen.where((x) => x != r).toList()}),
-              ),
-          ]),
-        ]),
-      ),
-    );
-  }
 
   Widget _statusCard(bool te) {
     final listener = _status['listenerAllowed'] == true;

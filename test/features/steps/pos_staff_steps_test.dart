@@ -49,7 +49,7 @@ Future<void> _pump(WidgetTester tester, _Api api, Widget child) async {
 }
 
 void main() {
-  testWidgets('staff: accepting count, rows, add in 2 steps', (tester) async {
+  testWidgets('staff: accepting count, rows, add in 3 steps (owner 2026-12-14: payment sound asked plainly)', (tester) async {
     final api = _Api((m, path, b) {
       if (m == 'POST') return {'ok': true};
       return {
@@ -69,10 +69,17 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxPosStaffStepsNext1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxPosStaffSteps2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsNext2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxPosStaffStepsSoundStep')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsSoundNo')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxPosStaffStepsSave')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxPosStaffSteps3')), findsOneWidget);
-    expect(api.calls.keys.any((k) => k.startsWith('POST')), isTrue);
+    final body = api.calls['POST /api/pos/businesses/b1/members'] as Map;
+    expect(body['tools'], ['tables'], reason: 'a waiter added with "no" never hears the payment sound');
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsDoneTools'))).data, contains('No payment sound'));
   });
 
   // Tester advice 25 (owner 2026-12-11): the old staff page is gone; name + ticks live in the person's sheet.
@@ -93,19 +100,21 @@ void main() {
     await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
     await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRow-1234')));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsCanOpen-1234'))).data, contains('Payment sound'));
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsCanOpen-1234'))).data, isNot(contains('Payment sound')));
+    expect(find.byKey(const Key('askodoxPosStaffStepsSound-1234')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxStaffEdit-1234')));
     await tester.tap(find.byKey(const Key('askodoxStaffEdit-1234')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxStaffTool-payalerts')), findsNothing, reason: 'payment sound has its own switch');
     await tester.enterText(find.byKey(const Key('askodoxStaffName')), 'Ravi K');
-    await tester.tap(find.byKey(const Key('askodoxStaffTool-payalerts')));
+    await tester.tap(find.byKey(const Key('askodoxStaffTool-tables')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('askodoxPosSaveMember')));
     await tester.tap(find.byKey(const Key('askodoxPosSaveMember')));
     await tester.pumpAndSettle();
     final what = tester.widget<Text>(find.byKey(const Key('askodoxStaffEditWhat'))).data!;
     expect(what, contains('Ravi K'));
-    expect(what, contains('Can no longer open: Payment sound'));
+    expect(what, contains('Can no longer open: Tables & KOT'));
     expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty);
     // No = back to the sheet with the picks kept.
     await tester.tap(find.byKey(const Key('askodoxStaffEditNo')));
@@ -118,7 +127,41 @@ void main() {
     await tester.pumpAndSettle();
     final body = api.calls['PATCH /api/pos/businesses/b1/members/1234'] as Map;
     expect(body['label'], 'Ravi K');
-    expect(body['tools'], ['tables']);
+    expect(body['tools'], ['payalerts'], reason: 'the payment sound stays exactly as it was');
+  });
+
+  testWidgets('staff: the payment sound switch saves at once and Undo puts it back', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET' ? {'members': members()} : {'people': const []});
+    await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRow-1234')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsSound-1234')));
+    await tester.pumpAndSettle();
+    expect(api.calls['PUT /api/pos/businesses/b1/payment-sound/people/1234'], {'hears': false});
+    expect(find.textContaining('Payment sound OFF'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(api.calls['PUT /api/pos/businesses/b1/payment-sound/people/1234'], {'hears': true});
+  });
+
+  testWidgets('staff: a new job never flips the payment sound of a row without ticks', (tester) async {
+    final api = _Api((m, path, b) => m == 'GET'
+        ? {
+            'members': [
+              {'role': 'owner', 'label': '', 'phone_last4': '0001', 'active': true},
+              {'role': 'cashier', 'label': 'Chinna', 'phone_last4': '3096', 'active': true, 'hears_payments': true},
+            ]
+          }
+        : {'ok': true});
+    await _pump(tester, api, const AskodoxPosStaffStepsScreen(businessId: 'b1'));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRow-3096')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxPosStaffStepsRole-3096-attendant')));
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsRole-3096-attendant')));
+    await tester.pumpAndSettle();
+    final body = api.calls['PATCH /api/pos/businesses/b1/members/3096'] as Map;
+    expect(body['role'], 'attendant');
+    expect(body['tools'], contains('payalerts'));
   });
 
   testWidgets('staff: stop keeps everything as it was', (tester) async {
@@ -165,9 +208,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxPosStaffStepsNext1')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPosStaffStepsNext2')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxPosStaffStepsSave')));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsDoneTools'))).data, contains('Payment sound'));
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxPosStaffStepsDoneTools'))).data, contains('They hear the payment sound'));
     expect(find.byKey(const Key('askodoxPosStaffStepsDoneEdit')), findsOneWidget);
   });
 }

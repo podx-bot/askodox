@@ -542,6 +542,13 @@ class AskodoxMyPhoneAlerts {
   /// True once the apps found on this phone were offered the first time (never re-added after the person deletes).
   bool setupDone;
 
+  /// Owner 2026-12-14 ("ON means ON, OFF means OFF"): apps kept in the list but switched OFF on this phone -- never
+  /// read, neither for "My own" nor for a shop ([askodoxPhoneAppsOff] drops them from the shop config too).
+  Set<String> appsOff = {};
+
+  /// The apps the listener really reads (in the list and not switched OFF).
+  Map<String, String> get readApps => {for (final e in apps.entries) if (!appsOff.contains(e.key)) e.key: e.value};
+
   /// Owner 2026-11-17: every place money comes in / goes out -- bank accounts, UPI IDs, wallets, QR codes.
   /// Bank places are kept in step with [accounts] (last digits -> name), which the history and the voice read.
   List<AskodoxMoneyPlace> places = [];
@@ -604,6 +611,7 @@ class AskodoxMyPhoneAlerts {
         m.payeeCategory = strMap(j['payee_category']);
         m.dues = j['dues'] is List ? (j['dues'] as List).map(AskodoxDue.fromJson).whereType<AskodoxDue>().toList() : [];
         m.dismissed = j['dismissed'] is List ? {for (final x in j['dismissed'] as List) '$x'} : {};
+        m.appsOff = j['apps_off'] is List ? {for (final x in j['apps_off'] as List) '$x'} : {};
         m.syncAccounts();
         return m;
       }
@@ -634,6 +642,7 @@ class AskodoxMyPhoneAlerts {
           'payee_category': payeeCategory,
           'dues': [for (final d in dues) d.toJson()],
           'dismissed': dismissed.toList().reversed.take(500).toList(),
+          'apps_off': appsOff.where(apps.containsKey).toList(),
         }));
   }
 
@@ -653,8 +662,10 @@ class AskodoxMyPhoneAlerts {
         'chime': true,
         'quiet_start': '',
         'quiet_end': '',
-        'apps': apps,
-        'kinds': {for (final e in apps.entries) e.key: askodoxMoneyAppKind(e.key, e.value)},
+        'apps': readApps,
+        'kinds': {for (final e in readApps.entries) e.key: askodoxMoneyAppKind(e.key, e.value)},
+        // the phone drops these for the shop side too (AskodoxPaymentAlerts.destination, release 2014+)
+        'apps_off': appsOff.toList(),
         'destinations': destinations,
         'say_account': sayAccount,
         'account_names': accounts,
@@ -729,6 +740,7 @@ Future<AskodoxJson> askodoxSwitchOnMyPhoneVoice(AskodoxPaymentAlertsBridge bridg
     mine.apps = {...mine.apps, sms: askodoxMoneyAppCatalog[sms]?.$1 ?? 'Messages'};
   }
   mine.enabled = true;
+  mine.appsOff = {}; // owner 2026-12-09: one ON turns everything on (an app switched off earlier included)
   await mine.save();
   return bridge.configurePersonal(
       mine.nativeConfig(baseUrl: baseUrl, token: token, autoDues: await mine.autoBillDues(bridge)));
@@ -853,4 +865,14 @@ String askodoxBankMailHint(String package, bool te) {
   return te
       ? 'ఈ app లో bank alert mail కి notification ఆన్ చేయండి. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.'
       : 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.';
+}
+
+/// Owner 2026-12-14: the apps this person switched OFF on this phone (My phone payments → Apps). The shop config this
+/// phone listens with drops them too, so OFF is OFF for every side.
+Future<Set<String>> askodoxPhoneAppsOff() async {
+  try {
+    return (await AskodoxMyPhoneAlerts.load()).appsOff;
+  } catch (_) {
+    return const {};
+  }
 }

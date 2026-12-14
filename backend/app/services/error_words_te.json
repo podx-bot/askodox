@@ -781,5 +781,11 @@
 "The shop has not given a price yet.": "షాపు ఇంకా ధర చెప్పలేదు.",
 "This price has ended. Ask the shop again.": "ఈ ధర గడువు అయిపోయింది. షాపుని మళ్లీ అడగండి.",
 "This order already left the shop.": "ఈ ఆర్డర్ ఇప్పటికే షాప్ నుంచి వెళ్ళిపోయింది.",
-"The shop has not made it ready yet.": "షాప్ ఇంకా ఆర్డర్ సిద్ధం చేయలేదు."
+"The shop has not made it ready yet.": "షాప్ ఇంకా ఆర్డర్ సిద్ధం చేయలేదు.",
+"Only the shop owner turns payment sound on or off for a person.": "ఒక్కొక్కరికి పేమెంట్ సౌండ్ ఆన్ / ఆఫ్ షాప్ యజమాని మాత్రమే చేయగలరు.",
+"Only the shop owner can ask this.": "ఇది షాప్ యజమాని మాత్రమే అడగగలరు.",
+"This person has not signed in to ASKODOX yet.": "వీళ్లు ఇంకా ASKODOX లో సైన్ ఇన్ కాలేదు.",
+"You already asked today.": "ఈ రోజు ఇప్పటికే అడిగారు. రేపు మళ్ళీ అడగొచ్చు.",
+"They answered this week. You can ask again after a week.": "ఈ వారం వాళ్లు జవాబు ఇచ్చారు. వారం తర్వాత మళ్ళీ అడగొచ్చు.",
+"They said no twice. ASKODOX will not ask again.": "వాళ్లు రెండుసార్లు వద్దన్నారు. ASKODOX ఇక అడగదు."
 }

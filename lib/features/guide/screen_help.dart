@@ -682,11 +682,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/payment-alerts/:id/:view': _H('Payment alerts — one part', 'పేమెంట్ అలర్ట్స్ — ఒక భాగం', [
     'This page is one part of Payment alerts; the back arrow returns to the list of parts.',
-    'Status & tests switches alerts on and tests the speaker; Who hears it and Staff choose the people.',
+    'Status & tests switches alerts on and tests the speaker; Who hears it = one switch per person: ON their phone says the shop\'s payments, OFF it does not (their job does not matter).',
     'Voice & quiet time sets the voice; Payment history lists every alert — check big amounts in your bank app.',
   ], [
     'ఈ పేజీ పేమెంట్ అలర్ట్స్‌లో ఒక భాగం; వెనక బాణం భాగాల జాబితాకు తీసుకెళ్తుంది.',
-    'స్థితి & టెస్ట్ లో అలర్ట్స్ ఆన్ చేసి స్పీకర్ టెస్ట్ చేయండి; ఎవరు వింటారు, సిబ్బంది లో మనుషులను ఎంచుకోండి.',
+    'స్థితి & టెస్ట్ లో అలర్ట్స్ ఆన్ చేసి స్పీకర్ టెస్ట్ చేయండి; ఎవరు వింటారు = ఒక్కొక్కరికి ఒక్క స్విచ్: ఆన్ = వాళ్ల ఫోన్ షాపు పేమెంట్లు చెబుతుంది, ఆఫ్ = చెప్పదు (పని ఏదైనా సరే).',
     'వాయిస్ & నిశ్శబ్ద సమయం లో గొంతు; పేమెంట్ హిస్టరీ లో అన్ని అలర్ట్స్ — పెద్ద మొత్తాలు బ్యాంక్ యాప్‌లో చూసుకోండి.',
   ]),
   '/pos/:id/payment-alerts': _H('Payment alerts', 'పేమెంట్ అలర్ట్స్', [
@@ -1509,13 +1509,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/staff': _H('Staff & roles', 'సిబ్బంది & పాత్రలు', [
     'The number on top is how many people accept orders. Tap a person to pause, let them accept orders or not, change their job or remove them (Undo brings them back).',
-    '"Name & what they can open" in the person\'s sheet: change the name and tick what they may open (payment sound is one). It is saved only after your yes.',
-    'The big button adds a person: number, then job. A new person starts with payment sound and their job\'s screen; change it from the done step or their sheet.',
+    'Payment sound is the switch at the top of the person\'s sheet (🔊 / 🔇 on each row): ON means their phone says the shop\'s payments, OFF means it does not; the job never decides it. "Name & what they can open" changes the name and the pages, saved only after your yes.',
+    'The big button adds a person in 3 steps: number + name, job, then "payment sound: yes / no".',
     'Order alerts (who hears each step) are in the menu ⋮.',
   ], [
     'పైన నంబర్ ఆర్డర్లు ఒప్పుకునేవారి సంఖ్య. వ్యక్తిని నొక్కితే ఆపడం, ఆర్డర్లు ఒప్పుకోవచ్చా వద్దా, పని మార్చడం, తీసేయడం ("తిరిగి తెచ్చు" తో వెనక్కి).',
-    'వ్యక్తి షీట్‌లో "పేరు & ఏవి తెరవచ్చు": పేరు మార్చి, ఏవి తెరవచ్చో టిక్ చేయండి (పేమెంట్ సౌండ్ కూడా ఒకటి). మీరు "అవును" అన్నాకే సేవ్ అవుతుంది.',
-    'పెద్ద బటన్ వ్యక్తిని చేరుస్తుంది: నంబర్, తర్వాత పని. కొత్తవాళ్లకి పేమెంట్ సౌండ్, వాళ్ల పని స్క్రీన్ మొదట; పూర్తయిన స్టెప్‌లో లేదా వారి షీట్‌లో మార్చండి.',
+    'పేమెంట్ సౌండ్ = వ్యక్తి షీట్ పైన ఉన్న స్విచ్ (ప్రతి వరుసలో 🔊 / 🔇): ఆన్ = వాళ్ల ఫోన్ షాపు పేమెంట్లు చెబుతుంది, ఆఫ్ = చెప్పదు; పని ఏదైనా సరే. "పేరు & ఏవి తెరవచ్చు" లో పేరు, పేజీలు — మీ "అవును" తర్వాతే సేవ్.',
+    'పెద్ద బటన్ 3 స్టెప్పుల్లో చేరుస్తుంది: నంబర్ + పేరు, పని, తర్వాత "పేమెంట్ సౌండ్: అవును / కాదు".',
     'ఆర్డర్ అలర్ట్స్ (ఏ స్టెప్ ఎవరికి) ⋮ మెనూలో.',
   ]),
   '/order-desk/enter': _H('Order at a shop / table', 'షాప్ / టేబుల్ ఆర్డర్', [

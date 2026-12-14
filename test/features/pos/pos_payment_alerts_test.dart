@@ -231,7 +231,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_app(api, const AskodoxPosPaymentAlertsScreen(businessId: 'b1', pollEvery: Duration.zero, view: 'staff')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxPayAlertStaff')), findsOneWidget);
+    // Owner 2026-12-14: "staff" and "who hears" are ONE people list with one switch per person.
+    expect(find.byKey(const Key('askodoxSoundPeople')), findsOneWidget);
 
     // The history page: every alert, unverified, with what the voice did.
     await tester.pumpWidget(const SizedBox());
@@ -514,20 +515,30 @@ void main() {
     expect(find.byKey(const Key('askodoxPayAlertRazorpaySignup')), findsOneWidget, reason: 'owner sees ASKODOX profile sign-up');
   });
 
-  testWidgets('each person picks who hears their payments; a listener mutes / pauses on their own phone', (tester) async {
+  testWidgets('owner 2026-12-14: one ON / OFF per person; the owner asks, a staff phone answers yes / no / nobody', (tester) async {
     tester.view.physicalSize = const Size(900, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    var share = <String, Object?>{'mode': 'all', 'listeners': <Object?>[]};
-    final people = [
-      {'ref': 'me1', 'name': '', 'role': 'owner', 'me': true},
-      {'ref': 'r2', 'name': 'Ravi', 'role': 'cashier', 'me': false},
-    ];
+    Map<String, Object?> person(String key, String name, String role,
+            {bool me = false, bool hears = true, String tells = 'owner', String ask = 'can', bool canTell = true}) =>
+        {
+          'key': key, 'ref': 'r$key', 'name': name, 'role': role, 'last4': key == 'owner' ? '' : key, 'me': me,
+          'is_owner': key == 'owner', 'signed_in': true, 'hears': hears, 'hears_by': 'tick', 'muted_self': false,
+          'can_tell': canTell, 'tells': tells, 'gets_owner_money': true, 'ask': ask,
+          'phone': {'state': 'working', 'reason': ''},
+        };
+    var ownerView = true;
     final api = _Api((m, p, b) {
-      if (p.endsWith('/payment-alerts/share')) share = (b as Map).cast<String, Object?>();
-      if (p.endsWith('/payment-alerts/settings') || p.endsWith('/payment-alerts/share') || p.endsWith('/payment-alerts/listening')) {
-        return {..._settings(), 'people': people, 'my_share': share, 'my_listening': <String, Object?>{}};
+      if (p.endsWith('/payment-sound') || p.contains('/payment-sound/people/')) {
+        return {
+          'enabled': true, 'feature_on': true, 'can_edit': ownerView, 'my_role': ownerView ? 'owner' : 'cashier',
+          'people': ownerView
+              ? [person('owner', '', 'owner', me: true, tells: 'all'), person('3096', 'Chintayya', 'cashier'),
+                  person('0503', 'Raju', 'attendant', hears: false, canTell: false)]
+              : [person('owner', 'Manohar', 'owner', tells: ''), person('3096', 'Chintayya', 'cashier', me: true, ask: 'asked')],
+        };
       }
+      if (p.endsWith('/payment-alerts/settings') || p.endsWith('/payment-alerts/share')) return _settings();
       if (p.endsWith('/payment-alerts/devices')) return {'device_id': 'pad_1', 'devices': <Object?>[]};
       if (p.endsWith('/payment-alerts/events')) return {'events': <Object?>[], 'last_24h': {'count': 0, 'notified_total_paise': 0}};
       return <String, Object?>{};
@@ -535,26 +546,31 @@ void main() {
     await tester.pumpWidget(_app(api, const AskodoxPosPaymentAlertsScreen(businessId: 'b1', pollEvery: Duration.zero, view: 'who')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('askodoxPayAlertSharing')), findsOneWidget);
-    expect(find.text('Ravi'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxPayAlertShare-none')));
+    expect(find.byKey(const Key('askodoxSoundPeople')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxPayAlertRoles')), findsNothing, reason: 'the job never decides the sound');
+    expect(find.byKey(const Key('askodoxSoundTells-0503')), findsNothing, reason: 'a hear-only job is never a money source');
+    expect(find.byKey(const Key('askodoxSoundAsk-3096')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSoundHears-3096')));
     await tester.pumpAndSettle();
-    expect(api.bodies['PUT /api/pos/businesses/b1/payment-alerts/share'], {'mode': 'none', 'listeners': <Object?>[]});
+    expect(api.bodies['PUT /api/pos/businesses/b1/payment-sound/people/3096'], {'hears': false});
+    expect(find.textContaining('Payment sound OFF'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSoundAsk-3096')));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('POST /api/pos/businesses/b1/payment-sound/people/3096/ask'));
 
-    await tester.tap(find.byKey(const ValueKey('askodoxPayAlertShare-some')));
+    // The staff phone: only the owner and themselves; their own three choices, the owner's ask on top.
+    ownerView = false;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(api, const AskodoxPosPaymentAlertsScreen(businessId: 'b1', pollEvery: Duration.zero, view: 'who')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('askodoxPayAlertShareTo-r2')));
+    expect(find.byKey(const Key('askodoxSoundAsked')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSoundAsk-3096')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxSoundTellsAll')));
     await tester.pumpAndSettle();
-    expect(api.bodies['PUT /api/pos/businesses/b1/payment-alerts/share'], {'mode': 'some', 'listeners': ['r2']});
-
-    await tester.tap(find.byKey(const ValueKey('askodoxPayAlertHear-r2')));
+    expect(api.bodies['PUT /api/pos/businesses/b1/payment-alerts/share'], {'mode': 'all', 'listeners': <Object?>[]});
+    await tester.tap(find.byKey(const Key('askodoxSoundTellsOwner')));
     await tester.pumpAndSettle();
-    expect(api.bodies['PUT /api/pos/businesses/b1/payment-alerts/listening'], {'source': 'r2', 'muted': true});
-    await tester.tap(find.byKey(const ValueKey('askodoxPayAlertPause-r2')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1 hour').last);
-    await tester.pumpAndSettle();
-    expect(api.bodies['PUT /api/pos/businesses/b1/payment-alerts/listening'], {'source': 'r2', 'pause_minutes': 60});
+    expect(api.bodies['PUT /api/pos/businesses/b1/payment-alerts/share'], {'mode': 'some', 'listeners': ['rowner']});
   });
 
   testWidgets('wording the phone does not know is asked once: received / sent is remembered on the phone', (tester) async {

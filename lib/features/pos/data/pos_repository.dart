@@ -1358,6 +1358,14 @@ class AskodoxPosRepository {
   /// This phone says how its payment sound is (every shop row of this install).
   Future<AskodoxJson> paymentAlertHeartbeat(String deviceKey, String health) =>
       _send('POST', '/api/pos/me/payment-alerts/heartbeat', body: {'device_key': deviceKey, 'health': health});
+  /// Owner 2026-12-14: one list -- who hears the shop's payments (owner's ON / OFF), does that phone work, where the
+  /// shop money reaching each phone goes.
+  Future<AskodoxJson> paymentSound(String id) => _send('GET', '${_b(id)}/payment-sound');
+  /// The owner's switch for one person ('owner' = the owner's own phone, else the last 4 digits).
+  Future<AskodoxJson> setPaymentSoundHears(String id, String key, bool hears) =>
+      _send('PUT', '${_b(id)}/payment-sound/people/$key', body: {'hears': hears});
+  /// One polite push asking a staff member to let everyone hear the shop money reaching their phone (once a day).
+  Future<AskodoxJson> askPaymentSoundTells(String id, String key) => _send('POST', '${_b(id)}/payment-sound/people/$key/ask');
   /// Who hears MY payments: mode all / none / some (+ chosen people refs). Returns the settings.
   Future<AskodoxJson> setAlertShare(String id, String mode, {List<String> listeners = const []}) =>
       _send('PUT', '${_pa(id)}/share', body: {'mode': mode, 'listeners': listeners});
