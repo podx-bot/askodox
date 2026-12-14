@@ -30,6 +30,8 @@ READY = (
     "/me/family-list",
     # finished shop pages a problem the person said may point at (signup_interview._solutions)
     "/pos/<id>/sale", "/desk/<id>", "/pos/<id>/invoices", "/pos/<id>/customers", "/pos/<id>/items", "/me/bills",
+    # QR print (owner 2026-12-13): the print shop's setup (rates, QR stand, computer)
+    "/pos/<id>/print",
 )
 
 # `/my-shop/<tool>` (chat buttons) -> its page template; the same map as the app's `askodoxShopToolPages`.
@@ -43,6 +45,7 @@ SHOP_TOOLS = {
     "selfshop": "/pos/<id>/selfshop", "deskphone": "/pos/<id>/desk-phone", "returns": "/pos/<id>/returns",
     "bargains": "/pos/<id>/bargains", "camera-eyes": "/pos/<id>/camera-eyes",
     "camera-work": "/pos/<id>/camera-work", "camera-ai": "/pos/<id>/camera-ai",
+    "print": "/pos/<id>/print",
 }
 
 MAX_FROM_ONE_INTERVIEW = 8

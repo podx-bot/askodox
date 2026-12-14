@@ -12947,6 +12947,57 @@
       ]
     },
     {
+      "id": "qr_print_app",
+      "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
+      "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",
+      "expected_behavior": "/order-desk/print?code= or ?slug= (app link askodox.com/s/<slug>/print): 1 files (file / paper scan / photos, one upload per file, data note print_files), 2 how per file (B&W / colour, sides, size, copies, pages; in the shop yes / no), 3 the server's quote total -> Send (seen_total) -> the order track page with the token, the exact amount with paise to the shop's own UPI and 'I have paid'. Live orders: a print card per print order (files, pages, money line never claiming unconfirmed money, Print = print ok (asked once when money is not in) + claim + the signed 5-minute link, Money in cash / UPI, Printed, Handed over); bill / money buttons of food orders hidden for print orders. /pos/:id/print setup (owner / manager): rates said -> preview -> yes / no / stop (GST % once when registered), QR stand (owner UPI, shop link by one yes, payment voice line), computer code -> which computer -> yes; auto print shown only as 'coming later'. One page name 'Print orders' kept apart from 'Printer'.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxPrintQuote",
+          "askodoxPrintSend",
+          "askodoxPrintPaid",
+          "askodoxPrintSetupRates",
+          "askodoxPrintSetupDevice"
+        ],
+        "symbols": [
+          "AskodoxPrintOrderScreen",
+          "AskodoxPrintOrderCard",
+          "AskodoxPrintSetupScreen",
+          "AskodoxPrintTrackCard",
+          "askodoxPrintLinkRoute"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_chat_actions.py",
+          "tests/test_early_access_unlocks.py"
+        ],
+        "flutter": [
+          "test/features/print/print_app_test.dart"
+        ]
+      },
+      "dependencies": [
+        "qr_print_server"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: QR print app piece 3 (owner 2026-12-13 design; 2026-12-14 a payment-voice match = ready for one tap, never auto print)",
+          "date": "2026-12-14"
+        }
+      ]
+    },
+    {
       "api": [
         {
           "method": "POST",
