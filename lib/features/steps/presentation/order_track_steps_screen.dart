@@ -14,6 +14,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequestsPanel;
 import '../../pos/presentation/shop_rating_screens.dart';
 import '../../pack_check/pack_check.dart';
+import '../../print/print_track_card.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
 
@@ -230,7 +231,9 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     final toPay = balance > 0 ? balance : askodoxPosInt(o['estimate_paise']);
     final closed = const ['rejected', 'cancelled'].contains('${o['stage']}');
     final safePay = o['pay_choice'] == 'escrow';
-    final canPay = !safePay && !closed && !(invoice != null && balance == 0) && toPay > 0;
+    // QR print: its own pay box (the exact amount with paise) lives in the print card, never the cash / online sheet.
+    final isPrint = o['print'] is Map;
+    final canPay = !isPrint && !safePay && !closed && !(invoice != null && balance == 0) && toPay > 0;
     final promise = askodoxPosMap(o['promise']);
     final trackUrl = '${askodoxPosMap(o['track'])['url'] ?? ''}';
     final basketId = '${o['basket_id'] ?? ''}';
@@ -339,6 +342,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                 child: const Text('తిరిగి ఇవ్వు (Return)'),
               ),
             ),
+          if (isPrint) AskodoxPrintTrackCard(key: Key('askodoxPrintTrack-${widget.orderId}'), orderId: widget.orderId, order: o, onChanged: _load),
           AskodoxPackCheckCard(key: Key('askodoxOrderTrackPack-${widget.orderId}'), orderId: widget.orderId),
           if ('${o['awb'] ?? ''}'.isNotEmpty)
             AskodoxCourierCard(courier: '${o['courier']}', awb: '${o['awb']}', trackUrl: '${o['track_url'] ?? ''}', te: te),

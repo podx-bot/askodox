@@ -31,6 +31,9 @@ const askodoxEarlyAccessOpen = <String>[
   // My money (owner 2026-12-13, tester advice 32 "అవును, రెండూ చేయండి"): the payments the payment voice heard, in
   // one list
   '/money',
+  // QR print customers (owner 2026-12-13, design qr-print 15.10): customers have no interview, so the print page and
+  // their own order's track page are open for everyone.
+  '/order-desk/print', '/order-desk/track',
 ];
 
 // Owner 2026-12-14: the shop's people page belongs to payment voice (add a person + their payment sound switch).
