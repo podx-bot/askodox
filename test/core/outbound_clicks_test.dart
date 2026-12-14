@@ -22,6 +22,8 @@ const _directLaunchers = {
   'lib/features/money_study/money_study_screen.dart',
   'lib/features/paymail/paymail_screen.dart',
   'lib/features/plans/data/plans_repository.dart',
+  'lib/features/print/print_order_card.dart',
+  'lib/features/print/print_track_card.dart',
   'lib/features/pos/presentation/courier_sheet.dart',
   'lib/features/pos/presentation/delivery_jobs_screens.dart',
   'lib/features/pos/presentation/pos_bills_screens.dart',

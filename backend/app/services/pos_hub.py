@@ -43,6 +43,7 @@ PAGES: Dict[str, tuple] = {
     "orders.op": ("OP & doctors", "OP & డాక్టర్లు"),
     "orders.kiosk": ("Entrance tab", "ఎంట్రన్స్ టాబ్"),
     "orders.pharmacy": ("Pharmacy prescriptions", "మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు"),
+    "orders.print": ("Print orders", "ప్రింట్ ఆర్డర్లు"),
     "money.school": ("Classes & attendance", "క్లాసులు & హాజరు"),
     "money.yield": ("Yield & rates", "యీల్డ్ & రేట్లు"),
     "money": ("Bills & money", "బిల్లులు & డబ్బు"),

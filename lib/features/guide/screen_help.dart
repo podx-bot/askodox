@@ -49,6 +49,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/print': 'finds the shop and opens that tool page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -1525,6 +1526,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పెద్ద బటన్ ముందుకు తీసుకెళ్తుంది: ఇక్కడే తింటారా, పార్సిల్ లేదా డెలివరీనా ఎంచుకోండి. డెలివరీకి అడ్రస్ లేదా మ్యాప్ పిన్ కావాలి.',
     'మొత్తం చూసి "ఆర్డర్ పంపు" నొక్కండి. డబ్బు నేరుగా షాప్‌కే; ASKODOX డబ్బు పట్టుకోదు.',
   ]),
+  '/order-desk/print': _H('Get it printed', 'ప్రింట్ చేయించు', [
+    'Three steps. 1: choose a file (PDF, photo, Word / Excel) or scan a paper with the camera.',
+    '2: for each file pick B&W or colour, one or both sides, size, copies and pages; say if you are in the shop. Tap "See the total" -- the shop\'s own rates.',
+    '3: Send. Your token shows on the next page. Paying first? The exact amount goes to the shop\'s own UPI, then tap "I have paid". Files are removed from ASKODOX after printing.',
+  ], [
+    'మూడు స్టెప్స్. 1: ఫైల్ ఎంచుకోండి (PDF, ఫోటో, Word / Excel) లేదా కెమెరాతో పేపర్ స్కాన్ చేయండి.',
+    '2: ప్రతి ఫైల్‌కి B&W / కలర్, ఒక వైపు / రెండు వైపులా, సైజు, కాపీలు, పేజీలు ఎంచుకోండి; షాప్‌లో ఉన్నారా చెప్పండి. "మొత్తం చూడు" -- షాప్ సొంత రేట్లు.',
+    '3: పంపు. తర్వాతి పేజీలో మీ టోకెన్. ముందే కడితే: సరిగ్గా ఆ మొత్తం షాప్ UPI కి కట్టి "కట్టాను" నొక్కండి. ప్రింట్ అయ్యాక ఫైళ్ళు ASKODOX నుంచి తీసేస్తాం.',
+  ]),
   '/order-desk/track/:oid': _H('My order', 'నా ఆర్డర్', [
     'On top: where your order is now. Below: each step with its time, then your items and the bill.',
     'The big button: how you will pay (cash, or the shop\'s UPI once billed) — or Rate it when it is done.',
@@ -2085,6 +2095,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'The number on top is new tickets. Tap a ticket to see the items, then the big button: Ready, then Served.',
   ], [
     'పైన సంఖ్య కొత్త టికెట్లు. టికెట్ నొక్కి ఐటమ్స్ చూసి, పెద్ద బటన్: రెడీ, తర్వాత వడ్డించాం.',
+  ]),
+  '/pos/:id/print': _H('Print orders', 'ప్రింట్ ఆర్డర్లు', [
+    'Three steps. 1: say or type your page rates (B&W 2, colour 10, both sides 3), check them, then yes / no / stop.',
+    '2: print the QR stand for the counter. It needs your UPI and the shop link; with payment voice on, paid orders come ready to print.',
+    '3: a shop computer (optional): open askodox.com/print there and type its 6 digits. Orders show in Live orders: Print, Money in, Printed.',
+  ], [
+    'మూడు స్టెప్స్. 1: పేజీ రేట్లు చెప్పండి / రాయండి (B&W 2, కలర్ 10, రెండు వైపులా 3), చూసి అవును / కాదు / ఆపు.',
+    '2: కౌంటర్ కోసం QR స్టాండ్ ప్రింట్ చేయండి. దానికి మీ UPI, షాప్ లింక్ కావాలి; పేమెంట్ వాయిస్ ఆన్ అయితే డబ్బు రాగానే ప్రింట్‌కి వస్తుంది.',
+    '3: షాప్ కంప్యూటర్ (ఉంటే): అక్కడ askodox.com/print తెరిచి 6 అంకెలు రాయండి. ఆర్డర్లు "వచ్చిన ఆర్డర్లు" లో: ప్రింట్ చేయి, డబ్బు వచ్చింది, ప్రింట్ అయింది.',
   ]),
   '/pos/:id/printer': _H('Printer', 'ప్రింటర్', [
     'The top shows the printer in use. The big button does a test print, or finds a printer when you have none.',

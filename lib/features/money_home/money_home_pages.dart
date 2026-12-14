@@ -268,6 +268,9 @@ const _sellerSpecs = <_SellerSpec>[
   // Marketplace wave 2B (owner 2026-12-11): medical shops answer prescription photos from buyers nearby.
   _SellerSpec('s.rx', 'orders.rx', 'Prescription photos', 'ప్రిస్క్రిప్షన్ ఫోటోలు', Icons.local_pharmacy_rounded,
       AskodoxLook.good, tool: 'customers|sale', perm: 'sell', need: 'rx'),
+  // QR print (owner 2026-12-13): customers send files by QR, the shop prints; only shops whose kit has the tool.
+  _SellerSpec('s.print', 'orders.print', 'Print orders', 'ప్రింట్ ఆర్డర్లు', Icons.print_rounded, AskodoxLook.accentText,
+      tool: 'desk|sale', perm: 'sell', need: 'print'),
   _SellerSpec('s.followups', 'money.followups', 'Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', Icons.task_alt_rounded,
       AskodoxLook.good, tool: 'customers|sale', perm: 'customers'),
   _SellerSpec('s.members', 'money.members', 'Members & attendance', 'సభ్యులు & హాజరు', Icons.badge_rounded,
@@ -436,6 +439,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.kiosk'),
       AskodoxLaunchEntry.page('s.pharmacy'),
       AskodoxLaunchEntry.page('s.rx'),
+      AskodoxLaunchEntry.page('s.print'),
       AskodoxLaunchEntry.page('s.followups'),
       AskodoxLaunchEntry.page('s.members'),
       AskodoxLaunchEntry.page('s.school'),

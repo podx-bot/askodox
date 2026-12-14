@@ -1,4 +1,6 @@
 import '../../bargain/bargain.dart';
+import '../../print/print_customer_screen.dart';
+import '../../print/print_setup_screen.dart';
 import '../../bargain/group_buy.dart';
 import '../../returns/returns_screens.dart';
 import '../../shop_cameras/shop_cameras_screen.dart';
@@ -151,6 +153,12 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           code: state.uri.queryParameters['code'] ?? '',
           kind: state.uri.queryParameters['kind'] ?? '',
           cart: state.uri.queryParameters['cart'] ?? '')),
+  // QR print (owner 2026-12-13): a customer's files to a shop's printer. `code` = the shop's order QR, `slug` = the
+  // shop link's print page (askodox.com/s/<slug>/print opens here).
+  GoRoute(
+      path: '/order-desk/print',
+      builder: (context, state) => AskodoxPrintOrderScreen(
+          code: state.uri.queryParameters['code'] ?? '', slug: state.uri.queryParameters['slug'] ?? '')),
   GoRoute(
       path: '/order-desk/enter',
       builder: (context, state) =>
@@ -219,6 +227,7 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
+  GoRoute(path: '/my-shop/print', builder: (context, state) => AskodoxShopToolScreen(tool: 'print', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
   GoRoute(
@@ -354,6 +363,7 @@ final askodoxPosRoutes = <GoRoute>[
       path: '/pos/:id/day',
       builder: (context, state) => AskodoxDayStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-22: the shop's one free public page askodox.com/s/<name> (3 steps; only the owner makes it).
+  GoRoute(path: '/pos/:id/print', builder: (context, state) => AskodoxPrintSetupScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/link', builder: (context, state) => AskodoxShopLinkStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-25 ("ఒక్క టచ్" leftovers): change many prices at once (3 steps), and the family shopping list.
   GoRoute(
