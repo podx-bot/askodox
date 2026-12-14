@@ -145,9 +145,9 @@ section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display
   <div class="title" style="font-size:22px">🤖 మనిషి లేని ప్రింట్ బాక్స్: సెటప్</div>
   <div class="sub" style="margin-bottom:12px">పెద్ద వెండింగ్ మిషన్ అక్కర్లేదు. షాప్‌లో ఉన్న జిరాక్స్ / ప్రింటర్ మిషన్ + ఒక పాత ఫోన్ చాలు.</div>
   <div class="dia">
-    <div class="node"><div class="big">📱</div><div><div class="h">కస్టమర్ ఫోన్</div><div class="d">QR స్కాన్ → ఫైల్ / ఆధార్ / PAN → B&amp;W / కలర్, ఒక వైపు / రెండు వైపులా → కట్టు</div></div></div>
+    <div class="node"><div class="big">📱</div><div><div class="h">కస్టమర్ ఫోన్</div><div class="d">QR స్కాన్ → ఫైల్ / ఆధార్ / PAN → B&amp;W / కలర్, ఒక వైపు / రెండు వైపులా → మిషన్ స్క్రీన్ QR తో కట్టు</div></div></div>
     <div class="link">▼ ఇంటర్నెట్</div>
-    <div class="node cloud"><div class="big">☁️</div><div><div class="h">ASKODOX సర్వర్</div><div class="d">పేజీలు లెక్కిస్తుంది, కార్డులు అసలు సైజ్‌లో పేజీ మీద పెడుతుంది, డబ్బు వచ్చిందో చెక్ చేస్తుంది, బాక్స్‌కి పంపుతుంది</div></div></div>
+    <div class="node cloud"><div class="big">☁️</div><div><div class="h">ASKODOX సర్వర్</div><div class="d">పేజీలు లెక్కిస్తుంది, కార్డులు అసలు సైజ్‌లో పెడుతుంది, ఒక్కో జాబ్‌కి వేరే Razorpay QR చేస్తుంది, Razorpay “వచ్చింది” అనగానే బాక్స్‌కి పంపుతుంది</div></div></div>
     <div class="link">▼ ఇంటర్నెట్</div>
     <div class="pair">
       <div class="node"><div class="big">📲</div><div class="h">ప్రింట్ బాక్స్</div><div class="d">పాత Android ఫోన్ / ట్యాబ్, స్టాండ్ మీద, చార్జింగ్‌లో. స్క్రీన్ మీద లైవ్ QR, మాట్లాడుతుంది</div></div>
@@ -155,57 +155,55 @@ section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display
       <div class="node"><div class="big">🖨️</div><div class="h">ప్రింటర్ / జిరాక్స్ మిషన్</div><div class="d">B&amp;W / కలర్, రెండు వైపులా, కాపీలు: ప్రతి జాబ్‌కి బాక్స్ చెబుతుంది</div></div>
     </div>
   </div>
-  <div class="note" style="margin-top:12px">Wi-Fi / LAN లేని, USB మాత్రమే ఉన్న మిషన్ అయితే ఫోన్ బదులు చిన్న బాక్స్ (Raspberry Pi లాంటిది) USB వైర్‌తో కలుపుతాం.</div>
-  <div class="foot">డబ్బు నేరుగా షాప్ ఓనర్ ఖాతాకే. ASKODOX మధ్యలో పట్టుకోదు. ఆధార్ / PAN ఫైళ్ళు ప్రింట్ అవ్వగానే తీసేస్తాం.</div>
+  <div class="note" style="margin-top:12px">ప్రింటర్‌కి Wi-Fi / LAN ఉండాలి, డబ్బా మీద AirPrint / Mopria గుర్తు ఉండాలి. USB మాత్రమే ఉన్న మిషన్లు తర్వాత, చెక్ చేసిన మోడల్స్‌కే.</div>
+  <div class="foot">డబ్బు నేరుగా షాప్ సొంత Razorpay ఖాతాకే. ASKODOX మధ్యలో పట్టుకోదు. SMS చదివి ఎప్పుడూ ప్రింట్ చేయదు. ఆధార్ / PAN ఫైళ్ళు ప్రింట్ అవ్వగానే తీసేస్తాం.</div>
 </section>
 
 <!-- B1 app or web -->
 <section id="b1" class="p440">
-  <div class="cap"><div class="num">1</div><div><div class="who">కస్టమర్</div><div class="title">స్కాన్ చేయగానే: యాప్ లేదా వెబ్</div><div class="sub">యాప్ ఉంటే స్కాన్ చేయగానే నేరుగా యాప్ తెరుచుకుంటుంది. లేకపోతే ఈ పేజీ.</div></div></div>
+  <div class="cap"><div class="num">1</div><div><div class="who">కస్టమర్</div><div class="title">స్కాన్ చేయగానే ప్రింట్ పేజీ</div><div class="sub">యాప్ అక్కర్లేదు. యాప్ ఉంటే నేరుగా యాప్‌లో తెరుచుకుంటుంది. యాప్ గురించి ప్రింట్ అయ్యాకే చెబుతాం.</div></div></div>
   <div class="phone">
     <div class="sbar"><span>8:42 PM</span><span>📶 🔋</span></div>
     <div class="url"><div>🔒 askodox.com/s/sai-xerox/print</div></div>
     <div class="screen">
       <div class="small b" style="color:var(--teal);font-size:14px">శ్రీ సాయి జిరాక్స్ · ప్రింట్ బాక్స్</div>
-      <div class="pagetitle" style="font-size:20px">🖨️ 24 గంటలు · మనిషి లేకుండా ప్రింట్</div>
+      <div class="pagetitle" style="font-size:20px">🖨️ ఏ సమయంలోనైనా · మనిషి లేకుండా ప్రింట్</div>
       <div><span class="pill g">✓ మిషన్ రెడీ</span><span class="pill g">పేపర్ ✓</span><span class="pill g">ఇంక్ ✓</span></div>
-      <div class="card" style="margin-top:12px;border:2px solid var(--saf)">
-        <div class="b t15">📲 ASKODOX యాప్‌తో ఇంకా సులువు</div>
-        <div class="small" style="color:var(--brown);font-size:13.5px;margin-top:4px">• కార్డ్ ఫోటో అంచులు దానంతట అదే కట్ అవుతాయి<br>• మీ ఆధార్ / PAN కాపీ మళ్ళీ కావాలంటే ఒక్క టచ్<br>• ప్రింట్ రెడీ అయితే నోటిఫికేషన్</div>
-        <div class="btn main">యాప్ డౌన్‌లోడ్ చేయి</div>
-        <div class="small" style="text-align:center;margin-top:6px">డౌన్‌లోడ్ అయ్యాక ఇదే షాప్ ప్రింట్ పేజీ తెరుచుకుంటుంది</div>
+      <div class="card" style="margin-top:12px">
+        <div class="b t15">ఎలా పనిచేస్తుంది</div>
+        <div class="small" style="color:var(--brown);font-size:13.5px;margin-top:4px">1. ఫైల్ / ఆధార్ ఫోటో ఎంచుకోండి<br>2. B&amp;W / కలర్, ఒక వైపు / రెండు వైపులా<br>3. మిషన్ స్క్రీన్ మీద QR తో కట్టండి<br>4. కట్టగానే ప్రింట్ వస్తుంది</div>
       </div>
-      <div class="btn out">వద్దు, వెబ్‌లోనే కొనసాగు</div>
-      <div class="small" style="margin-top:10px">వెబ్‌లో కూడా అన్నీ పనిచేస్తాయి. యాప్ తప్పనిసరి కాదు.</div>
+      <div class="btn main">మొదలుపెట్టు</div>
+      <div class="note">🔒 ఫైళ్ళు ప్రింట్ కోసమే. ప్రింట్ అవ్వగానే తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం.</div>
+      <div class="small" style="margin-top:10px">కరెన్సీ నోట్లు, నకిలీ పత్రాలు ప్రింట్ చేయకూడదు.</div>
     </div>
   </div>
 </section>
 
 <!-- B2 what to print -->
 <section id="b2" class="p440">
-  <div class="cap"><div class="num">2</div><div><div class="who">కస్టమర్</div><div class="title">ఏం ప్రింట్ కావాలి?</div><div class="sub">ఒక్క టచ్‌తో ఎంచుకుంటారు.</div></div></div>
+  <div class="cap"><div class="num">2</div><div><div class="who">కస్టమర్</div><div class="title">ఏం ప్రింట్ కావాలి?</div><div class="sub">ఫోన్‌లో ఉన్నదే. జిరాక్స్ గ్లాస్ అక్కర్లేదు.</div></div></div>
   <div class="phone">
     <div class="sbar"><span>8:43 PM</span><span>📶 🔋</span></div>
     <div class="url"><div>🔒 askodox.com/s/sai-xerox/print</div></div>
     <div class="screen">
       <div class="pagetitle">ఏం ప్రింట్ చేయాలి?</div>
-      <div class="tile"><div class="ti">🪪</div><div><div class="tt">ID కార్డ్ కాపీ</div><div class="td">ఆధార్, PAN, ఓటర్ ID, లైసెన్స్ · ముందు + వెనుక ఒకే పేజీలో, అసలు కార్డ్ సైజ్‌లో</div></div></div>
-      <div class="tile"><div class="ti">📄</div><div><div class="tt">ఫైల్</div><div class="td">PDF, ఫోటో, Word · ఆధార్ PDF కూడా (పాస్‌వర్డ్ ఒక్కసారి అడుగుతాం)</div></div></div>
-      <div class="tile"><div class="ti">📸</div><div><div class="tt">కాగితం ఫోటో తీసి కాపీ</div><div class="td">మీ దగ్గర ఉన్న కాగితాన్ని ఫోన్‌తో ఫోటో తీస్తే చాలు</div></div></div>
-      <div class="tile off"><div class="ti">🖨️</div><div><div class="tt">మిషన్ గ్లాస్ మీద పెట్టి జిరాక్స్</div><div class="td">త్వరలో: మిషన్ స్కానర్‌తో</div></div></div>
+      <div class="tile"><div class="ti">🪪</div><div><div class="tt">ID కార్డ్ కాపీ</div><div class="td">ఆధార్, PAN, ఓటర్ ID, లైసెన్స్ · ముందు + వెనుక ఫోటోలు · ఒకే పేజీలో అసలు సైజ్‌లో</div></div></div>
+      <div class="tile"><div class="ti">📄</div><div><div class="tt">PDF</div><div class="td">ఆధార్ PDF కూడా: పాస్‌వర్డ్ ఒక్కసారి అడుగుతాం, ఎక్కడా దాచం</div></div></div>
+      <div class="tile"><div class="ti">🖼️</div><div><div class="tt">ఫోటో / కాగితం ఫోటో</div><div class="td">గ్యాలరీ నుంచి, లేదా కాగితాన్ని ఇప్పుడే ఫోటో తీసి</div></div></div>
+      <div class="small" style="margin-top:6px">Word / Excel ఫైల్ అయితే ఫోన్‌లోనే PDF గా సేవ్ చేసి పంపండి.</div>
     </div>
   </div>
 </section>
 
 <!-- B3 ID cards side by side -->
 <section id="b3" class="p440">
-  <div class="cap"><div class="num">3</div><div><div class="who">కస్టమర్</div><div class="title">ఆధార్, PAN పక్కపక్కన</div><div class="sub">ముందు, వెనుక ఫోటోలు తీస్తే ASKODOX వాటిని అసలు కార్డ్ సైజ్‌లో ఒకే A4 పేజీ మీద పెడుతుంది.</div></div></div>
+  <div class="cap"><div class="num">3</div><div><div class="who">కస్టమర్</div><div class="title">ఆధార్, PAN పక్కపక్కన: ASKODOX తనే అమర్చుతుంది</div><div class="sub">ఫోటోల్లో కార్డ్ అంచులు కట్ చేసి, అసలు కార్డ్ సైజ్‌లో ఒకే A4 పేజీ మీద పెడుతుంది. కట్టే ముందే అసలు పేజీ చూపిస్తుంది.</div></div></div>
   <div class="phone">
     <div class="sbar"><span>8:44 PM</span><span>📶 🔋</span></div>
-    <div class="appbar"><div class="sq">←</div><div class="sp">ID కార్డ్ కాపీ</div></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/print/…</div></div>
     <div class="screen" style="min-height:560px;padding-top:10px">
-      <div><span class="chip on">ఆధార్ ✓</span><span class="chip on">PAN ✓</span><span class="chip">ఓటర్ ID</span><span class="chip">లైసెన్స్</span></div>
-      <div class="small" style="margin:8px 0 2px;color:var(--brown)">ఆధార్: ముందు ✓ వెనుక ✓ &nbsp;·&nbsp; PAN: ముందు ✓ వెనుక ✓</div>
+      <div class="small" style="margin:0 0 2px;color:var(--brown)">ఫోటోలు: ఆధార్ ముందు ✓ వెనుక ✓ · PAN ముందు ✓ వెనుక ✓</div>
       <div class="a4">
         <div class="idc"><div class="ph"></div><div class="ln" style="top:18px"></div><div class="ln" style="top:26px;right:20px"></div><div class="ln" style="top:34px"></div><span class="tag">ఆధార్ ముందు</span></div>
         <div class="idc back"><div class="ln" style="top:14px"></div><div class="ln" style="top:22px"></div><div class="ln" style="top:30px;right:30px"></div><span class="tag">ఆధార్ వెనుక</span></div>
@@ -213,8 +211,9 @@ section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display
         <div class="idc back"><div class="ln" style="top:14px"></div><div class="ln" style="top:22px;right:20px"></div><span class="tag">PAN వెనుక</span></div>
       </div>
       <div class="small" style="text-align:center">A4 · ఒక వైపు · అసలు కార్డ్ సైజ్ (8.6 × 5.4 సెం.మీ)</div>
-      <div><span class="chip on">పక్కపక్కన</span><span class="chip">ఒకదాని కింద ఒకటి</span><span class="chip">+ ఇంకో కార్డ్</span></div>
-      <div class="note">🔒 కార్డ్ ఫోటోలు ప్రింట్ కోసమే. ప్రింట్ అవ్వగానే తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం.</div>
+      <div class="b t15" style="margin-top:8px">ఇలా వస్తుంది, సరేనా?</div>
+      <div class="row"><div class="btn main">అవును</div><div class="btn out">మళ్ళీ ఫోటో</div></div>
+      <div class="small" style="margin-top:6px">అంచులు కనిపించకపోతే: కార్డ్‌ని ముదురు బల్ల మీద పెట్టి ఫోటో తీయండి.</div>
     </div>
   </div>
 </section>
@@ -239,7 +238,7 @@ section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display
         <div class="sumrow"><span>ID కాపీ · 1 పేజీ × 2 కాపీలు × ₹2</span><span>₹4</span></div>
         <div class="sumtot"><span>మొత్తం</span><span>₹4</span></div>
       </div>
-      <div class="btn main">కట్టి ప్రింట్ చేయి</div>
+      <div class="btn main">కట్టు</div>
       <div class="small" style="margin-top:8px">రేట్లు షాప్ పెట్టినవే.</div>
     </div>
   </div>
@@ -247,98 +246,99 @@ section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display
 
 <!-- B5 pay -->
 <section id="b5" class="p440">
-  <div class="cap"><div class="num">5</div><div><div class="who">కస్టమర్</div><div class="title">కట్టడం: షాప్ ఖాతాకే</div><div class="sub">మనిషి లేడు కాబట్టి డబ్బు బ్యాంక్ నిర్ధారించిన తర్వాతే ప్రింట్ మొదలవుతుంది.</div></div></div>
+  <div class="cap"><div class="num">5</div><div><div class="who">కస్టమర్</div><div class="title">మిషన్ స్క్రీన్ మీద QR తో కట్టడం</div><div class="sub">ఈ జాబ్‌కే వేరే QR, సరిగ్గా ₹4 కి. అది మిషన్ స్క్రీన్ మీదే వస్తుంది, కాబట్టి కట్టేవాళ్ళు మిషన్ దగ్గరే ఉంటారు.</div></div></div>
   <div class="phone">
     <div class="sbar"><span>8:45 PM</span><span>📶 🔋</span></div>
-    <div class="appbar"><div class="sq">←</div><div class="sp">కట్టండి</div></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/o/…</div></div>
     <div class="screen" style="min-height:560px">
       <div class="small" style="text-align:center">మీ టోకెన్</div>
       <div class="token">12</div>
-      <div class="card">
-        <div class="small" style="text-align:center">శ్రీ సాయి జిరాక్స్ ఖాతాకి</div>
-        <div class="amount">₹4.37</div>
-        <div class="btn main">UPI యాప్‌లో కట్టు</div>
-        <div class="small" style="text-align:center;margin-top:6px">PhonePe · GPay · Paytm · BHIM</div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:40px">📲 ➜ 🖥️</div>
+        <div class="b t15">మిషన్ స్క్రీన్ మీద “టోకెన్ 12” QR ని PhonePe / GPay / Paytm తో స్కాన్ చేసి కట్టండి</div>
+        <div class="amount" style="margin-top:6px">₹4</div>
+        <div class="small">శ్రీ సాయి జిరాక్స్ ఖాతాకి · 5 నిమిషాల్లో</div>
       </div>
-      <div class="okline" style="text-align:center">✓ డబ్బు వచ్చింది · బ్యాంక్ నిర్ధారించింది</div>
-      <div class="note">డబ్బు వచ్చినా మిషన్ ప్రింట్ చేయలేకపోతే (పేపర్ ఇరుక్కుంటే) ప్రింట్ కాని పేజీల డబ్బు వెనక్కి వస్తుంది.</div>
+      <div class="okline" style="text-align:center">✓ ₹4 వచ్చింది · Razorpay నిర్ధారించింది</div>
+      <div class="note">ఇంటి నుంచి కట్టలేరు. మిషన్ దగ్గరికి వచ్చాకే QR వస్తుంది, అప్పుడే ప్రింట్. ప్రింట్ కాకపోతే మీ డబ్బు షాప్ తిరిగి ఇస్తుంది.</div>
     </div>
   </div>
 </section>
 
 <!-- B6 printing -->
 <section id="b6" class="p440">
-  <div class="cap"><div class="num">6</div><div><div class="who">కస్టమర్</div><div class="title">మిషన్ దగ్గరే ఉన్నారు → ప్రింట్ మొదలు</div><div class="sub">బాక్స్ స్క్రీన్ మీద QR స్కాన్ చేసినవాళ్ళు అక్కడే ఉన్నారని తెలుస్తుంది, కాబట్టి కట్టగానే ప్రింట్.</div></div></div>
+  <div class="cap"><div class="num">6</div><div><div class="who">కస్టమర్</div><div class="title">కట్టగానే ప్రింట్</div><div class="sub">Razorpay “వచ్చింది” అనగానే బాక్స్ ప్రింటర్‌కి పంపుతుంది. మనిషి అక్కర్లేదు.</div></div></div>
   <div class="phone">
     <div class="sbar"><span>8:46 PM</span><span>📶 🔋</span></div>
-    <div class="appbar"><div class="sq">←</div><div class="sp">టోకెన్ 12</div></div>
+    <div class="url"><div>🔒 askodox.com/s/sai-xerox/o/…</div></div>
     <div class="screen" style="min-height:560px">
       <div class="steps">
         <div class="done"><div class="dot">✓</div>పంపాం</div>
         <div class="done"><div class="dot">✓</div>కట్టారు</div>
-        <div class="now"><div class="dot">🖨</div>ప్రింట్</div>
-        <div><div class="dot"></div>అందింది</div>
+        <div class="done"><div class="dot">✓</div>ప్రింట్</div>
+        <div class="now"><div class="dot">✓</div>రెడీ</div>
       </div>
-      <div style="text-align:center;font-size:54px;margin-top:16px">🖨️</div>
-      <div class="title" style="text-align:center">ప్రింట్ అవుతోంది · 1 / 2</div>
-      <div class="bar" style="margin:10px auto"><div style="width:50%"></div></div>
-      <div class="t15" style="text-align:center">మిషన్ కింది ట్రేలో మీ కాగితాలు వస్తాయి</div>
-      <div class="btn out" style="margin-top:18px">అందింది</div>
-      <div class="note">ఇంటి నుంచి పంపితే: మిషన్ దగ్గరికి వచ్చి బాక్స్ స్క్రీన్ మీద QR స్కాన్ చేశాకే ప్రింట్ మొదలవుతుంది. వేరేవాళ్ళు మీ కాగితాలు తీసుకోరు.</div>
+      <div style="text-align:center;font-size:54px;margin-top:12px">✅</div>
+      <div class="title" style="text-align:center">టోకెన్ 12 ప్రింట్ రెడీ</div>
+      <div class="t15" style="text-align:center">మిషన్ కింది ట్రేలో తీసుకోండి</div>
+      <div class="note">🗑️ మీ ఫైళ్ళు ఇప్పుడే తీసేశాం.</div>
+      <div class="card" style="margin-top:14px;border:2px solid var(--saf)">
+        <div class="b t15">📲 తర్వాతిసారి ASKODOX యాప్‌తో ఇంకా సులువు</div>
+        <div class="small" style="color:var(--brown)">కార్డ్ ఫోటో అంచులు ఫోన్‌లోనే కట్ అవుతాయి · ప్రింట్ రెడీ అయితే నోటిఫికేషన్</div>
+        <div class="row"><div class="btn main" style="font-size:14.5px">యాప్ తీసుకో</div><div class="btn grey" style="font-size:14.5px">వద్దు</div></div>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- B7 box screens -->
 <section id="b7" class="p920">
-  <div class="cap"><div class="num shop">7</div><div><div class="who shop">మిషన్ పక్కన ఉన్న బాక్స్ (పాత ఫోన్ / ట్యాబ్)</div><div class="title">బాక్స్ స్క్రీన్: మూడు స్థితులు</div><div class="sub">బాక్స్ ప్రతి నిమిషం మిషన్‌ని అడుగుతుంది: ఆన్‌లో ఉందా, పేపర్ ఉందా, ఇంక్ ఉందా. ఏదైనా లేకపోతే డబ్బు తీసుకోదు.</div></div></div>
+  <div class="cap"><div class="num shop">7</div><div><div class="who shop">మిషన్ పక్కన ఉన్న బాక్స్ (పాత ఫోన్ / ట్యాబ్)</div><div class="title">బాక్స్ స్క్రీన్</div><div class="sub">బాక్స్ ప్రతి 10 సెకన్లకు మిషన్‌ని అడుగుతుంది: ఆన్‌లో ఉందా, పేపర్ ఉందా, ఇంక్ ఉందా. ఏదైనా లేకపోతే QR చూపించదు, డబ్బు తీసుకోదు.</div></div></div>
   <div class="screen3">
-    <div><div class="boxlabel">రెడీ</div><div class="box"><div class="boxin">
-      <div class="b" style="font-size:18px">📄 ప్రింట్ కోసం స్కాన్ చేయండి</div>
+    <div><div class="boxlabel">కట్టడానికి</div><div class="box"><div class="boxin">
+      <div class="b" style="font-size:17px">టోకెన్ 12 · ₹4</div>
       <canvas id="qr2" width="170" height="170"></canvas>
-      <div class="small">QR ప్రతి నిమిషం మారుతుంది</div>
-      <div><span class="pill g">పేపర్ ✓</span><span class="pill g">ఇంక్ 64%</span><span class="pill g">ఆన్‌లైన్ ✓</span></div>
-      <div class="small">ID కాపీ · ఫైల్ · ఫోటో కాపీ</div>
+      <div class="small">PhonePe / GPay / Paytm తో స్కాన్ చేయండి<br>ఈ QR ఈ టోకెన్‌కే, 5 నిమిషాలే</div>
+      <div><span class="pill g">పేపర్ ✓</span><span class="pill g">ఇంక్ 64%</span></div>
+      <div class="small" style="margin-top:6px">కొత్తవాళ్ళు: స్టాండ్ మీద QR స్కాన్ చేయండి</div>
     </div></div></div>
     <div><div class="boxlabel">ప్రింట్ అవుతోంది</div><div class="box"><div class="boxin" style="background:var(--saf2)">
       <div class="small">టోకెన్</div>
       <div class="token" style="font-size:64px">12</div>
-      <div class="b t15">ప్రింట్ అవుతోంది 1 / 2</div>
+      <div class="b t15">ప్రింట్ అవుతోంది</div>
       <div class="bar"><div style="width:50%"></div></div>
-      <div class="small" style="color:var(--brown)">🔊 “టోకెన్ 12, మీ కాగితాలు కింద ట్రేలో వస్తున్నాయి”</div>
-      <div class="small">తర్వాతి జాబ్: టోకెన్ 12 “అందింది” అన్నాక / 1 నిమిషం తర్వాత</div>
+      <div class="small" style="color:var(--brown)">🔊 “ట్రేలో ఎవరి కాగితాలైనా ఉంటే పక్కన పెట్టండి. టోకెన్ 12, మీ కాగితాలు వస్తున్నాయి”</div>
     </div></div></div>
     <div><div class="boxlabel">ఆగింది</div><div class="box"><div class="boxin" style="background:#fdecea">
       <div style="font-size:46px">⚠️</div>
       <div class="b" style="font-size:18px">పేపర్ అయిపోయింది</div>
-      <div class="t15">ఇప్పుడు కొత్త ఆర్డర్లు తీసుకోవట్లేదు</div>
+      <div class="t15">ఇప్పుడు ప్రింట్ చేయట్లేదు</div>
       <div><span class="pill r">పేపర్ ✗</span></div>
-      <div class="small">ఓనర్‌కి చెప్పాం. QR స్కాన్ చేసినా “ఇప్పుడు పనిచేయట్లేదు” అని చూపిస్తుంది, డబ్బు అడగదు.</div>
+      <div class="small">ఓనర్‌కి చెప్పాం. QR రాదు, డబ్బు అడగదు. పేపర్ పెట్టగానే మళ్ళీ మొదలు.</div>
     </div></div></div>
   </div>
 </section>
 
 <!-- B8 owner phone -->
 <section id="b8" class="p440">
-  <div class="cap"><div class="num shop">8</div><div><div class="who shop">ఓనర్ ఫోన్ (ఎక్కడ ఉన్నా)</div><div class="title">బాక్స్ ఎలా ఉంది, ఈరోజు ఎంత</div><div class="sub">సమస్య వస్తేనే ఓనర్‌కి మెసేజ్. మిగతాది బాక్స్ తనే చేసుకుంటుంది.</div></div></div>
+  <div class="cap"><div class="num shop">8</div><div><div class="who shop">ఓనర్ ఫోన్ (ఎక్కడ ఉన్నా)</div><div class="title">బాక్స్ ఎలా ఉంది, ఈరోజు ఎంత</div><div class="sub">సమస్య వస్తేనే ఓనర్‌కి మెసేజ్. డబ్బు వెనక్కి ఇవ్వడం ఓనర్ నిర్ణయమే, ASKODOX తనంతట తాను ఇవ్వదు.</div></div></div>
   <div class="phone">
     <div class="sbar"><span>9:10 PM</span><span>📶 🔋</span></div>
-    <div class="banner"><div class="bi">A</div><div>⚠️ ప్రింట్ బాక్స్: పేపర్ అయిపోయింది<br><span style="color:#bbb;font-size:12px">శ్రీ సాయి జిరాక్స్ · 9:02 PM</span></div></div>
+    <div class="banner"><div class="bi">A</div><div>⚠️ ప్రింట్ బాక్స్: పేపర్ ఇరుక్కుంది<br><span style="color:#bbb;font-size:12px">టోకెన్ 15 · ₹6 · 9:02 PM</span></div></div>
     <div class="appbar"><div class="sq">☰</div><div class="sp">ASKODOX</div><div class="sq">+</div></div>
     <div class="screen" style="min-height:500px">
       <div class="pagetitle">ప్రింట్ బాక్స్</div>
       <div class="card">
-        <div><span class="pill r">పేపర్ ✗</span><span class="pill g">ఇంక్ 64%</span><span class="pill g">ఆన్‌లైన్ ✓</span></div>
+        <div><span class="pill r">ఆగింది</span><span class="pill g">ఇంక్ 64%</span><span class="pill g">ఆన్‌లైన్ ✓</span></div>
         <div class="sumrow" style="margin-top:8px"><span>ఈరోజు ప్రింట్ ఆర్డర్లు</span><b>37</b></div>
-        <div class="sumrow"><span>ఈరోజు డబ్బు (షాప్ ఖాతాకి)</span><b>₹412</b></div>
-        <div class="sumrow"><span>ఆటో ప్రింట్</span><b style="color:var(--green)">ఆన్ ✓</b></div>
+        <div class="sumrow"><span>ఈరోజు డబ్బు (షాప్ Razorpay కి)</span><b>₹412</b></div>
       </div>
       <div class="card" style="border:2px solid var(--saf)">
-        <div class="b">టోకెన్ 15 · పేపర్ ఇరుక్కుంది</div>
-        <div class="small" style="color:var(--brown)">2 లో 1 పేజీ ప్రింట్ అయింది. 1 పేజీ ₹2 వెనక్కి ఇవ్వాలి.</div>
-        <div class="row"><div class="btn main" style="font-size:14.5px">₹2 వెనక్కి ఇవ్వు</div><div class="btn out" style="font-size:14.5px">మళ్ళీ ప్రింట్</div></div>
+        <div class="b">టోకెన్ 15 · ₹6 · ప్రింట్ కాలేదు</div>
+        <div class="small" style="color:var(--brown)">పేపర్ తీసి మళ్ళీ ప్రింట్ చేయండి, లేదా Razorpay యాప్‌లో ₹6 వెనక్కి పంపండి.</div>
+        <div class="row"><div class="btn main" style="font-size:14.5px">మళ్ళీ ప్రింట్</div><div class="btn out" style="font-size:14.5px">వెనక్కి పంపేశాను</div></div>
       </div>
-      <div class="note">పేపర్ పెట్టగానే బాక్స్ తనే మళ్ళీ ఆర్డర్లు తీసుకుంటుంది.</div>
+      <div class="note">పేపర్ సరిచేయగానే బాక్స్ తనే మళ్ళీ మొదలవుతుంది.</div>
     </div>
     <div class="eyebar"><div class="ic">+</div><div class="box">బాక్స్ గురించి అడగండి…</div><div class="ic">👁</div><div class="ic">🎤</div></div>
   </div>
@@ -348,27 +348,26 @@ section{background:var(--cream);padding:18px 18px 22px;margin:0 0 30px 0;display
 <section id="b9" class="p520">
   <div class="title" style="font-size:22px">🛡️ మనిషి లేనప్పుడు ఏదైనా తప్పితే?</div>
   <div class="sub" style="margin-bottom:12px">ప్రతి సమస్యకి బాక్స్ తనే దారి చూసుకుంటుంది.</div>
-  <div class="wi"><div class="e">📄</div><div><div class="q">పేపర్ / ఇంక్ అయిపోతే, మిషన్ ఆఫ్ అయితే</div><div class="an">ముందే చెక్ చేస్తుంది. QR పేజీ “ఇప్పుడు పనిచేయట్లేదు” అంటుంది, డబ్బు అడగదు. ఓనర్‌కి మెసేజ్.</div></div></div>
-  <div class="wi"><div class="e">🧻</div><div><div class="q">ప్రింట్ మధ్యలో పేపర్ ఇరుక్కుంటే</div><div class="an">ప్రింట్ కాని పేజీలు మిషన్ చెబుతుంది. మిగతావి మళ్ళీ ప్రింట్, లేదా ఆ డబ్బు వెనక్కి (ఓనర్ ఒక్క టచ్).</div></div></div>
-  <div class="wi"><div class="e">💸</div><div><div class="q">నకిలీ పేమెంట్ మెసేజ్</div><div class="an">బ్యాంక్ నిర్ధారించిన డబ్బుకే ప్రింట్. నకిలీ SMS తో ప్రింట్ అవ్వదు.</div></div></div>
-  <div class="wi"><div class="e">🏠</div><div><div class="q">ఇంటి నుంచి పంపి తర్వాత వస్తే</div><div class="an">మిషన్ దగ్గర బాక్స్ స్క్రీన్ QR స్కాన్ చేశాకే ప్రింట్. కాగితాలు ట్రేలో పడి ఉండవు.</div></div></div>
-  <div class="wi"><div class="e">👥</div><div><div class="q">ఇద్దరు ఒకేసారి</div><div class="an">ఒకసారి ఒక్క జాబ్. స్క్రీన్ మీద టోకెన్ పెద్దగా. రెండో జాబ్ తర్వాత.</div></div></div>
-  <div class="wi"><div class="e">🎨</div><div><div class="q">కలర్ / రెండు వైపులా లేని మిషన్</div><div class="an">ఆ ఎంపిక కస్టమర్‌కి కనిపించదు. మిషన్ చేయగలిగిందే అడుగుతాం.</div></div></div>
-  <div class="wi"><div class="e">📶</div><div><div class="q">ఇంటర్నెట్ పోతే</div><div class="an">కొత్త ఆర్డర్లు ఆగుతాయి. కట్టినవి నెట్ రాగానే ప్రింట్, లేదా డబ్బు వెనక్కి.</div></div></div>
-  <div class="wi"><div class="e">🔒</div><div><div class="q">ఆధార్ / PAN సురక్షితమా</div><div class="an">ప్రింట్ అవ్వగానే ఫైల్ తీసేస్తాం. AI చదవదు. బాక్స్ ఫోన్‌లో ఏదీ సేవ్ అవ్వదు.</div></div></div>
+  <div class="wi"><div class="e">📄</div><div><div class="q">పేపర్ / ఇంక్ అయిపోతే, మిషన్ ఆఫ్ అయితే</div><div class="an">ముందే చెక్ చేస్తుంది. QR చూపించదు, డబ్బు అడగదు. ఓనర్‌కి మెసేజ్.</div></div></div>
+  <div class="wi"><div class="e">🧻</div><div><div class="q">ప్రింట్ మధ్యలో పేపర్ ఇరుక్కుంటే</div><div class="an">జాబ్ ఆపేస్తుంది. ఓనర్‌కి “మళ్ళీ ప్రింట్ / డబ్బు వెనక్కి” వస్తుంది. కస్టమర్‌కి “షాప్ తిరిగి ఇస్తుంది”.</div></div></div>
+  <div class="wi"><div class="e">💸</div><div><div class="q">నకిలీ పేమెంట్, వేరేవాళ్ళ డబ్బు</div><div class="an">ఒక్కో టోకెన్‌కి వేరే QR. Razorpay ఆ QR కే “వచ్చింది” అంటేనే ఆ జాబ్ ప్రింట్. SMS తో ఎప్పుడూ కాదు.</div></div></div>
+  <div class="wi"><div class="e">🏠</div><div><div class="q">ఇంటి నుంచి పంపితే</div><div class="an">ఫైల్ రెడీ చేసుకోవచ్చు. కట్టే QR మిషన్ స్క్రీన్ మీదే వస్తుంది, కాబట్టి వచ్చాకే ప్రింట్.</div></div></div>
+  <div class="wi"><div class="e">👥</div><div><div class="q">ఇద్దరు ఒకేసారి</div><div class="an">ఒకసారి ఒక్క జాబ్. స్క్రీన్ మీద టోకెన్ పెద్దగా, మాటలో కూడా చెబుతుంది.</div></div></div>
+  <div class="wi"><div class="e">⏰</div><div><div class="q">ఆలస్యంగా కడితే / రద్దు చేశాక కడితే</div><div class="an">QR 5 నిమిషాలే. తర్వాత వచ్చిన డబ్బుకి ప్రింట్ రాదు, ఓనర్‌కి “వెనక్కి ఇవ్వండి” వెళ్తుంది.</div></div></div>
+  <div class="wi"><div class="e">🔌</div><div><div class="q">కరెంట్ పోయి వస్తే</div><div class="an">బాక్స్ ఫోన్ తనే ASKODOX బాక్స్ మోడ్‌లో మళ్ళీ మొదలవుతుంది.</div></div></div>
+  <div class="wi"><div class="e">🔒</div><div><div class="q">ఆధార్ / PAN సురక్షితమా</div><div class="an">ప్రింట్ అవ్వగానే ఫైల్ తీసేస్తాం. AI చదవదు. బాక్స్ ఫోన్‌లో ఏదీ సేవ్ అవ్వదు. ఆధార్ PDF పాస్‌వర్డ్ ఎక్కడా దాచం.</div></div></div>
 </section>
 
 <!-- B10 plan -->
 <section id="b10" class="p520">
   <div class="title" style="font-size:22px">🗺️ కట్టే వరుస</div>
   <div class="sub" style="margin-bottom:12px">ఒకే ఇంజిన్. ముందు షాప్‌లో మనిషితో, తర్వాత మనిషి లేకుండా.</div>
-  <div class="ph2"><div class="no">దశ 1</div><div><div class="h">షాప్‌లో మనిషితో QR ప్రింట్</div><div class="d">ఇంతకు ముందు చూపిన బొమ్మలు. డిజైన్ రెడీ.</div></div></div>
-  <div class="ph2 now"><div class="no">దశ 2</div><div><div class="h">ప్రింట్ బాక్స్: పాత ఫోన్ + Wi-Fi / LAN మిషన్</div><div class="d">కొత్త మిషన్ కొనక్కర్లేదు. ఆటో ప్రింట్, ID కార్డ్ పక్కపక్కన, లైవ్ QR, పేపర్ / ఇంక్ చెక్, బ్యాంక్ నిర్ధారణ.</div></div></div>
-  <div class="ph2"><div class="no">దశ 3</div><div><div class="h">USB మాత్రమే ఉన్న మిషన్</div><div class="d">చిన్న బాక్స్ (Raspberry Pi లాంటిది, సుమారు ₹3–6 వేలు, అంచనా) USB వైర్‌తో.</div></div></div>
-  <div class="ph2"><div class="no">దశ 4</div><div><div class="h">మిషన్ గ్లాస్ మీద కాగితం పెట్టి జిరాక్స్</div><div class="d">కట్టిన తర్వాత బాక్స్ మిషన్ స్కానర్‌తో స్కాన్ చేసి కాపీలు ప్రింట్ చేస్తుంది.</div></div></div>
+  <div class="ph2"><div class="no">దశ 1</div><div><div class="h">షాప్‌లో మనిషితో QR ప్రింట్</div><div class="d">సర్వర్, వెబ్ పేజీలు, యాప్. యాప్ అప్‌డేట్ ప్యాచ్‌తోనే.</div></div></div>
+  <div class="ph2 now"><div class="no">దశ 2</div><div><div class="h">మనిషి లేని ప్రింట్ బాక్స్</div><div class="d">ఒక్కో జాబ్‌కి Razorpay QR, ID కార్డ్ పక్కపక్కన, మిషన్ స్క్రీన్, పేపర్ / ఇంక్ చెక్. బాక్స్ ఫోన్ కరెంట్ పోయి వచ్చినా తనే మొదలవ్వాలి కాబట్టి కొత్త Play అప్‌డేట్‌తో వస్తుంది.</div></div></div>
+  <div class="ph2"><div class="no">తర్వాత</div><div><div class="h">USB మాత్రమే ఉన్న మిషన్లు</div><div class="d">పాత ఫోన్ + OTG వైర్, చెక్ చేసిన మోడల్స్‌కే.</div></div></div>
   <div class="card" style="margin-top:10px">
     <div class="b t15">షాప్ దగ్గర కావాల్సింది</div>
-    <div class="small" style="color:var(--brown);font-size:13.5px;margin-top:4px">• Wi-Fi లేదా LAN వైర్ ఉన్న ప్రింటర్ / జిరాక్స్ మిషన్ (చాలా కొత్త మిషన్లకు ఉంటుంది)<br>• పాత Android ఫోన్ / ట్యాబ్ + స్టాండ్ + చార్జర్<br>• షాప్ Wi-Fi (ఇంటర్నెట్)<br>• బ్యాంక్ నిర్ధారణ కోసం షాప్ సొంత Razorpay ఖాతా (ఫీజు షాప్‌దే)</div>
+    <div class="small" style="color:var(--brown);font-size:13.5px;margin-top:4px">• Wi-Fi / LAN ఉన్న ప్రింటర్, డబ్బా మీద AirPrint / Mopria గుర్తు, ఆటో డూప్లెక్స్<br>• పాత Android ఫోన్ / ట్యాబ్ + స్టాండ్ + చార్జర్<br>• షాప్ Wi-Fi (ఇంటర్నెట్)<br>• షాప్ సొంత Razorpay ఖాతా (KYC, QR codes ఆన్; ఫీజు షాప్‌దే)</div>
   </div>
   <div class="foot">అన్ని ప్రింట్ షాపులకూ (జిరాక్స్, మీసేవ, ఫోటో స్టూడియో, లైబ్రరీ, కాలేజీ దగ్గర షాపులు) ఇదే ఇంజిన్. ఒక్కో షాప్‌కి వేరే కోడ్ ఉండదు.</div>
 </section>
