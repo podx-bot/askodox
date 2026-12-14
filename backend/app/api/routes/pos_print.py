@@ -87,9 +87,10 @@ def print_info(business_id: str, request: Request) -> dict:
 
 
 async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id: str, owner_ref: str,
-                       draft: str) -> Dict[str, Any]:
+                       draft: str, fields: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """ONE file per request, read as it arrives: the bytes are encrypted chunk by chunk (never plain on disk), the
-    stream stops at the 25 MB cap. Field name ``file``."""
+    stream stops at the 25 MB cap. Field name ``file``. ``fields`` (the web form) collects the small text boxes too;
+    a filled honeypot box ``website`` drops the file."""
     from python_multipart.multipart import MultipartParser, parse_options_header
 
     ctype, params = parse_options_header(request.headers.get("content-type") or "")
@@ -102,10 +103,15 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
         length = None
     state = await run_in_threadpool(engine.start_upload, business_id, owner_ref, draft, "", length)
     writer: pos_print.EncryptedWriter = state["writer"]
-    part: Dict[str, Any] = {"headers": {}, "field": b"", "value": b"", "is_file": False, "files": 0, "error": None}
+    part: Dict[str, Any] = {"headers": {}, "field": b"", "value": b"", "is_file": False, "files": 0, "error": None,
+                            "name": b"", "text": b""}
 
     def on_part_begin() -> None:
-        part.update(headers={}, field=b"", value=b"", is_file=False)
+        part.update(headers={}, field=b"", value=b"", is_file=False, name=b"", text=b"")
+
+    def on_part_end() -> None:
+        if fields is not None and not part["is_file"] and part["name"]:
+            fields[part["name"].decode("utf-8", "replace")[:40]] = part["text"].decode("utf-8", "replace")[:400]
 
     def on_header_field(data: bytes, start: int, end: int) -> None:
         part["field"] += data[start:end]
@@ -119,6 +125,7 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
 
     def on_headers_finished() -> None:
         disposition, options = parse_options_header(part["headers"].get(b"content-disposition", b""))
+        part["name"], part["text"] = options.get(b"name", b""), b""
         if options.get(b"name") == b"file" and b"filename" in options:
             part["files"] += 1
             if part["files"] > 1:
@@ -128,6 +135,8 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
             state["name"] = options[b"filename"].decode("utf-8", "replace")
 
     def on_part_data(data: bytes, start: int, end: int) -> None:
+        if fields is not None and not part["is_file"] and len(part["text"]) < 400:
+            part["text"] += data[start:end][:400]
         if part["is_file"] and part["error"] is None:
             writer.write(data[start:end])
             if writer.size > pos_print.MAX_FILE_BYTES:
@@ -135,7 +144,8 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
 
     parser = MultipartParser(boundary, {"on_part_begin": on_part_begin, "on_header_field": on_header_field,
                                         "on_header_value": on_header_value, "on_header_end": on_header_end,
-                                        "on_headers_finished": on_headers_finished, "on_part_data": on_part_data})
+                                        "on_headers_finished": on_headers_finished, "on_part_data": on_part_data,
+                                        "on_part_end": on_part_end})
     total = 0
     try:
         async for chunk in request.stream():
@@ -148,6 +158,8 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
         parser.finalize()
         if part["error"] is not None:
             raise part["error"]
+        if fields is not None and str(fields.get("website") or "").strip():  # the box people never see
+            raise PosError(400, "form", "Please try again.")
         if not part["files"]:
             raise PosError(400, "file", "ఫైల్ రాలేదు (field 'file').")
     except Exception:

@@ -1701,7 +1701,8 @@ class PosPrint:
                 jobs.append({"order_id": row["id"], "token": view["token"], "state": view["state"], "files": files,
                              "total_paise": view["total_paise"], "pay_mode": view["pay_mode"],
                              "printed_pages": view["printed_pages"], "auto_ok": self._auto_ok(device, job, row, files),
-                             "claimed_here": job["sent_by"] == device["id"]})
+                             "claimed_here": job["sent_by"] == device["id"], "billed": view["billed"],
+                             "paid_notice": view["paid_notice"], "said_paid": view["customer_said_paid"]})
         order = {"ready": 0, "printing": 1, "waiting_money": 2, "printed": 3}
         jobs.sort(key=lambda j: order.get(j["state"], 9))
         return {"today_count": int(today), "jobs": jobs}
