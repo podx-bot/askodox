@@ -126,6 +126,31 @@
 		}
 	}
 
+	# iPhone web app (owner 2026-12-14): no App Store version yet, so iPhones open ASKODOX from Safari at
+	# askodox.com/app/ and add it to the Home Screen. The files come from CI's public `web-app` release
+	# (fetch_app.py). The app talks to the backend directly (CORS on the backend allows askodox.com). It needs the
+	# mic, camera and location on its own pages, and Google's scripts for the phone sign-in code.
+	redir /app /app/ 308
+	@askodox_web_app path /app/*
+	handle @askodox_web_app {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://www.google.com https://apis.google.com https://www.recaptcha.net; connect-src 'self' https: wss:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline'; frame-src https://www.google.com https://www.gstatic.com https://www.recaptcha.net https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			Permissions-Policy "camera=(self), microphone=(self), geolocation=(self), screen-wake-lock=(self), payment=(), usb=()"
+			# every file is checked again on open (Flutter's main.dart.js keeps its name between versions)
+			Cache-Control "no-cache"
+		}
+		file_server
+	}
+
+	# Web push for the iPhone app: Firebase looks for its worker at the site root.
+	@askodox_push_worker path /firebase-messaging-sw.js
+	handle @askodox_push_worker {
+		header Cache-Control "no-cache"
+		header Content-Security-Policy "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https:; img-src 'self' data:"
+		rewrite * /app/firebase-messaging-sw.js
+		file_server
+	}
+
 	@hashed path /static/css/* /static/js/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	@assets path /static/fonts/* /static/img/* /favicon.svg /favicon-32.png /apple-touch-icon.png /icon-*.png

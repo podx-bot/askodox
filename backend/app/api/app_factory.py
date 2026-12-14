@@ -291,7 +291,24 @@ def create_app() -> FastAPI:
     # Opt-in only: without ADMIN_WEB_ORIGINS nothing changes. Credentials are
     # headers (owner key / staff token), never cookies, so no CSRF exposure.
     admin_web_origins = [o.strip() for o in os.getenv("ADMIN_WEB_ORIGINS", "").split(",") if o.strip()]
-    if admin_web_origins:
+    # The iPhone web app (owner 2026-12-14: no App Store yet, so iPhones use the app from Safari at askodox.com/app/)
+    # calls this API from askodox.com like the Android app does. Same rule as above: sign-in travels in headers, never
+    # cookies, so allowing our own site's origin opens no CSRF path. "none" turns it off.
+    app_web_origins = [o.strip() for o in os.getenv("ASKODOX_APP_WEB_ORIGINS",
+                                                    "https://askodox.com,https://www.askodox.com").split(",")
+                       if o.strip() and o.strip().lower() != "none"]
+    if app_web_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(dict.fromkeys(admin_web_origins + app_web_origins)),
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            # the app reads its own answer headers (voice engine, retry hints) on the web too
+            expose_headers=["*"],
+            max_age=600,
+        )
+    elif admin_web_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=admin_web_origins,
