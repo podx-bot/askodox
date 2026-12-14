@@ -229,20 +229,6 @@ object AskodoxPaymentAlerts {
                         val since = (call.argument<Number>("sinceMs") ?: 0).toLong()
                         moveAccountRows(app, tail, since) { n -> main.post { result.success(n) } }
                     }
-                    // Owner 2026-12-14: share a new bank-SMS wording one phone learned with every phone (shapes only).
-                    "pendingShapes" -> result.success(prefs(app).getString("share_out", "[]") ?: "[]")
-                    "clearShapes" -> {
-                        val sent = call.argument<List<String>>("keys")?.toSet() ?: emptySet()
-                        val list = try { JSONArray(prefs(app).getString("share_out", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                        val keep = JSONArray()
-                        for (i in 0 until list.length()) {
-                            val o = list.optJSONObject(i) ?: continue
-                            if ("${o.optString("s")}|${o.optString("k")}" !in sent) keep.put(o)
-                        }
-                        prefs(app).edit().putString("share_out", keep.toString()).apply()
-                        result.success(keep.length())
-                    }
-                    "setSharedKinds" -> result.success(setSharedKinds(app, call.argument<String>("shapes") ?: "[]"))
                     "installedApps" -> result.success(installedApps(app))
                     "unknowns" -> result.success(unknowns(app).toString())
                     "learnUnknown" -> result.success(learnUnknown(app, call.argument<String>("id") ?: "",
@@ -987,7 +973,7 @@ object AskodoxPaymentAlerts {
         val phrases = cfg.optJSONObject("phrases")
         val parsed = PaymentAlertParser.parse(title, text, strings(phrases?.optJSONArray("incoming")),
             strings(phrases?.optJSONArray("reject")), learned(context, "learned_in"), learned(context, "learned_out"),
-            kindsFor(context, title, text, withNone = false))
+            learnedKinds(context))
         if (parsed is PaymentAlertParser.Result.Unknown) {
             // Owner 2026-11-25 (the ❓ net): a registered bank's SMS is asked about in the history itself, with its
             // amount and time (came in / went out / not a payment), instead of the small "new wording" card.
@@ -1270,58 +1256,6 @@ object AskodoxPaymentAlerts {
         return false
     }
 
-    /**
-     * Owner 2026-12-14 (share a new wording with all phones): what OTHER phones taught, as the server sent it --
-     * sender base -> (shape -> in | out | none). Only shapes (fixed telling words, ₹# for the amount) ever travel.
-     */
-    fun sharedKinds(context: Context): Map<String, Map<String, String>> = try {
-        val o = JSONObject(prefs(context).getString("shared_kinds", "{}") ?: "{}")
-        o.keys().asSequence().associateWith { s ->
-            val m = o.optJSONObject(s) ?: JSONObject()
-            m.keys().asSequence().associateWith { m.optString(it) }
-        }
-    } catch (_: Exception) { emptyMap() }
-
-    fun kindsFor(context: Context, title: String?, text: String?, withNone: Boolean): Map<String, String> =
-        PaymentAlertParser.kindsFor(learnedKinds(context), sharedKinds(context), title, text, withNone)
-
-    /** The server's agreed shapes -> this phone ([{s, k, c}], at most 2000). Returns how many were kept. */
-    private fun setSharedKinds(context: Context, json: String): Int {
-        val list = try { JSONArray(json) } catch (_: Exception) { return -1 }
-        val out = JSONObject()
-        var n = 0
-        for (i in 0 until minOf(list.length(), 2000)) {
-            val o = list.optJSONObject(i) ?: continue
-            val base = o.optString("s").uppercase(Locale.ROOT)
-            val shape = o.optString("k")
-            val choice = o.optString("c")
-            if (!Regex("^[A-Z0-9]{3,9}$").matches(base) || choice !in setOf("in", "out", "none")) continue
-            if (!PaymentAlertParser.shareableShape(shape)) continue
-            val forSender = out.optJSONObject(base) ?: JSONObject().also { out.put(base, it) }
-            forSender.put(shape, choice)
-            n++
-        }
-        prefs(context).edit().putString("shared_kinds", out.toString()).apply()
-        return n
-    }
-
-    /** A learned bank-SMS shape waiting to be shared ({s, k, c}); only fixed words leave the phone, never the message. */
-    private fun queueShare(context: Context, title: String?, shape: String, choice: String) {
-        val base = PaymentAlertParser.senderBase(title) ?: return
-        if (!PaymentAlertParser.shareableShape(shape)) return
-        val p = prefs(context)
-        val list = try { JSONArray(p.getString("share_out", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val keep = JSONArray()
-        for (i in 0 until list.length()) {
-            val o = list.optJSONObject(i) ?: continue
-            if (o.optString("s") == base && o.optString("k") == shape) continue
-            keep.put(o)
-        }
-        keep.put(JSONObject().put("s", base).put("k", shape).put("c", choice))
-        while (keep.length() > 40) keep.remove(0)
-        p.edit().putString("share_out", keep.toString()).apply()
-    }
-
     /** The person's corrections: message kind (see [PaymentAlertParser.skeleton]) -> "in" | "out" | "none". */
     fun learnedKinds(context: Context): Map<String, String> = try {
         val o = JSONObject(prefs(context).getString("learned_kinds", "{}") ?: "{}")
@@ -1331,8 +1265,7 @@ object AskodoxPaymentAlerts {
     /**
      * Owner 2026-11-21: "wrong" on a history row -- "this came in" / "this went out" / "not a payment". The row is fixed
      * at once, and when the message it was read from is still on the row, that KIND of message (any person, any
-     * amount) is read the same way from now on. Only for a registered bank SMS, the SHAPE (fixed telling words, ₹# for
-     * the amount -- never a name, number or the message) waits to be shared so every phone learns it (owner 2026-12-14).
+     * amount) is read the same way from now on. Nothing leaves the phone.
      */
     @Synchronized
     private fun correctEvent(context: Context, localId: String, choice: String): Map<String, Any?> {
@@ -1363,7 +1296,6 @@ object AskodoxPaymentAlerts {
             while (kinds.length() > 60) kinds.remove(kinds.keys().next())
             prefs(context).edit().putString("learned_kinds", kinds.toString()).apply()
             learned = true
-            queueShare(context, e.optString("raw_title"), sk, choice)
         }
         main.post { channel?.invokeMethod("paymentEvent", "{}") }
         return mapOf("ok" to true, "learned" to learned)
@@ -1776,7 +1708,7 @@ object AskodoxPaymentAlerts {
      */
     private fun askAbout(context: Context, cfg: JSONObject, pkg: String, title: String?, text: String?,
                          notificationKey: String, whenMillis: Long): Map<String, Any?>? {
-        val amount = PaymentAlertParser.unreadBankMoney(title, text, kindsFor(context, title, text, withNone = true)) ?: return null
+        val amount = PaymentAlertParser.unreadBankMoney(title, text, learnedKinds(context)) ?: return null
         val now = System.currentTimeMillis()
         val day = dayNumber(Calendar.getInstance())
         val p = prefs(context)
