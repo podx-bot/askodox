@@ -26,6 +26,7 @@ import 'features/claude_test/claude_test_button.dart';
 import 'features/home/application/conversation_archive.dart';
 import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
+import 'features/web_app/web_iphone_layer.dart';
 
 Locale askodoxUiLocale(Locale? requested, Iterable<Locale> supportedLocales) {
   final supported = supportedLocales.toList(growable: false);
@@ -94,11 +95,14 @@ class PodxApp extends ConsumerWidget {
         return _AppReadyCallback(
         onReady: onReady,
         child: _StartupGate(
+          // The iPhone web app (owner 2026-12-14): a strip in iPhone Safari to put ASKODOX on the Home Screen.
+          // Outside a browser it is only its child.
+          child: AskodoxIphoneWebLayer(router: ref.watch(appRouterProvider), child:
           // The in-app Screen Guide points at real buttons on every screen.
           // Test Mode (staff only) records what happened during a phone test.
           // The voice test guide card (owner 2026-12-05) floats above every screen while a test run is on.
           // The owner + staff "Claude కి చూపించు" test button floats above everything (owner 2026-12-09).
-          child: AskodoxClaudeTestLayer(router: ref.watch(appRouterProvider), child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
+          AskodoxClaudeTestLayer(router: ref.watch(appRouterProvider), child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
               // owner 2026-12-10: a strip says when a Shorebird patch is downloading / ready / in; another while the
               // server restarts (speed fix 2, AskodoxRestartStrip).
               child: AskodoxPatchBanner(child: AskodoxRestartStrip(child: AskodoxGuideOverlay(
@@ -110,7 +114,7 @@ class PodxApp extends ConsumerWidget {
                       child: askodoxGuideButtonOn
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
-                          : (child ?? const SizedBox.shrink()))))))))),
+                          : (child ?? const SizedBox.shrink())))))))))),
         ),
       );
       },

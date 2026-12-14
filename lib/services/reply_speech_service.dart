@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'dart:io' show HttpClient;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
@@ -30,10 +30,13 @@ class ReplySpeechService {
 
   /// Makes the shared pool (tests pass a fake). An idle connection is let go after 8 s, so one left over from another
   /// network (Wi-Fi to mobile) is rarely picked up again.
+  /// In a browser (the iPhone web app, owner 2026-12-14) dart:io has no HttpClient, so the browser's own client.
   @visibleForTesting
-  static http.Client Function() newClient = () => IOClient(HttpClient()
-    ..idleTimeout = const Duration(seconds: 8)
-    ..connectionTimeout = const Duration(seconds: 6));
+  static http.Client Function() newClient = () => kIsWeb
+      ? http.Client()
+      : IOClient(HttpClient()
+        ..idleTimeout = const Duration(seconds: 8)
+        ..connectionTimeout = const Duration(seconds: 6));
 
   /// Forgets the shared pool (tests).
   @visibleForTesting
