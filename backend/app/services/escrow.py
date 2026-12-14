@@ -319,12 +319,13 @@ class SafePay:
         return moved
 
     def pay_sandbox(self, user: str, basket_id: str, answer: str) -> Dict[str, Any]:
-        """The TEST pay sheet: అవును = pretend paid (money HELD), కాదు / ఆపు = nothing paid, the orders are cancelled."""
+        """The TEST pay sheet: అవును = pretend paid (money HELD), కాదు / ఆపు = nothing paid, the orders are cancelled.
+        A partner basket pays only on the partner's own page, but కాదు / ఆపు still cancels it while nothing is paid."""
         with self.store._connect() as conn:
             holds = [h for h in self._holds(conn, basket_id) if h["buyer_user"] == user]
         if not holds:
             raise PosError(404, "escrow", "No safe pay for this basket.")
-        if holds[0]["provider"] != "sandbox":
+        if holds[0]["provider"] != "sandbox" and answer == "yes":
             raise PosError(409, "provider", "This basket pays through the partner's own page.")
         if answer == "yes":
             self._all_held(basket_id, f"sandbox:{user}", payment_id=f"sbxpay_{basket_id[-16:]}")
@@ -342,6 +343,12 @@ class SafePay:
                 self.desk.cancel_mine(h["buyer_user"], h["order_id"])
             except PosError:
                 pass
+
+    def buyer_of(self, basket_id: str) -> Optional[str]:
+        """The one buyer of a safe-pay basket (the hosted checkout page has no app session)."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT buyer_user FROM escrow_holds WHERE basket_id = ? LIMIT 1", (basket_id,)).fetchone()
+        return str(row["buyer_user"]) if row else None
 
     def confirm(self, user: str, basket_id: str, order_id: str, payment_id: str, signature: str) -> Dict[str, Any]:
         """Razorpay checkout success: the signature proves it; the transfers are read back from Razorpay."""
