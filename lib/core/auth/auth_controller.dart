@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/camera_eyes/eyes_session.dart' show AskodoxEyesSession;
 
 import '../demo/demo_accounts.dart';
 import 'auth_models.dart';
@@ -88,6 +89,10 @@ class AuthController extends StateNotifier<AuthSession> {
   }
 
   Future<void> logout() async {
+    // camera eyes watching in the background (phase 3 F) stops with the account
+    try {
+      await AskodoxEyesSession.instance.stop();
+    } catch (_) {}
     await manager.logout();
     state = AuthSession.loggedOut;
   }

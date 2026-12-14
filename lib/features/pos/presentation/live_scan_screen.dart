@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../data/pos_hardware.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 
 /// Full-screen live scanner: back camera preview, every frame's brightness is read for a barcode / QR in a background
 /// isolate; the first code found closes the screen with its text. Cancel closes with null; a camera that cannot start
@@ -32,6 +33,11 @@ class _AskodoxLiveScanScreenState extends State<AskodoxLiveScanScreen> {
   }
 
   Future<void> _start() async {
+    // camera eyes may be using this phone's camera (phase 3 F): ask first; no = this screen closes
+    if (!await askodoxCameraClaim(context)) {
+      if (mounted) unawaited(Navigator.of(context).maybePop());
+      return;
+    }
     try {
       final cameras = await availableCameras();
       final back = cameras.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? cameras.firstOrNull;
@@ -69,6 +75,7 @@ class _AskodoxLiveScanScreenState extends State<AskodoxLiveScanScreen> {
 
   @override
   void dispose() {
+    askodoxCameraDone();
     final camera = _camera;
     _camera = null;
     if (camera != null) {

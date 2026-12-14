@@ -145,6 +145,7 @@ import '../domain/answer_card.dart';
 import 'answer_card_view.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/askodox_chat_bar.dart';
+import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -5843,6 +5844,8 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxLiteBanner(te: te),
               // Owner 2026-12-01: my trip's "3 min" pill + offers / the trip I drive (nothing when there is nothing).
               if (ref.watch(authSessionProvider).user != null) AskodoxTripStrip(te: te),
+              // Camera eyes phase 3 F: watching goes on after its page is left; one tap opens it again.
+              const AskodoxEyesHomeLine(),
               // Owner 2026-12-01: an ASKODOX call ringing for me while the app is open.
               switch (board) {
                 _ when askodoxResultsInAnswer => const SizedBox.shrink(),

@@ -10,6 +10,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../pos/data/pos_repository.dart';
 import 'cash_count_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -39,6 +40,11 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
   }
 
   Future<void> _start() async {
+    // camera eyes may be using this phone's camera (phase 3 F): ask first; no = this screen closes
+    if (!await askodoxCameraClaim(context)) {
+      if (mounted) unawaited(Navigator.of(context).maybePop());
+      return;
+    }
     try {
       final cameras = await availableCameras();
       final back = cameras.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? cameras.firstOrNull;
@@ -95,6 +101,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
 
   @override
   void dispose() {
+    askodoxCameraDone();
     _tick?.cancel();
     final camera = _camera;
     _camera = null;
