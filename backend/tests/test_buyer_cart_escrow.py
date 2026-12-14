@@ -225,3 +225,92 @@ def test_razorpay_route_calls(env):
     assert any(u.endswith("/transfers/trf_0/reversals") for u in urls)
     assert any(u.endswith("/payments/pay_P1/refund") for u in urls)
     assert safe.view(BUYER, basket["id"])["status"] == "REFUNDED"
+
+
+def test_hosted_safe_pay_page_pays_only_on_a_valid_link_and_signature(env, monkeypatch):
+    """The in-app Razorpay checkout for safe pay (flag payments.escrow, OFF by default): the app opens a hosted page
+    with a short-lived link for ONE basket; the page shows the server's order and amount, and money counts as held
+    only after Razorpay's signature checks out."""
+    from types import SimpleNamespace
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api.routes import buyer_cart as routes
+
+    e = env
+
+    def http(method, url, **kw):
+        if url.endswith("/orders"):
+            return 200, {"id": "order_R9"}
+        if url.endswith("/transfers") and method == "GET":
+            return 200, {"items": []}
+        return 200, {}
+
+    e["env"]["ASKODOX_ESCROW_PROVIDER"] = "razorpay_route"
+    safe = SafePay(e["desk"], e["cart"], providers={"razorpay_route": RazorpayRoute(_Registry(), http, env={})},
+                   env=e["env"], clock=lambda: e["now"][0])
+    with e["store"]._tx() as conn:
+        conn.execute("UPDATE pos_businesses SET escrow_account = 'acc_TESTSHOPA1' WHERE id = ?", (e["a"],))
+    e["cart"].set_item(BUYER, e["a"], e["oil"], 1)
+    ok = lambda u, ids: safe.ok_for(u, ids, flag_on=True, tester=False)
+    pre = e["cart"].checkout_preview(BUYER, {"kind": "takeaway", "pay_way": "escrow"}, escrow_ok=ok)
+    basket = e["cart"].checkout(BUYER, {"kind": "takeaway", "pay_way": "escrow", "client_txn_id": "bsk-rzp-0009",
+                                        "totals_hash": pre["totals_hash"]}, escrow_ok=ok)
+    bid = basket["id"]
+
+    app = FastAPI()
+    app.state.container = SimpleNamespace(settings=SimpleNamespace(session_token_secret="unit-secret",
+                                                                   public_base_url="https://askodox.example"))
+    app.include_router(routes.page_router)
+    monkeypatch.setattr(routes, "_safe", lambda request: safe)
+    client = TestClient(app)
+
+    req = SimpleNamespace(app=app, headers={}, url=None)
+    view = routes._with_pay_url(req, safe.start(BUYER, bid))
+    assert view["pay_url"].startswith(f"https://askodox.example/safe-pay/{bid}?t=")
+    token = view["pay_url"].split("?t=", 1)[1]
+    sandbox_view = {"basket_id": bid, "test": True, "checkout": {"order_id": "x"}}
+    assert "pay_url" not in routes._with_pay_url(req, sandbox_view), "TEST baskets use the in-app sheet"
+
+    page = client.get(f"/safe-pay/{bid}?t={token}")
+    assert page.status_code == 200 and "order_R9" in page.text and "15000" in page.text and "rzp_test_abc" in page.text
+    assert "sekret" not in page.text and "checkout.razorpay.com" in page.headers["content-security-policy"]
+    assert page.headers["x-frame-options"] == "DENY"
+    assert client.get(f"/safe-pay/{bid}?t=1.forged").status_code == 404
+    assert client.get(f"/safe-pay/{bid}?t=1000.{token.split('.', 1)[1]}").status_code == 404, "expired link"
+    assert client.get(f"/safe-pay/other-basket?t={token}").status_code == 404, "a link opens only its own basket"
+
+    bad = client.post(f"/api/safe-pay/{bid}/confirm", json={"t": token, "razorpay_order_id": "order_R9",
+                                                             "razorpay_payment_id": "pay_P9",
+                                                             "razorpay_signature": "0" * 64})
+    assert bad.status_code == 400
+    assert client.get(f"/api/safe-pay/{bid}/status", params={"t": token}).json()["status"] == "CREATED"
+    sig = hmac.new(b"sekret", b"order_R9|pay_P9", hashlib.sha256).hexdigest()
+    good = client.post(f"/api/safe-pay/{bid}/confirm", json={"t": token, "razorpay_order_id": "order_R9",
+                                                              "razorpay_payment_id": "pay_P9",
+                                                              "razorpay_signature": sig})
+    assert good.status_code == 200 and good.json()["status"] == "HELD"
+    assert client.get(f"/api/safe-pay/{bid}/status", params={"t": token}).json()["status"] == "HELD"
+    assert "ఇప్పుడు కట్టు" not in client.get(f"/safe-pay/{bid}?t={token}").text, "no second pay button once held"
+    assert safe.pay_sandbox(BUYER, bid, "no")["status"] == "HELD", "a held basket is never un-paid by కాదు"
+
+
+def test_partner_basket_pays_only_on_its_page_but_no_cancels(env):
+    e = env
+    http = lambda method, url, **kw: (200, {"id": "order_R7"}) if url.endswith("/orders") else (200, {})
+    e["env"]["ASKODOX_ESCROW_PROVIDER"] = "razorpay_route"
+    safe = SafePay(e["desk"], e["cart"], providers={"razorpay_route": RazorpayRoute(_Registry(), http, env={})},
+                   env=e["env"], clock=lambda: e["now"][0])
+    with e["store"]._tx() as conn:
+        conn.execute("UPDATE pos_businesses SET escrow_account = 'acc_TESTSHOPA1' WHERE id = ?", (e["a"],))
+    e["cart"].set_item(BUYER, e["a"], e["oil"], 1)
+    ok = lambda u, ids: safe.ok_for(u, ids, flag_on=True, tester=False)
+    pre = e["cart"].checkout_preview(BUYER, {"kind": "takeaway", "pay_way": "escrow"}, escrow_ok=ok)
+    basket = e["cart"].checkout(BUYER, {"kind": "takeaway", "pay_way": "escrow", "client_txn_id": "bsk-rzp-0007",
+                                        "totals_hash": pre["totals_hash"]}, escrow_ok=ok)
+    safe.start(BUYER, basket["id"])
+    with pytest.raises(PosError) as err:
+        safe.pay_sandbox(BUYER, basket["id"], "yes")
+    assert err.value.code == "provider"
+    assert safe.pay_sandbox(BUYER, basket["id"], "stop")["status"] == "CANCELLED"
