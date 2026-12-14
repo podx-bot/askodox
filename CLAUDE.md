@@ -996,8 +996,12 @@ EGM artifact directory: docs/designs
 
 ## Non-negotiable process rules
 - RELEASES (owner 2026-12-10): Dart-only changes go to phones as a Shorebird PATCH (`shorebird.yml` mode patch on the
-  newest Shorebird release, now 1.0.0+2012); a Play .aab only when android/ / pubspec / native scripts changed. See
+  newest Shorebird release, now 1.0.0+2014); a Play .aab only when android/ / pubspec / native scripts changed. See
   `.claude/rules/shorebird-patch.md`. The Play-release skill's .aab steps apply only to native changes.
+  RELEASE 1.0.0+2014 (2026-12-14, play-bundle-2014, Shorebird run 83 from main 01db6a3 = #889 #890 #906 #934 + camera eyes
+  phase 3 #941-#947 incl. RTSP Kotlin + marketplace #940 + payment sound #948 #950; replaces 2013, which was never uploaded).
+  Patches for 2014 are built from main. Until the owner says 2014 is on Play, phones on 2012 / 2011 / 1990 keep the
+  branch patch bases below. Nothing in 2014 is phone verified.
   RELEASE 1.0.0+2012 (2026-12-11, play-bundle-2012, after #885 front + back camera; patch 1 = main cfad4e0 #888). Main
   then took #889 (payment voice soft during calls, Kotlin) + #890 (camera phone keep service, Kotlin + manifest) that 2012
   lacks, so a 2012 patch from main is REFUSED: 2012 patches are built from branch `claude/patch-2012-p2` (= cfad4e0 +
