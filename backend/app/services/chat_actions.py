@@ -74,6 +74,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_order_split", "/my-shop/split", "Split an order", "ఆర్డర్ పంచు",
      "split a spoken order among my staff: which worker makes / packs which item, send each part as a task to them"),
     ("shop_printer", "/my-shop/printer", "Printer", "ప్రింటర్", "connect or test the bill printer"),
+    # QR print (owner 2026-12-13): customers send files by the shop's print QR; the shop prints and gets paid to its own UPI.
+    ("shop_print", "/my-shop/print", "Print orders", "ప్రింట్ ఆర్డర్లు",
+     "my xerox / print shop takes print orders from customers' phones: set page rates, print QR stand, connect the "
+     "shop computer, see and print the files customers sent"),
     ("shop_orders", "/my-shop/orders", "Incoming orders", "వచ్చిన ఆర్డర్లు",
      "orders customers placed at my shop (table, parcel, delivery): accept, kitchen, ready"),
     ("shop_tables", "/my-shop/tables", "Tables", "టేబుల్స్", "restaurant tables, KOT, table bills"),
@@ -238,6 +242,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "price offers, yes / no / my price, the shop's own discount rule"),
     ("my_payments", "/me/payments", "Payments", "Payments",
      "payments hub: phone payments, own payment methods, bills"),
+    # QR print (owner 2026-12-13): a customer wants a file / photo / document printed at a shop.
+    ("print_files", "/order-desk/print", "Send a file to print", "ప్రింట్‌కి ఫైల్ పంపు",
+     "get a file, PDF, photo or document printed / xerox at a nearby shop: send it from the phone, see the price, "
+     "pay the shop, collect it"),
     ("order_with_code", "/order-desk/enter", "Order with shop code / QR", "Shop code / QR తో Order",
      "order at a table or counter by entering a shop's order code or scanning its QR"),
     ("following_shops", "/me/following", "Shops I follow", "నేను Follow చేసే Shops",
@@ -267,7 +275,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "rights_help", "photo_count", "face_talk", "ask_links",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study", "reel_machine", "payment_mail",  # phone_os_setup out: owner 2026-12-08 23:41
+    "money_study", "agent_study", "reel_machine", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
 })
 
 
