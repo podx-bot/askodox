@@ -24390,6 +24390,47 @@
           "askodoxEyesOffProposal"
         ]
       }
+    },
+    {
+      "api": [],
+      "dependencies": [
+        "camera_eyes_phase3_priority"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "expected_behavior": "IP cameras (ONVIF) that report movement themselves are listened to while the camera phone watches: at night such a camera is looked at the moment it reports movement (not after its 5 s turn), by day it is looked at sooner. The device's event service is used with a pull point (renewed every 5 minutes, a pause of 30 s doubling to 5 minutes when it does not answer); a refused sign-in is tried once more after reading the camera clock, then events stay off for that run and snapshots go on as before. A camera that turns (PTZ) can keep its place under the name ASKODOX from the cameras setup step; if someone turns it away (most of the picture changed for 10 s, in daylight, with nothing busy there) it is turned back and the camera relearns its view; at most 6 times an hour. After two returns the run card asks once whether to stop turning it back (yes = this run, no = keep, stop = forget its place). Cameras without events or PTZ work as before.",
+      "flags": {},
+      "history": [
+        "2026-12-13 owner: \"కెమెరా సంబంధించి ఇంకా 2-3 ఫేసులు ఉన్నాయి అన్నారే, చూడండి.\" + \"ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి\" (camera eyes phase 3 E, design docs/designs/camera-eyes-3/)"
+      ],
+      "id": "camera_eyes_phase3_onvif",
+      "name": "Camera eyes (IP camera movement events and turning cameras)",
+      "purpose": "IP cameras that already sense movement wake the camera phone at once, and a turning camera that someone moved goes back to the place the owner chose.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/camera_eyes/eyes_onvif_ptz_test.dart",
+          "test/features/camera_eyes/eyes_onvif_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "AskodoxOnvifEvents",
+          "AskodoxOnvifPtz",
+          "askodoxOnvifMotion",
+          "askodoxOnvifMotionChannels",
+          "askodoxEyesTurned",
+          "ptzAnswer",
+          "askodoxOnvifPresetName"
+        ]
+      }
     }
   ]
 }

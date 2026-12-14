@@ -111,9 +111,14 @@ class AskodoxEyesCam {
     this.night = true,
     this.on = true,
     this.spots = const [],
+    this.ptz = '',
   });
 
   final int no;
+
+  /// Phase 3 E: a camera that turns (ONVIF PTZ): the token of its saved "ASKODOX" place ('' = none, or the owner
+  /// said no). The camera phone turns it back there when someone turns it away.
+  final String ptz;
   final String name, place;
   final AskodoxEyesLine? line;
   final AskodoxEyesBox? zone, display;
@@ -189,6 +194,7 @@ class AskodoxEyesCam {
     bool? night,
     bool? on,
     List<AskodoxEyesSpot>? spots,
+    String? ptz,
   }) =>
       AskodoxEyesCam(
         no: no,
@@ -201,6 +207,7 @@ class AskodoxEyesCam {
         night: night ?? this.night,
         on: on ?? this.on,
         spots: spots ?? this.spots,
+        ptz: ptz ?? this.ptz,
       );
 
   Map<String, Object?> toJson() => {
@@ -214,6 +221,7 @@ class AskodoxEyesCam {
         'night': night,
         'on': on,
         if (spots.isNotEmpty) 'spots': [for (final s in spots) s.toJson()],
+        if (ptz.isNotEmpty) 'ptz': ptz,
       };
 
   static AskodoxEyesCam? fromJson(Object? raw) {
@@ -235,6 +243,7 @@ class AskodoxEyesCam {
         for (final s in (raw['spots'] is List ? raw['spots'] as List : const []))
           if (AskodoxEyesSpot.fromJson(s) case final spot?) spot
       ].take(askodoxEyesSpotMax).toList(),
+      ptz: askodoxEyesIsOnvif(no) ? '${raw['ptz'] ?? ''}' : '',
     );
   }
 }

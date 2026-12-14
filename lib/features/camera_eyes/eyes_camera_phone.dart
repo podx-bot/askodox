@@ -141,6 +141,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   List<AskodoxOnvifSource> _onvif = const [];
   final Set<int> _onvifFresh = {};
 
+  // phase 3 E: each IP camera's movement events while watching, the sign-ins used to turn cameras back to their
+  // ASKODOX place, and devices that answered "I do not turn"
+  final List<AskodoxOnvifEvents> _onvifEvents = [];
+  final Map<int, AskodoxOnvifClient> _ptzClients = {};
+  final Set<int> _ptzNo = {};
+
   // cameras step
   final Map<int, List<int>> _pictures = {};
   List<AskodoxEyesCam> _draft = const [];
@@ -218,6 +224,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     unawaited(_keep.stop());
     _refresh?.cancel();
     unawaited(_runner?.stop());
+    _onvifStop();
     unawaited(_reader?.close());
     _dvr?.close();
     _standTick?.cancel();
@@ -576,12 +583,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     final state = client.state;
     client.close();
     if (channels.isEmpty) return state == AskodoxOnvifState.ok ? AskodoxOnvifState.notOnvif : state;
+    // phase 3: its events / PTZ addresses and channel tokens are kept too (read in the same sign-in)
     final src = AskodoxOnvifSource(
-        service: f.service,
-        user: user,
-        password: password,
-        name: f.name.isNotEmpty ? f.name : f.hardware,
-        uris: channels);
+            service: f.service,
+            user: user,
+            password: password,
+            name: f.name.isNotEmpty ? f.name : f.hardware,
+            uris: channels)
+        .withDetails(client);
     final list = [..._onvif];
     var i = list.indexWhere((s) => s.host == src.host);
     if (i < 0) {
@@ -1362,6 +1371,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       }
     }
     final sources = _runSources = _sources();
+    await _onvifStart(sources);
     await _chargingNote();
     final reader = _reader ??= AskodoxEyesDisplayReader();
     final runner = AskodoxEyesRunner(
@@ -1418,6 +1428,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           }
         },
         savePhone: _savePhone,
+        motionAt: (cam) => sources.motionAt[cam],
+        ptzHome: _ptzHome,
         holdBack: (cam) => (_nightCheck ??= AskodoxAiNightCheck(vision: AskodoxAiVision.instance))
             .holdBack(() => sources.picture(cam, sub: true)),
       ),
@@ -1571,6 +1583,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _recorder?.stop();
     _recorder = null;
     await _runner?.stop();
+    _onvifStop();
     final p = _runner?.phone;
     if (p != null) await _savePhone(p);
     _runner = null;
@@ -1581,6 +1594,145 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _dualPhone = null;
     await _screen(false);
     if (mounted) setState(() {});
+  }
+
+  // ---------------------------------------------------------------------------------------------- phase 3 E
+
+  /// Each IP camera's own movement events (at night a look at once, by day its turn comes sooner) and, for cameras
+  /// that turn, the way back to the ASKODOX place. A save from before phase 3 is read once more (one sign-in) for
+  /// its event / PTZ addresses. No events service, or a refused sign-in: the cameras are looked at as before.
+  Future<void> _onvifStart(AskodoxEyesSources sources) async {
+    _onvifStop();
+    final used = <int>{
+      for (final c in _phone.cams)
+        if (c.on && askodoxEyesIsOnvif(c.no))
+          if (askodoxOnvifSplit(c.no) case (final i, _)) i
+    };
+    if (used.isEmpty) return;
+    final list = [..._onvif];
+    var changed = false;
+    for (final i in used) {
+      if (i >= list.length || !list[i].needsDetails) continue;
+      final s = list[i];
+      final client = AskodoxOnvifClient(service: s.service, user: s.user, password: s.password);
+      final channels = await client.channels();
+      client.close();
+      if (channels.isNotEmpty) {
+        list[i] = s.withDetails(client);
+        changed = true;
+      }
+    }
+    if (changed) {
+      _onvif = list;
+      await askodoxEyesWrite(
+          askodoxEyesOnvifPrefs, widget.businessId, {'sources': [for (final s in list) s.toJson()]});
+    }
+    for (final i in used) {
+      if (i >= list.length) continue;
+      final s = list[i];
+      if (s.events.isEmpty || s.chans.isEmpty) continue;
+      final client =
+          AskodoxOnvifClient(service: s.service, user: s.user, password: s.password, reclockOnce: true);
+      final ev = AskodoxOnvifEvents(
+        client: client,
+        address: s.events,
+        chans: s.chans,
+        onMotion: (ch) => sources.motionAt[askodoxOnvifCam(i, ch)] = DateTime.now(),
+      );
+      _onvifEvents.add(ev);
+      unawaited(ev.run().whenComplete(client.close));
+    }
+    // cameras that turn start from their place
+    for (final c in _phone.cams) {
+      if (c.on && c.ptz.isNotEmpty) unawaited(_ptzHome(c.no));
+    }
+  }
+
+  void _onvifStop() {
+    for (final ev in _onvifEvents) {
+      ev.stop();
+    }
+    _onvifEvents.clear();
+    for (final c in _ptzClients.values) {
+      c.close();
+    }
+    _ptzClients.clear();
+  }
+
+  /// The PTZ handle of an IP camera's channel, or null (not an IP camera, no PTZ service, no channel token).
+  AskodoxOnvifPtz? _ptzOf(int cam) {
+    final at = askodoxOnvifSplit(cam);
+    if (at == null) return null;
+    final s = _onvif.elementAtOrNull(at.$1);
+    final profile = s?.chans[at.$2]?.$1;
+    if (s == null || s.ptz.isEmpty || profile == null || profile.isEmpty) return null;
+    final client = _ptzClients[at.$1] ??=
+        AskodoxOnvifClient(service: s.service, user: s.user, password: s.password, reclockOnce: true);
+    if (client.state == AskodoxOnvifState.wrongPassword) return null;
+    return AskodoxOnvifPtz(client: client, address: s.ptz, profile: profile);
+  }
+
+  /// Turns camera [cam] back to its ASKODOX place. False when it has none or the camera did not answer.
+  Future<bool> _ptzHome(int cam) async {
+    final preset = (_runner?.phone ?? _phone).cams.where((c) => c.no == cam).firstOrNull?.ptz ?? '';
+    final ptz = preset.isEmpty ? null : _ptzOf(cam);
+    if (ptz == null) return false;
+    return ptz.goHome(preset);
+  }
+
+  /// Setup: "this camera turns: keep the place it shows now". Asks the camera whether it turns, then saves the place
+  /// under the name ASKODOX (an existing one is reused).
+  Future<void> _ptzKeep(AskodoxEyesCam cam) async {
+    final ptz = _ptzOf(cam.no);
+    if (ptz == null) return;
+    setState(() => _busy = true);
+    String? token;
+    final moves = await ptz.moves();
+    if (moves) token = await ptz.keepHere();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!moves) {
+        _ptzNo.add(cam.no);
+        _note = _te ? '${cam.label(true)} తిరగదు, దానికి ఏమీ అవసరం లేదు.' : '${cam.label(false)} does not turn; nothing needed.';
+      } else if (token == null || token.isEmpty) {
+        _note = _te
+            ? 'ఈ camera చోటు పెట్టనివ్వలేదు. తర్వాత మళ్ళీ ప్రయత్నించండి.'
+            : 'The camera did not keep the place. Try again later.';
+      } else {
+        final i = _draft.indexWhere((c) => c.no == cam.no);
+        if (i >= 0) _draft[i] = _draft[i].copyWith(ptz: token);
+        _note = _te
+            ? '${cam.label(true)} ఎవరైనా తిప్పితే, ఈ చోటికి తిరిగి పెడతాను.'
+            : 'If someone turns ${cam.label(false)}, I turn it back to this place.';
+      }
+    });
+  }
+
+  /// "Someone keeps turning camera N. Stop turning it back?" on the run card, or null.
+  Widget? _ptzCard(bool te) {
+    final cam = _runner?.ptzAsks.firstOrNull;
+    if (cam == null) return null;
+    Future<void> answer(String a) async {
+      await _runner?.ptzAnswer(cam.no, a);
+      if (a == 'stop') _phone = _runner?.phone ?? _phone;
+      if (mounted) setState(() {});
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AskodoxEyesAsk(
+        key: ValueKey('askodoxEyesPtzAsk-${cam.no}'),
+        te: te,
+        title: te ? 'Camera తిప్పుతున్నారు' : 'Camera being turned',
+        line: te
+            ? '${cam.label(true)} ని ఎవరో మళ్ళీ మళ్ళీ తిప్పుతున్నారు. తిరిగి పెట్టడం ఆపనా?'
+            : 'Someone keeps turning ${cam.label(false)}. Stop turning it back?',
+        yes: () => answer('yes'),
+        no: () => answer('no'),
+        stop: () => answer('stop'),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------------------------------- build
@@ -1873,6 +2025,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   setState(() => _draft[_camAt] = cam.copyWith(
                       line: AskodoxEyesLine(l.x1, l.y1, l.x2, l.y2, inside: l.inside == 'a' ? 'b' : 'a')));
                 }),
+              if (_ptzOf(cam.no) != null && !_ptzNo.contains(cam.no))
+                _chip(
+                    'askodoxEyesPtzKeep-${cam.no}',
+                    te ? 'ఇది తిరిగే camera: ఈ చోటే ఉంచు' : 'Turning camera: keep this place',
+                    cam.ptz.isNotEmpty,
+                    () => unawaited(_ptzKeep(cam))),
             ],
             child: pic == null
                 ? null
@@ -2253,6 +2411,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   style: const TextStyle(color: AskodoxLook.warnStrong)),
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
             if (_tooManyCard(te) case final w?) w,
+            if (_ptzCard(te) case final w?) w,
             for (final (i, l) in _loadLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
