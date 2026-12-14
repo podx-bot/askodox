@@ -94,7 +94,10 @@ jobs:
           grep -q 'apple-mobile-web-app-capable' build/web/index.html
 
       - name: Zip
-        run: cd build/web && zip -qr ../../askodox-web-app.zip .
+        run: |
+          cd build/web && zip -qr ../../askodox-web-app.zip .
+          # The website asks for this small file every 10 minutes and downloads the zip only when it changed.
+          echo "${GITHUB_RUN_NUMBER}-${GITHUB_SHA}" > ../../askodox-web-app.version
 
       - name: Publish to the web-app release (main only)
         if: github.event_name != 'pull_request'
@@ -105,5 +108,5 @@ jobs:
             gh release create web-app --prerelease --title "iPhone web app (askodox.com/app)" \
               --notes "The newest ASKODOX web app. askodox.com/app/ serves it; replaced on every change to main."
           fi
-          gh release upload web-app askodox-web-app.zip --clobber
+          gh release upload web-app askodox-web-app.zip askodox-web-app.version --clobber
           echo "::notice title=web app::published build ${GITHUB_RUN_NUMBER}; askodox.com/app/ picks it up within 10 minutes"
