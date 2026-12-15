@@ -10,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/push_registration.dart';
+import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsForget;
 import '../../location/application/location_controller.dart';
 import '../../../core/startup/startup_hint.dart';
 import '../domain/data_notes.dart';
@@ -240,6 +241,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     for (final key in ['askodox.auth.token', 'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name']) {
       await prefs.remove(key);
     }
+    await askodoxPayAlertsForget(prefs);
     AskodoxStartupHint.onboardingComplete = false;
     await ref.read(locationControllerProvider.notifier).clearSaved();
     // This phone stops receiving pushes (the server already removed the tokens).

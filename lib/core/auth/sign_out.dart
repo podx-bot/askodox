@@ -1,12 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../flags/early_access.dart';
 
+import '../../features/pos/data/payment_history_keep.dart';
+import '../../features/pos/data/pos_payment_alerts.dart';
 import '../../services/push_registration.dart';
 import '../api/api_client.dart';
 import '../api/api_models.dart';
@@ -94,6 +93,10 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.greeting.last_text',
   'askodox.greeting.last_at',
   'askodox.recent_locations.v1',
+  // Payments (owner 2026-12-16: history must survive a sign-out): own app / account choices, put-away rows, shop settings
+  askodoxMyPhoneAlertsKey,
+  askodoxPayRowsKey,
+  askodoxPayShopConfigKey,
 ];
 
 /// Keys that only make sense for the session itself (never stashed).
@@ -234,11 +237,11 @@ Future<AskodoxSignOutServer> askodoxSignOut(WidgetRef ref, {BuildContext? restar
   try {
     await ref.read(askodoxPhoneAuthProvider).signOut();
   } catch (_) {}
-  // Payment voice alerts: the phone stops reading / reporting for this account's shop (fire and forget).
-  unawaited(const MethodChannel('com.askodox.app/payment_alerts')
-      .invokeMethod<Object?>('clear')
-      .then<Object?>((value) => value, onError: (Object _) => null));
   final prefs = await SharedPreferences.getInstance();
+  // Payment voice: the phone stops reading / speaking for this account; its history stays for the next sign-in.
+  try {
+    await askodoxPayAlertsSignedOut(prefs, account);
+  } catch (_) {}
   await askodoxStashAccountData(prefs, account);
   askodoxResetEarlyAccess(); // the next account starts with no staff view and nothing opened
   await ref.read(authSessionProvider.notifier).logout();

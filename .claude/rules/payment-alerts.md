@@ -27,3 +27,6 @@ Follow the procedure in `.claude/skills/askodox-payment-alerts/SKILL.md`. The sh
   spoken sentence inside `PaymentVoicePack.packTexts` (the gate checks it).
 - **A bank's debit SMS is money out whatever the payee is called** (owner 2026-11-23, ICICI "; Jio Prepaid Recharge
   credited" gave no row): words inside the payee's name or UPI id never drop a debit (`withoutPayee`).
+- **Sign-out never wipes the history** (owner 2026-12-16): only `askodoxPayAlertsSignedOut / SignedIn / Forget`
+  (`payment_history_keep.dart`) touch it; the native `clear` runs only for another number (after archiving) or a deleted
+  account. Never show one number's rows to another.
