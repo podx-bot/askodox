@@ -104,3 +104,9 @@ def test_the_question_is_not_repeated_as_the_first_line():
     assert ac.without_echo("నా షాప్\u200cకి మంచి పేరు 3 చెప్పు\n1. శ్రీ చికెన్", asked) == "1. శ్రీ చికెన్"
     assert ac.without_echo(asked, asked) == asked
     assert ac.without_echo("పేర్లు ఇవి:\n1. శ్రీ", asked) == "పేర్లు ఇవి:\n1. శ్రీ"
+
+
+def test_the_person_is_always_addressed_with_respect():
+    """Owner phone 2026-12-15: the answer said "నీ షాప్‌కి"."""
+    rules = svc.CARE_AND_FORM_RULES
+    assert "మీ / మీరు (never నీ / నువ్వు)" in rules and "आप" in rules and "one spelling" in rules

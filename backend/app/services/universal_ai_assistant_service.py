@@ -409,6 +409,9 @@ CARE_AND_FORM_RULES = (
     "the act and section / rule number you are sure of and give its SUMMARY in 2-3 plain sentences -- what it "
     "requires, who it applies to, the fine or punishment -- never the whole legal text; if unsure of the number, say "
     "so and still give the plain meaning; end with one line that the official text / a lawyer has the final word. "
+    "(8) Always the RESPECTFUL 'you' in every language: Telugu మీ / మీరు (never నీ / నువ్వు), Hindi आप, Tamil நீங்கள் "
+    "and the same elsewhere, however the person talks to you; only a text they ask you to write for someone close may "
+    "use the close form. One place or person = one spelling through the whole answer. "
 )
 
 # Owner 2026-11-30: every service a person may ask for -- never "we have it" when ASKODOX does not run it -- and every
