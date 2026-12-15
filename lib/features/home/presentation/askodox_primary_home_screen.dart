@@ -6971,7 +6971,7 @@ class _AskodoxPrimaryHomeScreenState
         onLongPress: () => _messageActions(turn, te, index: index),
         child: AskodoxAnswerCardView(
           card: card,
-          language: _lang,
+          language: _answerLang(index),
           // The chat area below the header and above the composer.
           maxHeight: (screen - 230).clamp(380.0, 760.0),
           extra: _cardExtraByTurn[index] ?? '',
