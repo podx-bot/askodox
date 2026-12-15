@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Bills & money inner pages (owner 2026-11-18): the cash entry sheet. The cashbook, dues and bill history are 3-step
 /// pages now (lib/features/steps/); their old pages were removed 2026-12-11 (tester advice 25).
@@ -111,7 +112,7 @@ class AskodoxCashEntrySheetState extends ConsumerState<AskodoxCashEntrySheet> {
           FilledButton(
             key: const Key('askodoxCashSave'),
             style: FilledButton.styleFrom(
-                backgroundColor: out ? const Color(0xFFCF2C17) : const Color(0xFF2B8251),
+                backgroundColor: out ? const Color(0xFFCF2C17) : const Color(0xFF2B8251), foregroundColor: AskodoxLook.sheet,
                 minimumSize: const Size.fromHeight(50)),
             onPressed: _busy ? null : _save,
             child: Text(te ? 'సేవ్' : 'Save'),

@@ -15,6 +15,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
@@ -441,7 +442,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
             const SizedBox(height: 12),
             FilledButton(
                 key: Key('askodoxDeskMenuStepsAvail-$id'),
-                style: FilledButton.styleFrom(backgroundColor: on ? askodoxStepWarn : askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: on ? askodoxStepWarn : askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(on ? askodoxStepWarn : askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(ctx, 'avail'),
                 child: Text(on ? (te ? 'ఈ రోజు అయిపోయింది' : 'Finished for today') : (te ? 'మళ్లీ ఉంది' : 'Back on the menu'))),
             const SizedBox(height: 10),

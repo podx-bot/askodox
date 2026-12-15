@@ -9762,7 +9762,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
             if (showRequest)
               FilledButton(
                 onPressed: (_placing || placed) ? null : _sendRequest,
-                style: _compact.merge(FilledButton.styleFrom(backgroundColor: _blue)),
+                style: _compact.merge(FilledButton.styleFrom(backgroundColor: _blue, foregroundColor: AskodoxLook.inkOn(_blue))),
                 child: _placing
                     ? const SizedBox(
                         width: 16,

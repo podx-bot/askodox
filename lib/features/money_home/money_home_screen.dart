@@ -281,7 +281,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxMoneyHomeSignIn'),
-              style: FilledButton.styleFrom(backgroundColor: _sellerColor),
+              style: FilledButton.styleFrom(backgroundColor: _sellerColor, foregroundColor: AskodoxLook.inkOn(_sellerColor)),
               onPressed: () => context.push('/onboarding?signin=1'),
               child: Text(te ? 'సైన్ ఇన్' : 'Sign in'),
             ),
@@ -573,7 +573,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 bottom: _dotsHeight + 6,
                 child: FilledButton(
                   key: const Key('askodoxMoneyHomeDoneFloat'),
-                  style: FilledButton.styleFrom(backgroundColor: color),
+                  style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color)),
                   onPressed: () => setState(() => _editing = false),
                   child: Text(te ? 'పూర్తి' : 'Done'),
                 ),
@@ -1233,7 +1233,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
             ),
             FilledButton(
               key: const Key('askodoxMoneyHomeDone'),
-              style: FilledButton.styleFrom(backgroundColor: color, visualDensity: VisualDensity.compact),
+              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), visualDensity: VisualDensity.compact),
               onPressed: () => setState(() => _editing = false),
               child: Text(te ? 'పూర్తి' : 'Done'),
             ),

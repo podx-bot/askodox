@@ -19,6 +19,7 @@ import '../../pos/presentation/pos_crm_screens.dart'
         askodoxCrmStageMoves,
         askodoxCrmWhen;
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// A yes / no / stop (or a pick) on a sheet: (value, label, key, main button).
 Future<String?> _crmAsk(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons) =>
@@ -37,7 +38,7 @@ Future<String?> _crmAsk(BuildContext context, String title, String line, List<(S
               main
                   ? FilledButton(
                       key: Key(key),
-                      style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                      style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                       onPressed: () => Navigator.pop(ctx, value),
                       child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))
                   : OutlinedButton(

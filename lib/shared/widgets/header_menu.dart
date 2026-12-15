@@ -532,7 +532,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                         child: Text(te ? 'వద్దు' : 'No')),
                     FilledButton(
                         key: const Key('askodoxMenuUseOfferYes'),
-                        style: FilledButton.styleFrom(backgroundColor: color),
+                        style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color)),
                         onPressed: () => ref.read(askodoxChatPinsProvider.notifier).pin(offer),
                         child: Text(te ? 'పెట్టు' : 'Keep')),
                   ]),
@@ -620,7 +620,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   key: const ValueKey('askodoxMenu-signin'),
-                  style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                   onPressed: () => pick('/onboarding?signin=1'),
                   icon: const Icon(Icons.login_rounded),
                   label: Text(te ? 'సైన్ ఇన్' : 'Sign in'),
@@ -1281,7 +1281,7 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
               ? FilledButton(
                   key: ValueKey(key),
                   style: FilledButton.styleFrom(
-                      backgroundColor: widget.color,
+                      backgroundColor: widget.color, foregroundColor: AskodoxLook.inkOn(widget.color),
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: onTap,

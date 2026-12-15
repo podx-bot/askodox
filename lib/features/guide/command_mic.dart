@@ -221,7 +221,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
           key: const Key('askodoxCommandMic'),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
-            backgroundColor: listening ? const Color(0xFFCF2A17) : scheme.primary,
+            backgroundColor: listening ? const Color(0xFFCF2A17) : scheme.primary, foregroundColor: AskodoxLook.sheet,
           ),
           onPressed: reading ? null : (listening ? () => unawaited(_stop()) : () => unawaited(_listen())),
           icon: reading

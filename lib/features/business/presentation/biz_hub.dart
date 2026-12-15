@@ -825,7 +825,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
                 child: FilledButton.icon(
                   key: q.$5 == null ? null : Key(q.$5!),
                   style: FilledButton.styleFrom(
-                      backgroundColor: q.$4,
+                      backgroundColor: q.$4, foregroundColor: AskodoxLook.inkOn(q.$4),
                       minimumSize: const Size.fromHeight(50),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),

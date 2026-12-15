@@ -270,7 +270,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             Expanded(
               child: FilledButton(
                 key: const Key('askodoxBillQtyOk'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () => Navigator.of(sheet).pop(askodoxParseQtyMilli(box.text)),
                 child: Text(te ? 'సరే' : 'OK'),
               ),
@@ -315,7 +315,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxBillOtherOk'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () {
                   final paise = askodoxKeypadPaise(typed);
                   if (paise <= 0 || name.text.trim().isEmpty) return;
@@ -571,7 +571,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxBillReviseYes'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () => Navigator.of(sheet).pop('yes'),
                 child: Text(te ? 'అవును, కొత్త బిల్లు' : 'Yes, the new bill', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
@@ -656,7 +656,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxBillDueOk'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF4417)),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF4417), foregroundColor: AskodoxLook.sheet),
                 onPressed: () {
                   if (name.text.trim().isEmpty && askodoxTenDigits(phone.text).isEmpty) return;
                   Navigator.of(sheet).pop(true);
@@ -717,7 +717,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 52,
               child: FilledButton(
                 key: const Key('askodoxBillSendOk'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF29843E)),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF29843E), foregroundColor: AskodoxLook.sheet),
                 onPressed: () => Navigator.of(sheet).pop(true),
                 child: Text(te ? 'పంపు' : 'Send'),
               ),
@@ -836,7 +836,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                 height: 52,
                 child: FilledButton(
                   key: const Key('askodoxBillCalcOk'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: total <= 0
                       ? null
                       : () {
@@ -1253,7 +1253,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           Expanded(
             child: FilledButton(
               key: const Key('askodoxBillStepsSoundYes'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
               onPressed: _busy
                   ? null
                   : () {

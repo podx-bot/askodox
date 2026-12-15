@@ -70,7 +70,7 @@ class AskodoxTalkRules extends StatelessWidget {
           FilledButton(
             key: const Key('askodoxTalkAccept'),
             style: FilledButton.styleFrom(
-                backgroundColor: _ink, minimumSize: const Size.fromHeight(50), shape: const StadiumBorder()),
+                backgroundColor: _ink, foregroundColor: AskodoxLook.inkOn(_ink), minimumSize: const Size.fromHeight(50), shape: const StadiumBorder()),
             onPressed: onAccept,
             child: Text(te ? 'నేను 18+ · నియమాలకు ఒప్పుకుంటున్నాను' : 'I am 18+ · I agree to the rules'),
           ),
@@ -211,7 +211,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                           padding: const EdgeInsets.only(top: 10),
                           child: FilledButton.icon(
                             key: const Key('askodoxTalkStart'),
-                            style: FilledButton.styleFrom(backgroundColor: _green, minimumSize: const Size.fromHeight(46)),
+                            style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(46)),
                             onPressed: _busy ? null : () => _enter(query),
                             icon: const Icon(Icons.add_comment_rounded),
                             label: Text(te ? '"$query" మీద చర్చ మొదలుపెట్టు' : 'Start a talk on "$query"'),

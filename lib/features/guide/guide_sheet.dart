@@ -13,6 +13,7 @@ import 'command_mic.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Answers "how do I ...?" about the app, grounded on THIS screen's help and the guide list
 /// (backend `/api/in-app/guide/ask`). "" when no answer came (the sheet says so honestly).
@@ -332,7 +333,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                   Expanded(
                     child: FilledButton.icon(
                       key: const Key('askodoxGuideNotUnderstood'),
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC15315)),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC15315), foregroundColor: AskodoxLook.sheet),
                       onPressed: _asking ? null : () => _notClear(own),
                       icon: const Icon(Icons.help_outline),
                       label: Text(te ? 'అర్థం కాలేదు' : 'Not clear'),

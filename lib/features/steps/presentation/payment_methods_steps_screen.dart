@@ -303,7 +303,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
             if (m['is_default'] != true) ...[
               FilledButton(
                 key: ValueKey('askodoxPayMethodsStepsDefault-$id'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(ctx, 'default'),
                 child: Text(te ? 'ముఖ్యమైనదిగా చేయి (ఈ QR చూపించు)' : 'Make default (show this QR)'),
               ),

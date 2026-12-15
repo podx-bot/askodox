@@ -9,6 +9,7 @@ import '../../pos/domain/pos_staff_tools.dart';
 import '../../pos/presentation/my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 const _roles = ['manager', 'cashier', 'waiter', 'kitchen', 'accountant', 'attendant', 'delivery'];
 
@@ -156,13 +157,13 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             else ...[
               FilledButton(
                   key: Key('askodoxPosStaffStepsPause-$last4'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'pause'),
                   child: Text(paused ? (te ? 'మళ్లీ మొదలుపెట్టు' : 'Resume') : (te ? 'ఆపు (ఆర్డర్లు రావు)' : 'Pause (no orders reach them)'))),
               const SizedBox(height: 10),
               FilledButton(
                   key: Key('askodoxPosStaffStepsAccepts-$last4'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'accepts'),
                   child: Text(m['accepts_orders'] == true ? (te ? 'ఆర్డర్లు ఒప్పుకోవద్దు' : 'Stop accepting orders') : (te ? 'ఆర్డర్లు ఒప్పుకోవచ్చు' : 'May accept orders'))),
               const SizedBox(height: 10),
@@ -310,7 +311,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPosSaveMember'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.of(sheet).pop(true),
                   child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
@@ -364,7 +365,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 height: 54,
                 child: FilledButton(
                   key: const Key('askodoxStaffEditYes'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.of(sheet).pop('yes'),
                   child: Text(te ? 'అవును, సేవ్ చేయి' : 'Yes, save it', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
