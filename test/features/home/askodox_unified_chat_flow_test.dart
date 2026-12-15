@@ -3418,6 +3418,36 @@ void main() {
           containsAll([ask, 'I need a plumber in Guntur']));
     });
 
+    // Tester 2026-12-16 pressed + four times: the new chat was open but nothing on the screen said so.
+    testWidgets('+ always says what it did: a new chat opened, or this one is already new', (tester) async {
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+      await h.pump(tester);
+      final c = scope(tester);
+      final cue = find.byKey(const Key('askodoxNewChatCue'));
+      Future<void> plus() async {
+        c.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.newConversation();
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      expect(cue, findsNothing);
+      await plus();
+      expect(cue, findsOneWidget);
+      expect(find.textContaining('already a new chat'), findsOneWidget);
+      await plus();
+      expect(cue, findsOneWidget, reason: 'every tap answers, never two lines');
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(cue, findsNothing, reason: 'it goes by itself');
+
+      await h.send(tester, 'I need a plumber in Guntur');
+      await plus();
+      expect(find.textContaining('New chat opened'), findsOneWidget);
+      expect(find.text('I need a plumber in Guntur'), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
     testWidgets('repeated launches never duplicate History and owned roles survive', (tester) async {
       final (h, c) = await converse(tester);
       c.read(askodoxRoleProvider.notifier).toggleOwned(AskodoxUserRole.seller, true);

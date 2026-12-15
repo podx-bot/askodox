@@ -1715,6 +1715,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// "New ask": a clean conversation. The previous one stays in History.
   Future<void> _startNewConversation() async {
+    _showNewChatCue(already: !_active && _turns.isEmpty);
     await _saveSnapshot();
     if (!mounted) return;
     setState(() {
@@ -1725,6 +1726,46 @@ class _AskodoxPrimaryHomeScreenState
     ref.read(universalDealControllerProvider.notifier).reset();
     await _store.clear();
     await ref.read(askodoxConversationArchiveProvider.notifier).setCurrent(null);
+  }
+
+  /// What the last tap on + did, said for a moment above the greeting. [taps] restarts the blink on every tap.
+  ({bool already, int taps})? _newChatCue;
+  Timer? _newChatCueTimer;
+
+  /// Tester 2026-12-16 pressed + four times and said it does not work: the new chat WAS open, it just looked the same.
+  void _showNewChatCue({required bool already}) {
+    _newChatCueTimer?.cancel();
+    setState(() => _newChatCue = (already: already, taps: (_newChatCue?.taps ?? 0) + 1));
+    unawaited(HapticFeedback.selectionClick());
+    _newChatCueTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _newChatCue = null);
+    });
+  }
+
+  Widget _newChatCueLine(({bool already, int taps}) cue) {
+    final text = switch (_lang) {
+      'te' => cue.already ? 'ఇది కొత్త చాటే. కింద అడగండి' : 'కొత్త చాట్ తెరిచాను. కింద అడగండి',
+      'hi' => cue.already ? 'यह नई चैट ही है। नीचे पूछिए' : 'नई चैट खुल गई। नीचे पूछिए',
+      _ => cue.already ? 'This is already a new chat. Ask below' : 'New chat opened. Ask below',
+    };
+    final pill = Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('askodoxNewChatCue'),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(14)),
+        child: Text(text, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 15, fontWeight: FontWeight.w800, height: 1.3)),
+      ),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return pill;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('askodoxNewChatCue-${cue.taps}'),
+      tween: Tween(begin: 0, end: 3),
+      duration: const Duration(milliseconds: 1500),
+      builder: (context, t, child) => Opacity(opacity: t % 1 < 0.5 || t == 3 ? 1 : 0.35, child: child),
+      child: pill,
+    );
   }
 
   /// Reopens a History conversation exactly: turns, results, deals, role,
@@ -6435,6 +6476,7 @@ class _AskodoxPrimaryHomeScreenState
               child: AskodoxCompanion(
                   key: const Key('askodoxHomeOrb'), mood: _companionMood, size: 96, onTap: _onCompanionTap),
             ),
+          if (_newChatCue case final cue?) Align(alignment: Alignment.centerLeft, child: _newChatCueLine(cue)),
           Align(alignment: Alignment.centerLeft, child: Container(
                 key: const Key('askodoxHomeGreeting'),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -6446,7 +6488,9 @@ class _AskodoxPrimaryHomeScreenState
                     bottomRight: Radius.circular(18),
                     bottomLeft: Radius.circular(4),
                   ),
-                  border: Border.all(color: AskodoxLook.line),
+                  // The greeting is the sign of a new chat: its edge lights up with the cue.
+                  border: Border.all(
+                      color: _newChatCue == null ? AskodoxLook.line : AskodoxLook.accent, width: _newChatCue == null ? 1 : 3),
                   boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4))],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -8204,6 +8248,7 @@ class _AskodoxPrimaryHomeScreenState
     _router?.routerDelegate.removeListener(_routeMoved);
     AskodoxNetQuality.instance.state.removeListener(_onNetChanged);
     _device.setMethodCallHandler(null);
+    _newChatCueTimer?.cancel();
     _modeBannerTimer?.cancel();
     askodoxShoppingMode = false;
     _lipSyncTimer?.cancel();
