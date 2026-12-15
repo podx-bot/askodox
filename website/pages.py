@@ -948,7 +948,7 @@ def privacy(cfg: dict) -> Page:
 <li><strong>Location:</strong> only to find shops near you; your exact spot is never shown.</li>
 <li><strong>Voice:</strong> only turned into text; ASKODOX does not keep the audio.</li>
 <li><strong>Chats:</strong> used to answer you; download or delete them any time.</li>
-<li><strong>Payment messages:</strong> read on your phone only, to speak the amount.</li>
+<li><strong>Payment messages:</strong> read on your phone. Only what is needed to speak, and for the shop's count, leaves it.</li>
 <li><strong>Photos and papers:</strong> read only for the job you asked; bills and warranty papers stay on your phone.</li>
 </ul>
 <h2>Who we are</h2>
