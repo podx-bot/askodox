@@ -25,7 +25,7 @@ const Map<String, (String, String)> askodoxDataNotes = {
     'మీ చాట్‌లు మీకు జవాబు ఇవ్వడానికే. ఎప్పుడైనా డౌన్‌లోడ్ లేదా తొలగించవచ్చు.',
   ),
   'payments': (
-    "Payment messages are read on your phone. Only what is needed to speak, and for the shop's count, leaves it.",
+    'Payment messages are read on your phone. Only speaking and shop-count details leave it.',
     'పేమెంట్ మెసేజ్‌లు ఫోన్‌లోనే చదువుతాం. పలకడానికి, షాప్ లెక్కకి కావాల్సిన వివరాలే బయటకి వెళ్తాయి.',
   ),
   'photos': (
