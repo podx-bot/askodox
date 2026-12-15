@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
+import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../business/presentation/biz_hub.dart';
 import '../domain/name_change_rule.dart';
@@ -37,7 +38,11 @@ List<AskodoxJson> askodoxOwnedBusinesses(List<AskodoxJson> all) =>
     [for (final b in all) if ('${b['role']}' == 'owner') b];
 
 class AskodoxMyBusinessScreen extends ConsumerStatefulWidget {
-  const AskodoxMyBusinessScreen({super.key});
+  const AskodoxMyBusinessScreen({super.key, this.startNew = false});
+
+  /// Opened from "+ a new shop" (`/me/business?new=1`): the new-shop boxes are on screen at once (owner phone
+  /// 2026-12-15: that choice showed the shop he already had).
+  final bool startNew;
 
   @override
   ConsumerState<AskodoxMyBusinessScreen> createState() => _AskodoxMyBusinessScreenState();
@@ -53,7 +58,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   String? _status;
   bool _busy = false;
   bool _failed = false;
-  bool _adding = false;
+  late bool _adding = widget.startNew;
 
   @override
   void initState() {
@@ -81,6 +86,11 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       // Owner test 2026-12-12: "Add another business" showed an empty State list (states were loaded only for the
       // first business), so Start stayed grey. Load them whenever they are missing.
       if (states.isEmpty) states = askodoxPosMap((await repo.meta())['states']);
+      // A new shop is most likely in the same state as the one the person has.
+      if (_adding && _state == null && shops.isNotEmpty) {
+        final here = '${shops.first['state_code'] ?? ''}';
+        if (states.containsKey(here)) _state = here;
+      }
       if (shops.isNotEmpty) {
         final shop = await repo.shopState(_selected ?? '${shops.first['id']}');
         status = '${askodoxPosMap(shop['profile'])['status'] ?? ''}';
@@ -105,11 +115,20 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
     if (name.isEmpty || state == null || _busy) return;
     setState(() => _busy = true);
     try {
-      await ref
+      final made = await ref
           .read(askodoxPosRepositoryProvider)
           .createBusiness({'name': name, 'state_code': state, 'registration_type': 'unregistered'});
       _name.clear();
       _adding = false;
+      // The shop just made is the one in view, here and on the My Business side (bills must not go to the old shop).
+      final id = '${made['id'] ?? ''}';
+      if (id.isNotEmpty) {
+        _selected = id;
+        if (mounted) {
+          ref.invalidate(askodoxMyShopsProvider);
+          await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
+        }
+      }
       await _load();
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -248,11 +267,12 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
               ]),
             )
           : const Center(child: CircularProgressIndicator());
-    } else if (shops.isEmpty) {
+    } else if (shops.isEmpty || _adding) {
+      // Adding = only these boxes on screen; they used to sit far below the old shop's whole page.
       body = ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (_helping.isNotEmpty) ...[
+          if (shops.isEmpty && _helping.isNotEmpty) ...[
             Card(
               key: const Key('askodoxMyBusinessHelping'),
               child: Padding(
@@ -265,6 +285,11 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
             const SizedBox(height: 12),
           ],
           ..._createFields(te),
+          if (shops.isNotEmpty)
+            TextButton(
+                key: const Key('askodoxMyBusinessAddCancel'),
+                onPressed: _busy ? null : () => setState(() => _adding = false),
+                child: Text(te ? 'వద్దు' : 'Cancel')),
           if (_failed) ...[
             const SizedBox(height: 8),
             Text(te ? 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not save. Try again.'),
@@ -374,11 +399,6 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                 ),
                 const SizedBox(height: 10),
                 AskodoxBizHubBody(businessId: id),
-                if (_adding) ...[
-                  const Divider(height: 28),
-                  ..._createFields(te),
-                  TextButton(onPressed: () => setState(() => _adding = false), child: Text(te ? 'వద్దు' : 'Cancel')),
-                ],
               ],
             ),
           ),

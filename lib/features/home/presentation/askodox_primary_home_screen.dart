@@ -5872,7 +5872,9 @@ class _AskodoxPrimaryHomeScreenState
               Expanded(child: _active ? _chat(te) : _home(te)),
               if (_active) _shopCartBar(te),
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
-              if (!keyboard) const AskodoxChatPinStrip(),
+              // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
+              if (!keyboard)
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip()),
               _shoppingModeBanner(te),
               // Owner 2026-11-23 (Lite step 3): no net -> the questions the phone answers by itself, one tap away.
               AskodoxOfflineAskStrip(lang: _lang, onAsk: (q) => unawaited(_send(q))),
