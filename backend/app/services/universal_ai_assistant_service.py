@@ -111,7 +111,7 @@ def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
     return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
 
 
-def _reply_language_rule(locale: str, words: str = "") -> str:
+def _reply_language_rule(locale: str, words: str | None = None) -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
@@ -125,13 +125,14 @@ def _reply_language_rule(locale: str, words: str = "") -> str:
     return rule
 
 
-def _reply_language_rule_base(locale: str, words: str = "") -> str:
+def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
+    """``words`` = the person's own words this turn: "" = they typed nothing, None = the caller does not know."""
     from app.services import romanized_language
     code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
     name = _LANGUAGE_NAMES.get(code)
     if not name:
         return "Locale hint: auto\n"
-    if code != "en" and _typed_in_latin(words) and not romanized_language.names_a_language(words):
+    if code != "en" and _typed_in_latin(words or "") and not romanized_language.names_a_language(words or ""):
         return (
             f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS (the person typed {name} in English letters, "
             f"so answer the same way: never native script, not even for headings or bullet text). Keep this for EVERY "
@@ -142,7 +143,7 @@ def _reply_language_rule_base(locale: str, words: str = "") -> str:
         return (f"Reply language: {name} ({code}). Write reply in {name} for EVERY turn, including short answers like "
                 "yes / ok / go / ? and messages that contain brand names or numbers. Only a clear request to change "
                 "language changes this. Keep brand names, product names and source titles as they are.\n")
-    if not str(words or "").strip():
+    if words is not None and not words.strip():
         # Phone test 2026-12-16: a photo of an oil packet on a Telugu phone came back in English. The only text of such a
         # turn is the app's own English (its instruction + what the photo reader saw), and the script rule below read
         # THAT as "typed in English letters".
