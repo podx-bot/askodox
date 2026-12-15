@@ -1163,7 +1163,7 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
         return {"values": {}, "used_ai": False, "intent": "values", "guesses": {}, "from_records": [], "hints": {}}
     if body.want == "records":  # page opened: own records only, no model, no credits
         out = service.fill([f.model_dump() for f in body.fields], "", locale=body.locale, want="records",
-                           known=_known_about(request, user, body.locale))
+                           known=_known_about(request, user, body.locale, page_open=True))
         return {k: out[k] for k in ("values", "used_ai", "intent", "guesses", "from_records", "hints")}
     phrase, metered = _phraser(request, body.locale)
     if metered and metered.get("blocked"):
@@ -1175,7 +1175,7 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
             "guesses": out["guesses"], "from_records": out["from_records"], "hints": out["hints"]}
 
 
-def _known_about(request: Request, user: str, locale: str) -> dict:
+def _known_about(request: Request, user: str, locale: str, page_open: bool = False) -> dict:
     """The caller's OWN records for "fill it for me": profile, their shops, what they told the chat. Best effort."""
     from app.services import form_fill as service
 
@@ -1199,7 +1199,12 @@ def _known_about(request: Request, user: str, locale: str) -> dict:
             memory = memory_facts.facts(db, user)
     except Exception:
         pass
-    return service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
+    known = service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
+    if page_open and shops:
+        # Owner phone 2026-12-16: "+ a new shop" came up with his OLD shop's name in the box. A shop that exists shows
+        # its own name, so an EMPTY shop-name box on page open is a NEW shop: never the old one's name.
+        known.pop("shop_name", None)
+    return known
 
 
 # ------------------------------------------------------------------------------------------- table service requests
