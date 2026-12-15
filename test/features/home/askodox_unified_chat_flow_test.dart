@@ -5069,7 +5069,6 @@ void main() {
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 2));
       expect(find.byKey(const Key('askodoxComposerReading')), findsNothing, reason: 'no words heard yet = no box above');
-      expect(find.textContaining('Listening…'), findsNothing, reason: 'the wave is the one listening cue');
       expect(find.byKey(const Key('askodoxComposerRecCancel')), findsOneWidget);
       expect(find.byKey(const Key('askodoxComposerRecSend')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxComposerRecStop')));
@@ -5080,6 +5079,21 @@ void main() {
       expect(h.assistant.requests, isEmpty, reason: 'Stop never sends');
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Vijayawada I need AC repair');
       expect(find.byKey(const Key('askodoxComposerReading')), findsNothing);
+    });
+
+    testWidgets('as in the real app (no companion in the chat): the wave is the one listening cue', (tester) async {
+      final before = askodoxCompanionInChatOn;
+      askodoxCompanionInChatOn = false;
+      addTearDown(() => askodoxCompanionInChatOn = before);
+      mockRecorder(levels: speech(const Duration(seconds: 60)));
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('askodoxComposerMic')));
+      await runFor(tester, const Duration(seconds: 2));
+      expect(_micListening, findsOneWidget);
+      expect(find.textContaining('Listening…'), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxVoiceCancel')));
+      await _Harness.settle(tester);
     });
 
     testWidgets('Claude-style bar: the empty box shows Talk, and Talk opens the hands-free voice talk', (tester) async {
