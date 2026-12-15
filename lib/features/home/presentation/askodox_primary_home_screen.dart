@@ -15,6 +15,7 @@ import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -250,6 +251,9 @@ class _AskodoxPrimaryHomeScreenState
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
+
+  /// Where the latest question starts in the chat (see [_scrollBottom]).
+  final _exchangeTop = GlobalKey();
   final _store = ConversationTurnStore();
   final List<ConversationTurnRecord> _turns = [];
 
@@ -3810,7 +3814,7 @@ class _AskodoxPrimaryHomeScreenState
     });
     await _store.save(_turns);
     await _saveSnapshot();
-    _scrollBottom();
+    _scrollBottom(answered: true);
     if (speakResponse) await _speakReply(askodoxCardSpokenReply(reply), userText: text);
   }
 
@@ -5806,11 +5810,20 @@ class _AskodoxPrimaryHomeScreenState
     }
   }
 
-  void _scrollBottom() {
+  /// To the end of the chat -- but when the latest answer has cards under its words, only as far as its question, so
+  /// the words are read first and the cards follow (owner 2026-12-16). [answered] = this answer just arrived: a
+  /// question already far above means a long answer is being read, and the chat stays where the person is.
+  void _scrollBottom({bool answered = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(_scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      final position = _scrollController.position;
+      var target = position.maxScrollExtent;
+      if (askodoxResultsInAnswer && _turns.isNotEmpty && _resultsByTurn[_turns.length - 1] != null) {
+        final top = _exchangeTop.currentContext?.findRenderObject();
+        if (top == null && answered) return;
+        if (top != null) target = math.min(target, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
+      }
+      _scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     });
   }
 
@@ -7500,9 +7513,9 @@ class _AskodoxPrimaryHomeScreenState
           // Earlier exchanges (their results + messages) scroll up...
           for (final (index, turn) in _turns.indexed)
             if (index < _currentExchangeStart) ...[
-              // Owner 2026-12-10: the answer's cards on top of its words (one swipe row), not in the middle.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
               ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
               // The active results are shown once, above the conversation.
               if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
               ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
@@ -7516,9 +7529,10 @@ class _AskodoxPrimaryHomeScreenState
           _companionStage(te),
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
-              // Owner 2026-12-10 (was words first, 2026-12-02): the answer's cards on top, then its words.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              if (askodoxResultsInAnswer && index == _currentExchangeStart) SizedBox.shrink(key: _exchangeTop),
+              // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
               ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
               ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           if (_sending && _streamingReply != null)

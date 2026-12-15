@@ -1799,6 +1799,32 @@ void main() {
           reason: 'the cards are drawn inside the conversation');
     });
 
+    testWidgets('owner 2026-12-16: the answer words first, its cards right under them -- also on a small phone',
+        (tester) async {
+      askodoxResultsInAnswer = true;
+      addTearDown(() => askodoxResultsInAnswer = false);
+      final h = harness([
+        d(List.filled(12, 'Instagram Reels are short vertical videos.').join('\n\n')),
+        d('A refurbished phone with a warranty is the safer choice.', ready: true, action: 'search_products',
+            transactional: true, subject: 'refurbished phones'),
+      ], const [UniversalMatchResult(dealId: 'rb10', matches: [a, b, c])]);
+      await h.pump(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      await h.send(tester, 'what are instagram reels?');
+      await tester.pumpAndSettle();
+      await h.send(tester, 'show me refurbished phones');
+      await tester.pumpAndSettle();
+      final question = find.text('show me refurbished phones');
+      final words = find.textContaining('safer choice', findRichText: true).last;
+      expect(tester.getTopLeft(words).dy, greaterThan(tester.getTopLeft(question).dy));
+      expect(tester.getTopLeft(cards().last).dy, greaterThan(tester.getBottomLeft(words).dy - 1),
+          reason: 'cards under the words');
+      expect(tester.getTopLeft(question).dy, greaterThanOrEqualTo(0),
+          reason: 'the chat stops at the question: the cards never push the words off the screen');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a genuinely unrelated topic retires the board and its pill automatically', (tester) async {
       final h = harness([
         search('refurbished phones'),

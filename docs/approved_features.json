@@ -12599,6 +12599,10 @@
         {
           "change": "new (owner 2026-12-02)",
           "date": "2026-12-02"
+        },
+        {
+          "change": "2026-12-10 owner: cards on top of the words; 2026-12-16 owner 'Yes change': words first again, the cards right under them, and the chat scrolls only as far as the question so the cards never push the words off the screen. NOT PHONE VERIFIED",
+          "date": "2026-12-16"
         }
       ]
     },
