@@ -5069,6 +5069,7 @@ void main() {
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 2));
       expect(find.byKey(const Key('askodoxComposerReading')), findsNothing, reason: 'no words heard yet = no box above');
+      expect(find.textContaining('Listening…'), findsNothing, reason: 'the wave is the one listening cue');
       expect(find.byKey(const Key('askodoxComposerRecCancel')), findsOneWidget);
       expect(find.byKey(const Key('askodoxComposerRecSend')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxComposerRecStop')));

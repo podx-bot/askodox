@@ -6309,10 +6309,7 @@ class _AskodoxPrimaryHomeScreenState
     String pick({required String en, required String te, required String hi}) =>
         switch (_lang) { 'te' => te, 'hi' => hi, _ => en };
     if (_voicePhase == _VoicePhase.recording) {
-      if (!askodoxCompanionInChatOn) {
-        return pick(en: 'Listening… tap the mic to stop.', te: 'వింటున్నాను… ఆపడానికి మైక్ నొక్కండి.',
-            hi: 'सुन रहे हैं… रोकने के लिए माइक दबाएँ।');
-      }
+      if (!askodoxCompanionInChatOn) return null; // owner 2026-12-15: the bar's wave is the one listening cue
       return pick(en: 'Listening… tap me again to stop.', te: 'వింటున్నాను… ఆపడానికి నన్ను మళ్లీ నొక్కండి.',
           hi: 'सुन रहे हैं… रोकने के लिए मुझे फिर से दबाएँ।');
     }
