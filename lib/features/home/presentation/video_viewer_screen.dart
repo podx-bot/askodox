@@ -159,9 +159,11 @@ bool askodoxAffiliateBadgeIsEnough(String? disclosure) {
       text.startsWith('Partner link -- ASKODOX may earn a commission.');
 }
 
-/// "Affiliate" + the plain commission disclosure, in the conversation language.
+/// "Affiliate" + the plain commission disclosure, in the conversation language. Owner 2026-12-15: the commission
+/// goes to whoever added the link, not to ASKODOX -- never say ASKODOX earns it.
 String askodoxShopLinkNote({bool telugu = false}) =>
-    telugu ? 'Affiliate · ఇక్కడ కొంటే ASKODOX కి చిన్న కమిషన్ వస్తుంది' : 'Affiliate · ASKODOX may earn a small commission';
+    telugu ? 'Affiliate · ఇక్కడ కొంటే ఈ లింక్ పెట్టినవాళ్ళకి చిన్న కమిషన్ రావచ్చు'
+        : 'Affiliate · whoever added this link may earn a small commission';
 
 String _serviceAsk(String service) =>
     service.trim().toLowerCase().endsWith('service') ? service.trim() : '${service.trim()} service';

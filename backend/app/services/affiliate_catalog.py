@@ -60,10 +60,10 @@ def result_item_types() -> tuple[str, ...]:
     """Item types customers may see in chat results right now."""
     return RESULT_ITEM_TYPES if finance_offers_on() else tuple(t for t in RESULT_ITEM_TYPES if t != "financial_offer")
 CAMPAIGN_DISCLOSURE = {
-    "app_install": "Partner app offer -- ASKODOX may earn a commission if you install. No reward is promised.",
-    "referral": "Referral programme -- ASKODOX may earn a commission. No reward is promised.",
-    "financial_offer": ("Offered by the partner, who decides eligibility, KYC and terms. ASKODOX may earn a "
-                        "commission and does not give financial advice."),
+    "app_install": "Partner app offer -- whoever added it may earn a commission if you install. No reward is promised.",
+    "referral": "Referral programme -- whoever added it may earn a commission. No reward is promised.",
+    "financial_offer": ("Offered by the partner, who decides eligibility, KYC and terms. Whoever added it "
+                        "may earn a commission. ASKODOX does not give financial advice."),
 }
 REVIEW_STATES = ("DRAFT", "NEEDS_REVIEW", "APPROVED", "LIVE", "PAUSED", "EXPIRED")
 

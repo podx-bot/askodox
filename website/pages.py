@@ -576,7 +576,7 @@ def deals(cfg: dict) -> Page:
 </div></section>
 <section class="section zone-mist"><div class="wrap prose">
   <h2>How we label money links</h2>
-  <ul><li><span class="tag t-offer">Offer</span> a discount or deal that applies to your request.</li><li><span class="tag t-paid">Affiliate link</span> ASKODOX may earn a commission if you buy.</li><li><span class="tag t-paid">Sponsored</span> a paid placement. Not used today.</li></ul>
+  <ul><li><span class="tag t-offer">Offer</span> a discount or deal that applies to your request.</li><li><span class="tag t-paid">Affiliate link</span> ASKODOX or the people who run it may earn a commission if you buy.</li><li><span class="tag t-paid">Sponsored</span> a paid placement. Not used today.</li></ul>
   <h2>Partner programmes</h2>
   {partner_html}
   <h2>For sellers and brands</h2>

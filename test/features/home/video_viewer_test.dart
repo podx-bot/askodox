@@ -162,6 +162,14 @@ void main() {
     expect(api.trackedEvents, ['video_open']);
   });
 
+  test('the commission line never says ASKODOX earns it', () {
+    // Owner 2026-12-15: the commission goes to whoever added the link.
+    for (final te in [true, false]) {
+      expect(askodoxShopLinkNote(telugu: te), startsWith('Affiliate · '));
+      expect(askodoxShopLinkNote(telugu: te), isNot(contains('ASKODOX')));
+    }
+  });
+
   testWidgets('sponsored / affiliate videos show their disclosure', (tester) async {
     await _pump(tester, _video({'relationship': 'affiliate', 'affiliate': true,
       'disclosure': 'Affiliate -- ASKODOX may earn a commission'}));
