@@ -14148,6 +14148,41 @@
       }
     },
     {
+      "id": "payment_history_survives_sign_out",
+      "name": "Payment history survives a sign-out",
+      "purpose": "The person's payment rows, app / account choices and voice are never lost by signing out, and never shown to another number.",
+      "expected_behavior": "Sign-out stops reading and speaking and hides the rows, wiping nothing. The same number signing in gets its rows, choices, shop settings and voice back with the new session. Another number signing in never sees them: the rows are put away under the first account (kept for the phone's last three accounts) and return with that person. A session that ended on the server keeps speaking. Delete account removes everything from the phone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "payments"
+      ],
+      "api": [],
+      "ui": {
+        "symbols": [
+          "askodoxPayAlertsSignedOut",
+          "askodoxPayAlertsSignedIn",
+          "askodoxPayAlertsForget"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/pos/payment_history_keep_test.dart"
+        ]
+      },
+      "dependencies": [
+        "sign_in_sign_out_session"
+      ],
+      "status": "approved",
+      "history": [
+        "2026-12-16 owner: signed out, the old payment history was gone; it must not go."
+      ]
+    },
+    {
       "api": [
         {
           "method": "POST",
