@@ -25,6 +25,7 @@ void main() {
   Future<void> signOut(SharedPreferences p, String id) async {
     await askodoxPayAlertsSignedOut(p, id);
     await askodoxStashAccountData(p, id);
+    await pumpEventQueue();
   }
 
   Future<void> signIn(SharedPreferences p, String id) async {
@@ -118,6 +119,7 @@ void main() {
   test('account deleted: everything goes', () async {
     final p = await SharedPreferences.getInstance();
     await askodoxPayAlertsForget(p);
+    await pumpEventQueue();
     expect(cleared, 1);
     expect(p.containsKey(askodoxMyPhoneAlertsKey), isFalse);
   });

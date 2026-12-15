@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,14 +38,15 @@ Future<void> askodoxPayAlertsSignedOut(SharedPreferences prefs, String? account,
   final phone = bridge ?? AskodoxPaymentAlertsBridge();
   final id = (account ?? '').trim();
   if (id.isEmpty) {
-    await phone.clear();
+    unawaited(phone.clear());
     return;
   }
   await prefs.setString(askodoxPayAlertOwnerKey, id);
   await prefs.setBool(askodoxPayAlertAwayKey, true);
+  // Never waited for: a sign-out must not hang on the phone side (calls reach it in this order anyway).
   // Not through configure(): that one also remembers the shop settings, and these are only the "off" ones.
-  await phone.configureOnce({'enabled': false, 'speaks_remote': false});
-  await phone.configurePersonal({'enabled': false, 'business_id': ''});
+  unawaited(phone.configureOnce({'enabled': false, 'speaks_remote': false}));
+  unawaited(phone.configurePersonal({'enabled': false, 'business_id': ''}));
 }
 
 /// The session ended on the server: the voice goes on (a shop must not fall silent), only the owner is noted.
@@ -91,7 +93,7 @@ Future<void> askodoxPayAlertsSignedIn(SharedPreferences prefs, String account,
 
 /// Delete account: no payment row or setting of this person stays on the phone.
 Future<void> askodoxPayAlertsForget(SharedPreferences prefs, {AskodoxPaymentAlertsBridge? bridge}) async {
-  await (bridge ?? AskodoxPaymentAlertsBridge()).clear();
+  unawaited((bridge ?? AskodoxPaymentAlertsBridge()).clear());
   for (final key in const [
     askodoxPayRowsKey,
     askodoxPayShopConfigKey,
