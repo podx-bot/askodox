@@ -166,25 +166,42 @@ def icon(name: str, cls: str = "") -> str:
     return f'<svg{c} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>'
 
 
-MARK_SVG = (
-    '<svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">'
-    '<defs><linearGradient id="axg" x1="0" y1="0" x2="1" y2="1">'
-    '<stop offset="0" stop-color="#B48CFF"/><stop offset=".55" stop-color="#603EFF"/><stop offset="1" stop-color="#2F7BFF"/>'
+# ONE logo for the app, the launcher icon and this site (owner 2026-12-10: Royal teal + gold,
+# same art as assets/brand/askodox_logo_source.svg).
+_LOGO_ART = (
+    '<g fill="none" stroke="url(#{p}b)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'
+    '<path d="M52,26.5 C48.5,23.5 42.5,23 39,26.5 C33.5,24.5 27.5,28 27,33.5 C21.5,35 19,40.5 21,45.5 '
+    'C17,49.5 17,56.5 21,60 C18.5,65.5 21.5,71.5 27.5,72.5 C29,78.5 35,82 41,80 C44.5,82.5 49.5,82.5 52,80 L52,26.5"/>'
+    '<path stroke-width="2.4" d="M52,34 L44,34 L40,30.5 M52,42 L38,42 L33,37 M52,50 L42,50 M52,57 L36,57 L31,52 '
+    'M52,65 L45,65 L40,70 M52,73.5 L47,73.5"/></g>'
+    '<path fill="url(#{p}a)" fill-rule="evenodd" d="M57.5,26.5 L66,26.5 Q69,26.5 70.8,29 L86,51 Q88,54 86,57 '
+    'L70.8,79 Q69,81.5 66,81.5 L57.5,81.5 Z M64,36.5 L64,71.5 L76.5,54 Z"/>'
+)
+_LOGO_DEFS = (
+    '<defs><linearGradient id="{p}t" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#0F5E59"/><stop offset="1" stop-color="#06302F"/></linearGradient>'
+    '<linearGradient id="{p}b" x1="22" y1="24" x2="54" y2="84" gradientUnits="userSpaceOnUse">'
+    '<stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9DDBF"/></linearGradient>'
+    '<linearGradient id="{p}a" x1="58" y1="26" x2="88" y2="82" gradientUnits="userSpaceOnUse">'
+    '<stop offset="0" stop-color="#FBE7A6"/><stop offset=".45" stop-color="#F0C75E"/><stop offset="1" stop-color="#C9962E"/>'
     '</linearGradient></defs>'
-    '<circle cx="32" cy="32" r="22" fill="none" stroke="url(#axg)" stroke-width="9"/>'
-    '<circle cx="47.5" cy="16.5" r="7" fill="#39C8FF"/>'
-    '</svg>'
 )
 
-FAVICON_SVG = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-    '<rect width="64" height="64" rx="14" fill="#070816"/>'
-    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-    '<stop offset="0" stop-color="#B48CFF"/><stop offset=".55" stop-color="#603EFF"/><stop offset="1" stop-color="#2F7BFF"/>'
-    '</linearGradient></defs>'
-    '<circle cx="31" cy="34" r="17" fill="none" stroke="url(#g)" stroke-width="8"/>'
-    '<circle cx="44" cy="20" r="6" fill="#39C8FF"/></svg>'
-)
+
+def _logo(p: str) -> str:
+    return (_LOGO_DEFS + '<rect width="108" height="108" rx="24" fill="url(#{p}t)"/>' + _LOGO_ART).replace("{p}", p)
+
+
+MARK_SVG = '<svg class="brand-mark" viewBox="0 0 108 108" aria-hidden="true">' + _logo("axm") + '</svg>'
+
+FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">' + _logo("f") + '</svg>'
+
+
+def brand_word(name: str) -> str:
+    """The name in the logo letters: ASKO + gold DOX (same as the app's AskodoxBrand)."""
+    if name.upper().endswith("DOX") and len(name) > 3:
+        return f'<span class="brand-word">{e(name[:-3])}<b>{e(name[-3:])}</b></span>'
+    return f'<span class="brand-word">{e(name)}</span>'
 
 
 # ---------------------------------------------------------------------------
@@ -342,7 +359,7 @@ def render_page(cfg: dict, page: Page, assets: dict, locale: dict) -> str:
 <a class="skip-link" href="#main">{e(t("skip"))}</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="/" aria-label="{e(brand['name'])} home">{MARK_SVG}<span>{e(brand['name'])}</span></a>
+    <a class="brand" href="/" aria-label="{e(brand['name'])} home">{MARK_SVG}{brand_word(brand['name'])}</a>
     <nav class="main-nav" aria-label="Main"><ul>{nav}</ul></nav>
     <a class="btn btn-primary header-cta" href="/join/">{e(t("cta.early_access"))}</a>
     <button class="menu-toggle" id="menu-open" type="button" aria-expanded="false" aria-controls="mobile-menu">{icon('menu')}<span>{e(t("menu"))}</span></button>
@@ -350,7 +367,7 @@ def render_page(cfg: dict, page: Page, assets: dict, locale: dict) -> str:
 </header>
 <div class="mobile-menu" id="mobile-menu" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="mobile-menu-top">
-    <a class="brand" href="/">{MARK_SVG}<span>{e(brand['name'])}</span></a>
+    <a class="brand" href="/">{MARK_SVG}{brand_word(brand['name'])}</a>
     <button class="menu-toggle" id="menu-close" type="button" style="display:inline-flex">{icon('close')}<span>{e(t("close"))}</span></button>
   </div>
   <nav aria-label="Mobile">{mobile_nav}</nav>
@@ -364,7 +381,7 @@ def render_page(cfg: dict, page: Page, assets: dict, locale: dict) -> str:
   <div class="wrap">
     <div class="footer-top">
       <div class="footer-brand">
-        <a class="brand" href="/">{MARK_SVG}<span>{e(brand['name'])}</span></a>
+        <a class="brand" href="/">{MARK_SVG}{brand_word(brand['name'])}</a>
         <p>{e(brand['tagline'])} {e(t('footer.blurb'))}</p>
         <p><a href="mailto:{e(cfg['contact']['general_email'])}">{e(cfg['contact']['general_email'])}</a></p>
       </div>
