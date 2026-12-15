@@ -576,7 +576,7 @@ def deals(cfg: dict) -> Page:
 </div></section>
 <section class="section zone-mist"><div class="wrap prose">
   <h2>How we label money links</h2>
-  <ul><li><span class="tag t-offer">Offer</span> a discount or deal that applies to your request.</li><li><span class="tag t-paid">Affiliate link</span> ASKODOX may earn a commission if you buy.</li><li><span class="tag t-paid">Sponsored</span> a paid placement. Not used today.</li></ul>
+  <ul><li><span class="tag t-offer">Offer</span> a discount or deal that applies to your request.</li><li><span class="tag t-paid">Affiliate link</span> ASKODOX or the people who run it may earn a commission if you buy.</li><li><span class="tag t-paid">Sponsored</span> a paid placement. Not used today.</li></ul>
   <h2>Partner programmes</h2>
   {partner_html}
   <h2>For sellers and brands</h2>
@@ -948,7 +948,7 @@ def privacy(cfg: dict) -> Page:
 <li><strong>Location:</strong> only to find shops near you; your exact spot is never shown.</li>
 <li><strong>Voice:</strong> only turned into text; ASKODOX does not keep the audio.</li>
 <li><strong>Chats:</strong> used to answer you; download or delete them any time.</li>
-<li><strong>Payment messages:</strong> read on your phone only, to speak the amount.</li>
+<li><strong>Payment messages:</strong> read on your phone. Only what is needed to speak, and for the shop's count, leaves it.</li>
 <li><strong>Photos and papers:</strong> read only for the job you asked; bills and warranty papers stay on your phone.</li>
 </ul>
 <h2>Who we are</h2>
@@ -1110,7 +1110,7 @@ def terms(cfg: dict) -> Page:
 <h2>Pictures you create</h2>
 <p>Don't use ASKODOX to create or edit pictures that are illegal, sexual, hateful, violent, deceptive, or that use another person's likeness or work without permission. We may refuse a request or remove content that breaks these rules.</p>
 <h2>Third-party links and reference items</h2>
-<p>ASKODOX shows links to other websites and stores. Some items, shown as "For your reference" or with an affiliate label, carry a commission link: if you buy, the store may pay a commission, at no extra cost to you. The purchase, delivery, returns and refunds are with that store, under its terms. We're not responsible for third-party sites. See the <a href="/affiliate-disclosure/">Affiliate disclosure</a>.</p>
+<p>ASKODOX shows links to other websites and stores. Some items, marked "Affiliate", carry a commission link: if you buy, the store may pay a commission, at no extra cost to you. The purchase, delivery, returns and refunds are with that store, under its terms. We're not responsible for third-party sites. See the <a href="/affiliate-disclosure/">Affiliate disclosure</a>.</p>
 <h2>Our content</h2>
 <p>The ASKODOX name, logo, design and software belong to the provider named below. You keep ownership of what you post, and give us permission to use it to run and improve ASKODOX.</p>
 <h2>Liability</h2>
@@ -1210,7 +1210,7 @@ def affiliate(cfg: dict) -> Page:
 <p class="lead">Some items and links in ASKODOX are commission links. If you buy through one, the store may pay a commission to ASKODOX or the people who run it. You don't pay more because of it.</p>
 <h2>Where you'll see them</h2>
 <ul>
-<li>In the app's result cards, as items shown "For your reference" or with an affiliate label.</li>
+<li>In the app's result cards, as items marked "Affiliate".</li>
 <li>On ASKODOX product pages (askodox.com/shop and the pages it links to) and in ASKODOX videos and posts on social media that point to them.</li>
 </ul>
 <p>These links lead to online stores and affiliate networks. A store's name or product appearing in ASKODOX does not mean that store sponsors or endorses ASKODOX.</p>

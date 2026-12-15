@@ -60,10 +60,10 @@ def result_item_types() -> tuple[str, ...]:
     """Item types customers may see in chat results right now."""
     return RESULT_ITEM_TYPES if finance_offers_on() else tuple(t for t in RESULT_ITEM_TYPES if t != "financial_offer")
 CAMPAIGN_DISCLOSURE = {
-    "app_install": "Partner app offer -- ASKODOX may earn a commission if you install. No reward is promised.",
-    "referral": "Referral programme -- ASKODOX may earn a commission. No reward is promised.",
-    "financial_offer": ("Offered by the partner, who decides eligibility, KYC and terms. ASKODOX may earn a "
-                        "commission and does not give financial advice."),
+    "app_install": "Partner app offer -- whoever added it may earn a commission if you install. No reward is promised.",
+    "referral": "Referral programme -- whoever added it may earn a commission. No reward is promised.",
+    "financial_offer": ("Offered by the partner, who decides eligibility, KYC and terms. Whoever added it "
+                        "may earn a commission. ASKODOX does not give financial advice."),
 }
 REVIEW_STATES = ("DRAFT", "NEEDS_REVIEW", "APPROVED", "LIVE", "PAUSED", "EXPIRED")
 
@@ -1057,8 +1057,8 @@ def result_row(item: dict[str, Any]) -> dict[str, Any]:
         "open_strategy": "web",
         "affiliate": affiliate,
         "routing": ev["routing"],
-        # Owner 2026-11-21: no "Affiliate link" words on a product card -- the disclosure lives in the Terms /
-        # affiliate-disclosure page. Partner campaigns (app install / referral / financial offers) keep their notice.
+        # Owner 2026-12-15: the app shows the one word "Affiliate" from the ``affiliate`` flag; the longer text
+        # lives on the affiliate-disclosure page. Partner campaigns (app install / referral / financial offers) keep their notice.
         "disclosure": CAMPAIGN_DISCLOSURE.get(str(item.get("item_type") or ""), ""),
         "sponsored": bool(item.get("sponsored")),
         "partner_offer": str(item.get("item_type") or "") in CAMPAIGN_ITEM_TYPES,

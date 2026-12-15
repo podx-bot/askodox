@@ -101,8 +101,8 @@ ITEMS: List[Dict[str, Any]] = [
         "id": "payments",
         "title": {"en": "Payment messages", "te": "పేమెంట్ మెసేజ్‌లు"},
         "short": {
-            "en": "Payment messages are read on your phone only, to speak the amount.",
-            "te": "పేమెంట్ మెసేజ్‌లు మీ ఫోన్‌లోనే చదువుతాం, మొత్తం చెప్పడానికి మాత్రమే.",
+            "en": "Payment messages are read on your phone. Only speaking and shop-count details leave it.",
+            "te": "పేమెంట్ మెసేజ్‌లు ఫోన్‌లోనే చదువుతాం. పలకడానికి, షాప్ లెక్కకి కావాల్సిన వివరాలే బయటకి వెళ్తాయి.",
         },
         "why": {
             "en": "To say aloud when money comes in or goes out, and to count your day.",
@@ -113,8 +113,10 @@ ITEMS: List[Dict[str, Any]] = [
             "te": "మీ పేమెంట్ వరుసలు ఈ ఫోన్‌లోనే ఉంటాయి. షాప్ పేమెంట్లు ఆ షాప్ వారి కోసం ఉంటాయి.",
         },
         "shared": {
-            "en": "Only with people the shop owner chose to hear the payment sound.",
-            "te": "షాప్ ఓనర్ ఎంచుకున్న వారికి మాత్రమే పేమెంట్ సౌండ్ వినిపిస్తుంది.",
+            "en": ("Only with people the shop owner chose to hear the payment sound. The words to be spoken "
+                   "(name, amount) go to our voice provider to be turned into sound."),
+            "te": ("షాప్ ఓనర్ ఎంచుకున్న వారికి మాత్రమే పేమెంట్ సౌండ్ వినిపిస్తుంది. పలికే మాటలు (పేరు, మొత్తం) "
+                   "వాయిస్‌గా మార్చడానికి మా వాయిస్ కంపెనీకి వెళ్తాయి."),
         },
     },
     {

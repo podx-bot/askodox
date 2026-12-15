@@ -114,7 +114,7 @@ LEGEND = [
     ("Surplus", "Clearance, overstock or end-of-line."),
     ("Offer", "A discount or deal that applies to your request."),
     ("Service", "A person or business who does the job."),
-    ("Affiliate link", "ASKODOX may earn a commission. Always labelled."),
+    ("Affiliate link", "ASKODOX or the people who run it may earn a commission. Always labelled."),
     ("Sponsored", "Paid placement. Always labelled. Not used today."),
 ]
 

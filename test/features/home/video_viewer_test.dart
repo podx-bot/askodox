@@ -162,12 +162,21 @@ void main() {
     expect(api.trackedEvents, ['video_open']);
   });
 
+  test('a commission link is always named Affiliate, nothing more', () {
+    // Owner 2026-12-15: the explanation lives on the website; the word stays in the app.
+    for (final te in [true, false]) {
+      expect(askodoxShopLinkNote(telugu: te), startsWith('Affiliate'));
+      expect(askodoxShopLinkNote(telugu: te), isNot(contains('ASKODOX')));
+    }
+  });
+
   testWidgets('sponsored / affiliate videos show their disclosure', (tester) async {
     await _pump(tester, _video({'relationship': 'affiliate', 'affiliate': true,
       'disclosure': 'Affiliate -- ASKODOX may earn a commission'}));
     expect(find.byKey(const Key('askodoxVideoPaidLabel')), findsOneWidget);
-    // Owner 2026-11-10: a commission link reads "Shop link" and still says ASKODOX may earn a commission.
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: just the word "Affiliate".
+    expect(find.text('Affiliate'), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
   });
 
   testWidgets('a next step returns to the same chat with the follow-up and is tracked', (tester) async {

@@ -2574,7 +2574,9 @@ void main() {
     expect(find.text('No local match yet -- online options'), findsNothing);
     expect(find.textContaining('No verified local match yet'), findsOneWidget);
     expect(find.text('Open'), findsOneWidget);
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: only the word "Affiliate" on the card, no commission line under it.
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxPaidBadge-')), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
     expect(find.text('Play'), findsOneWidget);
     expect(find.text('Send request'), findsNothing);
     expect(find.text('Connect'), findsNothing);
@@ -3110,7 +3112,9 @@ void main() {
     expect(find.text('What TV screen size do you prefer?'), findsNothing);
     expect(h.matches.deals.single.size, '43 inch');
     _expectKind('local');
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: only the word "Affiliate" on the card, no commission line under it.
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxPaidBadge-')), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
     expect(find.text('Play'), findsOneWidget);
 
     await h.send(tester, 'Samsung under 30000');
@@ -3205,7 +3209,9 @@ void main() {
     ]) {
       _expectKind(heading);
     }
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: only the word "Affiliate" on the card, no commission line under it.
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxPaidBadge-')), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
     // AI-first: no request buttons on first results.
     expect(find.text('Send request'), findsNothing);
     // No category chips / "View all" tiles in the top workspace: every card
@@ -4093,6 +4099,8 @@ void main() {
       expect(tester.getTopLeft(localCard).dx, lessThan(tester.getTopLeft(partnerCard).dx), reason: 'local first');
       expect(find.byKey(const ValueKey('askodoxPaidBadge-partner-example-mart')), findsOneWidget,
           reason: 'affiliate rows are disclosed');
+      expect(find.descendant(of: find.byKey(const ValueKey('askodoxPaidBadge-partner-example-mart')),
+          matching: find.text('Affiliate')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('askodoxDetails-partner-example-mart')));
       await tester.tap(find.byKey(const ValueKey('askodoxDetails-partner-example-mart')));
       await _Harness.settle(tester);
