@@ -2612,12 +2612,29 @@ void main() {
       ]),
     );
     await h.pump(tester, locale: 'te');
-    await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
+    await h.send(tester, 'నాకు Vijayawada లో mixer grinder కావాలి, చూపించండి');
 
     expect(h.assistant.requests.single['locale'], 'te');
     expect(find.textContaining('ధృవీకరించిన స్థానిక match దొరకలేదు'), findsOneWidget);
     expect(find.text('స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
     expect(find.text('తెరవండి'), findsOneWidget);
+  });
+
+  // Owner rule 2026-10-12 (the UI language never forces the reply) + his phone test 2026-12-15: a Telugu app with an
+  // English question showed an English reply inside Telugu headings and buttons.
+  testWidgets('a Telugu app + an English question: the answer and everything drawn with it are English', (tester) async {
+    final h = _Harness(
+      matches: _FakeMatchRepository([
+        const UniversalMatchResult(dealId: '93', matches: [_onlineMatch]),
+      ]),
+    );
+    await h.pump(tester, locale: 'te');
+    await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
+
+    expect(h.assistant.requests.single['locale'], 'en');
+    expect(find.textContaining('No verified local match yet'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('తెరవండి'), findsNothing);
   });
 
   group('conversation language (Section 2)', () {
