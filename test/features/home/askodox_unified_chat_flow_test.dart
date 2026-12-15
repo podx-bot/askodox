@@ -5081,6 +5081,21 @@ void main() {
       expect(find.byKey(const Key('askodoxComposerReading')), findsNothing);
     });
 
+    testWidgets('as in the real app (no companion in the chat): the wave is the one listening cue', (tester) async {
+      final before = askodoxCompanionInChatOn;
+      askodoxCompanionInChatOn = false;
+      addTearDown(() => askodoxCompanionInChatOn = before);
+      mockRecorder(levels: speech(const Duration(seconds: 60)));
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('askodoxComposerMic')));
+      await runFor(tester, const Duration(seconds: 2));
+      expect(_micListening, findsOneWidget);
+      expect(find.textContaining('Listening…'), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxVoiceCancel')));
+      await _Harness.settle(tester);
+    });
+
     testWidgets('Claude-style bar: the empty box shows Talk, and Talk opens the hands-free voice talk', (tester) async {
       mockRecorder(levels: speech(const Duration(seconds: 60)));
       final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));

@@ -1131,12 +1131,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const Align(alignment: Alignment.centerLeft, child: AskodoxBrand(size: 40)),
                     const SizedBox(height: 8),
                     // First open = 6 steps (language, terms, number, code, name, side); signing in again skips the first
-                    // two, so that run keeps "of 5".
+                    // two, so that run counts its own 4 (owner phone 2026-12-15: its first page said "step 2 of 5").
                     Row(children: [
                       Expanded(
                         child: Text(
                             _preSkipped
-                                ? '${_t('step')} ${_step + 1} ${_t('of')} 5'
+                                ? '${_t('step')} ${_step < 1 ? 1 : _step} ${_t('of')} 4'
                                 : '${_t('step')} ${_pre < 4 ? (_pre <= 1 ? 1 : 2) : 2 + _step} ${_t('of')} 6',
                             key: const Key('askodoxOnboardingStepCount'),
                             style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
