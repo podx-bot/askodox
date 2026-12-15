@@ -512,3 +512,37 @@ def test_what_was_asked_for_comes_third_after_local_and_reference_links():
                      settings={"section_order": ["online", "local"]})["orchestration"]["order"]
     assert fixed[:2] == ["online", "local"], "an order staff fixed in the Command Center is never rearranged"
     assert sorted(videos) == sorted(plain) == sorted(deals)
+
+
+def _row(i, segment="", price=None, url="https://shop.example/p/%s"):
+    return {"id": i, "match_source": "online", "segment": segment, "title": i, "price": price,
+            "destination_url": url % i if "%s" in url else url}
+
+
+def _flat(out):
+    return [i for s in out["sections"] for i in s["item_ids"]]
+
+
+@pytest.mark.parametrize("subject", ["pressure cooker", "office chair", "cotton saree", "cricket bat", "mobile phone"])
+def test_new_things_with_a_price_stand_before_used_and_search_pages(subject):
+    """Owner test 2026-12-15: 'pressure cooker under 1500' opened with a used-goods page and a store search page."""
+    rows = [_row("used", "used"), _row("search", "deals", url="https://www.amazon.in/s?k=x"),
+            _row("bare"), _row("priced", price=1200)]
+    demand = {**DEMAND, "subject": subject, "said": f"show me {subject} under 1500 rupees"}
+    assert _flat(ro.build(rows, demand=demand)) == ["priced", "bare", "search", "used"]
+
+
+@pytest.mark.parametrize("extra", [{"constraints": {"condition": "used"}}, {"said": "second hand cooker kavali"},
+                                   {"said": "వాడిన కుక్కర్ కావాలి"}])
+def test_a_used_ask_keeps_used_things_in_front(extra):
+    rows = [_row("new", price=1200), _row("used", "used", price=600)]
+    assert _flat(ro.build(rows, demand={**DEMAND, **extra})) == ["used", "new"]
+
+
+def test_a_real_deal_and_a_staff_order_keep_their_place():
+    rows = [_row("new", price=1200), _row("deal", "deals", price=999)]
+    assert _flat(ro.build(rows, demand=DEMAND)) == ["deal", "new"]
+    weak = [_row("new", price=1200), _row("used", "used")]
+    assert _flat(ro.build(weak, demand=DEMAND, settings={"section_order": ["deals", "online"]})) == ["used", "new"]
+    asked = {**DEMAND, "constraints": {"requested_groups": ["deals"]}}
+    assert _flat(ro.build(weak, demand=asked)) == ["used", "new"]
