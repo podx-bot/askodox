@@ -507,6 +507,13 @@ class _AskodoxPrimaryHomeScreenState
   /// The ONE conversation language (Preferred Language, else what the
   /// customer is speaking) -- replies, headings and actions all follow it.
   String get _lang => ref.read(askodoxReplyLanguageProvider);
+
+  /// The language of the answer at [index]: its own question's, never a mix (owner's phone test 2026-12-15).
+  String _answerLang(int index) => askodoxAnswerLanguage(
+        [for (final (i, t) in _turns.indexed) if (i <= index && t.isUser) t.text],
+        current: _lang,
+        locked: (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty,
+      );
   bool get _te => _lang == 'te';
 
   static const _device = MethodChannel('com.askodox.app/device');
@@ -6963,7 +6970,7 @@ class _AskodoxPrimaryHomeScreenState
         onLongPress: () => _messageActions(turn, te, index: index),
         child: AskodoxAnswerCardView(
           card: card,
-          language: _lang,
+          language: _answerLang(index),
           // The chat area below the header and above the composer.
           maxHeight: (screen - 230).clamp(380.0, 760.0),
           extra: _cardExtraByTurn[index] ?? '',
@@ -7076,7 +7083,7 @@ class _AskodoxPrimaryHomeScreenState
                           child: ActionChip(
                             key: ValueKey('askodoxUploadStudy-$studyRef'),
                             avatar: const Icon(Icons.auto_awesome_motion_rounded, size: 16),
-                            label: Text(askodoxChatLabel('video_study_ask', _lang)),
+                            label: Text(askodoxChatLabel('video_study_ask', _answerLang(index))),
                             onPressed: () => _openUploadStudy(studyRef),
                           ),
                         )
@@ -7162,7 +7169,7 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxCatalogueCard(
                 template: _catalogue!,
                 selected: _catalogueSelected,
-                lang: _lang,
+                lang: _answerLang(index),
                 onToggle: (key) => setState(() =>
                     _catalogueSelected.contains(key) ? _catalogueSelected.remove(key) : _catalogueSelected.add(key)),
                 onSelectAll: () => setState(() => _catalogueSelected
@@ -7180,7 +7187,7 @@ class _AskodoxPrimaryHomeScreenState
                 mega: _boardMegaFor == index,
                 results: askodoxResultsForAttributes(askodoxResultsForTab(results, tab), _boardAttrsFor[index] ?? const {}),
                 te: te,
-                lang: _lang,
+                lang: _answerLang(index),
                 retrying: _sending,
                 onRetry: _dealByTurn.containsKey(index)
                     ? () => _retryMatching(index)
@@ -7324,15 +7331,15 @@ class _AskodoxPrimaryHomeScreenState
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
                 kind: confirm.kind,
-                lang: _lang,
+                lang: _answerLang(index),
                 enabled: !_sending,
                 onAnswer: (answer) => unawaited(_answerConfirmAt(
                     index,
                     answer,
                     switch (answer) {
-                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_lang).yes,
-                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_lang).no,
-                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_lang).stop,
+                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_answerLang(index)).yes,
+                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_answerLang(index)).no,
+                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_answerLang(index)).stop,
                     },
                     false)),
               ),
@@ -7494,25 +7501,25 @@ class _AskodoxPrimaryHomeScreenState
           for (final (index, turn) in _turns.indexed)
             if (index < _currentExchangeStart) ...[
               // Owner 2026-12-10: the answer's cards on top of its words (one swipe row), not in the middle.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnHead(index, turn, te),
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnHead(index, turn, _answerLang(index) == 'te'),
               // The active results are shown once, above the conversation.
-              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnFollowUps(index, turn, te),
+              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           // ...then the CURRENT exchange: its results first, the companion
           // in the middle, and the conversation itself at the bottom next to
           // the input -- however many results there are.
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart && index != _pinnedResultsTurn && !askodoxResultsInAnswer)
-              ..._turnResults(index, turn, te),
+              ..._turnResults(index, turn, _answerLang(index) == 'te'),
           _companionStage(te),
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
               // Owner 2026-12-10 (was words first, 2026-12-02): the answer's cards on top, then its words.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnHead(index, turn, te),
-              ..._turnFollowUps(index, turn, te),
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           if (_sending && _streamingReply != null)
             Align(
@@ -8782,7 +8789,7 @@ class _ChatResultsView extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (segment, rows) in askodoxGroupResults(results.matches))
+                for (final (segment, rows) in askodoxGroupResults(results.matches, asRanked: true))
                   for (final match in rows)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -8879,6 +8886,7 @@ class _ChatResultsView extends StatelessWidget {
             : const [],
         dealId: results.dealId,
         te: te,
+        lang: lang,
         actionable: isActionable(match),
         alreadySent: wasRequested(match),
         onAsk: onAsk == null ? null : () => onAsk!(match),
@@ -9248,6 +9256,7 @@ class _MatchCard extends ConsumerStatefulWidget {
   const _MatchCard({
     required this.match,
     required this.te,
+    required this.lang,
     required this.onRequestSent,
     this.dealId,
     this.actionable = false,
@@ -9273,6 +9282,9 @@ class _MatchCard extends ConsumerStatefulWidget {
   final AskodoxCompareKind? kind;
   final String? dealId;
   final bool te;
+
+  /// The language of the answer this card belongs to.
+  final String lang;
 
   /// A card inside a horizontal rail: fixed width, short title, only the
   /// essential facts (price/salary, distance/place, source) -- the rest is
@@ -9358,7 +9370,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
   bool get _requestableCard => _action == ChatResultAction.connect || _action == ChatResultAction.sendRequest;
 
   String _l(String key, String telugu, String english) {
-    final lang = ref.watch(askodoxReplyLanguageProvider);
+    final lang = widget.lang;
     return lang == 'te' || lang == 'en' ? (_te ? telugu : english) : askodoxChatLabel(key, lang);
   }
 
@@ -9375,7 +9387,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
         builder: (_) => AskodoxVideoViewerScreen(
           video: _match,
           telugu: _te,
-          lang: ref.read(askodoxReplyLanguageProvider),
+          lang: widget.lang,
           related: widget.relatedVideos,
         ),
       ));
@@ -9688,7 +9700,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     _meta(te ? 'జీతం (పేజీ ప్రకారం): ${match.salaryText}' : 'Salary (as listed): ${match.salaryText}'),
                   if (match.offerTitle?.trim().isNotEmpty == true) _meta('🏷 ${match.offerTitle!.trim()}'),
                   if (match.benefits != null)
-                    AskodoxBenefitsChip(match: match, lang: ref.watch(askodoxReplyLanguageProvider)),
+                    AskodoxBenefitsChip(match: match, lang: widget.lang),
                   if (match.locationLabel?.trim().isNotEmpty == true &&
                       !(compact && (match.subtitle ?? '').contains(match.locationLabel!.trim())))
                     _meta(match.locationLabel!),
