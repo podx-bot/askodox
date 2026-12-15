@@ -24495,7 +24495,8 @@
       },
       "status": "approved",
       "history": [
-        "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this."
+        "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this.",
+        "2026-12-15 owner (phone, 2016): the bar's wave already says it is listening -- remove the second 'Listening' box above it; the box shows only when live words are heard. A reply being read is no longer cut short by a screenshot / pop-up (inactive, not paused)."
       ]
     },
     {

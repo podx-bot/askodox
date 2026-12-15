@@ -5045,8 +5045,9 @@ void main() {
       await h.pump(tester);
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 3));
-      // Owner 2026-12-12 (Claude-style bar): the reading box says what Stop and Send do.
-      expect(find.textContaining('Stop = words into the box'), findsOneWidget);
+      // Owner 2026-12-15: the bar's wave says it is listening; no second box above it.
+      expect(_micListening, findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerReading')), findsNothing);
 
       await _tapVoice(tester);
       await _Harness.settle(tester);
@@ -5067,7 +5068,7 @@ void main() {
       expect(find.byKey(const Key('askodoxComposerTalk')), findsNothing);
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 2));
-      expect(find.byKey(const Key('askodoxComposerReading')), findsOneWidget, reason: 'the reading box above the bar');
+      expect(find.byKey(const Key('askodoxComposerReading')), findsNothing, reason: 'no words heard yet = no box above');
       expect(find.byKey(const Key('askodoxComposerRecCancel')), findsOneWidget);
       expect(find.byKey(const Key('askodoxComposerRecSend')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxComposerRecStop')));
@@ -5204,7 +5205,7 @@ void main() {
         await native(tester, 'wakeError', 13); // language not available on this phone
         await runFor(tester, const Duration(seconds: 1));
         expect(methods(), contains('startVoiceRecording'), reason: 'falls back inside the same mic turn');
-        expect(find.text('Listening…'), findsOneWidget);
+        expect(_micListening, findsOneWidget);
         await _tapVoice(tester);
         await _Harness.settle(tester);
         expect(h.voice.calls, hasLength(1));
@@ -5272,7 +5273,7 @@ void main() {
       await runFor(tester, const Duration(seconds: 30));
       expect(methods(), isNot(contains('cancelVoiceRecording')), reason: 'no no-speech timeout');
       expect(methods(), isNot(contains('stopVoiceRecording')));
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxVoiceCancel')));
       await _Harness.settle(tester);
 
@@ -5375,7 +5376,7 @@ void main() {
       expect(methods(), isNot(contains('speakReply')), reason: 'typed turns are not spoken');
     });
 
-    testWidgets('Listening panel shows live level bars driven by real amplitude, elapsed time and a separate Stop',
+    testWidgets('Listening panel shows live level bars driven by real amplitude and a separate Stop',
         (tester) async {
       mockRecorder(levels: [
         ...quiet(const Duration(milliseconds: 600)),
@@ -5387,7 +5388,7 @@ void main() {
       await h.pump(tester);
       await _tapVoice(tester);
       await tester.pump();
-      expect(find.byKey(const Key('askodoxVoicePanel')), findsOneWidget);
+      expect(_micListening, findsOneWidget);
 
       double lastBar() => tester.getSize(find.byKey(const ValueKey('askodoxLevelBar-23'))).height;
       Future<void> samples(int n) async {
@@ -5398,12 +5399,11 @@ void main() {
       }
 
       await samples(11); // 3 calibration + 8 soft (200) samples
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
       final quietHeight = lastBar();
       await samples(4); // now loud (9000) speech
       final loudHeight = lastBar();
       expect(loudHeight, greaterThan(quietHeight + 10), reason: 'bars react to the speaker');
-      expect(find.text('00:03'), findsOneWidget);
       expect(find.byKey(const Key('askodoxVoiceStop')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('askodoxVoiceStop')));
@@ -5441,13 +5441,13 @@ void main() {
 
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 1));
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
 
       await runFor(tester, const Duration(seconds: 10));
-      expect(find.text('Listening…'), findsOneWidget, reason: 'silence never ends the turn');
+      expect(_micListening, findsOneWidget, reason: 'silence never ends the turn');
       await tester.tap(find.byKey(const Key('askodoxVoiceStop')));
       await tester.pump();
-      expect(find.text('Understanding…'), findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerReading-wait')), findsOneWidget, reason: 'the bar waits with a spinner');
 
       h.voice.hold!.complete();
       await _Harness.settle(tester);
@@ -5570,7 +5570,7 @@ void main() {
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 1));
       expect(methods(), contains('stopSpeaking'));
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
     });
 
     testWidgets('a newer reply cuts off the older one -- never two voices, no device fallback for the old reply',
@@ -5613,6 +5613,55 @@ void main() {
       expect(methods(), isNot(contains('speakReply')));
       expect(state.lastReplyVoiceEngine, 'sarvam_bulbul_v3');
     });
+
+    // Owner phone 2026-12-15: a screenshot while the reply was read ended the voice after its current part.
+    for (final left in [false, true]) {
+      testWidgets(left ? 'leaving the app stops the reply voice' : 'a screenshot / pop-up never cuts the reply voice short',
+          (tester) async {
+        final plays = <Completer<Object?>>[];
+        mockRecorder(extra: (call) async {
+          if (call.method == 'playReplyAudio') {
+            plays.add(Completer<Object?>());
+            return plays.last.future;
+          }
+          if (call.method == 'stopSpeaking') {
+            for (final p in plays) {
+              if (!p.isCompleted) p.complete(false);
+            }
+          }
+          return null;
+        });
+        final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+        h.replySpeech.audio = Uint8List.fromList(List.filled(400, 1));
+        await h.pump(tester);
+        final state = tester.state(find.byType(AskodoxPrimaryHomeScreen)) as dynamic;
+        final sentences = [for (var i = 1; i <= 8; i++) 'Point $i of the answer explains one more useful detail today.'];
+        final speaking = state.speakReplyForTest(sentences.join(' ')) as Future<void>;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(plays, hasLength(1));
+        for (final s in [
+          AppLifecycleState.inactive,
+          if (left) ...[AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive],
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+          await tester.pump();
+        }
+        for (var i = 0; i < 20; i++) {
+          if (plays.isNotEmpty && !plays.last.isCompleted) plays.last.complete(true);
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        await speaking;
+        await _Harness.settle(tester);
+        if (left) {
+          expect(plays, hasLength(1), reason: 'nothing is read after the app was left');
+        } else {
+          expect(plays.length, greaterThan(1), reason: 'the rest is read too');
+          expect(h.replySpeech.calls.map((c) => c.$1).join(' '), sentences.join(' '), reason: 'every word is spoken');
+        }
+      });
+    }
 
     testWidgets('pause / resume Sarvam reply audio in place; never a second voice', (tester) async {
       final playing = Completer<Object?>();
@@ -6414,8 +6463,11 @@ Future<void> _stopVoice(WidgetTester tester) async {
   await _Harness.settle(tester);
 }
 
+/// The mic is listening: the bar shows X · wave · Stop · Send.
+final _micListening = find.byKey(const Key('askodoxComposerRecStop'));
+
 Future<void> _tapVoice(WidgetTester tester) async {
-  final listening = find.byKey(const Key('askodoxVoiceElapsed')).evaluate().isNotEmpty;
+  final listening = _micListening.evaluate().isNotEmpty;
   if (listening) {
     // Owner 2026-12-12 (Claude-style bar): while listening the bar shows X · wave · Stop · Send; Send (the old
     // "Stop and send", key askodoxVoiceStop) stops and sends.
