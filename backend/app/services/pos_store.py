@@ -527,7 +527,8 @@ class PosStore:
         key = phone_key(user)
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT b.id, b.name, b.template, b.registration_type, b.status, b.status_note, m.role FROM pos_members m"
+                "SELECT b.id, b.name, b.template, b.registration_type, b.status, b.status_note, b.state_code, m.role"
+                " FROM pos_members m"
                 " JOIN pos_businesses b ON b.id = m.business_id WHERE m.active = 1 AND (m.app_user_id = ?"
                 " OR (length(?) >= 10 AND m.phone_key = ?)) ORDER BY b.created_at",
                 (user, key, key)).fetchall()
