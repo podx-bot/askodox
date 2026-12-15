@@ -166,13 +166,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
       expect(device, contains('startVoiceRecording'));
-      expect(find.byKey(const Key('pageReading')), findsOneWidget, reason: 'the reading box shows above the bar');
       expect(find.byKey(const Key('pageRecStop')), findsOneWidget);
-      expect(
-          tester.getCenter(find.byKey(const Key('pageReading'))).dy <
-              tester.getCenter(find.byKey(const Key('pageRecStop'))).dy,
-          isTrue,
-          reason: 'reading box above the bar');
+      expect(find.byKey(const Key('pageWave')), findsOneWidget);
+      expect(find.byType(AskodoxChatBarReading).hitTestable(), findsNothing, reason: 'no words heard yet = no box above the bar');
     }
 
     testWidgets('Talk calls the talk mode', (tester) async {

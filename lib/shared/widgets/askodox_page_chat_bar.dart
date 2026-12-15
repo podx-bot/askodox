@@ -451,10 +451,13 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     }
   }
 
-  /// The reading box (words heard so far), for a page that places it itself.
+  /// The reading box (words heard so far), for a page that places it itself. No words yet = nothing (owner
+  /// 2026-12-15): the bar's own wave / spinner already says it is listening / reading.
   Widget readingBox() => ValueListenableBuilder<int>(
         valueListenable: _tick,
-        builder: (_, __, ___) => AskodoxChatBarReading(
+        builder: (_, __, ___) => (_live?.text ?? '').trim().isEmpty
+            ? const SizedBox.shrink()
+            : AskodoxChatBarReading(
           key: Key('${widget.keyPrefix}Reading'),
           status: _phase == AskodoxBarMicPhase.reading
               ? (_te ? 'చదువుతున్నాను…' : 'Reading…')
@@ -463,9 +466,6 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
           elapsed: _phase == AskodoxBarMicPhase.listening ? askodoxMicClock(_sample * _ticks) : '',
           wordsKey: Key('${widget.keyPrefix}ReadingWords'),
           elapsedKey: Key('${widget.keyPrefix}ReadingClock'),
-          hint: _phase == AskodoxBarMicPhase.listening
-              ? (_te ? 'ఆపు = మాటలు బాక్స్‌లోకి · పంపు = వెంటనే పంపు' : 'Stop = words into the box · Send = send now')
-              : '',
         ),
       );
 

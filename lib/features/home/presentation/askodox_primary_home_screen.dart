@@ -563,6 +563,9 @@ class _AskodoxPrimaryHomeScreenState
   // Owner phone 2026-12-03: Stop during a spoken answer must END it. Stop cut the part playing, that looked like a
   // failed part, and the final answer then spoke everything again from the start (text hidden and re-shown).
   bool _liveStopped = false;
+
+  /// The app really went to the background (`paused`), not just lost focus for a moment.
+  bool _leftApp = false;
   bool _liveTextDone = false; // the server said the streamed text is complete
   String _liveText = '';
   String _liveLanguage = 'en';
@@ -1041,15 +1044,21 @@ class _AskodoxPrimaryHomeScreenState
   /// recorder natively; the chat must not stay in "recording" or
   /// "transcribing" when the user comes back -- the mic and the keyboard
   /// are usable again at once.
+  ///
+  /// Owner phone 2026-12-15 ("it read only the first part"): a screenshot, the notification shade or a pop-up only
+  /// makes the app `inactive` and then `resumed`. That is NOT leaving the app: a reply being spoken goes on to its end.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!mounted) return;
+    final leftApp = _leftApp;
+    if (state == AppLifecycleState.paused) _leftApp = true;
+    if (state == AppLifecycleState.resumed) _leftApp = false;
     if (state == AppLifecycleState.paused && _voicePhase == _VoicePhase.recording) {
       unawaited(_cancelVoice());
     } else if (state == AppLifecycleState.paused && _voicePhase == _VoicePhase.speaking) {
       unawaited(_stopSpeaking()); // the app left the screen: the reply voice stops with it
     } else if (state == AppLifecycleState.resumed) {
-      if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.speaking) {
+      if (_voicePhase == _VoicePhase.recording || (leftApp && _voicePhase == _VoicePhase.speaking)) {
         _voiceTimer?.cancel();
         _voiceTimer = null;
         unawaited(_endLiveMic());
@@ -7695,8 +7704,8 @@ class _AskodoxPrimaryHomeScreenState
             color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        // Owner 2026-12-12 (Claude-style bar): while the mic listens, the words being heard show in a separate
-        // reading box above the bar.
+        // Owner 2026-12-15: the bar's own wave already says the mic is listening -- no second box above it. The box
+        // comes only when there are words heard to read (live mic).
         if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.transcribing)
           ValueListenableBuilder<int>(valueListenable: _voiceTick, builder: (_, __, ___) => _readingBox(te))
         // Owner 2026-12-01: while a reply is spoken, its controls are small icons UNDER that reply, not a big bar.
@@ -7776,10 +7785,11 @@ class _AskodoxPrimaryHomeScreenState
       ]),
       );
 
-  /// While the mic listens (owner 2026-12-12, like Claude): a separate reading box above the bar with what is being
-  /// heard, word by word, and the time spoken. The bar itself shows the live wave, X, Stop and Send.
+  /// While the mic listens: the words being heard (live mic), above the bar. No words = no box (owner 2026-12-15): the
+  /// bar itself shows the live wave, X, Stop and Send, and waits with its own spinner while the recording is read.
   Widget _readingBox(bool te) {
-    final listening = _voicePhase == _VoicePhase.recording;
+    final words = _voicePhase == _VoicePhase.recording ? (_micLive?.text ?? '').trim() : '';
+    if (words.isEmpty) return const SizedBox.shrink();
     final elapsed = _voiceSampleInterval * _voiceTicks;
     final mm = elapsed.inMinutes.toString().padLeft(2, '0');
     final ss = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
@@ -7787,16 +7797,13 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxVoicePanel'),
       child: AskodoxChatBarReading(
         key: const Key('askodoxComposerReading'),
-        status: listening ? (te ? 'వింటున్నాను…' : 'Listening…') : (te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…'),
+        status: te ? 'వింటున్నాను…' : 'Listening…',
         statusKey: const Key('askodoxVoiceStatus'),
         // Live mic (speed fix 4): the words appear while the person speaks.
-        words: listening ? (_micLive?.text ?? '') : '',
+        words: words,
         wordsKey: const Key('askodoxVoiceLiveWords'),
-        elapsed: listening ? '$mm:$ss' : '',
+        elapsed: '$mm:$ss',
         elapsedKey: const Key('askodoxVoiceElapsed'),
-        hint: listening
-            ? (te ? 'ఆపు = మాటలు బాక్స్‌లోకి · పంపు = వెంటనే పంపు' : 'Stop = words into the box · Send = send now')
-            : '',
       ),
     );
   }

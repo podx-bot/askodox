@@ -382,12 +382,15 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       ),
       const SizedBox(width: 8),
       Expanded(
-        child: SizedBox(
+        child: Semantics(
+          label: te ? 'వింటున్నాను' : 'Listening',
+          child: SizedBox(
           key: _key('Wave'),
           height: 40,
           child: widget.waveTick == null || widget.waveLevel == null
               ? _wave(cs)
               : ValueListenableBuilder<int>(valueListenable: widget.waveTick!, builder: (_, __, ___) => _wave(cs)),
+        ),
         ),
       ),
       const SizedBox(width: 8),
