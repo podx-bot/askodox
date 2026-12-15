@@ -23,6 +23,7 @@ import 'package:podx/features/deal_brain/domain/universal_deal.dart';
 import 'package:podx/features/growth/data/growth_repository.dart';
 import 'package:podx/features/growth/data/partner_tracking.dart';
 import 'package:podx/features/growth/data/benefits.dart';
+import 'package:podx/features/home/domain/conversation_language.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
 import 'package:podx/features/home/presentation/fare_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -2605,14 +2606,17 @@ void main() {
     expect(find.text('Connect'), findsNothing);
   });
 
-  testWidgets('Telugu conversation keeps Telugu replies and result labels', (tester) async {
+  testWidgets('Telugu chosen for the replies keeps Telugu replies and result labels, whatever language is typed', (tester) async {
     final h = _Harness(
       matches: _FakeMatchRepository([
         const UniversalMatchResult(dealId: '91', matches: [_onlineMatch]),
       ]),
     );
     await h.pump(tester, locale: 'te');
-    await h.send(tester, 'నాకు Vijayawada లో mixer grinder కావాలి, చూపించండి');
+    ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)))
+        .read(askodoxLanguageLockProvider.notifier)
+        .state = 'te';
+    await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
 
     expect(h.assistant.requests.single['locale'], 'te');
     expect(find.textContaining('ధృవీకరించిన స్థానిక match దొరకలేదు'), findsOneWidget);
