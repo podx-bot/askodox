@@ -129,8 +129,8 @@ const askodoxVideoFollowUpPrefix = 'follow:';
 /// the English wording; Telugu is shown for the ones ASKODOX writes).
 String askodoxVideoDisclosure(String? disclosure, {bool telugu = false}) {
   final text = disclosure?.trim() ?? '';
-  // Owner 2026-12-15: a commission link carries the one word "Affiliate" on the card; the commission line
-  // is behind Details -- never hidden.
+  // Owner 2026-12-15: a commission link carries the one word "Affiliate" on the card and "Affiliate link" in
+  // Details; the full explanation is on the website's affiliate-disclosure page.
   if (askodoxAffiliateDisclosures.contains(text)) return askodoxShopLinkNote(telugu: telugu);
   if (!telugu) return text;
   return switch (text) {
@@ -159,11 +159,10 @@ bool askodoxAffiliateBadgeIsEnough(String? disclosure) {
       text.startsWith('Partner link -- ASKODOX may earn a commission.');
 }
 
-/// "Affiliate" + the plain commission disclosure, in the conversation language. Owner 2026-12-15: the commission
-/// goes to whoever added the link, not to ASKODOX -- never say ASKODOX earns it.
+/// The Details line of a commission link. Owner 2026-12-15: the app says only "Affiliate link"; how it works and who
+/// earns is explained on the website (Terms + askodox.com/affiliate-disclosure). The word itself always stays.
 String askodoxShopLinkNote({bool telugu = false}) =>
-    telugu ? 'Affiliate · ఇక్కడ కొంటే ఈ లింక్ పెట్టినవాళ్ళకి చిన్న కమిషన్ రావచ్చు'
-        : 'Affiliate · whoever added this link may earn a small commission';
+    telugu ? 'Affiliate లింక్' : 'Affiliate link';
 
 String _serviceAsk(String service) =>
     service.trim().toLowerCase().endsWith('service') ? service.trim() : '${service.trim()} service';

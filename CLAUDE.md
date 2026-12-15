@@ -801,7 +801,7 @@ EGM artifact directory: docs/designs
 - `main` PR #375 (2026-11-21, owner "mothma finish, aab"): STUDIO STEP 1 -- a pasted store / Wishlink link in the search
   -> `AffiliateCatalog.find_by_link` (canonical key / product id, or the stored `affiliate_url` host + path) -> that LIVE item is
   the ONLY catalog card (`_marketplace_and_catalog` status `link_match`). Bottom-bar Shopping switch labelled "ASKODOX Club"
-  (keys unchanged); staff form "🔗 For your reference". Owner rule (2026-12-15, replaces the 2026-11-21 "no Affiliate words"): the ONE word "Affiliate" on commission items in the app, `/p` and `/shop`, no commission line on the card (it is behind Details)
+  (keys unchanged); staff form "🔗 For your reference". Owner rule (2026-12-15, replaces the 2026-11-21 "no Affiliate words"): the ONE word "Affiliate" on commission items in the app, `/p` and `/shop`, no commission line in the app (Details says "Affiliate link"; the explanation is on the website)
   (catalog `disclosure` = "" for products; partner campaigns + Sponsored keep labels); disclosure = footer "నిబంధనలు" link to
   askodox.com/affiliate-disclosure (`product_pages.TERMS_URL`). Share captions still carry #Affiliate (store rule).
   Follow-up PR: routing = `affiliate` whenever an `affiliate_url` exists and commission is not INACTIVE (UNKNOWN used to

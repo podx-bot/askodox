@@ -162,10 +162,10 @@ void main() {
     expect(api.trackedEvents, ['video_open']);
   });
 
-  test('the commission line never says ASKODOX earns it', () {
-    // Owner 2026-12-15: the commission goes to whoever added the link.
+  test('a commission link is always named Affiliate, nothing more', () {
+    // Owner 2026-12-15: the explanation lives on the website; the word stays in the app.
     for (final te in [true, false]) {
-      expect(askodoxShopLinkNote(telugu: te), startsWith('Affiliate · '));
+      expect(askodoxShopLinkNote(telugu: te), startsWith('Affiliate'));
       expect(askodoxShopLinkNote(telugu: te), isNot(contains('ASKODOX')));
     }
   });

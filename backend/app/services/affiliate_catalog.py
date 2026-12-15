@@ -1058,7 +1058,7 @@ def result_row(item: dict[str, Any]) -> dict[str, Any]:
         "affiliate": affiliate,
         "routing": ev["routing"],
         # Owner 2026-12-15: the app shows the one word "Affiliate" from the ``affiliate`` flag; the longer text
-        # lives behind Details and on the affiliate-disclosure page. Partner campaigns (app install / referral / financial offers) keep their notice.
+        # lives on the affiliate-disclosure page. Partner campaigns (app install / referral / financial offers) keep their notice.
         "disclosure": CAMPAIGN_DISCLOSURE.get(str(item.get("item_type") or ""), ""),
         "sponsored": bool(item.get("sponsored")),
         "partner_offer": str(item.get("item_type") or "") in CAMPAIGN_ITEM_TYPES,
