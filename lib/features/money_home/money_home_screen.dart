@@ -370,7 +370,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         icon: Icon(Icons.swap_horiz_rounded, color: AskodoxLook.inkOn(_sellerColor)),
         onSelected: (v) {
           if (v == '__add__') {
-            context.push('/me/business');
+            context.push('/me/business?new=1');
           } else {
             setState(() => _page = 0);
             if (_pager.hasClients) _pager.jumpToPage(0);

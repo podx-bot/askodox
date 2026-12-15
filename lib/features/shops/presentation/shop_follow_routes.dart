@@ -160,7 +160,9 @@ final askodoxShopFollowRoutes = <GoRoute>[
       builder: (context, state) => AskodoxShopPostScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/me/shop-feed', builder: (context, state) => const AskodoxShopFeedScreen()),
   // My business (Phase 1): the simple desk -- details, calculator bill + QR, today's post.
-  GoRoute(path: '/me/business', builder: (context, state) => const AskodoxMyBusinessScreen()),
+  GoRoute(
+      path: '/me/business',
+      builder: (context, state) => AskodoxMyBusinessScreen(startNew: state.uri.queryParameters['new'] == '1')),
   GoRoute(
       path: '/me/business/:id/profile',
       // ?qa=1 (owner push "A customer asked"): the customer questions open at once.
