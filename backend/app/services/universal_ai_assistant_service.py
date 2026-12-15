@@ -395,7 +395,9 @@ CARE_AND_FORM_RULES = (
     "for text in a named language (Telugu, Hindi ...), write that text in that language's own native script, "
     "whatever script the question used. (3) A limit on length or form (two "
     "lines, one word, few lines, in short, three points) is exact: that many lines, no heading, no extra sections, "
-    "no header or greeting line, no list unless asked. A short translation = the translation only. (4) A one-time code "
+    "no header or greeting line, no list unless asked. A number of THINGS (3 names, 5 ideas) is exact too: all of "
+    "them, each on its own line, your pick after them. Never repeat the question as a first line. Small labels are "
+    "everyday words that say what follows (signs that food has gone bad = Telugu 'పాడైన గుర్తులు:'). A short translation = the translation only. (4) A one-time code "
     "(OTP) may be given only in person at the door for an order the person placed; never over a phone call or "
     "message; say this exception instead of 'never ever'. (5) When a child is being harassed or harmed, include the "
     "child helpline 1098, steps to keep the evidence and to block / report. (6) Never show tags like [risk] or menu "
@@ -2526,7 +2528,8 @@ class UniversalAIAssistantService:
             # verdict and no "I searched the website" claim without live
             # evidence behind it -- whatever the model wrote.
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
-            reply = answer_card.trim_to_length(answer_card.tidy_layout(reply), chose["asked_length"])
+            reply = answer_card.without_echo(answer_card.tidy_layout(reply), said)
+            reply = answer_card.trim_to_length(reply, chose["asked_length"])
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)

@@ -534,6 +534,20 @@ def tidy_layout(text: str) -> str:
     return "\n".join(out)
 
 
+_LIST_ITEM = re.compile(r"^[ \t]*(?:[-•*]|\d{1,2}[.)])[ \t]+\S", re.MULTILINE)
+
+
+def without_echo(reply: str, user_text: str) -> str:
+    """Drops a first line that only repeats the person's own message (owner phone 2026-12-15); never the whole reply."""
+    def plain(value: str) -> str:
+        return re.sub(r"[\W_\u200b-\u200d]+", "", str(value or ""), flags=re.UNICODE).lower()
+
+    first, _, rest = str(reply or "").strip().partition("\n")
+    if rest.strip() and len(plain(first)) >= 8 and plain(first) == plain(user_text):
+        return rest.strip()
+    return reply
+
+
 def trim_to_length(reply: str, asked_length: str = "") -> str:
     """The length the AI read from the person's words (``asked_length``: word / short / 1..5 lines; owner 2026-12-11:
     the AI decides, never a word list): the details after [[more]] go when the first part already answers, and a
@@ -542,6 +556,10 @@ def trim_to_length(reply: str, asked_length: str = "") -> str:
     text = str(reply or "")
     length = str(asked_length or "").strip().lower()
     if not length:
+        return text
+    # Owner phone 2026-12-15: "tell me 3 good names" was read as 3 LINES and two of the three names were cut. An answer
+    # that lists at least as many things as the number asked is a list of things, not a text that is too long.
+    if length.isdigit() and int(length) >= 2 and len(_LIST_ITEM.findall(text)) >= int(length):
         return text
     if MARK in text:
         head = text.split(MARK, 1)[0].strip()
