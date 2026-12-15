@@ -101,5 +101,7 @@ void main() {
     await _settle(tester);
     expect(find.byKey(const ValueKey('mobile-input')), findsOneWidget);
     expect(find.text('Step 1 of 4'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
   });
 }
