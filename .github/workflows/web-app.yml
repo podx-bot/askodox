@@ -54,10 +54,12 @@ jobs:
       # FIREBASE_WEB_APP_ID + FIREBASE_WEB_API_KEY) and askodox.com in Firebase -> Authentication -> Authorized domains.
       - name: Build web
         env:
-          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
-          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
-          FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+          # Public Firebase web client identifiers (the browser gets them in every page anyway, they are
+          # not secrets). Repo variables win when set; the defaults are the askodox-81252 "ASKODOX Web" app.
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'askodox-81252' }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID || '185914553377' }}
+          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID || '1:185914553377:web:e5beff2150a6f22fc49f60' }}
+          FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY || 'AIzaSyD-B9HQT-2mVygIcxsy-mvgDX8PriBzmNg' }}
         run: |
           FIREBASE_DEFINES=()
           if [ -n "${FIREBASE_WEB_APP_ID}" ] && [ -n "${FIREBASE_WEB_API_KEY}" ]; then
