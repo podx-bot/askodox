@@ -45,6 +45,20 @@ RESULT_ITEM_TYPES = ("product", "offer", "coupon", "service", "link", "app_insta
 # offers): always labelled as partner offers; they compete on relevance like any
 # other result and are never boosted for earning a commission.
 CAMPAIGN_ITEM_TYPES = ("app_install", "referral", "financial_offer")
+
+
+def finance_offers_on() -> bool:
+    """Owner 2026-12-15 (Play Data safety / Financial features): loan, credit-card and insurance offers stay hidden
+    from customers until ASKODOX has the RBI-regulated lending partner papers Google Play asks a loan facilitator for.
+    Staff can still prepare them in Staff Workspace. Turn them back on with ASKODOX_FINANCE_OFFERS=on (and update the
+    Play Console Financial features + Data safety answers the same day)."""
+    import os
+    return (os.environ.get("ASKODOX_FINANCE_OFFERS") or "").strip().lower() in ("on", "1", "true", "yes")
+
+
+def result_item_types() -> tuple[str, ...]:
+    """Item types customers may see in chat results right now."""
+    return RESULT_ITEM_TYPES if finance_offers_on() else tuple(t for t in RESULT_ITEM_TYPES if t != "financial_offer")
 CAMPAIGN_DISCLOSURE = {
     "app_install": "Partner app offer -- ASKODOX may earn a commission if you install. No reward is promised.",
     "referral": "Referral programme -- ASKODOX may earn a commission. No reward is promised.",
@@ -904,7 +918,7 @@ class AffiliateCatalog:
         if not tokens:
             return []
         sql = ("SELECT * FROM affiliate_products WHERE deleted_at IS NULL AND active=1 AND review_status='LIVE'"
-               " AND item_type IN (" + ",".join("'" + t + "'" for t in RESULT_ITEM_TYPES) + ")")
+               " AND item_type IN (" + ",".join("'" + t + "'" for t in result_item_types()) + ")")
         if policy()["hide_out_of_stock"]:
             sql += " AND stock_status!='OUT_OF_STOCK'"
         # Description too (owner 2026-11-21): colour / material / features / sizes written there must find the item.
@@ -946,7 +960,7 @@ class AffiliateCatalog:
             path = re.sub(r"/+$", "", parsed.path or "")
             args: list[Any] = [key]
             sql = ("SELECT * FROM affiliate_products WHERE deleted_at IS NULL AND active=1 AND review_status='LIVE'"
-                   " AND item_type IN (" + ",".join("'" + t + "'" for t in RESULT_ITEM_TYPES) + ")"
+                   " AND item_type IN (" + ",".join("'" + t + "'" for t in result_item_types()) + ")"
                    " AND (canonical_key=?")
             if host and len(path) > 1:
                 sql += " OR LOWER(affiliate_url) LIKE ?"

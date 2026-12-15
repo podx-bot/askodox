@@ -25,6 +25,13 @@ STUDY = {"points": ["Entry age 18 to 65 years", "Sum insured 3 / 5 / 10 lakh"], 
     {"q": "Wrong page", "a": "x", "doc": 1, "page": 9, "quote": "Entry age is 18 to 65 years"}]}
 
 
+@pytest.fixture(autouse=True)
+def _finance_offers_on(monkeypatch, request):
+    """These tests cover the offers themselves; the hidden default has its own tests below."""
+    if "stay_hidden_until_the_switch" not in request.node.name:
+        monkeypatch.setenv("ASKODOX_FINANCE_OFFERS", "on")
+
+
 class Model:
     def __init__(self):
         self.answer, self.prompts = STUDY, []
@@ -268,3 +275,17 @@ def test_not_in_the_document_still_gets_a_general_answer(tmp_path):
     # A model that answers in JSON (or nothing) = the plain miss, never a made-up line.
     svc.write_text = lambda prompt: json.dumps({"found": False})
     assert "general" not in svc.ask("7", "Is maternity covered?", "en")
+
+
+def test_offers_stay_hidden_until_the_switch_is_on(tmp_path, monkeypatch):
+    """Owner 2026-12-15: no loan / card / insurance offers for customers until the RBI partner papers exist."""
+    monkeypatch.delenv("ASKODOX_FINANCE_OFFERS", raising=False)
+    svc, _ = _service(tmp_path)
+    _ready(svc)  # staff can still prepare the item
+    with pytest.raises(fi.FinanceError) as hidden:
+        svc._finance_item("7", live=True)
+    assert hidden.value.status == 404
+    assert "financial_offer" not in ac.result_item_types()
+    monkeypatch.setenv("ASKODOX_FINANCE_OFFERS", "on")
+    assert svc._finance_item("7", live=True)["id"] == 7
+    assert "financial_offer" in ac.result_item_types()

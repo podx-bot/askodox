@@ -14,7 +14,8 @@ def _add(store, title, item_type, category, url):
                          "original_product_url": url, "description": title}, actor="test", review_status="LIVE")
 
 
-def test_campaign_types_are_labelled_and_relevance_first(tmp_path):
+def test_campaign_types_are_labelled_and_relevance_first(tmp_path, monkeypatch):
+    monkeypatch.setenv("ASKODOX_FINANCE_OFFERS", "on")
     store = _store(tmp_path)
     assert {"app_install", "referral", "financial_offer"} <= set(ac.ITEM_TYPES)
     _add(store, "Example Budget Planner app", "app_install", "finance apps", "https://apps.example.test/budget")
@@ -34,6 +35,19 @@ def test_campaign_types_are_labelled_and_relevance_first(tmp_path):
     _add(store, "Cotton kurti", "product", "fashion", "https://www.meesho.com/cotton-kurti/p/1")
     plain = ac.result_row(store.search("cotton kurti")[0])
     assert plain["partner_offer"] is False
+
+
+def test_finance_offers_are_hidden_from_search_by_default(tmp_path, monkeypatch):
+    """Owner 2026-12-15: loan / card / insurance offers stay out of results until ASKODOX_FINANCE_OFFERS=on."""
+    monkeypatch.delenv("ASKODOX_FINANCE_OFFERS", raising=False)
+    store = _store(tmp_path)
+    _add(store, "Example Demat account opening", "financial_offer", "demat account trading",
+         "https://broker.example.test/open")
+    _add(store, "Example Budget Planner app", "app_install", "finance apps", "https://apps.example.test/budget")
+    assert store.search("demat account") == []
+    assert store.search("budget planner app")
+    monkeypatch.setenv("ASKODOX_FINANCE_OFFERS", "on")
+    assert store.search("demat account")
 
 
 def test_staff_need_the_offers_grant_for_campaigns():
