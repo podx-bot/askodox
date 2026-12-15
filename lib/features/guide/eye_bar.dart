@@ -92,6 +92,18 @@ class AskodoxEyeBarWords {
 
   /// The page's own handler for the page now in front, or null (= the help sheet answers).
   static ValueChanged<String>? forPattern(String pattern) => _byPattern[pattern];
+
+  static final Map<String, Future<String?> Function(String)> _askers = {};
+
+  /// A page that can DO things by words (a shop's pages). Asked after the page's empty boxes and before the page help.
+  /// Answer: null = not for this page (the help answers), '' = done, words = said in the line above the bar.
+  static void takeAsks(String pattern, Future<String?> Function(String) asker) => _askers[pattern] = asker;
+
+  static void releaseAsks(String pattern, Future<String?> Function(String) asker) {
+    if (_askers[pattern] == asker) _askers.remove(pattern);
+  }
+
+  static Future<String?> Function(String)? askerFor(String pattern) => _askers[pattern];
 }
 
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
