@@ -61,6 +61,18 @@ jobs:
           FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID || '1:185914553377:web:e5beff2150a6f22fc49f60' }}
           FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY || 'AIzaSyD-B9HQT-2mVygIcxsy-mvgDX8PriBzmNg' }}
         run: |
+          # A repo variable holding the wrong value (e.g. the API key pasted as the app id) would break sign-in,
+          # so each value must have its own shape; otherwise the known "ASKODOX Web" value is used.
+          if ! [[ "${FIREBASE_WEB_APP_ID}" =~ ^1:[0-9]+:web:[0-9a-f]+$ ]]; then
+            echo "::warning title=web sign-in::FIREBASE_WEB_APP_ID is not a Firebase web app id; using the ASKODOX Web app id"
+            FIREBASE_WEB_APP_ID='1:185914553377:web:e5beff2150a6f22fc49f60'
+          fi
+          if ! [[ "${FIREBASE_WEB_API_KEY}" =~ ^AIza[0-9A-Za-z_-]{35}$ ]]; then
+            echo "::warning title=web sign-in::FIREBASE_WEB_API_KEY is not a Firebase web API key; using the ASKODOX Web key"
+            FIREBASE_WEB_API_KEY='AIzaSyD-B9HQT-2mVygIcxsy-mvgDX8PriBzmNg'
+          fi
+          if ! [[ "${FIREBASE_SENDER_ID}" =~ ^[0-9]+$ ]]; then FIREBASE_SENDER_ID='185914553377'; fi
+          if ! [[ "${FIREBASE_PROJECT_ID}" =~ ^[a-z0-9-]+$ ]]; then FIREBASE_PROJECT_ID='askodox-81252'; fi
           FIREBASE_DEFINES=()
           if [ -n "${FIREBASE_WEB_APP_ID}" ] && [ -n "${FIREBASE_WEB_API_KEY}" ]; then
             FIREBASE_DEFINES=(--dart-define=FIREBASE_API_KEY="${FIREBASE_WEB_API_KEY}"
@@ -85,6 +97,11 @@ jobs:
             -e "s|__FIREBASE_SENDER_ID__|${FIREBASE_SENDER_ID:-__FIREBASE_SENDER_ID__}|" \
             -e "s|__FIREBASE_PROJECT_ID__|${FIREBASE_PROJECT_ID:-__FIREBASE_PROJECT_ID__}|" \
             build/web/firebase-messaging-sw.js
+          # Sign-in breaks quietly if the app id is wrong, so the built page must carry the web app id itself.
+          if [ ${#FIREBASE_DEFINES[@]} -gt 0 ]; then
+            grep -qF "${FIREBASE_WEB_APP_ID}" build/web/main.dart.js || { echo "::error::web app id missing from main.dart.js"; exit 1; }
+            grep -qF "${FIREBASE_WEB_APP_ID}" build/web/firebase-messaging-sw.js || { echo "::error::web app id missing from the push worker"; exit 1; }
+          fi
 
       - name: Check the iPhone pieces are in the build
         run: |
