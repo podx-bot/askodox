@@ -142,12 +142,22 @@ def _reply_language_rule_base(locale: str, words: str = "") -> str:
         return (f"Reply language: {name} ({code}). Write reply in {name} for EVERY turn, including short answers like "
                 "yes / ok / go / ? and messages that contain brand names or numbers. Only a clear request to change "
                 "language changes this. Keep brand names, product names and source titles as they are.\n")
+    if not str(words or "").strip():
+        # Phone test 2026-12-16: a photo of an oil packet on a Telugu phone came back in English. The only text of such a
+        # turn is the app's own English (its instruction + what the photo reader saw), and the script rule below read
+        # THAT as "typed in English letters".
+        return (f"Reply language: {name} ({code}), written in {name}'s own native script. The person typed NO words this "
+                "turn (a photo, file or tap): the English you see is the app's instruction and the text read from the "
+                "attachment, never the person's language. Only when their own earlier messages were typed in English "
+                f"letters, write {name} in English letters. Keep brand names, product names and source titles as they "
+                "are.\n")
     return (
         f"Reply language: {name} ({code}) for EVERY turn, including short answers like yes / ok / go / ? and messages "
         "that contain English words, brand names or numbers. SCRIPT RULE (look at the letters of the person's latest "
         f"message): typed in ENGLISH LETTERS (e.g. 'shop link ante enti, ela share cheyali?') -> answer in {name} written "
         "in English letters too, with NO native-script character anywhere, headings and bullets included; typed in "
-        f"{name} script -> answer in native script. A bare ok / yes / number keeps the script used so far. Only a "
+        f"{name} script -> answer in native script, even when a photo label, document or web text in this turn is in "
+        "English. A bare ok / yes / number keeps the script used so far. Only a "
         "clear request to change language changes this. Keep brand names, product names and source titles as "
         "they are.\n"
     )
