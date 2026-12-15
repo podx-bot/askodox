@@ -10,6 +10,7 @@ import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/features/guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'package:podx/features/paymail/paymail_screen.dart';
 import 'package:podx/features/pos/data/pos_payment_alerts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Server implements ApiClient {
   final posts = <String>[];
@@ -56,6 +57,7 @@ void main() {
       return null;
     });
     addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    SharedPreferences.setMockInitialValues({});
     final server = _Server();
     await tester.binding.setSurfaceSize(const Size(400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -31,6 +31,7 @@ void main() {
   Future<void> signIn(SharedPreferences p, String id) async {
     await askodoxRestoreAccountData(p, id);
     await askodoxPayAlertsSignedIn(p, id, baseUrl: 'https://x.test', token: 'new-$id');
+    await pumpEventQueue();
   }
 
   setUp(() {

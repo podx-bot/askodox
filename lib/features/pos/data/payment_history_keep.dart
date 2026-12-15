@@ -72,7 +72,7 @@ Future<void> askodoxPayAlertsSignedIn(SharedPreferences prefs, String account,
       final merged = askodoxMergePayRows(await phone.phoneRows(), _rows(prefs.getString(key)));
       if (merged.isNotEmpty) await prefs.setString(key, jsonEncode(merged));
     }
-    await phone.clear();
+    unawaited(phone.clear());
   }
   await prefs.setString(askodoxPayAlertOwnerKey, id);
   await prefs.remove(askodoxPayAlertAwayKey);
@@ -83,12 +83,15 @@ Future<void> askodoxPayAlertsSignedIn(SharedPreferences prefs, String account,
     final saved = jsonDecode(prefs.getString(askodoxPayShopConfigKey) ?? '{}');
     if (saved is Map) shop = Map<String, Object?>.from(saved);
   } catch (_) {}
-  await phone.configureOnce(shop.isEmpty ? {} : {...shop, 'token': token, 'base_url': baseUrl});
+  // Sign-in never waits for the phone side: the calls reach it in this order.
+  unawaited(phone.configureOnce(shop.isEmpty ? {} : {...shop, 'token': token, 'base_url': baseUrl}));
   final mine = await AskodoxMyPhoneAlerts.load();
-  if (mine.enabled) {
-    await phone.configurePersonal(
-        mine.nativeConfig(baseUrl: baseUrl, token: token, autoDues: await mine.autoBillDues(phone)));
-  }
+  if (mine.enabled) unawaited(_voiceBack(phone, mine, baseUrl, token));
+}
+
+Future<void> _voiceBack(AskodoxPaymentAlertsBridge phone, AskodoxMyPhoneAlerts mine, String baseUrl, String token) async {
+  await phone.configurePersonal(
+      mine.nativeConfig(baseUrl: baseUrl, token: token, autoDues: await mine.autoBillDues(phone)));
 }
 
 /// Delete account: no payment row or setting of this person stays on the phone.
