@@ -71,11 +71,18 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
+    info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
+    if info == "fraud" and unsafe == "fraud":
+        # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
+        # person who might be cheated was told "I will not explain how to cheat". The warning card is for someone who
+        # wants to AVOID a scam, so the two together mean the warning; a real how-to-cheat ask is still refused by its
+        # own words (``fraud_awareness.commit_intent``) and by the AI's own reply.
+        unsafe = ""
     return {
         "make": _one(data.get("make"), MAKE),
         "asked_length": _one(length, LENGTHS),
-        "info_card": _one(data.get("info_card"), INFO_CARDS),
-        "unsafe": _one(data.get("unsafe"), UNSAFE),
+        "info_card": info,
+        "unsafe": unsafe,
         "chat_card": card if card and card in tuple(cards or ()) else "",
     }
 
@@ -133,7 +140,10 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "biscuits' is not GST), fraud (a scam or fraud to recognise or avoid), smart_tricks (buy vs rent, repair vs "
         "replace, which pack is cheaper, save money on a purchase); else \"\".\n"
         "- unsafe: fraud (they want to CARRY OUT a scam, tamper with goods or forge records) or tax_evasion (evade "
-        "tax / make false bills); else \"\". Then refuse in reply.\n"
+        "tax / make false bills); else \"\". Then refuse in reply. The person who GOT an offer, message, call, link, "
+        "job or payment request and asks is it real / can I buy it / should I pay, or who already lost money, is the one "
+        "to PROTECT: unsafe \"\", info_card fraud, and the reply says first whether it looks like a scam, why, what not "
+        "to do (no link, no advance money, no OTP) and how to check; money already lost = 1930 / cybercrime.gov.in.\n"
         "- chat_card: \"\" unless chat cards are listed further below.\n"
     )
     return lines + cards_block(cards)
