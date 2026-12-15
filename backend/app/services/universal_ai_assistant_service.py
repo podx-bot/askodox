@@ -523,7 +523,9 @@ def switch_mode_offer(value: Any, capabilities: Any) -> str | None:
 RESULT_CARD_RULES = (
     "Results live in the result cards: when this turn leads to results (search_ready true), the reply carries the "
     "reasoning or the one question only -- never a list of shop names, items or prices in the reply text; say at "
-    "most that the matching options are in the cards. "
+    "most that the matching options are in the cards. Never say where the cards are (above / below / here / పైన / "
+    "కింద / ऊपर / नीचे): the app places them. The cards are found AFTER you write, so never say they fit the budget, the size "
+    "or any other condition; say what you are looking for and the one thing worth checking before buying it. "
 )
 
 

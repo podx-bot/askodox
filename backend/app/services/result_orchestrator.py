@@ -21,6 +21,7 @@ drops a relevant row because another section exists:
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, Iterable, List, Optional
 
 from app.services.provider_failure import FAILURE_STATES
@@ -99,6 +100,37 @@ def _video_rank(row: Dict[str, Any], subject_tokens: set, index: int) -> tuple:
     overlap = len(subject_tokens & title) / len(subject_tokens) if subject_tokens else 0.0
     reviewed = 1 if row.get("origin") in ("reviewed", "command_center") or row.get("reviewed") else 0
     return (-round(overlap, 2), -reviewed, index)
+
+
+# Words that ask for a used thing. They only STOP the "new first" order below, never start a search.
+_USED_ASK = ("used", "second hand", "second-hand", "secondhand", "pre owned", "pre-owned", "preowned", "refurbished",
+             "open box", "open-box", "సెకండ్", "వాడిన", "పాతది", "పాత ", "पुराना", "पुरानी", "सेकंड")
+
+
+def wants_used(demand: Dict[str, Any]) -> bool:
+    """The customer asked for a used / refurbished one (the brain's condition, else their own words)."""
+    condition = (demand.get("constraints") or {}).get("condition") or (demand.get("dynamic_fields") or {}).get("condition")
+    if str(condition or "").strip():
+        return str(condition).strip().lower() not in ("new", "brand new", "brand_new", "any", "no_preference")
+    words = f" {demand.get('said') or ''} {demand.get('raw_text') or ''} {demand.get('subject') or ''} ".lower()
+    return any(re.search(rf"\b{re.escape(w)}\b", words) if w.isascii() else w in words for w in _USED_ASK)
+
+
+def _usefulness(row: Dict[str, Any], used_asked: bool) -> int:
+    """Owner test 2026-12-15 ("pressure cooker under 1500"): a used-goods page and a store's search page, both without
+    a price, stood before new cookers with prices. Lower = earlier: the thing's own page with a price, then a price or
+    an own page, then a search / category page or no price; a used thing nobody asked for comes after all of them."""
+    from app.services.universal_external_result_service import is_listing_page
+
+    try:
+        priced = float(row.get("price") or 0) > 0
+    except (TypeError, ValueError):
+        priced = False
+    own_page = not is_listing_page(str(row.get("destination_url") or ""))
+    rank = 0 if priced and own_page else 1 if priced else 2
+    if not used_asked and str(row.get("segment") or "").lower() in ("used", "surplus"):
+        rank += 3
+    return rank
 
 
 def _distance(row: Dict[str, Any]) -> float:
@@ -198,6 +230,16 @@ def build(matches: Iterable[Dict[str, Any]], *, demand: Dict[str, Any], source_s
         head = [k for k in order if k in ("local", "affiliate")]
         asked = [k for k in order if k in requested and k not in head]
         order = head + asked + [k for k in order if k not in head and k not in asked]
+
+    # New things with a price first inside deals / online; deals wait behind online when online has the better card.
+    used_asked = wants_used(demand)
+    for kind in ("deals", "online"):
+        by_section[kind].sort(key=lambda row: _usefulness(row, used_asked))
+    if (by_section["deals"] and by_section["online"] and "deals" not in requested and not settings.get("section_order")
+            and order.index("deals") < order.index("online")
+            and _usefulness(by_section["online"][0], used_asked) < _usefulness(by_section["deals"][0], used_asked)):
+        order.remove("deals")
+        order.insert(order.index("online") + 1, "deals")
 
     sections, suppressed = [], {}
     for kind in order:
