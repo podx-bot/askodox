@@ -2465,7 +2465,7 @@ class _AskodoxPrimaryHomeScreenState
     unawaited(_saveSnapshot());
     // The phone's own voice: the server voice needs the net.
     if (speakResponse) unawaited(_speakReply(reply, userText: typed, deviceOnly: true));
-    // The net may be back already (the watcher looks every 20 s): look now, so a kept question does not wait.
+    // The net may be back already (the watcher looks every 5 s): look now, so a kept question does not wait.
     unawaited(AskodoxNetQuality.instance.check());
   }
 
