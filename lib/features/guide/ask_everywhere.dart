@@ -971,6 +971,19 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       _showFilled(got);
       return;
     }
+    final doer = AskodoxEyeBarWords.askerFor(pattern);
+    if (doer != null) {
+      final did = await doer(question);
+      if (!mounted) return;
+      if (did != null) {
+        if (did.isEmpty) {
+          _clearLine();
+        } else {
+          _say(did, always: true, asked: true, stays: const Duration(seconds: 60));
+        }
+        return;
+      }
+    }
     final help = askodoxEyeHelpFor(pattern);
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,

@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/flags/askodox_release_phase.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxAskEverywhereOn, askodoxEyeBarOn;
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
+import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
@@ -667,23 +669,48 @@ class AskodoxAskBar extends ConsumerStatefulWidget {
 class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
   final _text = TextEditingController();
   bool _busy = false;
+  String? _pattern;
+
+  /// Owner phone 2026-12-16: two chat bars on one page. With the page bar (the one with the eye) on every page, the shop
+  /// pages hand their work to THAT bar and draw none of their own.
+  bool get _pageBarHere => askodoxAskEverywhereOn && askodoxEyeBarOn;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_pageBarHere || GoRouter.maybeOf(context) == null) return;
+    final pattern = GoRouterState.of(context).fullPath;
+    if (pattern == null || pattern == _pattern) return;
+    if (_pattern != null) AskodoxEyeBarWords.releaseAsks(_pattern!, _fromPageBar);
+    _pattern = pattern;
+    AskodoxEyeBarWords.takeAsks(pattern, _fromPageBar);
+  }
 
   @override
   void dispose() {
+    if (_pattern != null) AskodoxEyeBarWords.releaseAsks(_pattern!, _fromPageBar);
     _text.dispose();
     super.dispose();
   }
 
-  Future<void> _send(String words) async {
+  /// Words from the page bar: null = not about running this shop, so the page help answers.
+  Future<String?> _fromPageBar(String words) async {
+    if (!mounted) return null;
+    if (_busy) return '';
+    return _send(words, pageBar: true);
+  }
+
+  Future<String?> _send(String words, {bool pageBar = false}) async {
     final text = words.trim();
-    if (text.isEmpty || _busy) return;
+    if (text.isEmpty || _busy) return '';
     final te = askodoxPosTe(context);
     setState(() => _busy = true);
     final repo = ref.read(askodoxPosRepositoryProvider);
     try {
       final out = await repo.ask(widget.businessId, text, page: widget.page, lang: te ? 'te' : 'en');
       _text.clear();
-      if (!mounted) return;
+      if (!mounted) return '';
+      if (pageBar && '${out['intent'] ?? ''}' == 'unknown') return null;
       final confirm = askodoxPosMap(out['confirm']);
       final open = '${out['open'] ?? ''}';
       if (confirm.isNotEmpty) {
@@ -704,17 +731,19 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
             ],
           ),
         );
-        if (yes != true || !mounted) return;
+        if (yes != true || !mounted) return '';
         await repo.askConfirm(widget.businessId, {
           for (final e in confirm.entries)
             if (e.key != 'summary' && e.value != null) e.key: e.value,
         });
+        if (pageBar) return te ? 'చేశాను ✓' : 'Done ✓';
         if (mounted) askodoxPosSnack(context, te ? 'చేశాను ✓' : 'Done ✓');
-        return;
+        return '';
       }
-      if ('${out['reply'] ?? ''}'.isNotEmpty) {
+      final reply = '${out['reply'] ?? ''}';
+      if (reply.isNotEmpty && !pageBar) {
         if (open.isNotEmpty) {
-          askodoxPosSnack(context, '${out['reply']}');
+          askodoxPosSnack(context, reply);
         } else {
           await showModalBottomSheet<void>(
             context: context,
@@ -722,25 +751,30 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
             builder: (ctx) => SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                child: Text('${out['reply']}', key: const Key('askodoxAskReply'), style: const TextStyle(fontSize: 16)),
+                child: Text(reply, key: const Key('askodoxAskReply'), style: const TextStyle(fontSize: 16)),
               ),
             ),
           );
         }
       }
       if (open.isNotEmpty && mounted) unawaited(context.push(askodoxBizRoute(widget.businessId, open)));
+      return pageBar && open.isEmpty ? reply : '';
     } on AskodoxPosException catch (e) {
+      if (pageBar && mounted) return e.message(te);
       if (mounted) askodoxPosSnack(context, e.message(te));
     } catch (_) {
+      if (pageBar && mounted) return te ? 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not do that now. Try again.';
       if (mounted) askodoxPosSnack(context, te ? 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not do that now. Try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    return '';
   }
 
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
+    if (_pageBarHere) return const SizedBox.shrink();
     // Owner 2026-12-12: the same Claude-style bar as every chat box -- ASK · words · mic · Talk / Send; the mic's
     // words show in a reading box above it (X = throw away, Stop = into the box, Send = send now).
     return SafeArea(
