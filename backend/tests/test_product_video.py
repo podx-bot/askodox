@@ -221,13 +221,14 @@ def test_public_product_page_counts_and_sends_to_the_commission_link(api):  # no
     item = saved.json()["item"]
     assert saved.json()["review_status"] == "LIVE"
     page = client.get(f"/p/{item['id']}?from=fb")
-    assert page.status_code == 200 and "ASKODOX" in page.text and "affiliate-disclosure" in page.text and "Affiliate</span>" not in page.text
+    assert page.status_code == 200 and "ASKODOX" in page.text and "affiliate-disclosure" in page.text and ">Affiliate</span>" in page.text
     assert f"/p/{item['id']}/buy?from=fb" in page.text
     buy = client.get(f"/p/{item['id']}/buy?from=fb", follow_redirects=False)
     assert buy.status_code == 302 and buy.headers["location"].endswith("?af=manohar")
     assert ppg.clicks(container, item["id"])["fb"] == {"view": 1, "buy": 1}
     shop = client.get("/shop")
-    assert shop.status_code == 200 and f"/p/{item['id']}" in shop.text
+    assert shop.status_code == 200 and f"/p/{item['id']}" in shop.text and ">Affiliate</span>" in shop.text
+    assert ppg.affiliate_tag({"original_product_url": "https://www.meesho.com/nd/p/1"}) == "", "a plain store link has no tag"
     assert client.get("/p/999999").status_code == 404
 
 

@@ -9621,7 +9621,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                         paid == 'Promoted'
                             ? (te ? 'ప్రమోట్ చేయబడింది' : 'Promoted')
                             : paid == 'Affiliate'
-                                ? (te ? 'షాప్ లింక్' : 'Shop link')
+                                ? 'Affiliate'
                                 : (te ? 'స్పాన్సర్డ్' : 'Sponsored'),
                         style: const TextStyle(
                             color: Color(0xFF906C23), fontSize: 11, fontWeight: FontWeight.w800)),
@@ -9929,13 +9929,11 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
             onSupport: widget.onSupport,
           ),
         if (match.destinationUrl?.trim().isNotEmpty == true) ...[
-          if (match.disclosure?.trim().isNotEmpty == true || match.affiliate)
+          if (!askodoxAffiliateBadgeIsEnough(match.disclosure))
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  match.disclosure?.trim().isNotEmpty == true
-                      ? askodoxVideoDisclosure(match.disclosure, telugu: _te)
-                      : askodoxShopLinkNote(telugu: _te),
+                  askodoxVideoDisclosure(match.disclosure, telugu: _te),
                   maxLines: compact ? 1 : null,
                   overflow: compact ? TextOverflow.ellipsis : null,
                   style: const TextStyle(color: _muted, fontSize: 11)),
