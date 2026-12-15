@@ -519,7 +519,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                     Row(children: [
                       FilledButton(
                           key: const Key('askodoxCashVideoUnclearAdd'),
-                          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.warnStrong),
+                          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.warnStrong, foregroundColor: AskodoxLook.inkOn(AskodoxLook.warnStrong)),
                           onPressed: _addUnclear,
                           child: Text(te ? 'అవును, కలుపు' : 'Yes, add')),
                       const SizedBox(width: 8),

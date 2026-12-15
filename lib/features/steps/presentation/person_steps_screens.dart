@@ -105,7 +105,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                   ])
                     FilledButton(
                       key: Key('askodoxPersonStepsMark-$date-$s'),
-                      style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size(150, 54)),
+                      style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size(150, 54)),
                       onPressed: () {
                         if (s == 'OT') {
                           setS(() => overtime = true);
@@ -124,7 +124,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                   for (final h in const [1, 2, 3, 4])
                     FilledButton(
                       key: Key('askodoxPersonStepsOt-$date-$h'),
-                      style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size(80, 54)),
+                      style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size(80, 54)),
                       onPressed: () {
                         Navigator.pop(ctx);
                         unawaited(_mark(date, 'OT', otMin: h * 60));
@@ -152,7 +152,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                   const SizedBox(height: 8),
                   FilledButton(
                     key: Key('askodoxPersonStepsOtOk-$date'),
-                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size.fromHeight(54)),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size.fromHeight(54)),
                     onPressed: () {
                       final hours = double.tryParse(typedHours.trim());
                       if (hours == null || hours <= 0 || hours > 24) return;
@@ -181,7 +181,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             FilledButton.icon(
               key: const Key('askodoxPersonStepsAdvance'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepInfo, minimumSize: const Size.fromHeight(58)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepInfo, foregroundColor: AskodoxLook.inkOn(askodoxStepInfo), minimumSize: const Size.fromHeight(58)),
               onPressed: () => Navigator.pop(ctx, 'advance'),
               icon: const Icon(Icons.currency_rupee),
               label: Text(te ? 'అడ్వాన్స్ ఇచ్చాను' : 'Gave an advance', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -189,7 +189,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('askodoxPersonStepsBonus'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(58)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(58)),
               onPressed: () => Navigator.pop(ctx, 'bonus'),
               icon: const Icon(Icons.card_giftcard),
               label: Text(te ? 'బోనస్ ఇస్తున్నా' : 'Give a bonus', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -293,7 +293,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPersonStepsPayOk'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.of(sheet).pop(true),
                   child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
@@ -346,7 +346,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                 height: 54,
                 child: FilledButton(
                   key: const Key('askodoxPersonStepsPayYes'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.of(sheet).pop('yes'),
                   child: Text(te ? 'అవును, మార్చు' : 'Yes, change it', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),

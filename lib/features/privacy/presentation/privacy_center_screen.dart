@@ -14,6 +14,7 @@ import '../../location/application/location_controller.dart';
 import '../../../core/startup/startup_hint.dart';
 import '../domain/data_notes.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// "Your privacy" in plain words, with only actions that really work:
 /// download my data, forget saved places, delete my account. Details sit
@@ -214,7 +215,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('Cancel', 'రద్దు'))),
             FilledButton(
               key: const Key('askodoxConfirmDelete'),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF2F17)),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF2F17), foregroundColor: AskodoxLook.sheet),
               onPressed: typed.text.trim().toUpperCase() == 'DELETE' ? () => Navigator.pop(context, true) : null,
               child: Text(_t('Delete account', 'ఖాతా తొలగించండి')),
             ),

@@ -259,7 +259,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 child: FilledButton(
                   key: Key('askodoxKioskName-${p['ref']}'),
                   style: FilledButton.styleFrom(
-                      backgroundColor: _who == '${p['ref']}' ? _green : const Color(0xFF2B1A0B),
+                      backgroundColor: _who == '${p['ref']}' ? _green : const Color(0xFF2B1A0B), foregroundColor: AskodoxLook.sheet,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: () => setState(() => _who = '${p['ref']}'),
                   child: Text('${p['name']}'.isEmpty ? '••${p['ref']}' : '${p['name']}',
@@ -280,7 +280,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
             Expanded(
               child: FilledButton.icon(
                 key: const Key('askodoxKioskIn'),
-                style: FilledButton.styleFrom(backgroundColor: _green, minimumSize: const Size.fromHeight(64)),
+                style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('in'),
                 icon: const Icon(Icons.login),
                 label: Text(te ? 'వచ్చాను' : 'In', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -290,7 +290,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
             Expanded(
               child: FilledButton.icon(
                 key: const Key('askodoxKioskOut'),
-                style: FilledButton.styleFrom(backgroundColor: _red, minimumSize: const Size.fromHeight(64)),
+                style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: AskodoxLook.inkOn(_red), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('out'),
                 icon: const Icon(Icons.logout),
                 label: Text(te ? 'వెళ్తున్నా' : 'Out', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -429,7 +429,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
               ),
               FilledButton(
                   key: const Key('askodoxTaskSave'),
-                  style: FilledButton.styleFrom(backgroundColor: _purple, minimumSize: const Size.fromHeight(48)),
+                  style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: AskodoxLook.inkOn(_purple), minimumSize: const Size.fromHeight(48)),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: Text(te ? 'పంపు — వారి ఫోన్ మోగుతుంది' : 'Send — their phone rings')),
             ]),

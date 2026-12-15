@@ -10,6 +10,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import 'biz_hub.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Menu & items group (owner 2026-11-18): sections as buttons -> one section's items (photo, price, sold today,
 /// on / off) -> one item as buttons. "AI తో సర్దు" reads the names in parts at once and shows a preview first.
@@ -431,7 +432,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                     child: FilledButton(
                       key: const Key('askodoxMenuSortSave'),
                       style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F5E63), minimumSize: const Size.fromHeight(48)),
+                          backgroundColor: const Color(0xFF0F5E63), foregroundColor: AskodoxLook.sheet, minimumSize: const Size.fromHeight(48)),
                       onPressed: _saving ? null : _save,
                       child: Text(te ? 'సేవ్ చేయి (${rows.length})' : 'Save (${rows.length})'),
                     ),

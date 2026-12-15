@@ -147,7 +147,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       const SizedBox(height: 8),
                       FilledButton.icon(
                         key: Key('askodoxDeskRequestDone-${r['id']}'),
-                        style: FilledButton.styleFrom(backgroundColor: askodoxStepDone, minimumSize: const Size.fromHeight(48)),
+                        style: FilledButton.styleFrom(backgroundColor: askodoxStepDone, foregroundColor: AskodoxLook.inkOn(askodoxStepDone), minimumSize: const Size.fromHeight(48)),
                         icon: Icon(askodoxTableAskIcon('${r['kind']}'), size: 20),
                         label: Text(te ? 'తెచ్చాను ✓' : 'Brought it ✓'),
                         onPressed: () async {

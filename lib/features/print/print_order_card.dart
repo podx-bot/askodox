@@ -140,7 +140,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
             const SizedBox(height: 8),
             FilledButton.icon(
               key: Key('askodoxPrintMoneyUpi-$_id'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: askodoxStepGreen),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
               onPressed: () => Navigator.pop(ctx, 'upi'),
               icon: const Icon(Icons.qr_code_2),
               label: const Text('UPI'),

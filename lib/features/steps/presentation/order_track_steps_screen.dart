@@ -17,6 +17,7 @@ import '../../pack_check/pack_check.dart';
 import '../../print/print_track_card.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
 /// Top = where the order is now (one big line), middle = ONE list (the steps with their times, then the items and the
@@ -171,7 +172,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const Key('askodoxOrderTrackStepsOnline'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
               onPressed: waiting || payLink == null ? null : () => Navigator.pop(ctx, 'online'),
               icon: const Icon(Icons.qr_code_2),
               label: Text(payLink == null && !waiting

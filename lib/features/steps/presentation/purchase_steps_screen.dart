@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 35): record a supplier's bill `/pos/:id/purchase/new`.
 /// 1 which supplier? (or the bill photo, which fills everything by itself) -> 2 the bill number (+ the printed total to
@@ -251,7 +252,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
               const SizedBox(height: 12),
               FilledButton(
                   key: ValueKey('askodoxPurchaseStepsLineOk-$i'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'ok'),
                   child: Text(te ? 'సరే' : 'OK')),
               const SizedBox(height: 8),

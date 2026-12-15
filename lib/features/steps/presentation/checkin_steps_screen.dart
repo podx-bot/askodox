@@ -276,7 +276,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
           child: SizedBox(
             height: 52,
             child: main
-                ? FilledButton(key: Key(key), style: FilledButton.styleFrom(backgroundColor: _purple), onPressed: onTap, child: Text(label))
+                ? FilledButton(key: Key(key), style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: AskodoxLook.inkOn(_purple)), onPressed: onTap, child: Text(label))
                 : OutlinedButton(key: Key(key), onPressed: onTap, child: Text(label)),
           ),
         );

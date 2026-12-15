@@ -29,6 +29,7 @@ import '../domain/step_logic.dart';
 import 'crm_steps_screens.dart' show askodoxCrmQuoteStatus;
 import 'step_kit.dart';
 import 'supplier_sheet.dart' show askodoxGstStateChoices;
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 2): Customer list `/pos/:id/customers`, Enquiries
 /// `/pos/:id/crm`, Workers & team `/pos/:id/team`. One number on top, one list in the middle, ONE big button at the
@@ -517,7 +518,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
               const SizedBox(height: 10),
               FilledButton.icon(
                 key: const Key('askodoxCrmFollowupDone'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(sheet, 'done'),
                 icon: const Icon(Icons.check_circle_outline),
                 label: Text(te ? 'అయింది ✓' : 'Done ✓', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -1131,7 +1132,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   height: 54,
                   child: FilledButton(
                     key: Key('${keyPrefix}Yes'),
-                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                     onPressed: () => Navigator.of(sheet).pop('yes'),
                     child: Text(yes, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   ),
@@ -1358,7 +1359,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 height: 54,
                 child: FilledButton(
                   key: const Key('askodoxTeamDocsView'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.of(sheet).pop(true),
                   child: Text(te ? 'చూడు' : 'View', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
@@ -1454,7 +1455,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   height: 54,
                   child: FilledButton(
                     key: const Key('askodoxTeamPostSave'),
-                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                     onPressed: site.trim().isEmpty ? null : () => Navigator.of(sheet).pop(true),
                     child: Text(te ? 'ఈ నెల పెట్టు' : 'Post for this month',
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -1552,7 +1553,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   width: double.infinity,
                   child: FilledButton.icon(
                     key: const Key('askodoxTeamStepsShare'),
-                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                     icon: const Icon(Icons.currency_rupee_rounded),
                     label: Text(te ? 'వాళ్ళకి ఇచ్చింది రాయి' : 'Write what you paid them'),
                     onPressed: () => Navigator.pop(ctx, 'share'),
@@ -1812,7 +1813,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             height: 54,
             child: FilledButton.icon(
               key: const Key('askodoxTeamStepsGateRegister'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
               icon: const Icon(Icons.badge_rounded),
               label: Text(te ? 'GST / Udyam నంబర్ పెట్టు' : 'Add the GST / Udyam number'),
               onPressed: _startReg,

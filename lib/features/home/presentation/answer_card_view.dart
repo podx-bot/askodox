@@ -804,7 +804,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                         ? FilledButton(
                             key: ValueKey('askodoxAnswerCardFollowAction-$i'),
                             style: FilledButton.styleFrom(
-                                backgroundColor: look.border == const Color(0xFFEBD9BF) ? _blue : look.border,
+                                backgroundColor: look.border == const Color(0xFFEBD9BF) ? _blue : look.border, foregroundColor: AskodoxLook.sheet,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 padding: const EdgeInsets.symmetric(horizontal: 6)),
                             onPressed: () => _run(action),
@@ -934,7 +934,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               child: FilledButton(
                 key: const Key('askodoxAnswerCardPrimary'),
                 style: FilledButton.styleFrom(
-                    backgroundColor: _blue,
+                    backgroundColor: _blue, foregroundColor: AskodoxLook.inkOn(_blue),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     padding: const EdgeInsets.symmetric(horizontal: 10)),
                 onPressed: () => _run(primary),

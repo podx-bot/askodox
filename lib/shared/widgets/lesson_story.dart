@@ -143,7 +143,7 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
       Row(children: [
         FilledButton.icon(
           key: const Key('askodoxLessonStoryPlay'),
-          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, minimumSize: const Size(0, 40)),
+          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, foregroundColor: AskodoxLook.inkOn(AskodoxLook.accentText), minimumSize: const Size(0, 40)),
           onPressed: _play,
           icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
           label: Text('${_at + 1} / ${slides.length}'),
