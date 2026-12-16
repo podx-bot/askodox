@@ -68,6 +68,7 @@ ALLOWED_STOPS = {
     },
     "deep_think.chip_or_yes": {
         ("universal_ai_assistant_service.py", "decide"),  # our own chip text / a bare yes after our offer line
+        ("in_app_assistant.py", "_asks_bigger_job"),  # only which credits use that same tap pays; starts nothing
     },
 }
 
