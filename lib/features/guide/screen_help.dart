@@ -2056,13 +2056,22 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
   ]),
   '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
-    'On the spare phone at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
+    'Unloading now? "Use my phone" records with your own phone. A camera that watches all day, on a phone kept at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
     'Scan the QR on that phone from your own phone. Counts come to you locked; photos, video and faces stay at the shop.',
     'Each delivery comes as one line: yes saves the lot on the yield page, no teaches the count, stop hides these lines.',
   ], [
-    'షాప్ లో ఉంచే పాత ఫోన్ లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
+    'ఇప్పుడు దింపుతున్నారా? "నా ఫోన్‌తో తీస్తాను" నొక్కండి. రోజంతా చూసే కెమెరాకి, షాప్‌లో ఉంచే ఫోన్‌లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
     'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, కాదు = లెక్క నేర్పు, ఆపు = ఈ లైన్లు ఆపు.',
+  ]),
+  '/pos/:id/unload-live': _H('Unloading, live', 'సరుకు దింపడం, లైవ్', [
+    'Start recording: your own phone takes the video. It is saved in your phone gallery every 5 minutes and when you stop; nothing is sent to ASKODOX.',
+    'For each trip tap the count, then the weight, then "Add the trip". The total grows on top; "Undo last" takes one back.',
+    '"All unloaded": enter the rate and the lot is saved on Yield & rates.',
+  ], [
+    'రికార్డింగ్ మొదలుపెట్టండి: మీ ఫోనే వీడియో తీస్తుంది. 5 నిమిషాలకి ఒకసారి, ఆపినప్పుడు మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; ASKODOX కి ఏమీ రాదు.',
+    'ప్రతి ట్రిప్‌కి ఎన్ని, తర్వాత బరువు నొక్కి "ట్రిప్ చేర్చు" నొక్కండి. మొత్తం పైన పెరుగుతుంది; తప్పైతే "చివరిది తీసేయి".',
+    '"దింపడం అయింది" నొక్కి రేటు నొక్కితే, యీల్డ్ & రేట్లు పేజీలో సేవ్ అవుతుంది.',
   ]),
   '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
     'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
@@ -2128,10 +2137,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్లాన్ 30 రోజులకి. ఎంత మిగిలిందో బార్లు చూపిస్తాయి. అయిపోయాక దానంతట అదే డబ్బు కట్ అవ్వదు.',
   ]),
   '/pos/:id/yield': _H('Yield & rates', 'యీల్డ్ & రేట్లు', [
+    'The card on top always says the next job: buy, weigh, set the rate, day end. For chicken it asks one question at a time.',
     '"New lot came in": enter the weight you bought, the rate, transport and unloading. The total shows at once.',
     'After dressing / cleaning, weigh what is left to sell: you see your yield % and the real cost of each sellable kg.',
     'Enter your selling rate: profit a kg shows. "Day end" compares the stock that should be there with the scale. All numbers are your own.',
   ], [
+    'పైన ఉన్న కార్డు తర్వాత పని ఏమిటో ఎప్పుడూ చెబుతుంది: కొనడం, తూకం, రేటు, రోజు ముగింపు. చికెన్‌కి ఒక్కొక్క ప్రశ్న అడుగుతుంది.',
     '"కొత్త సరుకు వచ్చింది": కొన్న బరువు, రేటు, రవాణా, కూలి రాయండి. మొత్తం ఖర్చు వెంటనే కనిపిస్తుంది.',
     'డ్రెస్ / శుభ్రం చేశాక అమ్మడానికి మిగిలింది తూకం వేయండి: మీ యీల్డ్ %, అమ్మే ప్రతి కిలో అసలు ఖర్చు కనిపిస్తాయి.',
     'మీ అమ్మే రేటు రాయండి: కిలోకి లాభం కనిపిస్తుంది. "రోజు ముగింపు" ఉండాల్సిన స్టాక్‌ని తూకంతో పోలుస్తుంది. సంఖ్యలన్నీ మీవే.',

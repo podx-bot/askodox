@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
 import '../home/presentation/question_mic.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 
-/// Owner 2026-12-09 (his own chicken shop): a 2 kg bird gives about 1.5 kg WITH skin (250 g a kg goes) and about
-/// 1.3 kg WITHOUT skin (350 g a kg goes); one bird can be 100 g up or down (liver, gizzard). Offered to every shop
-/// selling that item as a STARTING TIP: used only after the owner's yes, then replaced by his own weighed lots.
+/// A rough share: a 2 kg bird gives about 1.5 kg WITH skin (250 g a kg goes) and about 1.3 kg WITHOUT skin (350 g a kg
+/// goes); one bird can be 100 g up or down (liver, gizzard). Offered as a STARTING ESTIMATE: used only after the owner's
+/// yes, then replaced by his own weighed lots. It is always called an estimate, never some shop's experience (owner
+/// 2026-12-16: "telling one shop's numbers to another is giving away its secret").
 /// Data only -- a new item's tip is one more row, never new code.
 const askodoxYieldTips = <String, AskodoxYieldGuide>{
   'chicken': AskodoxYieldGuide(withSkinBp: 7500, skinlessBp: 6500, spreadGrams: 100),
@@ -27,6 +29,29 @@ const askodoxYieldTips = <String, AskodoxYieldGuide>{
       RegExp(r'(\d+(?:\.\d+)?)\s*(?:రూపాయలు|రూ|rs|rupees)').firstMatch(t);
   if (r != null) rate = askodoxYieldParsePaise(r.group(1)!);
   return (count: count, liveGrams: live, ratePaise: rate);
+}
+
+/// A lone number said or typed ("120", "120 రూపాయలు") answers the question on the screen: 0 = kg, 1 = rate, 2 = count.
+/// A full sentence fills everything it names. Returns the lot with what is now known.
+({int count, int liveGrams, int ratePaise}) askodoxLotAnswer(
+    ({int count, int liveGrams, int ratePaise}) lot, int asking, String said) {
+  final heard = askodoxParseLotWords(said);
+  var out = (
+    count: heard.count > 0 ? heard.count : lot.count,
+    liveGrams: heard.liveGrams > 0 ? heard.liveGrams : lot.liveGrams,
+    ratePaise: heard.ratePaise > 0 ? heard.ratePaise : lot.ratePaise,
+  );
+  final answered = switch (asking) { 0 => heard.liveGrams > 0, 1 => heard.ratePaise > 0, _ => heard.count > 0 };
+  final numbers = RegExp(r'\d+(?:\.\d+)?').allMatches(said).toList();
+  if (!answered && numbers.length == 1 && heard.count == 0 && heard.liveGrams == 0 && (heard.ratePaise == 0 || asking == 1)) {
+    final n = numbers.first.group(0)!;
+    out = switch (asking) {
+      0 => (count: out.count, liveGrams: askodoxYieldParseGrams(n), ratePaise: out.ratePaise),
+      1 => (count: out.count, liveGrams: out.liveGrams, ratePaise: askodoxYieldParsePaise(n)),
+      _ => (count: double.parse(n).round(), liveGrams: out.liveGrams, ratePaise: out.ratePaise),
+    };
+  }
+  return out;
 }
 
 /// What should come out of [liveGrams] at [bp], give or take [spreadGrams] a piece ([count] pieces; with no count,
@@ -66,19 +91,37 @@ class AskodoxYieldGuideCard extends ConsumerStatefulWidget {
   const AskodoxYieldGuideCard({super.key, required this.businessId, required this.item});
   final String businessId, item;
 
+  static const empty = (count: 0, liveGrams: 0, ratePaise: 0);
+
   @override
   ConsumerState<AskodoxYieldGuideCard> createState() => _AskodoxYieldGuideCardState();
 }
 
 class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
-  final _words = TextEditingController();
+  /// Today's lot, one question at a time (owner 2026-12-16: "I said the rate, then I did not know what to do next").
+  var _lot = AskodoxYieldGuideCard.empty;
+  String _typed = '';
+  String _heard = '';
+  bool _noCount = false;
   bool _notNow = false;
 
-  @override
-  void dispose() {
-    _words.dispose();
-    super.dispose();
+  /// 0 how many kilos · 1 the rate · 2 how many birds (may be skipped) · 3 all said.
+  int get _asking => _lot.liveGrams <= 0 ? 0 : (_lot.ratePaise <= 0 ? 1 : (_lot.count <= 0 && !_noCount ? 2 : 3));
+
+  void _answer(String said) {
+    final next = askodoxLotAnswer(_lot, _asking, said);
+    setState(() {
+      _heard = next == _lot && said.trim().isNotEmpty ? said.trim() : '';
+      _lot = next;
+      _typed = '';
+    });
   }
+
+  void _clear() => setState(() {
+        _lot = AskodoxYieldGuideCard.empty;
+        _typed = _heard = '';
+        _noCount = false;
+      });
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   String get _today => askodoxYieldDayKey(ref.read(askodoxYieldClockProvider)());
@@ -114,10 +157,10 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       return _card(key: const Key('askodoxYieldTip'), [
         Text(
             te
-                ? 'ఒక చికెన్ షాప్ అనుభవం: 2 కిలో కోడికి స్కిన్ తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో వస్తుంది '
-                    '(ఒక్కో కోడికి 100 గ్రా అటు ఇటు). ఈ లెక్క వాడనా? మీ కోళ్లు తూకం వేశాక మీ లెక్కకి మారుతుంది.'
-                : 'From a chicken shop: a 2 kg bird gives about 1.5 kg with skin and 1.3 kg without skin (100 g up or '
-                    'down a bird). Use this? It moves to your own numbers once you weigh your lots.',
+                ? 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్ తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
+                    '(ఒక్కో కోడికి 100 గ్రా అటు ఇటు). దీనితో మొదలుపెట్టనా? మీ కోళ్లు తూకం వేశాక మీ సొంత లెక్కే వాడతాను.'
+                : 'Only an estimate: a 2 kg bird may give about 1.5 kg with skin and 1.3 kg without skin (100 g up or '
+                    'down a bird). Start with this? It moves to your own numbers once you weigh your lots.',
             style: const TextStyle(height: 1.4)),
         const SizedBox(height: 10),
         _yesNoStop(
@@ -125,26 +168,15 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
             yes: () => ref.read(askodoxYieldProvider.notifier).setGuide(widget.businessId, widget.item, tip)),
       ]);
     }
-    final lot = askodoxParseLotWords(_words.text);
+    final lot = _lot;
+    // Today's lot is in: the next job stands on its own card; another lot = "New lot came in".
+    final started = book.of(widget.item).any((b) => b.day == _today);
     final learned = askodoxLearnedYield(book, widget.item, guide);
     final check = askodoxGuideCheck(guide, book, widget.item, _today);
     final min = book.minProfit[widget.item] ?? 0;
+    if (started && lot == AskodoxYieldGuideCard.empty && check == null && learned == null) return const SizedBox.shrink();
     return _card(key: const Key('askodoxYieldGuide'), [
-      Text(te ? 'ఈరోజు కొన్న కోళ్లు చెప్పండి' : 'Say today\'s lot', style: const TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6),
-      Row(children: [
-        Expanded(
-          child: TextField(
-            key: const Key('askodoxYieldLotWords'),
-            controller: _words,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: te ? '50 కోళ్ళు, 100 కిలో, రేటు 120' : '50 birds, 100 kg, rate 120'),
-          ),
-        ),
-        AskodoxQuestionMic(
-            lang: te ? 'te' : 'en', followCentre: false, onText: (t) => setState(() => _words.text = t)),
-      ]),
-      if (lot.liveGrams > 0 && lot.ratePaise > 0) ..._forecast(te, guide, lot, min),
+      if (!started || lot != AskodoxYieldGuideCard.empty) ..._questions(te, guide, lot, min),
       if (check == 'low')
         Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -185,6 +217,88 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
     ]);
   }
 
+  List<Widget> _questions(bool te, AskodoxYieldGuide guide, ({int count, int liveGrams, int ratePaise}) lot, int min) {
+    final asking = _asking;
+    Widget known(String key, String text, VoidCallback again) => InputChip(
+          key: Key(key),
+          avatar: const Icon(Icons.check_circle, size: 18, color: AskodoxLook.good),
+          label: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          onPressed: again,
+        );
+    return [
+      Text(asking < 3 ? '${asking + 1} / 3 · ${te ? 'ఈరోజు కొన్న కోళ్లు' : "Today's lot"}' : (te ? 'ఈరోజు కొన్న కోళ్లు' : "Today's lot"),
+          style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
+      if (lot != AskodoxYieldGuideCard.empty)
+        Wrap(spacing: 6, children: [
+          if (lot.liveGrams > 0)
+            known('askodoxYieldSaidKg', '${askodoxYieldKg(lot.liveGrams)} ${te ? 'కిలో' : 'kg'}',
+                () => setState(() => _lot = (count: lot.count, liveGrams: 0, ratePaise: lot.ratePaise))),
+          if (lot.ratePaise > 0)
+            known('askodoxYieldSaidRate', '${te ? 'రేటు' : 'rate'} ${askodoxYieldRupees(lot.ratePaise)}',
+                () => setState(() => _lot = (count: lot.count, liveGrams: lot.liveGrams, ratePaise: 0))),
+          if (lot.count > 0)
+            known('askodoxYieldSaidCount', '${lot.count} ${te ? 'కోళ్లు' : 'birds'}', () => setState(() {
+                  _lot = (count: 0, liveGrams: lot.liveGrams, ratePaise: lot.ratePaise);
+                  _noCount = false;
+                })),
+        ]),
+      if (asking < 3) ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: Text(
+                switch (asking) {
+                  0 => te ? 'మొత్తం ఎన్ని కిలోలు?' : 'How many kilos in all?',
+                  1 => te ? 'కిలో ఎంతకి కొన్నారు?' : 'What did a kilo cost?',
+                  _ => te ? 'ఎన్ని కోళ్లు?' : 'How many birds?',
+                },
+                key: const Key('askodoxYieldQuestion'),
+                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          ),
+          AskodoxQuestionMic(lang: te ? 'te' : 'en', followCentre: false, onText: _answer),
+        ]),
+        Text(
+            _typed.isEmpty
+                ? (te ? 'చెప్పండి లేదా కింద నొక్కండి' : 'Say it, or tap below')
+                : (asking == 1 ? '₹$_typed' : '$_typed${asking == 0 ? (te ? ' కిలో' : ' kg') : ''}'),
+            key: const Key('askodoxYieldTyped'),
+            style: TextStyle(
+                fontSize: _typed.isEmpty ? 15 : 30,
+                fontWeight: FontWeight.w900,
+                color: _typed.isEmpty ? AskodoxLook.muted : AskodoxLook.text)),
+        if (_heard.isNotEmpty)
+          Text(te ? '"$_heard" అర్థం కాలేదు. ఒక్క నంబర్ చెప్పండి, ఉదా: 120' : '"$_heard" was not clear. Say one number, like 120',
+              style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        AskodoxBillPad(
+            dot: asking < 2,
+            onKey: (k) => setState(() {
+                  _heard = '';
+                  if (k == 'C') {
+                    _typed = '';
+                  } else if (k == 'del') {
+                    _typed = _typed.isEmpty ? '' : _typed.substring(0, _typed.length - 1);
+                  } else if (_typed.length < 7 && !(k == '.' && _typed.contains('.'))) {
+                    _typed += k;
+                  }
+                })),
+        const SizedBox(height: 8),
+        FilledButton(
+          key: const Key('askodoxYieldAnswer'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+          onPressed: (double.tryParse(_typed) ?? 0) > 0 ? () => _answer(_typed) : null,
+          child: Text(te ? 'తర్వాత' : 'Next', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        ),
+        if (asking == 2)
+          TextButton(
+              key: const Key('askodoxYieldNoCount'),
+              onPressed: () => setState(() => _noCount = true),
+              child: Text(te ? 'లెక్క పెట్టలేదు, వదిలేయి' : 'Not counted, skip')),
+      ] else
+        ..._forecast(te, guide, lot, min),
+    ];
+  }
+
   List<Widget> _forecast(bool te, AskodoxYieldGuide guide, ({int count, int liveGrams, int ratePaise}) lot, int min) {
     final total = askodoxYieldGoods(lot.liveGrams, lot.ratePaise);
     Widget form(String name, int bp, String key) {
@@ -207,7 +321,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
     return [
       const SizedBox(height: 4),
       Text(te ? 'మొత్తం కొనుగోలు: ${askodoxYieldRupees(total)}' : 'Bought for: ${askodoxYieldRupees(total)}',
-          key: const Key('askodoxYieldGuideTotal')),
+          key: const Key('askodoxYieldGuideTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      Text(te ? 'ఊహించిన లెక్క (అసలు తూకం కొంచెం వేరుగా ఉండొచ్చు):' : 'Estimate (the real weight may differ a little):',
+          style: const TextStyle(color: AskodoxLook.muted)),
       form(te ? 'స్కిన్ తో' : 'With skin', guide.withSkinBp, 'askodoxYieldGuideSkin'),
       form(te ? 'స్కిన్ లేకుండా' : 'Without skin', guide.skinlessBp, 'askodoxYieldGuideSkinless'),
       const SizedBox(height: 10),
@@ -228,12 +344,11 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                 name: skinless, yieldBp: askodoxYieldRoundDiv(guide.skinlessBp * 10000, guide.withSkinBp)));
           }
           if (!mounted) return;
-          _words.clear();
-          setState(() {});
+          _clear();
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-              content: Text(te ? 'లాట్ సేవ్ అయింది. తూకం వేశాక అసలు బరువు రాయండి.' : 'Lot saved. Enter the real weight once weighed.')));
+              content: Text(te ? 'సేవ్ అయింది. తర్వాత ఏం చేయాలో పైన ఉంది.' : 'Saved. What to do next is at the top.')));
         },
-        child: Text(te ? 'అవును, ఈ లాట్ సేవ్ చేయి' : 'Yes, save this lot'),
+        child: Text(te ? 'సరే, సేవ్ చేయి' : 'OK, save it'),
       ),
     ];
   }

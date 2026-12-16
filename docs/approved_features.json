@@ -13321,6 +13321,52 @@
       ]
     },
     {
+      "id": "unload_live_own_phone",
+      "name": "Unload goods with the person's own phone recording + the next job always on top of Yield",
+      "purpose": "Owner 2026-12-16 19:09: after the rate he did not know the next step; an old phone was asked for though he has his own; another shop's experience must never be named.",
+      "expected_behavior": "/pos/:id/unload-live records with this phone's back camera (parts of 5 minutes, saved to the phone gallery, never uploaded) while count + weight of each trip go in on the page's pad; the end asks only the rate and saves today's lot. Camera eyes offers the own phone first. Yield & rates: one next job card; chicken lot = one question at a time (mic or pad). Starting figures are called an estimate, never a shop's experience.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxUnloadRecord",
+          "askodoxUnloadAdd",
+          "askodoxUnloadDone",
+          "askodoxYieldWhatNext",
+          "askodoxYieldQuestion",
+          "askodoxEyesMyPhone"
+        ],
+        "symbols": [
+          "AskodoxUnloadLiveScreen",
+          "askodoxLotAnswer"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_plain_telugu_words.py"
+        ],
+        "flutter": [
+          "test/features/yield/unload_live_test.dart",
+          "test/features/yield/yield_guide_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",

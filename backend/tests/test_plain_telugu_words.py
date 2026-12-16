@@ -3,7 +3,9 @@ word for "must"). Say it plainly: కావాలంటే / కావాలం�
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFUSING = {"ఐచ్ఛిక": "కావాలంటే"}
+CONFUSING = {"ఐచ్ఛిక": "కావాలంటే",
+             # Owner 2026-12-16: one shop's numbers are its secret; a starting figure is only "our estimate".
+             "షాప్ అనుభవం:": "ఊహించిన లెక్క మాత్రమే", "From a chicken shop": "Only an estimate"}
 
 
 def test_confusing_telugu_words_stay_out():

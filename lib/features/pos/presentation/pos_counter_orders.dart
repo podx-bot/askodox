@@ -280,7 +280,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
           _shop = ((pin['lat'] as num).toDouble(), (pin['lng'] as num).toDouble());
         }
       });
-      if (_phone.length == 10 && _known.length == 1 && _address.text.isEmpty && _lat == null) _take(_known.first);
+      if (_phone.length == 10 && _known.length == 1 && '${_known.first['phone']}' == _phone && _address.text.isEmpty && _lat == null) _take(_known.first);
     } catch (_) {
       // an older server or no net: the number and address are typed
     }
