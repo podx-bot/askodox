@@ -89,7 +89,7 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
     credits = ai_credits(container)
     ref = f"cam:{uuid.uuid4().hex}"
     try:  # one AI Credits image use per picture (free while charging is OFF), given back when nothing was read
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})

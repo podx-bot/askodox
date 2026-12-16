@@ -45,7 +45,7 @@ async def cash_count_read(body: CashCountIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"cash:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
@@ -81,7 +81,7 @@ async def cash_count_video(body: CashVideoIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"cashv:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
@@ -144,7 +144,7 @@ async def note_check_read(body: NoteCheckIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"note:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
@@ -190,7 +190,7 @@ async def product_check_read(body: ProductCheckIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"prodcheck:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
