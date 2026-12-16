@@ -13,7 +13,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../paymail/paymail_logic.dart' show askodoxGmailForwardingUrl;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'box_walk.dart' show askodoxWalkGold;
-import 'in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import 'in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import 'picture_guide_steps.dart';
 
 /// Owner 2026-12-14: "ఫోన్ సెట్టింగ్స్ ... ఒరిజినల్ స్క్రీన్ లాంటి బొమ్మలు చూపించి ఇక్కడ మీరు ఆన్ చేయాలి" — the steps outside
@@ -309,7 +309,10 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
           const SizedBox(width: 8),
           TextButton(
               key: const Key('askodoxPicGuideStop'),
-              onPressed: () => setState(() => _stopped = true),
+              onPressed: () {
+                askodoxHushGuide();
+                setState(() => _stopped = true);
+              },
               child: Text(_te ? 'ఆపు' : 'Stop')),
           const Spacer(),
           FilledButton(

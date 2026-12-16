@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../companion/companion_floating.dart' show AskodoxBubbleState, askodoxBubbleProvider;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../phone_health/phone_health.dart' show askodoxPhoneFamily, askodoxPhoneFixSteps;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
@@ -174,7 +174,10 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
                   child: OutlinedButton(
                       key: const Key('askodoxPhoneOsStop'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                      onPressed: () => setState(() => _stopped = true),
+                      onPressed: () {
+                        askodoxHushGuide();
+                        setState(() => _stopped = true);
+                      },
                       child: Text(te ? 'ఆపు' : 'Stop'))),
             ]),
           ] else

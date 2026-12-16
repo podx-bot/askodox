@@ -23,6 +23,8 @@
   nothing more); a sheet / room NEVER opens by itself and nothing is said twice. Words on the bar fill the page boxes
   (yes / no / stop) or are answered in that box; no answer = one "ask in the chat" button. The round AI button on the
   box explains the page, or fills its empty boxes. The bar is the only text box: never add a second one.
+- X = STOP (owner 2026-12-16): X, ఆపు and any answer to a spoken line call `askodoxHushGuide()` first, so the voice is silent at
+  once (also audio still loading). A new speaking page: its Stop button calls it too. Closing only the words is a bug.
 - SPOKEN WORDS GO TO THE CURSOR (owner 2026-12-16): the bar's mic puts the words into the page box that holds the cursor
   (`focused_page_box.dart`, every page at once); no page box in focus = the bar answers / fills as before. Never add a
   second mic beside a box for this.
