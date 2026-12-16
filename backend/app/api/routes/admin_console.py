@@ -19,21 +19,21 @@ router = APIRouter(tags=["admin-console"])
 
 PAGE = r'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ASKODOX Console</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 108 108%22%3E%3Crect width=%22108%22 height=%22108%22 rx=%2224%22 fill=%22%23120A24%22/%3E%3Cpath fill=%22%239B6BFF%22 d=%22M57.5,26.5 L66,26.5 L86,54 L66,81.5 L57.5,81.5 Z%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%225%22 d=%22M52,27 C40,22 22,32 21,46 C16,54 20,70 28,73 C32,80 44,84 52,80 Z%22/%3E%3C/svg%3E">
+<title>ASKODOX Console</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 108 108%22%3E%3Crect width=%22108%22 height=%22108%22 rx=%2224%22 fill=%22%230F5E63%22/%3E%3Cpath fill=%22%23F0BC3F%22 d=%22M57.5,26.5 L66,26.5 L86,54 L66,81.5 L57.5,81.5 Z%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%225%22 d=%22M52,27 C40,22 22,32 21,46 C16,54 20,70 28,73 C32,80 44,84 52,80 Z%22/%3E%3C/svg%3E">
 <style>
-:root{--bg:#f4f6fb;--panel:#fff;--ink:#101828;--muted:#667085;--line:#e4e7ec;--brand:#5b3df5;--brand2:#7a5af8;
---side:#0f1629;--side2:#1a2340;--ok:#067647;--okbg:#dcfae6;--warn:#b54708;--warnbg:#fef0c7;--bad:#b42318;--badbg:#fee4e2;
---info:#175cd3;--infobg:#d1e9ff;--grey:#475467;--greybg:#f2f4f7;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--panel:#121a2e;--ink:#e6e9f2;--muted:#98a2b3;--line:#253050;
---greybg:#1d2742;--okbg:#0b3b24;--warnbg:#4a2a06;--badbg:#4a1210;--infobg:#0b2a55}}
+:root{--bg:#fff6e8;--panel:#fff;--ink:#2b1a0b;--muted:#6b5844;--line:#ebd9bf;--brand:#0f5e63;--brand2:#1c8288;--gold:#f0bc3f;
+--side:#0b3f43;--side2:#14555a;--ok:#067647;--okbg:#dcfae6;--warn:#b54708;--warnbg:#fef0c7;--bad:#b42318;--badbg:#fee4e2;
+--info:#175cd3;--infobg:#d1e9ff;--grey:#57432f;--greybg:#f7ecda;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1718;--panel:#142324;--ink:#f4ecdf;--muted:#b9ab97;--line:#2b4143;--brand:#2a9aa0;--brand2:#3fb3b8;--grey:#d9ccb8;
+--greybg:#20383a;--okbg:#0b3b24;--warnbg:#4a2a06;--badbg:#4a1210;--infobg:#0b2a55}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
 .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
 aside{background:var(--side);color:#cfd6e6;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;color:#fff;font-weight:800;font-size:17px;letter-spacing:.2px}
 .logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#22c1ee);display:inline-block}
-.grp{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#7d89a8;padding:14px 10px 6px}
+.grp{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#a9cfd0;padding:14px 10px 6px}
 aside a{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;color:#cfd6e6;text-decoration:none;font-size:14px;cursor:pointer}
-aside a:hover{background:var(--side2);color:#fff}aside a.on{background:var(--brand);color:#fff}
+aside a:hover{background:var(--side2);color:#fff}aside a.on{background:var(--gold);color:#2b1a0b;font-weight:700}
 aside a .n{font-size:11px;background:#ffffff22;border-radius:99px;padding:1px 7px}
 main{min-width:0}
 .top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -75,11 +75,17 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}tr.r:hove
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}.muted{color:var(--muted)}.right{margin-left:auto}
 .menu{display:none}
 .logo svg{flex:none}
-aside a small{color:#8f9ab8;font-size:12.5px}aside a.on small{color:#e9e4ff}aside a.sec{font-weight:600;margin-top:2px}aside a.sec.open{background:var(--side2)}
-.sub-nav{margin:2px 0 8px 10px;border-left:1px solid #2a3558;padding-left:6px}.sub-nav .grp{padding:10px 8px 4px;font-size:10.5px}.sub-nav a{font-size:13px;padding:6px 8px}
+aside a small{color:#a9cfd0;font-size:12.5px}aside a.on small{color:#57432f}aside a.sec{font-weight:600;margin-top:2px}aside a.sec.open{background:var(--side2)}
+.sub-nav{margin:2px 0 8px 10px;border-left:1px solid #2a6a6f;padding-left:6px}.sub-nav .grp{padding:10px 8px 4px;font-size:10.5px}.sub-nav a{font-size:13px;padding:6px 8px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:10px}.crumbs a{cursor:pointer;color:var(--brand)}.crumbs .gbtn{margin-left:auto;font-size:12px;padding:5px 10px;background:var(--infobg);color:var(--info);border-color:transparent}
 .guide{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px}.guide .muted{grid-column:1/-1;font-size:12px}
 .errx{border-left:4px solid var(--bad);font-size:13px}
+.cts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stack>.card,.stack>.cols{margin-bottom:14px}.stack>.card>.muted,.stack .cols .card>.muted{font-size:12.5px;margin-top:8px}
+.ct{border-radius:18px;padding:15px 16px;color:#fff;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;position:relative;overflow:hidden;box-shadow:0 8px 18px #2b1a0b22}
+.ct:after{content:"";position:absolute;right:-34px;top:-34px;width:104px;height:104px;border-radius:50%;background:#ffffff1a}.ct b{font-size:14px}.ct .n{font-size:30px;font-weight:800;line-height:1.15}.ct small{font-size:12.5px}.ct.tap{cursor:pointer}.ct.tap:focus-visible{outline:3px solid var(--gold)}
+.c1{background:linear-gradient(135deg,#0f5e63,#17777c)}.c2{background:linear-gradient(135deg,#a32f24,#c0452f)}.c3{background:linear-gradient(135deg,#7d4f05,#99650d)}.c4{background:linear-gradient(135deg,#6a2c70,#8f4595)}.c5{background:linear-gradient(135deg,#2e6b3e,#3a7a4b)}.c6{background:linear-gradient(135deg,#2b4c9b,#4062b5)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 22px;background:#0b3f43;color:#fff;border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:13.5px}.strip span{display:inline-flex;align-items:center;gap:7px}.strip i{width:10px;height:10px;border-radius:50%;background:#3fd08a}.strip i.y{background:#ffc53d}.strip i.r{background:#ff6a55}
 .stiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:24px}
 .stile{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:16px;padding:16px;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .stile:hover,.tile:hover{transform:translateY(-2px);box-shadow:0 10px 28px #10182818}.stile .si{font-size:28px}.stile .st b{font-size:16px}.stile .sm{margin-top:auto;font-size:12px;color:var(--muted)}
@@ -89,7 +95,7 @@ aside a small{color:#8f9ab8;font-size:12.5px}aside a.on small{color:#e9e4ff}asid
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;transition:transform .12s,box-shadow .12s}.tile .tt{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
 .todo{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:8px}.tcard{border-left:4px solid var(--warn);font-size:13px}.tcard.lvl-red{border-left-color:var(--bad)}.okcard{border-left:4px solid var(--ok)}
-@media(max-width:700px){.stiles{grid-template-columns:1fr 1fr;gap:10px}.stile{padding:12px}.stile .si{font-size:22px}.stile .tw{display:none}.tiles{grid-template-columns:1fr}.guide{grid-template-columns:1fr}.top .search{min-width:0}}
+@media(max-width:700px){.cts{grid-template-columns:1fr 1fr;gap:10px}.ct{padding:13px;min-height:108px}.cols{grid-template-columns:1fr}.stiles{grid-template-columns:1fr 1fr;gap:10px}.stile{padding:12px}.stile .si{font-size:22px}.stile .tw{display:none}.tiles{grid-template-columns:1fr}.guide{grid-template-columns:1fr}.top .search{min-width:0}}
 @media(max-width:900px){#env,.who{display:none}.hits{width:92vw}.app{grid-template-columns:1fr}aside{position:fixed;left:-260px;width:248px;z-index:30;transition:left .2s}aside.open{left:0}.menu{display:inline-block}.page{padding:14px}}
 </style></head><body>
 <div id="login" class="login" style="display:none">
@@ -142,9 +148,9 @@ const pend=id=>(STATE.pending||{})[id]||0;
 const secPend=s=>s.cats.reduce((a,c)=>a+visItems(c).reduce((b,i)=>b+pend(i.id),0),0);
 const secOf=v=>v.startsWith("sec:")?NAV.find(s=>s.id===v.slice(4)):(ITEMS[v]||{}).s;
 const labelOf=v=>(ITEMS[v]||{}).i?ITEMS[v].i.label:"";
-const LOGO='<svg viewBox="0 0 108 108" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lgb" x1="22" y1="24" x2="54" y2="84" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#A98BFF"/></linearGradient><linearGradient id="lga" x1="58" y1="26" x2="88" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D4BCFF"/><stop offset=".45" stop-color="#9B6BFF"/><stop offset="1" stop-color="#5B2EE6"/></linearGradient></defs><rect width="108" height="108" rx="24" fill="#120A24"/><g fill="none" stroke="url(#lgb)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M52,26.5 C48.5,23.5 42.5,23 39,26.5 C33.5,24.5 27.5,28 27,33.5 C21.5,35 19,40.5 21,45.5 C17,49.5 17,56.5 21,60 C18.5,65.5 21.5,71.5 27.5,72.5 C29,78.5 35,82 41,80 C44.5,82.5 49.5,82.5 52,80 L52,26.5"/><path stroke-width="3" d="M52,42 L38,42 L33,37 M52,57 L36,57 L31,52 M52,34 L44,34 M52,65 L45,65 L40,70"/></g><path fill="url(#lga)" fill-rule="evenodd" d="M57.5,26.5 L66,26.5 Q69,26.5 70.8,29 L86,51 Q88,54 86,57 L70.8,79 Q69,81.5 66,81.5 L57.5,81.5 Z M64,36.5 L64,71.5 L76.5,54 Z"/></svg>';
+const LOGO='<svg viewBox="0 0 108 108" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lgb" x1="22" y1="24" x2="54" y2="84" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2DDB4"/></linearGradient><linearGradient id="lga" x1="58" y1="26" x2="88" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE08A"/><stop offset=".45" stop-color="#F0BC3F"/><stop offset="1" stop-color="#D99A1C"/></linearGradient></defs><rect width="108" height="108" rx="24" fill="#0F5E63"/><g fill="none" stroke="url(#lgb)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M52,26.5 C48.5,23.5 42.5,23 39,26.5 C33.5,24.5 27.5,28 27,33.5 C21.5,35 19,40.5 21,45.5 C17,49.5 17,56.5 21,60 C18.5,65.5 21.5,71.5 27.5,72.5 C29,78.5 35,82 41,80 C44.5,82.5 49.5,82.5 52,80 L52,26.5"/><path stroke-width="3" d="M52,42 L38,42 L33,37 M52,57 L36,57 L31,52 M52,34 L44,34 M52,65 L45,65 L40,70"/></g><path fill="url(#lga)" fill-rule="evenodd" d="M57.5,26.5 L66,26.5 Q69,26.5 70.8,29 L86,51 Q88,54 86,57 L70.8,79 Q69,81.5 66,81.5 L57.5,81.5 Z M64,36.5 L64,71.5 L76.5,54 Z"/></svg>';
 function renderNav(){const cur=secOf(VIEW);
-  document.querySelector("#side").innerHTML='<div class="logo">'+LOGO+'<span>ASKO<b style="color:#b794ff">DOX</b></span></div>'+
+  document.querySelector("#side").innerHTML='<div class="logo">'+LOGO+'<span>ASKO<b style="color:#f0bc3f">DOX</b></span></div>'+
    '<a class="'+(VIEW==="home"?"on":"")+'" onclick="go(\'home\')"><span>🏠 Home</span></a>'+
    visSecs().map(s=>{const open=cur&&cur.id===s.id,n=secPend(s);
      return '<a class="sec'+(VIEW==="sec:"+s.id?" on":"")+(open?" open":"")+'" onclick="go(\'sec:'+s.id+'\')"><span>'+s.icon+' '+esc(s.label)+'</span>'+(n?'<span class="n">'+n+'</span>':'')+'</a>'+
@@ -180,19 +186,29 @@ function explainError(e){const st=e&&e.status||0,m=String(e&&e.message||""),t=er
    '<div><b>ఎందుకు?</b> '+t[0]+'</div><div style="margin-top:6px"><b>ఏం చేయాలి?</b> '+t[1]+'</div></div>'}
 async function render(){const p=document.querySelector("#page");renderCrumbs();p.innerHTML='<div class="muted">Load అవుతోంది…</div>';
   try{if(VIEW==="home")return await home();if(VIEW.startsWith("sec:"))return sectionPage(VIEW.slice(4));
-    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,outbound,skills,testreset}[VIEW];await (f||home)()}
+    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,outbound,skills,testreset,usage,supportdesk}[VIEW];await (f||home)()}
   catch(e){p.innerHTML=explainError(e)}}
 function tile(i){return '<div class="tile" data-id="'+esc(i.id)+'" onclick="go(\''+i.id+'\')"><div class="tt"><b>'+esc(i.label)+'</b>'+(pend(i.id)?'<span class="badge b-warn">'+pend(i.id)+' review కావాలి</span>':'')+'</div><div class="muted tw">'+esc(i.what)+'</div></div>'}
-function sectionPage(id){const s=NAV.find(x=>x.id===id);if(!s)return home();
+function sectionPage(id){const s=NAV.find(x=>x.id===({business:"money",insights:"usage",growth:"money",ai:"catalogue",content:"catalogue",messages:"people"}[id]||id));if(!s)return home();
   document.querySelector("#page").innerHTML='<div class="sechead" style="--c:'+s.color+'"><span class="si">'+s.icon+'</span><div><h1>'+esc(s.label)+'</h1><div class="sub">'+esc(s.what)+'</div></div></div>'+
    visCats(s).map(c=>'<h3 class="cath">'+esc(c.label)+'</h3><div class="tiles">'+visItems(c).map(tile).join("")+'</div>').join("")}
+async function homeTiles(){const T=[],tile=(n,c,l,v,s,view)=>T.push({n,h:'<div class="ct tap '+c+'" role="button" tabindex="0" onclick="go(\''+view+'\')" onkeydown="if(event.key===\'Enter\')this.click()"><b>'+l+'</b><div><div class="n">'+v+'</div><small>'+esc(s)+'</small></div></div>'});
+  const draw=()=>{const el=document.querySelector("#home_tiles");if(el)el.innerHTML=T.sort((a,b)=>a.n-b.n).map(t=>t.h).join("")};const one=async(p,f)=>{if(!can(p))return;try{await f();draw()}catch(e){}};
+  await Promise.all([
+   one("analytics:view",async()=>{const d=await call("usage?days=7");tile(1,"c1","ఈరోజు వాడినవాళ్ళు",d.people.today,"7 రోజుల్లో "+d.people.days_7+" మంది","usage");tile(2,"c5","రోజూ వాడేవాళ్ళు",d.daily.people,"వారంలో "+d.daily.rule_days+" రోజులైనా","usage")}),
+   one("analytics:view",async()=>{const d=(await call("shop-retention")).totals;tile(3,"c3","ఈ వారం పని చేసిన shops",d.active_7+" / "+d.shops,d.quiet?d.quiet+" నెమ్మదిస్తున్నాయి":"నెమ్మదించినవి లేవు","shopretention")}),
+   one("support:view",async()=>{const d=await call("support-desk");tile(4,d.overdue?"c2":"c4","సపోర్ట్ కోసం ఆగినవి",d.total,d.overdue?"సమయం దాటినవి "+d.overdue:"సమయం దాటినవి లేవు","supportdesk")}),
+   one("health:view",async()=>{const d=await call("api-billing");const bad=d.providers.filter(x=>x.failure_type),live=d.providers.filter(x=>!x.failure_type&&x.state==="LIVE"),rest=d.providers.length-bad.length-live.length,low=d.providers.filter(x=>x.credits&&x.credits.remaining_pct!=null).sort((a,b)=>a.credits.remaining_pct-b.credits.remaining_pct)[0];
+     const el=document.querySelector("#home_strip"),sn=l=>String(l).split(" (")[0];if(el)el.innerHTML='<div class="strip">'+bad.concat(live).map(x=>'<span title="'+esc(x.state)+'"><i class="'+(x.failure_type?"r":"")+'"></i>'+esc(sn(x.label))+(x.failure_type?" ఆగింది":"")+'</span>').join("")+(rest?'<span><i class="y"></i>'+(bad.length+live.length?"ఇంకో ":"")+rest+' సేవలు ఇంకా వాడలేదు / check కాలేదు</span>':'')+'</div>';
+     if(low)tile(5,low.credits.remaining_pct<=20?"c2":"c6","తక్కువ మిగిలిన quota",Math.round(low.credits.remaining_pct)+"%",sn(low.label)+(low.credits.source==="estimate"?" (అంచనా)":""),"apibilling");else tile(5,bad.length?"c2":"c6","API సేవలు",bad.length?bad.length+" ఆగాయి":live.length+" / "+d.providers.length,bad.length?"వెంటనే చూడండి":"పని చేస్తున్నాయని తెలిసినవి","apibilling")}),
+   one("health:view",async()=>{const d=await call("incidents?language=te");const x=(d.incidents||[]).filter(i=>i.severity!=="green");tile(6,x.some(i=>i.severity==="red")?"c2":x.length?"c3":"c5","సమస్యలు (errors)",x.length,x.length?"ముందు ఎరుపు వాటిని చూడండి":"ఏమీ లేవు","incidents")})])}
 async function home(){const pg=document.querySelector("#page");
   const secs=visSecs().map(s=>{const n=secPend(s),cnt=visCats(s).reduce((a,c)=>a+visItems(c).length,0);
     return '<div class="stile" data-sec="'+s.id+'" style="--c:'+s.color+'" onclick="go(\'sec:'+s.id+'\')"><div class="si">'+s.icon+'</div><div class="st"><b>'+esc(s.label)+'</b><div class="muted tw">'+esc(s.what)+'</div></div><div class="sm">'+cnt+' pages'+(n?' · <span class="badge b-warn">'+n+' review కావాలి</span>':'')+'</div></div>'}).join("");
-  pg.innerHTML='<h1>Command Center</h1><div class="sub">Namaste '+esc(ME.name||"")+' 👋 కింద ఒక heading ఎంచుకోండి, లేదా ఈరోజు చూడాల్సినవి చదవండి.</div>'+
+  pg.innerHTML='<h1>నమస్తే '+esc(ME.name||"")+'</h1><div class="sub" id="home_line">ఈరోజు పనులు చూస్తున్నాం…</div><div id="home_strip"></div><div class="cts" id="home_tiles"></div>'+
    '<h3 class="cath">ఈరోజు ఏమి చూడాలి</h3><div id="home_today"><div class="muted">Check చేస్తున్నాం…</div></div>'+
    '<h3 class="cath">అన్నీ ఒకే చోట</h3><div class="stiles">'+secs+'</div>';
-  const out=[];const add=(lvl,title,todo,view,btn)=>out.push({lvl,title,todo,view,btn});
+  homeTiles();const out=[];const add=(lvl,title,todo,view,btn)=>out.push({lvl,title,todo,view,btn});
   try{if(can("overview:view")){const w=await call("staff/work-queue");(w.items||[]).filter(i=>i.count).slice(0,6).forEach(i=>{const x=i.explain||{};
       const v=String(i.where||"").includes("#")?String(i.where).split("#")[1]:"workqueue";add(i.severity||"orange",(i.icon||"")+" "+(x.what||i.title)+" · "+i.count,x.action||i.what_to_do||"",v,x.button||"Open చేయండి")})}}catch(e){}
   try{if(can("health:view")){const d=await call("incidents?language=te");
@@ -200,7 +216,7 @@ async function home(){const pg=document.querySelector("#page");
   try{const d=STATE.dash||await call("platform/dashboard");const ig=d.integrations||{};
     if(ig.NEEDS_CONFIGURATION)add("orange","🔌 "+ig.NEEDS_CONFIGURATION+" connection(s) కి setup కావాలి","Key చేర్చే వరకు ఆ features పని చేయవు.","readiness","Integration సిద్ధత open చేయండి");
     (d.alerts||[]).slice(0,3).forEach(a=>add(a.severity==="HIGH"||a.severity==="CRITICAL"?"red":"orange","⚠️ "+a.title,a.suggestion||"","dashboard","Dashboard open చేయండి"))}catch(e){}
-  const el=document.querySelector("#home_today");if(!el)return;
+  const el=document.querySelector("#home_today");if(!el)return;const red=out.filter(t=>t.lvl==="red").length;document.querySelector("#home_line").textContent=out.length?"ఈరోజు "+(out.length===1?"ఒక పని ఉంది":out.length+" పనులు ఉన్నాయి")+(red?", అందులో "+red+" వెంటనే చేయాలి.":"."):"ఇప్పుడు అత్యవసరం ఏమీ లేదు.";
   el.innerHTML=out.length?'<div class="todo">'+out.map(t=>'<div class="card tcard lvl-'+esc(t.lvl)+'"><b>'+esc(t.title)+'</b>'+(t.todo?'<div style="margin-top:6px"><b>చేయండి:</b> '+esc(t.todo)+'</div>':'')+'<button style="margin-top:8px" onclick="go(\''+esc(t.view)+'\')">'+esc(t.btn)+' →</button></div>').join("")+'</div>'
    :'<div class="card okcard">✅ ఇప్పుడు అత్యవసరం ఏమీ లేదు.</div>'}
 
@@ -599,6 +615,25 @@ async function phonereports(){const d=await call("phone-reports?days=30");
   '<div class="card"><h3>ఏది ఎక్కువగా తప్పుతోంది</h3>'+(d.by_check.length?grid(d.by_check.map(x=>({check:nm(x.check),count:x.count})),[["check","Setting"],["count","ఎన్ని ఫోన్లు"]]):'<div class="muted">ఇంకా సమస్యలు రాలేదు.</div>')+'</div>'+
   '<div class="card"><h3>Brand వారీగా</h3>'+(d.by_maker.length?grid(d.by_maker.map(m=>Object.assign({},m,{top:m.top?nm(m.top):"—"})),[["maker","Brand"],["reports","Reports"],["with_problem","సమస్య ఉన్నవి"],["top","ఎక్కువగా తప్పేది"]]):'<div class="muted">ఇంకా reports లేవు.</div>')+'</div>'+
   '<div class="card"><h3>కొత్త reports</h3>'+(d.newest.length?grid(d.newest.map(r=>Object.assign({},r,{failing:r.failing.map(nm).join(", ")||"అన్నీ సరే",why:W[r.why]||"—"})),[["at","ఎప్పుడు",when],["user","User"],["maker","Brand"],["android","Android"],["app_build","App build"],["why","ఎందుకు"],["failing","సరిగా లేనివి"]]):'<div class="muted">ఇంకా reports లేవు.</div>')+'</div>'}
+async function usage(){const s=STATE.us2||(STATE.us2={days:7,testers:1});const d=await call("usage?"+new URLSearchParams(s));const P=d.people,none='<span class="muted">—</span>';
+  const t=(c,l,v,n)=>'<div class="ct '+c+'"><b>'+l+'</b><div><div class="n">'+v+'</div><small>'+n+'</small></div></div>';
+  const top=Math.max(1,...d.trend.map(x=>x.people)),am=Math.max(1,...d.areas.map(a=>a.uses));
+  const sd=x=>x==="business"?'వ్యాపారం':'సొంతం';
+  document.querySelector("#page").innerHTML=head("వాడకం రిపోర్ట్","'వాడారు' అంటే ఏదో ఒక పని చేశారు: chat, బిల్లు, order... App తెరిచి చూసి వెళ్ళినవాళ్ళు ఇందులో రారు. మన staff లెక్కలో లేరు.",
+   '<select aria-label="రోజులు" onchange="STATE.us2.days=this.value;usage()">'+[[1,"ఈరోజు"],[7,"7 రోజులు"],[30,"30 రోజులు"]].map(x=>'<option value="'+x[0]+'" '+(s.days==x[0]?"selected":"")+'>'+x[1]+'</option>').join("")+'</select><select aria-label="Testers" onchange="STATE.us2.testers=this.value;usage()"><option value="1" '+(s.testers==1?"selected":"")+'>Testers తో కలిపి</option><option value="0" '+(s.testers==0?"selected":"")+'>Testers లేకుండా</option></select><span class="muted">'+(d.since?'లెక్క మొదలైన రోజు: '+esc(d.since):'లెక్క ఈరోజే మొదలైంది')+'</span>')+
+  '<div class="cts">'+t("c1","ఈరోజు వాడినవాళ్ళు",P.today,"7 రోజుల్లో "+P.days_7+", 30 రోజుల్లో "+P.days_30)+t("c5","రోజూ వాడేవాళ్ళు",d.daily.people,"7 రోజుల్లో "+d.daily.rule_days+" రోజులైనా వాడినవాళ్ళు")+
+   t("c6","సొంతానికి వాడినవాళ్ళు",P.own_only+P.both,d.uses.own+" పనులు చేశారు")+t("c3","వ్యాపారానికి వాడినవాళ్ళు",P.business_only+P.both,d.uses.business+" పనులు చేశారు")+t("c4","రెండింటికీ వాడినవాళ్ళు",P.both,"సొంతం + వ్యాపారం")+
+   t("c1","ఒక్కొక్కరు రోజుకి",d.average.minutes_a_day==null?"—":d.average.minutes_a_day+" ని.",d.average.uses_a_day==null?"ఇంకా లెక్క లేదు":"కనీసం ఇంతసేపు, "+d.average.uses_a_day+" పనులు")+'</div>'+
+  '<div class="stack"><div class="card"><h3>ఎదగడానికి ప్రశ్నలు</h3><div class="todo">'+d.questions.map(q=>'<div class="card tcard"><b>'+esc(q.ask)+'</b><div style="margin:6px 0 8px">'+esc(q.answer)+'</div>'+(ITEMS[q.view]&&itemOk(ITEMS[q.view].i)?'<button onclick="go(\''+esc(q.view)+'\')">'+esc(q.btn)+' →</button>':'')+'</div>').join("")+'</div></div>'+
+  '<div class="card"><h3>ఏ వ్యాపారం ఎంత వాడుతోంది</h3>'+grid(d.kinds,[["name","వ్యాపారం"],["shops","Shops"],["active_7","7 రోజుల్లో వాడినవి"],["active_30","30 రోజుల్లో"],["bills_30","బిల్లులు (30 రోజులు)"],["payments_30","Payments (30 రోజులు)"],["uses","App లో పనులు"]])+'<div class="muted">Shops, బిల్లులు, payments పాత రోజుల నుంచి ఉన్నాయి. "App లో పనులు" పైన ఎంచుకున్న రోజులకి.</div></div>'+
+  '<div class="cols"><div class="card"><h3>రోజూ ఎంతమంది (30 రోజులు)</h3><div style="display:flex;align-items:flex-end;gap:2px;height:96px">'+d.trend.map(x=>'<div title="'+esc(x.day)+': '+x.people+' (సొంతం '+x.own+', వ్యాపారం '+x.business+')" style="flex:1;border-radius:3px 3px 0 0;background:var(--brand);opacity:'+(x.people?1:.15)+';height:'+Math.max(3,Math.round(92*x.people/top))+'px"></div>').join("")+'</div><div class="muted">'+esc(d.trend[0].day)+' నుండి '+esc(d.as_of)+' వరకు. ఒక రోజులో ఎక్కువగా: '+Math.max(0,...d.trend.map(x=>x.people))+' మంది</div></div>'+
+  '<div class="card"><h3>ఏం వాడుతున్నారు</h3>'+(d.areas.length?'<div class="funnel">'+d.areas.map(a=>'<div class="row"><span>'+esc(a.name)+' <small class="muted">'+sd(a.side)+'</small></span><div class="track"><div class="fill" style="width:'+(a.uses/am*100)+'%"></div></div><b>'+a.uses+'</b></div>').join("")+'</div>':'<div class="muted">ఇంకా ఏమీ రాలేదు. ఎవరైనా వాడిన నిమిషంలో ఇక్కడ కనిపిస్తుంది.</div>')+'</div></div>'+
+  '<div class="card"><h3>ఎవరెవరు ఎంత ('+d.people_count+' మంది'+(d.people_count>d.top.length?', ఎక్కువ వాడిన '+d.top.length+' మంది':'')+')</h3>'+grid(d.top,[["who","ఎవరు"],["uses","మొత్తం పనులు"],["own","సొంతం"],["business","వ్యాపారం"],["days","రోజులు"],["minutes","కనీసం ని."],["daily","రోజూ?",v=>v?badge("రోజూ"):none],["tester","Tester",v=>v?"అవును":none]].concat(d.can_see_shops?[["shops","Shop",v=>esc((v||[]).join(", "))||none],["kinds","వ్యాపారం",v=>esc((v||[]).join(", "))||none]]:[]))+'<div class="muted">Phone నంబర్ చివరి 4 అంకెలు మాత్రమే. ఏం మాట్లాడారో, ఎంత డబ్బో ఇక్కడ ఉండదు.</div></div></div>'}
+async function supportdesk(){const d=await call("support-desk");const C={red:"c2",orange:"c3",blue:"c6",ok:"c5"};STATE.tk=d.waiting;
+  document.querySelector("#page").innerHTML=head("సపోర్ట్ డెస్క్","సాయం కోసం ఆగినవన్నీ ఒకే చోట. ఎరుపు = వెంటనే, ఆకుపచ్చ = ఏమీ ఆగలేదు.",'<button onclick="supportdesk()">మళ్ళీ చూడు</button>')+
+  '<div class="cts">'+d.blocks.map(b=>'<div class="ct tap '+(C[b.level]||"c1")+'" role="button" tabindex="0" onclick="go(\''+esc(b.view)+'\')" onkeydown="if(event.key===\'Enter\')this.click()"><b>'+esc(b.label)+'</b><div><div class="n">'+b.count+'</div><small>'+esc(b.count?b.note:"ఏమీ ఆగలేదు")+'</small></div></div>').join("")+'</div>'+
+  '<h3 class="cath">మన జవాబు కోసం ఆగినవాళ్ళు'+(d.waiting_for_user?' ('+d.waiting_for_user+' tickets వాళ్ళ జవాబు కోసం ఆగాయి)':'')+'</h3>'+
+  (d.waiting.length?grid(d.waiting,[["id","#"],["issue","సమస్య"],["hours","ఎన్ని గంటలుగా",v=>v==null?"—":esc(v)],["priority","Priority",badge],["status","Status",badge],["sla_state","SLA",badge],["assigned_to","ఎవరు చూస్తున్నారు",v=>esc(v)||'<span class="muted">ఎవరూ లేరు</span>']],"tkOpen"):'<div class="card okcard">✅ ఎవరూ ఆగలేదు.</div>')}
 async function shopretention(fresh){const d=await call("shop-retention"+(fresh===true?"?fresh=true":""));const T=d.totals,K=d.kept,U=d.tools_30,L=d.lists;
   const k=(l,v,s)=>'<div class="kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+(s||"")+'</div></div>';
   const pc=c=>c.pct==null?'<span class="muted">— ఇంకా తొందర</span>':'<b>'+c.pct+'%</b> <span class="muted">('+c.kept+' / '+c.of+')</span>';
