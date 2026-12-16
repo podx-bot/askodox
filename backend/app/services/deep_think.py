@@ -75,6 +75,10 @@ def chip(user_text: str, locale: str = "") -> str:
     return CHIPS[_form(user_text, locale)]
 
 
+# An answer this long already did the job; "shall I do it fully?" under it reads as if it had not.
+FULL_ANSWER = 450
+
+
 def offer_line(user_text: str, locale: str = "") -> str:
     """The plain closing line of a hard answer, in the same letters as the chip."""
     return OFFER_LINES[_form(user_text, locale)]
@@ -98,6 +102,8 @@ def with_offer(reply: str, user_text: str, locale: str = "") -> str:
         return text
     if _asks_already(text.split("[[more]]", 1)[0]):
         return text
+    if len(text) >= FULL_ANSWER:
+        return text  # the whole working is already there (rocket sum, tester 2026-12-16): the chip alone offers more
     if "[[more]]" in text:
         head, tail = text.split("[[more]]", 1)
         return head.rstrip() + "\n\n" + line + "\n[[more]]" + tail

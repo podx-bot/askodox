@@ -525,6 +525,8 @@ def tidy_layout(text: str) -> str:
     a wall of text). Only splits after a sentence end; never touches prices, times or decimals ("Rs 2.5", "10.30")."""
     out: list[str] = []
     for line in str(text or "").split("\n"):
+        # A flow line glued onto a sentence ("... far away. >> engine -> speed", tester 2026-12-16) -> its own line.
+        line = re.sub(r"(?<=\S)[ \t]+(>>[ \t]+[^\n]*->)", r"\n\1", line)
         line = _INLINE_HEADING.sub(lambda m: "\n" + m.group(1), line)
         line = _INLINE_BULLET.sub(lambda m: "\n- ", line)
         nums = [int(n) for n in re.findall(r"(?:^|(?<=[.!?:)])\s)(\d{1,2})\.\s", line)]

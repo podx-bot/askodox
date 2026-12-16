@@ -73,6 +73,55 @@ SCENES:
 %(scenes)s
 """
 
+# Owner 2026-12-16 (rainbow lesson): the thing itself is drawn, not cards joined by lines. ONE call for all scenes.
+_REAL_SCENE_PROMPT = """You are the illustrator of a science / how-to book. For EACH scene below place real things on a
+picture so that a person who cannot read understands what happens. Return ONLY one JSON object, no markdown fence:
+{"setting": "room", "scenes": [{"items": [
+ {"k": "table", "x": 45, "y": 64, "s": 60, "h": 16},
+ {"k": "bowl", "x": 46, "y": 50, "s": 36, "fill": 0.75, "label": "Water"},
+ {"k": "mirror", "x": 52, "y": 44, "s": 6, "h": 20, "tilt": 35, "label": "Mirror"},
+ {"k": "sun", "x": 12, "y": 20, "s": 16},
+ {"k": "ray", "points": [[18, 24], [40, 44], [51, 45]], "label": "Sunlight"},
+ {"k": "split", "from": [51, 45], "to": [86, 24], "spread": 16, "label": "Seven colours"}]}]}
+CANVAS: 100 wide, 75 high, (0,0) top-left. x, y = the MIDDLE of a thing, s = its width, h = height (optional), tilt =
+degrees clockwise. The top 10 is the title's: keep things below y 12. Later items are drawn in front.
+THINGS (k): %(things)s. fill 0-1 = how full (bowl, glass, flask, tube); on false = bulb not lit / rocket engine off;
+color = red orange yellow green blue indigo violet pink brown grey black white teal water. Anything else = {"k": "pic",
+"icon": "<one emoji>", "x", "y", "s"} (people, animals, plants, food, vehicles, tools, hands).
+LINES: ray (light, points = where it goes and BENDS), split (one light opening into seven colours), arrow (force, motion,
+flow), wave (sound, radio), wire (points), line, all with "from"/"to" or "points" [[x,y],...], "dash": true for hidden /
+imagined. Also at x, y, s: rainbow, rain, steam, orbit.
+setting = outdoor, room, lab, space, ground (soil cut open), sea, plain; a scene may have its own "setting".
+RULES:
+- Draw what the sentence SAYS happens, the way it truly is in science: light goes straight until it meets something and
+  bends or turns there; things that touch really touch; a thing stands on the table / ground (its y + half its height);
+  bigger is drawn bigger. Keep the same things in the same places from scene to scene and change only what happens.
+- 4-12 items a scene. Make the main thing large (s 25-50), zoom in when the action is inside it (one drop, one cell).
+- An experiment: scene by scene the set-up grows exactly as the hands build it; the last scene shows the RESULT large.
+- label = 1-3 words, same language and script as the scenes, only on what the sentence names (at most 5 a scene).
+- Exactly one entry per scene, in order. A scene about COUNTING things or a FRACTION = {"items": []}.
+
+SCENES:
+%(scenes)s
+"""
+
+
+def real_scenes(writer: Any, scenes: str, count: int) -> list[tuple[str, list[dict[str, Any]]]]:
+    """(setting, items) per scene; [] when the model gave nothing that can be drawn."""
+    from app.services import scene_draw
+
+    try:
+        data = _json(writer(_REAL_SCENE_PROMPT.replace("%(things)s", ", ".join(scene_draw.THINGS)).replace("%(scenes)s", scenes)))
+    except Exception:
+        return []
+    rows = data.get("scenes") if data and isinstance(data.get("scenes"), list) else []
+    out = []
+    for i in range(count):
+        row = rows[i] if i < len(rows) and isinstance(rows[i], dict) else {}
+        out.append((str(row.get("setting") or (data or {}).get("setting") or "plain").lower(), scene_draw.clean_items(row.get("items"))))
+    return out if any(scene_draw.worth_drawing(items) for _, items in out) else []
+
+
 _PHOTO_PROMPT = """The person sent this photo and asked: %(question)s
 Find the product and its parts that matter for using it, and write the steps to use it. Read any printed usage steps
 on the box or label. Return ONLY one JSON object, no markdown fence:
@@ -532,8 +581,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    # "3" = stories drawn since counts and fractions are shown right (2026-12-16): an older kept one may teach it wrong.
-    return hashlib.sha256(f"3|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
+    return hashlib.sha256(f"4|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -656,21 +705,33 @@ def draw_fraction_scene(fractions: list[dict[str, Any]], title: str) -> bytes:
 
 
 def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: str,
-                       language: str, question: str = "") -> dict[str, Any] | None:
+                       language: str, question: str = "", scene_writer: Any = None) -> dict[str, Any] | None:
     """{token, pictures: [{caption, url}]} for the reply's picture story, or None (no story / nothing drawn)."""
     slides = slides_of(reply)
     if len(slides) < 2 or writer is None:
         return None
     scenes = "\n".join(f"{i + 1}. {s['title']}: {s['caption']}" for i, s in enumerate(slides))
-    try:
-        diagram = clean_diagram(_json(writer(_SCENE_PROMPT % {"scenes": scenes})), len(slides))
-    except Exception:
-        diagram = None
-    if diagram is None:
-        return None
-    urls = []
-    for slide, focus, show, given in zip(slides, diagram["focus"], diagram["show"], diagram["fraction"]):
+    from app.services import scene_draw
+
+    # Real scenes first; the cards (and countings / fractions) only for the scenes that have none.
+    real = [] if any(fractions_said(s["caption"]) for s in slides) else real_scenes(scene_writer or writer, scenes, len(slides))
+    whole = bool(real) and all(scene_draw.worth_drawing(items) for _, items in real)
+    diagram = None
+    if not whole:
         try:
+            diagram = clean_diagram(_json(writer(_SCENE_PROMPT % {"scenes": scenes})), len(slides))
+        except Exception:
+            diagram = None
+        if diagram is None:
+            return None
+    urls = []
+    for i, slide in enumerate(slides):
+        try:
+            if real and scene_draw.worth_drawing(real[i][1]):
+                png = scene_draw.draw(real[i][1], real[i][0], slide["title"], _emoji_picture)
+                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+                continue
+            focus, show, given = diagram["focus"][i], diagram["show"][i], diagram["fraction"][i]
             fraction = fraction_for(slide, given, show)
             png = (draw_fraction_scene(fraction, slide["title"]) if fraction
                    else draw_count_scene(show, slide["title"]) if show else draw_scene(diagram, focus, slide["title"]))
