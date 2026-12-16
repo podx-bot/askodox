@@ -1410,7 +1410,7 @@ object PaymentAlertParser {
         "sbi", "hdfc", "hdfcbank", "icici", "icicibank", "axis", "axisbank", "kotak", "kotak811", "pnb", "bob", "idfc",
         "idfcfirst", "idfcfirstbank", "indusind", "aubank", "rbl", "idbi", "uco", "iob", "unionbank", "dbs", "hsbc",
         "equitas", "ujjivan", "kvb", "tmb", "dcb", "jkbank", "southindian", "bandhan", "apgvb", "tsgb", "paytmbank",
-        "ippb", "canarabank", "federalbank", "yesbank", "bankofbaroda", "sbicard",
+        "ippb", "canara", "saraswat", "esaf", "canarabank", "federalbank", "yesbank", "bankofbaroda", "sbicard",
     )
 
     /**
@@ -1674,6 +1674,20 @@ object PaymentAlertParser {
         val rrnB = y.length == 12 && y.all(Char::isDigit)
         return if (rrnA && rrnB) RefMatch.DIFFERENT else RefMatch.UNKNOWN
     }
+
+    /**
+     * Owner 2026-12-16: rows the phone only ASKED about because of the MAIL they came from (❓, never said). When the
+     * payment app or the bank's SMS tells the same money, that message takes the row's place and is SAID -- it used to
+     * join the ❓ row silently, so the payment was never heard.
+     */
+    val ASKED_MAIL_DOUBTS = setOf("mail_sender", "mail_account", "mail_late")
+
+    /**
+     * Owner 2026-11-21 / 2026-12-16 ("say it as fast as possible"): how long a debit waits before it is said. The bank's
+     * own word, and an app's clear "Paid Rs 10 to X", are said at once; only a message the phone is NOT sure about
+     * waits for the bank's SMS. (A clear one the bank contradicts later is set aside and the voice says sorry.)
+     */
+    fun debitWaitMs(bankSms: Boolean, unsure: Boolean): Long = if (unsure && !bankSms) 60_000L else 0L
 
     /** Two account tails (last digits of the bank account) that cannot be the same account. */
     fun accountsDiffer(a: String?, b: String?): Boolean {
