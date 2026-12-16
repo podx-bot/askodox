@@ -2966,7 +2966,7 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
             // Owner 2026-11-17: a new order / a table asking for water is SAID on the staff phone, even with the app closed.
             val ctx = applicationContext
             val key = data["title"].orEmpty() + "|" + data["text"].orEmpty()
-            try { showPaymentNotification(ctx, key, data["title"] ?: "ASKODOX", data["text"] ?: "") } catch (_: Exception) {}
+            try { showPaymentNotification(ctx, key, data["title"] ?: "ASKODOX", data["text"] ?: "", data["business_id"] ?: "", data["route"] ?: "") } catch (_: Exception) {}
             val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
             val fresh = sentAt <= 0 || System.currentTimeMillis() - sentAt < 3 * 60_000L
             val cfg = AskodoxPaymentAlerts.config(ctx)
@@ -3045,14 +3045,14 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
         // second, new payment). The server keeps it alive 10 minutes so a sleeping phone still gets it.
         val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
         if (sentAt > 0 && System.currentTimeMillis() - sentAt > 3 * 60_000L) {
-            try { showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "") } catch (_: Exception) {}
+            try { showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "", businessId ?: "") } catch (_: Exception) {}
             if (businessId != null && eventId.isNotEmpty()) AskodoxPaymentAlerts.ack(ctx, businessId, eventId, "seen")
             return
         }
         // A visible, high-importance notification: Android keeps high-priority delivery (and wakes a locked
         // phone) only for messages that show something to the user. Silent: the voice is the sound.
         try {
-            showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "")
+            showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "", businessId ?: "")
         } catch (_: Exception) {
         }
         try {
@@ -3067,7 +3067,20 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
 
 private const val PAYMENT_CHANNEL = "askodox_payments"
 
-private fun showPaymentNotification(context: Context, eventId: String, title: String, text: String) {
+/**
+ * Where a tap on a payment notification goes (owner 2026-12-16, asked twice: "a tap must open THAT notification, not
+ * just the app"): the notice page with its words and the row it is about. A push that names its own page opens that.
+ */
+private fun noticeRoute(eventId: String, title: String, text: String, businessId: String): String =
+    android.net.Uri.Builder().path("/me/payments/notice")
+        .appendQueryParameter("id", eventId.take(200))
+        .appendQueryParameter("title", title.take(200))
+        .appendQueryParameter("text", text.take(600))
+        .apply { if (businessId.isNotEmpty()) appendQueryParameter("shop", businessId) }
+        .build().toString()
+
+private fun showPaymentNotification(context: Context, eventId: String, title: String, text: String,
+                                    businessId: String = "", route: String = "") {
     if (text.isBlank()) return
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(PAYMENT_CHANNEL) == null) {
@@ -3079,6 +3092,7 @@ private fun showPaymentNotification(context: Context, eventId: String, title: St
         })
     }
     val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        ?.putExtra("askodox_route", route.takeIf { it.startsWith("/") } ?: noticeRoute(eventId, title, text, businessId))
     val pending = open?.let {
         android.app.PendingIntent.getActivity(context, eventId.hashCode(), it,
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)

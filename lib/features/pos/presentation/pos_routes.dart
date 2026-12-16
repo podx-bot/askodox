@@ -24,6 +24,7 @@ import '../../steps/presentation/listing_fill_steps_screen.dart';
 import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
+import 'payment_notice_screen.dart';
 import 'pos_advance_screens.dart';
 import 'delivery_jobs_screens.dart';
 import 'pos_home_screen.dart';
@@ -122,6 +123,14 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       path: '/me/payments/voice-start',
       builder: (context, state) => AskodoxPayVoiceFirstScreen(
           next: state.uri.queryParameters['next'] ?? '/', reason: state.uri.queryParameters['reason'] ?? 'first')),
+  // Owner 2026-12-16: a tapped payment notification opens THAT notification.
+  GoRoute(
+      path: '/me/payments/notice',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return AskodoxPaymentNoticeScreen(
+            key: ValueKey('${q['id']}'), id: q['id'] ?? '', title: q['title'] ?? '', text: q['text'] ?? '', shop: q['shop'] ?? '');
+      }),
   GoRoute(
       path: '/me/payments/phone',
       builder: (context, state) => AskodoxMyPhonePaymentsScreen(

@@ -343,7 +343,8 @@ class PosFrontDesk:
                 if speak:
                     try:
                         self.notify(u, title, body, route, f"{key}:{u}",
-                                    speak={"type": "say", "title": title, "text": f"{title}. {body}"[:300]})
+                                    speak={"type": "say", "title": title, "text": f"{title}. {body}"[:300],
+                                           "route": route})  # a tap opens that order
                         continue
                     except TypeError:
                         pass  # an older notify without speech: a normal notification

@@ -1978,6 +1978,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఆ టైమ్ కి ముందే మీ షాప్ items, ధరలతో (లేదా మీ ఫోటోలతో) రీల్ తయారవుతుంది.',
     'చూసి అవును అంటే మీ WhatsApp status లాంటి షేర్ తెరుచుకుంటుంది; కాదు = ఈ రీల్ వద్దు, ఆపు = రీల్స్ ఆపేయ్.',
   ]),
+  '/me/payments/notice': _H('Notification', 'నోటిఫికేషన్', [
+    'The payment notification you tapped: how much, whose, and the message it was read from.',
+    'A bill or a reminder asks "already paid?": yes = no more reminders, no = reminded again on the day, stop = never again.',
+  ], [
+    'మీరు నొక్కిన పేమెంట్ నోటిఫికేషన్ ఇదే: ఎంత, ఎవరిది, ఏ మెసేజ్ నుంచి చదివామో ఉంటుంది.',
+    'బిల్లు లేదా గుర్తు అయితే "కట్టేశారా?" అని అడుగుతుంది: అవును = ఇక గుర్తు చేయను, కాదు = ఆ రోజు మళ్ళీ గుర్తు చేస్తాను, ఆపు = ఇక ఎప్పుడూ వద్దు.',
+  ]),
   '/me/payments/mail': _H('ASKODOX payment mail', 'ASKODOX payment mail', [
     'Your own ASKODOX mail address (a random name, not your number). Bank mails sent here are matched with the SMS and the notification: one payment is said once.',
     'Say yes, pick your banks, then follow the Gmail steps: add the address, ASKODOX confirms it after your yes, then a filter sends ONLY bank mails.',
