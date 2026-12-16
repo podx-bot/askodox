@@ -1879,7 +1879,7 @@ object AskodoxPaymentAlerts {
             }
             val party = (p as? PaymentAlertParser.Result.Accepted)?.payer ?: (p as? PaymentAlertParser.Result.Outgoing)?.party
             mergeSameMoney(context, cfg, pkg, direction, amount, acct, ref, party, paymentTime(whenMillis, System.currentTimeMillis()),
-                handle = if (direction == "in") PaymentAlertParser.upiHandleTail(text) else null, notificationKey = notificationKey,
+                handle = if (direction == "in") PaymentAlertParser.upiHandleTail(text ?: "") else null, notificationKey = notificationKey,
                 raw = rawOf(title, text), text = text)?.let {
                 if (proven) trustMailSender(context, title)
                 return mapOf("result" to "merged", "localId" to it, "amountPaise" to amount, "spoken" to false)
