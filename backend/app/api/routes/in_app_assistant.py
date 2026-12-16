@@ -280,7 +280,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     except Exception:
         lib_key = None
     if _feature_enabled(container, "ai.assistant"):
-        metered = _reserve_credits(request, payload.locale, capabilities)
+        metered = _reserve_credits(request, payload.locale, capabilities,
+                                   deep=_asks_bigger_job(user_words, payload.history))
         if metered and metered.get("blocked"):
             return AssistantDecision(reply=metered["reply"], domain="UNKNOWN", transactional=False, action="",
                                      confidence=0.0, source="credits", credits=metered["credits"])
@@ -1468,8 +1469,18 @@ def chat_is_free_on_side(capabilities: Any) -> bool:
     return "buyer_mode" in caps and "seller_mode" not in caps
 
 
-def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None) -> dict[str, Any] | None:
-    """AI Credits: reserve one 'chat' use for a signed-in caller BEFORE the model runs (atomic, never below zero).
+def _asks_bigger_job(words: str, history: Any) -> bool:
+    """The person said yes to ASKODOX's own "shall I do it fully?" (the one paid chat use, owner 2026-12-16)."""
+    from app.services import deep_think
+
+    turns = [t if isinstance(t, dict) else {"role": getattr(t, "role", ""), "text": getattr(t, "text", "")}
+             for t in (history or [])]
+    return deep_think.chip_or_yes(words, turns)
+
+
+def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None, *,
+                     deep: bool = False) -> dict[str, Any] | None:
+    """AI Credits: reserve one 'chat' use ('reasoning' for a bigger job, on both sides of the app) for a signed-in caller BEFORE the model runs (atomic, never below zero).
     Charging off / not signed in / any credits problem -> None (the assistant behaves exactly as before)."""
     import uuid
 
@@ -1477,7 +1488,7 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     from app.services.ai_credits import CreditsError
 
     container = request.app.state.container
-    if chat_is_free_on_side(capabilities):
+    if not deep and chat_is_free_on_side(capabilities):
         return None
     try:
         service = ai_credits(container)
@@ -1491,7 +1502,7 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     ref = (request.headers.get("x-askodox-request-id") or "").strip()[:60] or uuid.uuid4().hex
     ref = f"{user}:{ref}"
     try:
-        result = service.reserve(user, "chat", ref)
+        result = service.reserve(user, "reasoning" if deep else "chat", ref)
     except CreditsError as error:
         if error.code != "insufficient":
             return None
@@ -1500,6 +1511,11 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
                  "'నేను' వైపు సాధారణ చాట్, Search, orders, POS, payment voice, బిల్లులు, బాకీ యథావిధిగా పనిచేస్తాయి." if te else
                  "Today's free AI part is used up. It refills tomorrow. Recharge now in Profile → AI Credits. "
                  "Everyday chat on the Me side, search, orders, POS, payment voice, bills and dues keep working.")
+        if deep:
+            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో recharge చేస్తే పూర్తిగా చేసి ఇస్తాను. "
+                     "టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
+                     "This bigger job needs AI Credits. Recharge in Profile → AI Credits and I will do it fully. "
+                     "Ordinary typed questions stay free.")
         return {"blocked": True, "reply": reply,
                 "credits": {"status": "insufficient", "needed_paise": error.detail.get("needed_paise"),
                             "balance_paise": error.detail.get("balance")}}

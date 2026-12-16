@@ -484,7 +484,7 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     credits = ai_credits(container)
     ref = f"menuv:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None

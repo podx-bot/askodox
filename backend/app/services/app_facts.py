@@ -27,7 +27,7 @@ FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ('qr_poster', ('qr poster', 'క్యూఆర్ పోస్టర్', 'QR పోస్టర్', 'क्यूआर पोस्टर', 'QR पोस्टर'), 'Shop link page, QR poster button, print it; never a dark background QR.'),
     ('kitchen_stock', ('kitchen stock', 'home kitchen', 'కిచెన్ సరుకులు', 'रसोई का सामान', 'kitchen sarukulu'), 'Kitchen stock page: own items, own units, low / finished, buy list; on the phone only.'),
     ('warranty', ('bills & warranty',), 'Bills & warranty page: photo, the app reads printed dates only, kept on the phone, reminder before the end.'),
-    ('credits', ('ai credits', 'ai క్రెడిట్స్', 'ai क्रेडिट'), "Pay-as-you-go for AI uses; shop core (bills, dues, payment voice, reports) is free for ever; do not invent today's price."),
+    ('credits', ('ai credits', 'ai క్రెడిట్స్', 'ai क्रेडिट'), "Pay-as-you-go for AI uses; shop core (bills, dues, payment voice, reports) is free for ever; do not invent today's price. Rs 1 = 10 credits (Rs 100 = 1,000 credits). Typed questions and the ready pages are free."),
     ('recharge', ('recharge ai', 'రీఛార్జ్', 'रिचार्ज'), 'Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.'),
     ('language', ('app language', 'యాప్ భాష', 'ऐप की भाषा', 'app bhasha'), 'Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.'),
     ('delete_account', ('delete my account', 'delete account', 'అకౌంట్ డిలీట్', 'अकाउंट डिलीट', 'account delete'), 'Profile > Settings & Privacy > delete account; data removed; say what is deleted.'),

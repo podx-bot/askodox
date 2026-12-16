@@ -76,7 +76,7 @@ def test_route_needs_sign_in_and_gives_the_use_back_when_nothing_was_counted(mon
     monkeypatch.setattr(container, "universal_image_service", _Reader(claude={"points": [[1, 2], [3, 4]]}),
                         raising=False)
     out = client.post("/api/me/photo-count/read", headers=auth, json=body).json()
-    assert out["count"] == 2 and out["what"] == "bags" and reserved == [(user, "image")] and released == []
+    assert out["count"] == 2 and out["what"] == "bags" and reserved == [(user, "photo_read")] and released == []
     monkeypatch.setattr(container, "universal_image_service", _Reader(claude={}, other={}), raising=False)
     assert client.post("/api/me/photo-count/read", headers=auth, json=body).json()["read"] is False
     assert released == [user]
