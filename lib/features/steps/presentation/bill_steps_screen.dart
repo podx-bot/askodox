@@ -980,7 +980,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         else
           TextButton.icon(
             key: const Key('askodoxBillStepsAddItems'),
-            onPressed: () => context.push('/desk/${widget.businessId}/menu'),
+            onPressed: () => context.push('/desk/${widget.businessId}/menu${(_menu ?? const []).isEmpty ? '?add=1' : ''}'),
             icon: const Icon(Icons.add_box_rounded),
             // Items exist but every one is out of stock / switched off: say that, not "add items".
             label: Text((_menu ?? const []).isNotEmpty

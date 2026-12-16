@@ -113,7 +113,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
         buttonKey: const Key('askodoxBizMenuStepsAdd'),
         label: te ? 'ఐటమ్స్ చేర్చు' : 'Add items',
         icon: Icons.add_rounded,
-        onPressed: () => context.push('/desk/$id/menu'),
+        onPressed: () => context.push('/desk/$id/menu?add=1'),
       ),
     );
   }
@@ -259,7 +259,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
         buttonKey: const Key('askodoxBizSectionStepsAdd'),
         label: te ? 'ఇక్కడ చేర్చు' : 'Add here',
         icon: Icons.add_rounded,
-        onPressed: () => context.push('/desk/$id/menu'),
+        onPressed: () => context.push('/desk/$id/menu?add=1'),
       ),
     );
   }

@@ -11,6 +11,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
+import '../../shared/widgets/focused_page_box.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 
@@ -270,6 +271,15 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
 class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   final _box = TextEditingController();
 
+  /// The page box that held the cursor when the mic was tapped (owner 2026-12-16: spoken words go to the cursor).
+  AskodoxFocusedPageBox? _target;
+
+  bool _toCursor(String words) {
+    final box = AskodoxFocusedPageBox.now() ?? _target;
+    _target = null;
+    return box?.put(words) ?? false;
+  }
+
   @override
   void dispose() {
     _box.dispose();
@@ -302,6 +312,10 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           eyeOn: eyeOn,
           onEye: widget.onEye,
           onEyeLong: widget.onEyeLong,
+          onPhase: (phase) {
+            if (phase == AskodoxBarMicPhase.listening) _target = AskodoxFocusedPageBox.now();
+          },
+          onWords: _toCursor,
           onSend: widget.onSend,
         ),
       ),

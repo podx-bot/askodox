@@ -32,12 +32,16 @@ import 'package:podx/config/theme/askodox_look.dart';
 /// at once, without picking it again.
 class AskodoxDeskMenuStepsScreen extends ConsumerStatefulWidget {
   const AskodoxDeskMenuStepsScreen(
-      {super.key, required this.businessId, this.startVideo = false, this.startSite, this.startPhoto = false});
+      {super.key, required this.businessId, this.startVideo = false, this.startSite, this.startPhoto = false, this.startAdd = false});
   final String businessId;
   final bool startVideo;
 
   /// `?photo=1`: ask for the menu photo at once.
   final bool startPhoto;
+
+  /// `?add=1`: an "Add item" button opened this page -> the typing step at once, never the list first (owner phone
+  /// 2026-12-16: "I tap Add item and have to tap Add item again").
+  final bool startAdd;
 
   /// Owner 2026-12-04 (`?site=` from the chat): the person's words holding their website link -> read it at once.
   final String? startSite;
@@ -49,7 +53,7 @@ class AskodoxDeskMenuStepsScreen extends ConsumerStatefulWidget {
 class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   List<AskodoxJson>? _items;
   Object? _error;
-  int _step = 0; // 0 = the list, 1 = say / type, 2 = check, 3 = done
+  late int _step = widget.startAdd ? 1 : 0; // 0 = the list, 1 = say / type, 2 = check, 3 = done
   final _text = TextEditingController();
   final _search = TextEditingController();
   final _editName = TextEditingController();
@@ -654,7 +658,14 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         total: 2,
         question: te ? 'ఏ ఐటమ్స్ చేర్చాలి?' : 'Which items do you add?',
         hint: te ? 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: ఇడ్లీ 30, దోస 50. నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.' : 'Say or type name and price. Like: Idli 30, Dosa 50. Nothing is saved before you check.',
-        onBack: () => setState(() => _step = 0),
+        onBack: () {
+          // Opened straight on this step and nothing saved yet: back goes to the page the person came from.
+          if (widget.startAdd && _saved.isEmpty && Navigator.canPop(context)) {
+            Navigator.pop(context);
+          } else {
+            setState(() => _step = 0);
+          }
+        },
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           Row(children: [

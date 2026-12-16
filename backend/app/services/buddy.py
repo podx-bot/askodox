@@ -429,7 +429,8 @@ def take_use(db_path: str, user: str, kind: str, now: Optional[datetime] = None)
             return False
         conn.execute("INSERT INTO buddy_uses (user_id, day, kind, uses) VALUES (?, ?, ?, 1) "
                      "ON CONFLICT(user_id, day, kind) DO UPDATE SET uses = uses + 1", (user, day, kind))
-        conn.execute("DELETE FROM buddy_uses WHERE day < ?", (((now or datetime.now(timezone.utc)) - timedelta(days=3)).date().isoformat(),))
+        oldest = ((now or datetime.now(timezone.utc)) - timedelta(days=3)).date().isoformat()
+        conn.execute("DELETE FROM buddy_uses WHERE day < ?", (oldest,))
         conn.execute("COMMIT")
     return True
 
