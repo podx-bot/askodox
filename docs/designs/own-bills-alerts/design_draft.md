@@ -49,3 +49,16 @@ Checks, each isolated (one failing check never stops the others, and never close
 PUSH: once per alert to active staff with health:view (bills: finance:view) with a linked app number; orange waits from 22:00 to
 07:00 India time; more than 3 new at once = one combined push. Later = 24 h quiet. A push opens /admin (existing route).
 Home shows open alerts first. No automatic fixing, paying or recharging.
+
+## V2 (binding, after 2 fresh reviews 2026-12-16; overrides the text above)
+- Same webhook URL (a second Mailgun route would be one more owner step): body streamed with a 12 MB stop, then 2 MB kept
+  for every address that is not `bills-`.
+- Sender: DKIM proves only the From domain. Ready needs a domain in `VENDORS` or one staff yes (`trust_sender`).
+  Same number in another file = both kept, both asked. A receipt of a listed bill is not counted.
+- Files: AES-GCM as bytes, refused without a key, 5 MB a file, 1 GB in all, 20 unproven mails a day; PDF text in a separate
+  limited process; Excel words never formulas; file names from safe letters.
+- Alerts: `/admin/command-center` route; pushed_at only when a phone took it; a restart closes nothing; downtime needs several
+  looks in a row; cancelled builds say nothing; Live Build + Shorebird count on any branch; on / off again is told once in 6 h.
+- Errors: server 500s and app screens that failed, counted by PLACE in memory. No error words, no person, so no consent needed.
+- "Remove" hides and keeps the file; "this is not a bill" deletes it for good after a confirm.
+- Not done: phone share sheet for the ZIP (browsers refuse zips; it is downloaded), bills read from inside mail links.

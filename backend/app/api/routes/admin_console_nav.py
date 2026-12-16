@@ -53,6 +53,12 @@ NAV: List[Dict[str, Any]] = [
      "what": "లెక్కలు, trends, ఏది ఎందుకు పెరిగింది / తగ్గింది.",
      "cats": [
          _cat("లెక్కలు", [
+             _v("alerts", "overview:view", "హెచ్చరికలు",
+                "Quota అయిపోవడం, key, build fail, affiliate items, errors, మన బిల్లులు: తప్పు జరిగితే ఇక్కడ, phone కి కూడా.",
+                "ఎరుపు వాటిని ముందు చూడండి. సరైపోతే హెచ్చరిక తనంతట తనే పోతుంది."),
+             _v("ownbills", "finance:view", "మన బిల్లులు & GST",
+                "ASKODOX కట్టే బిల్లులు (Claude, Google, Railway…): PDF, మొత్తం, GST నెల వారీగా.",
+                "నారింజ రంగు బిల్లులు సరిచూసి, నెల ఫైల్ download చేసి CA కి పంపండి."),
              _v("usage", "analytics:view", "వాడకం రిపోర్ట్",
                 "ఎవరెవరు ఎంత వాడుతున్నారు, సొంతానికా వ్యాపారానికా, ఏ వ్యాపారం ఎంత, రోజూ వాడేవాళ్ళు.",
                 "పైన రోజులు ఎంచుకోండి. 'ఎదగడానికి ప్రశ్నలు' card లో ప్రతి జవాబు కింద ఉన్న button నొక్కండి."),
@@ -464,7 +470,7 @@ NAV: List[Dict[str, Any]] = [
 _UNPLACED = "ఇంకా చోటు పెట్టనివి"
 _HEADINGS = [
     ("today", "⭐", "#0F5E63", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", [
-        ("ముందు ఇవి", ["dashboard", "workqueue", "approvals", "incidents", "assistant"]),
+        ("ముందు ఇవి", ["alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
     ]),
     ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
         ("ఎంత వాడుతున్నారు", ["usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),
@@ -477,6 +483,7 @@ _HEADINGS = [
         ("Testers", ["r:early_access", "eadash"]),
     ]),
     ("money", "💰", "#2E6B3E", "డబ్బు & Offers", "ఆదాయం, payments, commissions, plans, ads, offers.", [
+        ("మనం కట్టేవి", ["ownbills"]),
         ("ఆదాయం & Payments", ["revcmd", "ledger", "transactions", "payments", "billingadmin"]),
         ("AI Credits & Plans", ["aicredits", "shopplans", "plansadmin", "r:subscription_promos", "radioadmin"]),
         ("Commissions & Affiliate Links", ["commissions", "rewards", "r:affiliate_programs", "r:affiliate_links",
@@ -546,6 +553,8 @@ SEARCH_WORDS: List[List[str]] = [
     ["wrong", "తప్పు", "correction", "corrections", "answer", "జవాబు", "chat", "చాట్", "brain", "quality"],
     ["staff", "స్టాఫ్", "team", "టీమ్", "role", "roles", "permission", "audit"],
     ["order", "orders", "ఆర్డర్", "ఆర్డర్లు", "booking", "బుకింగ్", "request", "requests"],
+    ["gst", "జిఎస్టీ", "invoice", "bills", "బిల్లులు", "pdf", "tax", "ca", "ఖర్చులు"],
+    ["quota", "కోటా", "apk", "build", "fail", "expired", "గడువు", "backup", "హెచ్చరిక", "హెచ్చరికలు", "error", "errors"],
     ["voice", "sound", "సౌండ్", "వాయిస్", "alert", "alerts", "notification", "notifications", "push"],
 ]
 

@@ -217,7 +217,7 @@ def _ai_cost_guard(container: Any) -> Any:
             if person.get("active") and person.get("app_user_id") and gov.has_permission(
                     person.get("permissions") or [], "growth:view"):
                 pushed += int(push_service(container).notify(
-                    person["app_user_id"], title="ASKODOX: AI ఖర్చు హెచ్చరిక", body=title[:170], route="/admin",
+                    person["app_user_id"], title="ASKODOX: AI ఖర్చు హెచ్చరిక", body=title[:170], route="/admin/command-center",
                     event_key=f"ai_cost:{guard['state']}:{automations(container)._today().isoformat()}") or 0)
     except Exception:
         pass
@@ -463,11 +463,18 @@ def _usage_purge(container: Any) -> Any:
     return {"rows": usage_report(container).purge()}
 
 
+def _ops_alerts(container: Any) -> Any:
+    """Quota, keys, builds, affiliate items, errors, backup, our own bills -> one alert each (owner 2026-12-16)."""
+    from app.services import ops_alerts
+
+    return ops_alerts.run_soon(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
-            ("owner_alerts", 900.0, _owner_alerts), ("night_reports", 600.0, _night_reports),
+            ("owner_alerts", 900.0, _owner_alerts), ("ops_alerts", 900.0, _ops_alerts), ("night_reports", 600.0, _night_reports),
             ("payalert_missed", 60.0, _payalert_missed), ("dues_followup", 3600.0, _dues_followup),
             ("expiry_alerts", 3600.0, _expiry_alerts), ("studio_reminders", 1800.0, _studio_reminders),
             ("shop_activity", 21600.0, _shop_activity), ("ai_cost_guard", 1800.0, _ai_cost_guard),

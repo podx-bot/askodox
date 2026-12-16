@@ -304,6 +304,8 @@ class ElevenLabsTTS:
         status_code = int(getattr(response, "status_code", 0) or 0)
         if status_code != 200:
             kind = {401: "AUTH_FAILED", 402: "QUOTA_EXHAUSTED", 429: "RATE_LIMITED"}.get(status_code, f"HTTP_{status_code}")
+            if status_code in (401, 403) and "quota_exceeded" in str(getattr(response, "text", "") or "")[:2000]:
+                kind = "QUOTA_EXHAUSTED"  # ElevenLabs answers 401 when the characters are used up: the key is fine
             return {"success": False, "status": f"ELEVENLABS_{kind}", "status_code": status_code}
         audio = bytes(response.content or b"")
         if not audio:

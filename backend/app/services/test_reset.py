@@ -25,6 +25,7 @@ KEEP_TABLES = {
     "account_deletions",            # the reset writes here (old phones are signed out)
     "admin_staff", "admin_audit_log", "admin_notifications", "cc_roles", "feature_flags", "integration_checks",
     "growth_api_usage", "flow_traces",
+    "own_bills", "own_bill_files", "own_bill_senders", "own_bill_settings", "ops_alerts",  # our own tax papers + alerts
     "ai_usage_user_daily",          # Command Center cost numbers
     "ai_credit_ledger", "ai_credit_first_day", "billing_purchases", "growth_subscriptions",  # money records
     "shop_plan_terms", "shop_plan_shops", "shop_plan_carts", "shop_plan_uses", "shop_plan_settings",  # paid shop plans
