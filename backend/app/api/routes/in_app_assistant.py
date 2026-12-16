@@ -1616,16 +1616,27 @@ _GUIDE_PAGE_TAG = re.compile(r"\[\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*(?::\s*(open
 
 def _guide_pages_block(pages: list[GuidePageIn]) -> str:
     """The AI picks the page by meaning (never a word list); the app opens it."""
+    # Keys: s. / t. = the shop in view, b. = the person's own side (the app's page ids).
+    shop = [f"{p.key} = {p.name}" for p in pages if not p.key.startswith("b.")]
+    own = [f"{p.key} = {p.name}" for p in pages if p.key.startswith("b.")]
+    # Live check 2026-12-16: "open my bill page" from a shop owner opened the bills shops had sent to him.
+    shop_first = (
+        "This person has a shop, so words that fit both lists ('my bill page', 'bill', 'invoice', 'orders', 'my QR') "
+        "mean the SHOP'S page: 'my bill page' / 'open bill' = the page that MAKES a bill; 'old bills' / 'invoices' = "
+        "the shop's bill history. Choose a personal page only when they clearly speak as a customer (bills a shop "
+        "sent to me, things I bought, my home).\n")
     return (
         "PAGES THE APP CAN OPEN FOR THEM NOW (key = name):\n"
-        + "\n".join(f"{p.key} = {p.name}" for p in pages)
-        + "\nIf they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
+        + ("THEIR OWN SHOP'S pages (they run or work in this shop):\n" + "\n".join(shop) + "\n" if shop else "")
+        + ("Their PERSONAL pages (as a customer / at home):\n" + "\n".join(own) + "\n" if own else "")
+        + (shop_first if shop and own else "")
+        + "If they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
         "of these pages, the app opens it by itself: say in one short line that you are opening that page, then (if "
         "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. If they "
         "only ask a question and one of these pages is where it is done, answer it and end with the last line "
         "[page:KEY:button]. Use only a key from this list; none fits = no such line. Never tell them to look for a page "
-        "of this list in Profile, a menu or the three lines: you open it for them. Making a bill for a customer is the "
-        "shop's bill page; bills a shop sent TO them are a different page.\n")
+        "of this list in Profile, a menu or the three lines: you open it for them. Say the page's name exactly "
+        "as listed, in their language.\n")
 
 
 def _guide_take_page(text: str, pages: list[GuidePageIn]) -> tuple[str, dict[str, Any] | None]:
