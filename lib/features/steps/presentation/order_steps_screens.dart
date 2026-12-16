@@ -641,7 +641,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     await _run(() async {
       await _repo.deskConfirm(widget.businessId, '${o['id']}', {for (final i in askodoxPosList(o['items'])) '${i['product_id']}': true});
       taken = true;
-      await _repo.deskNotReady(widget.businessId, '${o['id']}', minutes: minutes);
+      return _repo.deskNotReady(widget.businessId, '${o['id']}', minutes: minutes);
     });
     if (taken && o['kind'] == 'delivery') await _ride(o);
   }
@@ -671,6 +671,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             {'method': method, 'amount_paise': due}
           ]);
         }
+        return null;
       });
 
   Widget _rowButtons(AskodoxJson o) {

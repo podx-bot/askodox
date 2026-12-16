@@ -9,6 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/ui/ui_switches.dart' show askodoxShopPlansOn;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../phone_os/phone_os.dart' show askodoxCheckLiveMic;
+import '../pos/data/pos_repository.dart' show askodoxPosList;
 import '../pos/presentation/pos_common.dart';
 import '../shop_plans/shop_plan_data.dart';
 import '../shop_plans/shop_plan_limit.dart';
