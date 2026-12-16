@@ -128,7 +128,7 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "- make: what the person asks you to MAKE or HAND OVER now: poster (price board / offer / greeting / status "
         "picture), pdf, word (a Word file), slides (a presentation file), sheet (Excel), picture (a drawing or chart), "
         "real_photo (a photo-like picture), video (a video made from THEIR photos), story (any how / why / how-it-"
-        "works / how-to answer best SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
+        "works / how-to answer, or an experiment to try, best SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
         "video of the picture story you gave), idea_check (check a new business idea), else \"\". A question ABOUT "
         "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
         "'how do people earn from YouTube videos?'. A change asked right after you made one (colour, size, status "

@@ -635,7 +635,9 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
                     reply, added = (reply + "\n\n" + lines).strip(), True
             if len(explainer.slides_of(reply)) >= 2:
                 chat_stages.say("draw")
-                made = explainer.pictures_for_story(writer, db, base, reply, lang, question=user_words)
+                made = explainer.pictures_for_story(
+                    writer, db, base, reply, lang, question=user_words,
+                    scene_writer=writer and (lambda prompt: service.write_text(prompt, max_tokens=5000)))
             print(f"ASKODOX EXPLAINER: slides={len(explainer.slides_of(reply))} added={added} "
                   f"pictures={len(made['pictures']) if made else 0}", flush=True)
         if not made or not made["pictures"]:

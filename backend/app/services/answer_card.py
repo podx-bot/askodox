@@ -556,6 +556,8 @@ def tidy_layout(text: str) -> str:
     for line in plain_formulas(text).split("\n"):
         # "_(note)_": the app does not draw underscore italics, the person saw the marks (tester 2026-12-16)
         line = re.sub(r"(^|\s)_(?=\S)([^_\n]*[^\s_])_(?=$|[\s.,!?।])", r"\1\2", line)
+        # A flow line glued onto a sentence ("... far away. >> engine -> speed", tester 2026-12-16) -> its own line.
+        line = re.sub(r"(?<=\S)[ \t]+(>>[ \t]+[^\n]*->)", r"\n\1", line)
         line = _INLINE_HEADING.sub(lambda m: "\n" + m.group(1), line)
         line = _INLINE_BULLET.sub(lambda m: "\n- ", line)
         nums = [int(n) for n in re.findall(r"(?:^|(?<=[.!?:)])\s)(\d{1,2})\.\s", line)]

@@ -963,6 +963,30 @@
       ]
     },
     {
+      "id": "chat_real_scene_pictures",
+      "name": "Lessons and experiments shown as real scenes",
+      "purpose": "A lesson shows the thing happening (bowl, mirror, light bending into colours), not cards joined by lines.",
+      "expected_behavior": "Picture stories draw real things and lines of light / force / flow in one scene per step; scenes the model cannot place fall back to the labelled cards; counts and fractions keep their own pictures.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_scene_draw.py"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        {
+          "pr": "real-scenes",
+          "change": "added (owner 2026-12-16)"
+        }
+      ]
+    },
+    {
       "id": "chat_phone_number_guard",
       "name": "No made-up phone numbers in answers",
       "purpose": "A customer-care number the AI only remembers can send a person to a fraud caller.",
