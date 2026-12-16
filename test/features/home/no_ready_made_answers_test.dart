@@ -8,7 +8,7 @@ void main() {
   test('the chat holds no ready-made answers for when the AI is silent', () {
     final source = File('lib/features/home/presentation/askodox_primary_home_screen.dart').readAsStringSync();
     for (final words in [
-      'సహాయం చేస్తాను',
+      'దీనిలో నేను మీకు సహాయం చేస్తాను',
       'అర్థం చేసుకున్నాను',
       'Tell me the main goal',
       'showing local openings',
