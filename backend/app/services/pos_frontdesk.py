@@ -348,7 +348,8 @@ class PosFrontDesk:
                 if speak:
                     try:
                         self.notify(u, title, body, route, f"{key}:{u}",
-                                    speak={"type": "say", "title": title, "text": f"{title}. {body}"[:300]})
+                                    speak={"type": "say", "title": title, "text": f"{title}. {body}"[:300],
+                                           "route": route})  # a tap opens that order
                         continue
                     except TypeError:
                         pass  # an older notify without speech: a normal notification
@@ -1357,7 +1358,7 @@ class PosFrontDesk:
                 (order_id, business_id, src, kind, table_id, "" if staff_made else user,
                  _clean(payload.get("name"), 40), phone[-15:], address, _clean(payload.get("landmark"), 80), lat, lng,
                  json.dumps(items), _clean(notes, 160), txn, now, now))
-            promise = self._promise_for(conn, business_id, kind, lat, lng, items)
+            promise = self._promise_for(conn, business_id, kind, lat, lng, items, at_shop=src in ("counter", "desk_phone"))
             conn.execute("UPDATE pos_desk_orders SET promise_by = ?, promise_how = ?, basket_id = ?, stage = ? WHERE id = ?",
                          (promise.get("by"), promise.get("how") or "", _clean(basket_id, 40),
                           "awaiting_pay" if awaiting_pay else "placed", order_id))
@@ -1490,7 +1491,7 @@ class PosFrontDesk:
             conn.execute("RELEASE desk_total")
 
     def _promise_for(self, conn: sqlite3.Connection, business_id: str, kind: str, lat: Any, lng: Any,
-                     items: List[Dict[str, Any]]) -> Dict[str, Any]:
+                     items: List[Dict[str, Any]], at_shop: bool = False) -> Dict[str, Any]:
         """When it reaches the buyer (delivery_promise.py); a failure never stops an order."""
         try:
             from app.services import delivery_promise
@@ -1500,7 +1501,7 @@ class PosFrontDesk:
                 pin = self.shop_pins([business_id]).get(business_id)
                 if pin:
                     km = self._km(pin, (lat, lng))
-            return delivery_promise.promise(conn, business_id, kind, self._now(), km=km)
+            return delivery_promise.promise(conn, business_id, kind, self._now(), km=km, at_shop=at_shop)
         except Exception:
             import logging
 
@@ -1905,7 +1906,9 @@ class PosFrontDesk:
             return None
         now = self._now()
         soonest = now + timedelta(minutes=5)
-        if how in ("pickup", "table") and row.get("promise_by"):
+        # A counter order has its buyer standing there: after the shop's closing hour the promise says "tomorrow morning"
+        # (a parcel paid at 22:30 stayed Preparing till 9:20), so only the cooking time counts for it.
+        if how in ("pickup", "table") and row.get("promise_by") and row.get("source") != "counter":
             try:
                 return max(datetime.fromisoformat(row["promise_by"]), soonest).isoformat()
             except (TypeError, ValueError):
