@@ -110,6 +110,10 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/practice', builder: (context, state) => const AskodoxPracticeScreen()),
   GoRoute(path: '/me/guide/phone-settings', builder: (context, state) => const AskodoxPictureGuideScreen(kind: 'phone')),
   GoRoute(
+      path: '/me/guide/gmail-app',
+      builder: (context, state) =>
+          AskodoxPictureGuideScreen(kind: 'gmailapp', part: int.tryParse(state.uri.queryParameters['part'] ?? '') ?? 1)),
+  GoRoute(
       path: '/me/guide/gmail-forward',
       builder: (context, state) {
         final extra = state.extra is Map ? state.extra! as Map : const {};

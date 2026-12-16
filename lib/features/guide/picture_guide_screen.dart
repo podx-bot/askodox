@@ -20,7 +20,8 @@ import 'picture_guide_steps.dart';
 /// Owner 2026-12-14: "ఫోన్ సెట్టింగ్స్ ... ఒరిజినల్ స్క్రీన్ లాంటి బొమ్మలు చూపించి ఇక్కడ మీరు ఆన్ చేయాలి" — the steps outside
 /// ASKODOX (phone notification access, Gmail forwarding) as drawn pictures, one tap per picture, spoken, with
 /// ‹ వెనక్కి / తర్వాత › / ఆపు. ASKODOX does what it can itself ("నేనే తెరుస్తా", copy, check) and the person only taps.
-/// kind: 'phone' (notification access) or 'gmail' (Gmail forwarding of bank mails).
+/// kind: 'phone' (notification access), 'gmailapp' (the Gmail app's notifications, owner 2026-12-16) or 'gmail'
+/// (Gmail forwarding, only for people who set it up earlier).
 class AskodoxPictureGuideScreen extends ConsumerStatefulWidget {
   const AskodoxPictureGuideScreen({super.key, required this.kind, this.part = 1, this.maker, this.address = '', this.filter = ''});
   final String kind;
@@ -48,6 +49,8 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   String _note = '';
 
   bool get _gmail => widget.kind == 'gmail';
+  bool get _gmailApp => widget.kind == 'gmailapp';
+  static const _device = MethodChannel('com.askodox.app/device');
   bool get _te => Localizations.localeOf(context).languageCode != 'en';
 
   @override
@@ -56,7 +59,9 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
     WidgetsBinding.instance.addObserver(this);
     _address = widget.address;
     _filter = widget.filter;
-    if (_gmail) {
+    if (_gmailApp) {
+      _steps = askodoxGmailAppSteps(widget.part);
+    } else if (_gmail) {
       _steps = askodoxGmailForwardSteps();
       _at = askodoxGmailPartStart[widget.part] ?? 0;
       if (_address.isEmpty) unawaited(_loadAddress());
@@ -117,7 +122,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
     if (to >= _steps.length) {
       setState(() {
         _done = true;
-        _note = _gmail
+        _note = _gmail || _gmailApp
             ? (_te ? 'అయిపోయింది. బ్యాంక్ మెయిల్ రాగానే ASKODOX చెప్తుంది.' : 'Done. ASKODOX speaks when a bank mail comes.')
             : (_te ? 'అయిపోయింది.' : 'Done.');
       });
@@ -169,6 +174,10 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
         await _checkAccess();
       case AskodoxPicAction.openGmail:
         await askodoxOpenOutside(context, Uri.parse(askodoxGmailForwardingUrl), source: 'picture_guide_gmail');
+      case AskodoxPicAction.openGmailApp:
+        try {
+          await _device.invokeMethod<bool>('openPackage', {'package': 'com.google.android.gm'});
+        } catch (_) {/* not a phone: the picture still shows the tap */}
       case AskodoxPicAction.copyAddress:
         await _copy(_address, _te ? 'అడ్రస్ కాపీ అయింది' : 'Address copied');
       case AskodoxPicAction.copyFilter:
@@ -185,7 +194,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   String _actionLabel(AskodoxPicAction a) => switch (a) {
         AskodoxPicAction.openSettings => _te ? 'నేనే తెరుస్తా' : 'I will open it',
         AskodoxPicAction.checkAccess => _te ? 'ఆన్ అయిందా చూడు' : 'Check it is on',
-        AskodoxPicAction.openGmail => _te ? 'Gmail తెరువు' : 'Open Gmail',
+        AskodoxPicAction.openGmail || AskodoxPicAction.openGmailApp => _te ? 'Gmail తెరువు' : 'Open Gmail',
         AskodoxPicAction.copyAddress => _te ? 'అడ్రస్ కాపీ' : 'Copy address',
         AskodoxPicAction.copyFilter => _te ? 'ఫిల్టర్ పదాలు కాపీ' : 'Copy filter words',
         AskodoxPicAction.none => '',
@@ -193,7 +202,9 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
 
   @override
   Widget build(BuildContext context) {
-    final title = _gmail
+    final title = _gmailApp
+        ? (_te ? 'Gmail నోటిఫికేషన్ బొమ్మలతో' : 'Gmail notifications in pictures')
+        : _gmail
         ? (_te ? 'Gmail ఫార్వర్డింగ్ బొమ్మలతో' : 'Gmail forwarding in pictures')
         : (_te ? 'నోటిఫికేషన్ యాక్సెస్ బొమ్మలతో' : 'Notification access in pictures');
     return Scaffold(
