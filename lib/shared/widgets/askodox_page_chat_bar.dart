@@ -67,6 +67,7 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
     this.onMic,
     this.onHeard,
     this.onWords,
+    this.onLive,
     this.onChanged,
     this.maxLength,
     this.followCentre = false,
@@ -118,6 +119,9 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
   /// Words from the mic, asked first: true = they were put somewhere else (the page box that holds the cursor), so
   /// they go neither into this bar's box nor out as a question.
   final bool Function(String words)? onWords;
+
+  /// The words heard so far, while the person is still speaking (only when the phone can show them live).
+  final ValueChanged<String>? onLive;
 
   /// Typed changes (not words put in by the mic).
   final ValueChanged<String>? onChanged;
@@ -319,6 +323,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     words.add(e.text, isFinal: e.isFinal);
     _liveLevel = math.max(_liveLevel, 0.5);
     _tick.value++;
+    widget.onLive?.call(words.text);
   }
 
   /// The phone's recogniser failed before any word: the same turn records the old way.

@@ -107,6 +107,18 @@ class AskodoxEyeBarWords {
     if (_askers[pattern] == asker) _askers.remove(pattern);
   }
 
+  static final Map<String, bool Function(String)> _quick = {};
+
+  /// A page whose one job is done by words (a bill page, owner 2026-12-16): asked FIRST and at once, with no server
+  /// call. true = taken (the page showed the result itself); false = not for it, the normal help answers.
+  static void takeQuick(String pattern, bool Function(String) take) => _quick[pattern] = take;
+
+  static void releaseQuick(String pattern, bool Function(String) take) {
+    if (_quick[pattern] == take) _quick.remove(pattern);
+  }
+
+  static bool Function(String)? quickFor(String pattern) => _quick[pattern];
+
   static Future<String?> Function(String)? askerFor(String pattern) => _askers[pattern];
 }
 
@@ -257,7 +269,11 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
     required this.onPlus,
     required this.onEye,
     this.onEyeLong,
+    this.onFirst,
   });
+
+  /// Spoken words the page itself takes first (a bill page), before the cursor box and the help. true = taken.
+  final bool Function(String words)? onFirst;
 
   final FocusNode focusNode;
   final ValueChanged<String> onSend;
@@ -278,6 +294,10 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   AskodoxFocusedPageBox? _target;
 
   bool _toCursor(String words) {
+    if (widget.onFirst?.call(words) ?? false) {
+      _target = null;
+      return true;
+    }
     final box = AskodoxFocusedPageBox.now() ?? _target;
     _target = null;
     return box?.put(words) ?? false;

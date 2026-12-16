@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
-import 'package:podx/features/home/presentation/question_mic.dart';
+import 'package:podx/features/fast_bill/fast_bill_widgets.dart';
 import 'package:podx/features/location/application/location_controller.dart' show deviceLocationGatewayProvider;
 import 'package:podx/features/location/domain/device_location_gateway.dart';
 import 'package:podx/features/location/domain/geo_models.dart';
@@ -107,7 +107,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxBillTile-p2')));
     await tester.pump();
     expect(find.text('1½'), findsOneWidget);
-    expect(find.text('Next · ₹366'), findsOneWidget);
+    expect(find.text('Cash · ₹366'), findsOneWidget, reason: 'the way of paying is right here (owner 2026-12-16)');
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
       (tester) async {
     final api = _Api((method, path, body) => path.endsWith('/desk/menu') ? _menu : (_common(method, path) ?? {}));
     await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
-    tester.widget<AskodoxQuestionMic>(find.byType(AskodoxQuestionMic)).onText('12 number 2, UPI');
+    tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onWords('12 number 2, UPI', true);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
     expect(find.text('You said'), findsOneWidget);

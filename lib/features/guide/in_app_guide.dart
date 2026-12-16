@@ -209,10 +209,10 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
   AskodoxGuideFlow('bill_tour', 'Make a bill', 'బిల్ వేయడం', [], [
     AskodoxGuideStep('askodoxBillStepsSearch', 'Tap an item once for 1, again for more. Many items? Search by name or number here.',
         'ఐటమ్ ఒకసారి నొక్కితే 1, మళ్ళీ నొక్కితే ఇంకొకటి. ఐటమ్స్ ఎక్కువైతే ఇక్కడ పేరు / నంబర్ తో వెతకండి.', info: true),
-    AskodoxGuideStep('askodoxStepMic', 'Or tap the mic and just say it: "2 tea, 1 dosa".',
-        'లేదా మైక్ నొక్కి చెప్పండి: "రెండు టీ, ఒక దోశ".', info: true),
-    AskodoxGuideStep('askodoxBillStepsNext', 'Then tap this big button and choose cash, online or baaki. The bill goes to WhatsApp in one tap.',
-        'తర్వాత ఈ పెద్ద బటన్ నొక్కి క్యాష్, ఆన్‌లైన్ లేదా బాకీ ఎంచుకోండి. బిల్ ఒక్క నొక్కుతో WhatsApp కి వెళ్తుంది.', info: true),
+    AskodoxGuideStep('askodoxStepMic', 'Fastest: hold this mic, say "2 tea, 1 dosa, cash" and let go. The bill is made.',
+        'అన్నిటికన్నా వేగం: ఈ మైక్ పట్టుకుని "రెండు టీ, ఒక దోశ, క్యాష్" అని వేలు తీయండి. బిల్లు అయిపోతుంది.', info: true),
+    AskodoxGuideStep('askodoxBillStepsNext', 'Or tap Cash, UPI or Due after the items. This button has the other ways: part cash, which app.',
+        'లేదా ఐటమ్స్ నొక్కాక క్యాష్, UPI, బాకీ నొక్కండి. వేరే పద్ధతులు (కొంత క్యాష్, ఏ యాప్) ఈ బటన్‌లో ఉన్నాయి.', info: true),
   ], listed: false),
   AskodoxGuideFlow('dues_tour', 'Collect baaki', 'బాకీ వసూలు', [], [
     AskodoxGuideStep('askodoxDuesStepsSearch', 'Someone paid their baaki? Find the name here and tap it, then type how much came.',

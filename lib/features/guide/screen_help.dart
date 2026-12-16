@@ -503,15 +503,17 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ASKODOX వివరాలు చూసిన తర్వాతే షాప్ వెరిఫైడ్ గా కనిపిస్తుంది.',
   ]),
   '/me/business/:id/bill': _H('Bill', 'బిల్లు', [
-    'Three steps. 1: tap what they took (tap again = more, hold = type the weight; no items yet = type the amount).',
-    '2: tap how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
+    'Fastest: hold the big mic, say "one coffee, two tea, cash" and let go: the cash bill is made. 5 seconds to change or cancel it.',
+    'No talking: tap what they took (tap again = more, hold = type the weight; no items yet = type the amount), then tap Cash, UPI or Due.',
+    '"More": how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
     'the same amount asks "this one?". 3: done — WhatsApp, print, PDF, or "Change" (same day: yes makes a new bill, the old one is cancelled).',
-    'Or press the mic: "12 number 2, UPI". A GST shop picks the GST % of typed lines on step 2.',
+    'Usual bills come as buttons: one tap = that cash bill. Something not heard well is asked, never guessed. A GST shop picks the GST % of typed lines under "More".',
   ], [
-    'మూడు స్టెప్స్. 1: ఏం ఇచ్చారో నొక్కండి (మళ్ళీ నొక్కితే ఇంకా, పట్టుకుంటే బరువు టైప్; ఐటమ్స్ లేకపోతే మొత్తం టైప్).',
-    '2: ఎలా కట్టారో నొక్కండి — క్యాష్, ఆన్‌లైన్ (కావాలంటే యాప్ ఎంచుకోండి; మీ QR వస్తుంది), బాకీ (పేరు + కట్టే రోజు). అదే మొత్తం',
+    'అన్నిటికన్నా వేగం: పెద్ద మైక్ పట్టుకుని "ఒక కాఫీ, రెండు టీ, క్యాష్" అని వేలు తీయండి, క్యాష్ బిల్లు అయిపోతుంది. మార్చడానికి 5 సెకన్లు ఉంటుంది.',
+    'మాట్లాడకుండా: ఏం ఇచ్చారో నొక్కండి (మళ్ళీ నొక్కితే ఇంకా, పట్టుకుంటే బరువు టైప్; ఐటమ్స్ లేకపోతే మొత్తం టైప్), తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కండి.',
+    '"ఇంకా": ఎలా కట్టారో నొక్కండి — క్యాష్, ఆన్‌లైన్ (కావాలంటే యాప్ ఎంచుకోండి; మీ QR వస్తుంది), బాకీ (పేరు + కట్టే రోజు). అదే మొత్తం',
     'సౌండ్ వస్తే "ఇదేనా?" అడుగుతుంది. 3: అయింది — WhatsApp, ప్రింట్, PDF, లేదా "బిల్లు మార్చు" (అదే రోజు: అవును అంటే కొత్త బిల్లు, పాతది రద్దు).',
-    'లేదా మైక్ నొక్కి చెప్పండి: "12 నంబర్ 2, UPI". GST షాప్ అయితే టైప్ చేసిన లైన్ల GST % 2వ స్టెప్‌లో.',
+    'ఎక్కువగా వచ్చే బిల్లులు బటన్లుగా వస్తాయి: ఒక్క నొక్కు = ఆ క్యాష్ బిల్లు. సరిగా వినపడనిది అడుగుతుంది, ఊహించదు. GST షాప్ అయితే టైప్ చేసిన లైన్ల GST % "ఇంకా" లో.',
   ]),
   '/me/following': _H('Shops I follow', 'నేను ఫాలో చేస్తున్న షాప్‌లు', [
     'Shops you follow appear here. Tap one to see it and its updates.',

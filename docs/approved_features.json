@@ -12947,6 +12947,65 @@
       ]
     },
     {
+      "id": "one_word_cash_bill",
+      "name": "One-word cash bill: hold the mic, say it, let go",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): a counter bill must be faster than writing in the cash note book.",
+      "expected_behavior": "Bill page: hold the mic, say items + cash, let go = the cash bill, held 5 seconds (Change / Cancel), written on the phone at once and only re-sent under the same client_txn_id; tiles then Cash / UPI / Due on step 1; usual bills as one-tap chips. Only a fully clear cash order: an unknown word, two counts, two readings, a price, 'no', tiles already on, offers / rates by quantity / serials wait for a tap. Counter bill and the bottom bar take the same words first; a question goes to the help. No net = the counter's offline queue.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/invoices",
+          "response_keys": [
+            "id",
+            "number",
+            "totals"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillFastCash",
+          "askodoxBillFastUpi",
+          "askodoxBillFastDue",
+          "askodoxHoldMicButton",
+          "askodoxFastBillCard",
+          "askodoxFastBillChange",
+          "askodoxFastBillCancel",
+          "askodoxBillAsk",
+          "askodoxBillAgain"
+        ],
+        "symbols": [
+          "askodoxHearBill",
+          "AskodoxFastBillDesk",
+          "AskodoxHoldMic"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_bill.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/fast_bill_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: one-word cash bill (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",
