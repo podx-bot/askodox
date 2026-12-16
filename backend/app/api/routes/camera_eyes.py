@@ -112,8 +112,25 @@ def device(business_id: str, body: DeviceIn, request: Request) -> dict:
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/alive")
 def alive(business_id: str, body: AliveIn, request: Request) -> dict:
-    return _run(_service(request).alive, business_id, _user(request), _secret(request), body.guard_from,
-                body.guard_to, body.push_token)
+    out = _run(_service(request).alive, business_id, _user(request), _secret(request), body.guard_from,
+               body.guard_to, body.push_token)
+    _count_hours(request, business_id, body)
+    return out
+
+
+def _count_hours(request: Request, business_id: str, body: "AliveIn") -> None:
+    """Shop plans (owner 2026-12-16): the camera phone's minutes and watched nights are counted, never stopped here."""
+    from datetime import datetime, timezone
+
+    from app.api.routes.shop_plans import shop_plans
+
+    try:
+        service, now = shop_plans(request.app.state.container), datetime.now(timezone.utc)
+        service.allow(business_id, "camera", f"cam:{int(now.timestamp()) // 300}", n=5, done=True)
+        if body.guard_from and body.guard_to and body.guard_from <= now.isoformat() <= body.guard_to:
+            service.allow(business_id, "night", f"night:{body.guard_from[:10]}", done=True)
+    except Exception:
+        pass
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/relay")
@@ -195,7 +212,7 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"eyes:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref, business_id=business_id)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})

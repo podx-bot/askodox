@@ -29,3 +29,7 @@ language: never assume the menu and the speech use the same script.
   cashier's own pick (`pick:`) always wins and keeps the spoken quantity.
 - **Every owner-reported phrase becomes a case in `test/features/pos/spoken_order_any_script_test.dart` first**, then the
   fix. Keep the old cases in `pos_test.dart` / `pos_smart_test.dart` / `zero_setup_round_test.dart` passing.
+- **One-word bill** (owner 2026-12-16, `lib/features/fast_bill/`): only a fully clear CASH order is a bill by itself. A word
+  nothing explains, two counts, a price, "no", two readings, tiles already on = a person taps. Never loosen
+  `AskodoxHeardBill.ready`; a bill is written on the phone when made and only ever re-sent under the SAME `client_txn_id`
+  (never "not made" while the server's answer is unknown). Tests: `test/features/fast_bill/`.

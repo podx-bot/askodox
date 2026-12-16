@@ -109,7 +109,7 @@ def test_route_rules(monkeypatch):
     monkeypatch.setattr(credits, "release", lambda u, ref: released.append(u) or True)
     monkeypatch.setattr(container, "universal_image_service", _Reader(ALL_PASS), raising=False)
     out = client.post(url, headers=auth, json={"photos": [photo("flat"), photo("tilt"), photo("light")]}).json()
-    assert out["verdict"] == "looks_ok" and reserved == ["image"] and released == []
+    assert out["verdict"] == "looks_ok" and reserved == ["photo_read"] and released == []
     monkeypatch.setattr(container, "universal_image_service", _Reader("{}"), raising=False)
     assert client.post(url, headers=auth, json={"photos": [photo("flat"), photo("light")]}).json()["read"] is False
     assert released == [user]

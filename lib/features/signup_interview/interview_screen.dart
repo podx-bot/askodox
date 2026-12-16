@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
 import '../early_access/ready_for_you.dart';
-import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxGuideSpeakerProvider, askodoxHushGuide;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../location/application/location_controller.dart';
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
@@ -185,6 +185,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
   }
 
   Future<void> _notNow() async {
+    askodoxHushGuide();
     try {
       await _repo.interviewSkip();
     } catch (_) {}

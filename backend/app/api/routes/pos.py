@@ -154,6 +154,8 @@ class InvoiceIn(BaseModel):
     customer_id: Optional[str] = Field(default=None, max_length=40)
     place_of_supply: Optional[str] = Field(default=None, max_length=2)
     payments: List[PaymentIn] = Field(default_factory=list, max_length=6)
+    # One-word bill (owner 2026-12-16): "fully paid in cash" -- the server works out the total, the phone never guesses it.
+    pay_full_method: Optional[str] = Field(default=None, pattern="^(cash|upi)$")
     notes: str = Field(default="", max_length=240)
     offline: bool = False
     issued_at: Optional[str] = Field(default=None, max_length=40)
@@ -1147,7 +1149,14 @@ def purchase_bill_photo(business_id: str, body: BillPhotoIn, request: Request) -
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_bill_photo(request).preview, business_id, _user(request, "bill-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "bill-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_bill_photo(request).preview, business_id, user, photos, service)
+        if not out.get("lines"):
+            use.empty()
+    return out
 
 
 class CombosIn(BaseModel):
@@ -1188,7 +1197,13 @@ def product_photo(business_id: str, body: BillPhotoIn, request: Request) -> dict
             raise HTTPException(status_code=400, detail="Send a JPEG or PNG photo.")
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
-    return pos_bill_photo.read_product(getattr(container, "universal_image_service", None), photos)
+    from app.api.routes.shop_plans import plan_use
+
+    with plan_use(request, business_id, user, "photo") as use:
+        out = pos_bill_photo.read_product(getattr(container, "universal_image_service", None), photos)
+        if not out or not any(out.values()):
+            use.empty()
+    return out
 
 
 @router.post("/businesses/{business_id}/purchases/from-photo")
@@ -2058,6 +2073,9 @@ def bulk_price(business_id: str, body: BulkPriceIn, request: Request) -> dict:
     store = _store(request)
     data = _dump(body)
     if not body.apply:
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("none")  # only a look at the new prices: not a use
         return _call(pos_bulk_price.preview, store, business_id, _user(request), data)
     out = _call(pos_bulk_price.apply, store, business_id, _user(request), data)
     _online_sync(request, business_id, out.get("product_ids") or [])

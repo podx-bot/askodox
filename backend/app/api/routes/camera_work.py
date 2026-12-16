@@ -90,7 +90,32 @@ def camera_read(business_id: str, body: ReadIn, request: Request) -> dict:
         "menu_board": lambda imgs: _desk(request).parse_menu_photo(business_id, user, imgs, service),
         "supplier_bill": lambda imgs: _bill_photo(request).preview(business_id, user, imgs, service),
     }
-    return _call(_camera(request).read, business_id, user, photos, service, hint=body.hint, readers=readers)
+    from app.api.routes.shop_plans import plan_use
+
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_camera(request).read, business_id, user, photos, service, hint=body.hint, readers=readers)
+        if out.get("kind") in (None, "", "other"):
+            use.empty()
+    return out
+
+
+class GoodsIn(BaseModel):
+    images: List[Dict[str, Any]] = Field(default_factory=list, max_length=MAX_PHOTOS)
+
+
+@router.post("/businesses/{business_id}/camera-work/goods")
+def camera_goods(business_id: str, body: GoodsIn, request: Request) -> dict:
+    """What one customer is taking -> the shop's own items + counts for the bill page. Nothing saved, photo not kept."""
+    user = _user(request, "camera-goods", 30)
+    photos = _photos(body.images)
+    service = getattr(getattr(request.app.state, "container", None), "universal_image_service", None)
+    from app.api.routes.shop_plans import plan_use
+
+    with plan_use(request, business_id, user, "photo") as use:  # one photo fill of the shop's plan, once plans are on
+        out = _call(_camera(request).goods, business_id, user, photos, service)
+        if not out["read"]:
+            use.empty()
+    return out
 
 
 class SaleLineIn(BaseModel):
@@ -214,7 +239,7 @@ def camera_reel(business_id: str, body: ReelIn, request: Request) -> dict:
             credits = ai_credits(container)
             ref = f"camreel:{uuid.uuid4().hex}"
             try:
-                credits.reserve(user, "image", ref)
+                credits.reserve(user, "photo_read", ref, business_id=business_id)
             except CreditsError as error:
                 if error.code == "insufficient":
                     raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None

@@ -135,6 +135,9 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
     user_id = _authenticated_app_user(request)
     if confirm.strip().upper() != "DELETE":
         raise HTTPException(status_code=422, detail="Type DELETE to confirm account deletion")
+    report = getattr(request.app.state.container, "usage_report", None)
+    if report is not None:
+        report.forget(user_id)
     return erase_account(_db(request), user_id)
 
 
@@ -174,6 +177,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
                 "UPDATE pos_members SET active=0, app_user_id=NULL WHERE app_user_id=?", (user_id,)).rowcount
         from app.services.page_feedback import erase_in as erase_page_feedback
 
+        from app.services.usage_report import erase_in as erase_usage
+
+        erase_usage(conn, user_id)  # how much / which kind of work they used (counts)
         erase_page_feedback(conn, user_id)  # page advice, photos / videos, tester group
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))

@@ -287,6 +287,10 @@ def create_app() -> FastAPI:
     from app.api.ai_usage_user_middleware import AiUsageUserMiddleware
 
     app.add_middleware(AiUsageUserMiddleware, container=container)
+    # Made here, not on the first request: it creates its tables (owner 2026-12-16, usage report).
+    from app.services.usage_report import usage_report
+
+    usage_report(container)
     # Browser-hosted Command Center (Flutter web) calls this API cross-origin.
     # Opt-in only: without ADMIN_WEB_ORIGINS nothing changes. Credentials are
     # headers (owner key / staff token), never cookies, so no CSRF exposure.
@@ -532,8 +536,10 @@ def create_app() -> FastAPI:
     app.include_router(ai_credits_router)
     app.include_router(ai_credits_admin_router)
     from app.api.routes.shop_retention import admin_router as shop_retention_admin_router
+    from app.api.routes.usage_report import router as usage_report_router
 
     app.include_router(shop_retention_admin_router)
+    app.include_router(usage_report_router)
     from app.api.routes.automations import admin_router as automations_admin_router, router as automations_router
 
     app.include_router(automations_router)
@@ -682,6 +688,12 @@ def create_app() -> FastAPI:
     from app.api.routes.test_runs import router as test_runs_router
 
     app.include_router(test_runs_router)
+    # Owner 2026-12-16: Silver / Gold / Platinum / Diamond + trials for a shop (off until he switches them on).
+    from app.api.routes.shop_plans import admin_router as shop_plans_admin_router
+    from app.api.routes.shop_plans import router as shop_plans_router
+
+    app.include_router(shop_plans_router)
+    app.include_router(shop_plans_admin_router)
     from app.api.routes.availability import router as availability_router
 
     app.include_router(availability_router)

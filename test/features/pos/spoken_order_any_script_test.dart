@@ -61,6 +61,19 @@ void main() {
     expect([for (final o in order) (o.command.item?.id, o.command.qtyMilli)], [('c65', 2000), ('mb', 1000)]);
   });
 
+  test('owner 2026-12-16: a tea shop -- "టీ" finds "Tea", number words past ten, nothing unknown passes as 1', () {
+    const shop = [
+      AskodoxPosItemRef(id: 'tea', name: 'Tea', unit: 'pcs'),
+      AskodoxPosItemRef(id: 'cof', name: 'Coffee', unit: 'pcs'),
+      AskodoxPosItemRef(id: 'bis', name: 'Biscuit', unit: 'pcs'),
+    ];
+    expect(_line('రెండు టీ', shop), ('tea', 2000));
+    expect(_line('दो टी', shop), ('tea', 2000));
+    expect(_line('పన్నెండు బిస్కెట్లు', shop), ('bis', 12000));
+    expect(askodoxUnexplainedWords('జిల్లు టీ', shop.first), ['జిల్లు']);
+    expect(askodoxUnexplainedWords('టీ', shop.first), isEmpty);
+  });
+
   test('half a name is offered to pick, never added by itself; the cashier pick always works', () {
     final some = askodoxParsePosCommand('రెండు బిర్యానీ', _menu);
     expect(some.item, isNull);

@@ -11,7 +11,7 @@ import '../../core/api/api_models.dart';
 import '../../core/flags/early_access.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart' show askodoxEarlyAccessOn;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 
 /// READY FOR YOU (owner 2026-12-09, design docs/designs/interview-unlocks/): after the interview, the pages that fit
 /// what this person said are open for them (already filled by the interview's yes). This card above the chat shows
@@ -103,6 +103,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
   }
 
   Future<void> _stop() async {
+    askodoxHushGuide();
     setState(() => _stopped = true);
     try {
       await (await SharedPreferences.getInstance()).setString(askodoxReadyCardStopKey, _today());

@@ -15,6 +15,10 @@ import '../data/pos_printer.dart';
 import '../data/pos_raster.dart';
 import '../data/pos_repository.dart';
 import '../domain/escpos.dart';
+import '../../fast_bill/fast_bill_desk.dart';
+import '../../fast_bill/fast_bill_logic.dart';
+import '../../fast_bill/fast_bill_widgets.dart';
+import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../domain/pos_commands.dart';
 import '../domain/pos_money.dart';
 import '../domain/pos_pricing.dart';
@@ -157,12 +161,14 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   @override
   void initState() {
     super.initState();
+    AskodoxEyeBarWords.takeQuick(_barPattern, _fromBar);
     _load();
     ref.read(askodoxPosQueueProvider).ensureSeries(widget.businessId).catchError((_) => <String, Object?>{});
   }
 
   @override
   void dispose() {
+    AskodoxEyeBarWords.releaseQuick(_barPattern, _fromBar);
     _search.dispose();
     _command.dispose();
     super.dispose();
@@ -187,7 +193,12 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       }
       try {
         final combos = await ref.read(askodoxPosRepositoryProvider).combos(widget.businessId);
-        if (mounted) setState(() => _combos = combos);
+        if (mounted) {
+          setState(() {
+            _combos = combos;
+            _combosRead = true;
+          });
+        }
       } catch (_) {
         // no combos (or an older server): items sell at their own prices
       }
@@ -575,13 +586,82 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             : (te ? 'ఒకే బార్‌కోడ్‌తో ${found.length} సరుకులు — ఒకటి ఎంచుకోండి.' : '${found.length} items share this barcode — pick one.'));
   }
 
+  static const _barPattern = '/pos/:id/sale';
+
+  /// The shop's combo offers were read (a bill is made by itself only when none of them can apply).
+  bool _combosRead = false;
+
+  /// The bottom bar's words (owner 2026-12-16: the bar only talked, nothing came on the bill): an order is put on the
+  /// bill here; a question goes on to the page help.
+  bool _fromBar(String words) {
+    if (_products.isEmpty || _issuing || askodoxFastIsQuestion(words)) return false;
+    if (askodoxFastIsCancel(words) && ref.read(askodoxFastBillDeskProvider(widget.businessId)).takeBack() != null) return true;
+    if (!askodoxHearBill(words, _itemRefs()).understood) return false;
+    _command.text = words;
+    unawaited(_runCommand());
+    return true;
+  }
+
+  List<AskodoxPosItemRef> _itemRefs() => [
+        for (final p in _products)
+          AskodoxPosItemRef(
+              id: '${p['id']}', name: '${p['name']}', nameTe: '${p['name_te'] ?? ''}', unit: '${p['unit']}', itemNo: askodoxPosInt(p['item_no'])),
+      ];
+
+  /// "One coffee, two tea, cash" on an empty walk-in counter = the cash bill itself, 5 seconds to change it. Anything
+  /// with a customer, a table / parcel, an offer, a special rate or a doubt goes through the cart as before.
+  bool _fastCash(String words) {
+    final business = ref.read(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
+    if (business == null || _cart.isNotEmpty || _customer != null || widget.leadId != null || _kind != 'now' || !_combosRead || _combos.isNotEmpty) {
+      return false;
+    }
+    final heard = askodoxHearBill(words, _itemRefs());
+    if (!heard.ready) return false;
+    final byId = {for (final p in _products) '${p['id']}': p};
+    final gst = '${business['registration_type'] ?? 'unregistered'}' != 'unregistered';
+    final te = askodoxPosTe(context);
+    final lines = <AskodoxFastLine>[];
+    for (final l in heard.lines) {
+      final p = byId[l.item.id]!;
+      final price = askodoxPosInt(p['price_paise']);
+      if (!askodoxFastPlainItem(p) || price <= 0 || (gst && p['price_includes_tax'] == false && askodoxPosInt(p['rate_bp']) > 0)) return false;
+      lines.add(AskodoxFastLine(id: l.item.id, name: '${p['name']}', qtyMilli: l.qtyMilli, pricePaise: price));
+    }
+    final bill = AskodoxFastBill(
+      byVoice: true,
+      lines: lines,
+      summary: [
+        for (final l in heard.lines)
+          '${askodoxQty(l.qtyMilli, l.item.unit)} ${te && l.item.nameTe.isNotEmpty ? l.item.nameTe : l.item.name}',
+      ].join(', '),
+    );
+    if (bill.totalPaise > askodoxFastMaxPaise) return false;
+    final desk = ref.read(askodoxFastBillDeskProvider(widget.businessId));
+    final before = desk.current;
+    if (before != null && before.stage == AskodoxFastStage.holding && askodoxFastLooksAgain(before.qty, bill.qty)) return false;
+    HapticFeedback.mediumImpact();
+    desk.make(bill);
+    return true;
+  }
+
+  void _fastBack(AskodoxFastBill bill) {
+    final byId = {for (final p in _products) '${p['id']}': p};
+    for (final l in bill.lines) {
+      final p = byId[l.id];
+      if (p != null) _addLine(p, l.qtyMilli);
+    }
+  }
+
   Future<void> _runCommand() async {
     final te = askodoxPosTe(context);
-    final items = [
-      for (final p in _products)
-        AskodoxPosItemRef(
-            id: '${p['id']}', name: '${p['name']}', nameTe: '${p['name_te'] ?? ''}', unit: '${p['unit']}', itemNo: askodoxPosInt(p['item_no'])),
-    ];
+    if (_fastCash(_command.text)) {
+      _command.clear();
+      return;
+    }
+    final items = _itemRefs();
+    // "... cash" said with items: the way of paying is not an item.
+    final heard = askodoxHearBill(_command.text, items);
+    if (heard.pay != null && heard.lines.isNotEmpty) _command.text = heard.order;
     final order = askodoxParsePosOrder(_command.text, items);
     if (order.length > 1) {
       await _reviewOrder(order);
@@ -1121,6 +1201,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
               ]),
             ),
         ],
+        AskodoxFastBillCard(businessId: widget.businessId, onChange: _fastBack),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
           child: Row(children: [

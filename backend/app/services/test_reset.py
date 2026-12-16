@@ -27,6 +27,7 @@ KEEP_TABLES = {
     "growth_api_usage", "flow_traces",
     "ai_usage_user_daily",          # Command Center cost numbers
     "ai_credit_ledger", "ai_credit_first_day", "billing_purchases", "growth_subscriptions",  # money records
+    "shop_plan_terms", "shop_plan_shops", "shop_plan_carts", "shop_plan_uses", "shop_plan_settings",  # paid shop plans
     "kyc_consents",                 # consent records
     "benefit_campaigns", "rag_knowledge", "greeting_log", "priority_credits",
     "hybrid_support_tickets", "support_escalations",                    # support history

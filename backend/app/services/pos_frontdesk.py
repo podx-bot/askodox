@@ -393,6 +393,7 @@ class PosFrontDesk:
         "B&W print A4" from a menu, only through the print page. Default = shown only on the owner's ``everything``."""
         today = self._today()
         from app.services.pos_print import rate_product_ids
+        from app.services.pos_quick_bill import AMOUNT_ONLY
 
         hidden = set() if (everything if print_items is None else print_items) else rate_product_ids(conn, business_id)
         stock = self.store._stock_map(conn, business_id)
@@ -422,8 +423,8 @@ class PosFrontDesk:
             except Exception:
                 pass
         for r in conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY item_no, name", (business_id,)):
-            if r["id"] in hidden:
-                continue
+            if r["id"] in hidden or AMOUNT_ONLY.match(r["name"]):
+                continue  # AMOUNT_ONLY = "55, cash" with no item: never a thing on a menu
             buy_only = bool(r["buy_only"]) if "buy_only" in r.keys() else False
             if buy_only and not everything:
                 continue  # bought, not sold as it is (owner 2026-11-26): never on a customer's menu

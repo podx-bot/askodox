@@ -212,3 +212,46 @@ def test_no_card_data_is_ever_stored(env):
     with sqlite3.connect(container.settings.database_path) as conn:
         cols = {r[1] for t in ("billing_purchases", "pf_payments") for r in conn.execute(f"PRAGMA table_info({t})")}
     assert not cols & {"card_number", "cvv", "pan", "card", "upi_pin", "expiry"}
+
+
+def test_a_shop_plan_is_bought_for_one_shop_with_test_money(env, monkeypatch):
+    """Owner 2026-12-16: plans page -> checkout -> gateway PAID -> the term runs; photos count; staff switch guards."""
+    client, container, _ = env
+    for attr in ("shop_plans", "ai_credits", "pos_store", "pos_frontdesk"):
+        monkeypatch.setattr(container, attr, None, raising=False)
+    uid, me = _user(container)
+    _razorpay(client)
+    shop = client.post("/api/pos/businesses", headers=me, json={"name": "Demo", "state_code": "37"}).json()["id"]
+    page = f"/api/pos/businesses/{shop}/shop-plan"
+    first = client.get(page, headers=me).json()
+    assert first["on"] is False and first["show"] is False and not any(p["can_buy"] for p in first["plans"])
+    client.post("/admin/cc/billing/testers", headers=OWNER, json={"user_id": uid})
+    refused = client.put("/admin/cc/shop-plans", headers=OWNER, json={"state": "on"})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "charging_off"
+    assert client.put("/admin/cc/shop-plans", headers=OWNER, json={"state": "test"}).json()["state"] == "test"
+    view = client.get(page, headers=me).json()
+    can = {p["code"]: p["can_buy"] for p in view["plans"] + view["trials"]}
+    assert can["shop_gold"] and can["trial_gold"] and not can["shop_platinum"], "Platinum is soon"
+    assert view["show"] and {t["left"] for t in view["taste"]} == {20, 10}
+    _other, them = _user(container)
+    assert client.get(page, headers=them).status_code == 404, "members only"
+    buy = {"plan_code": "shop_gold", "business_id": shop}
+    assert client.post("/api/billing/checkout", headers=them, json=buy).status_code in (403, 409)
+    assert client.post("/api/billing/checkout", headers=me, json={"plan_code": "shop_gold"}).status_code == 404
+    out = client.post("/api/billing/checkout", headers=me, json=buy).json()
+    assert out["kind"] == "shop_plan" and out["amount"] == 599
+    order = out["checkout"]["order_id"]
+    sig = hmac.new(RZP_SECRET.encode(), f"{order}|pay_SP1".encode(), hashlib.sha256).hexdigest()
+    paid = client.post("/api/billing/razorpay/verify", headers=me, json={
+        "purchase_id": out["purchase_id"], "razorpay_order_id": order, "razorpay_payment_id": "pay_SP1",
+        "razorpay_signature": sig}).json()
+    assert paid["purchase"]["status"] == "TEST_PAID"
+    (term,) = client.get(page, headers=me).json()["terms"]
+    assert term["code"] == "shop_gold" and term["mode"] == "test" and term["credits_left_paise"] == 30000
+    assert client.post(f"{page}/used", headers=me, json={"kind": "voice", "ref": "sale-000001"}).json()["source"] == "plan"
+    assert client.post(f"{page}/used", headers=me, json={"kind": "voice", "ref": "sale-000001"}).json()["repeat"]
+    (term,) = client.get(page, headers=me).json()["terms"]
+    assert {k["kind"]: k["left"] for k in term["kinds"]}["voice"] == 999
+    assert "shop_gold" not in {p["code"] for p in client.get("/api/plans").json()["items"]}
+    staff = client.get("/admin/cc/shop-plans", headers=OWNER).json()
+    assert staff["terms"][0]["n"] == 1 and staff["uses_30_days"][0]["kind"] == "voice"

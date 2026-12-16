@@ -202,6 +202,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "కెమెరా AI: ఫోటోలు, శబ్దాలు ఫోన్‌లోనే ఉంటాయి, ఎక్కడికీ పంపం; అలర్ట్ రకం, సమయం (మీరు జత చేసిన ఫోన్లు) మాత్రమే, అలర్ట్‌లు 30 రోజులు."},
     {"id": "outbound_taps", "days": 90, "en": "Taps on links to other sites (Amazon, Flipkart, insurance and others): the site's name, the kind of item, the search (never one with numbers, ids or health / money-trouble words), a coded app id (never your name or number) and your town; 90 days, then only day totals without any id or search for 400 days.",
      "te": "బయటి sites links నొక్కినప్పుడు (Amazon, Flipkart, insurance మొదలైనవి): site పేరు, వస్తువు రకం, మీరు వెతికిన మాట (నంబర్లు, ID లు, ఆరోగ్యం / అప్పు మాటలు ఉంటే దాచం), coded app id (మీ పేరు / నంబర్ కాదు), మీ ఊరు; 90 రోజులు, తర్వాత id, search లేని రోజువారీ మొత్తాలు మాత్రమే 400 రోజులు."},
+    {"id": "usage_counts", "days": 400, "en": "How much you use each part of ASKODOX (only counts with your account: how many times chat, bills, orders and so on, and on which day; never what you typed or any amount): 400 days, or until you delete your account.",
+     "te": "ASKODOX లో ఏ భాగం ఎంత వాడారో (మీ ఖాతాతో లెక్క మాత్రమే: chat, బిల్లులు, orders ఏ రోజు ఎన్నిసార్లు; మీరు టైప్ చేసింది, డబ్బు మొత్తాలు ఎప్పుడూ కాదు): 400 రోజులు, లేదా మీరు ఖాతా తొలగించే వరకు."},
     {"id": "print_files", "hours": 24, "en": "Files sent to print: 1 hour if not sent, 2 hours after you get the prints, 24 hours at most; never read by AI.",
      "te": "ప్రింట్‌కి పంపిన ఫైళ్ళు: పంపకపోతే 1 గంట, ప్రింట్ తీసుకున్న 2 గంటల తర్వాత, గరిష్ఠం 24 గంటలు; AI చదవదు."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},

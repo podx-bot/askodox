@@ -16,6 +16,7 @@ import '../../core/providers/app_settings_provider.dart';
 import '../../services/reply_speech_service.dart';
 import '../../services/voice_endpointing.dart' show askodoxSpeechChunks, askodoxFirstSpeechMax;
 import '../../shared/widgets/askodox_mascot.dart';
+import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'guide_switch.dart';
 
 /// ASKODOX Screen Guide INSIDE the app: it points at the real button on the
@@ -208,10 +209,14 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
   AskodoxGuideFlow('bill_tour', 'Make a bill', 'బిల్ వేయడం', [], [
     AskodoxGuideStep('askodoxBillStepsSearch', 'Tap an item once for 1, again for more. Many items? Search by name or number here.',
         'ఐటమ్ ఒకసారి నొక్కితే 1, మళ్ళీ నొక్కితే ఇంకొకటి. ఐటమ్స్ ఎక్కువైతే ఇక్కడ పేరు / నంబర్ తో వెతకండి.', info: true),
-    AskodoxGuideStep('askodoxStepMic', 'Or tap the mic and just say it: "2 tea, 1 dosa".',
-        'లేదా మైక్ నొక్కి చెప్పండి: "రెండు టీ, ఒక దోశ".', info: true),
-    AskodoxGuideStep('askodoxBillStepsNext', 'Then tap this big button and choose cash, online or baaki. The bill goes to WhatsApp in one tap.',
-        'తర్వాత ఈ పెద్ద బటన్ నొక్కి క్యాష్, ఆన్‌లైన్ లేదా బాకీ ఎంచుకోండి. బిల్ ఒక్క నొక్కుతో WhatsApp కి వెళ్తుంది.', info: true),
+    AskodoxGuideStep('askodoxBillPad', 'Tap an item, then how many: coffee, 2. No keyboard needed. Only the amount? Type 55 and tap Cash.',
+        'ఐటమ్ నొక్కి, ఎన్నో నొక్కండి: కాఫీ, 2. కీబోర్డ్ అక్కర్లేదు. మొత్తం మాత్రమే అయితే 55 నొక్కి క్యాష్ నొక్కండి.', info: true),
+    AskodoxGuideStep('askodoxBillShow', 'Show the goods to the camera: the items come on the bill by themselves. Check them, then tap Cash.',
+        'ఇచ్చిన వస్తువులు కెమెరాకి చూపించండి: ఐటమ్స్ బిల్లులో వస్తాయి. చూసుకుని క్యాష్ నొక్కండి.', info: true),
+    AskodoxGuideStep('askodoxStepMic', 'Fastest: hold this mic, say "2 tea, 1 dosa, cash" and let go. The bill is made.',
+        'అన్నిటికన్నా వేగం: ఈ మైక్ పట్టుకుని "రెండు టీ, ఒక దోశ, క్యాష్" అని వేలు తీయండి. బిల్లు అయిపోతుంది.', info: true),
+    AskodoxGuideStep('askodoxBillStepsNext', 'Or tap Cash, UPI or Due after the items. This button has the other ways: part cash, which app.',
+        'లేదా ఐటమ్స్ నొక్కాక క్యాష్, UPI, బాకీ నొక్కండి. వేరే పద్ధతులు (కొంత క్యాష్, ఏ యాప్) ఈ బటన్‌లో ఉన్నాయి.', info: true),
   ], listed: false),
   AskodoxGuideFlow('dues_tour', 'Collect baaki', 'బాకీ వసూలు', [], [
     AskodoxGuideStep('askodoxDuesStepsSearch', 'Someone paid their baaki? Find the name here and tap it, then type how much came.',
@@ -437,6 +442,18 @@ final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text
 
 /// Bumped by every guide line; a line whose turn is old never plays.
 int askodoxGuideSpeechTurn = 0;
+
+/// The turn the voice was last silenced at: equal to [askodoxGuideSpeechTurn] = nothing was said since.
+int askodoxGuideHushedTurn = 0;
+
+/// Owner 2026-12-16 ("I press X or Stop and the voice goes on to the end"): X, Stop and every answer to a spoken line
+/// silence it AT ONCE -- the line being heard, its later parts, and a line whose audio is still on its way.
+void askodoxHushGuide() {
+  askodoxGuideHushedTurn = ++askodoxGuideSpeechTurn;
+  unawaited(const MethodChannel('com.askodox.app/device')
+      .invokeMethod<bool>('stopSpeaking')
+      .then<void>((_) {}, onError: (Object _) {}));
+}
 
 /// Speaks an ANSWER (free words for this person, not a fixed guide line) the way Main Chat speaks: in parts, with the
 /// fast live voice, the first part short and the next part asked for while the one before plays. The returned future
@@ -683,6 +700,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
     final key = '${s.flow.id}:${s.index}:${s.done}';
     if (_spoken == key) return;
     _spoken = key;
+    if (!ref.read(askodoxGuideHelpProvider).voice) return; // shown, not spoken (help modes)
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en'));
   }
 
@@ -908,7 +926,10 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
                             : (_te ? 'తర్వాతి దశ' : 'Skip step'))),
               TextButton(
                   key: const Key('askodoxGuideStop'),
-                  onPressed: () => ref.read(askodoxGuideProvider.notifier).stop(),
+                  onPressed: () {
+                    askodoxHushGuide();
+                    ref.read(askodoxGuideProvider.notifier).stop();
+                  },
                   child: Text(s.done ? (_te ? 'మూసివేయండి' : 'Close') : (_te ? 'ఆపండి' : 'Stop'))),
             ]),
           ])),

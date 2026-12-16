@@ -1353,18 +1353,23 @@ class PosStore:
         txn = _clean(data.get("client_txn_id"), 64)
         if len(txn) < 8:
             raise PosError(400, "client_txn_id", "client_txn_id (8-64 characters) is required.")
-        digest = _digest({k: data.get(k) for k in ("lines", "customer_id", "payments", "place_of_supply",
-                                                   "invoice_number", "device_id")})
-        if data.get("pay_full_method"):
+        def key_of(number: Any, device: Any) -> str:
+            base = _digest({**{k: data.get(k) for k in ("lines", "customer_id", "payments", "place_of_supply")},
+                            "invoice_number": number, "device_id": device})
             # Camera eyes phase 2: "fully paid by <method>" -- the total is worked out here, so the key carries the
             # method (a different method for the same weighing is a different sale -> 409, never a silent replay).
-            digest = _digest({"d": digest, "pay_full_method": data.get("pay_full_method")})
+            return _digest({"d": base, "pay_full_method": data.get("pay_full_method")}) if data.get("pay_full_method") else base
+
+        digest = key_of(data.get("invoice_number"), data.get("device_id"))
+        # The first send reached us but its answer was lost: the phone kept the sale with its own offline number. The
+        # same sale with only that number added is the same sale (owner 2026-12-16), never a refusal or a second bill.
+        same_online = key_of(None, None) if data.get("offline") else digest
         with self._tx() as conn:
             role = self._require(conn, business_id, user, "sell")
             seen = conn.execute("SELECT id, payload_digest FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?",
                                 (business_id, txn)).fetchone()
             if seen:
-                if seen["payload_digest"] != digest:
+                if seen["payload_digest"] not in (digest, same_online):
                     raise PosError(409, "client_txn_id", "This transaction id was already used for a different sale.")
                 invoice_id = seen["id"]
                 replay = True

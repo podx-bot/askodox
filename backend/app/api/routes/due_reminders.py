@@ -88,7 +88,7 @@ async def due_read(body: DueReadIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"due:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None

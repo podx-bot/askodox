@@ -280,7 +280,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     except Exception:
         lib_key = None
     if _feature_enabled(container, "ai.assistant"):
-        metered = _reserve_credits(request, payload.locale, capabilities)
+        metered = _reserve_credits(request, payload.locale, capabilities,
+                                   deep=_asks_bigger_job(user_words, payload.history))
         if metered and metered.get("blocked"):
             return AssistantDecision(reply=metered["reply"], domain="UNKNOWN", transactional=False, action="",
                                      confidence=0.0, source="credits", credits=metered["credits"])
@@ -1468,8 +1469,18 @@ def chat_is_free_on_side(capabilities: Any) -> bool:
     return "buyer_mode" in caps and "seller_mode" not in caps
 
 
-def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None) -> dict[str, Any] | None:
-    """AI Credits: reserve one 'chat' use for a signed-in caller BEFORE the model runs (atomic, never below zero).
+def _asks_bigger_job(words: str, history: Any) -> bool:
+    """The person said yes to ASKODOX's own "shall I do it fully?" (the one paid chat use, owner 2026-12-16)."""
+    from app.services import deep_think
+
+    turns = [t if isinstance(t, dict) else {"role": getattr(t, "role", ""), "text": getattr(t, "text", "")}
+             for t in (history or [])]
+    return deep_think.chip_or_yes(words, turns)
+
+
+def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None, *,
+                     deep: bool = False) -> dict[str, Any] | None:
+    """AI Credits: reserve one 'chat' use ('reasoning' for a bigger job, on both sides of the app) for a signed-in caller BEFORE the model runs (atomic, never below zero).
     Charging off / not signed in / any credits problem -> None (the assistant behaves exactly as before)."""
     import uuid
 
@@ -1477,7 +1488,11 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     from app.services.ai_credits import CreditsError
 
     container = request.app.state.container
-    if chat_is_free_on_side(capabilities):
+    if "seller_mode" in (capabilities or ()) and "buyer_mode" not in (capabilities or ()):
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("business")  # usage report: this chat turn is shop work
+    if not deep and chat_is_free_on_side(capabilities):
         return None
     try:
         service = ai_credits(container)
@@ -1491,7 +1506,7 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     ref = (request.headers.get("x-askodox-request-id") or "").strip()[:60] or uuid.uuid4().hex
     ref = f"{user}:{ref}"
     try:
-        result = service.reserve(user, "chat", ref)
+        result = service.reserve(user, "reasoning" if deep else "chat", ref)
     except CreditsError as error:
         if error.code != "insufficient":
             return None
@@ -1500,6 +1515,11 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
                  "'నేను' వైపు సాధారణ చాట్, Search, orders, POS, payment voice, బిల్లులు, బాకీ యథావిధిగా పనిచేస్తాయి." if te else
                  "Today's free AI part is used up. It refills tomorrow. Recharge now in Profile → AI Credits. "
                  "Everyday chat on the Me side, search, orders, POS, payment voice, bills and dues keep working.")
+        if deep:
+            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో recharge చేస్తే పూర్తిగా చేసి ఇస్తాను. "
+                     "టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
+                     "This bigger job needs AI Credits. Recharge in Profile → AI Credits and I will do it fully. "
+                     "Ordinary typed questions stay free.")
         return {"blocked": True, "reply": reply,
                 "credits": {"status": "insufficient", "needed_paise": error.detail.get("needed_paise"),
                             "balance_paise": error.detail.get("balance")}}
@@ -1589,7 +1609,14 @@ def _user_memory(request: Request) -> list[str]:
         return []
 
 
+class GuidePageIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
+    name: str = Field(min_length=1, max_length=120)
+
+
 class GuideAskIn(BaseModel):
+    # The pages this person can open right now (owner 2026-12-16: "open the bill page" on the bar only got talk).
+    pages: list[GuidePageIn] = Field(default_factory=list, max_length=160)
     question: str = Field(min_length=1, max_length=600)
     screen: str = Field(default="", max_length=120)
     steps: list[str] = Field(default_factory=list, max_length=12)
@@ -1602,6 +1629,45 @@ class GuideAskIn(BaseModel):
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
 _GUIDE_PAGE_LINES: dict[tuple[str, str], str] = {}
+
+
+_GUIDE_PAGE_TAG = re.compile(r"\[\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*(?::\s*(open|button)\s*)?\]", re.IGNORECASE)
+
+
+def _guide_pages_block(pages: list[GuidePageIn]) -> str:
+    """The AI picks the page by meaning (never a word list); the app opens it."""
+    # Keys: s. / t. = the shop in view, b. = the person's own side (the app's page ids).
+    shop = [f"{p.key} = {p.name}" for p in pages if not p.key.startswith("b.")]
+    own = [f"{p.key} = {p.name}" for p in pages if p.key.startswith("b.")]
+    # Live check 2026-12-16: "open my bill page" from a shop owner opened the bills shops had sent to him.
+    shop_first = (
+        "This person has a shop, so words that fit both lists ('my bill page', 'bill', 'invoice', 'orders', 'my QR') "
+        "mean the SHOP'S page: 'my bill page' / 'open bill' = the page that MAKES a bill; 'old bills' / 'invoices' = "
+        "the shop's bill history. Choose a personal page only when they clearly speak as a customer (bills a shop "
+        "sent to me, things I bought, my home).\n")
+    return (
+        "PAGES THE APP CAN OPEN FOR THEM NOW (key = name):\n"
+        + ("THEIR OWN SHOP'S pages (they run or work in this shop):\n" + "\n".join(shop) + "\n" if shop else "")
+        + ("Their PERSONAL pages (as a customer / at home):\n" + "\n".join(own) + "\n" if own else "")
+        + (shop_first if shop and own else "")
+        + "If they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
+        "of these pages, the app opens it by itself: say in one short line that you are opening that page, then (if "
+        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. If they "
+        "only ask a question and one of these pages is where it is done, answer it and end with the last line "
+        "[page:KEY:button]. Use only a key from this list; none fits = no such line. Never tell them to look for a page "
+        "of this list in Profile, a menu or the three lines: you open it for them. Say the page's name exactly "
+        "as listed, in their language.\n")
+
+
+def _guide_take_page(text: str, pages: list[GuidePageIn]) -> tuple[str, dict[str, Any] | None]:
+    """The AI's page line off the words; only a page the app offered counts."""
+    found = None
+    known = {p.key: p for p in pages}
+    for match in _GUIDE_PAGE_TAG.finditer(text):
+        key = match.group(1).lower()
+        if key in known:
+            found = {"key": key, "open": (match.group(2) or "button").lower() == "open"}
+    return _GUIDE_PAGE_TAG.sub("", text).strip(), found
 
 
 def _guide_language(locale: str) -> str:
@@ -1717,6 +1783,7 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + grounding + " No markdown, no lists symbols.\n"
         + app_block
+        + (_guide_pages_block(payload.pages) if payload.pages and not page and not simpler else "")
         + _guide_language(payload.locale)
         + f"Current screen: {payload.screen[:120]}\n"
         + "What this screen does: " + " ".join(s[:300] for s in payload.steps[:12]) + "\n"
@@ -1728,7 +1795,12 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     except Exception:
         logger.exception("guide_ask failed")
         text = ""
-    text = text.strip()
+    text, target = _guide_take_page(text.strip(), payload.pages)
+    if target:
+        if text.lower().startswith("[unsure]"):
+            text = text[len("[unsure]"):].strip()
+        logging.getLogger("uvicorn.error").info("ASKODOX GUIDE PAGE key=%s open=%s", target["key"], target["open"])
+        return {"answer": text, "source": "ai", "page": target}
     if text.lower().startswith("[unsure]") or not text:
         # Owner 2026-12-07: the cloud must learn where the eye could not help -- one eye report (page + question,
         # masked, no person), read from the deploy log `ASKODOX EYE REPORT`.
