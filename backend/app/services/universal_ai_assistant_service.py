@@ -164,7 +164,10 @@ def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
         f"{name} script -> answer in native script, even when a photo label, document or web text in this turn is in "
         "English. A bare ok / yes / number keeps the script used so far. Only a "
         "clear request to change language changes this. Keep brand names, product names and source titles as "
-        "they are.\n"
+        f"they are. WORDS: the {name} people really speak at home -- an English word only when they use it themselves "
+        "(phone, mixie, bill), never a label or idea translated from English ('my pick', 'fermentation' = the batter "
+        "rises); every word must be a real word. Never state a detail they did not give (family size, daily use) as "
+        "if they had, and never end on an empty line like 'the decision is yours'.\n"
     )
 
 # The Conversation Decision Brain's state + search-readiness rules. Generic
