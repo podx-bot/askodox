@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/ui/ui_switches.dart' show askodoxShopPlansOn;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../phone_os/phone_os.dart' show askodoxCheckLiveMic;
 import '../pos/presentation/pos_common.dart';
+import '../shop_plans/shop_plan_data.dart';
+import '../shop_plans/shop_plan_limit.dart';
 import '../steps/domain/step_logic.dart';
 import 'fast_bill_desk.dart';
 
@@ -160,8 +163,11 @@ class AskodoxFastBillCard extends ConsumerWidget {
 
 /// Press, say the bill, let go (owner's canvas, screens 1-2). A short tap keeps listening until the next tap, for a
 /// person who cannot hold it. The words come out of the same mic as the bottom bar's.
-class AskodoxHoldMic extends StatefulWidget {
-  const AskodoxHoldMic({super.key, required this.onWords, this.onLive, this.onListening, this.size = 84});
+class AskodoxHoldMic extends ConsumerStatefulWidget {
+  const AskodoxHoldMic({super.key, required this.onWords, this.onLive, this.onListening, this.size = 84, this.businessId = ''});
+
+  /// The shop whose plan holds the voice entries (owner 2026-12-16); '' = no plan is asked.
+  final String businessId;
 
   /// [complete] false = the person did not end it (the time limit): the words are shown, never billed by themselves.
   final void Function(String words, bool complete) onWords;
@@ -172,10 +178,10 @@ class AskodoxHoldMic extends StatefulWidget {
   final double size;
 
   @override
-  State<AskodoxHoldMic> createState() => _AskodoxHoldMicState();
+  ConsumerState<AskodoxHoldMic> createState() => _AskodoxHoldMicState();
 }
 
-class _AskodoxHoldMicState extends State<AskodoxHoldMic> {
+class _AskodoxHoldMicState extends ConsumerState<AskodoxHoldMic> {
   static const _tapIsShorter = Duration(milliseconds: 350);
   final _mic = GlobalKey<AskodoxPageChatBarState>();
   AskodoxBarMicPhase _phase = AskodoxBarMicPhase.idle;
@@ -188,6 +194,9 @@ class _AskodoxHoldMicState extends State<AskodoxHoldMic> {
   void initState() {
     super.initState();
     unawaited(askodoxCheckLiveMic().then((_) {}, onError: (_) {}));
+    if (askodoxShopPlansOn && widget.businessId.isNotEmpty) {
+      unawaited(ref.read(askodoxShopPlanDeskProvider).read(widget.businessId).then((_) {}, onError: (_) {}));
+    }
   }
 
   void _down() {
@@ -196,6 +205,13 @@ class _AskodoxHoldMicState extends State<AskodoxHoldMic> {
       _downAt = null; // the second tap ends a "tap to talk"
       unawaited(_finish());
       return;
+    }
+    if (askodoxShopPlansOn && widget.businessId.isNotEmpty) {
+      final plan = ref.read(askodoxShopPlanDeskProvider).of(widget.businessId);
+      if (plan != null && !plan.can('voice')) {
+        unawaited(askodoxShowPlanLimit(context, widget.businessId, 'voice')); // before the first word, never mid-bill
+        return;
+      }
     }
     _ours = false;
     _downAt = DateTime.now();

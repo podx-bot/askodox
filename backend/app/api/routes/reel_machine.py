@@ -74,6 +74,7 @@ def _make(container: Any, claim: Dict[str, Any]) -> None:
     ref = f"reel:{draft_id}"
     credits = None
     charged = False
+    plan_shop = ""
     try:
         prepared = service.prepare(draft_id)
         if prepared.get("status") != "ok":
@@ -83,10 +84,25 @@ def _make(container: Any, claim: Dict[str, Any]) -> None:
         from app.services.ai_credits import CreditsError
 
         credits = ai_credits(container)
+        business_id = str((prepared.get("plan") or {}).get("business_id") or "") if prepared.get("side") != "me" else ""
+        source = "off"
+        if business_id:  # a shop's reel: its plan (reel + credits) or one whole try of its trial (owner 2026-12-16)
+            from app.api.routes.shop_plans import shop_plans
+            from app.services.shop_plans import PlanError
+
+            try:
+                source = shop_plans(container).allow(business_id, "auto_reel", draft_id)["source"]
+            except PlanError:
+                service.finish(draft_id, status="no_credits", reason="no_plan")
+                return
+            plan_shop = business_id
         try:
-            credits.reserve(user, "image", ref)
-            charged = True
+            if source != "trial":
+                credits.reserve(user, "image", ref, business_id=business_id)
+                charged = True
         except CreditsError as error:
+            if plan_shop:
+                shop_plans(container).give_back(plan_shop, "auto_reel", draft_id)
             service.finish(draft_id, status="no_credits" if error.code == "insufficient" else "failed",
                            reason="no_credits" if error.code == "insufficient" else "failed")
             return
@@ -111,6 +127,13 @@ def _make(container: Any, claim: Dict[str, Any]) -> None:
         if charged and credits is not None:
             try:
                 credits.release(user, ref)
+            except Exception:
+                pass
+        if plan_shop:
+            try:
+                from app.api.routes.shop_plans import shop_plans
+
+                shop_plans(container).give_back(plan_shop, "auto_reel", draft_id)
             except Exception:
                 pass
         try:

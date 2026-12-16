@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxShopPlansOn;
+import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;
+import '../../shop_plans/shop_plan_data.dart';
 import '../data/plans_repository.dart';
 import 'plans_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -248,6 +252,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                   key: const Key('askodoxAiCreditsNote'),
                   style: Theme.of(context).textTheme.bodySmall),
             ),
+            if (askodoxShopPlansOn) const _ShopPlansButton(),
             Text(t('History', 'చరిత్ర'), style: const TextStyle(fontWeight: FontWeight.w800)),
             if (s.history().isEmpty) Text(t('Nothing yet.', 'ఇంకా ఏమీ లేదు.')),
             for (final h in s.history())
@@ -296,6 +301,38 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
   }
 }
 
+
+/// A shop person's way to the shop plans; shown once the server says the page is open for that shop.
+class _ShopPlansButton extends ConsumerWidget {
+  const _ShopPlansButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    final desk = ref.watch(askodoxShopPlanDeskProvider);
+    final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const [];
+    for (final shop in shops) {
+      final id = '${shop['id']}';
+      final view = desk.of(id);
+      if (view == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(askodoxShopPlanDeskProvider).read(id));
+        return const SizedBox.shrink();
+      }
+      if (view.show) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: OutlinedButton(
+            key: const Key('askodoxAiShopPlans'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => context.push('/pos/$id/plans'),
+            child: Text(te ? 'షాప్ ప్లాన్‌లు' : 'Shop plans'),
+          ),
+        );
+      }
+    }
+    return const SizedBox.shrink();
+  }
+}
 
 /// "Your AI use" -- today and this month: uses per group and their approximate value. While testing (charging OFF)
 /// it says plainly that nothing is deducted. Our cost / margin is never shown here.

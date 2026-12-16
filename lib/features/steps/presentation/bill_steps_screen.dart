@@ -17,6 +17,8 @@ import '../../fast_bill/fast_bill_widgets.dart';
 import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../pos/data/pos_invoice_pdf.dart' show askodoxShareInvoicePdf;
 import '../../pos/data/pos_repository.dart';
+import '../../shop_plans/shop_plan_data.dart';
+import '../../shop_plans/shop_plan_limit.dart';
 import '../../pos/domain/pos_commands.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/presentation/ask_price_sheet.dart';
@@ -330,7 +332,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       ]);
       if (mounted) _seen(out);
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(te));
+      if (mounted && e.code == 'PLAN_LIMIT') {
+        unawaited(askodoxShowPlanLimit(context, widget.businessId, 'photo'));
+      } else if (mounted) {
+        askodoxPosSnack(context, e.message(te));
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -551,6 +557,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     }
     HapticFeedback.mediumImpact();
     final bill = AskodoxFastBill(
+      byVoice: _byVoice,
       lines: [
         for (final e in _qty.entries)
           if (e.value > 0)
@@ -634,6 +641,9 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   /// The mic: the items said go onto the tiles; "cash" with a clear order makes the bill; online / due open their step.
+  /// Items of this bill were said (not only tapped): one voice entry of the shop's plan.
+  bool _byVoice = false;
+
   void _heard(String words, [bool complete = true]) {
     final te = _te;
     _live = null;
@@ -668,6 +678,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     setState(() {
       _sel = null;
       _padText = '';
+      _byVoice = true;
       _put(heard.lines);
       for (final r in heard.removed) {
         _qty.remove(r.id);
@@ -803,6 +814,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         _step = 3;
       });
       unawaited(_loadPaper('${out['id']}'));
+      if (_byVoice) unawaited(ref.read(askodoxShopPlanDeskProvider).usedVoice(widget.businessId, _txn));
       // Changed after the day was over (GST rule): the new bill stands, the old one could not be cancelled -- say why.
       if ('${out['revise_note'] ?? ''}'.isNotEmpty) askodoxPosSnack(context, '${out['revise_note']}');
       if (dueDate.isNotEmpty && askodoxPosInt(out['pending_paise']) > 0) {
@@ -1212,6 +1224,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
   void _newBill() {
     setState(() {
+      _byVoice = false;
       _live = null;
       _again = null;
       _asked = null;
@@ -1511,6 +1524,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             width: 84,
             height: 84,
             child: AskodoxHoldMic(
+              businessId: widget.businessId,
               onWords: _heard,
               onLive: (words) {
                 if (_items.isNotEmpty && mounted) setState(() => _live = askodoxHearBill(words, _refs()));

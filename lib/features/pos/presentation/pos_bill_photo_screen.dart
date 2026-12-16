@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/media_picker.dart';
 import '../../../shared/widgets/estimate_note.dart';
+import '../../shop_plans/shop_plan_limit.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
@@ -147,6 +149,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
       _apply(out);
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _error = e.message(te));
+      if (e.code == 'PLAN_LIMIT' && mounted) unawaited(askodoxShowPlanLimit(context, widget.businessId, 'photo'));
     } finally {
       if (mounted) setState(() => _reading = false);
     }
