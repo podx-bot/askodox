@@ -41,3 +41,10 @@ def test_a_few_telugu_words_in_an_english_letter_answer_are_found():
     assert script_match.stray_native(typed, mixed)
     assert not script_match.stray_native(typed, "బుకింగ్స్ పేజీలో రాసుకోవచ్చు. ముందు కుర్చీలు చేర్చండి.")
     assert not script_match.stray_native("నాకు పార్లర్ ఉంది", mixed)
+
+
+def test_a_guide_has_no_filler_warnings_and_starts_with_the_biggest_thing():
+    """2026-12-16, "our power bill is high": a pressure cooker as an electric appliance, two warnings that said nothing."""
+    from app.services.universal_ai_assistant_service import GUIDE_ANSWER_RULES
+
+    assert "none = leave the heading out" in GUIDE_ANSWER_RULES and "BIGGEST" in GUIDE_ANSWER_RULES

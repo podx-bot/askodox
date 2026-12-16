@@ -11421,7 +11421,13 @@
       }
     },
     {
-      "acceptance": "A chicken shop hears about birds -> dressed kilos and a parlour gets the real booking taps; every kind in the Business Kit has pages.",
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "kit_pages.prompt_block gives the brain (routing + written guide) the pages of the Business Kit kinds the person's own words name: the kind's special pages first (FLOW_PAGES / TOOL_PAGES data), exact buttons, nothing invented; it never starts an action. An answer in English letters never keeps a few native-script words, also with a locked language (script_match.stray_native).",
+      "history": [
+        "2026-12-16 tester: chicken shop and beauty parlour questions got general or invented answers."
+      ],
       "id": "chat_kind_pages_real_taps",
       "name": "The chat knows each kind of business's own pages and their real taps",
       "purpose": "Owner phone tests 2026-12-16: a chicken shop got the list every shop gets, a beauty parlour got invented taps and a reminder that does not exist.",
