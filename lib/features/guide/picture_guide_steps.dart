@@ -276,13 +276,47 @@ List<AskodoxPicStep> askodoxGmailAppSteps(int part) {
           AskodoxMockRow('Notifications', sub: 'High priority only', trail: AskodoxMockTrail.chevron),
           AskodoxMockRow('Signature'),
         ], hl: 1)),
-    AskodoxPicStep('"All" నొక్కండి. అంతే. బ్యాంక్ మెయిల్ రాగానే ASKODOX చెప్తుంది.', 'Tap "All". That is it: ASKODOX speaks when a bank mail comes.',
+    AskodoxPicStep('"All" నొక్కండి.', 'Tap "All".',
         AskodoxMockShot(
             title: 'yourname@gmail.com',
             rows: [AskodoxMockRow('Notifications', sub: 'High priority only')],
             dialogTitle: 'Notifications',
             dialogButtons: ['All', 'High priority only', 'None'],
             dialogHl: 0)),
+    // Owner's phone 2026-12-16: "All" alone was not enough. Gmail puts bank mails under "Updates", whose label
+    // notifications are off, and "Primary" notifies once for many mails.
+    AskodoxPicStep('అదే పేజీలో కింద "Manage labels" నొక్కండి.', 'On the same page tap "Manage labels".',
+        AskodoxMockShot(title: 'yourname@gmail.com', rows: [
+          AskodoxMockRow('Notifications', sub: 'All'),
+          AskodoxMockRow('Inbox notifications'),
+          AskodoxMockRow('Manage labels', trail: AskodoxMockTrail.chevron),
+        ], hl: 2)),
+    AskodoxPicStep('"Updates" నొక్కండి. బ్యాంక్ మెయిల్స్ ఎక్కువగా ఇందులో పడతాయి. (Updates లేకపోతే "Primary" నొక్కండి.)',
+        'Tap "Updates": bank mails mostly land there. (No Updates? Tap "Primary".)',
+        AskodoxMockShot(title: 'Manage labels', rows: [
+          AskodoxMockRow('Primary', sub: 'Last 30 days · Notify once'),
+          AskodoxMockRow('Promotions', sub: 'Last 30 days'),
+          AskodoxMockRow('Updates', sub: 'Last 30 days', trail: AskodoxMockTrail.chevron),
+        ], hl: 2)),
+    AskodoxPicStep('"Label notifications" కి టిక్ పెట్టండి.', 'Tick "Label notifications".',
+        AskodoxMockShot(title: 'Updates', rows: [
+          AskodoxMockRow('Sync messages', sub: 'The previous 30 days of messages'),
+          AskodoxMockRow('Label notifications', trail: AskodoxMockTrail.checkOff),
+          AskodoxMockRow('Notify for every message', trail: AskodoxMockTrail.checkOff),
+        ], hl: 1, hlValue: true)),
+    AskodoxPicStep('"Notify for every message" కి కూడా టిక్ పెట్టండి. అప్పుడే ప్రతి పేమెంట్ మెయిల్‌కి నోటిఫికేషన్ వస్తుంది.',
+        'Tick "Notify for every message" too, so that every payment mail is notified.',
+        AskodoxMockShot(title: 'Updates', rows: [
+          AskodoxMockRow('Sync messages', sub: 'The previous 30 days of messages'),
+          AskodoxMockRow('Label notifications', trail: AskodoxMockTrail.checkOn),
+          AskodoxMockRow('Notify for every message', trail: AskodoxMockTrail.checkOff),
+        ], hl: 2, hlValue: true)),
+    AskodoxPicStep('వెనక్కి (←) వెళ్లి "Primary" లో కూడా "Notify for every message" కి టిక్ పెట్టండి. అంతే, పూర్తయింది.',
+        'Go back (←) and tick "Notify for every message" in "Primary" too. That is all.',
+        AskodoxMockShot(title: 'Primary', rows: [
+          AskodoxMockRow('Label notifications', trail: AskodoxMockTrail.checkOn),
+          AskodoxMockRow('Notify for every message', trail: AskodoxMockTrail.checkOff),
+        ], hl: 1, hlValue: true)),
   ];
   if (part != 2) return all;
   return const [

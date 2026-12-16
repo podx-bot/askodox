@@ -25,10 +25,21 @@ void main() {
     expect(askodoxRowFromMail({'direction': 'info', 'kind': 'email'}), isFalse);
   });
 
+  test('a bank mail that came but was not read is said, until a newer one is read', () {
+    final at = now.millisecondsSinceEpoch;
+    expect(askodoxMissedMail({'at': at, 'result': 'ignored', 'title': 'alerts', 'text': 'x'}, null)?['title'], 'alerts');
+    expect(askodoxMissedMail({'at': at, 'result': 'ignored'}, now.add(const Duration(minutes: 1))), isNull);
+    expect(askodoxMissedMail({'at': at, 'result': 'merged'}, null), isNull);
+    expect(askodoxMissedMail(null, null), isNull, reason: 'an older app build tells nothing');
+  });
+
   test('the Gmail app pictures: the taps in order; another Gmail is added first', () {
     final all = askodoxGmailAppSteps(1);
     expect(all.first.action, AskodoxPicAction.openGmailApp);
-    expect(all.last.shot.dialogButtons.first, 'All');
+    final words = all.map((s) => s.en).join('\n');
+    for (final w in ['"All"', 'Manage labels', 'Updates', 'Label notifications', 'Notify for every message', 'Primary']) {
+      expect(words, contains(w));
+    }
     final add = askodoxGmailAppSteps(2);
     expect(add.length, all.length + 3);
     expect(add.map((s) => s.en).join(), contains('ASKODOX never sees'));

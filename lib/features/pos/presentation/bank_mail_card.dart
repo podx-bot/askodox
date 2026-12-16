@@ -15,6 +15,17 @@ bool askodoxRowFromMail(Map<String, Object?> e) {
   return e['kind'] == 'email' || (merged is List && merged.contains('email'));
 }
 
+/// A bank mail that reached this phone but was not taken as a payment (app builds that tell: `mailLast`), or null.
+/// [since] = the newest payment row a mail made; an older miss is not shown again.
+Map<String, Object?>? askodoxMissedMail(Object? mailLast, DateTime? since) {
+  if (mailLast is! Map) return null;
+  final m = mailLast.map((k, v) => MapEntry('$k', v));
+  if (!const {'ignored', 'unknown', 'account_off'}.contains(m['result'])) return null;
+  final at = m['at'] is num ? DateTime.fromMillisecondsSinceEpoch((m['at']! as num).toInt()) : null;
+  if (at == null || (since != null && !at.isAfter(since))) return null;
+  return m;
+}
+
 /// What the card says under the switch.
 enum AskodoxBankMailState {
   /// Switched off.
@@ -64,7 +75,13 @@ class AskodoxBankMailCard extends StatelessWidget {
     this.last,
     this.lastTime = '',
     this.onForwarding,
+    this.missed,
+    this.missedTime = '',
   });
+
+  /// A bank mail that came but was not read as a payment: said honestly, with the words that reached the phone.
+  final Map<String, Object?>? missed;
+  final String missedTime;
 
   final AskodoxBankMailState state;
 
@@ -141,7 +158,23 @@ class AskodoxBankMailCard extends StatelessWidget {
                   key: const Key('askodoxMineMailNoAccess'),
                   style: const TextStyle(fontSize: 14, color: AskodoxLook.warnText)),
             ],
-            if (state == AskodoxBankMailState.waiting) ...[
+            if (missed != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                  missed!['result'] == 'account_off'
+                      ? _w('$missedTime కి బ్యాంక్ మెయిల్ వచ్చింది. కానీ ఆ ఖాతా "ఖాతాలు" లో ఆఫ్ లో ఉంది.',
+                          '$missedTime पर बैंक मेल आया। पर वह खाता "खाते" में बंद है।',
+                          'A bank mail came at $missedTime, but that account is off under Accounts.')
+                      : _w('$missedTime కి బ్యాంక్ మెయిల్ వచ్చింది. కానీ అందులో పేమెంట్ అర్థం కాలేదు. ఫోన్‌కి చేరిన మాటలు:',
+                          '$missedTime पर बैंक मेल आया, पर उसमें पेमेंट समझ नहीं आया। फ़ोन तक पहुँचे शब्द:',
+                          'A bank mail came at $missedTime, but no payment could be read in it. The words that reached the phone:'),
+                  key: const Key('askodoxMineMailMissed'),
+                  style: const TextStyle(fontSize: 14, color: AskodoxLook.warnText)),
+              if (missed!['result'] != 'account_off')
+                Text('${missed!['title'] ?? ''}: ${missed!['text'] ?? ''}',
+                    maxLines: 6, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            ],
+            if (state == AskodoxBankMailState.waiting && missed == null) ...[
               const SizedBox(height: 10),
               Text(
                   _w('$app నోటిఫికేషన్లు వస్తున్నాయి. బ్యాంక్ మెయిల్ ఇంకా రాలేదు.',

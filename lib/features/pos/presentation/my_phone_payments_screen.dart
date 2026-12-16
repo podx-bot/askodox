@@ -725,6 +725,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     }
     final last = _events.where(askodoxRowFromMail).firstOrNull; // newest first
     final gmail = main == askodoxGmailPackage;
+    final missed = askodoxMissedMail(
+        _status['mailLast'], last == null ? null : DateTime.tryParse('${last['detected_at'] ?? ''}')?.toLocal());
     return AskodoxBankMailCard(
       state: askodoxBankMailState(
           on: on, access: _status['listenerAllowed'] == true, heard: last != null, lastSeenMs: seen, now: DateTime.now()),
@@ -733,6 +735,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       lang: Localizations.localeOf(context).languageCode,
       last: last,
       lastTime: last == null ? '' : _time(last['detected_at']),
+      missed: missed,
+      missedTime: missed == null
+          ? ''
+          : _time(DateTime.fromMillisecondsSinceEpoch((missed['at']! as num).toInt()).toIso8601String()),
       askQuiet: !_confirmed.contains('mail_notify_no'),
       onSwitch: (v) async {
         await _change((x) {

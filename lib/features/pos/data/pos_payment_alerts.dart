@@ -958,6 +958,10 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
           '❓ బ్యాంక్ SMS వేరేగా చెప్పింది — ఈ యాప్ message తప్పుగా చదివాం; లెక్కలో వేయలేదు'
         ),
       'not_payment' => ('❓ Marked "not a payment" — not counted', '❓ "payment కాదు" అన్నారు — లెక్కలో వేయలేదు'),
+      'mail_sender' => (
+          '❓ A bank mail from a sender name without the bank in it — say if the money came',
+          '❓ బ్యాంక్ పేరు లేని చిరునామా నుంచి వచ్చిన బ్యాంక్ మెయిల్ — డబ్బు వచ్చిందో లేదో చెప్పండి'
+        ),
       'wording' => ('❓ Not sure it went out — check and correct if wrong', '❓ వెళ్ళిందో లేదో ఖచ్చితంగా లేదు — తప్పైతే సరిచేయండి'),
       _ => null,
     };
@@ -967,9 +971,9 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
 String askodoxBankMailHint(String package, bool te) {
   if (package == 'com.google.android.gm') {
     return te
-        ? 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి (లేదా Inbox notifications లో Updates ఆన్). '
+        ? 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి. తర్వాత Manage labels → Updates, Primary లో "Notify for every message" టిక్ చేయండి. '
             'Bank alert mail notification రాకపోతే ASKODOX చదవలేదు. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.'
-        : 'Gmail → Settings → your account → Notifications: "All" (or turn on Updates in Inbox notifications). '
+        : 'Gmail → Settings → your account → Notifications: "All". Then Manage labels → Updates and Primary → tick "Notify for every message". '
             'ASKODOX can read a bank alert mail only when it is notified. Only mails from a bank that name your account are read.';
   }
   return te
