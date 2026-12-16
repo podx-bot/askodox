@@ -150,11 +150,14 @@ class AskodoxPlansScreen extends ConsumerWidget {
 /// (the server reads it back from Razorpay). Nothing here marks a payment paid.
 class AskodoxPaymentStatusDialog extends StatefulWidget {
   const AskodoxPaymentStatusDialog(
-      {super.key, required this.purchaseId, required this.repo, required this.t, this.credits = false});
+      {super.key, required this.purchaseId, required this.repo, required this.t, this.credits = false, this.shopPlan = false});
   final String purchaseId;
 
   /// AI Credits pack instead of a plan (different words for ACTIVE / TEST_PAID).
   final bool credits;
+
+  /// A shop plan / trial: a TEST payment really starts a TEST term on that shop.
+  final bool shopPlan;
   final PlansRepository repo;
   final String Function(String, String) t;
 
@@ -186,6 +189,8 @@ class AskodoxPaymentStatusDialogState extends State<AskodoxPaymentStatusDialog> 
         t('Paid. AI Credits were added to your balance.', 'చెల్లింపు అయింది. AI Credits మీ బ్యాలెన్స్‌లో చేరాయి.'),
       'TEST_PAID' when widget.credits => t('Test payment confirmed: TEST credits added (sandbox money, not real).',
           'టెస్ట్ చెల్లింపు నిర్ధారణ: TEST credits చేరాయి (sandbox, నిజమైన డబ్బు కాదు).'),
+      'TEST_PAID' when widget.shopPlan => t('Test payment confirmed: a TEST plan runs on this shop (not real money).',
+          'టెస్ట్ చెల్లింపు నిర్ధారణ: ఈ షాపుకి TEST ప్లాన్ నడుస్తోంది (నిజమైన డబ్బు కాదు).'),
       'ACTIVE' => t('Paid. Your plan is active.', 'చెల్లింపు అయింది. మీ ప్లాన్ యాక్టివ్.'),
       'TEST_PAID' => t('Test payment confirmed. TEST mode: no plan was activated.',
           'టెస్ట్ చెల్లింపు నిర్ధారణ అయింది. టెస్ట్ మోడ్: ఏ ప్లాన్ యాక్టివ్ కాలేదు.'),

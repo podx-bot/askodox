@@ -40,6 +40,7 @@ from typing import Any, Dict, List, Optional
 
 from app.services import tester_identity
 from app.services.ai_credits import AUDIENCE as CREDITS_AUDIENCE
+from app.services.shop_plans import AUDIENCE as SHOP_AUDIENCE
 from app.services.travel_radio import ADDON_AUDIENCE
 
 import logging
@@ -52,6 +53,8 @@ OPEN_STATES = ("PENDING", "CANCELLED", "EXPIRED")  # a later gateway capture sti
 PENDING_TTL_HOURS = 24
 PAY_LINK_TTL_SECONDS = 30 * 60
 RADIO_FLAG = "billing.radio_checkout"
+KINDS = {ADDON_AUDIENCE: "radio", CREDITS_AUDIENCE: "credits", SHOP_AUDIENCE: "shop_plan"}  # any other audience = base
+SOLD = ("base", *KINDS)
 
 
 def _now() -> str:
@@ -186,7 +189,7 @@ def eligibility(container: Any, user_id: str, plan: Dict[str, Any], gateway_mode
     return None
 
 
-def checkout(container: Any, user_id: str, plan_code: str) -> Dict[str, Any]:
+def checkout(container: Any, user_id: str, plan_code: str, business_id: str = "") -> Dict[str, Any]:
     from app.api.routes.growth import growth
     from app.api.routes.platform import platform
 
@@ -196,7 +199,7 @@ def checkout(container: Any, user_id: str, plan_code: str) -> Dict[str, Any]:
     if not feature_enabled(container, "payments.online"):
         raise BillingError("PAYMENTS_OFF")
     plan = growth(container).plan(plan_code)
-    if not plan or str(plan.get("audience") or "") not in ("base", ADDON_AUDIENCE, CREDITS_AUDIENCE):
+    if not plan or str(plan.get("audience") or "") not in SOLD:
         raise BillingError("UNKNOWN_PLAN", 404)
     provider = pf.checkout_provider()
     if not provider:
@@ -205,12 +208,24 @@ def checkout(container: Any, user_id: str, plan_code: str) -> Dict[str, Any]:
     reason = eligibility(container, user_id, plan, mode)
     if reason:
         raise BillingError(reason)
-    kind = {ADDON_AUDIENCE: "radio", CREDITS_AUDIENCE: "credits"}.get(plan["audience"], "base")
+    kind = KINDS.get(plan["audience"], "base")
     if kind == "radio" and not feature_enabled(container, RADIO_FLAG):
         raise BillingError("RADIO_BILLING_OFF")
+    amount, quote = float(plan["price"]), None
+    if kind == "shop_plan":  # for ONE shop of the buyer's; the trial's money / the old plan's unused part comes off
+        from app.api.routes.shop_plans import shop_plans
+        from app.services.shop_plans import PlanError
+
+        try:
+            quote = shop_plans(container).price_for(business_id, user_id, plan["code"], int(round(amount * 100)), mode=mode)
+        except PlanError as error:
+            raise BillingError(error.code, error.status) from None
+        amount = quote["price_paise"] / 100
     purchase = store(container).create(user_id=user_id, plan_code=plan["code"], kind=kind,
-                                       amount=float(plan["price"]), provider=provider, mode=mode, status="PENDING")
-    payment = pf.payments.create(idempotency_key=f"billing:{purchase['id']}", method="upi", amount=float(plan["price"]),
+                                       amount=amount, provider=provider, mode=mode, status="PENDING")
+    if quote is not None:
+        shop_plans(container).note_cart(purchase["id"], business_id, quote)
+    payment = pf.payments.create(idempotency_key=f"billing:{purchase['id']}", method="upi", amount=amount,
                                  order_ref=f"billing:{purchase['id']}", payer_ref=user_id, payee_ref="askodox",
                                  provider=provider, actor=f"user:{user_id}")
     store(container).update(purchase["id"], payment_id=payment["id"])
@@ -223,9 +238,9 @@ def checkout(container: Any, user_id: str, plan_code: str) -> Dict[str, Any]:
         store(container).log(purchase["id"], "gateway_order_failed", "system", {"error": str(error)[:200]})
         raise BillingError("GATEWAY_UNAVAILABLE", 502) from None
     store(container).log(purchase["id"], "checkout_started", f"user:{user_id}",
-                         {"plan_code": plan["code"], "amount": float(plan["price"]), "provider": provider,
+                         {"plan_code": plan["code"], "amount": amount, "provider": provider,
                           "mode": mode, "order_id": params.get("order_id")})
-    return {"purchase_id": purchase["id"], "plan_code": plan["code"], "kind": kind, "amount": plan["price"],
+    return {"purchase_id": purchase["id"], "plan_code": plan["code"], "kind": kind, "amount": amount,
             "mode": mode, "checkout": params}
 
 
@@ -241,14 +256,13 @@ def options(container: Any, user_id: str) -> Dict[str, Any]:
     mode = (pf.registry.status(provider).get("mode") or "test") if provider else None
     items = []
     for plan in growth(container).plans():
-        if str(plan.get("audience") or "") not in ("base", ADDON_AUDIENCE, CREDITS_AUDIENCE):
+        if str(plan.get("audience") or "") not in SOLD:
             continue
         reason = "NO_PAYMENT_GATEWAY" if not provider else eligibility(container, user_id, plan, mode or "test")
         if not reason and plan["audience"] == ADDON_AUDIENCE and not feature_enabled(container, RADIO_FLAG):
             reason = "RADIO_BILLING_OFF"
         items.append({"plan_code": plan["code"], "price": plan["price"], "payable": reason is None,
-                      "reason": reason, "kind": {ADDON_AUDIENCE: "radio", CREDITS_AUDIENCE: "credits"}.get(
-                          plan["audience"], "base")})
+                      "reason": reason, "kind": KINDS.get(plan["audience"], "base")})
     key = phone_key(user_id)
     account = {"phone_last4": key[-4:] if key else "", "billing_tester": store(container).is_tester(user_id),
                "demo_account": tester_identity.is_demo_account(user_id)}
@@ -355,6 +369,8 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
 
             ai_credits(container).topup(purchase["user_id"], paise=_credits_paise(plan, purchase), mode="test",
                                         purchase_id=purchase["id"])
+        elif purchase["kind"] == "shop_plan":  # a labelled TEST term: never counted as taken or paid for real money
+            _start_shop_plan(container, purchase, plan, "test")
         purchase = store(container).update(purchase["id"], status="TEST_PAID")
         store(container).log(purchase["id"], "test_paid_no_entitlement", "gateway", {"payment_id": payment["id"]})
         _notify(container, purchase, "test_paid")
@@ -365,6 +381,8 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
             ai_credits(container).topup(purchase["user_id"], paise=_credits_paise(plan, purchase), mode="live",
                                         purchase_id=purchase["id"])
             target = {"id": purchase["id"]}
+        elif purchase["kind"] == "shop_plan":
+            target = _start_shop_plan(container, purchase, plan, "live")
         elif purchase["kind"] == "radio":
             target = radio(container).activate_paid(purchase["user_id"], plan, payment_id=payment["id"])
         else:
@@ -380,6 +398,10 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
             from app.api.routes.ai_credits import ai_credits
 
             ai_credits(container).reverse_topup(purchase["user_id"], purchase_id=purchase["id"])
+        elif purchase["kind"] == "shop_plan":
+            from app.api.routes.shop_plans import shop_plans
+
+            shop_plans(container).refund(purchase["id"])
         elif purchase.get("target_id") and purchase["status"] == "ACTIVE":
             if purchase["kind"] == "radio":
                 radio(container).cancel_pass(int(purchase["target_id"]))
@@ -389,6 +411,16 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
         store(container).log(purchase["id"], "refunded", "gateway", {"payment_id": payment["id"]})
         _notify(container, purchase, "refunded")
     return purchase
+
+
+def _start_shop_plan(container: Any, purchase: Dict[str, Any], plan: Dict[str, Any], mode: str) -> Dict[str, Any]:
+    from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import shop_plans
+
+    ai_credits(container)  # its ledger holds the plan's credits
+    price = int(round(float(plan.get("price") or purchase.get("amount") or 0) * 100))
+    return shop_plans(container).start(purchase_id=purchase["id"], user=purchase["user_id"], code=purchase["plan_code"],
+                                       mode=mode, price_paise=price)
 
 
 def _credits_paise(plan: Dict[str, Any], purchase: Dict[str, Any]) -> int:
@@ -404,11 +436,13 @@ def _notify(container: Any, purchase: Dict[str, Any], what: str) -> None:
         from app.api.routes.platform import platform
 
         kind = purchase["kind"]
-        name = {"radio": "Travel Radio pass", "credits": "AI Credits"}.get(kind, "plan")
+        name = {"radio": "Travel Radio pass", "credits": "AI Credits", "shop_plan": "shop plan"}.get(kind, "plan")
         if kind == "credits":
             body = ("AI Credits added to your balance." if what == "activated"
                     else "Test payment confirmed: TEST credits added (sandbox money, not real credits)."
                     if what == "test_paid" else "AI Credits payment refunded: those credits were removed.")
+        elif kind == "shop_plan" and what == "test_paid":
+            body = "Test payment confirmed: a TEST shop plan runs on this shop (sandbox money)."
         else:
             body = (f"Your {name} is active." if what == "activated"
                     else f"Test payment for the {name} confirmed (TEST mode: nothing was activated)."

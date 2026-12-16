@@ -85,6 +85,7 @@ class AskodoxPosRepository {
           403 => 'permission',
           404 => 'not_found',
           409 => 'conflict',
+          402 => 'limit', // the plan's share or the credits are used up: sending it again does not help
           null => 'network',
           400 || 413 || 422 => 'rejected',
           _ => 'failed',
@@ -121,6 +122,12 @@ class AskodoxPosRepository {
   String _b(String id) => '/api/pos/businesses/$id';
 
   // ---- One cart from many shops + safe pay (buyer_cart.py / escrow.py, owner 2026-12-11).
+  /// Shop plans (owner 2026-12-16).
+  Future<AskodoxJson> shopPlan(String id) => _send('GET', '${_b(id)}/shop-plan');
+  Future<AskodoxJson> shopPlanUsed(String id, String kind, String ref) =>
+      _send('POST', '${_b(id)}/shop-plan/used', body: {'kind': kind, 'ref': ref});
+  Future<AskodoxJson> shopPlanGoOn(String id, bool on) => _send('PUT', '${_b(id)}/shop-plan/go-on', body: {'on': on});
+
   Future<AskodoxJson> cartView() => _send('GET', '/api/me/cart');
   Future<AskodoxJson> cartSet(String businessId, String productId, double qty, {String note = ''}) =>
       _send('POST', '/api/me/cart/items', body: {'business_id': businessId, 'product_id': productId, 'qty': qty, 'note': note});

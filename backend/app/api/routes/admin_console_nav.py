@@ -134,6 +134,9 @@ NAV: List[Dict[str, Any]] = [
              _v("billingadmin", "growth:view", "Billing, Gateways & Push",
                 "Razorpay / Cashfree setup, TEST లేదా LIVE mode, push settings.",
                 "Key మార్చిన ప్రతిసారీ gateway check చేయండి. LIVE కి owner server approval కావాలి."),
+             _v("shopplans", "growth:view", "షాప్ Plans",
+                "Silver / Gold / Platinum / Diamond, trials: switch (OFF / TEST / ON), త్వరలో ఉన్నవి, ఎన్ని షాపులు తీసుకున్నాయి.",
+                "ముందు TEST లో billing testers తో చూడండి. ON కి AI Credits charging, Google Play Billing రెండూ కావాలి. ధర Plans లో (audience shop)."),
              _v("aicredits", "growth:view", "AI Credits",
                 "Pay-as-you-go AI: charging switch, ఒక్కో AI వాడకానికి రేటు (paise), రోజుకు ఉచిత వాడకాలు, ledger totals.",
                 "నిజమైన AI + GST + gateway ఖర్చు చూశాకే రేట్లు పెట్టండి. Packs ని Plans లో (audience ai_credits) sale లో పెట్టండి."),
@@ -475,7 +478,7 @@ _HEADINGS = [
     ]),
     ("money", "💰", "#2E6B3E", "డబ్బు & Offers", "ఆదాయం, payments, commissions, plans, ads, offers.", [
         ("ఆదాయం & Payments", ["revcmd", "ledger", "transactions", "payments", "billingadmin"]),
-        ("AI Credits & Plans", ["aicredits", "plansadmin", "r:subscription_promos", "radioadmin"]),
+        ("AI Credits & Plans", ["aicredits", "shopplans", "plansadmin", "r:subscription_promos", "radioadmin"]),
         ("Commissions & Affiliate Links", ["commissions", "rewards", "r:affiliate_programs", "r:affiliate_links",
                                            "r:smart_links"]),
         ("Ads, Offers & Referrals", ["sponsored", "r:promotion_campaigns", "benefits", "r:merchant_offers", "referrals",

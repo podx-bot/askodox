@@ -15238,7 +15238,7 @@
       "id": "shop_core_free_forever",
       "name": "Shop core free for ever: payment voice, quick bill, dues (baaki) book and sales reports are never charged and never behind a plan",
       "purpose": "Owner 2026-11-23 (ProfitWell idea, \"1 + 4 do\"): the everyday tools a shop runs on stay free for ever so shops join and stay; ASKODOX earns only where it brings the shop something extra (AI Credits features), never by renting the counter back to the shop.",
-      "expected_behavior": "ONE list app/services/shop_free_core.py FREE_FOREVER (keys payment_voice, quick_bill, dues, sales_reports; each with its API route patterns). AI Credits can never carry a rate or a free-per-day number for these keys (PUT /admin/cc/ai-credits/settings answers 400 free_forever) and a reserve for one always answers free, with charging ON too. The handler of every route in the list (payment alerts, the payment-voice audio route /api/in-app/voice/speak, invoices / drafts / bills, dues, customer payments / statement, day / range / GST reports, sales, day close) never reserves credits, answers 402 or checks a plan; the services behind them never import credits / billing. The Command Center AI Credits page shows the list as locked (\"ఎప్పటికీ Free\"). Paid extras (AI agents, photo studio, chat) stay outside the list. Adding a tool = one more row (owner decision); taking one out needs the owner's own word.",
+      "expected_behavior": "Owner 2026-12-16: free = typed; SAYING a bill / dues entry has a monthly number in a shop plan, checked before the mic in the app, never on these routes. ONE list app/services/shop_free_core.py FREE_FOREVER (keys payment_voice, quick_bill, dues, sales_reports; each with its API route patterns). AI Credits can never carry a rate or a free-per-day number for these keys (PUT /admin/cc/ai-credits/settings answers 400 free_forever) and a reserve for one always answers free, with charging ON too. The handler of every route in the list (payment alerts, the payment-voice audio route /api/in-app/voice/speak, invoices / drafts / bills, dues, customer payments / statement, day / range / GST reports, sales, day close) never reserves credits, answers 402 or checks a plan; the services behind them never import credits / billing. The Command Center AI Credits page shows the list as locked (\"ఎప్పటికీ Free\"). Paid extras (AI agents, photo studio, chat) stay outside the list. Adding a tool = one more row (owner decision); taking one out needs the owner's own word.",
       "roles": [
         "shop owner",
         "staff",
@@ -19043,6 +19043,64 @@
           "askodoxCountCompare",
           "askodoxSelfShopPieces",
           "askodoxShelfExpect"
+        ]
+      }
+    },
+    {
+      "id": "shop_plans_silver_gold_platinum_diamond",
+      "name": "Shop plans: Silver / Gold / Platinum / Diamond, one trial each, free taste, off until the owner switches them on",
+      "purpose": "Owner 2026-12-16: by hand is free, what ASKODOX does for the shop (voice, photo, video, camera) is a monthly plan; trials let a shop use every feature of a plan a few times.",
+      "roles": [
+        "shop owner",
+        "staff",
+        "staff (Command Center)"
+      ],
+      "status": "approved",
+      "domains": [
+        "shop",
+        "billing"
+      ],
+      "expected_behavior": "shop_plans.py PLANS / TRIALS / TASTE are data; 30-day plans, no weekly limit, no yearly plan. State off (default) = nothing checked or written; test = only shops of billing testers; on = refused until AI Credits charging is on and play_ready is set. A gateway-confirmed payment starts a term for ONE shop (Diamond up to 3). Order of use: plan, trial, taste (20 voice, 10 photo, an owner's first 3 shops), the owner's credits only after his own 'go on' switch, else 402 PLAN_LIMIT with typing free. A bill already made by voice is counted, never refused. Plan credits (ledger mode plan:<term>) go before the recharge and end with the plan; recharge credits stay. Upgrade takes the unused part off, the trial's money comes off the first month once, a refund brings a replaced plan back. Nothing in shop_free_core is ever checked.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-16); NOT PHONE VERIFIED",
+          "date": "2026-12-16"
+        }
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/shop-plan"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/shop-plan/used"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/shop-plan/go-on"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/shop-plans"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_shop_plans.py",
+          "tests/test_billing.py"
+        ],
+        "flutter": [
+          "test/features/shop_plans/shop_plans_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPlanLimitTitle",
+          "askodoxPlanLimitGoOn",
+          "askodoxPlansTerms",
+          "askodoxPlanGoOn"
         ]
       }
     },
