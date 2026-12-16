@@ -64,6 +64,10 @@ Rules:
   the sentence says (count 1-20). A sum has its groups in order with the sign before the next one:
   [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ already shows five
   fingers: count 1. Scenes where the number does not matter have no "show".
+- A PART OF A WHOLE (a fraction, half, quarter, "cut into 4 equal pieces", "3 of 8 slices"): never "show"; give that scene
+  "fraction": [{"num": 1, "den": 4, "thing": "pizza"}] = the whole cut into den equal pieces with num of them coloured,
+  the same numbers the sentence says (den 2-12). thing = pizza, roti, cake, apple, orange, chocolate, bar or circle.
+  Comparing or adding fractions = up to 3 in order with the sign before the next one: + - = < > or "".
 
 SCENES:
 %(scenes)s
@@ -87,11 +91,16 @@ Rules:
 
 _GLUED = re.compile(r"(?<=\S)[ \t]+@@[ \t]+(?=\S)")
 
+_GLUED_LINE = re.compile(r"(?<=\S)[ \t]+(>>|%%)[ \t]+(?=\S)")
+
 
 def split_glued(reply: str) -> str:
     """Two slides the model glued onto one line ("... sentence. @@ 💨 | title | ...") -> two lines (owner phone
     2026-12-04: a slide showed "@@ 💨" inside its sentence). Same rule as the app's askodoxSplitGluedSlides."""
-    return _GLUED.sub("\n@@ ", str(reply or ""))
+    text = _GLUED.sub("\n@@ ", str(reply or ""))
+    # A flow / amounts line glued onto a slide ("... 1/3. >> whole -> equal parts", phone test 2026-12-16) -> its own line.
+    return "\n".join(_GLUED_LINE.sub(r"\n\1 ", line) if line.lstrip().startswith("@@") else line
+                     for line in text.split("\n"))
 
 
 def slides_of(reply: str) -> list[dict[str, str]]:
@@ -213,7 +222,9 @@ def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | 
         focus.append(idx[:4])
     show = [clean_show(raw_scenes[i].get("show")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else []
             for i in range(scenes)]
-    return {"parts": parts, "arrows": arrows, "focus": focus, "show": show}
+    fraction = [clean_fraction(raw_scenes[i].get("fraction")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict)
+                else [] for i in range(scenes)]
+    return {"parts": parts, "arrows": arrows, "focus": focus, "show": show, "fraction": fraction}
 
 
 MAX_SHOWN = 20
@@ -236,6 +247,53 @@ def clean_show(raw: Any) -> list[dict[str, Any]]:
     if len(groups) > 3 or sum(g["count"] for g in groups) > MAX_SHOWN:
         return []
     return groups
+
+
+# what a fraction is cut from -> (round or a bar, the coloured piece, its edge)
+_CUT = {"pizza": ("round", (250, 196, 84), (190, 108, 40)), "roti": ("round", (232, 190, 130), (170, 112, 56)),
+        "cake": ("round", (244, 158, 178), (186, 84, 110)), "apple": ("round", (232, 74, 62), (150, 30, 30)),
+        "orange": ("round", (250, 152, 40), (196, 96, 10)), "circle": ("round", (255, 138, 61), (15, 94, 99)),
+        "chocolate": ("bar", (126, 74, 44), (74, 40, 22)), "bar": ("bar", (255, 138, 61), (15, 94, 99))}
+_FRACTION = re.compile(r"(?<![\d/.])(\d{1,2})\s?/\s?(\d{1,2})(?![\d/])")
+_ONE_SIGN = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅙": "1/6", "⅛": "1/8"}
+
+
+def clean_fraction(raw: Any) -> list[dict[str, Any]]:
+    """The fractions a scene shows (at most 3), or [] when one of them cannot be drawn exactly."""
+    out: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else [raw] if isinstance(raw, dict) else []:
+        if not isinstance(item, dict):
+            return []
+        num, den = _num(item.get("num"), -1), _num(item.get("den"), -1)
+        if num != int(num) or den != int(den) or not 2 <= den <= 12 or not 0 <= num <= den:
+            return []
+        thing = str(item.get("thing") or "").strip().lower()
+        sign = str(item.get("sign") or "").strip()
+        out.append({"num": int(num), "den": int(den), "thing": thing if thing in _CUT else "circle",
+                    "sign": ({**_SIGNS, "=": "=", "<": "<", ">": ">"}.get(sign, "")) if out else ""})
+    return out if len(out) <= 3 else []
+
+
+def fractions_said(caption: str) -> list[tuple[int, int]]:
+    """Every n/d the sentence says that is a part of a whole (1/2, 3/8 ...)."""
+    text = str(caption or "")
+    for one, plain in _ONE_SIGN.items():
+        text = text.replace(one, f" {plain} ")
+    found = [(int(n), int(d)) for n, d in _FRACTION.findall(text)]
+    return [f for f in found if 2 <= f[1] <= 12 and 1 <= f[0] <= f[1]]
+
+
+def fraction_for(slide: dict[str, str], given: list[dict[str, Any]], show: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The fractions to draw for one slide. Phone test 2026-12-16 (class 5, fractions): "an apple cut into 3, one piece is
+    1/3" was drawn as "3 apples x 1 apple". The picture always shows the numbers the SENTENCE says: a model fraction the
+    sentence does not say is dropped, and a "how many" picture for a fraction sentence becomes the fraction itself."""
+    said = fractions_said(slide.get("caption", ""))
+    if given and (not said or all((g["num"], g["den"]) in said for g in given)):
+        return given
+    if said and (given or show):
+        thing = given[0]["thing"] if given else "circle"
+        return [{"num": n, "den": d, "thing": thing, "sign": ""} for n, d in list(dict.fromkeys(said))[:3]]
+    return []
 
 
 # ---------- drawing ----------
@@ -474,8 +532,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    # "2" = stories drawn since counts are shown (2026-12-16): the kept ones from before may show one picture for "two".
-    return hashlib.sha256(f"2|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "3" = stories drawn since counts and fractions are shown right (2026-12-16): an older kept one may teach it wrong.
+    return hashlib.sha256(f"3|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -527,6 +585,76 @@ def video_url(base_url: str, token: str) -> str:
 
 # ---------- the two ways in ----------
 
+def draw_fraction_scene(fractions: list[dict[str, Any]], title: str) -> bytes:
+    """A whole cut into equal pieces with the taken ones coloured, and the fraction written big under it."""
+    import math
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side, sign_w, number_h = 110, 40, 80, 170
+    signs = sum(1 for f in fractions if f["sign"])
+    gap = 30
+    width = (W - 2 * side - sign_w * signs - gap * (len(fractions) - 1)) / len(fractions)
+    x = float(side)
+    ink, pale, pale_edge = (43, 26, 11), (247, 241, 230), (170, 156, 138)
+    for item in fractions:
+        space = H - top - 24 - number_h
+        if item["sign"]:
+            font, tw, th = _fit(draw, item["sign"], sign_w - 8, 90, 84)
+            draw.text((x + (sign_w - tw) / 2, top + space / 2 - th / 2 - 10), item["sign"], font=font, fill=ink)
+            x += sign_w
+        shape, fill, edge = _CUT[item["thing"]]
+        num, den = item["num"], item["den"]
+        box_w = int(width)
+        big = Image.new("RGB", (box_w * 2, int(space) * 2), (255, 252, 245))
+        bd = ImageDraw.Draw(big)
+        if shape == "round":
+            size = min(box_w, int(space)) * 2 - 24
+            cx, cy, rad = big.width / 2, big.height / 2, size / 2
+            rim = rad * 0.1
+            bd.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=edge)
+            inner = rad - rim
+            for n in range(den):
+                a0, a1 = -90 + 360 * n / den, -90 + 360 * (n + 1) / den
+                bd.pieslice([cx - inner, cy - inner, cx + inner, cy + inner], a0, a1, fill=fill if n < num else pale)
+                if n < num and item["thing"] == "pizza":  # a few round toppings, kept inside the slice
+                    mid = math.radians((a0 + a1) / 2)
+                    dot = min(inner * 0.13, inner * 0.62 * math.sin(math.pi / den) * 0.6)
+                    for reach in (0.62,) if den > 6 else (0.42, 0.74):
+                        px, py = cx + inner * reach * math.cos(mid), cy + inner * reach * math.sin(mid)
+                        bd.ellipse([px - dot, py - dot, px + dot, py + dot], fill=(206, 60, 40))
+            for n in range(den):
+                a = math.radians(-90 + 360 * n / den)
+                bd.line([(cx, cy), (cx + inner * math.cos(a), cy + inner * math.sin(a))], fill=ink, width=8)
+        else:
+            rows = 2 if den % 2 == 0 and den > 4 else 1
+            cols = den // rows
+            bw = big.width - 24
+            bh = min(big.height - 24, bw * (0.62 if rows == 2 else 0.5))
+            x0, y0 = 12, (big.height - bh) / 2
+            for n in range(den):
+                row, col = divmod(n, cols)
+                cell = [x0 + bw * col / cols + 5, y0 + bh * row / rows + 5, x0 + bw * (col + 1) / cols - 5,
+                        y0 + bh * (row + 1) / rows - 5]
+                bd.rounded_rectangle(cell, radius=18, fill=fill if n < num else pale, outline=edge if n < num else pale_edge,
+                                     width=8)
+        image.paste(big.resize((box_w, int(space)), Image.LANCZOS), (int(x), top))
+        mid, y = x + width / 2, top + space + 8
+        font, _, _ = _fit(draw, "12", 130, 66, 62)
+        for text, at in ((str(num), y), (str(den), y + 82)):
+            draw.text((mid, at + 34), text, font=font, fill=(15, 94, 99), anchor="mm")
+        draw.line([(mid - 46, y + 75), (mid + 46, y + 75)], fill=ink, width=7)
+        x += width + gap
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
 def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: str,
                        language: str, question: str = "") -> dict[str, Any] | None:
     """{token, pictures: [{caption, url}]} for the reply's picture story, or None (no story / nothing drawn)."""
@@ -541,9 +669,11 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
     if diagram is None:
         return None
     urls = []
-    for slide, focus, show in zip(slides, diagram["focus"], diagram["show"]):
+    for slide, focus, show, given in zip(slides, diagram["focus"], diagram["show"], diagram["fraction"]):
         try:
-            png = draw_count_scene(show, slide["title"]) if show else draw_scene(diagram, focus, slide["title"])
+            fraction = fraction_for(slide, given, show)
+            png = (draw_fraction_scene(fraction, slide["title"]) if fraction
+                   else draw_count_scene(show, slide["title"]) if show else draw_scene(diagram, focus, slide["title"]))
         except Exception:
             return None
         urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))

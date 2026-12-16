@@ -1906,7 +1906,9 @@ class PosFrontDesk:
             return None
         now = self._now()
         soonest = now + timedelta(minutes=5)
-        if how in ("pickup", "table") and row.get("promise_by"):
+        # A counter order has its buyer standing there: after the shop's closing hour the promise says "tomorrow morning"
+        # (a parcel paid at 22:30 stayed Preparing till 9:20), so only the cooking time counts for it.
+        if how in ("pickup", "table") and row.get("promise_by") and row.get("source") != "counter":
             try:
                 return max(datetime.fromisoformat(row["promise_by"]), soonest).isoformat()
             except (TypeError, ValueError):

@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, open_question, romanized_reading
+from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, open_question, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -115,18 +115,38 @@ def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
     return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
 
 
-def _reply_language_rule(locale: str, words: str | None = None) -> str:
+def _reply_language_rule(locale: str, words: str | None = None, capabilities: Any = None) -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
     from app.services import romanized_language
-    rule = _reply_language_rule_base(locale, words)
+    rule = _chosen_letters_rule(locale, capabilities) or _reply_language_rule_base(locale, words)
     if romanized_language.names_a_language(words):
         # Chat-quality run 2026-11-29: "translate into Telugu" / "poem in Telugu" came back in English letters.
         rule += ("A translation or a text the person asks for IN A NAMED LANGUAGE is written in that language's own "
                  "native script (Telugu in Telugu script, Hindi in Devanagari ...), whatever script the question used; "
                  "only your explanation around it follows the reply language.\n")
     return rule
+
+
+def _chosen_letters_rule(locale: str, capabilities: Any) -> str:
+    """The letters this person chose to READ (read_script.py); "" = no choice, the letters they typed decide."""
+    from app.services import read_script
+    caps = capabilities or ()
+    code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
+    name = _LANGUAGE_NAMES.get(code)
+    if not name or code == "en":
+        return ""
+    if read_script.CAPS[read_script.NATIVE] in caps:
+        return (f"Reply language: {name} ({code}), ALWAYS in {name}'s own native script, also when the person types in "
+                "English letters: they type that way but can READ ONLY the native script (their own choice). Headings, steps "
+                "and every chip too. Keep only brand names, links, numbers and the exact words written on a button in "
+                "English letters. Everyday spoken words.\n")
+    if read_script.CAPS[read_script.LATIN] in caps:
+        return (f"Reply language: {name} ({code}), ALWAYS WRITTEN IN ENGLISH LETTERS (their own choice: they cannot read the "
+                "native script), also when they type or speak in the native script; no native-script character anywhere, "
+                "headings and chips included.\n")
+    return ""
 
 
 def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
@@ -188,8 +208,14 @@ GUIDE_ANSWER_RULES = (
     "1. One line: what this is / what the screen in the attachment is asking (read its visible text).\n"
     "2. What to do now -- numbered steps, one action each; when a form or screen is shown, say what to choose "
     "or type in each field that matters, using the user's own situation from the conversation.\n"
-    "3. Watch out -- at most 3 short points (common mistakes, things that must match, what NOT to click). Write every "
-    "heading in the user's language (Telugu: 'జాగ్రత్తలు' for Watch out, 'తర్వాత' for Next).\n"
+    "3. Watch out -- ONLY real risks of THIS task (common mistakes, things that must match, what NOT to click), at most "
+    "3; none = leave the heading out. Never a filler line, and never a line you are not sure is true. Write every "
+    "heading in the user's language AND in the same letters as the rest of the answer (Telugu script: 'జాగ్రత్తలు' for "
+    "Watch out, 'తర్వాత' for Next; Telugu in English letters: 'Jagrattalu', 'Tarvata').\n"
+    "Cutting a cost, saving or fixing at home (power bill, water, fuel, food ...): start with what makes the BIGGEST "
+    "difference in an ordinary home, say roughly how much it matters (a labelled estimate), and name only things that "
+    "really use or cause it. In every language use the words people speak every day; read each sentence once more: if a "
+    "person would not say it that way, write it simpler.\n"
     "4. Next -- one line: what comes after this step, or what to send next (e.g. a photo of the next screen).\n"
     "When the person asks for it short (in any words: 'in short', 'briefly', 'చిన్నగా చెప్పు'), forget the order above: "
     "only the 2-3 things to do that matter most, one short line each, about 200 characters in all -- no heading, no "
@@ -437,6 +463,13 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "typical prices -- from the evidence when given, else say they vary), then ONE short honest line that booking it "
     "inside ASKODOX is not available yet, and offer to open the best outside app or site. Never say ASKODOX can book "
     "it or has it when it cannot. "
+    "When a seller, website or company will not take back, refund, replace or serve (a wrong / broken / fake thing, a warranty "
+    "refused, a cancelled booking ...), never stop at 'complain again': give the whole ladder in order -- 1 the order page's "
+    "return, with photos; 2 the company's grievance officer (in its help page); 3 the government's National Consumer "
+    "Helpline, free: 1915 (8 AM - 8 PM), WhatsApp 8800001915 or consumerhelpline.gov.in; 4 the consumer commission online "
+    "(e-Jagriti). In India an online seller must take back a thing that is wrong, broken or not as shown; only a changed "
+    "mind follows the shop's own return policy. Bank, insurance, telecom, police matters have their own offices: name that "
+    "one instead. "
     "Learning (any subject, any age, any board -- CBSE, ICSE, any state board, NIOS, IB, Cambridge, any country): "
     "teach like a patient tutor -- small steps, one everyday example from the person's own life, then one short "
     "question to check they understood; if the answer is wrong, explain again with a DIFFERENT example. For a "
@@ -1534,7 +1567,12 @@ class UniversalAIAssistantService:
         prompt = ((GUIDE_ANSWER_RULES + GUIDE_FRIEND_RULES if guide else (
             "You are ASKODOX's decision advisor for people in India. The user wants ADVICE / a DECISION, not a "
             "list of shops. Think like an experienced, honest advisor.\n"
-            "Answer in this order, using short headings and bullet points, in the user's language:\n"
+            "SIZE THE ANSWER TO THE QUESTION FIRST. An everyday question with one clear answer (which size, how many "
+            "litres, which of two, is this enough, when to buy) = a SHORT answer: the answer in line 1, why in 1-2 lines "
+            "with the simple sum, then at most 3 short points that could change it, and one next thing to do; about 500 "
+            "characters, NO numbered headings, nothing said twice. Only a big decision (a lot of money, a loan, a business, "
+            "land, a job, studies, a legal matter) or a person who asks for the full working gets the long form.\n"
+            "Long form -- answer in this order, using short headings and bullet points, in the user's language:\n"
             "1. Your goal (one line: what they are really trying to decide).\n"
             "2. What I still need to know -- ONLY the 1-3 facts that would change the recommendation, and only if "
             "not already known from the conversation. Never re-ask anything already given.\n"
@@ -1544,7 +1582,9 @@ class UniversalAIAssistantService:
             "4. Risks and what could go wrong (be specific; challenge unsafe or unrealistic assumptions politely).\n"
             "5. Options compared (pros / cons of 2-3 realistic alternatives).\n"
             "6. My recommendation and WHY.\n"
-            "7. Next steps (concrete actions; you may offer: 'Say \"show me options\" to see real sellers / offers').\n"
+            "7. Next steps (concrete actions; you may offer, in the user's own language and letters, that they can ask "
+            "to see real sellers / offers).\n"
+            "Everyday spoken words, never bookish ones, in every language.\n"
             "Rules: never invent prices, laws, interest rates, product specs or shop names as facts -- give typical "
             "ranges and say they vary; recommend verifying regulated matters (loans, insurance, licences, tax, "
             "health) with a qualified professional; no result cards are shown for this answer.\n"
@@ -1557,7 +1597,7 @@ class UniversalAIAssistantService:
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
                "sentence comes "
-               "before heading 1; the headings then show the working behind it.\n")
+               "before heading 1 (in the short form it is line 1); the headings then show the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
@@ -1570,9 +1610,10 @@ class UniversalAIAssistantService:
             + money_library.prompt_block(user_text)
             + "After the answer, end with ONE last line exactly like ADVICE_META: {\"key\": ..., \"summary\": ..., "
             "\"severity\": ..., \"repeat_reason\": ...} (or ADVICE_META: null). It is removed before display.\n"
-            + _reply_language_rule(locale, user_text)
+            + _reply_language_rule(locale, user_text, capabilities)
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
+            + kit_pages.prompt_block(user_text, history)
             + answer_corrections.prompt_block(lessons)
             + romanized_reading.prompt_block(reading)
             + f"Conversation so far JSON: {json.dumps(history, ensure_ascii=False)}\n"
@@ -2152,8 +2193,9 @@ class UniversalAIAssistantService:
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
             + ai_choice.cards_block(chat_cards)
             + advice_memory.prompt_block(ledger)
-            + _reply_language_rule(locale, self.own_words(message)) +
+            + _reply_language_rule(locale, self.own_words(message), capabilities) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
+            + kit_pages.prompt_block(self.own_words(message), compact_history)
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)
@@ -2273,7 +2315,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
