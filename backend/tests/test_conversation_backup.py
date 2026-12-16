@@ -119,6 +119,10 @@ def test_the_bar_opens_the_page_the_person_asked_for(monkeypatch):
     w.said = "Tap Add."
     client.post("/api/in-app/guide/ask", json={"question": "how?", "screen": "Items"})
     assert "PAGES THE APP CAN OPEN" not in w.prompts[-1], "older apps: as before"
+    both = {**body, "pages": body["pages"] + [{"key": "b.bills", "name": "My bills"}]}
+    client.post("/api/in-app/guide/ask", json=both)
+    shop, own = w.prompts[-1].split("Their PERSONAL pages")
+    assert "s.bill = " in shop and "b.bills = " in own and "mean the SHOP'S page" in own, "a shop person's bill page = the shop's"
 
 
 def test_clearing_personalization_stops_earlier_chats_and_a_resync_does_not_bring_them_back(monkeypatch):
