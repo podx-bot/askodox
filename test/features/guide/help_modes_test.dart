@@ -330,6 +330,7 @@ void main() {
     for (final p in askodoxScreenHelp.keys) {
       expect(askodoxQuestionsFor(p), isNotEmpty, reason: p);
     }
+    expect(askodoxQuestionsFor('/soon'), isEmpty, reason: 'never "this is a team tool" to a customer');
     for (final e in askodoxPageQuestions.entries) {
       expect(askodoxScreenHelp.containsKey(e.key), isTrue, reason: e.key);
       for (final q in e.value) {

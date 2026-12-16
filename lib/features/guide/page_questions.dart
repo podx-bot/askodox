@@ -183,7 +183,9 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
 List<AskodoxPageQuestion> askodoxQuestionsFor(String pattern) {
   final own = askodoxPageQuestions[pattern] ?? const <AskodoxPageQuestion>[];
   final help = askodoxEyeHelpFor(pattern);
-  if (help == null || help.stepsEn.isEmpty) return own;
+  // "Being built" / sign-in / team pages say for themselves what they are: no general question there.
+  final forwards = pattern.startsWith('/my-shop/') || pattern.startsWith('/catalog-');
+  if (help == null || help.stepsEn.isEmpty || (askodoxScreenHelpIsExempt(pattern) && !forwards)) return own;
   return [
     ...own,
     AskodoxPageQuestion(
