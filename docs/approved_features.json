@@ -926,7 +926,7 @@
       "id": "header_location",
       "name": "Header location control (the one place to change location)",
       "purpose": "One location control; the companion menus never duplicate it.",
-      "expected_behavior": "Header chip changes the place; companion ring / floating menu offer no Location action.",
+      "expected_behavior": "Header chip changes the place; companion ring / floating menu offer no Location action. A place picked by hand that is 3+ km from the phone is asked about once above the chat (yes / no / stop), never changed by itself.",
       "roles": [
         "any"
       ],
@@ -937,16 +937,19 @@
         "keys": [
           "askodoxMenu-location",
           "askodoxHeaderMenu",
-          "askodoxHeaderScreenGuide"
+          "askodoxHeaderScreenGuide",
+          "askodoxAwayPlace"
         ],
         "symbols": [
-          "askodoxCompanionMenuActions"
+          "askodoxCompanionMenuActions",
+          "AskodoxAwayPlaceCard"
         ]
       },
       "flags": {},
       "tests": {
         "flutter": [
-          "test/features/companion_hub_test.dart"
+          "test/features/companion_hub_test.dart",
+          "test/features/location/location_away_test.dart"
         ]
       },
       "dependencies": [],
@@ -955,6 +958,10 @@
         {
           "pr": "post-1312",
           "change": "duplicate companion Location removed"
+        },
+        {
+          "pr": "location-follows",
+          "change": "a hand-picked place far from the phone is asked about (owner 2026-12-16)"
         },
         {
           "pr": "chat-first-design",

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../features/location/presentation/away_place_card.dart';
 import '../../features/business_story/about_you_interview.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../features/guide_session/guide_reminders.dart';
@@ -341,6 +342,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
       return const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            AskodoxAwayPlaceCard(),
             AskodoxReadyForYouCard(),
             AskodoxAboutYouChipStrip(),
             AskodoxMorningBriefChipStrip(),
@@ -367,6 +369,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
       );
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
+      const AskodoxAwayPlaceCard(),
       const AskodoxReadyForYouCard(),
       const AskodoxAboutYouChipStrip(),
       const AskodoxMorningBriefChipStrip(),
