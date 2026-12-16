@@ -109,6 +109,19 @@ AskodoxBoxMistake? askodoxBoxMistake(AskodoxCheckKind kind, String value) {
   }
 }
 
+/// A 48 px icon button for a layer that has no Overlay above it (a tooltip would fail there); named for screen readers.
+Widget askodoxLayerIcon(String key, IconData icon, String label, VoidCallback onTap, {Color color = AskodoxLook.accentText}) =>
+    Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        key: Key(key),
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(width: 48, height: 48, child: Icon(icon, color: color)),
+      ),
+    );
+
 /// The red ring on the box and the "ఇలా కాదు" card beside it. The card sits ABOVE the box when there is room, so it never
 /// hides the box or the Save button under it; touches elsewhere reach the page.
 class AskodoxMistakeLayer extends StatefulWidget {
@@ -172,12 +185,9 @@ class _AskodoxMistakeLayerState extends State<AskodoxMistakeLayer> with SingleTi
               child: Text(te ? 'ఇలా కాదు' : 'Not like this',
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AskodoxLook.camRec)),
             ),
-            IconButton(
-              key: const Key('askodoxMistakeClose'),
-              tooltip: te ? 'మూసేయి' : 'Close',
-              onPressed: widget.onClose,
-              icon: const Icon(Icons.close_rounded, color: AskodoxLook.muted),
-            ),
+            // No IconButton here: its tooltip needs an Overlay, and this layer sits above the app's own.
+            askodoxLayerIcon('askodoxMistakeClose', Icons.close_rounded, te ? 'మూసేయి' : 'Close', widget.onClose,
+                color: AskodoxLook.muted),
           ]),
           Text(widget.text,
               key: const Key('askodoxMistakeText'),

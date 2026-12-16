@@ -8,6 +8,7 @@ import 'package:podx/core/flags/early_access.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/guide/ask_everywhere.dart';
 import 'package:podx/features/guide/box_check.dart';
+import 'package:podx/features/guide/box_walk.dart';
 import 'package:podx/features/guide/eye_bar.dart';
 import 'package:podx/features/guide/guide_help.dart';
 import 'package:podx/features/guide/guide_help_screen.dart';
@@ -216,6 +217,61 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxMistakeClose')));
     await wait(tester, 100);
     expect(find.byKey(const Key('askodoxMistake')), findsNothing);
+  });
+
+  testWidgets('tapping the empty bar shows this page\'s questions; typed words stay when the line goes', (tester) async {
+    askodoxEyeWatchOn = true;
+    await pumpPage(tester);
+    await tester.showKeyboard(find.byKey(const Key('askodoxEyeBarBox')));
+    await wait(tester, 100);
+    expect(find.text('How do I write money they paid?'), findsOneWidget);
+    expect(_spoken, isEmpty);
+    await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'who owes me');
+    await tester.pump(const Duration(seconds: 20)); // the line's time is up
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+    expect(find.text('who owes me'), findsOneWidget);
+  });
+
+  testWidgets('the box guide tells the same mistake on Next, once (in the app builder, where no Overlay is above it)',
+      (tester) async {
+    final phone = TextEditingController();
+    addTearDown(phone.dispose);
+    final boxes = ValueNotifier<List<AskodoxWalkBox>?>(null);
+    final said = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: TextField(
+            controller: phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Phone number')),
+      ),
+      builder: (context, child) => Stack(fit: StackFit.expand, children: [
+        child!,
+        ValueListenableBuilder(
+          valueListenable: boxes,
+          builder: (_, list, __) => list == null
+              ? const SizedBox.shrink()
+              : AskodoxBoxWalkLayer(boxes: list, te: false, onEnd: (_) {}, speak: said.add, hear: said.add),
+        ),
+      ]),
+    ));
+    await tester.pump();
+    boxes.value = askodoxWalkBoxes();
+    await wait(tester, 500);
+    expect(tester.takeException(), isNull);
+    phone.text = '98765';
+    await tester.tap(find.byKey(const Key('askodoxBoxWalkNext')));
+    await wait(tester, 300);
+    expect(find.byKey(const Key('askodoxBoxWalkWrong')), findsOneWidget);
+    expect(said.last, 'A phone number needs 10 digits.');
+    await tester.tap(find.byKey(const Key('askodoxBoxWalkHear')));
+    await tester.pump();
+    expect(said.last, 'A phone number needs 10 digits.');
+    await tester.tap(find.byKey(const Key('askodoxBoxWalkNext')));
+    await wait(tester, 600);
+    expect(find.byKey(const Key('askodoxBoxWalkReadBack')), findsOneWidget);
+    expect(find.textContaining('Keep it like that?'), findsOneWidget);
   });
 
   test('old settings keep the voice on; one mode turned on from all-off starts alone', () async {

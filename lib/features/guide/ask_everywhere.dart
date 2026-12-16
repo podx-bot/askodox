@@ -1656,6 +1656,7 @@ class _EyeOverlayContent extends StatelessWidget {
     return Stack(children: [
       if (line != null)
         Positioned(
+          key: const ValueKey('askodoxEyeLineSlot'),
           left: 12,
           right: 12,
           bottom: scope.lineBottom,
@@ -1672,6 +1673,8 @@ class _EyeOverlayContent extends StatelessWidget {
         ),
       if (scope.show)
         Positioned(
+          // Keyed: a line coming or going above it must never rebuild the bar (the words typed in it were lost).
+          key: const ValueKey('askodoxEyeBarSlot'),
           left: 0,
           right: 0,
           bottom: scope.lift,

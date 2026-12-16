@@ -256,12 +256,8 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
         ),
         if (widget.hear != null)
-          IconButton(
-            key: const Key('askodoxBoxWalkHear'),
-            tooltip: _te ? 'వినిపించు' : 'Hear it',
-            onPressed: () => widget.hear!(_wrong?.say(_te) ?? w.line),
-            icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
-          ),
+          askodoxLayerIcon('askodoxBoxWalkHear', Icons.volume_up_rounded, _te ? 'వినిపించు' : 'Hear it',
+              () => widget.hear!(_wrong?.say(_te) ?? w.line)),
       ]),
       if (_i == 0 && widget.intro.trim().isNotEmpty) ...[
         const SizedBox(height: 4),
