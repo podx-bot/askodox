@@ -13189,6 +13189,65 @@
       ]
     },
     {
+      "id": "counter_fast_bill_delivery",
+      "name": "Counter bill: number pad, Show, one-tap cash + delivery / table / parcel in one place",
+      "purpose": "Owner 2026-12-16 (phone, Counter bill page): the fast bill must be on the page he uses; Delivery must let him pick who takes it and use the map.",
+      "expected_behavior": "/pos/:id/sale on a phone: flat tiles (a tap = one more), the page's own number pad, Show (camera), Cash in one tap (5 seconds to change), UPI / Due open the pay sheet on that way, Other = the full sheet; type / search boxes open only from the search button (always open on a tall counter screen). Table: no tables yet = how many, right there; a tap on a table sends. Parcel: no name, a token. Delivery: the number finds an earlier customer, map pin or address, who takes it (ASKODOX asks the free people / a person / later), paid or collect there; then the tracking link and Porter / Rapido are one tap away. Nothing goes to the customer by itself.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/receivers",
+          "response_keys": [
+            "receivers",
+            "shop_pin"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPosCash",
+          "askodoxPosUpi",
+          "askodoxPosDue",
+          "askodoxPosShow",
+          "askodoxCounterMap",
+          "askodoxCounterRider-auto",
+          "askodoxCounterTrackShare",
+          "askodoxMenu-helpModes",
+          "askodoxMenuHelpSwitch"
+        ],
+        "symbols": [
+          "AskodoxCounterDelivery",
+          "AskodoxCounterTables",
+          "AskodoxCounterDeliverySent"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_counter_delivery.py",
+          "tests/test_plain_telugu_words.py"
+        ],
+        "flutter": [
+          "test/features/pos/counter_fast_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: counter page fast bill + delivery (owner 2026-12-16 16:02); help modes row in the menu (16:07)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",

@@ -237,7 +237,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
         TextField(
           key: const Key('askodoxTryOnName'),
           controller: _name,
-          decoration: InputDecoration(labelText: te ? 'ఏమిటి (ఐచ్ఛికం)' : 'What it is (optional)', border: const OutlineInputBorder()),
+          decoration: InputDecoration(labelText: te ? 'ఏమిటి (కావాలంటే)' : 'What it is (optional)', border: const OutlineInputBorder()),
         ),
         if (!onMe) ...[
           const SizedBox(height: 10),

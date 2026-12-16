@@ -425,7 +425,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
                   if (t != null) setS(() => due = t);
                 },
                 icon: const Icon(Icons.schedule),
-                label: Text(due == null ? (te ? 'ఎప్పటిలోపు? (ఐచ్ఛికం)' : 'By when? (optional)') : due!.format(ctx)),
+                label: Text(due == null ? (te ? 'ఎప్పటిలోపు? (కావాలంటే)' : 'By when? (optional)') : due!.format(ctx)),
               ),
               FilledButton(
                   key: const Key('askodoxTaskSave'),

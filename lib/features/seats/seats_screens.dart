@@ -144,7 +144,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                 decoration: InputDecoration(labelText: te ? 'ఒక్కో వరుసలో సీట్లు' : 'Seats per row')),
             TextField(controller: classes,
                 decoration: InputDecoration(
-                    labelText: te ? 'తరగతులు (ఐచ్ఛికం): A-C Gold, D-J Silver' : 'Classes (optional): A-C Gold, D-J Silver')),
+                    labelText: te ? 'తరగతులు (కావాలంటే): A-C Gold, D-J Silver' : 'Classes (optional): A-C Gold, D-J Silver')),
           ]),
         ),
         actions: [
@@ -439,9 +439,9 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
             Text('${te ? 'టికెట్ రెడీ ✓' : 'Ticket ready ✓'} $_done',
                 key: const Key('askodoxSeatTicketDone'), style: const TextStyle(fontWeight: FontWeight.w800)),
           if (!widget.customer) ...[
-            TextField(controller: _name, decoration: InputDecoration(labelText: te ? 'పేరు (ఐచ్ఛికం)' : 'Name (optional)')),
+            TextField(controller: _name, decoration: InputDecoration(labelText: te ? 'పేరు (కావాలంటే)' : 'Name (optional)')),
             TextField(controller: _phone, keyboardType: TextInputType.phone,
-                decoration: InputDecoration(labelText: te ? 'ఫోన్ (ఐచ్ఛికం)' : 'Phone (optional)')),
+                decoration: InputDecoration(labelText: te ? 'ఫోన్ (కావాలంటే)' : 'Phone (optional)')),
           ],
           const SizedBox(height: 12),
           FilledButton(

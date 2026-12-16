@@ -207,7 +207,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                   controller: note,
                   maxLength: 160,
                   decoration: InputDecoration(
-                      labelText: te ? 'కారణం (ఐచ్ఛికం)' : 'Reason (optional)', border: const OutlineInputBorder()),
+                      labelText: te ? 'కారణం (కావాలంటే)' : 'Reason (optional)', border: const OutlineInputBorder()),
                 ),
               ]),
               actions: [

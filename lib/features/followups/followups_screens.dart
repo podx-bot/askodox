@@ -656,7 +656,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               TextField(
                   controller: _reward,
                   decoration: InputDecoration(
-                      labelText: te ? 'బహుమతి (ఐచ్ఛికం) — ఉదా: 90% ఫాలో అయితే తగ్గింపు' : 'Reward (optional)')),
+                      labelText: te ? 'బహుమతి (కావాలంటే) — ఉదా: 90% ఫాలో అయితే తగ్గింపు' : 'Reward (optional)')),
               const SizedBox(height: 16),
               SizedBox(
                 height: 56,

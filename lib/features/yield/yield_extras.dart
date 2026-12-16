@@ -218,7 +218,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                 key: const Key('askodoxYieldPortionRate'),
                 controller: rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _box(te ? 'ప్లేట్ అమ్మే ధర (ఐచ్ఛికం)' : 'Selling price of a plate (optional)', '₹')),
+                decoration: _box(te ? 'ప్లేట్ అమ్మే ధర (కావాలంటే)' : 'Selling price of a plate (optional)', '₹')),
             const SizedBox(height: 8),
             Text(
                 te

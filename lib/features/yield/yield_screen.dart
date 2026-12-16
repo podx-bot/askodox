@@ -430,7 +430,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       const SizedBox(height: 10),
       _field('askodoxYieldLive', _live, te ? 'కొన్న మొత్తం బరువు' : 'Weight bought', suffix: 'kg'),
       _field('askodoxYieldRate', _rate, te ? 'కొన్న రేటు (కిలోకి)' : 'Rate (a kg)', suffix: '₹'),
-      _field('askodoxYieldCount', _count, te ? 'సంఖ్య (ఐచ్ఛికం)' : 'Count (optional)'),
+      _field('askodoxYieldCount', _count, te ? 'సంఖ్య (కావాలంటే)' : 'Count (optional)'),
       _field('askodoxYieldTransport', _transport, te ? 'రవాణా' : 'Transport', suffix: '₹'),
       _field('askodoxYieldLabour', _labour, te ? 'దించే కూలి' : 'Unloading', suffix: '₹'),
       _line(te ? 'మొత్తం కొనుగోలు ఖర్చు' : 'Everything spent', askodoxYieldRupees(d.total), keyName: 'askodoxYieldTotal', strong: true),
@@ -457,7 +457,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       y == null
           ? const SizedBox.shrink()
           : _line(te ? 'తగ్గింది' : 'Went down by', '${askodoxYieldKg(d.liveGrams - d.outGrams)} kg', keyName: 'askodoxYieldLost'),
-      _field('askodoxYieldBy', _by, te ? 'ఇతర భాగాలు అమ్మిన ఆదాయం (ఐచ్ఛికం)' : 'Income from by-products (optional)', suffix: '₹'),
+      _field('askodoxYieldBy', _by, te ? 'ఇతర భాగాలు అమ్మిన ఆదాయం (కావాలంటే)' : 'Income from by-products (optional)', suffix: '₹'),
       _line(te ? 'అమ్మే కిలో అసలు ఖర్చు' : 'Real cost of a sellable kg', d.cost == null ? '—' : askodoxYieldRupees(d.cost!),
           keyName: 'askodoxYieldCost', strong: true),
       _next('askodoxYieldNext2', te ? 'రేటుకి వెళ్ళు' : 'Go to the rate', d.cost == null

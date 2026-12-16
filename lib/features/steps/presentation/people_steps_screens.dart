@@ -233,7 +233,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
               controller: _phone,
               keyboardType: TextInputType.phone,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              decoration: InputDecoration(hintText: te ? 'ఐచ్ఛికం' : 'Optional', border: const OutlineInputBorder()),
+              decoration: InputDecoration(hintText: te ? 'కావాలంటే' : 'Optional', border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 10),
             _businessPart(te),
@@ -1723,7 +1723,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             maxLines: 3,
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
-              labelText: te ? 'వాళ్ళని ఏం అడుగుతున్నారు? (ఐచ్ఛికం)' : 'What do you ask of them? (optional)',
+              labelText: te ? 'వాళ్ళని ఏం అడుగుతున్నారు? (కావాలంటే)' : 'What do you ask of them? (optional)',
               hintText: te ? 'ఉదా: రాత్రి షిఫ్ట్, సొంత బైక్' : 'e.g. night shift, own bike',
             ),
           ),

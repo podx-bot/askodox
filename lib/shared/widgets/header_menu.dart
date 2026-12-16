@@ -14,6 +14,8 @@ import '../../features/business/presentation/biz_hub.dart' show askodoxBizHubPro
 import '../../features/home/domain/conversation_language.dart';
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
+import '../../features/guide/eye_bar.dart' show askodoxEyeOnProvider;
+import '../../features/guide/guide_help.dart' show askodoxGuideHelpProvider;
 import '../../features/guide/in_app_guide.dart';
 import '../../features/home/application/conversation_archive.dart'
     show AskodoxChatRequest, askodoxChatRequestProvider, askodoxConversationArchiveProvider;
@@ -479,6 +481,9 @@ class AskodoxMenuBox extends ConsumerWidget {
               // 1. The person / shop card.
               if (seller) _ShopHeader(te: te, color: color, pick: pick) else _PersonHeader(te: te, color: color, pick: pick),
               const SizedBox(height: 12),
+              // Owner 2026-12-16 ("I could not find the help modes anywhere"): right here on both sides, with the one switch.
+              _HelpRow(te: te, color: color, pick: pick),
+              const SizedBox(height: 12),
               // 2. What you need now: pins first, then ASKODOX's picks (2 x 2 tiles), no instructions to learn.
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
@@ -832,6 +837,58 @@ class _ShopHeader extends ConsumerWidget {
         ),
       ),
     ]);
+  }
+}
+
+/// The help modes in the menu: the switch turns all help on / off at once, the rest of the row opens each mode + the tour.
+class _HelpRow extends ConsumerWidget {
+  const _HelpRow({required this.te, required this.color, required this.pick});
+  final bool te;
+  final Color color;
+  final void Function(String) pick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(askodoxEyeOnProvider);
+    return Material(
+      color: AskodoxLook.sheet,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const ValueKey('askodoxMenu-helpModes'),
+        onTap: () => pick('/me/guide-help'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+          child: Row(children: [
+            Icon(Icons.visibility_outlined, color: color, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(te ? 'సహాయ మోడ్స్' : 'Help modes',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                Text(
+                    on
+                        ? (te ? 'ఆన్ · మోడ్స్, టూర్ కోసం నొక్కండి' : 'On · tap for the modes and the tour')
+                        : (te ? 'ఆఫ్ · మోడ్స్, టూర్ కోసం నొక్కండి' : 'Off · tap for the modes and the tour'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              ]),
+            ),
+            Switch(
+              key: const ValueKey('askodoxMenuHelpSwitch'),
+              value: on,
+              onChanged: (v) async {
+                if (!v) askodoxHushGuide();
+                await ref.read(askodoxEyeOnProvider.notifier).set(v);
+                await ref.read(askodoxGuideHelpProvider.notifier).answered();
+              },
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

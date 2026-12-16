@@ -863,7 +863,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
             '$lang · ${quietStart.isEmpty ? (te ? 'ఎప్పుడూ చెప్తుంది' : 'always speaks') : '$quietStart – ${_settings['quiet_end']}'}'),
       if (owner)
         box('bank', Icons.verified_outlined, te ? 'Razorpay అలర్ట్స్' : 'Razorpay alerts',
-            te ? 'ఐచ్ఛికం · పేమెంట్ ప్రొఫైల్' : 'Optional · payment profile'),
+            te ? 'కావాలంటే · పేమెంట్ ప్రొఫైల్' : 'Optional · payment profile'),
     ];
     return [
       const SizedBox(height: 8),

@@ -189,7 +189,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
               controller: _phone,
               keyboardType: TextInputType.phone,
               style: TextStyle(fontSize: big),
-              decoration: InputDecoration(labelText: te ? 'ఫోన్ (ఐచ్ఛికం — మందుల రిమైండర్ కోసం)' : 'Phone (optional, for reminders)')),
+              decoration: InputDecoration(labelText: te ? 'ఫోన్ (కావాలంటే — మందుల రిమైండర్ కోసం)' : 'Phone (optional, for reminders)')),
         const SizedBox(height: 10),
         if (doctors.isEmpty) Text(te ? 'ఇంకా డాక్టర్లను చేర్చలేదు' : 'No doctors added yet'),
         for (final d in doctors)
