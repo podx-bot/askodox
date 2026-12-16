@@ -1006,6 +1006,14 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             print(f"ASKODOX POSTER: made={action is not None} action={decision.get('action') or ''}", flush=True)
             if action is not None:
                 size = action.pop("format", "square")
+                # the chips speak the reply's own letters (owner 2026-12-16: half Telugu, half English letters)
+                from app.services import reply_suggestions
+
+                shown = str(decision.get("reply") or "")
+                typed_te = bool(re.search(r"[\u0c00-\u0c7f]", shown)) and reply_suggestions.native_script(shown)
+                decision = {**decision, "suggestions": [
+                    c for c in decision.get("suggestions") or []
+                    if not typed_te or reply_suggestions.native_script(c)]}
                 card = _add_action(card, decision, action)
                 if size != "story":
                     decision = _chip(decision, ai_choice.chip("poster_story", typed_te, te_locale))

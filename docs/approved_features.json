@@ -7865,7 +7865,8 @@
       "flags": {},
       "history": [
         "2026-12-08 owner, approved canvas 3cVBwKWhUrLaYWBjZxtjAx screens 5-8: bank alert e-mails as a third payment source next to notifications and SMS, matched to the same payment (one row, one voice); fake mail never counted; Gmail forwarding confirmed by ASKODOX; reviewed by a fresh Goldfish reviewer before code (docs/designs/payment-mail)",
-        "2026-12-16 owner: just one switch, no API, no forwarding. My phone payments > Say bank mails (bank_mail_card.dart) reads the phone's own mail notification; forwarding is no longer shown to new people, only to those who set it up (see / stop). NOT PHONE VERIFIED"
+        "2026-12-16 owner: just one switch, no API, no forwarding. My phone payments > Say bank mails (bank_mail_card.dart) reads the phone's own mail notification; forwarding is no longer shown to new people, only to those who set it up (see / stop). NOT PHONE VERIFIED",
+        "2026-12-16 owner's phone test (Rs 1 HDFC credit mail, no sound): a bank mail is read by its money sentence (PaymentAlertParser.parseBankMail), a sender without a bank name is asked about once, and the card says when a bank mail came but was not read (askodoxMineMailMissed). Needs a new release. NOT PHONE VERIFIED"
       ],
       "id": "askodox_payment_mail",
       "name": "ASKODOX payment mail (bank alert e-mails)",
@@ -7890,6 +7891,7 @@
           "askodoxMineMailAskodox",
           "askodoxMineMailHow",
           "askodoxMineMailLast",
+        "askodoxMineMailMissed",
           "askodoxMineMailQuiet",
           "askodoxMineMailSwitch",
           "askodoxPayMailMake",
@@ -11385,7 +11387,7 @@
       ],
       "id": "chat_poster_maker",
       "name": "Posters from chat + pictures you can zoom + story video in the app",
-      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words.",
+      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words. Owner 2026-12-16: posters look like posters -- poster_draw.py draws the occasion (OCCASIONS data), item pictures (assets/poster_art), a big price, every Indian script; nothing said twice; chips in the letters of the reply.",
       "roles": [
         "buyer",
         "seller"

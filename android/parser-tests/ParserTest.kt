@@ -3,8 +3,8 @@ import com.askodox.askodox.PaymentVoicePack
 import com.askodox.askodox.PaymentAlertParser.Result
 
 var fails = 0
-fun check(name: String, title: String?, text: String, expect: String) {
-    val r = PaymentAlertParser.parse(title, text)
+fun check(name: String, title: String?, text: String, expect: String, mail: Boolean = false) {
+    val r = if (mail) PaymentAlertParser.parseBankMail(title, text) else PaymentAlertParser.parse(title, text)
     val got = when (r) {
         is Result.Accepted -> "IN ${r.amountPaise} payer=${r.payer} acct=${r.account} ref=${r.reference}"
         is Result.Outgoing -> "OUT ${r.amountPaise} to=${r.party} acct=${r.account}"
@@ -695,6 +695,45 @@ fun main() {
     check("hdfc mail Rs 1 with banner ad", "HDFC Bank InstaAlerts", hdfcMail1, "OUT 100 to=RAVI TEJA acct=1234")
     check("hdfc mail Rs 1 without banner", "HDFC Bank InstaAlerts", "Dear Customer, Rs.1.00 is debited from your account ending 1234 towards VPA ******9999@ybl (RAVI TEJA) on 26-11-26. UPI transaction reference no.: 641000000001.", "OUT 100 to=RAVI TEJA acct=1234")
     check("proven debit + failed = still not money", "HDFC Bank InstaAlerts", "Rs.1.00 debit from your account ending 1234 FAILED. UPI transaction reference no.: 641000000002. Amount if debited will be reversed", "IGNORED")
+    // Owner's phone 2026-12-16 (real HDFC CREDIT e-mail for Rs 1, made-up name + numbers): the advert above the sentence
+    // made the whole mail "cashback / reward" -> no row, no voice.
+    val hdfcSubject = "View: Account update for your HDFC Bank A/c"
+    val hdfcCredit = "Dear Customer, Greetings from HDFC Bank! We're writing to inform you that Rs.1.00 has been successfully credited to your HDFC Bank account ending in 4321."
+    val hdfcRest = " Transaction Details: a. Date: 16-12-26 b. Sender: RAVI TEJA (VPA: *********teja@axl) c. UPI Reference No.: 712300450678 Need Help? India (Toll-Free): 1800 000 0000"
+    val banner = "PayZapp Pay safely. Stay in control. Get rewarded. Zapp Account Your safe second account MyCards Up to Rs 1,241 Monthly Cashback Download now"
+    val inFull = "IN 100 payer=RAVI TEJA acct=4321 ref=712300450678"
+    check("hdfc credit mail, whole", "alerts@hdfcbank.bank.in", "$hdfcSubject $hdfcSubject\n$hdfcCredit$hdfcRest", inFull, mail = true)
+    check("hdfc credit mail under a cashback banner", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit$hdfcRest", inFull, mail = true)
+    check("hdfc credit mail cut after the account", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit", "IN 100 payer=null acct=4321", mail = true)
+    check("bank mail: landed-cashback advert never gives its own amount", "alerts@hdfcbank.bank.in",
+        "Rs 1,241 cashback credited to your account every month! $hdfcCredit$hdfcRest", inFull, mail = true)
+    check("bank mail with a fraud tip", "HDFC Bank InstaAlerts", "$hdfcCredit Never share your OTP. Do not click unknown links.", "IN 100", mail = true)
+    check("debit mail read the same way as before", "HDFC Bank InstaAlerts", hdfcMail1, "OUT 100 to=RAVI TEJA acct=1234", mail = true)
+    check("subject alone = nothing", "alerts@hdfcbank.bank.in", "$hdfcSubject $hdfcSubject", "IGNORED", mail = true)
+    check("banner alone = nothing", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner", "IGNORED", mail = true)
+    check("failed mail stays not money", "HDFC Bank InstaAlerts", "Your UPI transaction of Rs.500.00 from account **1234 has FAILED. Amount if debited will be reversed", "IGNORED", mail = true)
+    check("offer mail stays not money", "HDFC Bank", "Exclusive offer! Get cashback up to Rs.500 on your HDFC Bank Credit Card. Apply now", "IGNORED", mail = true)
+    check("statement mail stays not money", "HDFC Bank", "Your HDFC Bank Credit Card statement for Nov 2026: Total amount due Rs.12,000.00, payment due date 05-Dec-2026", "IGNORED", mail = true)
+    check("will be credited stays not money", "ICICI Bank", "Dear Customer, Rs 300.00 will be credited to your ICICI Bank Account XX123 in 5-7 days.", "IGNORED", mail = true)
+    yes("a fake link in a mail is never money", PaymentAlertParser.parseBankMail("HDFC Bank", "$hdfcCredit Open bit.ly/x") !is Result.Accepted)
+    yes("the person's own 'not a payment' wins on a mail",
+        PaymentAlertParser.parseBankMail("HDFC Bank", hdfcCredit, learnedKinds = mapOf(PaymentAlertParser.skeleton(hdfcCredit) to "none")) is Result.Ignored)
+    yes("an account mail is noted even with only its subject", PaymentAlertParser.mailAboutBankAccount("alerts", hdfcSubject))
+    yes("a card advert is not noted", !PaymentAlertParser.mailAboutBankAccount("HDFC Bank", "Get a new credit card today"))
+    yes("own bank account named in the words", PaymentAlertParser.namesOwnBankAccount(hdfcCredit) && !PaymentAlertParser.namesOwnBankAccount(banner))
+    // Every mail shape tested above must read the same through the mail reader (all banks, not only HDFC).
+    for ((t, m, want) in listOf(
+        Triple("ICICI Bank", "Dear Customer, Your ICICI Bank Account XX123 has been debited with INR 6,500.00 on 25-Nov-26. Info: UPI-532912345678-RAVI TEJA. The Available Balance is INR 1,000.00.", "OUT 650000"),
+        Triple("SBI", "Dear Customer, your a/c no. XXXXXXXX1234 is credited by Rs.700.00 on 25Nov26 transfer from RAVI Ref No 532912345613", "IN 70000"),
+        Triple("Axis Bank Alerts", "Dear Customer, INR 750.00 was debited from your A/c no. XX1234 on 25-11-2026 at 14:03:11 IST. Transaction Info: UPI/P2A/532912345333/RAVI TEJA", "OUT 75000"),
+        Triple("Kotak Bank", "Rs.200.00 credited to your account xx1234 on 25-11-26 by UPI from ravi@okhdfc. UPI Ref 532912345444", "IN 20000"),
+        Triple("Bank of Baroda", "Rs.500.00 Dr. from A/C XXXXXX1234 and Cr. to ravi@ybl. Ref:532912345602. AvlBal:Rs1200.00", "OUT 50000"),
+        Triple("Canara Bank", "An amount of INR 500.00 has been DEBITED to your account XXX1234 on 25/11/2026 towards UPI/532912345603/RAVI. Total Avail.bal INR 1,200.00", "OUT 50000"),
+        Triple("ICICI Bank", "Dear Customer, Rs 300.00 has been refunded to your ICICI Bank Account XX123 on 25-Nov-26. Info: REFUND/UPI/532912345614", "IN 30000"),
+    )) {
+        check("mail reader: $t", t, m, want, mail = true)
+        check("mail reader under an advert: $t", t, "Get rewarded. Up to Rs 999 cashback on loans. Apply now! $m", want, mail = true)
+    }
     check("offer ad with no account / no ref = not money", "HDFC Bank", "Get offers! Rs 500 cashback when Rs 5000 is debited on your card. Apply now", "IGNORED")
     // ---------------------------------------------------------------- ASKODOX payment mail (owner 2026-12-08)
     // The server sends the bank's own sentence with account numbers cut to XX + last 4 (paymail.mask_accounts) and the
