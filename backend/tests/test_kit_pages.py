@@ -48,3 +48,13 @@ def test_a_guide_has_no_filler_warnings_and_starts_with_the_biggest_thing():
     from app.services.universal_ai_assistant_service import GUIDE_ANSWER_RULES
 
     assert "none = leave the heading out" in GUIDE_ANSWER_RULES and "BIGGEST" in GUIDE_ANSWER_RULES
+
+
+def test_an_everyday_question_gets_a_short_advice():
+    """2026-12-16, "four of us, how many litres of fridge?": right answer, then seven headings and an English phrase."""
+    import inspect
+
+    from app.services.universal_ai_assistant_service import UniversalAIAssistantService
+
+    source = inspect.getsource(UniversalAIAssistantService._advise)
+    assert "SIZE THE ANSWER TO THE QUESTION FIRST" in source and "show me options" not in source
