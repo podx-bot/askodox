@@ -526,6 +526,11 @@ _GENERIC_NAME = {"shop", "store", "centre", "center", "and", "the", "my", "new",
                  "సెంటర్", "स्टोर", "दुकान", "और"}
 
 
+def is_real_name(name: str) -> bool:
+    """A name with a word of its own, not only words for a kind of business ("Tiffin Center")."""
+    return any(t not in _GENERIC_NAME and t not in _kit_words() for t in business_kit.tokens(str(name or "")))
+
+
 def _real_name(biz: Dict[str, Any]) -> bool:
     """The name on the board, not just the kind of shop ("చికెన్ మరియు మటన్ షాప్" is a kind, not a name)."""
     name = str(biz.get("name") or "").strip()

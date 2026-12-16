@@ -11388,7 +11388,7 @@
       ],
       "id": "chat_poster_maker",
       "name": "Posters from chat + pictures you can zoom + story video in the app",
-      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words.",
+      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words. Owner 2026-12-16: posters look like posters -- poster_draw.py draws the occasion (OCCASIONS data), item pictures (assets/poster_art), a big price, every Indian script; nothing said twice; chips in the letters of the reply.",
       "roles": [
         "buyer",
         "seller"
@@ -11421,6 +11421,51 @@
           "askodoxSplitGluedSlides",
           "askodoxAsksExplainLevel"
         ]
+      }
+    },
+    {
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "kit_pages.prompt_block gives the brain (routing + written guide) the pages of the Business Kit kinds the person's own words name: the kind's special pages first (FLOW_PAGES / TOOL_PAGES data), exact buttons, nothing invented; it never starts an action. An answer in English letters never keeps a few native-script words, also with a locked language (script_match.stray_native).",
+      "history": [
+        "2026-12-16 tester: chicken shop and beauty parlour questions got general or invented answers."
+      ],
+      "id": "chat_kind_pages_real_taps",
+      "name": "The chat knows each kind of business's own pages and their real taps",
+      "purpose": "Owner phone tests 2026-12-16: a chicken shop got the list every shop gets, a beauty parlour got invented taps and a reminder that does not exist.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_kit_pages.py"
+        ],
+        "flutter": []
+      }
+    },
+    {
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "Until a person chooses, the answer comes in the letters they typed and the first answer of a chat offers the other letters as ONE chip. The chip, or saying it in any words (routing field letters = native / latin), is kept for that person (table read_script, deleted with the account; a guest: inside the chat) and wins over how they type. All Indian languages.",
+      "history": [
+        "2026-12-16 owner: types Telugu in English letters, can read only Telugu letters; others the other way round."
+      ],
+      "id": "chat_letters_each_person_reads",
+      "name": "Everyone chooses the letters they read",
+      "purpose": "Owner 2026-12-16: how someone types never tells how they read; each person's own wish.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_read_script.py"
+        ],
+        "flutter": []
       }
     },
     {
