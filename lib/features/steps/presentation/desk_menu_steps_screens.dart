@@ -1150,7 +1150,7 @@ class _HeldItems {
   _HeldItems({required this.title, required this.lines, required this.save, this.change});
   final String title;
   final List<String> lines;
-  final Future<Object?> Function(AskodoxPosRepository repo) save;
+  final Future<void> Function(AskodoxPosRepository repo) save;
   final VoidCallback? change;
 }
 

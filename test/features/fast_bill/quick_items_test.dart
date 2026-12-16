@@ -23,7 +23,7 @@ class _Api implements ApiClient {
 
   Future<ApiResult<T>> _go<T>(String method, String path, Object? body) async {
     calls.add(('$method $path', body));
-    final Object? out = path.endsWith('/desk/menu/parse')
+    final Object out = path.endsWith('/desk/menu/parse')
         ? {'items': parsed, 'gst': false}
         : path.split('?').first.endsWith('/desk/menu')
             ? {
