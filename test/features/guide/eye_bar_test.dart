@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -194,6 +195,34 @@ void main() {
     expect(container.read(askodoxEyeOnProvider), isFalse);
     expect(container.read(askodoxGuideHelpProvider).asked, isTrue);
   });
+
+  // Owner 2026-12-16: "I press X, I press Stop, and the voice still goes on to the end."
+  for (final key in ['askodoxEyeLineClose', 'askodoxGuideNewLater', 'askodoxGuideNewNo']) {
+    testWidgets('$key silences the voice at once, and audio still on its way never plays', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      askodoxEyeWatchOn = true;
+      var stops = 0;
+      const device = MethodChannel('com.askodox.app/device');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(device, (call) async {
+        if (call.method == 'stopSpeaking') stops++;
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(device, null));
+      await pumpApp(tester);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(_spoken, isNotEmpty);
+      final turn = askodoxGuideSpeechTurn;
+      stops = 0;
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pump();
+      expect(stops, 1);
+      expect(askodoxGuideSpeechTurn, greaterThan(turn), reason: 'a line whose turn is old never plays');
+      if (key != 'askodoxGuideNewNo') expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('first visit: one question; no = nothing more, and no chat room ever opens by itself; AI explains',
       (tester) async {

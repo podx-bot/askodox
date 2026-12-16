@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/providers/backend_providers.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import '../location/application/location_controller.dart';
 import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart' show AskodoxJson;
@@ -251,6 +251,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
 
   /// ఆపు: stop now, nothing lost. Home asks again tomorrow (once a week after three ఆపు in a row).
   Future<void> _stop() async {
+    askodoxHushGuide();
     final mem = await _memory();
     mem
       ..stoppedAt = DateTime.now().millisecondsSinceEpoch

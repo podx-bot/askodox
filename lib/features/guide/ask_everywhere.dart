@@ -62,6 +62,7 @@ class AskodoxAskLayer extends ConsumerStatefulWidget {
 
 class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   bool _queued = false;
+  String? _voicePath;
   bool _open = false;
 
   // Owner 2026-12-04 (app audit): the tab covered list arrows while reading. While a page scrolls it shrinks to a thin
@@ -173,6 +174,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   // The router notifies while the app is still building a frame: redraw after it.
   void _changed() {
+    // Another page: what was being said about the one before stops (a walkthrough / test run speaks its own steps).
+    if (askodoxEyeBarOn && mounted) {
+      final path = _where().$2;
+      final moved = _voicePath != null && path != _voicePath;
+      _voicePath = path;
+      final ownVoice = ref.read(askodoxGuideProvider) != null ||
+          (ref.exists(askodoxTestGuideProvider) && ref.read(askodoxTestGuideProvider) != null);
+      if (moved && !ownVoice && askodoxGuideSpeechTurn != askodoxGuideHushedTurn) askodoxHushGuide();
+    }
     if (_queued) return;
     _queued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -217,6 +227,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   void _endWalk(bool confirmed) {
+    askodoxHushGuide();
     final done = _walkDone;
     if (!mounted) return;
     setState(() {
@@ -1247,11 +1258,24 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       line: _eyeLine,
       action: _eyeAction,
       chips: _eyeChips,
-      onChip: _eyeChip,
-      buttons: _eyeButtons,
+      onChip: _eyeChip == null
+          ? null
+          : (word) {
+              askodoxHushGuide();
+              _eyeChip?.call(word);
+            },
+      // Whatever the answer is, the question stops being read out the moment a button is pressed.
+      buttons: [
+        for (final b in _eyeButtons)
+          AskodoxEyeButton(b.key, b.label, () {
+            askodoxHushGuide();
+            b.onTap();
+          }, icon: b.icon, main: b.main),
+      ],
       te: _lang() == 'te',
       focusNode: _barFocus,
       onSend: (text) {
+        askodoxHushGuide();
         final page = AskodoxEyeBarWords.forPattern(pattern);
         if (page != null) {
           page(text);
@@ -1267,6 +1291,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         if (line != null) _say(line, always: true);
       },
       onClose: () {
+        askodoxHushGuide(); // X = be quiet, the same as Stop
+        _sayTurn++; // an answer still waiting for its voice is not shown either
         _lineTimer?.cancel();
         _lineDone = null; // closed by the person: nothing follows by itself
         _clearLine();

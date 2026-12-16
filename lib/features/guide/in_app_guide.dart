@@ -438,6 +438,18 @@ final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text
 /// Bumped by every guide line; a line whose turn is old never plays.
 int askodoxGuideSpeechTurn = 0;
 
+/// The turn the voice was last silenced at: equal to [askodoxGuideSpeechTurn] = nothing was said since.
+int askodoxGuideHushedTurn = 0;
+
+/// Owner 2026-12-16 ("I press X or Stop and the voice goes on to the end"): X, Stop and every answer to a spoken line
+/// silence it AT ONCE -- the line being heard, its later parts, and a line whose audio is still on its way.
+void askodoxHushGuide() {
+  askodoxGuideHushedTurn = ++askodoxGuideSpeechTurn;
+  unawaited(const MethodChannel('com.askodox.app/device')
+      .invokeMethod<bool>('stopSpeaking')
+      .then<void>((_) {}, onError: (Object _) {}));
+}
+
 /// Speaks an ANSWER (free words for this person, not a fixed guide line) the way Main Chat speaks: in parts, with the
 /// fast live voice, the first part short and the next part asked for while the one before plays. The returned future
 /// ends as soon as the first part STARTS (or there is no voice), so the caller shows the words together with the
@@ -908,7 +920,10 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
                             : (_te ? 'తర్వాతి దశ' : 'Skip step'))),
               TextButton(
                   key: const Key('askodoxGuideStop'),
-                  onPressed: () => ref.read(askodoxGuideProvider.notifier).stop(),
+                  onPressed: () {
+                    askodoxHushGuide();
+                    ref.read(askodoxGuideProvider.notifier).stop();
+                  },
                   child: Text(s.done ? (_te ? 'మూసివేయండి' : 'Close') : (_te ? 'ఆపండి' : 'Stop'))),
             ]),
           ])),
