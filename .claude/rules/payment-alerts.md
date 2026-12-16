@@ -34,3 +34,7 @@ Follow the procedure in `.claude/skills/askodox-payment-alerts/SKILL.md`. The sh
   no voice): mail apps and ASKODOX mail go through `PaymentAlertParser.parseBankMail`, never `parse`. A mail whose sender
   name has no bank in it ("alerts") is only a ❓ row until the person answers it once (`mail_sender`). The mail app's group
   head is read only on phones where that app never shows a mail by itself.
+- **Mail + SMS + app notification = one voice, at once** (owner 2026-12-16): `handle` is one message at a time (never remove
+  its lock); a ❓ mail row (`ASKED_MAIL_DOUBTS`) gives its place to the SMS / app message that proves it, and that one is
+  SAID; the same UPI reference proves an unnamed mail sender. The tune starts the moment the payment is read
+  (`Player.reserve`), the voice follows; a clear debit never waits, only an unsure one (`debitWaitMs`).

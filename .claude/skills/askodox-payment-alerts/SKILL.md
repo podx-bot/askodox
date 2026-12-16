@@ -138,6 +138,13 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     (`PaymentAlertParser.looksAdvert`; old kept ones are dropped in `unknowns`). Server `EXTRA_REJECT_PHRASES` carry the
     same words to phones already installed (owner 2026-12-14).
 
+25. Mail, SMS and app notification of ONE payment in any order = one voice, one row (owner 2026-12-16): the gate runs all
+    six orders at 0 / 1 / 20 / 55 minutes with the real HDFC mail. `handle` is synchronized. A ❓ mail row never swallows
+    the payment silently: `takeAskedMail` hands it to the message that proves it, which is said. Sound at once:
+    `Player.reserve` starts the tune when the payment is read, missing voice parts are waited for only
+    `PaymentVoicePack.partsBudgetMs` (1.8 s when the phone can say it itself). Only an UNSURE debit waits 60 s
+    (`debitWaitMs`); a clear one the bank contradicts later is taken back by the "sorry" voice.
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.

@@ -59,7 +59,8 @@ class Sim {
     private fun put(pkg: String, kind: String, title: String?, text: String, atMin: Long, summary: Boolean,
                     taken: MutableSet<Int>): String {
         val at = base + atMin * 60_000L
-        val msg = when (val r = PaymentAlertParser.parse(title, text)) {
+        val mail = kind == "email" || kind == "paymail" // the phone reads a bank's mail by its money sentence
+        val msg = when (val r = if (mail) PaymentAlertParser.parseBankMail(title, text) else PaymentAlertParser.parse(title, text)) {
             is Result.Accepted -> PaymentAlertParser.Msg(pkg, kind, "in", r.amountPaise, at, r.account, r.reference,
                 PaymentAlertParser.upiHandleTail("${title ?: ""} $text"), r.payer, bankSms = kind in PaymentAlertParser.BANK_KINDS,
                 summary = summary, textKey = PaymentAlertParser.messageKey(text))
@@ -721,6 +722,43 @@ fun main() {
     yes("an account mail is noted even with only its subject", PaymentAlertParser.mailAboutBankAccount("alerts", hdfcSubject))
     yes("a card advert is not noted", !PaymentAlertParser.mailAboutBankAccount("HDFC Bank", "Get a new credit card today"))
     yes("own bank account named in the words", PaymentAlertParser.namesOwnBankAccount(hdfcCredit) && !PaymentAlertParser.namesOwnBankAccount(banner))
+    // Owner 2026-12-16 ("mail, SMS and notification of one payment: join them, one sound"): the real HDFC mail with the
+    // bank's SMS and the app's notification, in EVERY order, in the same minute or minutes / hours apart.
+    val three = listOf(
+        listOf(GMAIL, "email", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit$hdfcRest"),
+        listOf(SMS, "sms", "AX-HDFCBK-S", "Credit Alert! Rs.1.00 credited to HDFC Bank A/c XX4321 on 16-12-26 from VPA *teja@axl (UPI 712300450678)"),
+        listOf(PHONEPE, "upi", "Received Rs 1", "RAVI TEJA sent Rs 1 to you."),
+    )
+    for (order in listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))) {
+        for (gap in listOf(0L, 1L, 20L, 55L)) Sim().run {
+            for ((n, i) in order.withIndex()) three[i].let { (p, k, t, m) -> any(p, k, t, m, n * gap) }
+            yes("3 sources, order $order, $gap min apart = one voice, one row", spoken == 1 && rows.size == 1)
+            yes("3 sources, order $order, $gap min: name + reference kept",
+                rows[0].reference == "712300450678" && PaymentAlertParser.samePayer(rows[0].payer, "RAVI TEJA"))
+        }
+    }
+    Sim().run { // the cut mail (no reference, no name) still joins the SMS and the app
+        three[1].let { (p, k, t, m) -> any(p, k, t, m, 0) }
+        any(GMAIL, "email", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit", 3)
+        three[2].let { (p, k, t, m) -> any(p, k, t, m, 4) }
+        yes("a cut mail joins too", spoken == 1 && rows.size == 1)
+    }
+    Sim().run { // two customers pay Rs 1 each: both are said, whatever source tells them
+        three.forEach { (p, k, t, m) -> any(p, k, t, m, 0) }
+        any(GMAIL, "email", "alerts@hdfcbank.bank.in", "$hdfcCredit$hdfcRest".replace("712300450678", "712300459999").replace("RAVI TEJA", "SITA"), 2)
+        any(SMS, "sms", "AX-HDFCBK-S", "Credit Alert! Rs.1.00 credited to HDFC Bank A/c XX4321 on 16-12-26 from VPA *sita@axl (UPI 712300459999)", 2)
+        yes("two payments of the same amount stay two", spoken == 2 && rows.size == 2)
+    }
+    Sim().run { // money that went out
+        any(PHONEPE, "upi", null, "Paid Rs 1 to RAVI TEJA", 0)
+        any(SMS, "sms", "AX-HDFCBK-S", "Sent Rs.1.00 From HDFC Bank A/C *1234 To RAVI TEJA On 26/11/26 Ref 641000000001", 1)
+        any(GMAIL, "email", "HDFC Bank InstaAlerts", hdfcMail1, 2)
+        yes("a paid amount from 3 sources = one voice", spoken == 1 && rows.size == 1)
+    }
+    yes("a clear debit is said at once", PaymentAlertParser.debitWaitMs(bankSms = false, unsure = false) == 0L)
+    yes("the bank's word is said at once", PaymentAlertParser.debitWaitMs(bankSms = true, unsure = true) == 0L)
+    yes("an unsure debit waits for the bank", PaymentAlertParser.debitWaitMs(bankSms = false, unsure = true) == 60_000L)
+    yes("a voice the phone keeps never waits long", PaymentVoicePack.partsBudgetMs(true) < 2_000L)
     // Every mail shape tested above must read the same through the mail reader (all banks, not only HDFC).
     for ((t, m, want) in listOf(
         Triple("ICICI Bank", "Dear Customer, Your ICICI Bank Account XX123 has been debited with INR 6,500.00 on 25-Nov-26. Info: UPI-532912345678-RAVI TEJA. The Available Balance is INR 1,000.00.", "OUT 650000"),
