@@ -165,7 +165,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
             controller: _note,
             maxLines: 2,
             decoration: InputDecoration(
-                border: const OutlineInputBorder(), labelText: te ? 'షాపుకి మాట (ఐచ్ఛికం)' : 'Note to the shop (optional)'),
+                border: const OutlineInputBorder(), labelText: te ? 'షాపుకి మాట (కావాలంటే)' : 'Note to the shop (optional)'),
           ),
           line,
           const SizedBox(height: 6),

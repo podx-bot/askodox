@@ -179,10 +179,10 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
           const SizedBox(height: 10),
           AskodoxNumberField(
               key: const Key('askodoxTaxSalary'), controller: _salary,
-              label: te ? 'వార్షిక జీతం (ఐచ్ఛికం)' : 'Annual salary (optional)', suffix: '₹'),
+              label: te ? 'వార్షిక జీతం (కావాలంటే)' : 'Annual salary (optional)', suffix: '₹'),
           AskodoxNumberField(
               key: const Key('askodoxTaxOther'), controller: _other,
-              label: te ? 'ఇతర ఆదాయం — వ్యాపారం, వడ్డీ, అద్దె (ఐచ్ఛికం)' : 'Other income — business, interest, rent (optional)',
+              label: te ? 'ఇతర ఆదాయం — వ్యాపారం, వడ్డీ, అద్దె (కావాలంటే)' : 'Other income — business, interest, rent (optional)',
               suffix: '₹'),
           AskodoxNumberField(
               key: const Key('askodoxTaxDeductions'), controller: _deductions,

@@ -428,6 +428,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskOrders(String biz, {String lane = 'active'}) =>
       _send('GET', '${_b(biz)}/desk/orders', query: {'lane': lane});
   Future<AskodoxJson> deskStaffPlace(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/orders', body: body);
+  /// Earlier delivery customers (name, address, map pin) -> {receivers: [...], shop_pin}; [phone] = the digits typed so far.
+  Future<AskodoxJson> deskReceivers(String biz, {String phone = ''}) =>
+      _send('GET', '${_b(biz)}/desk/receivers', query: {if (phone.isNotEmpty) 'phone': phone});
   Future<AskodoxJson> deskConfirm(String biz, String id, Map<String, bool> decisions) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/confirm', body: {'decisions': decisions});
   Future<AskodoxJson> deskReject(String biz, String id, String reason) =>

@@ -74,7 +74,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. name@gmail.com',
     exampleTe: 'ఉదా: name@gmail.com',
     helpEn: 'Optional. Only for receipts and account messages.',
-    helpTe: 'ఐచ్ఛికం. రసీదులు, ఖాతా సందేశాల కోసం మాత్రమే.',
+    helpTe: 'కావాలంటే రాయండి. రసీదులు, ఖాతా సందేశాల కోసం మాత్రమే.',
     optional: true,
     check: _email,
   );
@@ -118,7 +118,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. 37ABCDE1234F1Z5',
     exampleTe: 'ఉదా: 37ABCDE1234F1Z5',
     helpEn: 'Optional. 15 letters and numbers from your GST certificate.',
-    helpTe: 'ఐచ్ఛికం. మీ GST సర్టిఫికేట్‌లోని 15 అక్షరాలు, అంకెలు.',
+    helpTe: 'కావాలంటే రాయండి. మీ GST సర్టిఫికేట్‌లోని 15 అక్షరాలు, అంకెలు.',
     optional: true,
     check: _gstin,
   );
@@ -198,7 +198,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. Size: 8, 9, 10',
     exampleTe: 'ఉదా: Size: 8, 9, 10',
     helpEn: 'Optional. Sizes, colours or weights you have, separated by commas.',
-    helpTe: 'ఐచ్ఛికం. మీ దగ్గర ఉన్న సైజులు, రంగులు, బరువులు -- కామాలతో.',
+    helpTe: 'కావాలంటే రాయండి. మీ దగ్గర ఉన్న సైజులు, రంగులు, బరువులు -- కామాలతో.',
     optional: true,
   );
 
@@ -316,7 +316,7 @@ class _AskodoxGuidedFieldState extends ConsumerState<AskodoxGuidedField> {
                     style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F5E63), fontWeight: FontWeight.w700)),
                 if (widget.guide.optional) ...[
                   const SizedBox(height: 6),
-                  Text(te ? 'ఇది ఐచ్ఛికం -- ఖాళీగా వదిలేయొచ్చు.' : 'This one is optional -- you may leave it empty.',
+                  Text(te ? 'కావాలంటే రాయండి -- ఖాళీగా వదిలేయొచ్చు.' : 'This one is optional -- you may leave it empty.',
                       style: const TextStyle(fontSize: 12.5, color: Color(0xFF57432F))),
                 ],
               ]),

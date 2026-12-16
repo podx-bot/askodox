@@ -230,7 +230,7 @@ void main() {
         AskodoxReading('weight', 1.235, 'kg'),
         AskodoxReading('weight', 1.235, 'kg'),
       ]);
-      await tester.tap(find.byKey(const ValueKey('askodoxPosProduct-p1')));
+      await tester.longPress(find.byKey(const ValueKey('askodoxPosProduct-p1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('askodoxPosReadScale')));
       // The read waits on async device / stream work; let fake time run (well under the 15 s timeout).

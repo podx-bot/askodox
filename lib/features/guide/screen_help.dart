@@ -909,11 +909,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'బాకీలకు "కస్టమర్ల లిస్ట్"; రాత్రి "రోజు ముగింపు".',
   ]),
   '/pos/:id/sale': _H('Counter bill', 'కౌంటర్ బిల్లు', [
-    'Tap items (or scan a barcode photo) to add them.',
-    'Tap Pay, add how the customer paid, then Issue.',
+    'Tap an item: each tap adds one. Or tap the count on the number pad first, then the item. Hold an item for its exact weight.',
+    '"Show" opens the camera: show the goods and the counts fill in. Then tap Cash, UPI or Due: the bill is made.',
+    'For Table, Parcel or Delivery tap that word first. Delivery asks the number, the place on the map and who takes it.',
   ], [
-    'సరుకులు నొక్కి చేర్చండి (లేదా బార్‌కోడ్ ఫోటో స్కాన్ చేయండి).',
-    '"పే" నొక్కి కస్టమర్ ఎలా కట్టారో చేర్చి "ఇష్యూ" నొక్కండి.',
+    'ఐటమ్ నొక్కండి: ఒక్కో నొక్కుకి ఒకటి. లేదా కింద నంబర్ నొక్కి, తర్వాత ఐటమ్ నొక్కండి. సరైన తూకానికి ఐటమ్ నొక్కి పట్టుకోండి.',
+    '"చూపించు" కెమెరా తెరుస్తుంది: సరుకు చూపిస్తే లెక్క నిండుతుంది. తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కితే బిల్లు అయిపోతుంది.',
+    'టేబుల్, పార్సిల్, డెలివరీ అయితే ముందు ఆ మాట నొక్కండి. డెలివరీలో నంబర్, మ్యాప్‌లో చోటు, ఎవరు తీసుకెళ్తారో అడుగుతుంది.',
   ]),
   '/pos/:id/items': _H('Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', [
     'The number on top is how many items you have. Search the list and tap an item to open it: its stock, units, prices, offer and photo are there. The big button adds an item.',
@@ -1227,7 +1229,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Tap "Check". You see which RBI marks were seen: thread, colour change, watermark, see-through numeral.',
     'A ✗ means do not accept the note and get it checked at a bank. A phone never confirms a note is real.',
   ], [
-    'ఒక్క నోటు 3 ఫోటోలు తీయండి: చదునుగా, వంచి, లైట్ ముందు పట్టుకుని. UV టార్చ్‌లో 4వ ఫోటో ఐచ్ఛికం.',
+    'ఒక్క నోటు 3 ఫోటోలు తీయండి: చదునుగా, వంచి, లైట్ ముందు పట్టుకుని. కావాలంటే UV టార్చ్‌లో 4వ ఫోటో కూడా తీయండి.',
     '"చెక్ చేయి" నొక్కండి. దారం, రంగు మార్పు, వాటర్‌మార్క్, లోపలి అంకె — ఏ RBI గుర్తులు కనిపించాయో చూపిస్తుంది.',
     '✗ వస్తే ఆ నోటు తీసుకోకండి, బ్యాంక్‌లో చెక్ చేయించండి. ఫోన్ అసలు నోటు అని ఎప్పుడూ నిర్ధారించదు.',
   ]),
@@ -1643,7 +1645,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Add each screen, bus or hall once: rows and seats per row (classes optional).',
     'Add a show or trip with its time and ticket price. Customers book from the app; you sell at the counter.',
   ], [
-    'ప్రతి స్క్రీన్, బస్ లేదా హాల్ ఒక్కసారి కలపండి: వరుసలు, ఒక్కో వరుసలో సీట్లు (తరగతులు ఐచ్ఛికం).',
+    'ప్రతి స్క్రీన్, బస్ లేదా హాల్ ఒక్కసారి కలపండి: వరుసలు, ఒక్కో వరుసలో సీట్లు (కావాలంటే తరగతులు కూడా).',
     'సమయం, టికెట్ ధరతో షో లేదా ట్రిప్ కలపండి. కస్టమర్లు యాప్‌లో బుక్ చేస్తారు; మీరు కౌంటర్‌లో అమ్మొచ్చు.',
   ]),
   '/biz/:id/seats/gate': _H('Ticket check at the gate', 'గేట్ దగ్గర టికెట్ చెక్', [

@@ -840,6 +840,36 @@ class PosFrontDesk:
         shops = sorted(out.values(), key=lambda s: (not s["open"], -s["items"], s["name"].lower()))
         return shops[:limit]
 
+    def receivers(self, business_id: str, user: str, phone: str = "") -> Dict[str, Any]:
+        """Who this shop delivered to before + its customer list, newest first: one tap fills the delivery (owner
+        2026-12-16). Floor people only; ``phone`` = the digits typed so far."""
+        digits = re.sub(r"\D", "", str(phone or ""))[-10:]
+        with self.store._connect() as conn:
+            self._floor(conn, business_id, user)
+            rows: Dict[str, Dict[str, Any]] = {}
+
+            def add(number: Any, name: Any, address: Any, landmark: Any = "", lat: Any = None, lng: Any = None) -> None:
+                key = phone_key(str(number or ""))[-10:]
+                if len(key) != 10 or (digits and not key.startswith(digits)):
+                    return
+                row = rows.setdefault(key, {"phone": key, "name": "", "address": "", "landmark": "", "lat": None, "lng": None})
+                row["name"] = row["name"] or str(name or "")
+                if not row["address"] and row["lat"] is None and (address or lat is not None):
+                    row.update(address=str(address or ""), landmark=str(landmark or ""), lat=lat, lng=lng)
+
+            for r in conn.execute("SELECT customer_phone, customer_name, address, landmark, lat, lng FROM pos_desk_orders"
+                                  " WHERE business_id = ? AND customer_phone != '' AND kind = 'delivery' ORDER BY placed_at"
+                                  " DESC LIMIT 500", (business_id,)):
+                add(r["customer_phone"], r["customer_name"], r["address"], r["landmark"], r["lat"], r["lng"])
+            for r in conn.execute("SELECT phone, name, address FROM pos_customers WHERE business_id = ? ORDER BY updated_at"
+                                  " DESC LIMIT 1000", (business_id,)):
+                add(r["phone"], r["name"], r["address"])
+            pin = self.shop_pins([business_id]).get(business_id)
+        out = list(rows.values())[:20]
+        for row in out:
+            row["km"] = round(self._km(pin, (row["lat"], row["lng"])), 1) if pin and row["lat"] is not None else None
+        return {"receivers": out, "shop_pin": {"lat": pin[0], "lng": pin[1]} if pin else None}
+
     def shop_pins(self, ids: List[str]) -> Dict[str, tuple]:
         """Map pins the owners set in their shop profile (shop_follows.shop_profiles: lat / lng). {} when none."""
         if not ids:
@@ -1307,7 +1337,8 @@ class PosFrontDesk:
                     pos_bargain.spend_deal(conn, line["deal_id"], order_id, now)
             notes = reserved_note + str(payload.get("notes") or "")
             token = 0
-            if src == "desk_phone" or print_quote is not None:
+            if src == "desk_phone" or print_quote is not None or (src == "counter" and kind == "takeaway"):
+                # Owner 2026-12-16: a counter parcel asks for no name -- the token is who it belongs to.
                 # Owner 2026-12-04: the customer at the entrance desk gets a TOKEN (today's count of this shop's orders,
                 # India day) and the kitchen sees the same number on the order.
                 token = self.token_today(conn, business_id)

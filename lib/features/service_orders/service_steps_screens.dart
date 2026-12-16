@@ -192,7 +192,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
               controller: _details,
               maxLines: 2,
               decoration: InputDecoration(
-                  border: const OutlineInputBorder(), labelText: te ? 'ఏం చేయాలి (ఐచ్ఛికం)' : 'What to do (optional)'),
+                  border: const OutlineInputBorder(), labelText: te ? 'ఏం చేయాలి (కావాలంటే)' : 'What to do (optional)'),
             ),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -657,13 +657,13 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
             controller: _warranty,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-                border: const OutlineInputBorder(), labelText: te ? 'వారంటీ రోజులు (ఐచ్ఛికం)' : 'Warranty days (optional)'),
+                border: const OutlineInputBorder(), labelText: te ? 'వారంటీ రోజులు (కావాలంటే)' : 'Warranty days (optional)'),
           ),
           const SizedBox(height: 8),
           TextField(
             key: const Key('askodoxJobQuoteNote'),
             controller: _note,
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఒక మాట (ఐచ్ఛికం)' : 'A note (optional)'),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఒక మాట (కావాలంటే)' : 'A note (optional)'),
           ),
           if (status == 'quoted')
             Padding(

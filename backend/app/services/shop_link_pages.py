@@ -192,7 +192,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
                 f'<label class="pick"><input type="radio" name="kind" value="takeaway"{parcel}> పార్సిల్ — నేను వచ్చి తీసుకుంటా</label>'
                 f'<label class="pick"><input type="radio" name="kind" value="delivery"{delivery}> డెలివరీ — ఇంటికి</label>'
                 f'<textarea name="address" maxlength="240" rows="2" placeholder="డెలివరీ అయితే చిరునామా">{v["address"]}</textarea>'
-                f'<textarea name="note" maxlength="120" rows="2" placeholder="గమనిక (ఐచ్ఛికం): సమయం / కారం తక్కువ">{note}</textarea>'
+                f'<textarea name="note" maxlength="120" rows="2" placeholder="గమనిక (కావాలంటే): సమయం / కారం తక్కువ">{note}</textarea>'
                 # a box people never see; simple bots fill every box
                 '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">'
                 f'<input type="hidden" name="txn" value="{secrets.token_hex(8)}">'

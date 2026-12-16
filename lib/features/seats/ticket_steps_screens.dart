@@ -464,7 +464,7 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
         AskodoxStepSearch(
           fieldKey: const Key('askodoxShowsNearSearch'),
           controller: _q,
-          hint: te ? 'పేరు (ఐచ్ఛికం)' : 'Name (optional)',
+          hint: te ? 'పేరు (కావాలంటే)' : 'Name (optional)',
           onChanged: (_) {
             _debounce?.cancel();
             _debounce = Timer(const Duration(milliseconds: 450), () => unawaited(_load()));
