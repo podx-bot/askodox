@@ -1651,7 +1651,7 @@
    "turns": [
     "Can customers book a slot with me through the app?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {},
    "id": "APP-en-0149"
   },
@@ -1661,7 +1661,7 @@
    "turns": [
     "కస్టమర్లు యాప్ ద్వారా నా దగ్గర స్లాట్ బుక్ చేయొచ్చా?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {
     "script": "te"
    },
@@ -1673,7 +1673,7 @@
    "turns": [
     "क्या ग्राहक ऐप से मेरे यहाँ स्लॉट बुक कर सकते हैं?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {
     "script": "hi"
    },
@@ -1685,7 +1685,7 @@
    "turns": [
     "customers app dwara naa daggara slot book cheyochaa?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {},
    "id": "APP-tl-0152"
   },

@@ -272,7 +272,7 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings",
-                             "profile_memory_facts"):
+                             "profile_memory_facts", "read_script"):
             if memory_table in tables:  # conversation memory goes with the account
                 conn.execute(f"DELETE FROM {memory_table} WHERE user_id=?", (user_id,))
         for team_table in ("work_team_members", "work_team_steps"):
