@@ -963,6 +963,30 @@
       ]
     },
     {
+      "id": "chat_phone_number_guard",
+      "name": "No made-up phone numbers in answers",
+      "purpose": "A customer-care number the AI only remembers can send a person to a fraud caller.",
+      "expected_behavior": "A phone number stays in an answer only when the person gave it, it is a checked public line, or the live evidence holds it (help lines: the company's own or a public site). Others are replaced by where the right number is.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_number_guard.py"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        {
+          "pr": "number-guard",
+          "change": "added after tester question 20 (2026-12-16)"
+        }
+      ]
+    },
+    {
       "id": "provider_readiness",
       "name": "Truthful provider readiness + Check now",
       "purpose": "Admins see real provider state, never key presence.",
