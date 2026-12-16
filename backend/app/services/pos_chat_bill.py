@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.services.pos_store import PERMISSIONS, PosStore
 
-_BILL_WORD = re.compile(r"\bbill\b|\bbilling\b|బిల్|बिल", re.IGNORECASE)
+_BILL_WORD = re.compile(r"\bbill\b|\bbilling\b|బిల్(?:లు)?|बिल", re.IGNORECASE)
 _MARK = r"(?:#|\bno\.?|\bnumber\b|\bitem\b|నంబర్|నెంబర్|నంబరు|नंबर)"
 _QTY_WORDS = {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
@@ -29,6 +29,15 @@ _SPLIT = re.compile(r"[,;\n+]|\band\b|మరియు|और")
 _FILLER = re.compile(r"(?:#|\bx\b|\*|\bqty\b|\bno\.?|\bnumber\b|\bitem\b|నంబర్|నెంబర్|నంబరు|नंबर|\bplates?\b|ప్లేట్లు|ప్లేట్)",
                      re.IGNORECASE)
 MAX_LINES = 40
+# The only words that may stand beside the numbers when the word "bill" is there. Owner's tester 2026-12-16: "remind me
+# at 7 tomorrow to pay the current bill" was read as item no. 7. Any other word = ordinary talk, the assistant answers.
+_BILL_HELPERS = frozenset((
+    "make a an the please new for of no nos pcs pc pieces piece plate plates items number numbers "
+    "do it me give karo kar kardo banao bana de dijiye chey cheyi cheyyi cheyandi cheyyandi veyi veyyi vey veyandi "
+    "kottu kottandi ivvu ivvandi pettu "
+    "చేయి చెయ్యి చెయ్ చేయండి చెయ్యండి వేయి వెయ్యి వెయ్ వేయండి వెయ్యండి కొట్టు కొట్టండి ఇవ్వు ఇవ్వండి పెట్టు పెట్టండి "
+    "నంబర్లు నెంబర్లు ఐటమ్ ఐటమ్స్ పీసులు పీస్ "
+    "करो कर दो बनाओ बना दे दीजिए करें नंबर प्लेट पीस और").split())
 
 
 def _qty_word(segment: str) -> Optional[int]:
@@ -73,6 +82,12 @@ def parse(text: str) -> List[Tuple[int, int]]:
         words = [w for w in leftover.split() if w.lower() not in _QTY_WORDS]
         if words:
             return []
+    else:
+        leftover = re.sub(r"[\d\s,;:+.\-!?*×।\u200c\u200d]", " ", re.sub(_MARK, " ", body, flags=re.IGNORECASE))
+        for word in leftover.lower().split():
+            word = re.sub(r"^x$", "", word)
+            if word and word not in _QTY_WORDS and word not in _BILL_HELPERS and word not in ("మరియు", "and"):
+                return []
     lines = [line for line in (_segment(s) for s in _SPLIT.split(body)) if line]
     marked = re.search(_MARK, raw, re.IGNORECASE) or re.search(r"\d\s*[x×*]\s*\d|(?<![a-z])x\s*\d", raw, re.IGNORECASE)
     if not has_word and len(lines) == 1 and not marked and not re.search(r"[,;+]|\d\s+\d", raw):
