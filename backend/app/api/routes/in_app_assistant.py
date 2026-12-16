@@ -258,7 +258,18 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     typed_script = romanized_language.script_language(user_words)
     if typed_script and "lang_lock" in capabilities:
         locale = typed_script
-    if ("lang_lock" not in capabilities and romanized_language.script_language(user_words) is None
+    # Owner 2026-12-16: "I type in English letters, but I can read only Telugu letters" -- the person's own choice.
+    from app.services import read_script
+    db_path, reader = str(container.settings.database_path), _signed_user(request)
+    letters = read_script.choice(db_path, reader, user_words, history)
+    if read_script.tapped(user_words):
+        read_script.save(db_path, reader, letters)
+        # the chip is one fixed sentence: the talk so far says which language it is about
+        locale = read_script.language_of(user_words if letters == read_script.NATIVE else "", locale) or locale
+    if letters:
+        capabilities.append(read_script.CAPS[letters])
+    if (letters != read_script.NATIVE and "lang_lock" not in capabilities
+            and romanized_language.script_language(user_words) is None
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
@@ -378,13 +389,26 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         decision = {**decision, "reply": override, "mode": "advice", "transactional": False, "search_ready": False}
     decision = _own_shop_order(request, payload, decision)
     from app.services import script_match
-    if isinstance(decision.get("reply"), str) and (
+    if decision.get("letters") in read_script.CAPS:  # said in their own words: kept from now on
+        letters = decision["letters"]
+        read_script.save(db_path, reader, letters)
+    if letters == read_script.NATIVE:
+        if isinstance(decision.get("reply"), str) and not romanized_language.names_a_language(user_words):
+            decision = {**decision, "reply": read_script.to_native(service, user_words, locale, decision["reply"])}
+    elif isinstance(decision.get("reply"), str) and (
             "lang_lock" not in capabilities or script_match.stray_native(user_words, decision["reply"])):
         # Typed in English letters but answered in a native script (the model ignored the SCRIPT RULE, or a fixed
         # Telugu header was added by _own_shop_order above): one
         # rewrite in English letters, only then. A language the person chose (lang_lock) is never touched, except an
         # answer already in English letters with a few native words left in it.
         decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
+
+    if not letters and "suggestions" in capabilities and not payload.history:
+        # ONE offer, under the first answer of a chat, until the person has chosen.
+        chip = read_script.offer(user_words, locale, str(decision.get("reply") or ""))
+        if chip:
+            others = [c for c in decision.get("suggestions") or [] if c != chip]
+            decision = {**decision, "suggestions": [chip, *others][:5]}
 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
@@ -1579,6 +1603,16 @@ def _learn_about_me(request: Request, service: Any, words: str) -> None:
         threading.Thread(target=ai_usage_meter.carry(run), daemon=True, name="askodox-memory-facts").start()
     except Exception:
         logger.exception("in_app_assistant: about-you memory not started")
+
+
+def _signed_user(request: Request) -> str:
+    """The signed-in caller's id, "" for a guest. Never raises."""
+    try:
+        header = request.headers.get("authorization") or ""
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        return str(verify_token(token, request.app.state.container.settings.session_token_secret) or "") if token else ""
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _user_memory(request: Request) -> list[str]:

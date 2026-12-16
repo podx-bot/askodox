@@ -11443,6 +11443,29 @@
       }
     },
     {
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "Until a person chooses, the answer comes in the letters they typed and the first answer of a chat offers the other letters as ONE chip. The chip, or saying it in any words (routing field letters = native / latin), is kept for that person (table read_script, deleted with the account; a guest: inside the chat) and wins over how they type. All Indian languages.",
+      "history": [
+        "2026-12-16 owner: types Telugu in English letters, can read only Telugu letters; others the other way round."
+      ],
+      "id": "chat_letters_each_person_reads",
+      "name": "Everyone chooses the letters they read",
+      "purpose": "Owner 2026-12-16: how someone types never tells how they read; each person's own wish.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_read_script.py"
+        ],
+        "flutter": []
+      }
+    },
+    {
       "id": "shop_video_catalogue",
       "name": "Shop video -> catalogue (every item with photo, condition and price, one confirm)",
       "purpose": "Owner 2026-12-04: a user signs in, drops ONE shop video in the Home chat and says 'ఇవన్నీ అమ్మాలి, మొత్తం పెట్టేయ్' -- ASKODOX reads the whole video and the catalogue is ready to confirm; works for any shop (phones, sarees, furniture, used bikes).",

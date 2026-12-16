@@ -115,18 +115,38 @@ def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
     return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
 
 
-def _reply_language_rule(locale: str, words: str | None = None) -> str:
+def _reply_language_rule(locale: str, words: str | None = None, capabilities: Any = None) -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
     from app.services import romanized_language
-    rule = _reply_language_rule_base(locale, words)
+    rule = _chosen_letters_rule(locale, capabilities) or _reply_language_rule_base(locale, words)
     if romanized_language.names_a_language(words):
         # Chat-quality run 2026-11-29: "translate into Telugu" / "poem in Telugu" came back in English letters.
         rule += ("A translation or a text the person asks for IN A NAMED LANGUAGE is written in that language's own "
                  "native script (Telugu in Telugu script, Hindi in Devanagari ...), whatever script the question used; "
                  "only your explanation around it follows the reply language.\n")
     return rule
+
+
+def _chosen_letters_rule(locale: str, capabilities: Any) -> str:
+    """The letters this person chose to READ (read_script.py); "" = no choice, the letters they typed decide."""
+    from app.services import read_script
+    caps = capabilities or ()
+    code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
+    name = _LANGUAGE_NAMES.get(code)
+    if not name or code == "en":
+        return ""
+    if read_script.CAPS[read_script.NATIVE] in caps:
+        return (f"Reply language: {name} ({code}), ALWAYS in {name}'s own native script, also when the person types in "
+                "English letters: they type that way but can READ ONLY the native script (their own choice). Headings, steps "
+                "and every chip too. Keep only brand names, links, numbers and the exact words written on a button in "
+                "English letters. Everyday spoken words.\n")
+    if read_script.CAPS[read_script.LATIN] in caps:
+        return (f"Reply language: {name} ({code}), ALWAYS WRITTEN IN ENGLISH LETTERS (their own choice: they cannot read the "
+                "native script), also when they type or speak in the native script; no native-script character anywhere, "
+                "headings and chips included.\n")
+    return ""
 
 
 def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
@@ -1583,7 +1603,7 @@ class UniversalAIAssistantService:
             + money_library.prompt_block(user_text)
             + "After the answer, end with ONE last line exactly like ADVICE_META: {\"key\": ..., \"summary\": ..., "
             "\"severity\": ..., \"repeat_reason\": ...} (or ADVICE_META: null). It is removed before display.\n"
-            + _reply_language_rule(locale, user_text)
+            + _reply_language_rule(locale, user_text, capabilities)
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
             + kit_pages.prompt_block(user_text, history)
@@ -2166,7 +2186,7 @@ class UniversalAIAssistantService:
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
             + ai_choice.cards_block(chat_cards)
             + advice_memory.prompt_block(ledger)
-            + _reply_language_rule(locale, self.own_words(message)) +
+            + _reply_language_rule(locale, self.own_words(message), capabilities) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
             + kit_pages.prompt_block(self.own_words(message), compact_history)
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
@@ -2288,7 +2308,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
