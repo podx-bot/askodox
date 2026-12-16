@@ -17,6 +17,7 @@ import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
 import '../../buddy/buddy_screen.dart';
 import '../../guide/guide_help_screen.dart';
+import '../../guide/practice_screen.dart';
 import '../../guide/picture_guide_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
@@ -103,7 +104,10 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-12-12: the talking friend (docs/designs/askodox-buddy).
   GoRoute(path: '/me/buddy', builder: (context, state) => AskodoxBuddyScreen(start: state.uri.queryParameters['start'] ?? '')),
   // Owner 2026-12-14: ONE switch for all guide help + picture guides for steps outside ASKODOX.
-  GoRoute(path: '/me/guide-help', builder: (context, state) => const AskodoxGuideHelpScreen()),
+  GoRoute(
+      path: '/me/guide-help',
+      builder: (context, state) => AskodoxGuideHelpScreen(from: state.uri.queryParameters['from'] ?? '')),
+  GoRoute(path: '/me/practice', builder: (context, state) => const AskodoxPracticeScreen()),
   GoRoute(path: '/me/guide/phone-settings', builder: (context, state) => const AskodoxPictureGuideScreen(kind: 'phone')),
   GoRoute(
       path: '/me/guide/gmail-forward',

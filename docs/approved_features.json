@@ -14148,6 +14148,52 @@
       }
     },
     {
+      "id": "help_modes_practice_page_questions",
+      "name": "Help modes: show, mistakes while typing, voice, practice, ready questions",
+      "purpose": "A person who knows nothing learns by himself: the help is shown as modes he turns on and off, a wrong number is told while he types, and a question about a page is answered at once.",
+      "expected_behavior": "/me/guide-help (Help modes): switches Show (box guide), Mistakes, Voice (off = shown, never spoken by itself; the speaker button still speaks; payment and chat voice untouched), rows Practice (/me/practice: three pretend bills, nothing can be saved) and ready questions of the page he came from; all older guide help switches under More. While typing, box_check.dart checks phone, PIN code, GSTIN and e-mail shapes on the phone only (never sent or spoken back, never UPI / bank / OTP boxes, never blocks Save) and shows a red ring + card beside the box: fix / not on this box. The box guide checks the same on Next and in the read-back. Ready questions (page_questions.dart) open only when asked: long press on the eye, a tap on the empty bar, or the modes page; the answer is typed out from words on the phone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "api": [],
+      "ui": {
+        "widget_keys": [
+          "askodoxHelpModes",
+          "askodoxHelpVoice",
+          "askodoxHelpPractice",
+          "askodoxHelpAskPage",
+          "askodoxMistake",
+          "askodoxPageHelp"
+        ],
+        "symbols": [
+          "askodoxBoxMistake",
+          "AskodoxMistakeLayer",
+          "AskodoxPageHelpSheet",
+          "askodoxPageQuestions",
+          "AskodoxPracticeScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/guide/help_modes_test.dart"
+        ]
+      },
+      "dependencies": [
+        "guide_help_switch_box_walk_picture_guides"
+      ],
+      "status": "approved",
+      "history": [
+        "2026-12-16 owner: show the help as on / off modes, catch mistakes at once, answers like very fast typing; design approved the same day."
+      ]
+    },
+    {
       "id": "payment_history_survives_sign_out",
       "name": "Payment history survives a sign-out",
       "purpose": "The person's payment rows, app / account choices and voice are never lost by signing out, and never shown to another number.",

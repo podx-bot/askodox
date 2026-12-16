@@ -33,6 +33,9 @@ const askodoxEyeBarHeight = 64.0;
 // The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
 
+/// Pages that explain themselves: no "shall I explain this page?", no feedback question by itself (the bar stays).
+const askodoxEyeQuietOn = {'/me/practice'};
+
 /// How long an empty box the person is on waits before the eye says what to write in it and shows ready choices
 /// (owner 2026-12-08: at once, not after the person is already stuck).
 const askodoxEyeIdleBox = Duration(milliseconds: 1500);

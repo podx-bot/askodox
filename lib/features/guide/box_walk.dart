@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import '../../shared/widgets/page_boxes.dart';
+import 'box_check.dart';
 import 'guide_watch.dart' show AskodoxFieldGuideInfo;
 
 /// Owner 2026-12-14 (design canvas RJMwMCayFXpPgzVdhMn31W, board "బాక్స్ గైడ్"): the guide lights up ONE box of the
@@ -29,6 +30,17 @@ class AskodoxWalkBox {
   TextEditingController? get controller => field.controller;
 
   bool get alive => element.mounted && element.renderObject is RenderBox && (element.renderObject as RenderBox).attached;
+
+  /// What is wrong with what is written in it now (a 9-digit phone), or null. Checked on the phone only.
+  AskodoxBoxMistake? get mistake {
+    final keyboard = switch (field.kind) {
+      'phone' => TextInputType.phone,
+      'number' => TextInputType.number,
+      _ => TextInputType.text,
+    };
+    final kind = askodoxCheckKind(field.label, keyboard);
+    return kind == null ? null : askodoxBoxMistake(kind, controller?.text ?? '');
+  }
 
   /// Where the box is on the screen (null = it went away).
   Rect? get globalRect {
@@ -82,6 +94,10 @@ String askodoxWalkReadBack(List<AskodoxWalkBox> boxes, bool te) {
   if (parts.isEmpty) {
     return te ? 'ఇంకా ఏ బాక్స్‌లోనూ రాయలేదు. మళ్లీ మొదటి బాక్స్ చూపించనా?' : 'Nothing is written yet. Show the first box again?';
   }
+  for (final b in boxes) {
+    final wrong = b.mistake;
+    if (wrong != null) return '${b.label}: ${wrong.line(te)} ${te ? 'అలాగే ఉంచనా?' : 'Keep it like that?'}';
+  }
   return te
       ? 'మీరు రాసింది: ${parts.join(', ')}. సరిగ్గా ఉందా?'
       : 'You wrote: ${parts.join(', ')}. Is that right?';
@@ -99,6 +115,7 @@ class AskodoxBoxWalkLayer extends StatefulWidget {
     this.intro = '',
     this.words,
     this.speak,
+    this.hear,
   });
 
   final List<AskodoxWalkBox> boxes;
@@ -112,6 +129,9 @@ class AskodoxBoxWalkLayer extends StatefulWidget {
   final Future<AskodoxWalkWords?> Function(AskodoxWalkBox box)? words;
   final void Function(String line)? speak;
 
+  /// The speaker button: says the line even when the help's voice is off (the person asked).
+  final void Function(String line)? hear;
+
   @override
   State<AskodoxBoxWalkLayer> createState() => _AskodoxBoxWalkLayerState();
 }
@@ -123,6 +143,10 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
   bool _readBack = false;
   final Map<int, AskodoxWalkWords> _better = {};
   int _turn = 0;
+
+  /// The lit box holds something wrong: said once on "Next"; the same value again goes on (it never blocks).
+  AskodoxBoxMistake? _wrong;
+  final Map<int, String> _told = {};
 
   bool get _te => widget.te;
 
@@ -151,6 +175,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
     setState(() {
       _i = i;
       _readBack = false;
+      _wrong = null;
     });
     final box = widget.boxes[i];
     if (box.alive) {
@@ -166,6 +191,19 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
     final base = askodoxWalkLine(box, _te);
     setState(() => _better[i] = AskodoxWalkWords(
         more.line.isEmpty ? base.line : more.line, {...base.examples, ...more.examples}.take(3).toList()));
+  }
+
+  void _next() {
+    final box = widget.boxes[_i];
+    final value = box.controller?.text.trim() ?? '';
+    final wrong = box.mistake;
+    if (wrong != null && _told[_i] != value) {
+      _told[_i] = value;
+      setState(() => _wrong = wrong);
+      widget.speak?.call(wrong.say(_te));
+      return;
+    }
+    unawaited(_show(_i + 1));
   }
 
   void _pick(String value) {
@@ -211,9 +249,16 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
     final n = widget.boxes.length;
     final w = _wordsFor(_i);
     return _card(Column(key: const Key('askodoxBoxWalkCard'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(_te ? 'బాక్స్ ${_i + 1} / $n' : 'Box ${_i + 1} of $n',
-          key: const Key('askodoxBoxWalkCount'),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
+      Row(children: [
+        Expanded(
+          child: Text(_te ? 'బాక్స్ ${_i + 1} / $n' : 'Box ${_i + 1} of $n',
+              key: const Key('askodoxBoxWalkCount'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
+        ),
+        if (widget.hear != null)
+          askodoxLayerIcon('askodoxBoxWalkHear', Icons.volume_up_rounded, _te ? 'వినిపించు' : 'Hear it',
+              () => widget.hear!(_wrong?.say(_te) ?? w.line)),
+      ]),
       if (_i == 0 && widget.intro.trim().isNotEmpty) ...[
         const SizedBox(height: 4),
         Text(widget.intro.trim(),
@@ -224,6 +269,12 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
       ],
       const SizedBox(height: 4),
       Text(w.line, key: const Key('askodoxBoxWalkLine'), style: const TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
+      if (_wrong != null) ...[
+        const SizedBox(height: 6),
+        Text('${_te ? 'ఇలా కాదు. ' : 'Not like this. '}${_wrong!.line(_te)}',
+            key: const Key('askodoxBoxWalkWrong'),
+            style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: AskodoxLook.camRec)),
+      ],
       if (w.examples.isNotEmpty) ...[
         const SizedBox(height: 6),
         Text(_te ? 'ఉదాహరణలు — నొక్కితే నింపుతా:' : 'Examples — tap one to fill it:',
@@ -238,7 +289,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
       Wrap(spacing: 8, runSpacing: 6, children: [
         if (_i > 0)
           _button('askodoxBoxWalkBack', _te ? 'వెనక్కి' : 'Back', () => unawaited(_show(_i - 1))),
-        _button('askodoxBoxWalkNext', _te ? 'తర్వాత' : 'Next', () => unawaited(_show(_i + 1)), main: true),
+        _button('askodoxBoxWalkNext', _te ? 'తర్వాత' : 'Next', _next, main: true),
         _button('askodoxBoxWalkStop', _te ? 'ఆపు' : 'Stop', () => widget.onEnd(false), icon: Icons.stop_rounded),
       ]),
     ]));

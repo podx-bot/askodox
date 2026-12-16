@@ -27,7 +27,7 @@ const askodoxEarlyAccessOpen = <String>[
   // the talking friend (owner 2026-12-12): free, no setup, no money
   '/me/buddy',
   // guide help: one switch + picture guides (owner 2026-12-14), no setup, no money
-  '/me/guide-help', '/me/guide/',
+  '/me/guide-help', '/me/guide/', '/me/practice',
   // My money (owner 2026-12-13, tester advice 32 "అవును, రెండూ చేయండి"): the payments the payment voice heard, in
   // one list
   '/money',
