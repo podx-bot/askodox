@@ -85,8 +85,10 @@ def next_open(at: datetime, open_: str, close: str) -> datetime:
 
 
 def promise(conn: sqlite3.Connection, business_id: str, kind: str, now: datetime,
-            km: Optional[float] = None) -> Dict[str, Any]:
-    """-> {"by": ISO time (UTC) or None, "how": delivery | pickup | table | ask_shop | courier | no_delivery}."""
+            km: Optional[float] = None, at_shop: bool = False) -> Dict[str, Any]:
+    """-> {"by": ISO time (UTC) or None, "how": delivery | pickup | table | ask_shop | courier | no_delivery}.
+    ``at_shop``: the shop took this order in person, so it is open whatever its usual hours say (a counter parcel at
+    9:30 PM was promised for the next morning and never moved, 2026-12-16)."""
     biz = conn.execute("SELECT template FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
     template = (biz["template"] if biz else "") or "general"
     if template in ASK_SHOP:
@@ -98,7 +100,7 @@ def promise(conn: sqlite3.Connection, business_id: str, kind: str, now: datetime
         if km is not None and km > COURIER_KM:
             return {"by": None, "how": "courier"}
     open_, close = shop_hours(conn, business_id)
-    start = next_open(now, open_, close)
+    start = now if at_shop else next_open(now, open_, close)
     ready = start + timedelta(minutes=PREP_MINUTES.get(template, 20))
     if kind == "delivery":
         from app.services.trip_live import FALLBACK_KMPH

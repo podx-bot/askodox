@@ -30,6 +30,9 @@ void main() {
     expect(askodoxMissedMail({'at': at, 'result': 'ignored', 'title': 'alerts', 'text': 'x'}, null)?['title'], 'alerts');
     expect(askodoxMissedMail({'at': at, 'result': 'ignored'}, now.add(const Duration(minutes: 1))), isNull);
     expect(askodoxMissedMail({'at': at, 'result': 'merged'}, null), isNull);
+    final before = now.subtract(const Duration(hours: 1));
+    expect(askodoxMissedMail({'at': at, 'result': 'ignored'}, before), isNull, reason: 'an advert after mails were read');
+    expect(askodoxMissedMail({'at': at, 'result': 'account_off'}, before), isNotNull);
     expect(askodoxMissedMail(null, null), isNull, reason: 'an older app build tells nothing');
   });
 
