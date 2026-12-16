@@ -28,6 +28,7 @@ import 'shared/widgets/chat_pins.dart' show askodoxLiveOrderChip;
 import 'features/home/presentation/askodox_primary_home_screen.dart' show askodoxSpeakTypedReplies, askodoxReplyFollowsInput;
 import 'services/in_app_assistant_service.dart' show askodoxAutoOpenAppActions;
 import 'features/location/application/location_controller.dart' show LocationController;
+import 'features/pos/data/payment_history_keep.dart' show askodoxPayAlertsSessionOver;
 import 'features/pos/data/pos_payment_alerts.dart' show askodoxAutoJoinStaffVoices;
 import 'core/ui/ui_switches.dart';
 import 'config/router/app_router.dart' show appRouterProvider;
@@ -262,6 +263,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
     } on AskodoxStorageUnavailable {
       return;
     }
+    await askodoxPayAlertsSessionOver(prefs, account);
     await askodoxStashAccountData(prefs, account);
     await ref.read(authSessionProvider.notifier).logout();
     if (mounted) AskodoxAppRestart.restart(context);

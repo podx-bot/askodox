@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:podx/features/companion/companion_hub.dart';
 import 'package:podx/features/guide/ask_everywhere.dart';
 import 'package:podx/features/guide/eye_bar.dart';
 import 'package:podx/features/guide/guide_help.dart';
+import 'package:podx/features/guide/guide_pages.dart';
 import 'package:podx/features/guide/guide_sheet.dart';
 import 'package:podx/features/guide/guide_watch.dart';
 import 'package:podx/features/guide/in_app_guide.dart';
@@ -130,6 +132,56 @@ void main() {
     expect(container.read(askodoxChatRequestProvider), isNull);
   });
 
+  testWidgets('"open my bill page" on the bar opens it; a question gets an Open button (owner 2026-12-16)', (tester) async {
+    for (final open in [true, false]) {
+      final router = GoRouter(initialLocation: '/mode', routes: [
+        GoRoute(path: '/mode', builder: (_, __) => const Scaffold(body: Text('MY BUSINESS'))),
+        GoRoute(path: '/me/business/:id/bill', builder: (_, __) => const Scaffold(body: Text('BILL PAGE'))),
+      ]);
+      await tester.pumpWidget(ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          askodoxGuideSpeakerProvider.overrideWithValue((text, language) async {}),
+          askodoxAnswerSpeakerProvider.overrideWithValue((text, language) async {}),
+          askodoxGuidePageLineProvider.overrideWithValue((screen, steps, locale) async => ''),
+          askodoxGuidePagesProvider.overrideWithValue((path) async =>
+              const [AskodoxGuidePage('s.bill', 'Make a bill', 'బిల్లు చేయి', '/me/business/b1/bill')]),
+          askodoxGuideAnswererProvider.overrideWith((ref) => (q, screen, steps, guides, locale) async {
+                ref.read(askodoxGuidePagePickProvider)
+                  ..key = 's.bill'
+                  ..open = open;
+                return 'Make a bill is here.';
+              }),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => AskodoxAskLayer(router: router, child: child!),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('askodoxEyeBarBox')), 'open my bill page');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('askodoxEyeBarSend')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      if (!open) {
+        expect(find.text('BILL PAGE'), findsNothing, reason: 'a question never jumps');
+        await tester.tap(find.byKey(const Key('askodoxEyeOpenPage')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('BILL PAGE'), findsOneWidget);
+      router.dispose();
+    }
+  });
+
+  test('the shop in front is known from its page', () {
+    expect(askodoxShopOfPath('/pos/b1/items'), 'b1');
+    expect(askodoxShopOfPath('/me/business/b2/bill'), 'b2');
+    expect(askodoxShopOfPath('/mode'), '');
+    expect(askodoxAlreadyOn('/pos/b1/sale', '/pos/b1/sale'), isTrue);
+  });
+
   testWidgets('the eye closes and opens with one tap and says so', (tester) async {
     final (container, _) = await pumpApp(tester);
     expect(container.read(askodoxEyeOnProvider), isTrue, reason: 'open by default');
@@ -194,6 +246,34 @@ void main() {
     expect(container.read(askodoxEyeOnProvider), isFalse);
     expect(container.read(askodoxGuideHelpProvider).asked, isTrue);
   });
+
+  // Owner 2026-12-16: "I press X, I press Stop, and the voice still goes on to the end."
+  for (final key in ['askodoxEyeLineClose', 'askodoxGuideNewLater', 'askodoxGuideNewNo']) {
+    testWidgets('$key silences the voice at once, and audio still on its way never plays', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      askodoxEyeWatchOn = true;
+      var stops = 0;
+      const device = MethodChannel('com.askodox.app/device');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(device, (call) async {
+        if (call.method == 'stopSpeaking') stops++;
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(device, null));
+      await pumpApp(tester);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(_spoken, isNotEmpty);
+      final turn = askodoxGuideSpeechTurn;
+      stops = 0;
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pump();
+      expect(stops, 1);
+      expect(askodoxGuideSpeechTurn, greaterThan(turn), reason: 'a line whose turn is old never plays');
+      if (key != 'askodoxGuideNewNo') expect(find.byKey(const Key('askodoxEyeLine')), findsNothing);
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('first visit: one question; no = nothing more, and no chat room ever opens by itself; AI explains',
       (tester) async {

@@ -10,6 +10,10 @@ USER = "app-phone-9400000801"
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
+# The 2026-11-26 numbers: still possible for staff to set, so their rules stay tested. Today's defaults: below.
+OLD_PLAN = {"daily_free_paise": 1000, "first_bonus_pct": 100, "daily_bonus_pct": 10}
+
+
 class Clock:
     def __init__(self):
         self.now = datetime(2026, 11, 26, 9, 0, tzinfo=IST)
@@ -24,13 +28,13 @@ class Clock:
 def _svc(tmp_path, **plan):
     clock = Clock()
     svc = AiCredits(str(tmp_path / "p.db"), clock=clock)
-    svc.update_settings({"charging": True, "rates_paise": {"chat": 100, "image": 400}, "plan": plan}, actor="staff:1")
+    svc.update_settings({"charging": True, "rates_paise": {"chat": 100, "image": 400}, "plan": {**OLD_PLAN, **plan}}, actor="staff:1")
     return svc, clock
 
 
 def test_owner_numbers_are_the_defaults(tmp_path):
     plan = AiCredits(str(tmp_path / "d.db")).settings()["plan"]
-    assert plan == {"daily_free_paise": 1000, "daily_free_days": 0, "first_bonus_pct": 100, "daily_bonus_pct": 10,
+    assert plan == {"daily_free_paise": 0, "daily_free_days": 0, "first_bonus_pct": 50, "daily_bonus_pct": 0,
                     "friend_refill": True, "play_fee_pct": 15}
 
 
@@ -203,7 +207,7 @@ def test_app_gets_percent_bars_and_staff_plan_page_needs_staff(monkeypatch):
     auth = {"Authorization": f"Bearer {issue_token(user, container.settings.session_token_secret)}"}
     client = TestClient(app)
     svc = routes.ai_credits(container)
-    svc.update_settings({"charging": True, "rates_paise": {"chat": 100}, "plan": dict(PLAN_DEFAULTS)}, actor="test")
+    svc.update_settings({"charging": True, "rates_paise": {"chat": 100}, "plan": {**PLAN_DEFAULTS, **OLD_PLAN}}, actor="test")
     try:
         svc.reserve(user, "chat", "http-1")
         mine = client.get("/api/me/ai-credits", headers=auth).json()
@@ -215,3 +219,50 @@ def test_app_gets_percent_bars_and_staff_plan_page_needs_staff(monkeypatch):
         assert client.put("/admin/cc/ai-credits/settings", json={"plan": {"daily_free_paise": 0}}).status_code in (401, 403)
     finally:
         svc.update_settings({"charging": False, "plan": dict(PLAN_DEFAULTS)}, actor="test")
+
+
+def test_owner_plan_2026_12_16_typing_free_bigger_jobs_paid(tmp_path):
+    svc = AiCredits(str(tmp_path / "n.db"), clock=Clock())
+    svc.update_settings({"charging": True}, actor="staff:1")
+    for n in range(40):
+        assert svc.reserve(USER, "chat", f"t{n}")["paise"] == 0, "typing is free, no balance needed"
+    assert svc.reserve(USER, "photo_read", "bill")["paise"] == 0
+    with pytest.raises(CreditsError) as err:
+        svc.reserve(USER, "reasoning", "big")
+    assert err.value.detail["needed_paise"] == 750
+    svc.topup(USER, paise=10000, purchase_id="p1", mode="live")
+    assert svc.balance(USER)["live"] == 15000, "first recharge +50%"
+    svc.topup(USER, paise=10000, purchase_id="p2", mode="live")
+    assert svc.balance(USER)["live"] == 25000 and svc.status(USER)["bonus"]["kind"] == "none", "no daily extra"
+    assert svc.reserve(USER, "reasoning", "big")["paise"] == 750
+
+
+def test_settings_saved_before_the_new_plan_move_once_and_charging_stays_off(tmp_path):
+    import json
+    import sqlite3
+
+    db = str(tmp_path / "o.db")
+    svc = AiCredits(db)
+    old = {"charging": False, "rates_paise": {"chat": 25}, "plan": OLD_PLAN}
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO ai_credit_settings(id, data, updated_at) VALUES(1, ?, '')", (json.dumps(old),))
+    now = svc.settings()
+    assert now["charging"] is False and now["rates_paise"]["chat"] == 0 and now["plan"]["first_bonus_pct"] == 50
+    svc.update_settings({"plan": {"first_bonus_pct": 30}, "rates_paise": {"chat": 5}}, actor="staff:1")
+    after = svc.settings()
+    assert after["plan"]["first_bonus_pct"] == 30 and after["rates_paise"]["chat"] == 5, "staff edits are kept"
+
+
+def test_credits_are_shown_ten_to_a_rupee():
+    from app.services.ai_credits import to_credits
+
+    assert [to_credits(p) for p in (10000, 750, 5, 0)] == [1000, 75, 0.5, 0]
+
+
+def test_the_bigger_job_yes_is_the_paid_chat_use():
+    from app.api.routes.in_app_assistant import _asks_bigger_job
+    from app.services import deep_think
+
+    offer = [{"role": "assistant", "text": "జవాబు. " + deep_think.OFFER_LINES["te"]}]
+    assert _asks_bigger_job(deep_think.CHIPS["te"], []) and _asks_bigger_job("అవును", offer)
+    assert not _asks_bigger_job("అవును", []) and not _asks_bigger_job("బోర్ ఎంత లోతుగా వేయాలి?", offer)

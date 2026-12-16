@@ -765,7 +765,7 @@ Future<int?> askodoxAskAmount(BuildContext context, {required String title, int 
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxStepAmountOk'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () => Navigator.of(sheet).pop(askodoxKeypadPaise(typed)),
                 child: Text(okLabel ?? (te ? 'సరే' : 'OK'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),

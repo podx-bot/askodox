@@ -9,6 +9,26 @@ import '../domain/money_accounts.dart';
 import '../domain/money_ledger.dart';
 import 'pos_repository.dart';
 
+/// Rows of this account that were put away while another number used this phone (owner 2026-12-16; account-scoped).
+const askodoxPayRowsKey = 'askodox.payrows.v1';
+
+/// The shop settings last given to this phone's listener, WITHOUT the sign-in token (account-scoped).
+const askodoxPayShopConfigKey = 'askodox.payalert.shopconfig.v1';
+
+/// "My phone" choices: apps, accounts, names, categories, upcoming payments (account-scoped).
+const askodoxMyPhoneAlertsKey = 'askodox.mine.payalert.v1';
+
+/// The phone's own rows plus the put-away ones, oldest first, each payment once (the phone's own copy wins).
+List<Map<String, Object?>> askodoxMergePayRows(List<Map<String, Object?>> phone, List<Map<String, Object?>> kept) {
+  if (kept.isEmpty) return phone;
+  final ids = {for (final e in phone) '${e['local_id']}'};
+  final older = [for (final e in kept) if (!ids.contains('${e['local_id']}')) {...e, 'archived': true}];
+  int at(Map<String, Object?> e) => e['at_ms'] is num ? (e['at_ms'] as num).toInt() : 0;
+  final out = [...older, ...phone];
+  final order = {for (var i = 0; i < out.length; i++) out[i]: i};
+  return out..sort((a, b) => at(a) == at(b) ? order[a]!.compareTo(order[b]!) : at(a).compareTo(at(b)));
+}
+
 /// The phone side of payment voice alerts (native channel `com.askodox.app/payment_alerts`).
 /// Every method is safe on platforms without the channel (tests, web): it answers "not available".
 class AskodoxPaymentAlertsBridge {
@@ -44,7 +64,16 @@ class AskodoxPaymentAlertsBridge {
       return null;
     }
   }
-  Future<AskodoxJson> configure(AskodoxJson config) => _map('configure', {'config': jsonEncode(config)});
+  Future<AskodoxJson> configure(AskodoxJson config) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(askodoxPayShopConfigKey, jsonEncode({...config}..remove('token')));
+    } catch (_) {}
+    return configureOnce(config);
+  }
+
+  /// Gives the listener its shop settings without remembering them (sign-out / sign-in).
+  Future<AskodoxJson> configureOnce(AskodoxJson config) => _map('configure', {'config': jsonEncode(config)});
 
   /// Owner 2026-12-14 (share a new wording with every phone): bank-SMS SHAPES this phone learned from the person's
   /// answers ([{s: sender id, k: shape, c: in | out | none}] -- fixed words only, never the message). null = an app
@@ -271,6 +300,16 @@ class AskodoxPaymentAlertsBridge {
   /// Delete history rows on this phone (null / empty = all).
   Future<int> deleteEvents([List<String>? localIds]) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final kept = _keptRows(prefs);
+      if (kept.isNotEmpty) {
+        final left = localIds == null || localIds.isEmpty
+            ? const <AskodoxJson>[]
+            : [for (final e in kept) if (!localIds.contains('${e['local_id']}')) e];
+        left.isEmpty ? await prefs.remove(askodoxPayRowsKey) : await prefs.setString(askodoxPayRowsKey, jsonEncode(left));
+      }
+    } catch (_) {}
+    try {
       final n = await _ch.invokeMethod<Object?>('deleteEvents', {'localIds': localIds});
       return n is int ? n : 0;
     } catch (_) {
@@ -308,7 +347,28 @@ class AskodoxPaymentAlertsBridge {
   /// The person's answer for one unknown message: received (speak this wording from now on) or sent (ignore it).
   Future<AskodoxJson> learnUnknown(String id, {required bool received}) => _map('learnUnknown', {'id': id, 'received': received});
 
+  List<AskodoxJson> _keptRows(SharedPreferences prefs) {
+    try {
+      return askodoxPosList(jsonDecode(prefs.getString(askodoxPayRowsKey) ?? '[]'));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// This account's rows: the phone's own plus those put away while another number used the phone. Signed out = none.
   Future<List<AskodoxJson>> localEvents() async {
+    final rows = await phoneRows();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('askodox.payalert.away.v1') == true) return const [];
+      return askodoxMergePayRows(rows, _keptRows(prefs));
+    } catch (_) {
+      return rows;
+    }
+  }
+
+  /// The rows the phone itself holds now, whoever they belong to.
+  Future<List<AskodoxJson>> phoneRows() async {
     try {
       final raw = await _ch.invokeMethod<String>('events');
       return askodoxPosList(jsonDecode(raw ?? '[]'));
@@ -456,7 +516,9 @@ Future<int> askodoxSyncPaymentAlerts(AskodoxPosRepository repo, AskodoxPaymentAl
     String? deviceId) async {
   var sent = 0;
   for (final e in await bridge.localEvents()) {
-    if (e['server_id'] != null || e['upload_error'] != null || e['test'] == true || e['direction'] != null) continue;
+    if (e['server_id'] != null || e['upload_error'] != null || e['test'] == true || e['direction'] != null || e['archived'] == true) {
+      continue;
+    }
     final localId = '${e['local_id'] ?? ''}';
     if (localId.isEmpty) continue;
     final spoken = '${e['spoken'] ?? ''}';
@@ -629,7 +691,7 @@ class AskodoxMyPhoneAlerts {
   String destinationOf(String package) =>
       destinations[package] ?? (askodoxIsBusinessApp(package) ? 'shop' : 'mine');
 
-  static const _key = 'askodox.mine.payalert.v1';
+  static const _key = askodoxMyPhoneAlertsKey;
 
   static Map<String, String> defaultApps() =>
       {for (final e in {...askodoxDefaultPaymentApps, ...askodoxSmsApps}.entries) e.key: '${e.value}'};

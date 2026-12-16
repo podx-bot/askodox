@@ -59,6 +59,11 @@ Rules:
 - label = 1-3 words in the SAME language and script as the SCENES.
 - color = one of teal, blue, green, yellow, orange, pink, purple, grey.
 - "scenes" has EXACTLY one entry per scene, in order; focus = the part indexes that scene talks about ([] = whole).
+- HOW MANY matters in a scene (counting, sums, sharing, "two spoons", "three tablets a day", "5 of 8 seats"): also give
+  that scene "show": [{"icon": "🌸", "count": 2, "label": "Flowers"}] = exactly the things to SEE, with the same number
+  the sentence says (count 1-20). A sum has its groups in order with the sign before the next one:
+  [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ already shows five
+  fingers: count 1. Scenes where the number does not matter have no "show".
 
 SCENES:
 %(scenes)s
@@ -206,7 +211,31 @@ def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | 
         item = raw_scenes[i] if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else {}
         idx = [int(_num(v, -1)) for v in (item.get("focus") or []) if 0 <= int(_num(v, -1)) < len(parts)]
         focus.append(idx[:4])
-    return {"parts": parts, "arrows": arrows, "focus": focus}
+    show = [clean_show(raw_scenes[i].get("show")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else []
+            for i in range(scenes)]
+    return {"parts": parts, "arrows": arrows, "focus": focus, "show": show}
+
+
+MAX_SHOWN = 20
+_SIGNS = {"+": "+", "-": "−", "−": "−", "x": "×", "×": "×", "*": "×"}
+
+
+def clean_show(raw: Any) -> list[dict[str, Any]]:
+    """The things a "how many" scene shows: at most 3 groups and 20 pictures. Anything that cannot be drawn exactly is
+    dropped whole ([] = the ordinary labelled picture): a wrong number of pictures teaches a wrong thing."""
+    groups: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            return []
+        count = _num(item.get("count"))
+        icon = str(item.get("icon") or "").strip()
+        if count != int(count) or not 1 <= count <= MAX_SHOWN or not 0 < len(icon) <= 8 or re.search(r"[A-Za-z0-9<>]", icon):
+            return []
+        groups.append({"icon": icon, "count": int(count), "label": str(item.get("label") or "").strip()[:30],
+                       "sign": _SIGNS.get(str(item.get("sign") or "").strip(), "") if groups else ""})
+    if len(groups) > 3 or sum(g["count"] for g in groups) > MAX_SHOWN:
+        return []
+    return groups
 
 
 # ---------- drawing ----------
@@ -336,6 +365,69 @@ def draw_photo_step(photo: bytes, parts: list[dict[str, Any]], focus: int, numbe
 
 # ---------- keeping a story ----------
 
+def count_spots(count: int, w: float, h: float) -> tuple[int, int]:
+    """(columns, rows) that give `count` pictures the biggest size in a w x h space."""
+    best, size = (1, count), 0.0
+    for cols in range(1, count + 1):
+        rows = -(-count // cols)
+        now = min(w / cols, h / rows)
+        if now > size + 1e-6:
+            best, size = (cols, rows), now
+    return best
+
+
+def draw_count_scene(show: list[dict[str, Any]], title: str) -> bytes:
+    """Phone test 2026-12-16 ("teach my nursery child 1 to 5 with pictures"): "count two flowers" showed ONE flower. A
+    scene about how many shows exactly that many big pictures, with the sign between the groups of a sum."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side, gap, sign_w = 110, 40, 24, 70
+    signs = sum(1 for g in show if g["sign"])
+    room = W - 2 * side - gap * (len(show) - 1) - sign_w * signs
+    # Every group gets room by how many pictures it holds (at least a fifth), so all pictures stay near one size.
+    shares = [max(g["count"] ** 0.5, 1.0) for g in show]
+    x = float(side)
+    for group, share in zip(show, shares):
+        if group["sign"]:
+            font, tw, th = _fit(draw, group["sign"], sign_w - 8, 90, 84)
+            draw.text((x + (sign_w - tw) / 2, top + (H - top - 30) / 2 - th / 2 - 10), group["sign"], font=font,
+                      fill=(43, 26, 11))
+            x += sign_w
+        width = room * share / sum(shares)
+        bottom = H - 30
+        draw.rounded_rectangle([x, top, x + width, bottom], radius=22, fill=(255, 255, 255), outline=(255, 138, 61),
+                               width=5)
+        label_h = 62 if group["label"] else 0
+        inner_w, inner_h = width - 36, bottom - top - 36 - label_h
+        cols, rows = count_spots(group["count"], inner_w, inner_h)
+        cell_w, cell_h = inner_w / cols, inner_h / rows
+        size = int(min(cell_w, cell_h) * 0.86)
+        art = _emoji_picture(group["icon"], size)
+        for n in range(group["count"]):
+            row, col = divmod(n, cols)
+            in_row = min(cols, group["count"] - row * cols)  # the last row stands in the middle
+            cx = x + 18 + inner_w / 2 + (col - (in_row - 1) / 2) * cell_w
+            cy = top + 18 + (row + 0.5) * cell_h
+            if art is not None:
+                image.paste(art, (int(cx - art.width / 2), int(cy - art.height / 2)), art)
+            else:
+                half = size * 0.42
+                draw.ellipse([cx - half, cy - half, cx + half, cy + half], fill=(255, 138, 61), outline=(43, 26, 11), width=4)
+        if group["label"]:
+            text = f"{group['count']} {group['label']}"
+            font, tw, th = _fit(draw, text, inner_w, label_h - 10, 40)
+            draw.text((x + width / 2 - tw / 2, bottom - label_h + (label_h - th) / 2 - 12), text, font=font, fill=(43, 26, 11))
+        x += width + gap
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
 def _folder(database_path: str) -> str:
     return diagram_file.folder(database_path)
 
@@ -382,7 +474,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    return hashlib.sha256(f"{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "2" = stories drawn since counts are shown (2026-12-16): the kept ones from before may show one picture for "two".
+    return hashlib.sha256(f"2|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -448,9 +541,9 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
     if diagram is None:
         return None
     urls = []
-    for slide, focus in zip(slides, diagram["focus"]):
+    for slide, focus, show in zip(slides, diagram["focus"], diagram["show"]):
         try:
-            png = draw_scene(diagram, focus, slide["title"])
+            png = draw_count_scene(show, slide["title"]) if show else draw_scene(diagram, focus, slide["title"])
         except Exception:
             return None
         urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))

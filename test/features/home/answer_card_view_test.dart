@@ -153,6 +153,13 @@ void main() {
       primary: AskodoxCardAction(kind: 'ask', label: 'Is it right for me ?'),
     );
     expect(card.shownReplyIndexes, [0]);
+    // Phone test 2026-12-16: "Check price" above "Check the price".
+    const nearly = AskodoxAnswerCard(
+      headline: 'x',
+      replies: [AskodoxCardReply(label: 'Check price'), AskodoxCardReply(label: 'Other oil options')],
+      primary: AskodoxCardAction(kind: 'ask', label: 'Check the price'),
+    );
+    expect(nearly.shownReplyIndexes, [1]);
     const noMain = AskodoxAnswerCard(headline: 'x', replies: [AskodoxCardReply(label: 'A'), AskodoxCardReply(label: 'B')]);
     expect(noMain.shownReplyIndexes, [0, 1]);
   });

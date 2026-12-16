@@ -27,6 +27,7 @@ import '../../guide/guide_switch.dart';
 import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
+import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsSignedIn;
 import '../../profile/data/user_profile_repository.dart';
 import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
@@ -979,6 +980,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await prefs.setString(_tokenKey, token);
     }
     await prefs.setBool(_completeKey, true);
+    // Owner 2026-12-16: this number's payment history, apps and voice come back as they were before the sign-out.
+    try {
+      await askodoxPayAlertsSignedIn(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}',
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token ?? '');
+    } catch (_) {}
+    if (!mounted) return;
     AskodoxStartupHint.onboardingComplete = true;
     AskodoxStartupHint.justOnboarded = true;
     // Owner 2026-12-07: a returning number whose interview never finished gets it too (Home checks once).

@@ -1,3 +1,5 @@
+import asyncio
+
 from app.api.app_factory import create_app
 from app.api.routes.connected_actions import router as connected_actions_router
 from app.api.routes.public_home import router as public_home_router
@@ -43,3 +45,7 @@ async def start_scheduled_task_runner() -> None:
 async def stop_scheduled_task_runner() -> None:
     await container.scheduled_task_runner.stop()
     await container.periodic_runner.stop()
+    try:  # usage counts still in memory are written before the process ends
+        await asyncio.to_thread(container.usage_report.flush)
+    except Exception:
+        pass

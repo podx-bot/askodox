@@ -438,7 +438,14 @@ def desk_menu_photo(business_id: str, body: MenuPhotoIn, request: Request) -> di
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_desk(request).parse_menu_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "desk-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_desk(request).parse_menu_photo, business_id, user, photos, service)
+        if not out.get("items"):
+            use.empty()
+    return out
 
 
 @router.post("/businesses/{business_id}/desk/menu/shelf")
@@ -447,7 +454,14 @@ def desk_menu_shelf(business_id: str, body: MenuPhotoIn, request: Request) -> di
     photos = _photos(body)
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_desk(request).parse_shelf_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "desk-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_desk(request).parse_shelf_photo, business_id, user, photos, service)
+        if not out.get("items"):
+            use.empty()
+    return out
 
 
 class MenuVideoIn(BaseModel):
@@ -465,6 +479,7 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     import uuid
 
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import plan_use
     from app.services import pos_menu_video
     from app.services.ai_credits import CreditsError
 
@@ -483,20 +498,23 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     container: Any = request.app.state.container
     credits = ai_credits(container)
     ref = f"menuv:{uuid.uuid4().hex}"
-    try:
-        credits.reserve(user, "image", ref)
-    except CreditsError as error:
-        if error.code == "insufficient":
-            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
-        raise
-    try:
-        out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
-                    getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
-    except Exception:
-        credits.release(user, ref)
-        raise
-    if not out.get("items"):
-        credits.release(user, ref)
+    with plan_use(request, business_id, user, "video_catalogue", ref=ref) as use:
+        if use.source == "off":  # shop plans not running: one credits use, as before
+            try:
+                credits.reserve(user, "photo_read", ref, business_id=business_id)
+            except CreditsError as error:
+                if error.code == "insufficient":
+                    raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+                raise
+        try:
+            out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
+                        getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
+        except Exception:
+            credits.release(user, ref)
+            raise
+        if not out.get("items"):
+            use.empty()
+            credits.release(user, ref)
     return out
 
 
@@ -1163,7 +1181,7 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
         return {"values": {}, "used_ai": False, "intent": "values", "guesses": {}, "from_records": [], "hints": {}}
     if body.want == "records":  # page opened: own records only, no model, no credits
         out = service.fill([f.model_dump() for f in body.fields], "", locale=body.locale, want="records",
-                           known=_known_about(request, user, body.locale))
+                           known=_known_about(request, user, body.locale, page_open=True))
         return {k: out[k] for k in ("values", "used_ai", "intent", "guesses", "from_records", "hints")}
     phrase, metered = _phraser(request, body.locale)
     if metered and metered.get("blocked"):
@@ -1175,7 +1193,7 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
             "guesses": out["guesses"], "from_records": out["from_records"], "hints": out["hints"]}
 
 
-def _known_about(request: Request, user: str, locale: str) -> dict:
+def _known_about(request: Request, user: str, locale: str, page_open: bool = False) -> dict:
     """The caller's OWN records for "fill it for me": profile, their shops, what they told the chat. Best effort."""
     from app.services import form_fill as service
 
@@ -1199,7 +1217,12 @@ def _known_about(request: Request, user: str, locale: str) -> dict:
             memory = memory_facts.facts(db, user)
     except Exception:
         pass
-    return service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
+    known = service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
+    if page_open and shops:
+        # Owner phone 2026-12-16: "+ a new shop" came up with his OLD shop's name in the box. A shop that exists shows
+        # its own name, so an EMPTY shop-name box on page open is a NEW shop: never the old one's name.
+        known.pop("shop_name", None)
+    return known
 
 
 # ------------------------------------------------------------------------------------------- table service requests

@@ -77,7 +77,7 @@ class AskodoxReportFace extends StatelessWidget {
           ),
           FilledButton.icon(
             key: const Key('askodoxReportListen'),
-            style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size(48, 48)),
+            style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size(48, 48)),
             onPressed: onListen,
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(te ? 'వినండి' : 'Listen', style: const TextStyle(fontWeight: FontWeight.w900)),

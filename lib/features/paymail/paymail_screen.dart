@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'paymail_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -147,6 +147,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
   }
 
   Future<void> _stop() async {
+    askodoxHushGuide();
     await ref.read(askodoxSignedApiProvider).delete<Map<String, Object?>>('/api/me/paymail');
     if (!mounted) return;
     setState(() {

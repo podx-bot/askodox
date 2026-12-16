@@ -69,6 +69,27 @@ def test_written_answers_use_haiku_unless_think_deeper():
         svc._REQUEST.deep = False
 
 
+def test_a_bigger_job_pays_the_strong_model_once_only_for_the_long_answer():
+    """Owner 2026-12-16: the costly model ran twice (reading the question, ~Rs 9, then the answer)."""
+    from app.services import askodox_self, deep_think
+
+    brain = _brain("hard")
+    prompts = []
+    post = brain.http.post
+
+    def spy(url, *, headers=None, json=None, timeout=None):
+        prompts.append((json["model"], svc.UniversalAIAssistantService.content_text(json["messages"][0]["content"])))
+        return post(url, headers=headers, json=json, timeout=timeout)
+
+    brain.http.post = spy
+    history = [{"role": "user", "text": "5 లక్షల లోన్ తీసుకుని షాపు పెట్టాలా?"}, {"role": "assistant", "text": "ఆలోచించండి."}]
+    out = brain.decide(deep_think.CHIPS["te"], locale="te", history=history)
+    strong = [p for model, p in prompts if model == "claude-sonnet-5-5"]
+    assert len(strong) == 1 and out["deep"] is True and out["reply"].startswith("answer")
+    assert askodox_self.prompt_block() not in strong[0]
+    svc._REQUEST.deep = False
+
+
 def test_old_switch_brings_back_the_automatic_strong_model(monkeypatch):
     monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "yes")
     brain = _brain("hard")

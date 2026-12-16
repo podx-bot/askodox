@@ -8,6 +8,7 @@ import '../../location/domain/geo_models.dart' show GeoPoint, LocationPermission
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 20): how attendance works `/biz/:id/staff/setup`. Top = ONE question, middle =
 /// ONE list (tap a row = a small sheet with the big choices), bottom = ONE big button (the shop is here: sets the shop
@@ -178,7 +179,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
               const SizedBox(height: 10),
               FilledButton(
                   key: const Key('askodoxAttSetupStepsEnd'),
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: askodoxStepWarn),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn)),
                   onPressed: () async {
                     await _time('end_time');
                     setSheet(() {});

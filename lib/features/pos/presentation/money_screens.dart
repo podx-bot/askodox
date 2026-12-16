@@ -1069,7 +1069,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
             Expanded(
               child: FilledButton(
                 key: ValueKey('askodoxMoneyPairYes-${s.payment.id}'),
-                style: FilledButton.styleFrom(backgroundColor: _amber),
+                style: FilledButton.styleFrom(backgroundColor: _amber, foregroundColor: AskodoxLook.inkOn(_amber)),
                 onPressed: () => _join(s, te),
                 child: Text(te ? 'అవును, జత చేయి' : 'Yes, join'),
               ),
@@ -1542,7 +1542,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
             const SizedBox(height: 12),
             FilledButton(
                 key: ValueKey('$key-add'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(ctx, 'add'),
                 child: Text(te ? 'జోడించు' : 'Add')),
             const SizedBox(height: 8),
@@ -1575,7 +1575,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
             if (next != null) ...[
               FilledButton(
                   key: ValueKey('askodoxUpcomingStepsPaid-${d.id}'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'paid'),
                   child: Text(te ? 'కట్టాను' : 'Paid')),
               const SizedBox(height: 8),

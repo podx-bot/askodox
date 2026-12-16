@@ -1,5 +1,6 @@
 import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,9 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../services/media_picker.dart';
 import '../../../shared/widgets/qr_poster.dart';
+import '../../fast_bill/bill_pad_logic.dart';
+import '../../fast_bill/fast_bill_desk.dart';
+import '../../fast_bill/fast_bill_logic.dart';
+import '../../fast_bill/fast_bill_widgets.dart';
+import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../pos/data/pos_invoice_pdf.dart' show askodoxShareInvoicePdf;
 import '../../pos/data/pos_repository.dart';
+import '../../shop_plans/shop_plan_data.dart';
+import '../../shop_plans/shop_plan_limit.dart';
 import '../../pos/domain/pos_commands.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/presentation/ask_price_sheet.dart';
@@ -28,6 +37,10 @@ import 'step_kit.dart';
 /// items their own), the UPI app / card the money came on, a payment sound of this amount ("₹X came -- this one?"
 /// yes / no), PDF and the paper bill on ③, and "Change this bill" (same day: a new bill, the old one cancelled, after
 /// a yes / no / stop with both totals).
+/// Owner 2026-12-16 (one-word bill, docs/designs/fast-bill): hold the mic, say "one coffee, two tea, cash", let go = the
+/// bill is made (5 seconds to change it); or tap the tiles and tap Cash. Anything unclear is asked with one tap.
+/// Same day (number pad): the page has its OWN small number pad, the phone's keyboard never comes up for a bill. Coffee, 2,
+/// tea, 3 -- or 2, coffee, 3, tea -- or only 55 -- then Cash. "Show" = a photo of the goods fills the tiles.
 class AskodoxBillStepsScreen extends ConsumerStatefulWidget {
   const AskodoxBillStepsScreen({super.key, required this.businessId});
   final String businessId;
@@ -77,6 +90,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   final Map<String, int> _qty = {};
   final List<_Extra> _extras = [];
   String _typed = '';
+
+  /// The item the pad's numbers go to; null = the pad types a count for the next item, or an amount in rupees.
+  String? _sel;
+  String _padText = '';
+  bool _seeing = false;
   final _search = TextEditingController();
   String _q = '';
   String? _said;
@@ -108,6 +126,26 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   /// "Change this bill": the saved bill being changed (same day); the next bill made replaces it.
   AskodoxJson? _reviseFrom;
 
+  /// Words being heard right now (shown as lines while the person speaks).
+  AskodoxHeardBill? _live;
+  bool _listening = false;
+
+  /// What was heard but not sure: asked on the page, one tap each. [_doubtPay] = the way of paying said with it.
+  AskodoxHeardBill? _asked;
+  List<AskodoxHeardDoubt> _doubts = const [];
+  String? _doubtPay;
+  bool _doubtUnsure = false;
+  String _dueSaid = '';
+
+  /// Same items, another count, said while the last bill could still be changed: a new customer, or a correction?
+  AskodoxFastBill? _again;
+
+  /// What the counter knows of each item (rates by quantity, least quantity, serials): a bill is made by itself only
+  /// when these were read and are plain. Null = not read yet / no net.
+  Map<String, AskodoxJson>? _full;
+
+  static const _pattern = '/me/business/:id/bill';
+
   bool get _te => askodoxPosTe(context);
 
   List<AskodoxJson> get _items => [
@@ -130,20 +168,21 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     for (final x in _extras) {
       sum += x.paise;
     }
-    if (_items.isEmpty) sum += askodoxKeypadPaise(_typed);
-    return sum;
+    return sum + askodoxKeypadPaise(_typed);
   }
 
-  int get _lineCount => _qty.values.where((q) => q > 0).length + _extras.length + (_items.isEmpty && _typed.isNotEmpty ? 1 : 0);
+  int get _lineCount => _qty.values.where((q) => q > 0).length + _extras.length + (_typed.isNotEmpty ? 1 : 0);
 
   @override
   void initState() {
     super.initState();
+    AskodoxEyeBarWords.takeQuick(_pattern, _fromBar);
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    AskodoxEyeBarWords.releaseQuick(_pattern, _fromBar);
     _search.dispose();
     for (final r in _calcRows) {
       r.dispose();
@@ -173,6 +212,14 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         });
       }
     }
+    unawaited(() async {
+      try {
+        final items = await repo.sellableProducts(widget.businessId);
+        final combos = await repo.combos(widget.businessId);
+        // A combo offer is worked out by the counter bill: here such a shop always taps the way of paying.
+        if (mounted) setState(() => _full = combos.isEmpty ? {for (final p in items) '${p['id']}': p} : const {});
+      } catch (_) {}
+    }());
     unawaited(repo.business(widget.businessId).then((biz) {
       if (mounted) setState(() => _gstShop = '${biz['registration_type'] ?? 'unregistered'}' != 'unregistered');
     }, onError: (_) {}));
@@ -214,10 +261,146 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       }));
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus(); // found by the search box: the keyboard goes, the pad is back
+    final unit = '${m['unit'] ?? 'pcs'}';
+    final first = askodoxPadCountFirst(_typed, unit);
     setState(() {
-      _qty[id] = askodoxBillTapQty(_qty[id] ?? 0, '${m['unit'] ?? 'pcs'}');
+      if (first != null) {
+        // "2", then the item: two of it; the next number is the next item's.
+        _qty[id] = first;
+        _typed = '';
+        _sel = null;
+      } else {
+        _qty[id] = askodoxBillTapQty(_qty[id] ?? 0, unit);
+        _sel = id;
+      }
+      _padText = '';
+      _q = '';
+      _search.clear();
       _txn = askodoxNewTxnId();
     });
+  }
+
+  String _unitOf(String id) => '${_item(id)?['unit'] ?? 'pcs'}';
+
+  void _setQty(String id, int milli) {
+    if (milli > 0) {
+      _qty[id] = milli;
+    } else {
+      _qty.remove(id);
+    }
+  }
+
+  /// One key of the page's number pad.
+  void _padKey(String k) {
+    final id = _sel;
+    setState(() {
+      if (id == null || _item(id) == null) {
+        _typed = k == 'C' ? '' : askodoxKeypadPress(_typed, k);
+      } else if (k == 'del' && _padText.isEmpty) {
+        // Counted by taps: one less.
+        final left = (_qty[id] ?? 0) - 1000;
+        _setQty(id, left);
+      } else {
+        _padText = askodoxPadPress(_padText, k, _unitOf(id));
+        final milli = askodoxPadMilli(_padText, _unitOf(id));
+        _setQty(id, milli);
+      }
+      _txn = askodoxNewTxnId();
+    });
+  }
+
+  /// "Show": one photo of what the customer is taking -> the tiles are filled, what is not sure is asked, nothing is
+  /// billed until a way of paying is tapped.
+  Future<void> _show() async {
+    if (_busy || _seeing) return;
+    final te = _te;
+    final picked = await ref.read(askodoxMediaPickerProvider).pick('camera');
+    final photos = picked.where((a) => a.isImage).take(1).toList();
+    if (!mounted || photos.isEmpty) return;
+    if (photos.first.bytes.length > 4400000) {
+      askodoxPosSnack(context, te ? 'ఫోటో చాలా పెద్దది. ఇంకొకటి తీయండి.' : 'The photo is too large. Take another.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _seeing = true;
+    });
+    try {
+      final out = await ref.read(askodoxPosRepositoryProvider).cameraWorkGoods(widget.businessId, [
+        {'data': base64Encode(photos.first.bytes), 'mime': photos.first.mimeType},
+      ]);
+      if (mounted) _seen(out);
+    } on AskodoxPosException catch (e) {
+      if (mounted && e.code == 'PLAN_LIMIT') {
+        unawaited(askodoxShowPlanLimit(context, widget.businessId, 'photo'));
+      } else if (mounted) {
+        askodoxPosSnack(context, e.message(te));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _seeing = false;
+        });
+      }
+    }
+  }
+
+  void _seen(AskodoxJson out) {
+    final te = _te;
+    final refs = {for (final r in _refs()) r.id: r};
+    String? priceless; // no fixed price: this sale's price is asked like on a tap
+    String? ask; // seen, but how much is for the person to say
+    final doubts = <AskodoxHeardDoubt>[];
+    setState(() {
+      for (final m in askodoxPosList(out['items'])) {
+        final id = '${m['product_id']}';
+        if (!refs.containsKey(id)) continue;
+        final n = askodoxPosInt(m['count']);
+        if (askodoxAsksPrice(_item(id)!)) {
+          priceless = id;
+        } else if (n > 0) {
+          _qty[id] = n * 1000;
+        } else {
+          ask ??= id;
+        }
+      }
+      for (final a in askodoxPosList(out['asks'])) {
+        final ids = [for (final id in (a['product_ids'] as List? ?? const [])) '$id'].where(refs.containsKey);
+        if (ids.isNotEmpty) {
+          doubts.add(AskodoxHeardDoubt('${a['name'] ?? ''}', [for (final id in ids) refs[id]!], seen: askodoxPosInt(a['count'])));
+        }
+      }
+      _asked = null;
+      _doubts = doubts;
+      _doubtPay = null;
+      _doubtUnsure = true;
+      _typed = '';
+      _padText = '';
+      _sel = ask;
+      _step = 1;
+      _txn = askodoxNewTxnId();
+    });
+    if (priceless != null) _tap(_item(priceless!)!);
+    final others = [for (final o in (out['others'] as List? ?? const [])) '$o'].join(', ');
+    final name = ask == null ? '' : _name(_item(ask!)!);
+    if (out['read'] != true && others.isEmpty) {
+      askodoxPosSnack(context, te ? 'ఐటమ్స్ కనిపించలేదు. దగ్గరగా, వెలుతురులో ఇంకోసారి చూపించండి.' : 'No items seen. Show them closer, in good light.');
+    } else if (others.isNotEmpty) {
+      askodoxPosSnack(context, te ? 'మెనూలో లేవు: $others. "వేరేది" తో చేర్చండి.' : 'Not on your menu: $others. Add with "Other".');
+    } else if (ask != null) {
+      askodoxPosSnack(context, te ? '$name ఎంత? కింద నంబర్లు నొక్కండి.' : 'How much $name? Tap the numbers below.');
+    }
+  }
+
+  /// "250 g", "1½ kg", "3": an amount of an item as the page says it.
+  String _amountOf(AskodoxJson m, int milli) {
+    final unit = '${m['unit'] ?? 'pcs'}'.toLowerCase();
+    if (!askodoxWeighable(unit)) return askodoxQtyShort(milli);
+    final kg = unit == 'kg';
+    if (milli < 1000) return '$milli ${kg ? 'g' : 'ml'}';
+    return '${askodoxQtyShort(milli)} ${kg ? 'kg' : (_te ? 'లీటర్' : 'litre')}';
   }
 
   /// Hold a tile: the exact weight / count (quick ¼ ½ ¾ 1 1½ 2), or take it off the bill.
@@ -225,15 +408,15 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final id = '${m['id']}';
     final unit = '${m['unit'] ?? 'pcs'}';
     final weighed = askodoxWeighable(unit);
-    final box = TextEditingController(text: askodoxQtyShort(_qty[id] ?? 0));
+    var typed = '';
     final quick = weighed ? const [250, 500, 750, 1000, 1500, 2000] : const [1000, 2000, 3000, 4000, 5000, 6000];
     final te = _te;
     final picked = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
+      builder: (sheet) => StatefulBuilder(builder: (sheet, setInner) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(te ? '${_name(m)} — ఎంత?' : '${_name(m)} — how much?',
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
@@ -247,15 +430,12 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               ),
           ]),
           const SizedBox(height: 10),
-          TextField(
-            key: const Key('askodoxBillQtyBox'),
-            controller: box,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-                border: const OutlineInputBorder(), labelText: te ? 'లేదా టైప్ చేయండి (${_unitTe(unit)})' : 'Or type (${_unitTe(unit)})'),
-            onSubmitted: (v) => Navigator.of(sheet).pop(askodoxParseQtyMilli(v)),
-          ),
+          Text(typed.isEmpty ? ' ' : _amountOf(m, askodoxPadMilli(typed, unit)),
+              key: const Key('askodoxBillQtyBox'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+          const SizedBox(height: 6),
+          AskodoxBillPad(dot: askodoxPadDot(unit), onKey: (k) => setInner(() => typed = askodoxPadPress(typed, k, unit))),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -270,14 +450,14 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             Expanded(
               child: FilledButton(
                 key: const Key('askodoxBillQtyOk'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: askodoxStepGreen),
-                onPressed: () => Navigator.of(sheet).pop(askodoxParseQtyMilli(box.text)),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
+                onPressed: () => Navigator.of(sheet).pop(typed.isEmpty ? null : askodoxPadMilli(typed, unit)),
                 child: Text(te ? 'సరే' : 'OK'),
               ),
             ),
           ]),
         ]),
-      ),
+      )),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -286,6 +466,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       } else {
         _qty[id] = picked;
       }
+      _sel = picked > 0 ? id : null;
+      _padText = '';
       _txn = askodoxNewTxnId();
     });
   }
@@ -315,7 +497,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxBillOtherOk'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () {
                   final paise = askodoxKeypadPaise(typed);
                   if (paise <= 0 || name.text.trim().isEmpty) return;
@@ -335,20 +517,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     });
   }
 
-  /// The mic: items said by number / name go onto the tiles; a way of paying said with them pre-selects it and
-  /// opens step 2 (the cashier still taps it).
-  void _heard(String words) {
-    final te = _te;
-    if (words.trim().isEmpty) return;
-    var added = 0;
-    if (_items.isEmpty) {
-      final paise = askodoxSpokenRupees(words);
-      if (paise != null && paise > 0) {
-        _typed = '${paise ~/ 100}';
-        added = 1;
-      }
-    } else {
-      final refs = [
+  List<AskodoxPosItemRef> _refs() => [
         for (final m in _items)
           AskodoxPosItemRef(
               id: '${m['id']}',
@@ -357,31 +526,211 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               unit: '${m['unit'] ?? 'pcs'}',
               itemNo: askodoxPosInt(m['item_no'])),
       ];
-      for (final p in askodoxParsePosOrder(words, refs)) {
-        final c = p.command;
-        final item = c.item;
-        if (item == null) continue;
-        if (c.kind == AskodoxPosCommandKind.add) {
-          _qty[item.id] = (c.qtyMilli ?? 1000) > 0 ? (c.qtyMilli ?? 1000) : 1000;
-          added++;
-        } else if (c.kind == AskodoxPosCommandKind.remove) {
-          _qty.remove(item.id);
-          added++;
-        }
-      }
+
+  /// An item whose price the phone is sure of: a fixed price, no offer, tax not added on top.
+  bool _plainPrice(AskodoxJson m) {
+    final full = _full?['${m['id']}'];
+    return full != null &&
+        askodoxFastPlainItem(full) &&
+        askodoxPosInt(full['price_paise']) == askodoxPosInt(m['price_paise']) &&
+        !askodoxAsksPrice(m) &&
+        askodoxPosInt(m['price_paise']) > 0 &&
+        m['offer'] == null &&
+        !(_gstShop && m['price_includes_tax'] == false && askodoxPosInt(m['rate_bp']) > 0);
+  }
+
+  /// The bill on the tiles can be made by itself (the rest waits for a tap on a way of paying).
+  bool get _fastOk =>
+      _reviseFrom == null &&
+      _extras.isEmpty &&
+      _typed.isEmpty &&
+      _items.isNotEmpty &&
+      _totalPaise > 0 &&
+      _qty.entries.where((e) => e.value > 0).every((e) => _item(e.key) != null && _plainPrice(_item(e.key)!));
+
+  /// Cash on step 1 (said or tapped): the bill is held 5 seconds, then sent; the page is ready for the next customer.
+  void _cashNow() {
+    if (_busy) return;
+    if (!_fastOk) {
+      unawaited(_make('cash'));
+      return;
     }
-    final said = askodoxSpokenPayMethod(words);
+    HapticFeedback.mediumImpact();
+    final bill = AskodoxFastBill(
+      byVoice: _byVoice,
+      lines: [
+        for (final e in _qty.entries)
+          if (e.value > 0)
+            AskodoxFastLine(id: e.key, name: _name(_item(e.key)!), qtyMilli: e.value, pricePaise: _priceOf(_item(e.key)!)),
+      ],
+      summary: _saidLines([
+        for (final r in _refs())
+          if ((_qty[r.id] ?? 0) > 0) (item: r, qtyMilli: _qty[r.id]!),
+      ]),
+    );
+    final desk = _desk;
+    final before = desk.current;
+    if (before != null && before.stage == AskodoxFastStage.holding && askodoxFastLooksAgain(before.qty, bill.qty)) {
+      desk.pause();
+      setState(() => _again = bill);
+      return;
+    }
+    desk.make(bill);
+    _newBill();
+  }
+
+  AskodoxFastBillDesk get _desk => ref.read(askodoxFastBillDeskProvider(widget.businessId));
+
+  /// The answer to "new customer, or a correction of the last bill?".
+  void _againIs({required bool newCustomer}) {
+    final bill = _again;
+    if (bill == null) return;
+    if (!newCustomer) _desk.takeBack();
+    _desk.make(bill);
+    _newBill();
+  }
+
+  /// "Change" on the card: the items are on the tiles again.
+  void _takeBack(AskodoxFastBill bill) => setState(() {
+        _qty
+          ..clear()
+          ..addAll(bill.qty);
+        _typed = '';
+        _sel = null;
+        _padText = '';
+        _step = 1;
+        _txn = askodoxNewTxnId();
+      });
+
+  /// "Change" after it was saved: the next bill made replaces it (same rules as step 3's Change).
+  void _changeSaved(AskodoxFastBill bill) {
+    _takeBack(bill);
+    setState(() => _reviseFrom = bill.invoice);
+  }
+
+  String _saidLines(List<AskodoxHeardLine> lines) => [
+        for (final l in lines)
+          '${askodoxQtyShort(l.qtyMilli)}${askodoxWeighable(l.item.unit) ? ' kg' : ''} ${_te && l.item.nameTe.isNotEmpty ? l.item.nameTe : l.item.name}',
+      ].join(', ');
+
+  int _linesPaise(List<AskodoxHeardLine> lines) => lines.fold<int>(0, (sum, l) {
+        final m = _item(l.item.id);
+        return m == null ? sum : sum + askodoxLinePaise(_priceOf(m), l.qtyMilli);
+      });
+
+  /// The bottom bar's words: a bill is taken here at once; a question goes on to the page help.
+  bool _fromBar(String words) {
+    if (_menu == null || _busy || askodoxFastIsQuestion(words)) return false;
+    if (_cancelled(words)) return true;
+    if (_items.isEmpty) {
+      if (_menuError != null || askodoxFastAmount(words) == null) return false;
+    } else if (!askodoxHearBill(words, _refs()).understood) {
+      return false;
+    }
+    _heard(words);
+    return true;
+  }
+
+  /// "no" / "cancel" alone while the last bill can still be changed: its items come back, nothing was billed.
+  bool _cancelled(String words) {
+    if (!askodoxFastIsCancel(words)) return false;
+    final back = _desk.takeBack();
+    if (back == null) return false;
+    _takeBack(back);
+    return true;
+  }
+
+  /// The mic: the items said go onto the tiles; "cash" with a clear order makes the bill; online / due open their step.
+  /// Items of this bill were said (not only tapped): one voice entry of the shop's plan.
+  bool _byVoice = false;
+
+  void _heard(String words, [bool complete = true]) {
+    final te = _te;
+    _live = null;
+    if (words.trim().isEmpty || _menu == null || _cancelled(words)) return;
+    if (_step == 3) _newBill(); // the next customer's words start the next bill
+    if (_items.isEmpty) {
+      // The items did not load (no net): "2 tea" must never become Rs 2.
+      final paise = _menuError != null ? null : askodoxFastAmount(words);
+      final way = paise == null ? null : askodoxHearBill(words, const []).pay;
+      setState(() {
+        if (paise != null && paise > 0) _typed = '${paise ~/ 100}';
+        if (way != null) _said = way;
+        _txn = askodoxNewTxnId();
+        if (way != null && _totalPaise > 0) _step = 2;
+      });
+      if (_step == 2) unawaited(_findSound());
+      if (paise == null) askodoxPosSnack(context, te ? 'ఎంత అయిందో చెప్పండి: "55 క్యాష్".' : 'Say the amount: "55 cash".');
+      return;
+    }
+    final heard = askodoxHearBill(words, _refs());
+    if (!heard.understood) {
+      // "cash" alone = how THIS bill was paid.
+      if (heard.pay != null && _totalPaise > 0 && heard.doubts.isEmpty) {
+        _payBy(heard.pay!, sure: !heard.unsure && complete, dueName: heard.dueName);
+        return;
+      }
+      setState(() {});
+      askodoxPosSnack(context, te ? 'అర్థం కాలేదు: "$words" — మళ్ళీ చెప్పండి లేదా బొమ్మలు నొక్కండి.' : 'Not understood: "$words" — say it again or tap the tiles.');
+      return;
+    }
+    final fresh = _totalPaise == 0;
     setState(() {
-      if (said != null) _said = said;
-      _txn = askodoxNewTxnId();
-      if (added > 0 && said != null && _totalPaise > 0) _step = 2;
+      _sel = null;
+      _padText = '';
+      _byVoice = true;
+      _put(heard.lines);
+      for (final r in heard.removed) {
+        _qty.remove(r.id);
+      }
+      _asked = heard.readings.isEmpty ? null : heard;
+      _doubts = heard.doubts;
+      _doubtPay = heard.pay;
+      // Tiles already on the page may belong to someone else: then the way of paying is tapped.
+      _doubtUnsure = heard.unsure || !fresh || !complete;
+      _dueSaid = heard.dueName;
+      _step = 1;
     });
-    if (_step == 2) unawaited(_findSound());
-    askodoxPosSnack(
-        context,
-        added == 0
-            ? (te ? 'అర్థం కాలేదు: "$words" — బొమ్మలు నొక్కండి.' : 'Not understood: "$words" — tap the tiles.')
-            : (te ? '$added చేర్చాను — చూసుకోండి.' : 'Added $added — please check.'));
+    if (heard.unknown.isNotEmpty) {
+      askodoxPosSnack(
+          context,
+          te
+              ? '"${heard.unknown.join(' ')}" అర్థం కాలేదు — ఎన్నో ఒకసారి చూసుకోండి.'
+              : '"${heard.unknown.join(' ')}" was not understood — please check how many.');
+    }
+    if (_asked == null && _doubts.isEmpty) _settled();
+  }
+
+  void _put(List<AskodoxHeardLine> lines) {
+    for (final l in lines) {
+      _qty[l.item.id] = l.qtyMilli > 0 ? l.qtyMilli : 1000;
+    }
+    _txn = askodoxNewTxnId();
+  }
+
+  /// Every doubt is answered: the way of paying that was said is used now.
+  void _settled() {
+    final pay = _doubtPay;
+    final sure = !_doubtUnsure;
+    final due = _dueSaid;
+    _doubtPay = null;
+    _doubtUnsure = false;
+    _dueSaid = '';
+    if (pay != null && _totalPaise > 0) _payBy(pay, sure: sure, dueName: due);
+  }
+
+  void _payBy(String way, {required bool sure, String dueName = ''}) {
+    if (way == 'cash' && sure && _fastOk && _totalPaise <= askodoxFastMaxPaise) {
+      _cashNow();
+      return;
+    }
+    setState(() {
+      _said = way;
+      _step = 2;
+      _sound = null;
+    });
+    unawaited(_findSound());
+    if (way == 'due' && dueName.isNotEmpty) unawaited(_due(name: dueName));
   }
 
   AskodoxJson _lineFor(AskodoxJson m, int milli) {
@@ -405,7 +754,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             'amount_paise': x.paise,
             if (x.qtyMilli > 0 && x.ratePaise > 0) ...{'qty_milli': x.qtyMilli, 'rate_paise': x.ratePaise},
           },
-        if (_items.isEmpty && askodoxKeypadPaise(_typed) > 0) {'name': '', 'amount_paise': askodoxKeypadPaise(_typed)},
+        if (askodoxKeypadPaise(_typed) > 0) {'name': '', 'amount_paise': askodoxKeypadPaise(_typed)},
       ];
 
   String _summary() {
@@ -414,6 +763,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         if (e.value > 0 && _item(e.key) != null)
           '${_name(_item(e.key)!)} ${askodoxQtyShort(e.value)}${askodoxWeighable('${_item(e.key)!['unit']}') ? ' kg' : ''}',
       for (final x in _extras) x.name,
+      if (_items.isNotEmpty && _typed.isNotEmpty) askodoxStepRupees(askodoxKeypadPaise(_typed)),
     ];
     return parts.join(', ');
   }
@@ -464,6 +814,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         _step = 3;
       });
       unawaited(_loadPaper('${out['id']}'));
+      if (_byVoice) unawaited(ref.read(askodoxShopPlanDeskProvider).usedVoice(widget.businessId, _txn));
       // Changed after the day was over (GST rule): the new bill stands, the old one could not be cancelled -- say why.
       if ('${out['revise_note'] ?? ''}'.isNotEmpty) askodoxPosSnack(context, '${out['revise_note']}');
       if (dueDate.isNotEmpty && askodoxPosInt(out['pending_paise']) > 0) {
@@ -486,7 +837,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   /// Lines typed by hand (Other / calculator / amount pad): they become new items at the shop's GST rate.
-  bool get _hasTypedLines => _extras.isNotEmpty || (_items.isEmpty && askodoxKeypadPaise(_typed) > 0);
+  bool get _hasTypedLines => _extras.isNotEmpty || askodoxKeypadPaise(_typed) > 0;
 
   Future<void> _loadPaper(String invoiceId) async {
     try {
@@ -571,7 +922,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxBillReviseYes'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () => Navigator.of(sheet).pop('yes'),
                 child: Text(te ? 'అవును, కొత్త బిల్లు' : 'Yes, the new bill', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
@@ -601,9 +952,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   /// Due: who (name / number), when they will pay, and anything paid now.
-  Future<void> _due() async {
+  Future<void> _due({String name = ''}) => _askDue(name);
+
+  Future<void> _askDue(String said) async {
     final te = _te;
-    final name = TextEditingController();
+    final name = TextEditingController(text: said);
     final phone = TextEditingController();
     final paid = TextEditingController();
     final choices = askodoxDueDateChoices(DateTime.now());
@@ -656,7 +1009,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxBillDueOk'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF4417)),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF4417), foregroundColor: AskodoxLook.sheet),
                 onPressed: () {
                   if (name.text.trim().isEmpty && askodoxTenDigits(phone.text).isEmpty) return;
                   Navigator.of(sheet).pop(true);
@@ -717,7 +1070,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               height: 52,
               child: FilledButton(
                 key: const Key('askodoxBillSendOk'),
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF29843E)),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF29843E), foregroundColor: AskodoxLook.sheet),
                 onPressed: () => Navigator.of(sheet).pop(true),
                 child: Text(te ? 'పంపు' : 'Send'),
               ),
@@ -836,7 +1189,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                 height: 52,
                 child: FilledButton(
                   key: const Key('askodoxBillCalcOk'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: total <= 0
                       ? null
                       : () {
@@ -871,9 +1224,20 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
   void _newBill() {
     setState(() {
+      _byVoice = false;
+      _live = null;
+      _again = null;
+      _asked = null;
+      _doubts = const [];
+      _doubtPay = null;
+      _doubtUnsure = false;
+      _dueSaid = '';
+      _typedPrice.clear();
       _qty.clear();
       _extras.clear();
       _typed = '';
+      _sel = null;
+      _padText = '';
       _said = null;
       _saved = null;
       _paidHow = '';
@@ -934,13 +1298,27 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           title: title,
           sub: _shopName,
           step: 1,
-          question: _items.isEmpty && _menu != null ? (te ? 'ఎంత?' : 'How much?') : (te ? 'ఏం ఇచ్చారు?' : 'What did they take?'),
-          hint: _items.isEmpty
-              ? null
-              : (te ? 'నొక్కితే 1 · మళ్ళీ నొక్కితే ఇంకా · పట్టుకుంటే బరువు టైప్' : 'Tap = 1 · tap again = more · hold = type the weight'),
+          // With items, the line above the number pad asks: the tiles get the room.
+          question: _items.isEmpty && _menu != null ? (te ? 'ఎంత?' : 'How much?') : null,
           more: _more(),
           body: _reviseFrom == null
-              ? _itemsStep(te)
+              ? LayoutBuilder(
+                  builder: (context, box) => Column(children: [
+                    ConstrainedBox(
+                      // A small phone: the card scrolls, the page never overflows.
+                      constraints: BoxConstraints(maxHeight: box.maxHeight * 0.85),
+                      child: SingleChildScrollView(
+                        child: Column(children: [
+                          if (_again != null) _againCard(te),
+                          if (_again == null && _asked == null && _doubts.isEmpty && !_listening)
+                            AskodoxFastBillCard(businessId: widget.businessId, onChange: _takeBack, onChangeSaved: _changeSaved),
+                          if (_asked != null || _doubts.isNotEmpty) _askCard(te),
+                        ]),
+                      ),
+                    ),
+                    Expanded(child: _itemsStep(te)),
+                  ]),
+                )
               : Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
@@ -953,17 +1331,323 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                   ),
                   Expanded(child: _itemsStep(te)),
                 ]),
-          bottom: AskodoxStepBottom(
-            buttonKey: const Key('askodoxBillStepsNext'),
-            label: _totalPaise > 0
-                ? (te ? 'తర్వాత · ${askodoxStepRupees(_totalPaise)}' : 'Next · ${askodoxStepRupees(_totalPaise)}')
-                : (te ? 'తర్వాత' : 'Next'),
-            icon: Icons.arrow_forward_rounded,
-            onPressed: _totalPaise > 0 ? _toPay : null,
-            onSpoken: _heard,
-          ),
+          bottom: _fastBottom(te),
         ),
     };
+  }
+
+  Widget _againCard(bool te) => Container(
+        key: const Key('askodoxBillAgain'),
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.accent, width: 2)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Text('${_again!.summary} · ${askodoxStepRupees(_again!.totalPaise)}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+          const SizedBox(height: 8),
+          FilledButton(
+            key: const Key('askodoxBillAgainNew'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => _againIs(newCustomer: true),
+            child: Text(te ? 'కొత్త కస్టమర్' : 'A new customer', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(height: 6),
+          OutlinedButton(
+            key: const Key('askodoxBillAgainFix'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => _againIs(newCustomer: false),
+            child: Text(te ? 'ముందు బిల్లు సరిచేస్తున్నా' : 'I am correcting the last bill', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      );
+
+  /// What the phone was not sure of, one question at a time: two readings, or which item; "leave it" drops the part.
+  Widget _askCard(bool te) {
+    final readings = _asked?.readings ?? const <List<AskodoxHeardLine>>[];
+    final doubt = _doubts.firstOrNull;
+    final question = readings.isNotEmpty
+        ? (te ? 'ఇందులో ఏది?' : 'Which one is it?')
+        : doubt!.seen >= 0
+            ? (doubt.seen > 0
+                ? (te ? '${doubt.seen} కనిపించాయి — ఇవి ఏవి?' : 'I see ${doubt.seen} — which item?')
+                : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?'))
+            : doubt.candidates.isEmpty
+            ? (te ? '"${doubt.phrase}" అర్థం కాలేదు' : '"${doubt.phrase}" was not understood')
+            : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?');
+    Widget choice(String key, String label, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: FilledButton(
+            key: Key(key),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: onTap,
+            child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
+        );
+    void next() {
+      setState(() => _doubts = _doubts.skip(1).toList());
+      if (_doubts.isEmpty) _settled();
+    }
+
+    return Container(
+      key: const Key('askodoxBillAsk'),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.accent, width: 2)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Text(question, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+        for (final (i, lines) in readings.indexed)
+          choice('askodoxBillAskReading-$i', '${_saidLines(lines)} · ${askodoxStepRupees(_linesPaise(lines))}', () {
+            setState(() {
+              _put(lines);
+              _asked = null;
+            });
+            _settled();
+          }),
+        if (readings.isEmpty)
+          for (final c in doubt!.candidates.take(4))
+            choice('askodoxBillAskItem-${c.id}', _te && c.nameTe.isNotEmpty ? c.nameTe : c.name, () {
+              if (doubt.seen >= 0 && askodoxAsksPrice(_item(c.id)!)) {
+                _tap(_item(c.id)!);
+              } else if (doubt.seen >= 0) {
+                // Seen by the camera: that many; a weight or an unseen count is typed on the pad.
+                setState(() {
+                  if (doubt.seen > 0 && !askodoxWeighable(c.unit)) {
+                    _qty[c.id] = (_qty[c.id] ?? 0) + doubt.seen * 1000;
+                  } else {
+                    _sel = c.id;
+                    _padText = '';
+                  }
+                  _txn = askodoxNewTxnId();
+                });
+              } else {
+                final picked = askodoxParsePosCommand(doubt.phrase, _refs(), pick: c);
+                setState(() => _put([(item: c, qtyMilli: picked.qtyMilli ?? 1000)]));
+              }
+              next();
+            }),
+        TextButton(
+          key: const Key('askodoxBillAskSkip'),
+          onPressed: () {
+            if (readings.isNotEmpty) {
+              setState(() {
+                _asked = null;
+                _doubtPay = null;
+              });
+              return;
+            }
+            // A part left out is looked at before the bill goes: the way of paying waits for a tap.
+            _doubtUnsure = true;
+            next();
+          },
+          child: Text(te ? 'ఇది వదిలేయి' : 'Leave it'),
+        ),
+      ]),
+    );
+  }
+
+  /// The bills made most often on this phone: one tap = that cash bill.
+  Widget _usual(bool te) {
+    final desk = ref.watch(askodoxFastBillDeskProvider(widget.businessId));
+    final sigs = askodoxFastUsual(desk.usual, (id) => _item(id) != null && _plainPrice(_item(id)!));
+    if (sigs.isEmpty || _totalPaise > 0 || _reviseFrom != null) return const SizedBox.shrink();
+    final refs = {for (final r in _refs()) r.id: r};
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(te ? 'ఎక్కువగా వచ్చే బిల్లులు · నొక్కితే క్యాష్ బిల్లు' : 'Usual bills · a tap = a cash bill',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final (i, sig) in sigs.indexed)
+            () {
+              final lines = <AskodoxHeardLine>[
+                for (final e in askodoxFastFromSig(sig).entries) (item: refs[e.key]!, qtyMilli: e.value),
+              ];
+              return ActionChip(
+                key: Key('askodoxBillUsual-$i'),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                label: Text('${_saidLines(lines)} · ${askodoxStepRupees(_linesPaise(lines))}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                onPressed: () {
+                  setState(() => _put(lines));
+                  _cashNow();
+                },
+              );
+            }(),
+        ]),
+      ]),
+    );
+  }
+
+  /// Step 1's bottom: hold to talk; with items on the bill also Cash / UPI / Due right here (no step 2 for them).
+  Widget _fastBottom(bool te) {
+    final has = _totalPaise > 0;
+    final live = _live;
+    final asking = _again != null || _asked != null || _doubts.isNotEmpty;
+    Widget pay(String key, String label, VoidCallback? onTap, {bool main = false}) {
+      final text = FittedBox(
+          fit: BoxFit.scaleDown, child: Text(label, style: TextStyle(fontSize: main ? 20 : 17, fontWeight: FontWeight.w900)));
+      final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+      return SizedBox(
+        height: main ? 56 : 46,
+        child: main
+            ? FilledButton(key: Key(key), style: FilledButton.styleFrom(shape: shape), onPressed: onTap, child: text)
+            : OutlinedButton(
+                key: Key(key),
+                style: OutlinedButton.styleFrom(
+                    shape: shape, padding: const EdgeInsets.symmetric(horizontal: 6), foregroundColor: askodoxStepInk),
+                onPressed: onTap,
+                child: text),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_items.isNotEmpty && !asking) _padPart(te),
+        if (_listening && live != null && live.understood)
+          Padding(
+            key: const Key('askodoxBillLive'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+                '${_saidLines(live.readings.isEmpty ? live.lines : live.readings.last)} · '
+                '${askodoxStepRupees(_linesPaise(live.readings.isEmpty ? live.lines : live.readings.last))}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+          ),
+        Row(children: [
+          SizedBox(
+            key: const Key('askodoxStepMic'),
+            width: 84,
+            height: 84,
+            child: AskodoxHoldMic(
+              businessId: widget.businessId,
+              onWords: _heard,
+              onLive: (words) {
+                if (_items.isNotEmpty && mounted) setState(() => _live = askodoxHearBill(words, _refs()));
+              },
+              onListening: (on) {
+                // The last bill waits while the person speaks: the words may change it.
+                if (on) _desk.pause();
+                setState(() {
+                  _listening = on;
+                  if (!on) _live = null;
+                });
+                if (!on) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && _again == null) _desk.resume();
+                  });
+                }
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: has && !asking && !_listening
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    pay('askodoxBillFastCash', '${te ? 'క్యాష్' : 'Cash'} · ${askodoxStepRupees(_totalPaise)}',
+                        _busy ? null : () => _payTap('cash'), main: true),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(child: pay('askodoxBillFastUpi', 'UPI', _busy ? null : () => _payTap('online'))),
+                      const SizedBox(width: 6),
+                      Expanded(child: pay('askodoxBillFastDue', te ? 'బాకీ' : 'Due', _busy ? null : () => _payTap('due'))),
+                      const SizedBox(width: 6),
+                      Expanded(child: pay('askodoxBillStepsNext', te ? 'ఇంకా' : 'More', _busy ? null : _toPay)),
+                    ]),
+                  ])
+                : Text(
+                    _listening
+                        ? (te ? 'వేలు తీస్తే బిల్లు అవుతుంది' : 'Let go and the bill is made')
+                        : _items.isEmpty
+                            ? (te ? 'పట్టుకుని చెప్పండి: "55 క్యాష్"' : 'Hold and say: "55 cash"')
+                            : (te ? 'పట్టుకుని చెప్పండి:\n"${_sayLike()}, క్యాష్"' : 'Hold and say:\n"${_sayLike()}, cash"'),
+                    style: const TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  /// The line that says what the numbers are for + "Show" (camera) + clear, and the page's own number pad under it.
+  Widget _padPart(bool te) {
+    final id = _sel;
+    final m = id == null ? null : _item(id);
+    final qty = id == null ? 0 : (_qty[id] ?? 0);
+    final line = _seeing
+        ? (te ? 'చూస్తున్నాను...' : 'Looking...')
+        : m != null
+            ? (qty > 0 ? '${_name(m)} · ${_amountOf(m, qty)}' : (te ? '${_name(m)} — ఎంత?' : '${_name(m)} — how much?'))
+            : _typed.isNotEmpty
+                ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · లేదా ఐటమ్ నొక్కండి' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · or tap an item')
+                : _totalPaise > 0
+                    ? (te ? '${askodoxStepRupees(_totalPaise)} · $_lineCount ఐటమ్స్' : '${askodoxStepRupees(_totalPaise)} · $_lineCount items')
+                    : (te ? 'ఏం ఇచ్చారు?' : 'What did they take?');
+    final size = MediaQuery.sizeOf(context);
+    // The keyboard (item search) or a very short screen: the tiles keep the room.
+    final pad = MediaQuery.viewInsetsOf(context).bottom < 80 && size.height >= 560;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        Expanded(
+          child: Text(line,
+              key: const Key('askodoxBillStepsTotal'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+        ),
+        TextButton.icon(
+          key: const Key('askodoxBillShow'),
+          onPressed: _busy ? null : _show,
+          icon: const Icon(Icons.photo_camera_outlined, size: 22),
+          label: Text(te ? 'చూపించు' : 'Show', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        ),
+        if (_totalPaise > 0)
+          IconButton(
+            key: const Key('askodoxBillStepsClear'),
+            tooltip: te ? 'ఖాళీ చేయి' : 'Clear',
+            onPressed: () => setState(() {
+              _qty.clear();
+              _extras.clear();
+              _typed = '';
+              _sel = null;
+              _padText = '';
+              _txn = askodoxNewTxnId();
+            }),
+            icon: const Icon(Icons.delete_sweep_outlined, color: askodoxStepMuted),
+          ),
+      ]),
+      if (_seeing) const LinearProgressIndicator(minHeight: 3),
+      if (pad) ...[
+        AskodoxBillPad(
+            dot: m != null && askodoxPadDot('${m['unit'] ?? 'pcs'}'), keyHeight: size.height < 700 ? 40 : 46, onKey: _padKey),
+        const SizedBox(height: 8),
+      ],
+    ]);
+  }
+
+  /// An example from this shop's own items.
+  String _sayLike() {
+    final names = [for (final m in _items.take(2)) _name(m)];
+    return [for (final (i, n) in names.indexed) '${2 - i} $n'].join(', ');
+  }
+
+  /// A way of paying tapped on step 1. Typed lines of a GST shop still pick their GST % on step 2.
+  void _payTap(String way) {
+    if (_gstShop && _hasTypedLines) {
+      _toPay();
+      return;
+    }
+    switch (way) {
+      case 'cash':
+        _cashNow();
+      case 'online':
+        unawaited(_make('online'));
+      default:
+        unawaited(_due());
+    }
   }
 
   Widget _itemsStep(bool te) {
@@ -980,7 +1664,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         else
           TextButton.icon(
             key: const Key('askodoxBillStepsAddItems'),
-            onPressed: () => context.push('/desk/${widget.businessId}/menu'),
+            onPressed: () => context.push('/desk/${widget.businessId}/menu${(_menu ?? const []).isEmpty ? '?add=1' : ''}'),
             icon: const Icon(Icons.add_box_rounded),
             // Items exist but every one is out of stock / switched off: say that, not "add items".
             label: Text((_menu ?? const []).isNotEmpty
@@ -1014,51 +1698,26 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             .where((m) =>
                 '${m['name']} ${m['name_te'] ?? ''}'.toLowerCase().contains(q) || '${m['item_no'] ?? ''}' == q)
             .toList();
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-        child: Row(children: [
-          Expanded(
-            child: Container(
-              key: const Key('askodoxBillStepsTotal'),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(16)),
-              child: Text(
-                  _totalPaise > 0
-                      ? (te ? '${askodoxStepRupees(_totalPaise)} · $_lineCount ఐటమ్స్' : '${askodoxStepRupees(_totalPaise)} · $_lineCount items')
-                      : (te ? 'ఇంకా ఏమీ లేదు' : 'Nothing yet'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
-            ),
-          ),
-          if (_totalPaise > 0)
-            IconButton(
-              key: const Key('askodoxBillStepsClear'),
-              tooltip: te ? 'ఖాళీ చేయి' : 'Clear',
-              onPressed: () => setState(() {
-                _qty.clear();
-                _extras.clear();
-                _txn = askodoxNewTxnId();
-              }),
-              icon: const Icon(Icons.delete_sweep_outlined, color: askodoxStepMuted),
-            ),
-        ]),
-      ),
+    final scale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6);
+    return CustomScrollView(slivers: [
+      SliverToBoxAdapter(child: _usual(te)),
       if (_items.length > 12)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: AskodoxStepSearch(
-            fieldKey: const Key('askodoxBillStepsSearch'),
-            controller: _search,
-            hint: te ? 'నంబర్ / పేరు' : 'Number / name',
-            onChanged: (v) => setState(() => _q = v),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: AskodoxStepSearch(
+              fieldKey: const Key('askodoxBillStepsSearch'),
+              controller: _search,
+              hint: te ? 'నంబర్ / పేరు' : 'Number / name',
+              onChanged: (v) => setState(() => _q = v),
+            ),
           ),
         ),
-      Expanded(
-        child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.78),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 240, mainAxisSpacing: 8, crossAxisSpacing: 8, mainAxisExtent: 58 * scale),
           itemCount: shown.length + 1 + _extras.length,
           itemBuilder: (context, i) {
             if (i < shown.length) return _tile(shown[i], te);
@@ -1077,63 +1736,61 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final unit = '${m['unit'] ?? 'pcs'}';
     final no = askodoxPosInt(m['item_no']);
     final bg = _tileColors[(no > 0 ? no : id.hashCode.abs()) % _tileColors.length];
-    return Stack(clipBehavior: Clip.none, children: [
-      Positioned.fill(
-        child: Material(
-          color: AskodoxLook.sheet,
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            key: Key('askodoxBillTile-$id'),
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => _tap(m),
-            onLongPress: () => _hold(m),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: qty > 0 ? askodoxStepDone : askodoxStepLine, width: qty > 0 ? 2.5 : 1.5),
-              ),
-              child: Column(children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(17)),
-                  child: Text(askodoxItemIcon('${m['name']}', nameTe: '${m['name_te'] ?? ''}'), style: const TextStyle(fontSize: 28)),
-                ),
-                const SizedBox(height: 6),
-                Expanded(
+    final price = askodoxAsksPrice(m) && _priceOf(m) <= 0
+        ? (te ? 'ధర అడగండి' : 'Ask price')
+        : '${askodoxStepRupees(_priceOf(m))}/${_unitTe(unit)}';
+    return Material(
+      color: AskodoxLook.sheet,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: Key('askodoxBillTile-$id'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _tap(m),
+        onLongPress: () => _hold(m),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+                color: _sel == id ? AskodoxLook.accent : (qty > 0 ? askodoxStepDone : askodoxStepLine), width: _sel == id || qty > 0 ? 2.5 : 1.5),
+          ),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+              child: Text(askodoxItemIcon('${m['name']}', nameTe: '${m['name_te'] ?? ''}'), style: const TextStyle(fontSize: 19)),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Flexible(
                   child: Text(_name(m),
                       maxLines: 2,
-                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, height: 1.25, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                      style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                 ),
-                Text('${no > 0 ? '#$no · ' : ''}${askodoxAsksPrice(m) && _priceOf(m) <= 0 ? (_te ? 'ధర అడగండి' : 'Ask price') : '${askodoxStepRupees(_priceOf(m))}/${_unitTe(unit)}'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: askodoxStepMuted)),
+                Text('${no > 0 ? '#$no · ' : ''}$price',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: askodoxStepMuted)),
               ]),
             ),
-          ),
+            if (qty > 0)
+              Container(
+                key: Key('askodoxBillTileQty-$id'),
+                constraints: const BoxConstraints(minWidth: 30),
+                height: 30,
+                margin: const EdgeInsets.only(left: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: askodoxStepDone, borderRadius: BorderRadius.circular(15)),
+                child: Text(askodoxQtyShort(qty),
+                    style: const TextStyle(color: AskodoxLook.sheet, fontSize: 16, fontWeight: FontWeight.w900)),
+              ),
+          ]),
         ),
       ),
-      if (qty > 0)
-        Positioned(
-          top: -7,
-          right: -5,
-          child: Container(
-            key: Key('askodoxBillTileQty-$id'),
-            constraints: const BoxConstraints(minWidth: 28),
-            height: 28,
-            padding: const EdgeInsets.symmetric(horizontal: 7),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: askodoxStepDone, borderRadius: BorderRadius.circular(14), border: Border.all(color: AskodoxLook.sheet, width: 2.5)),
-            child: Text(askodoxQtyShort(qty), style: const TextStyle(color: AskodoxLook.sheet, fontSize: 12.5, fontWeight: FontWeight.w900)),
-          ),
-        ),
-    ]);
+    );
   }
 
   Widget _extraTile(int index, bool te) {
@@ -1149,13 +1806,15 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           _txn = askodoxNewTxnId();
         }),
         child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(children: [
             const Icon(Icons.close_rounded, size: 18, color: askodoxStepMuted),
-            const SizedBox(height: 4),
-            Text(x.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: askodoxStepInk)),
-            Text(askodoxStepRupees(x.paise), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(x.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+            ),
+            Text(askodoxStepRupees(x.paise), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
           ]),
         ),
       ),
@@ -1172,9 +1831,9 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           child: Container(
             decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF7A5E42), width: 1.5)),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.add_rounded, size: 32, color: Color(0xFF473626)),
-              const SizedBox(height: 4),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.add_rounded, size: 24, color: Color(0xFF473626)),
+              const SizedBox(width: 4),
               Text(te ? 'వేరేది' : 'Other', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF473626))),
             ]),
           ),
@@ -1253,7 +1912,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           Expanded(
             child: FilledButton(
               key: const Key('askodoxBillStepsSoundYes'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
               onPressed: _busy
                   ? null
                   : () {

@@ -85,6 +85,7 @@ class AskodoxPosRepository {
           403 => 'permission',
           404 => 'not_found',
           409 => 'conflict',
+          402 => 'limit', // the plan's share or the credits are used up: sending it again does not help
           null => 'network',
           400 || 413 || 422 => 'rejected',
           _ => 'failed',
@@ -121,6 +122,12 @@ class AskodoxPosRepository {
   String _b(String id) => '/api/pos/businesses/$id';
 
   // ---- One cart from many shops + safe pay (buyer_cart.py / escrow.py, owner 2026-12-11).
+  /// Shop plans (owner 2026-12-16).
+  Future<AskodoxJson> shopPlan(String id) => _send('GET', '${_b(id)}/shop-plan');
+  Future<AskodoxJson> shopPlanUsed(String id, String kind, String ref) =>
+      _send('POST', '${_b(id)}/shop-plan/used', body: {'kind': kind, 'ref': ref});
+  Future<AskodoxJson> shopPlanGoOn(String id, bool on) => _send('PUT', '${_b(id)}/shop-plan/go-on', body: {'on': on});
+
   Future<AskodoxJson> cartView() => _send('GET', '/api/me/cart');
   Future<AskodoxJson> cartSet(String businessId, String productId, double qty, {String note = ''}) =>
       _send('POST', '/api/me/cart/items', body: {'business_id': businessId, 'product_id': productId, 'qty': qty, 'note': note});
@@ -525,6 +532,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cameraWorkRead(String biz, List<AskodoxJson> images, {String hint = ''}) =>
       _send('POST', '${_b(biz)}/camera-work/read', body: {'images': images, 'hint': hint},
           timeout: const Duration(seconds: 120));
+  /// One customer's goods in front of the camera -> this shop's items + counts for the bill page (nothing saved).
+  Future<AskodoxJson> cameraWorkGoods(String biz, List<AskodoxJson> images) =>
+      _send('POST', '${_b(biz)}/camera-work/goods', body: {'images': images}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cameraWorkSale(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/camera-work/sale', body: body);
   Future<AskodoxJson> cameraWorkReturn(String biz, AskodoxJson body) =>
       _send('POST', '${_b(biz)}/camera-work/return', body: body);
@@ -1535,29 +1545,51 @@ class AskodoxPosOfflineQueue {
     return '${local['prefix']}/$fy/${n.toString().padLeft(6, '0')}';
   }
 
-  Future<void> add(String businessId, AskodoxJson body) async {
-    final items = await pending();
-    items.add({'business_id': businessId, 'body': body, 'status': 'pending', 'error': ''});
-    await _save(items);
+  Future<void> _turn = Future.value();
+
+  /// One change of the kept list at a time, always on the list as it is NOW: a sale kept while others are being sent
+  /// is never overwritten (owner 2026-12-16, bills made seconds apart).
+  Future<void> _change(void Function(List<AskodoxJson> items) edit) {
+    final done = _turn.then((_) async {
+      final items = await pending();
+      edit(items);
+      await _save(items);
+    });
+    _turn = done.then((_) {}, onError: (_) {});
+    return done;
   }
 
-  /// Sends every pending sale; returns (sent, stillPending, rejected).
-  Future<({int sent, int pending, int rejected})> sync() async {
-    final items = await pending();
+  static String _txnOf(AskodoxJson item) => '${askodoxPosMap(item['body'])['client_txn_id']}';
+
+  Future<void> add(String businessId, AskodoxJson body) =>
+      _change((items) => items.add({'business_id': businessId, 'body': body, 'status': 'pending', 'error': ''}));
+
+  Future<({int sent, int pending, int rejected})>? _syncing;
+
+  /// Sends every pending sale; returns (sent, stillPending, rejected). A second call while one runs gets its answer.
+  Future<({int sent, int pending, int rejected})> sync() =>
+      _syncing ??= _sync().whenComplete(() => _syncing = null);
+
+  Future<({int sent, int pending, int rejected})> _sync() async {
     var sent = 0;
-    for (final item in items.toList()) {
+    for (final item in await pending()) {
       if (item['status'] == 'rejected') continue;
+      final txn = _txnOf(item);
       try {
         await _repo.createInvoice('${item['business_id']}', askodoxPosMap(item['body']));
-        items.remove(item);
+        await _change((items) => items.removeWhere((i) => _txnOf(i) == txn));
         sent += 1;
       } on AskodoxPosException catch (e) {
         if (e.retryable || e.kind == 'sign_in') break;
-        item['status'] = 'rejected';
-        item['error'] = e.detail;
+        await _change((items) {
+          for (final i in items.where((i) => _txnOf(i) == txn)) {
+            i['status'] = 'rejected';
+            i['error'] = e.detail;
+          }
+        });
       }
     }
-    await _save(items);
+    final items = await pending();
     return (
       sent: sent,
       pending: items.where((i) => i['status'] == 'pending').length,

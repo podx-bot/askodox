@@ -143,7 +143,7 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
           const SizedBox(height: 10),
           FilledButton.icon(
             key: const Key('askodoxPrintPay'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: askodoxStepGreen),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
             onPressed: _busy ? null : () => unawaited(_askPay()),
             icon: const Icon(Icons.qr_code_2),
             label: Text(te ? 'ఎంత కట్టాలో చూడు' : 'See what to pay'),

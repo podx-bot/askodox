@@ -304,3 +304,16 @@ def test_school_routes_are_reachable_over_http(api):
     assert c.post(f"{base}/students/{sid}/sick", headers=h, json={"complaint": "fever", "outcome": "home"}).status_code == 200
     assert c.get(f"{base}/report", headers=h).status_code == 200
     assert c.get(base, headers=auth("app-phone-9400000999")).status_code == 404
+
+
+def test_a_new_shop_starts_with_its_state_and_without_the_old_shops_name(api):
+    """Owner phone 2026-12-16: "+ a new shop" had the OLD shop's name in the box and an empty State."""
+    c, auth = api
+    h = auth(f"app-phone-96{uuid.uuid4().int % 10**8:08d}")
+    ask = {"fields": [{"key": "n", "label": "షాప్ / బిజినెస్ పేరు"}], "text": "", "locale": "te", "want": "records"}
+    assert c.put("/api/me/profile", headers=h, json={"name": "Ravi", "business_name": "Old Shop"}).status_code in (200, 404, 405)
+    assert c.post("/api/pos/businesses", headers=h, json={"name": "Old Shop", "state_code": "37"}).status_code == 200
+    shop = c.get("/api/pos/businesses", headers=h).json()["businesses"][0]
+    assert shop["state_code"] == "37", "the app fills the new shop's State from this"
+    out = c.post("/api/pos/form-fill", headers=h, json=ask)
+    assert out.status_code == 200 and out.json()["values"] == {}, out.text

@@ -7174,12 +7174,12 @@
       "domains": [
         "admin"
       ],
-      "expected_behavior": "Command Center top level = FIVE sections (admin_console_nav._five: today, business, catalogue, people, system); the old ten headings become labelled groups inside them, every page keeps its id / label; a heading not placed is still shown.",
+      "expected_behavior": "Command Center top level = SEVEN headings (admin_console_nav._HEADINGS: today, usage, support, money, catalogue, people, system; until 2026-12-16 five); placement is data, every page keeps its id / label and is listed once; a page not placed still shows under System; old heading links open the new one.",
       "flags": {},
       "history": [],
       "id": "console_five_sections",
-      "name": "Command Center in five sections",
-      "purpose": "Owner 2026-12-01: a simpler Command Center.",
+      "name": "Command Center in seven headings",
+      "purpose": "Owner 2026-12-01: a simpler Command Center; 2026-12-16: every option audited and put where it belongs.",
       "roles": [
         "staff"
       ],
@@ -7194,6 +7194,44 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "id": "usage_report_support_desk",
+      "name": "Usage report and support desk in the Command Center",
+      "purpose": "Owner 2026-12-16: who uses ASKODOX, how much, own or business, which business, daily users, what to do to grow, and everything waiting for customer support.",
+      "expected_behavior": "GET /admin/cc/usage counts a person's own successful writes (never reads, calls a phone sends alone, or previews), as day / person / side / area counts; our staff are left out, testers can be; a person = last 4 digits, shop names and kinds only with users:view; no data is said, never guessed. GET /admin/cc/support-desk = counts of the pages the staff member may open + tickets waiting for us, longest first. Counts are deleted with the account and after 400 days.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/usage",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/support-desk",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_usage_report.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
     },
     {
       "id": "desk_menu_edit_delete",
@@ -8849,6 +8887,49 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxOrderTrack -> askodoxOrderTrackSteps, askodoxOrderStage -> askodoxOrderTrackSteps, askodoxOrderPayUpi -> askodoxOrderTrackStepsOnline"
+        }
+      ]
+    },
+    {
+      "id": "items_by_one_sentence",
+      "name": "Items added / changed by one sentence",
+      "purpose": "Owner 2026-12-16: not only the bill -- adding, editing and every feature as fast by voice.",
+      "expected_behavior": "Menu page: hold the mic, 'tea 10, coffee 15' / 'tea 12' / 'samosa is over today', let go = saved after 5 seconds (Change / Cancel), no check page. The same item in another script is never made twice. A missing rate, a rate that jumps, a GST shop = the check page.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxHeldCard",
+          "askodoxHeldCancel",
+          "askodoxDeskMenuVoiceHint"
+        ],
+        "symbols": [
+          "askodoxHearStock",
+          "askodoxSameItem",
+          "AskodoxHeldCard"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/fast_bill/quick_items_test.dart"
+        ]
+      },
+      "dependencies": [
+        "one_word_cash_bill"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: items by voice (owner 2026-12-16)",
+          "date": "2026-12-16"
         }
       ]
     },
@@ -12947,6 +13028,118 @@
       ]
     },
     {
+      "id": "one_word_cash_bill",
+      "name": "One-word cash bill: hold the mic, say it, let go",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): a counter bill must be faster than writing in the cash note book.",
+      "expected_behavior": "Bill page: hold the mic, say items + cash, let go = the cash bill, held 5 seconds (Change / Cancel), written on the phone at once and only re-sent under the same client_txn_id; tiles then Cash / UPI / Due on step 1; usual bills as one-tap chips. Only a fully clear cash order: an unknown word, two counts, two readings, a price, 'no', tiles already on, offers / rates by quantity / serials wait for a tap. Counter bill and the bottom bar take the same words first; a question goes to the help. No net = the counter's offline queue.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/invoices",
+          "response_keys": [
+            "id",
+            "number",
+            "totals"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillFastCash",
+          "askodoxBillFastUpi",
+          "askodoxBillFastDue",
+          "askodoxHoldMicButton",
+          "askodoxFastBillCard",
+          "askodoxFastBillChange",
+          "askodoxFastBillCancel",
+          "askodoxBillAsk",
+          "askodoxBillAgain"
+        ],
+        "symbols": [
+          "askodoxHearBill",
+          "AskodoxFastBillDesk",
+          "AskodoxHoldMic"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_bill.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/fast_bill_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: one-word cash bill (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "bill_number_pad_and_show",
+      "name": "Bill page: own number pad + show the goods to the camera",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): no phone keyboard while billing; the camera fills the bill.",
+      "expected_behavior": "Bill page step 1: a number pad that is always there. Item then count, count then item, or only an amount, then Cash / UPI / Due. Kg items take a dot; 250 = 250 g. An amount with no item is billed on one quiet item that never shows on a menu. Show = one photo -> this shop's own items and counts on the tiles; lookalikes are asked, weights are typed, unknown things are named; the camera never makes a bill by itself.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/goods",
+          "response_keys": [
+            "read",
+            "items",
+            "asks",
+            "others"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillPad",
+          "askodoxBillShow"
+        ],
+        "symbols": [
+          "AskodoxBillPad",
+          "askodoxPadMilli",
+          "askodoxPadCountFirst"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_bill_goods.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/bill_pad_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: number pad + show the goods (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",
@@ -14148,6 +14341,87 @@
       }
     },
     {
+      "id": "help_modes_practice_page_questions",
+      "name": "Help modes: show, mistakes while typing, voice, practice, ready questions",
+      "purpose": "A person who knows nothing learns by himself: the help is shown as modes he turns on and off, a wrong number is told while he types, and a question about a page is answered at once.",
+      "expected_behavior": "/me/guide-help (Help modes): switches Show (box guide), Mistakes, Voice (off = shown, never spoken by itself; the speaker button still speaks; payment and chat voice untouched), rows Practice (/me/practice: three pretend bills, nothing can be saved) and ready questions of the page he came from; all older guide help switches under More. While typing, box_check.dart checks phone, PIN code, GSTIN and e-mail shapes on the phone only (never sent or spoken back, never UPI / bank / OTP boxes, never blocks Save) and shows a red ring + card beside the box: fix / not on this box. The box guide checks the same on Next and in the read-back. Ready questions (page_questions.dart) open only when asked: long press on the eye, a tap on the empty bar, or the modes page; the answer is typed out from words on the phone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "api": [],
+      "ui": {
+        "widget_keys": [
+          "askodoxHelpModes",
+          "askodoxHelpVoice",
+          "askodoxHelpPractice",
+          "askodoxHelpAskPage",
+          "askodoxMistake",
+          "askodoxPageHelp"
+        ],
+        "symbols": [
+          "askodoxBoxMistake",
+          "AskodoxMistakeLayer",
+          "AskodoxPageHelpSheet",
+          "askodoxPageQuestions",
+          "AskodoxPracticeScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/guide/help_modes_test.dart"
+        ]
+      },
+      "dependencies": [
+        "guide_help_switch_box_walk_picture_guides"
+      ],
+      "status": "approved",
+      "history": [
+        "2026-12-16 owner: show the help as on / off modes, catch mistakes at once, answers like very fast typing; design approved the same day."
+      ]
+    },
+    {
+      "id": "payment_history_survives_sign_out",
+      "name": "Payment history survives a sign-out",
+      "purpose": "The person's payment rows, app / account choices and voice are never lost by signing out, and never shown to another number.",
+      "expected_behavior": "Sign-out stops reading and speaking and hides the rows, wiping nothing. The same number signing in gets its rows, choices, shop settings and voice back with the new session. Another number signing in never sees them: the rows are put away under the first account (kept for the phone's last three accounts) and return with that person. A session that ended on the server keeps speaking. Delete account removes everything from the phone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "payments"
+      ],
+      "api": [],
+      "ui": {
+        "symbols": [
+          "askodoxPayAlertsSignedOut",
+          "askodoxPayAlertsSignedIn",
+          "askodoxPayAlertsForget"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/pos/payment_history_keep_test.dart"
+        ]
+      },
+      "dependencies": [
+        "sign_in_sign_out_session"
+      ],
+      "status": "approved",
+      "history": [
+        "2026-12-16 owner: signed out, the old payment history was gone; it must not go."
+      ]
+    },
+    {
       "api": [
         {
           "method": "POST",
@@ -15017,7 +15291,7 @@
       "id": "shop_core_free_forever",
       "name": "Shop core free for ever: payment voice, quick bill, dues (baaki) book and sales reports are never charged and never behind a plan",
       "purpose": "Owner 2026-11-23 (ProfitWell idea, \"1 + 4 do\"): the everyday tools a shop runs on stay free for ever so shops join and stay; ASKODOX earns only where it brings the shop something extra (AI Credits features), never by renting the counter back to the shop.",
-      "expected_behavior": "ONE list app/services/shop_free_core.py FREE_FOREVER (keys payment_voice, quick_bill, dues, sales_reports; each with its API route patterns). AI Credits can never carry a rate or a free-per-day number for these keys (PUT /admin/cc/ai-credits/settings answers 400 free_forever) and a reserve for one always answers free, with charging ON too. The handler of every route in the list (payment alerts, the payment-voice audio route /api/in-app/voice/speak, invoices / drafts / bills, dues, customer payments / statement, day / range / GST reports, sales, day close) never reserves credits, answers 402 or checks a plan; the services behind them never import credits / billing. The Command Center AI Credits page shows the list as locked (\"ఎప్పటికీ Free\"). Paid extras (AI agents, photo studio, chat) stay outside the list. Adding a tool = one more row (owner decision); taking one out needs the owner's own word.",
+      "expected_behavior": "Owner 2026-12-16: free = typed; SAYING a bill / dues entry has a monthly number in a shop plan, checked before the mic in the app, never on these routes. ONE list app/services/shop_free_core.py FREE_FOREVER (keys payment_voice, quick_bill, dues, sales_reports; each with its API route patterns). AI Credits can never carry a rate or a free-per-day number for these keys (PUT /admin/cc/ai-credits/settings answers 400 free_forever) and a reserve for one always answers free, with charging ON too. The handler of every route in the list (payment alerts, the payment-voice audio route /api/in-app/voice/speak, invoices / drafts / bills, dues, customer payments / statement, day / range / GST reports, sales, day close) never reserves credits, answers 402 or checks a plan; the services behind them never import credits / billing. The Command Center AI Credits page shows the list as locked (\"ఎప్పటికీ Free\"). Paid extras (AI agents, photo studio, chat) stay outside the list. Adding a tool = one more row (owner decision); taking one out needs the owner's own word.",
       "roles": [
         "shop owner",
         "staff",
@@ -15694,7 +15968,7 @@
         "any"
       ],
       "flags": {},
-      "expected_behavior": "Any signed-in person (buyer or seller) opens ☰ -> Send a notification (/notices/new): subject -> AI design (POST /api/images/edit) or own photo -> heading + offer (no links / phone numbers, rude words masked) -> who: own shop's followers (owner only), people within 1/3/5/10 km, or both -> live count + price (notices.rate_paise, default 5 paise per person, from AI Credits; free while charging is OFF) -> Send. Charged only for phones that took it (the rest is given back). Receivers: push kind 'offers' (Settings -> Notifications switch), max 3 a day and 1 a day from the same sender, nothing 21:00-08:00 IST; tap opens /notice/:id (picture, shop button, turn-off link).",
+      "expected_behavior": "Any signed-in person (buyer or seller) opens ☰ -> Send a notification (/notices/new): subject -> AI design (POST /api/images/edit) or own photo -> heading + offer (no links / phone numbers, rude words masked) -> who: own shop's followers (owner only), people within 1/3/5/10 km, or both -> live count + price (notices.rate_paise, default 10 paise per person (owner 2026-12-16), from AI Credits; free while charging is OFF) -> Send. Charged only for phones that took it (the rest is given back). Receivers: push kind 'offers' (Settings -> Notifications switch), max 3 a day and 1 a day from the same sender, nothing 21:00-08:00 IST; tap opens /notice/:id (picture, shop button, turn-off link).",
       "history": [
         {
           "approved_by": "owner",
@@ -18826,8 +19100,66 @@
       }
     },
     {
+      "id": "shop_plans_silver_gold_platinum_diamond",
+      "name": "Shop plans: Silver / Gold / Platinum / Diamond, one trial each, free taste, off until the owner switches them on",
+      "purpose": "Owner 2026-12-16: by hand is free, what ASKODOX does for the shop (voice, photo, video, camera) is a monthly plan; trials let a shop use every feature of a plan a few times.",
+      "roles": [
+        "shop owner",
+        "staff",
+        "staff (Command Center)"
+      ],
+      "status": "approved",
+      "domains": [
+        "shop",
+        "billing"
+      ],
+      "expected_behavior": "shop_plans.py PLANS / TRIALS / TASTE are data; 30-day plans, no weekly limit, no yearly plan. State off (default) = nothing checked or written; test = only shops of billing testers; on = refused until AI Credits charging is on and play_ready is set. A gateway-confirmed payment starts a term for ONE shop (Diamond up to 3). Order of use: plan, trial, taste (20 voice, 10 photo, an owner's first 3 shops), the owner's credits only after his own 'go on' switch, else 402 PLAN_LIMIT with typing free. A bill already made by voice is counted, never refused. Plan credits (ledger mode plan:<term>) go before the recharge and end with the plan; recharge credits stay. Upgrade takes the unused part off, the trial's money comes off the first month once, a refund brings a replaced plan back. Nothing in shop_free_core is ever checked.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-16); NOT PHONE VERIFIED",
+          "date": "2026-12-16"
+        }
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/shop-plan"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/shop-plan/used"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/shop-plan/go-on"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/shop-plans"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_shop_plans.py",
+          "tests/test_billing.py"
+        ],
+        "flutter": [
+          "test/features/shop_plans/shop_plans_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPlanLimitTitle",
+          "askodoxPlanLimitGoOn",
+          "askodoxPlansTerms",
+          "askodoxPlanGoOn"
+        ]
+      }
+    },
+    {
       "id": "ai_plan_daily_free_recharge_extras",
-      "name": "AI plan: Rs 10 free a day, first recharge double, daily 10% extra, percent bars",
+      "name": "AI plan: typing free, credits shown ten to a rupee, first recharge +50%, percent bars",
       "purpose": "Owner 2026-11-26 (design 56PnG1xhJvNEbG8q3PGE1d boards 3-4 + Command Center AI): people get used to ASKODOX AI free every day; paying is pay-as-you-go with no limit.",
       "roles": [
         "buyer",
@@ -18839,8 +19171,13 @@
         "ai",
         "billing"
       ],
-      "expected_behavior": "Every signed-in person gets plan.daily_free_paise (Rs 10) of AI use each INDIA day, recharge or not; it ends at midnight IST and cannot be saved; plan.daily_free_days 0 / empty = for ever. A use takes the day's free part first, then the pack. The account's first recharge gets plan.first_bonus_pct (100 = double) once for ever; after that the first recharge of each India day gets plan.daily_bonus_pct (10) and later recharges that day are 1:1; a refund takes the extra back and never brings the double back. A friend joining (referral redeemed) refills the inviter's free part once a day. People who paid have no other limit. Payment voice, bill, dues and sales reports stay free for ever. The app shows two PERCENT bars (today's free, my pack) and a pace warning; rupees only in the recharge part, with 'today's extra is left / used'. Command Center AI Credits page has the AI plan card (every number editable) with a cost estimate.",
+      "expected_behavior": "Owner 2026-12-16 (current numbers): Rs 1 is shown as 10 credits, packs Rs 100 / 250 / 500 = 1,000 / 2,500 / 5,000 with the rupee price beside them (ledger stays in paise); typed chat and photo reading rate 0; bigger job (deep_think chip) 75, ASKODOX voice 20, made picture 100 credits; first recharge +50%, no daily free rupees, no daily 10%; charging stays OFF until the owner says. The rules below still hold for whatever numbers staff set: Every signed-in person gets plan.daily_free_paise (Rs 10) of AI use each INDIA day, recharge or not; it ends at midnight IST and cannot be saved; plan.daily_free_days 0 / empty = for ever. A use takes the day's free part first, then the pack. The account's first recharge gets plan.first_bonus_pct (100 = double) once for ever; after that the first recharge of each India day gets plan.daily_bonus_pct (10) and later recharges that day are 1:1; a refund takes the extra back and never brings the double back. A friend joining (referral redeemed) refills the inviter's free part once a day. People who paid have no other limit. Payment voice, bill, dues and sales reports stay free for ever. The app shows two PERCENT bars (today's free, my pack) and a pace warning; rupees only in the recharge part, with 'today's extra is left / used'. Command Center AI Credits page has the AI plan card (every number editable) with a cost estimate.",
       "history": [
+        {
+          "approved_by": "owner",
+          "change": "2026-12-16: typing free everywhere, daily 10% removed, credits shown x10, new packs; NOT PHONE VERIFIED",
+          "date": "2026-12-16"
+        },
         {
           "approved_by": "owner",
           "change": "new (2026-11-26); NOT PHONE VERIFIED",

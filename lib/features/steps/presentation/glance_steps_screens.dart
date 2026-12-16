@@ -15,6 +15,7 @@ import '../../pos/presentation/pos_purchase_screens.dart' show askodoxSerialLook
 import '../domain/step_logic.dart';
 import 'report_details.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-24 (3-step design, glance pages batch 4): Baaki reminders `/pos/:id/dues`, Bills `/pos/:id/invoices`,
 /// Expiry & stock value `/pos/:id/stock-report`, Cashbook `/biz/:id/money/cashbook`, Reports `/biz/:id/reports`.
@@ -565,14 +566,14 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             FilledButton(
               key: const Key('askodoxCashbookStepsIn'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(58)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(58)),
               onPressed: () => Navigator.pop(ctx, 'income'),
               child: Text(te ? '+ ఆదాయం' : '+ Money in', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(height: 10),
             FilledButton(
               key: const Key('askodoxCashbookStepsOut'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepBad, minimumSize: const Size.fromHeight(58)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepBad, foregroundColor: AskodoxLook.inkOn(askodoxStepBad), minimumSize: const Size.fromHeight(58)),
               onPressed: () => Navigator.pop(ctx, 'expense'),
               child: Text(te ? '− ఖర్చు' : '− Money out', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),

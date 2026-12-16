@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'live_face_screen.dart';
 import 'step_kit.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -157,7 +158,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
                 main
                     ? FilledButton(
                         key: ValueKey('$keyBase-$value'),
-                        style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                        style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                         onPressed: () => Navigator.pop(ctx, value),
                         child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)))
                     : OutlinedButton(

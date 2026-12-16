@@ -18,7 +18,7 @@ const askodoxEarlyAccessOpen = <String>[
   '/phone-health', '/phone-os', '/launcher', '/write-for-app',
   // talking to us: introduction / interview, business story, advice, testing
   '/me/interview', '/me/tell-business', '/me/business', '/guide-session', '/test-guide', '/beta-feedback',
-  '/privacy', '/me/ai-credits',
+  '/privacy', '/me/ai-credits', '/my-shop/plans',
   // finished learning pages (owner 2026-12-11, tester advice 26: "డబ్బు చదువు" showed 🚧 though it works)
   '/learn/money', '/learn/agents',
   // finished help pages, no setup or money (owner 2026-12-12 "నాలుగూ తెరవండి"): rights help, fraud / tax / GST /
@@ -27,7 +27,7 @@ const askodoxEarlyAccessOpen = <String>[
   // the talking friend (owner 2026-12-12): free, no setup, no money
   '/me/buddy',
   // guide help: one switch + picture guides (owner 2026-12-14), no setup, no money
-  '/me/guide-help', '/me/guide/',
+  '/me/guide-help', '/me/guide/', '/me/practice',
   // My money (owner 2026-12-13, tester advice 32 "అవును, రెండూ చేయండి"): the payments the payment voice heard, in
   // one list
   '/money',
@@ -37,7 +37,7 @@ const askodoxEarlyAccessOpen = <String>[
 ];
 
 // Owner 2026-12-14: the shop's people page belongs to payment voice (add a person + their payment sound switch).
-final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/(payment-alerts|staff)(/|$)');
+final _shopPaymentVoice = RegExp(r'^/pos/[^/]+/(payment-alerts|staff|plans)(/|$)');
 
 /// Set at start from `/api/me/tester` (`staff`): staff see every page. Kept on the phone for the next start.
 bool askodoxEarlyAccessFull = false;

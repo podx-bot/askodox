@@ -945,7 +945,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
         Expanded(
           child: FilledButton(
             key: const Key('askodoxCameraAiStop'),
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: AskodoxLook.inkOn(Theme.of(context).colorScheme.error)),
             onPressed: () => unawaited(_stop()),
             child: Text(te ? 'ఆపు' : 'Stop'),
           ),

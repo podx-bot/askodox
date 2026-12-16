@@ -56,11 +56,12 @@ _GROUP = {"voice_in": "voice", "voice_out": "voice"}
 class _Bound:
     """The signed-in user of one request + the (user, group) uses already counted for it (shared with its threads)."""
 
-    __slots__ = ("user", "counted")
+    __slots__ = ("user", "counted", "side")
 
     def __init__(self, user: str) -> None:
         self.user = user
         self.counted: set = set()
+        self.side = ""  # usage report: "business" = chat on the My Business side, "none" = only a look, not a use
 
 
 _USER: contextvars.ContextVar[Optional[_Bound]] = contextvars.ContextVar("askodox_ai_usage_user", default=None)
@@ -70,6 +71,18 @@ def bind_user(user_id: str) -> contextvars.Token:
     """Attribute provider calls in this request (and the threads it starts) to ``user_id``."""
     clean = str(user_id or "")[:120]
     return _USER.set(_Bound(clean) if clean else None)
+
+
+def note_side(side: str) -> None:
+    """The route tells the usage report what the path cannot (see usage_report.classify)."""
+    bound = _USER.get()
+    if bound is not None:
+        bound.side = side
+
+
+def current_side() -> str:
+    bound = _USER.get()
+    return bound.side if bound is not None else ""
 
 
 def reset_user(token: contextvars.Token) -> None:

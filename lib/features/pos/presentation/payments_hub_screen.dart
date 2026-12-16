@@ -257,7 +257,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('askodoxPaymentsHubStartButton'),
-            style: FilledButton.styleFrom(backgroundColor: _ink, minimumSize: const Size.fromHeight(48)),
+            style: FilledButton.styleFrom(backgroundColor: _ink, foregroundColor: AskodoxLook.inkOn(_ink), minimumSize: const Size.fromHeight(48)),
             onPressed: () => context.push('/me/payments/phone'),
             child: Text(te ? 'నా ఫోన్ అలర్ట్స్ ఆన్ చేయండి' : 'Switch my phone alerts on'),
           ),

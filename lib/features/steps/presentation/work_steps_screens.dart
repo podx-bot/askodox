@@ -12,6 +12,7 @@ import '../../pos/presentation/collect_qr_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-24 ("3-step design for the remaining pages"): the Business Kit work pages in 3 pieces -- ONE set of
 /// pages for every business that works that way: bookings (rooms, chairs, doctor's OP, hall, rentals), job cards
@@ -86,7 +87,7 @@ Future<String?> _askSheet(BuildContext context, String title, String line, List<
               main
                   ? FilledButton(
                       key: Key(key),
-                      style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                      style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                       onPressed: () => Navigator.pop(ctx, value),
                       child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))
                   : OutlinedButton(
@@ -794,7 +795,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxPlanSave'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () => Navigator.pop(sheet, true),
                 child: Text(te ? 'ప్లాన్ సేవ్' : 'Save plan', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
@@ -1240,7 +1241,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
                 height: 54,
                 child: FilledButton(
                   key: const Key('askodoxBookItemSave'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.pop(sheet, true),
                   child: Text(te ? 'సేవ్' : 'Save', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),

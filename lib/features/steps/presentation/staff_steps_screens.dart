@@ -10,6 +10,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'said_attendance_card.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 3): Today's attendance `/biz/:id/staff/today` and Salary
 /// `/biz/:id/staff/salary`. One number on top, one list in the middle, ONE big button at the bottom. The Tasks page
@@ -82,7 +83,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                   ])
                     FilledButton(
                       key: Key('askodoxAttStepsMark-$ref0-$s'),
-                      style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size(150, 54)),
+                      style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size(150, 54)),
                       onPressed: () {
                         if (s == 'OT') {
                           setS(() => overtime = true);
@@ -101,7 +102,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                   for (final h in const [1, 2, 3, 4])
                     FilledButton(
                       key: Key('askodoxAttStepsOt-$ref0-$h'),
-                      style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size(80, 54)),
+                      style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size(80, 54)),
                       onPressed: () {
                         Navigator.pop(ctx);
                         unawaited(_mark(ref0, 'OT', otMin: h * 60));
@@ -129,7 +130,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                   const SizedBox(height: 8),
                   FilledButton(
                     key: Key('askodoxAttStepsOtOk-$ref0'),
-                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size.fromHeight(54)),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size.fromHeight(54)),
                     onPressed: () {
                       final hours = double.tryParse(typedHours.trim());
                       if (hours == null || hours <= 0 || hours > 24) return;
@@ -375,7 +376,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
             const SizedBox(height: 12),
             FilledButton(
               key: Key('askodoxSalaryPaid-$ref0'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
               onPressed: () => Navigator.pop(ctx, 'paid'),
               child: Text(te ? '${askodoxPaise(_net(p))} ఇచ్చేశాను' : 'Gave ${askodoxPaise(_net(p))}',
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),

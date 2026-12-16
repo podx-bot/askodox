@@ -956,6 +956,7 @@ def privacy(cfg: dict) -> Page:
 <h2>Information we collect</h2>
 <h3>On this website</h3>
 <ul>
+<li><strong>How much you use ASKODOX.</strong> Counts only, with your account: how many times you used chat, bills, orders and other parts, and on which day. Never what you typed, said or paid. We use them to see what helps people and what to improve. Kept for 400 days, or until you delete your account.</li>
 <li><strong>Server logs.</strong> Like most websites, our hosting provider records technical information such as IP address, browser type, pages requested and time, to keep the site secure and working.</li>
 <li><strong>What you send us.</strong> If you email us, including through the forms on this site (which open your own email app), we receive what you write and your email address.</li>
 <li><strong>Shop pages and product pages.</strong> When you open a shop's page or a product page on askodox.com we count views and taps per day, never who you are. If you place an order from a shop's page, the name, phone number and order you enter are checked with a one-time code and given to that shop.</li>

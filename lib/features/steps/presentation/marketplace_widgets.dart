@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../pos/data/pos_repository.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-12-11: every marketplace flow ends with only అవును / కాదు / ఆపు.
 class AskodoxYesNoStop extends StatelessWidget {
@@ -29,7 +30,7 @@ class AskodoxYesNoStop extends StatelessWidget {
       Expanded(
         child: FilledButton(
           key: Key('${keyPrefix}Yes'),
-          style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(52)),
+          style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(52)),
           onPressed: off ? null : onYes,
           child: busy
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

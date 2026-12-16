@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// The States most suppliers / business customers are in (GST state codes), for one without a GSTIN. With a GSTIN the
 /// server reads the State from its first two digits (`add_supplier` / `add_customer`), so the row is not shown then.
@@ -90,7 +91,7 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxSupplierSave'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () {
                   if (name.trim().isEmpty) return;
                   Navigator.of(sheet).pop(true);

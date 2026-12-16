@@ -52,6 +52,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-ai': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/print': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/plans': 'finds the shop and opens its plans page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -503,15 +504,17 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ASKODOX వివరాలు చూసిన తర్వాతే షాప్ వెరిఫైడ్ గా కనిపిస్తుంది.',
   ]),
   '/me/business/:id/bill': _H('Bill', 'బిల్లు', [
-    'Three steps. 1: tap what they took (tap again = more, hold = type the weight; no items yet = type the amount).',
-    '2: tap how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
+    'Fastest: hold the big mic, say "one coffee, two tea, cash" and let go: the cash bill is made. 5 seconds to change or cancel it.',
+    'No talking: tap the item, then how many on the number pad (coffee, 2, tea, 3), or only the amount (55), then Cash, UPI or Due. "Show" = one photo of the goods fills the bill; you tap Cash.',
+    '"More": how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
     'the same amount asks "this one?". 3: done — WhatsApp, print, PDF, or "Change" (same day: yes makes a new bill, the old one is cancelled).',
-    'Or press the mic: "12 number 2, UPI". A GST shop picks the GST % of typed lines on step 2.',
+    'Usual bills come as buttons: one tap = that cash bill. Something not heard well is asked, never guessed. A GST shop picks the GST % of typed lines under "More".',
   ], [
-    'మూడు స్టెప్స్. 1: ఏం ఇచ్చారో నొక్కండి (మళ్ళీ నొక్కితే ఇంకా, పట్టుకుంటే బరువు టైప్; ఐటమ్స్ లేకపోతే మొత్తం టైప్).',
-    '2: ఎలా కట్టారో నొక్కండి — క్యాష్, ఆన్‌లైన్ (కావాలంటే యాప్ ఎంచుకోండి; మీ QR వస్తుంది), బాకీ (పేరు + కట్టే రోజు). అదే మొత్తం',
+    'అన్నిటికన్నా వేగం: పెద్ద మైక్ పట్టుకుని "ఒక కాఫీ, రెండు టీ, క్యాష్" అని వేలు తీయండి, క్యాష్ బిల్లు అయిపోతుంది. మార్చడానికి 5 సెకన్లు ఉంటుంది.',
+    'మాట్లాడకుండా: ఐటమ్ నొక్కి, కింద నంబర్లలో ఎన్నో నొక్కండి (కాఫీ, 2, టీ, 3), లేదా మొత్తం మాత్రమే (55), తర్వాత క్యాష్, UPI లేదా బాకీ. "చూపించు" = వస్తువుల ఫోటోతో బిల్లు నిండుతుంది; క్యాష్ మీరే నొక్కుతారు.',
+    '"ఇంకా": ఎలా కట్టారో నొక్కండి — క్యాష్, ఆన్‌లైన్ (కావాలంటే యాప్ ఎంచుకోండి; మీ QR వస్తుంది), బాకీ (పేరు + కట్టే రోజు). అదే మొత్తం',
     'సౌండ్ వస్తే "ఇదేనా?" అడుగుతుంది. 3: అయింది — WhatsApp, ప్రింట్, PDF, లేదా "బిల్లు మార్చు" (అదే రోజు: అవును అంటే కొత్త బిల్లు, పాతది రద్దు).',
-    'లేదా మైక్ నొక్కి చెప్పండి: "12 నంబర్ 2, UPI". GST షాప్ అయితే టైప్ చేసిన లైన్ల GST % 2వ స్టెప్‌లో.',
+    'ఎక్కువగా వచ్చే బిల్లులు బటన్లుగా వస్తాయి: ఒక్క నొక్కు = ఆ క్యాష్ బిల్లు. సరిగా వినపడనిది అడుగుతుంది, ఊహించదు. GST షాప్ అయితే టైప్ చేసిన లైన్ల GST % "ఇంకా" లో.',
   ]),
   '/me/following': _H('Shops I follow', 'నేను ఫాలో చేస్తున్న షాప్‌లు', [
     'Shops you follow appear here. Tap one to see it and its updates.',
@@ -1336,14 +1339,21 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; మీ మాటలే సరదా గొంతుతో మళ్ళీ చెప్తుంది. తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
     'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
   ]),
-  '/me/guide-help': _H('Guide help', 'గైడ్ సహాయం', [
-    'The big switch turns all guide help on or off. The eye on the bottom bar is the same switch.',
-    'Below it, pick what help you want: explain each page, the box guide (one box at a time), mistake warnings. Pages where you stopped the guide are listed; tap "Turn on" to bring it back.',
-    'Show the app tour again, or open the picture guides for phone settings and Gmail forwarding.',
+  '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
+    'Turn each kind of help on or off: Show mode lights up each box, Mistake mode tells you at once when something is written wrong, Voice off = shown but not spoken.',
+    'Practice mode teaches the bill with a pretend customer; nothing is saved. Ready questions are answered at once.',
+    'Under More: all help on / off (the eye on the bottom bar is the same switch), pages where you stopped the help, the app tour, and picture guides for phone settings and Gmail.',
   ], [
-    'పెద్ద స్విచ్ అన్ని గైడ్ సహాయాలను ఆన్ / ఆఫ్ చేస్తుంది. కింద బార్‌లో కన్ను బటన్ కూడా ఇదే స్విచ్.',
-    'దాని కింద ఏ సహాయం కావాలో ఎంచుకోండి: పేజీ వివరణ, బాక్స్ గైడ్ (ఒక్కో బాక్స్), పొరపాటు హెచ్చరిక. గైడ్ ఆపిన పేజీలు కింద ఉంటాయి; "మళ్లీ ఆన్" నొక్కితే తిరిగి వస్తుంది.',
-    'యాప్ టూర్ మళ్లీ చూడండి, లేదా ఫోన్ సెట్టింగ్స్, Gmail ఫార్వర్డింగ్ బొమ్మల గైడ్ తెరవండి.',
+    'ఒక్కో సహాయాన్ని ఆన్ / ఆఫ్ చేయండి: చూపించే మోడ్ ఒక్కో బాక్స్ వెలిగిస్తుంది, తప్పు చెప్పే మోడ్ తప్పు రాస్తే వెంటనే చెప్తుంది, వాయిస్ ఆఫ్ చేస్తే చూపిస్తుంది కానీ మాట్లాడదు.',
+    'ప్రాక్టీస్ మోడ్ ఉత్తుత్తి కస్టమర్‌తో బిల్లు నేర్పిస్తుంది; ఏదీ సేవ్ కాదు. తయారుగా ఉన్న ప్రశ్నలకి జవాబు వెంటనే వస్తుంది.',
+    '"ఇంకా" కింద: సహాయం మొత్తం ఆన్ / ఆఫ్ (కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్), సహాయం ఆపిన పేజీలు, యాప్ టూర్, ఫోన్ సెట్టింగ్స్, Gmail బొమ్మల గైడ్.',
+  ]),
+  '/me/practice': _H('Practice', 'ప్రాక్టీస్', [
+    'Learn to make a bill with a pretend customer: tap what they took, then how they paid. Nothing is saved.',
+    'A wrong tap is fine: it tells you which one to tap and why. Three short lessons: cash, online and due.',
+  ], [
+    'ఉత్తుత్తి కస్టమర్‌తో బిల్లు చేయడం నేర్చుకోండి: ఏం ఇచ్చారో నొక్కండి, తర్వాత ఎలా కట్టారో నొక్కండి. ఏదీ సేవ్ కాదు.',
+    'తప్పు నొక్కినా పర్వాలేదు: ఏది నొక్కాలో, ఎందుకో చెప్తుంది. మూడు చిన్న పాఠాలు: క్యాష్, ఆన్‌లైన్, బాకీ.',
   ]),
   '/me/guide/phone-settings': _H('Phone settings in pictures', 'ఫోన్ సెట్టింగ్స్ బొమ్మలతో', [
     'Each picture looks like your phone\'s own settings page. Tap the ringed thing on your phone, then tap Next.',
@@ -1869,11 +1879,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/desk/:id/menu': _H('Menu', 'మెనూ', [
     'The number on top is how many items are on your menu. Tap an item: finished for today (comes back tomorrow), today only, change name or price, section / veg mark / photo, remove.',
-    'The big button adds items: say or type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save. Nothing is saved before you check.',
+    'Fastest: hold the mic and say "tea 10, coffee 15", "tea 12" (a new rate) or "samosa is over today", then let go. It is done, with 5 seconds to change or cancel.',
+    'The button adds items: type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save.',
     'AI sections and veg / non-veg are in the three-dots menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ మెనూలో ఎన్ని ఐటమ్స్ ఉన్నాయో. ఐటమ్ నొక్కండి: ఈ రోజు అయిపోయింది (రేపు మళ్ళీ వస్తుంది), ఈ రోజు మాత్రమే, పేరు / రేటు మార్చు, విభాగం / వెజ్ గుర్తు / ఫోటో, తీసేయి.',
-    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో చెప్పండి లేదా రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save. చూసే వరకు ఏదీ సేవ్ కాదు.',
+    'అన్నిటికన్నా వేగం: మైక్ పట్టుకుని "టీ 10, కాఫీ 15", "టీ 12" (కొత్త రేటు) లేదా "సమోసా ఈరోజు లేదు" అని వేలు తీయండి. అయిపోతుంది, మార్చడానికి 5 సెకన్లు ఉంటుంది.',
+    'బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save.',
     'AI తో విభాగాలు, వెజ్ / నాన్-వెజ్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [
@@ -2103,6 +2115,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఒక వస్తువు ఎంచుకోండి: ఈ వారం లెక్కలో లేని స్టాక్, దాని విలువ పైన కనిపిస్తాయి.',
     'బార్లు రోజు వారీ లీక్ చూపిస్తాయి; కింద మీ ప్రతి షాప్ కాస్ట్ %, సప్లయర్ చివరి రెండు రేట్లు ఉంటాయి.',
     'యీల్డ్ & రేట్లు పేజీలో మీరు రాసిన సరుకు, రోజు ముగింపులు మాత్రమే చదువుతుంది. ఎక్కడికీ పంపదు.',
+  ]),
+  '/pos/:id/plans': _H('Shop plans', 'షాప్ ప్లాన్‌లు', [
+    'What you do by hand is free for ever: typed bills, dues, reports, stock and payment voice. A plan is for what ASKODOX does for you by voice, photo and camera.',
+    'Pick a card and tap "Take it". The small button below tries everything in that plan once for a little money.',
+    'A plan is for 30 days. The bars show what is left. Nothing is taken from you by itself when it ends.',
+  ], [
+    'మీరు చేత్తో చేసేవన్నీ ఎప్పటికీ ఫ్రీ: టైప్ బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, payment voice. గొంతు, ఫోటో, కెమెరాతో ASKODOX మీ బదులు చేసే పనికి ప్లాన్.',
+    'మీకు సరిపోయే కార్డులో "తీసుకోండి" నొక్కండి. కింద చిన్న బటన్‌తో ఆ ప్లాన్‌లో అన్నీ ఒకసారి తక్కువ డబ్బుకి వాడి చూడొచ్చు.',
+    'ప్లాన్ 30 రోజులకి. ఎంత మిగిలిందో బార్లు చూపిస్తాయి. అయిపోయాక దానంతట అదే డబ్బు కట్ అవ్వదు.',
   ]),
   '/pos/:id/yield': _H('Yield & rates', 'యీల్డ్ & రేట్లు', [
     '"New lot came in": enter the weight you bought, the rate, transport and unloading. The total shows at once.',

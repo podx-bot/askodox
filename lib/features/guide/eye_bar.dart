@@ -11,6 +11,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
+import '../../shared/widgets/focused_page_box.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 
@@ -31,6 +32,9 @@ const askodoxEyeBarHeight = 64.0;
 /// Pages that keep their own bottom box: Home IS the chat.
 // The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
+
+/// Pages that explain themselves: no "shall I explain this page?", no feedback question by itself (the bar stays).
+const askodoxEyeQuietOn = {'/me/practice'};
 
 /// How long an empty box the person is on waits before the eye says what to write in it and shows ready choices
 /// (owner 2026-12-08: at once, not after the person is already stuck).
@@ -92,6 +96,30 @@ class AskodoxEyeBarWords {
 
   /// The page's own handler for the page now in front, or null (= the help sheet answers).
   static ValueChanged<String>? forPattern(String pattern) => _byPattern[pattern];
+
+  static final Map<String, Future<String?> Function(String)> _askers = {};
+
+  /// A page that can DO things by words (a shop's pages). Asked after the page's empty boxes and before the page help.
+  /// Answer: null = not for this page (the help answers), '' = done, words = said in the line above the bar.
+  static void takeAsks(String pattern, Future<String?> Function(String) asker) => _askers[pattern] = asker;
+
+  static void releaseAsks(String pattern, Future<String?> Function(String) asker) {
+    if (_askers[pattern] == asker) _askers.remove(pattern);
+  }
+
+  static final Map<String, bool Function(String)> _quick = {};
+
+  /// A page whose one job is done by words (a bill page, owner 2026-12-16): asked FIRST and at once, with no server
+  /// call. true = taken (the page showed the result itself); false = not for it, the normal help answers.
+  static void takeQuick(String pattern, bool Function(String) take) => _quick[pattern] = take;
+
+  static void releaseQuick(String pattern, bool Function(String) take) {
+    if (_quick[pattern] == take) _quick.remove(pattern);
+  }
+
+  static bool Function(String)? quickFor(String pattern) => _quick[pattern];
+
+  static Future<String?> Function(String)? askerFor(String pattern) => _askers[pattern];
 }
 
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
@@ -241,7 +269,11 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
     required this.onPlus,
     required this.onEye,
     this.onEyeLong,
+    this.onFirst,
   });
+
+  /// Spoken words the page itself takes first (a bill page), before the cursor box and the help. true = taken.
+  final bool Function(String words)? onFirst;
 
   final FocusNode focusNode;
   final ValueChanged<String> onSend;
@@ -257,6 +289,19 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
 
 class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   final _box = TextEditingController();
+
+  /// The page box that held the cursor when the mic was tapped (owner 2026-12-16: spoken words go to the cursor).
+  AskodoxFocusedPageBox? _target;
+
+  bool _toCursor(String words) {
+    if (widget.onFirst?.call(words) ?? false) {
+      _target = null;
+      return true;
+    }
+    final box = AskodoxFocusedPageBox.now() ?? _target;
+    _target = null;
+    return box?.put(words) ?? false;
+  }
 
   @override
   void dispose() {
@@ -290,6 +335,10 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           eyeOn: eyeOn,
           onEye: widget.onEye,
           onEyeLong: widget.onEyeLong,
+          onPhase: (phase) {
+            if (phase == AskodoxBarMicPhase.listening) _target = AskodoxFocusedPageBox.now();
+          },
+          onWords: _toCursor,
           onSend: widget.onSend,
         ),
       ),

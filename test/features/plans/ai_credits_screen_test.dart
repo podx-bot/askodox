@@ -15,6 +15,14 @@ void main() {
     expect(askodoxRupees(-50), '-₹0.50');
   });
 
+  test('credits are shown ten to a rupee, with Indian commas', () {
+    expect(askodoxCredits(10000), '1,000');
+    expect(askodoxCredits(1250000), '1,25,000');
+    expect(askodoxCredits(-750), '-75');
+    expect(askodoxCredits(5), '0.5');
+    expect(askodoxCredits(0), '0');
+  });
+
   testWidgets('a server without AI Credits does not say "sign in"', (tester) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [askodoxAiCreditsProvider.overrideWith((ref) async => throw const AskodoxAiCreditsLoadError(404))],
@@ -61,13 +69,15 @@ void main() {
       ],
     }));
     await tester.pumpAndSettle();
-    expect(find.text('₹99.50'), findsOneWidget);
+    expect(find.text('995 credits'), findsOneWidget);
     expect(find.textContaining('TEST credits'), findsOneWidget);
-    expect(find.textContaining('₹0.50 per use'), findsOneWidget);
+    expect(find.textContaining('5 credits per use'), findsOneWidget);
     expect(find.textContaining('5 free a day'), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxAiPackPay-ai_credits_100')), findsOneWidget);
+    expect(find.text('You pay ₹100'), findsOneWidget);
+    expect(find.text('1,000 credits'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Recharge').last, 200);
-    expect(find.text('-₹0.50'), findsOneWidget);
+    expect(find.text('-5'), findsOneWidget);
   });
 
   testWidgets('trial meter: my use today / month shown, free while testing, no cost or margin', (tester) async {
@@ -99,8 +109,8 @@ void main() {
     }));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAiCreditsUsage')), findsOneWidget);
-    expect(find.text('~₹12.50'), findsOneWidget);
-    expect(find.text('~₹90.50'), findsOneWidget);
+    expect(find.text('~125 credits'), findsOneWidget);
+    expect(find.text('~905 credits'), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxAiCreditsUsage-chat')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxAiCreditsUsage-voice')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxAiCreditsUsage-image')), findsNothing, reason: 'no use -> no row');
@@ -143,7 +153,7 @@ void main() {
     expect(find.byKey(const Key('askodoxAiPaceWarning')), findsNothing);
     expect(find.byKey(const Key('askodoxAiShopFree')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('askodoxAiBonusLine'))).data, contains('10%'));
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxAiCreditsBalance'))).data, contains('₹200'));
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxAiCreditsBalance'))).data, contains('2,000 credits'));
   });
 
   testWidgets('AI plan: pace warnings and the used / first-recharge lines', (tester) async {
@@ -153,12 +163,14 @@ void main() {
         bonus: {'percent': 100, 'kind': 'first_recharge', 'left_today': true})));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAiPaceWarning')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxAiBonusLine'))).data, contains('₹200'));
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxAiBonusLine'))).data, contains('2,000 credits'));
     String en(String a, String b) => a;
     expect(askodoxAiPaceWarning({'free': {'on': true}, 'pack': {'has': true, 'days_left': 2}}, en), contains('2 days'));
     expect(askodoxAiPaceWarning({'free': {'on': true}, 'pack': {'has': true, 'days_left': 9}}, en), isNull);
     expect(askodoxAiBonusLine({'bonus': {'percent': 0, 'kind': 'used_today'}}, en), contains('used'));
     expect(askodoxAiBonusLine({'bonus': {'percent': 0, 'kind': 'daily_first'}}, en), isNull, reason: 'staff set 0%');
+    expect(askodoxAiBonusLine({'bonus': {'percent': 50, 'kind': 'first_recharge'}}, en), contains('1,500 credits'));
+    expect(askodoxAiBonusLine({'bonus': {'percent': 0, 'kind': 'none'}}, en), isNull);
     expect(askodoxAiClock('nonsense'), '');
   });
 }

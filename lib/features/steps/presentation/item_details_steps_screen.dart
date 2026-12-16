@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_tiles.dart' show AskodoxPosRatesCard;
 import '../../selling/data/catalogue_repository.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 /// Pieces the stock book says are in the shop for [product]: only for tracked whole-piece stock (null otherwise).
 int? askodoxShelfExpect(Map<String, Object?>? product) {
@@ -137,7 +138,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                 height: 54,
                 child: FilledButton(
                   key: const Key('askodoxItemDetailsStepsPriceYes'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.of(sheet).pop('yes'),
                   child: Text(te ? 'అవును, మార్చు' : 'Yes, change it', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
@@ -237,7 +238,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('askodoxItemDetailsStepsStockSave'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () {
                   final milli = askodoxParseMilli(qty);
                   if (milli == null || (kind != 'count' && milli <= 0)) {
@@ -352,7 +353,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               const SizedBox(height: 8),
               FilledButton(
                 key: const Key('askodoxPosSavePack'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () {
                   final f = askodoxParseMilli(factor);
                   if (name.trim().isEmpty || f == null || f <= 0) {
@@ -442,7 +443,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxItemDetailsStepsOnlinePriceOk'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () {
                     final v = askodoxParsePaise(typed);
                     if (!same && (v == null || v <= 0)) {
@@ -559,7 +560,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPosOfferSave'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () {
                     final bp = ((double.tryParse(percent.trim()) ?? 0) * 100).round();
                     if (kind == 'bxgy' && ((int.tryParse(buy.trim()) ?? 0) < 1 || (int.tryParse(free.trim()) ?? 0) < 1)) {
@@ -902,7 +903,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               const SizedBox(height: 12),
               FilledButton(
                 key: ValueKey('askodoxItemDetailsStepsOk-$key'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(ctx, isChoice ? chosen.join(', ') : _box.text.trim()),
                 child: Text(te ? 'సరే' : 'OK'),
               ),

@@ -140,7 +140,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             for (final m in (collect > 0 ? const ['cash', 'upi', 'prepaid'] : const ['prepaid'])) ...[
               FilledButton(
                 key: ValueKey('askodoxMyDeliveriesStepsDone-$id-$m'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(52)),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(52)),
                 onPressed: () => Navigator.pop(ctx, 'done-$m'),
                 child: Text(switch (m) {
                   'cash' => te ? 'క్యాష్ – అయింది' : 'Cash – done',
@@ -216,7 +216,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             const SizedBox(height: 8),
             FilledButton(
               key: ValueKey('askodoxDropCodeDone-$id'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(52)),
               onPressed: () {
                 final c = code.text.trim();
                 final r = reason.text.trim();

@@ -450,8 +450,22 @@ def _print_purge(container: Any) -> Any:
     return pos_print.tick(container)
 
 
+def _usage_flush(container: Any) -> Any:
+    """Usage report (owner 2026-12-16): the counts of the last minute go to the database."""
+    from app.services.usage_report import usage_report
+
+    return usage_report(container).flush()
+
+
+def _usage_purge(container: Any) -> Any:
+    from app.services.usage_report import usage_report
+
+    return {"rows": usage_report(container).purge()}
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
-    return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
+    return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
+            ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
             ("owner_alerts", 900.0, _owner_alerts), ("night_reports", 600.0, _night_reports),
             ("payalert_missed", 60.0, _payalert_missed), ("dues_followup", 3600.0, _dues_followup),

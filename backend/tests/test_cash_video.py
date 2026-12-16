@@ -118,7 +118,7 @@ def test_routes_need_sign_in_and_give_the_use_back_when_nothing_was_counted(monk
                         _Haiku(answers=[{"notes": [{"value": 200, "count": 5}]}],
                                one={"value": 200, "kind": "note", "clear": True}), raising=False)
     out = client.post("/api/me/cash-count/video", headers=auth, json=body).json()
-    assert out["total_paise"] == 100000 and out["approx"] and reserved == [(user, "image")] and released == []
+    assert out["total_paise"] == 100000 and out["approx"] and reserved == [(user, "photo_read")] and released == []
     assert client.post("/api/me/cash-count/one", headers=auth, json={"data": "eA=="}).json()["value"] == 200
     monkeypatch.setattr(container, "universal_image_service", _Haiku(answers=[{}]), raising=False)
     assert client.post("/api/me/cash-count/video", headers=auth, json=body).json()["read"] is False

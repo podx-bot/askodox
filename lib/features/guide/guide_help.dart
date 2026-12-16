@@ -44,6 +44,7 @@ class AskodoxGuideHelp {
     this.page = true,
     this.boxes = true,
     this.mistakes = true,
+    this.voice = true,
     this.asked = false,
     this.askLaterUntil = 0,
     this.offPages = const {},
@@ -58,6 +59,9 @@ class AskodoxGuideHelp {
   final bool page;
   final bool boxes;
   final bool mistakes;
+
+  /// Owner 2026-12-16 (help modes): OFF = the help is shown, never spoken by itself. The speaker button still speaks.
+  final bool voice;
 
   /// "ASKODOX మీకు కొత్తా?" was answered (yes = ON, no = OFF).
   final bool asked;
@@ -104,6 +108,7 @@ class AskodoxGuideHelp {
     bool? page,
     bool? boxes,
     bool? mistakes,
+    bool? voice,
     bool? asked,
     int? askLaterUntil,
     Set<String>? offPages,
@@ -116,6 +121,7 @@ class AskodoxGuideHelp {
         page: page ?? this.page,
         boxes: boxes ?? this.boxes,
         mistakes: mistakes ?? this.mistakes,
+        voice: voice ?? this.voice,
         asked: asked ?? this.asked,
         askLaterUntil: askLaterUntil ?? this.askLaterUntil,
         offPages: offPages ?? this.offPages,
@@ -128,6 +134,7 @@ class AskodoxGuideHelp {
         'page': page,
         'boxes': boxes,
         'mistakes': mistakes,
+        'voice': voice,
         'asked': asked,
         'later': askLaterUntil,
         'off_pages': offPages.toList()..sort(),
@@ -151,6 +158,7 @@ class AskodoxGuideHelp {
       page: json['page'] != false,
       boxes: json['boxes'] != false,
       mistakes: json['mistakes'] != false,
+      voice: json['voice'] != false,
       asked: fresh ? eyeClosed : json['asked'] == true,
       askLaterUntil: json['later'] is num ? (json['later'] as num).toInt() : 0,
       offPages: set(json['off_pages']),
@@ -196,6 +204,16 @@ class AskodoxGuideHelpNotifier extends StateNotifier<AskodoxGuideHelp> {
         AskodoxGuideKind.boxes => state.copyWith(boxes: on),
         AskodoxGuideKind.mistakes => state.copyWith(mistakes: on),
       });
+
+  Future<void> setVoice(bool on) => _save(state.copyWith(voice: on));
+
+  /// The eye was closed and the person turned ONE mode on: that mode alone starts (the others read OFF on the page
+  /// and must stay so). The caller opens the eye.
+  Future<void> onlyKind(AskodoxGuideKind kind) => _save(state.copyWith(
+      page: kind == AskodoxGuideKind.page,
+      boxes: kind == AskodoxGuideKind.boxes,
+      mistakes: kind == AskodoxGuideKind.mistakes,
+      asked: true));
 
   /// "ASKODOX మీకు కొత్తా?" answered (the caller sets the eye: అవును = ON, కాదు = OFF).
   Future<void> answered() => _save(state.copyWith(asked: true));
@@ -244,25 +262,25 @@ final askodoxGuideHelpProvider =
 String askodoxGuideNewQuestion(bool te) => te ? 'ASKODOX మీకు కొత్తా?' : 'Are you new to ASKODOX?';
 
 String askodoxGuideNewWhy(bool te) => te
-    ? 'కొత్తైతే ప్రతి పేజీలో ఏం చేయాలో, ఏ బాక్స్‌లో ఏం రాయాలో చూపించి చెప్తా. అలవాటైతే గైడ్ ఆఫ్ చేస్తా, అడిగితేనే చెప్తా.'
+    ? 'కొత్తైతే ప్రతి పేజీలో ఏం చేయాలో, ఏ బాక్స్‌లో ఏం రాయాలో చూపించి చెప్తా. అలవాటైతే సహాయం ఆఫ్ చేస్తా, అడిగితేనే చెప్తా.'
     : 'If you are new, I will show and say what to do on every page and what to write in each box. If you are used '
-        'to it, I turn the guide off and speak only when asked.';
+        'to it, I turn the help off and speak only when asked.';
 
 String askodoxGuideNewAnswered(bool isNew, bool te) => isNew
     ? (te
-        ? 'సరే, గైడ్ ఆన్. ప్రతి పేజీలో చూపిస్తా. వద్దనుకుంటే కింద కన్ను నొక్కితే ఆఫ్ అవుతుంది.'
-        : 'Guide on. I will show you on every page. Tap the eye below to turn it off.')
+        ? 'సరే, సహాయం ఆన్. ప్రతి పేజీలో చూపిస్తా. వద్దనుకుంటే కింద కన్ను నొక్కితే ఆఫ్ అవుతుంది.'
+        : 'Help is on. I will show you on every page. Tap the eye below to turn it off.')
     : (te
-        ? 'సరే, గైడ్ ఆఫ్. అడిగితేనే చెప్తా. కావాలంటే కింద కన్ను నొక్కితే మళ్లీ ఆన్ అవుతుంది.'
-        : 'Guide off. I will speak only when asked. Tap the eye below to turn it on again.');
+        ? 'సరే, సహాయం ఆఫ్. అడిగితేనే చెప్తా. కావాలంటే కింద కన్ను నొక్కితే మళ్లీ ఆన్ అవుతుంది.'
+        : 'Help is off. I will speak only when asked. Tap the eye below to turn it on again.');
 
 String askodoxGuideOfferStopLine(bool te) => te
-    ? 'ఈ పేజీ మీకు బాగా అలవాటైంది. ఈ పేజీలో గైడ్ ఆపనా?'
-    : 'You know this page well now. Shall I stop the guide on this page?';
+    ? 'ఈ పేజీ మీకు బాగా అలవాటైంది. ఈ పేజీలో సహాయం ఆపనా?'
+    : 'You know this page well now. Shall I stop the help on this page?';
 
 String askodoxGuideStoppedHereLine(bool te) => te
-    ? 'సరే, ఈ పేజీలో గైడ్ ఆపాను. కన్నును కొంచెం సేపు నొక్కి పట్టుకుంటే మళ్లీ ఆన్ చేయొచ్చు.'
-    : 'Done, the guide is off on this page. Press and hold the eye to turn it back on.';
+    ? 'సరే, ఈ పేజీలో సహాయం ఆపాను. కన్నును కొంచెం సేపు నొక్కి పట్టుకుంటే మళ్లీ ఆన్ చేయొచ్చు.'
+    : 'Done, the help is off on this page. Press and hold the eye to turn it back on.';
 
 String askodoxGuideStuckLine(String why, bool te) {
   final reason = why.trim();
@@ -274,5 +292,5 @@ String askodoxGuideStuckLine(String why, bool te) {
 
 /// What the switch says when it flips (said once, written above the bar).
 String askodoxGuideSwitchLine(bool on, bool te) => on
-    ? (te ? 'గైడ్ ఆన్. ప్రతి పేజీలో చూపించి చెప్తా.' : 'Guide on. I will show and tell you on every page.')
-    : (te ? 'గైడ్ ఆఫ్. మీరు అడిగితేనే చెప్తా.' : 'Guide off. I will speak only when you ask.');
+    ? (te ? 'సహాయం ఆన్. ప్రతి పేజీలో చూపించి చెప్తా.' : 'Help is on. I will show and tell you on every page.')
+    : (te ? 'సహాయం ఆఫ్. మీరు అడిగితేనే చెప్తా.' : 'Help is off. I will speak only when you ask.');

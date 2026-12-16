@@ -111,7 +111,7 @@ def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
     return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
 
 
-def _reply_language_rule(locale: str, words: str = "") -> str:
+def _reply_language_rule(locale: str, words: str | None = None) -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
@@ -125,13 +125,14 @@ def _reply_language_rule(locale: str, words: str = "") -> str:
     return rule
 
 
-def _reply_language_rule_base(locale: str, words: str = "") -> str:
+def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
+    """``words`` = the person's own words this turn: "" = they typed nothing, None = the caller does not know."""
     from app.services import romanized_language
     code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
     name = _LANGUAGE_NAMES.get(code)
     if not name:
         return "Locale hint: auto\n"
-    if code != "en" and _typed_in_latin(words) and not romanized_language.names_a_language(words):
+    if code != "en" and _typed_in_latin(words or "") and not romanized_language.names_a_language(words or ""):
         return (
             f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS (the person typed {name} in English letters, "
             f"so answer the same way: never native script, not even for headings or bullet text). Keep this for EVERY "
@@ -142,12 +143,22 @@ def _reply_language_rule_base(locale: str, words: str = "") -> str:
         return (f"Reply language: {name} ({code}). Write reply in {name} for EVERY turn, including short answers like "
                 "yes / ok / go / ? and messages that contain brand names or numbers. Only a clear request to change "
                 "language changes this. Keep brand names, product names and source titles as they are.\n")
+    if words is not None and not words.strip():
+        # Phone test 2026-12-16: a photo of an oil packet on a Telugu phone came back in English. The only text of such a
+        # turn is the app's own English (its instruction + what the photo reader saw), and the script rule below read
+        # THAT as "typed in English letters".
+        return (f"Reply language: {name} ({code}), written in {name}'s own native script. The person typed NO words this "
+                "turn (a photo, file or tap): the English you see is the app's instruction and the text read from the "
+                "attachment, never the person's language. Only when their own earlier messages were typed in English "
+                f"letters, write {name} in English letters. Keep brand names, product names and source titles as they "
+                "are.\n")
     return (
         f"Reply language: {name} ({code}) for EVERY turn, including short answers like yes / ok / go / ? and messages "
         "that contain English words, brand names or numbers. SCRIPT RULE (look at the letters of the person's latest "
         f"message): typed in ENGLISH LETTERS (e.g. 'shop link ante enti, ela share cheyali?') -> answer in {name} written "
         "in English letters too, with NO native-script character anywhere, headings and bullets included; typed in "
-        f"{name} script -> answer in native script. A bare ok / yes / number keeps the script used so far. Only a "
+        f"{name} script -> answer in native script, even when a photo label, document or web text in this turn is in "
+        "English. A bare ok / yes / number keeps the script used so far. Only a "
         "clear request to change language changes this. Keep brand names, product names and source titles as "
         "they are.\n"
     )
@@ -1065,11 +1076,13 @@ class UniversalAIAssistantService:
     @classmethod
     def _quick_thinking(cls, model: str) -> dict[str, Any]:
         name = str(model or "").lower()
-        if name in cls._THINKING_REFUSED or getattr(_REQUEST, "deep", False):
-            # Think deeper (owner 2026-11-29): the person asked for it -- the model keeps its own thinking on.
+        if name in cls._THINKING_REFUSED:
             return {}
-        if "haiku" in name:
+        if "haiku" in name:  # the small steps around a bigger job never think (owner 2026-12-16: cut its cost)
             return {"thinking": {"type": "disabled"}}
+        if getattr(_REQUEST, "deep", False):
+            # Think deeper (owner 2026-11-29): the person asked for it -- the long writer keeps its own thinking on.
+            return {}
         if "sonnet" in name:
             return {"thinking": {"type": "between_tools"}}
         return {}
@@ -1212,6 +1225,7 @@ class UniversalAIAssistantService:
                             on_text(str(delta["text"]))
                     elif kind == "message_delta":
                         stop_reason = str((event.get("delta") or {}).get("stop_reason") or stop_reason)
+                        usage.update({k: v for k, v in (event.get("usage") or {}).items() if k == "output_tokens"})
                     elif kind == "error":
                         err = event.get("error") or {}
                         raise RuntimeError(f"stream error {err.get('type')}: {str(err.get('message'))[:200]}")
@@ -1226,6 +1240,7 @@ class UniversalAIAssistantService:
                 logger.warning("universal_ai_assistant: claude answer cut at max_tokens (model=%s)", chosen)
             print(f"ASKODOX CLAUDE STREAM model={chosen} first_token_ms={first_token_ms} "
                   f"total_ms={int((time.monotonic() - call_started) * 1000)} out_chars={len(text)} "
+                  f"out_tokens={usage.get('output_tokens', '-')} "
                   f"in_tokens={usage.get('input_tokens', '-')} cache_read={usage.get('cache_read_input_tokens', '-')} "
                   f"cache_write={usage.get('cache_creation_input_tokens', '-')}", flush=True)
             _observe_ai("anthropic", ok=bool(text))
@@ -1494,6 +1509,14 @@ class UniversalAIAssistantService:
 
     FULL_ADVICE_CHARS = 400
 
+    @staticmethod
+    def _self_facts(user_text: str) -> str:
+        """ASKODOX's own facts for a written answer. A bigger job runs on the costly model, where these ~5k tokens are
+        paid on every answer: there they go along only when the question is about ASKODOX (owner 2026-12-16)."""
+        if getattr(_REQUEST, "deep", False) and not askodox_self.is_about_app(user_text):
+            return "You are ASKODOX, an AI assistant app made in India. Never invent what the ASKODOX app can do.\n"
+        return askodox_self.prompt_block()
+
     def _advise(self, user_text: str, history: list[dict[str, str]], locale: str, location: str,
                 advice_ledger: list[dict[str, Any]] | None = None,
                 capabilities: list[str] | None = None, user_memory: list[str] | None = None,
@@ -1538,7 +1561,7 @@ class UniversalAIAssistantService:
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)
             + answer_card.prompt_block(capabilities)
-            + askodox_self.prompt_block()
+            + self._self_facts(user_text)
             + law_library.prompt_block(user_text)
             + money_library.prompt_block(user_text)
             + "After the answer, end with ONE last line exactly like ADVICE_META: {\"key\": ..., \"summary\": ..., "
@@ -2388,7 +2411,8 @@ class UniversalAIAssistantService:
                     domain = "GENERAL"
                 if prepared_guide:
                     answer = prepared_guide
-                elif model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps"):
+                elif (model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps")
+                      and not getattr(_REQUEST, "deep", False)):  # a bigger job is always written by the strong model
                     # Speed (owner 2026-11-19, 20 s turn): the routing call already wrote this explanation itself and the
                     # person's own words are not a how-to that needs the separate guide writer -- do not write it twice.
                     answer = reply
@@ -2621,11 +2645,11 @@ class UniversalAIAssistantService:
         # routing JSON on the strongest model took ~10 s, first words ~8 s): the routing decision (and the reply it
         # carries) uses the reasoning model for hard questions; the strongest model stays for the long written answers
         # (guide / advice, ``_model_for(answer=True)``).
-        # Owner 2026-12-02: Haiku for every routing call; the reasoning model only after "think deeper" (or when
-        # ASKODOX_AUTO_STRONG_MODEL brings back the old automatic choice).
-        if getattr(_REQUEST, "deep", False):
-            brain = self.anthropic_reasoning_model
-        elif self.auto_strong() and (level == "hard" or getattr(_REQUEST, "strong", False)):
+        # Owner 2026-12-02: Haiku for every routing call (the reasoning model only when ASKODOX_AUTO_STRONG_MODEL brings
+        # back the old automatic choice). Owner 2026-12-16 ("cut the bigger job's cost"): also after "do it fully" --
+        # the log showed this call alone writing a 24,822-token cache on the costly model (~Rs 9) only to read the
+        # question; the long answer itself (``_advise``) stays on the strong model.
+        if self.auto_strong() and (level == "hard" or getattr(_REQUEST, "strong", False)):
             brain = self.anthropic_reasoning_model
         else:
             brain = self.anthropic_model

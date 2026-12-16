@@ -61,6 +61,9 @@ void main() {
     });
 
     testWidgets('the guide help page: one switch is the eye, kinds follow it, stopped pages come back', (tester) async {
+      tester.view.physicalSize = const Size(400, 2600); // the whole page at once
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({
         askodoxGuideHelpPrefsKey: '{"asked":true,"off_pages":["/money"]}',
       });
