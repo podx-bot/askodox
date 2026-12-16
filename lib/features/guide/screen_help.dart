@@ -1364,6 +1364,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '"నేనే తెరుస్తా" నొక్కితే ASKODOX సరైన సెట్టింగ్స్ పేజీ తానే తెరుస్తుంది.',
     'ఫోన్ Back బటన్‌తో తిరిగి రండి; ఆన్ అయిందో ASKODOX చూసి టెస్ట్ వాయిస్ అడుగుతుంది.',
   ]),
+  '/me/guide/gmail-app': _H('Gmail notifications in pictures', 'Gmail నోటిఫికేషన్ బొమ్మలతో', [
+    'Each picture looks like the Gmail app. Do the ringed tap in Gmail, then tap Next here.',
+    'Set Notifications to "All" so every bank mail is notified; ASKODOX reads that notification and says the payment.',
+    'Another Gmail: add it in the Gmail app. Its password goes to Google only, never to ASKODOX.',
+  ], [
+    'ప్రతి బొమ్మ Gmail యాప్ లాగానే ఉంటుంది. గుర్తు ఉన్నదాన్ని Gmail లో నొక్కి, ఇక్కడ "తర్వాత" నొక్కండి.',
+    'Notifications "All" పెడితే ప్రతి బ్యాంక్ మెయిల్‌కి నోటిఫికేషన్ వస్తుంది; ASKODOX దాన్ని చదివి పేమెంట్ చెప్తుంది.',
+    'ఇంకో Gmail కావాలంటే Gmail యాప్‌లోనే కలపండి. దాని password Google కి మాత్రమే, ASKODOX కి కాదు.',
+  ]),
   '/me/guide/gmail-forward': _H('Gmail forwarding in pictures', 'Gmail ఫార్వర్డింగ్ బొమ్మలతో', [
     'Each picture looks like Gmail in Chrome. Do the ringed tap in Gmail, then tap Next here.',
     'ASKODOX opens Gmail, copies your ASKODOX address and the bank filter words, and confirms Google\'s mail itself.',

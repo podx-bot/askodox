@@ -117,7 +117,25 @@ void main() {
     await tester.pumpAndSettle();
     expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
     expect((lastConfig['kinds'] as Map)['com.google.android.gm'], 'email');
-    expect(find.byKey(const Key('askodoxMineMailAdd')), findsNothing, reason: 'nothing left to add by hand');
+    // Owner 2026-12-16: one switch, no forwarding shown to a new person.
+    expect(find.byKey(const Key('askodoxMineMailSwitch')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMineMailAskodox')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxMineMailSwitch')));
+    await tester.pumpAndSettle();
+    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isFalse, reason: 'OFF = not read at all');
+    expect(find.byKey(const Key('askodoxMineMailHow')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxMineMailSwitch')));
+    await tester.pumpAndSettle();
+    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
+  });
+
+  testWidgets('no mail app on the phone: no mail card', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMineMailCard')), findsNothing);
   });
 
   testWidgets('setup never asks "done" per app: app checks wait under one folded line', (tester) async {

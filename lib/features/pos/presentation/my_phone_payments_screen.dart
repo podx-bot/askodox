@@ -7,16 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/api/api_models.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../location/application/location_controller.dart';
-import '../../paymail/paymail_logic.dart' show askodoxPayMailWord;
 import '../data/pos_hardware.dart' show AskodoxScanException;
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import '../domain/money_accounts.dart';
 import '../domain/money_ledger.dart' show askodoxBillAnswer, askodoxBillNotKey, askodoxBillPaidKey, askodoxBillStopKey;
 import '../domain/voice_language.dart';
+import 'bank_mail_card.dart';
 import 'offline_voice_card.dart';
 import 'pos_collect_screens.dart' show askodoxQrReaderProvider;
 import 'pos_common.dart';
@@ -55,6 +56,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
   String _filter = 'all'; // all | in | out
   String? _account; // null = all accounts
   List<AskodoxJson> _installed = const [];
+  bool _forwarding = false;
   Map<String, AskodoxJson> _appState = const {}; // package -> installed / batteryUnrestricted / lastSeenAt
   Set<String> _confirmed = {}; // steps the phone cannot check, confirmed by the person
   static const _confirmedKey = 'askodox.mine.payalert.setup.v1';
@@ -120,6 +122,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     await _configure();
     await _reload();
     unawaited(_importMethods());
+    unawaited(_loadForwarding());
   }
 
   /// Installed payment / bank / SMS apps (catalogue or by name), not yet in the list unless [includeChosen].
@@ -701,61 +704,71 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     );
   }
 
-  /// Bank mails (owner 2026-11-26 + 2026-12-08): banks send NO SMS for small UPI payments but an e-mail for every one.
-  /// Owner 2026-12-08 evening ("users won't do this much process, they will be afraid"): the first way is ONE yes --
-  /// read the mail app's notification on this phone (kind email, nothing to set up). The ASKODOX forwarding address
-  /// (screens 5-8) is only the optional backup for when the phone is off, behind a small button.
+  /// Bank mails (owner 2026-12-16: "just add it, no API, no forwarding"): ONE switch for every mail app on this phone.
   Widget _mailCard(AskodoxMyPhoneAlerts m, bool te) {
-    final mail = [
+    final here = {for (final a in _installed) '${a['package']}'};
+    final boxes = <String, String>{
       for (final a in _installed)
-        if (askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email' && !m.apps.containsKey('${a['package']}'))
-          {'package': '${a['package']}', 'label': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}'},
-    ];
-    final reading = [
+        if (askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email')
+          '${a['package']}': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}',
       for (final e in m.apps.entries)
-        if (askodoxMoneyAppKind(e.key, e.value) == 'email') (e.key, askodoxMoneyAppCatalog[e.key]?.$1 ?? e.value),
-    ];
-    final lang = Localizations.localeOf(context).languageCode;
-    String word(String key, String app) => askodoxPayMailWord(key, lang).replaceAll('{app}', app);
-    return Card(
-      key: const Key('askodoxMineMailCard'),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Row(children: [
-            Icon(Icons.mark_email_read_outlined),
-            SizedBox(width: 8),
-            Expanded(child: Text('Bank mails', style: TextStyle(fontWeight: FontWeight.w800))),
-          ]),
-          const SizedBox(height: 6),
-          Text(askodoxPayMailWord('cardSimple', lang), style: const TextStyle(fontSize: 12.5)),
-          const SizedBox(height: 8),
-          if (mail.isNotEmpty)
-            FilledButton(
-              key: const Key('askodoxMineMailAdd'),
-              onPressed: () async {
-                await _change((x) => x.apps = {...x.apps, for (final a in mail) '${a['package']}': '${a['label']}'});
-                await _reload();
-              },
-              child: Text(word('readMailAsk', '${mail.first['label']}'), textAlign: TextAlign.center),
+        if (askodoxMoneyAppKind(e.key, e.value) == 'email' && (here.isEmpty || here.contains(e.key))) e.key: e.value,
+    };
+    if (boxes.isEmpty) return const SizedBox.shrink(); // no mail app on this phone: nothing to switch
+    final main = boxes.containsKey(askodoxGmailPackage) ? askodoxGmailPackage : boxes.keys.first;
+    final name = boxes[main]!;
+    final on = boxes.keys.any(m.readApps.containsKey);
+    var seen = 0;
+    for (final pkg in boxes.keys) {
+      final at = _appState[pkg]?['lastSeenAt'];
+      if (at is num && at > seen) seen = at.toInt();
+    }
+    final last = _events.where(askodoxRowFromMail).firstOrNull; // newest first
+    final gmail = main == askodoxGmailPackage;
+    return AskodoxBankMailCard(
+      state: askodoxBankMailState(
+          on: on, access: _status['listenerAllowed'] == true, heard: last != null, lastSeenMs: seen, now: DateTime.now()),
+      app: name,
+      gmail: gmail,
+      lang: Localizations.localeOf(context).languageCode,
+      last: last,
+      lastTime: last == null ? '' : _time(last['detected_at']),
+      askQuiet: !_confirmed.contains('mail_notify_no'),
+      onSwitch: (v) async {
+        await _change((x) {
+          if (v) x.apps = {...x.apps, for (final e in boxes.entries) if (!x.apps.containsKey(e.key)) e.key: e.value};
+          x.appsOff = v ? ({...x.appsOff}..removeAll(boxes.keys)) : {...x.appsOff, ...boxes.keys.where(x.apps.containsKey)};
+        });
+        await _reload();
+      },
+      onNotifications: () => unawaited(_bridge.openAppNotificationSettings(main)),
+      onNotNow: () => unawaited(_confirm1('mail_notify_no')),
+      onHow: () => gmail
+          ? context.push('/me/guide/gmail-app')
+          : showDialog<void>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: Text(name),
+                content: Text(askodoxBankMailHint(main, te)),
+                actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(te ? 'సరే' : 'OK'))],
+              ),
             ),
-          for (final r in reading)
-            Text(word('readMailOn', r.$2),
-                key: ValueKey('askodoxMineMailOn-${r.$1}'), style: const TextStyle(fontWeight: FontWeight.w700)),
-          if (mail.isNotEmpty || reading.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(askodoxBankMailHint(mail.isNotEmpty ? '${mail.first['package']}' : reading.first.$1, te),
-                style: const TextStyle(fontSize: 11.5)),
-          ],
-          // The forwarding address is the optional backup (phone off), never the first thing a person sees.
-          TextButton(
-            key: const Key('askodoxMineMailAskodox'),
-            onPressed: () => context.push('/me/payments/mail'),
-            child: Text(askodoxPayMailWord('cardForward', lang), textAlign: TextAlign.center),
-          ),
-        ]),
-      ),
+      onAddAnother: gmail ? () => context.push('/me/guide/gmail-app?part=2') : null,
+      onForwarding: _forwarding ? () => context.push('/me/payments/mail') : null,
     );
+  }
+
+  /// Someone who set up mail forwarding before 2026-12-16 keeps a way to see or stop it; nobody else is shown it.
+  Future<void> _loadForwarding() async {
+    try {
+      if (ref.read(authSessionProvider).user == null) return;
+      final out = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('/api/me/paymail');
+      if (!mounted || out is! ApiSuccess<Map<String, Object?>>) return;
+      final fwd = out.data['forwarding'];
+      if (out.data['address'] != null && fwd is Map && fwd['state'] != 'none' && fwd['state'] != '') {
+        setState(() => _forwarding = true);
+      }
+    } catch (_) {/* not signed in / no net: the card works without it */}
   }
 
   /// Payment / bank / SMS apps found on this phone that are not in the list yet: one tap adds one, or all.
@@ -829,8 +842,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                   switch (g) {
                     'sms' => te ? 'ఈ ఫోన్ SIM కి బ్యాంక్ పంపే SMS (మెసేజ్ యాప్ నోటిఫికేషన్ నుంచి చదువుతుంది).' : 'Bank SMS reaching this phone\'s SIM (read from the messages app\'s notification).',
                     'email' => te
-                        ? 'ఈ ఫోన్ మెయిల్ యాప్‌లో ఉన్న ప్రతి ఖాతాకు వచ్చే బ్యాంక్ మెయిల్స్ మాత్రమే. వేరే Gmail కావాలంటే: Gmail యాప్‌లో ఆ ఖాతా కలిపి, దాని నోటిఫికేషన్లు "All" పెట్టండి — లేదా ASKODOX మెయిల్ (పైన).'
-                        : 'Only bank mails reaching any account in this phone\'s mail app. Another Gmail: add it in the Gmail app and set its notifications to "All" -- or use ASKODOX mail (above).',
+                        ? 'ఈ ఫోన్ మెయిల్ యాప్‌లో ఉన్న ప్రతి ఖాతాకు వచ్చే బ్యాంక్ మెయిల్స్ మాత్రమే. వేరే Gmail కావాలంటే: Gmail యాప్‌లో ఆ ఖాతా కలిపి, దాని నోటిఫికేషన్లు "All" పెట్టండి.'
+                        : 'Only bank mails reaching any account in this phone\'s mail app. Another Gmail: add it in the Gmail app and set its notifications to "All".',
                     _ => te ? 'PhonePe, GPay, Paytm, బ్యాంక్ యాప్‌ల నోటిఫికేషన్లు.' : 'Notifications of PhonePe, GPay, Paytm and bank apps.',
                   },
                   style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
