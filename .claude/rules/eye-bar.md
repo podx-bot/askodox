@@ -38,3 +38,6 @@
 - THE BAR OPENS PAGES (owner 2026-12-16): "open the bill page" / "show me how to make a bill" on any page opens that page.
   The app sends the pages this person really has (`askodoxGuidePagesProvider`, shop in view first), the guide's AI picks
   one by meaning (`page` in `/guide/ask`), never a word list. Never answer "look in Profile / the three lines".
+- BILL PAGES (owner 2026-12-16, `docs/designs/fast-bill/`): `AskodoxEyeBarWords.takeQuick` = the bill page takes the bar's words
+  FIRST (before the cursor box and the help, no server call); a question still goes to the help. The hold-to-talk button on
+  `/me/business/:id/bill` is the owner's ONE exception to "no mic inside a page": it is that page's whole job.

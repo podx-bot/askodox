@@ -154,6 +154,8 @@ class InvoiceIn(BaseModel):
     customer_id: Optional[str] = Field(default=None, max_length=40)
     place_of_supply: Optional[str] = Field(default=None, max_length=2)
     payments: List[PaymentIn] = Field(default_factory=list, max_length=6)
+    # One-word bill (owner 2026-12-16): "fully paid in cash" -- the server works out the total, the phone never guesses it.
+    pay_full_method: Optional[str] = Field(default=None, pattern="^(cash|upi)$")
     notes: str = Field(default="", max_length=240)
     offline: bool = False
     issued_at: Optional[str] = Field(default=None, max_length=40)

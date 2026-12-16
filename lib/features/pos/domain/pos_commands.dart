@@ -70,6 +70,20 @@ const _fractionWords = {
   'six': 6000, 'seven': 7000, 'eight': 8000, 'nine': 9000, 'ten': 10000,
   'एक': 1000, 'दो': 2000, 'तीन': 3000, 'चार': 4000, 'पांच': 5000, 'पाँच': 5000, 'छह': 6000, 'सात': 7000, 'आठ': 8000,
   'नौ': 9000, 'दस': 10000, 'आधा': 500, 'पाव': 250,
+  // owner 2026-12-16 (one-word bill): a number word not known here became "1" without a word about it
+  'పదకొండు': 11000, 'పన్నెండు': 12000, 'పదమూడు': 13000, 'పద్నాలుగు': 14000, 'పదిహేను': 15000, 'పదహారు': 16000,
+  'పదిహేడు': 17000, 'పద్దెనిమిది': 18000, 'పందొమ్మిది': 19000, 'ఇరవై': 20000,
+  'రెండున్నర': 2500, 'మూడున్నర': 3500, 'నాలుగున్నర': 4500, 'ఐదున్నర': 5500,
+  'eleven': 11000, 'twelve': 12000, 'thirteen': 13000, 'fourteen': 14000, 'fifteen': 15000, 'sixteen': 16000,
+  'seventeen': 17000, 'eighteen': 18000, 'nineteen': 19000, 'twenty': 20000,
+  'oka': 1000, 'okati': 1000, 'rendu': 2000, 'moodu': 3000, 'mudu': 3000, 'nalugu': 4000, 'naalugu': 4000, 'aidu': 5000, 'aaru': 6000,
+  'ek': 1000, 'do': 2000, 'teen': 3000, 'char': 4000, 'chaar': 4000, 'paanch': 5000, 'panch': 5000,
+  'डेढ़': 1500, 'ढाई': 2500, 'ग्यारह': 11000, 'बारह': 12000, 'पंद्रह': 15000, 'बीस': 20000,
+  'ஒரு': 1000, 'ஒன்று': 1000, 'இரண்டு': 2000, 'ரெண்டு': 2000, 'மூன்று': 3000, 'மூணு': 3000, 'நான்கு': 4000, 'நாலு': 4000, 'ஐந்து': 5000, 'அஞ்சு': 5000,
+  'ಒಂದು': 1000, 'ಎರಡು': 2000, 'ಮೂರು': 3000, 'ನಾಲ್ಕು': 4000, 'ಐದು': 5000,
+  'ഒരു': 1000, 'ഒന്ന്': 1000, 'രണ്ട്': 2000, 'മൂന്ന്': 3000, 'നാല്': 4000, 'അഞ്ച്': 5000,
+  'এক': 1000, 'দুই': 2000, 'দুটো': 2000, 'তিন': 3000, 'চার': 4000, 'পাঁচ': 5000,
+  'એક': 1000, 'બે': 2000, 'ત્રણ': 3000, 'ચાર': 4000, 'પાંચ': 5000,
 };
 
 const _unitWords = {
@@ -294,6 +308,8 @@ List<AskodoxPosItemRef> askodoxMatchItems(String query, List<AskodoxPosItemRef> 
   }
 
   // Said in another script or spelled another way ("చికెన్ బిర్యానీ" / "chiken biriyani" = "Chicken Biryani").
+  final byShort = _shortMatch(q, items);
+  if (byShort.isNotEmpty) return byShort;
   final bySound = _soundMatch(q, items);
   if (bySound.isNotEmpty) return bySound;
   final scored = [for (final i in items) (item: i, score: inside(i.name) > inside(i.nameTe) ? inside(i.name) : inside(i.nameTe))]
@@ -302,6 +318,28 @@ List<AskodoxPosItemRef> askodoxMatchItems(String query, List<AskodoxPosItemRef> 
   if (scored.isEmpty) return const [];
   final best = scored.map((e) => e.score).reduce((a, b) => a > b ? a : b);
   return [for (final e in scored) if (e.score == best) e.item];
+}
+
+/// Words with less than two consonants ("tea" / "టీ") have no skeleton, so [askodoxSoundWords] drops them: they are the
+/// same word when the whole word reads the same (owner's tea shop, 2026-12-16: "రెండు టీ" must find "Tea").
+List<String> _shortWords(String text) => [
+      for (final m in RegExp(r'[a-z]+').allMatches(askodoxLatin(text.toLowerCase())))
+        if (askodoxSound(m[0]!).length < 2)
+          m[0]!.replaceAll(RegExp('ea|ee|ii|y'), 'i').replaceAll(RegExp('oo|uu'), 'u').replaceAllMapped(RegExp(r'(.)\1+'), (x) => x[1]!),
+    ];
+
+/// A name made only of such short words ("Tea") said in another script.
+List<AskodoxPosItemRef> _shortMatch(String query, List<AskodoxPosItemRef> items) {
+  if (askodoxSoundWords(query).isNotEmpty) return const [];
+  final said = _shortWords(_stem(query)).toSet();
+  if (said.isEmpty) return const [];
+  bool fits(String name) {
+    if (name.isEmpty || askodoxSoundWords(name).isNotEmpty) return false;
+    final words = _shortWords(name);
+    return words.isNotEmpty && words.every(said.contains);
+  }
+
+  return [for (final i in items) if (fits(i.name) || fits(i.nameTe)) i];
 }
 
 /// How well the heard word sounds fit one name: name words heard, name words, heard words used.
@@ -381,6 +419,28 @@ bool _inSomeName(String word, List<AskodoxPosItemRef> items) {
 
 bool _isQtyToken(String w) =>
     RegExp(r'^\d+(?:\.\d{1,3})?[a-zఀ-౿]*$').hasMatch(w) || _fractionWords.containsKey(w) || w.startsWith('అరకిలో');
+
+/// The phrase carries its own count ("2 tea", "రెండు టీ", "అర కిలో చికెన్").
+bool askodoxPhraseHasQty(String phrase) =>
+    _plain(phrase).split(RegExp(r'\s+')).any((w) => w.isNotEmpty && _isQtyToken(w.replaceFirst('x', '')));
+
+/// How many counts one item's phrase holds ("2 kg 500 g chicken" = 2: the phone reads only the first).
+int askodoxPhraseCounts(String phrase) => _plain(phrase).split(RegExp(r'\s+')).where((w) => w.isNotEmpty && _isQtyToken(w)).length;
+
+/// Words of an item's phrase that are neither its name, a count, a unit nor a filler ("పదీ టీ"): maybe a count the phone
+/// does not know, so the bill must be looked at.
+List<String> askodoxUnexplainedWords(String query, AskodoxPosItemRef item) {
+  final named = askodoxSoundWords('${item.name} ${item.nameTe}');
+  final short = _shortWords('${item.name} ${item.nameTe}').toSet();
+  bool explained(String w) {
+    final sounds = askodoxSoundWords(w);
+    return sounds.isEmpty
+        ? _shortWords(_stem(w)).every(short.contains)
+        : sounds.every((h) => named.any((n) => askodoxSameSound(n, h)));
+  }
+
+  return [for (final w in query.split(RegExp(r'\s+'))) if (w.isNotEmpty && !explained(w)) w];
+}
 
 bool _isUnitToken(String w) => _unitWords.containsKey(w);
 

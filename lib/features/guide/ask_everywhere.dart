@@ -1481,8 +1481,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           : mq,
       child: widget.child,
     );
+    bool pageFirst(String words) {
+      if (!(AskodoxEyeBarWords.quickFor(pattern)?.call(words) ?? false)) return false;
+      _clearLine();
+      return true;
+    }
+
     return _EyeScope(
       show: show,
+      onFirst: pageFirst,
       lift: lift,
       bottomSafe: mq.padding.bottom,
       lineBottom: (show ? reserved : keyboard) + 8,
@@ -1507,6 +1514,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       focusNode: _barFocus,
       onSend: (text) {
         askodoxHushGuide();
+        if (pageFirst(text)) return;
         final page = AskodoxEyeBarWords.forPattern(pattern);
         if (page != null) {
           page(text);
@@ -1637,6 +1645,7 @@ class _EyeScope extends InheritedWidget {
     required this.onPlus,
     required this.onEye,
     this.onEyeLong,
+    this.onFirst,
     required this.onHear,
     required this.onClose,
     this.onAi,
@@ -1658,6 +1667,7 @@ class _EyeScope extends InheritedWidget {
   final VoidCallback onPlus;
   final ValueChanged<bool> onEye;
   final VoidCallback? onEyeLong;
+  final bool Function(String words)? onFirst;
   final VoidCallback onHear;
   final VoidCallback onClose;
 
@@ -1722,7 +1732,8 @@ class _EyeOverlayContent extends StatelessWidget {
                 onSend: scope.onSend,
                 onPlus: scope.onPlus,
                 onEye: scope.onEye,
-                onEyeLong: scope.onEyeLong),
+                onEyeLong: scope.onEyeLong,
+                onFirst: scope.onFirst),
           ),
         ),
     ]);

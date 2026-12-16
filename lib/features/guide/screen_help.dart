@@ -503,15 +503,17 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ASKODOX వివరాలు చూసిన తర్వాతే షాప్ వెరిఫైడ్ గా కనిపిస్తుంది.',
   ]),
   '/me/business/:id/bill': _H('Bill', 'బిల్లు', [
-    'Three steps. 1: tap what they took (tap again = more, hold = type the weight; no items yet = type the amount).',
-    '2: tap how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
+    'Fastest: hold the big mic, say "one coffee, two tea, cash" and let go: the cash bill is made. 5 seconds to change or cancel it.',
+    'No talking: tap what they took (tap again = more, hold = type the weight; no items yet = type the amount), then tap Cash, UPI or Due.',
+    '"More": how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
     'the same amount asks "this one?". 3: done — WhatsApp, print, PDF, or "Change" (same day: yes makes a new bill, the old one is cancelled).',
-    'Or press the mic: "12 number 2, UPI". A GST shop picks the GST % of typed lines on step 2.',
+    'Usual bills come as buttons: one tap = that cash bill. Something not heard well is asked, never guessed. A GST shop picks the GST % of typed lines under "More".',
   ], [
-    'మూడు స్టెప్స్. 1: ఏం ఇచ్చారో నొక్కండి (మళ్ళీ నొక్కితే ఇంకా, పట్టుకుంటే బరువు టైప్; ఐటమ్స్ లేకపోతే మొత్తం టైప్).',
-    '2: ఎలా కట్టారో నొక్కండి — క్యాష్, ఆన్‌లైన్ (కావాలంటే యాప్ ఎంచుకోండి; మీ QR వస్తుంది), బాకీ (పేరు + కట్టే రోజు). అదే మొత్తం',
+    'అన్నిటికన్నా వేగం: పెద్ద మైక్ పట్టుకుని "ఒక కాఫీ, రెండు టీ, క్యాష్" అని వేలు తీయండి, క్యాష్ బిల్లు అయిపోతుంది. మార్చడానికి 5 సెకన్లు ఉంటుంది.',
+    'మాట్లాడకుండా: ఏం ఇచ్చారో నొక్కండి (మళ్ళీ నొక్కితే ఇంకా, పట్టుకుంటే బరువు టైప్; ఐటమ్స్ లేకపోతే మొత్తం టైప్), తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కండి.',
+    '"ఇంకా": ఎలా కట్టారో నొక్కండి — క్యాష్, ఆన్‌లైన్ (కావాలంటే యాప్ ఎంచుకోండి; మీ QR వస్తుంది), బాకీ (పేరు + కట్టే రోజు). అదే మొత్తం',
     'సౌండ్ వస్తే "ఇదేనా?" అడుగుతుంది. 3: అయింది — WhatsApp, ప్రింట్, PDF, లేదా "బిల్లు మార్చు" (అదే రోజు: అవును అంటే కొత్త బిల్లు, పాతది రద్దు).',
-    'లేదా మైక్ నొక్కి చెప్పండి: "12 నంబర్ 2, UPI". GST షాప్ అయితే టైప్ చేసిన లైన్ల GST % 2వ స్టెప్‌లో.',
+    'ఎక్కువగా వచ్చే బిల్లులు బటన్లుగా వస్తాయి: ఒక్క నొక్కు = ఆ క్యాష్ బిల్లు. సరిగా వినపడనిది అడుగుతుంది, ఊహించదు. GST షాప్ అయితే టైప్ చేసిన లైన్ల GST % "ఇంకా" లో.',
   ]),
   '/me/following': _H('Shops I follow', 'నేను ఫాలో చేస్తున్న షాప్‌లు', [
     'Shops you follow appear here. Tap one to see it and its updates.',
@@ -1876,11 +1878,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/desk/:id/menu': _H('Menu', 'మెనూ', [
     'The number on top is how many items are on your menu. Tap an item: finished for today (comes back tomorrow), today only, change name or price, section / veg mark / photo, remove.',
-    'The big button adds items: say or type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save. Nothing is saved before you check.',
+    'Fastest: hold the mic and say "tea 10, coffee 15", "tea 12" (a new rate) or "samosa is over today", then let go. It is done, with 5 seconds to change or cancel.',
+    'The button adds items: type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save.',
     'AI sections and veg / non-veg are in the three-dots menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ మెనూలో ఎన్ని ఐటమ్స్ ఉన్నాయో. ఐటమ్ నొక్కండి: ఈ రోజు అయిపోయింది (రేపు మళ్ళీ వస్తుంది), ఈ రోజు మాత్రమే, పేరు / రేటు మార్చు, విభాగం / వెజ్ గుర్తు / ఫోటో, తీసేయి.',
-    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో చెప్పండి లేదా రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save. చూసే వరకు ఏదీ సేవ్ కాదు.',
+    'అన్నిటికన్నా వేగం: మైక్ పట్టుకుని "టీ 10, కాఫీ 15", "టీ 12" (కొత్త రేటు) లేదా "సమోసా ఈరోజు లేదు" అని వేలు తీయండి. అయిపోతుంది, మార్చడానికి 5 సెకన్లు ఉంటుంది.',
+    'బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save.',
     'AI తో విభాగాలు, వెజ్ / నాన్-వెజ్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [

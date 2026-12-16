@@ -8853,6 +8853,49 @@
       ]
     },
     {
+      "id": "items_by_one_sentence",
+      "name": "Items added / changed by one sentence",
+      "purpose": "Owner 2026-12-16: not only the bill -- adding, editing and every feature as fast by voice.",
+      "expected_behavior": "Menu page: hold the mic, 'tea 10, coffee 15' / 'tea 12' / 'samosa is over today', let go = saved after 5 seconds (Change / Cancel), no check page. The same item in another script is never made twice. A missing rate, a rate that jumps, a GST shop = the check page.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxHeldCard",
+          "askodoxHeldCancel",
+          "askodoxDeskMenuVoiceHint"
+        ],
+        "symbols": [
+          "askodoxHearStock",
+          "askodoxSameItem",
+          "AskodoxHeldCard"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/fast_bill/quick_items_test.dart"
+        ]
+      },
+      "dependencies": [
+        "one_word_cash_bill"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: items by voice (owner 2026-12-16)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "shop_ratings_reviews",
       "name": "Ratings after an order, shop page with reviews (like Google)",
       "roles": [
@@ -12943,6 +12986,65 @@
           "approved_by": "owner",
           "change": "new: QR print web pages + shop computer page (piece 2 of the 2026-12-13 design)",
           "date": "2026-12-14"
+        }
+      ]
+    },
+    {
+      "id": "one_word_cash_bill",
+      "name": "One-word cash bill: hold the mic, say it, let go",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): a counter bill must be faster than writing in the cash note book.",
+      "expected_behavior": "Bill page: hold the mic, say items + cash, let go = the cash bill, held 5 seconds (Change / Cancel), written on the phone at once and only re-sent under the same client_txn_id; tiles then Cash / UPI / Due on step 1; usual bills as one-tap chips. Only a fully clear cash order: an unknown word, two counts, two readings, a price, 'no', tiles already on, offers / rates by quantity / serials wait for a tap. Counter bill and the bottom bar take the same words first; a question goes to the help. No net = the counter's offline queue.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/invoices",
+          "response_keys": [
+            "id",
+            "number",
+            "totals"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillFastCash",
+          "askodoxBillFastUpi",
+          "askodoxBillFastDue",
+          "askodoxHoldMicButton",
+          "askodoxFastBillCard",
+          "askodoxFastBillChange",
+          "askodoxFastBillCancel",
+          "askodoxBillAsk",
+          "askodoxBillAgain"
+        ],
+        "symbols": [
+          "askodoxHearBill",
+          "AskodoxFastBillDesk",
+          "AskodoxHoldMic"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_bill.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/fast_bill_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: one-word cash bill (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
         }
       ]
     },
