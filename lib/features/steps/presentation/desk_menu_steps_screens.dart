@@ -8,9 +8,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/media_picker.dart';
+import '../../fast_bill/fast_bill_widgets.dart' show AskodoxHoldMic;
+import '../../fast_bill/held_card.dart';
+import '../../fast_bill/quick_items_logic.dart';
+import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
+import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
@@ -72,12 +77,18 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   bool _siteVerified = false;
   String _siteCode = '';
 
+  // Items by voice (owner 2026-12-16): said -> held 5 seconds -> saved, no check page when everything was clear.
+  static const _barPattern = '/desk/:id/menu';
+  _HeldItems? _held;
+  bool _listening = false;
+
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
   @override
   void initState() {
     super.initState();
+    AskodoxEyeBarWords.takeQuick(_barPattern, _fromBar);
     unawaited(_load());
     if (widget.startVideo) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -394,8 +405,154 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     setState(() => _shopAsked = true);
   }
 
+  List<AskodoxPosItemRef> _refs() => [
+        for (final m in _items ?? const <AskodoxJson>[])
+          AskodoxPosItemRef(
+              id: '${m['id']}', name: '${m['name']}', nameTe: '${m['name_te'] ?? ''}', unit: '${m['unit'] ?? 'pcs'}', itemNo: askodoxPosInt(m['item_no'])),
+      ];
+
+  AskodoxJson? _byId(String id) => (_items ?? const <AskodoxJson>[]).where((m) => '${m['id']}' == id).firstOrNull;
+
+  /// The bottom bar's words: rates and "over today" are done here; anything else goes to the page help.
+  bool _fromBar(String words) {
+    if (_busy || _step > 1 || _items == null) return false;
+    if (!askodoxHasRates(words) && askodoxHearStock(words, _refs()) == null) return false;
+    unawaited(_said(words, true));
+    return true;
+  }
+
+  /// "Tea 10, coffee 15, samosa 12" / "tea 12" (a rate change) / "samosa is over today".
+  Future<void> _said(String words, bool complete) async {
+    final te = _te;
+    if (words.trim().isEmpty || _busy) return;
+    final stock = askodoxHearStock(words, _refs());
+    if (stock != null && complete) {
+      setState(() {
+        _step = 0;
+        _held = _HeldItems(
+          title: stock.available ? (te ? 'మళ్లీ ఉన్నాయి' : 'Back on the menu') : (te ? 'ఈ రోజు లేవు' : 'Out for today'),
+          lines: [for (final i in stock.items) te && i.nameTe.isNotEmpty ? i.nameTe : i.name],
+          save: (repo) async {
+            for (final i in stock.items) {
+              await repo.deskAvailability(widget.businessId, i.id, stock.available);
+            }
+          },
+        );
+      });
+      return;
+    }
+    if (!askodoxHasRates(words)) {
+      // Names with no rate: the check page reads them and asks the rates.
+      setState(() {
+        _text.text = words;
+        _step = 1;
+      });
+      await _check();
+      return;
+    }
+    setState(() => _busy = true);
+    final text = askodoxRatesText(words);
+    AskodoxJson? out;
+    await _do(() async => out = await _repo.deskMenuParse(widget.businessId, text));
+    if (!mounted) return;
+    final refs = _refs();
+    final rows = <AskodoxJson>[
+      for (final m in askodoxPosList(out?['items']))
+        () {
+          // "టీ" when the shop has "Tea" is that item, never a second one.
+          final same = askodoxSameItem('${m['name']}', refs);
+          final had = same == null ? null : _byId(same.id);
+          return had == null
+              ? m
+              : {...m, 'name': had['name'], 'unit': had['unit'], 'exists': true, 'old_price_paise': askodoxPosInt(had['price_paise'])};
+        }(),
+      for (final name in askodoxNamesWithoutRate(text)) {'name': name, 'price_paise': 0, 'unit': 'pcs'},
+    ];
+    setState(() => _busy = false);
+    if (rows.isEmpty) {
+      if (out != null) askodoxPosSnack(context, te ? 'అర్థం కాలేదు: "$words". ఇలా చెప్పండి: టీ 10, కాఫీ 15' : 'Not understood: "$words". Say it like: tea 10, coffee 15');
+      return;
+    }
+    final clear = complete &&
+        out?['gst'] != true && // a GST shop picks the rate on the check page
+        askodoxRatesClear([
+          for (final m in rows)
+            (name: '${m['name']}', pricePaise: askodoxPosInt(m['price_paise']), oldPaise: askodoxPosInt(m['old_price_paise'])),
+        ]);
+    void toCheck() => setState(() {
+          _held = null;
+          _preview = rows;
+          _gst = out?['gst'] == true;
+          _siteUrl = '';
+          _step = 2;
+        });
+    if (!clear) {
+      toCheck();
+      return;
+    }
+    setState(() {
+      _step = 0;
+      _held = _HeldItems(
+        title: te ? 'సేవ్ చేస్తున్నాను' : 'Saving',
+        lines: [
+          for (final m in rows)
+            askodoxPosInt(m['old_price_paise']) > 0
+                ? '${m['name']}  ${_rupees(askodoxPosInt(m['old_price_paise']))} → ${_rupees(askodoxPosInt(m['price_paise']))}'
+                : '${m['name']}  ${_rupees(askodoxPosInt(m['price_paise']))}${te ? ' · కొత్తది' : ' · new'}',
+        ],
+        save: (repo) => repo.deskMenuImport(widget.businessId, rows),
+        change: toCheck,
+      );
+    });
+  }
+
+  /// The held change is saved (time over, the next words, or the page was left).
+  Future<void> _saveHeld(_HeldItems held, AskodoxPosRepository repo) async {
+    try {
+      await held.save(repo);
+      if (!mounted) return;
+      if (identical(_held, held)) setState(() => _held = null);
+      askodoxPosSnack(context, '✓ ${held.lines.join(', ')}');
+      await _load();
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      if (identical(_held, held)) setState(() => _held = null);
+      askodoxPosSnack(context, '${_te ? 'సేవ్ కాలేదు' : 'Not saved'}: ${held.lines.join(', ')}. ${e.message(_te)}');
+    }
+  }
+
+  /// Hold to talk, beside the page's own button.
+  Widget _voiceRow(bool te, Widget button) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+        child: Row(children: [
+          SizedBox(
+            width: 84,
+            height: 84,
+            child: AskodoxHoldMic(
+              onWords: (words, complete) => unawaited(_said(words, complete)),
+              onListening: (on) => setState(() => _listening = on),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(
+                  _listening
+                      ? (te ? 'వేలు తీస్తే చేర్చేస్తాను' : 'Let go and it is done')
+                      : (te ? 'పట్టుకుని చెప్పండి: "టీ 10, కాఫీ 15" లేదా "సమోసా ఈరోజు లేదు"' : 'Hold and say: "tea 10, coffee 15" or "samosa is over today"'),
+                  key: const Key('askodoxDeskMenuVoiceHint'),
+                  style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+              const SizedBox(height: 6),
+              button,
+            ]),
+          ),
+        ]),
+      );
+
   @override
   void dispose() {
+    AskodoxEyeBarWords.releaseQuick(_barPattern, _fromBar);
     _text.dispose();
     _search.dispose();
     _editName.dispose();
@@ -732,16 +889,16 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               key: const Key('askodoxDeskMenuBulkHint'),
               style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ]),
-        bottom: AskodoxStepBottom(
-          buttonKey: const Key('askodoxDeskMenuStepsCheck'),
-          label: te ? 'చూడండి' : 'Check',
-          icon: Icons.arrow_forward_rounded,
-          busy: _busy,
-          onSpoken: (words) {
-            setState(() => _text.text = _text.text.trim().isEmpty ? words : '${_text.text.trim()}\n$words');
-            unawaited(_check());
-          },
-          onPressed: _text.text.trim().isEmpty ? null : _check,
+        bottom: _voiceRow(
+          te,
+          FilledButton(
+            key: const Key('askodoxDeskMenuStepsCheck'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _busy || _text.text.trim().isEmpty ? null : _check,
+            child: _busy
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+                : Text(te ? 'చూడండి' : 'Check', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
         ),
       );
     }
@@ -919,11 +1076,24 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     final q = _search.text.trim().toLowerCase();
     final shown = [for (final m in items) if (q.isEmpty || '${m['name']}'.toLowerCase().contains(q) || '#${m['item_no']}' == q) m];
     final out = items.where((m) => m['available'] != true).length;
+    final held = _held;
+    final repo = _repo; // the held change is saved even after this page is gone
     return AskodoxStepScaffold(
       key: const Key('askodoxDeskMenuSteps'),
       title: title,
       more: _more(),
       body: Column(children: [
+        if (_busy) const LinearProgressIndicator(),
+        if (held != null)
+          AskodoxHeldCard(
+            key: ObjectKey(held),
+            title: held.title,
+            lines: held.lines,
+            te: te,
+            onDone: () => unawaited(_saveHeld(held, repo)),
+            onCancel: () => setState(() => _held = null),
+            onChange: held.change,
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: AskodoxStepBigNumber('${items.length}',
@@ -960,16 +1130,29 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 ]),
         ),
       ]),
-      bottom: AskodoxStepBottom(
-        buttonKey: const Key('askodoxDeskMenuStepsAdd'),
-        label: te ? 'ఐటమ్స్ చేర్చు' : 'Add items',
-        icon: Icons.add_rounded,
-        onPressed: () => setState(() => _step = 1),
+      bottom: _voiceRow(
+        te,
+        FilledButton.icon(
+          key: const Key('askodoxDeskMenuStepsAdd'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _busy ? null : () => setState(() => _step = 1),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(te ? 'ఐటమ్స్ చేర్చు' : 'Add items', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        ),
       ),
     );
   }
 }
 
+
+/// A change said by voice, not yet saved.
+class _HeldItems {
+  _HeldItems({required this.title, required this.lines, required this.save, this.change});
+  final String title;
+  final List<String> lines;
+  final Future<Object?> Function(AskodoxPosRepository repo) save;
+  final VoidCallback? change;
+}
 
 /// The first web address in the person's words ("naa website shop.example.in, items pettu" -> 'shop.example.in').
 String askodoxSiteLinkIn(String words) {

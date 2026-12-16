@@ -7,4 +7,4 @@
 - Read the words on the phone first (no server wait); the server / AI only for what the phone cannot read.
 - Money in, money out, messages to people and deleting wait for the person's yes; a wrong count is never guessed.
 - A page's words come to the page first (`AskodoxEyeBarWords.takeQuick`), a question goes on to the help.
-- Order: bill (done), add items, edit items, dues, stock, attendance, orders.
+- Order: bill (done), add items (done), edit items (done), dues, stock, attendance, orders.

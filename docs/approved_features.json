@@ -8853,6 +8853,49 @@
       ]
     },
     {
+      "id": "items_by_one_sentence",
+      "name": "Items added / changed by one sentence",
+      "purpose": "Owner 2026-12-16: not only the bill -- adding, editing and every feature as fast by voice.",
+      "expected_behavior": "Menu page: hold the mic, 'tea 10, coffee 15' / 'tea 12' / 'samosa is over today', let go = saved after 5 seconds (Change / Cancel), no check page. The same item in another script is never made twice. A missing rate, a rate that jumps, a GST shop = the check page.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxHeldCard",
+          "askodoxHeldCancel",
+          "askodoxDeskMenuVoiceHint"
+        ],
+        "symbols": [
+          "askodoxHearStock",
+          "askodoxSameItem",
+          "AskodoxHeldCard"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/fast_bill/quick_items_test.dart"
+        ]
+      },
+      "dependencies": [
+        "one_word_cash_bill"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: items by voice (owner 2026-12-16)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "shop_ratings_reviews",
       "name": "Ratings after an order, shop page with reviews (like Google)",
       "roles": [

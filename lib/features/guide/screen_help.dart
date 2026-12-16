@@ -1878,11 +1878,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/desk/:id/menu': _H('Menu', 'మెనూ', [
     'The number on top is how many items are on your menu. Tap an item: finished for today (comes back tomorrow), today only, change name or price, section / veg mark / photo, remove.',
-    'The big button adds items: say or type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save. Nothing is saved before you check.',
+    'Fastest: hold the mic and say "tea 10, coffee 15", "tea 12" (a new rate) or "samosa is over today", then let go. It is done, with 5 seconds to change or cancel.',
+    'The button adds items: type them with prices (Idli 30), or take a menu photo, a shelf photo, a shop video or your website link. Check the list, then Save.',
     'AI sections and veg / non-veg are in the three-dots menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ మెనూలో ఎన్ని ఐటమ్స్ ఉన్నాయో. ఐటమ్ నొక్కండి: ఈ రోజు అయిపోయింది (రేపు మళ్ళీ వస్తుంది), ఈ రోజు మాత్రమే, పేరు / రేటు మార్చు, విభాగం / వెజ్ గుర్తు / ఫోటో, తీసేయి.',
-    'పెద్ద బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో చెప్పండి లేదా రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save. చూసే వరకు ఏదీ సేవ్ కాదు.',
+    'అన్నిటికన్నా వేగం: మైక్ పట్టుకుని "టీ 10, కాఫీ 15", "టీ 12" (కొత్త రేటు) లేదా "సమోసా ఈరోజు లేదు" అని వేలు తీయండి. అయిపోతుంది, మార్చడానికి 5 సెకన్లు ఉంటుంది.',
+    'బటన్ ఐటమ్స్ చేరుస్తుంది: రేటుతో రాయండి (ఇడ్లీ 30), లేదా మెనూ ఫోటో, షెల్ఫ్ ఫోటో, షాప్ వీడియో, మీ website link. లిస్ట్ చూసి Save.',
     'AI తో విభాగాలు, వెజ్ / నాన్-వెజ్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [
