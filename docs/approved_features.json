@@ -11385,7 +11385,7 @@
       ],
       "id": "chat_poster_maker",
       "name": "Posters from chat + pictures you can zoom + story video in the app",
-      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words.",
+      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words. Owner 2026-12-16: posters look like posters -- poster_draw.py draws the occasion (OCCASIONS data), item pictures (assets/poster_art), a big price, every Indian script; nothing said twice; chips in the letters of the reply.",
       "roles": [
         "buyer",
         "seller"
