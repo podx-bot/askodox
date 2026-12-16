@@ -551,9 +551,12 @@ const askodoxReadyMinutes = [5, 10, 15, 20, 30];
 /// each. [result] = the server's answer ({order, job, riders, place_known, problems}). Nothing goes to the customer or to
 /// an outside app by itself.
 class AskodoxCounterDeliverySent extends ConsumerStatefulWidget {
-  const AskodoxCounterDeliverySent({super.key, required this.businessId, required this.result, this.fromOrders = false});
+  const AskodoxCounterDeliverySent({super.key, required this.businessId, required this.result, this.fromOrders = false, this.ready = 0});
   final String businessId;
   final AskodoxJson result;
+
+  /// The minutes already said for this order (0 = not yet).
+  final int ready;
 
   /// Opened from Live orders: no way there again.
   final bool fromOrders;
@@ -563,7 +566,7 @@ class AskodoxCounterDeliverySent extends ConsumerStatefulWidget {
 }
 
 class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliverySent> {
-  int _ready = 0;
+  late int _ready = widget.ready;
   bool _busy = false;
   bool _sent = false;
 

@@ -644,11 +644,11 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       taken = true;
       return _repo.deskNotReady(widget.businessId, '${o['id']}', minutes: minutes);
     });
-    if (taken && o['kind'] == 'delivery') await _ride(o);
+    if (taken && o['kind'] == 'delivery') await _ride(o, ready: minutes);
   }
 
   /// Who takes it: ASKODOX asks the shop's own people; nobody = Porter / Rapido, in the same sheet.
-  Future<void> _ride(AskodoxJson o) async {
+  Future<void> _ride(AskodoxJson o, {int ready = 0}) async {
     AskodoxJson? out;
     await _run(() async => out = await _repo.deskRide(widget.businessId, '${o['id']}'));
     if (out == null || !mounted) return;
@@ -656,7 +656,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, result: out!, fromOrders: true),
+      builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, result: out!, fromOrders: true, ready: ready),
     );
     if (mounted) await _load();
   }
