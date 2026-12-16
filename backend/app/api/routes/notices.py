@@ -82,7 +82,8 @@ def send(body: NoticeIn, request: Request) -> Dict[str, Any]:
 
     def charge(ref: str, paise: int) -> Dict[str, Any]:
         try:
-            return credits.spend(user, paise, f"notice:{ref}", feature="notice", note="notification")
+            return credits.spend(user, paise, f"notice:{ref}", feature="notice", note="notification",
+                                 people=paise // rate if (rate := int(_service(request).setting("notices.rate_paise"))) > 0 else 0)
         except CreditsError as error:
             raise NoticeError(402, "AI_CREDITS_LOW", "Not enough AI Credits for this many people. Recharge a little "
                                                      "or choose fewer people.", **(error.detail or {}))

@@ -71,6 +71,7 @@ import '../../table_watch/table_report_screen.dart';
 import '../../camera_eyes/camera_eyes_screen.dart';
 import '../../camera_work/camera_work_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
+import '../../shop_plans/shop_plans_screen.dart';
 import '../../yield/live_stock.dart';
 import '../../yield/stock_setup.dart';
 import '../../yield/rate_trend.dart';
@@ -440,6 +441,8 @@ final askodoxPosRoutes = <GoRoute>[
           AskodoxCameraAiScreen(businessId: state.pathParameters['id']!, job: state.uri.queryParameters['job'] ?? '')),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/pos/:id/plans', builder: (context, state) => AskodoxShopPlansScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/my-shop/plans', builder: (context, state) => const AskodoxShopToolScreen(tool: 'plans', page: '/pos/<id>/plans')),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 5): table watch -- who is sitting, for how long, from the table QR (no camera).
   GoRoute(

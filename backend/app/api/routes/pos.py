@@ -1149,7 +1149,14 @@ def purchase_bill_photo(business_id: str, body: BillPhotoIn, request: Request) -
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_bill_photo(request).preview, business_id, _user(request, "bill-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "bill-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_bill_photo(request).preview, business_id, user, photos, service)
+        if not out.get("lines"):
+            use.empty()
+    return out
 
 
 class CombosIn(BaseModel):
@@ -1190,7 +1197,13 @@ def product_photo(business_id: str, body: BillPhotoIn, request: Request) -> dict
             raise HTTPException(status_code=400, detail="Send a JPEG or PNG photo.")
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
-    return pos_bill_photo.read_product(getattr(container, "universal_image_service", None), photos)
+    from app.api.routes.shop_plans import plan_use
+
+    with plan_use(request, business_id, user, "photo") as use:
+        out = pos_bill_photo.read_product(getattr(container, "universal_image_service", None), photos)
+        if not out or not any(out.values()):
+            use.empty()
+    return out
 
 
 @router.post("/businesses/{business_id}/purchases/from-photo")

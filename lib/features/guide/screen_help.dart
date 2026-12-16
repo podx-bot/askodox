@@ -52,6 +52,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-ai': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/print': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/plans': 'finds the shop and opens its plans page (which has its own help)',
   '/onboarding': 'sign-up has its own step-by-step screen (private: number / OTP)',
   '/auth/session-expired': 'message-only screen',
   '/account-status': 'message-only screen',
@@ -2114,6 +2115,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఒక వస్తువు ఎంచుకోండి: ఈ వారం లెక్కలో లేని స్టాక్, దాని విలువ పైన కనిపిస్తాయి.',
     'బార్లు రోజు వారీ లీక్ చూపిస్తాయి; కింద మీ ప్రతి షాప్ కాస్ట్ %, సప్లయర్ చివరి రెండు రేట్లు ఉంటాయి.',
     'యీల్డ్ & రేట్లు పేజీలో మీరు రాసిన సరుకు, రోజు ముగింపులు మాత్రమే చదువుతుంది. ఎక్కడికీ పంపదు.',
+  ]),
+  '/pos/:id/plans': _H('Shop plans', 'షాప్ ప్లాన్‌లు', [
+    'What you do by hand is free for ever: typed bills, dues, reports, stock and payment voice. A plan is for what ASKODOX does for you by voice, photo and camera.',
+    'Pick a card and tap "Take it". The small button below tries everything in that plan once for a little money.',
+    'A plan is for 30 days. The bars show what is left. Nothing is taken from you by itself when it ends.',
+  ], [
+    'మీరు చేత్తో చేసేవన్నీ ఎప్పటికీ ఫ్రీ: టైప్ బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, payment voice. గొంతు, ఫోటో, కెమెరాతో ASKODOX మీ బదులు చేసే పనికి ప్లాన్.',
+    'మీకు సరిపోయే కార్డులో "తీసుకోండి" నొక్కండి. కింద చిన్న బటన్‌తో ఆ ప్లాన్‌లో అన్నీ ఒకసారి తక్కువ డబ్బుకి వాడి చూడొచ్చు.',
+    'ప్లాన్ 30 రోజులకి. ఎంత మిగిలిందో బార్లు చూపిస్తాయి. అయిపోయాక దానంతట అదే డబ్బు కట్ అవ్వదు.',
   ]),
   '/pos/:id/yield': _H('Yield & rates', 'యీల్డ్ & రేట్లు', [
     '"New lot came in": enter the weight you bought, the rate, transport and unloading. The total shows at once.',

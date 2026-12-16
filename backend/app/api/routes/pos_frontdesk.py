@@ -438,7 +438,14 @@ def desk_menu_photo(business_id: str, body: MenuPhotoIn, request: Request) -> di
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_desk(request).parse_menu_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "desk-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_desk(request).parse_menu_photo, business_id, user, photos, service)
+        if not out.get("items"):
+            use.empty()
+    return out
 
 
 @router.post("/businesses/{business_id}/desk/menu/shelf")
@@ -447,7 +454,14 @@ def desk_menu_shelf(business_id: str, body: MenuPhotoIn, request: Request) -> di
     photos = _photos(body)
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_desk(request).parse_shelf_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "desk-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_desk(request).parse_shelf_photo, business_id, user, photos, service)
+        if not out.get("items"):
+            use.empty()
+    return out
 
 
 class MenuVideoIn(BaseModel):
@@ -465,6 +479,7 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     import uuid
 
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import plan_use
     from app.services import pos_menu_video
     from app.services.ai_credits import CreditsError
 
@@ -483,20 +498,23 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     container: Any = request.app.state.container
     credits = ai_credits(container)
     ref = f"menuv:{uuid.uuid4().hex}"
-    try:
-        credits.reserve(user, "photo_read", ref)
-    except CreditsError as error:
-        if error.code == "insufficient":
-            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
-        raise
-    try:
-        out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
-                    getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
-    except Exception:
-        credits.release(user, ref)
-        raise
-    if not out.get("items"):
-        credits.release(user, ref)
+    with plan_use(request, business_id, user, "video_catalogue", ref=ref) as use:
+        if use.source == "off":  # shop plans not running: one credits use, as before
+            try:
+                credits.reserve(user, "photo_read", ref, business_id=business_id)
+            except CreditsError as error:
+                if error.code == "insufficient":
+                    raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+                raise
+        try:
+            out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
+                        getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
+        except Exception:
+            credits.release(user, ref)
+            raise
+        if not out.get("items"):
+            use.empty()
+            credits.release(user, ref)
     return out
 
 

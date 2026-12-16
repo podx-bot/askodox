@@ -15,6 +15,8 @@ import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
+import '../../shop_plans/shop_plan_data.dart';
+import '../../shop_plans/shop_plan_limit.dart';
 import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -240,6 +242,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           ? await _repo.deskMenuShelf(widget.businessId, images)
           : await _repo.deskMenuPhoto(widget.businessId, images);
     } on AskodoxPosException catch (e) {
+      if (e.code == 'PLAN_LIMIT' && mounted) unawaited(askodoxShowPlanLimit(context, widget.businessId, 'photo'));
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
           ? (te ? 'AI Credits అయిపోయాయి. ఐటమ్స్ చెప్పండి లేదా రాయండి.' : 'AI Credits are used up. Say or type the items.')
           : e.retryable
@@ -316,6 +319,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     try {
       out = await _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime});
     } on AskodoxPosException catch (e) {
+      if (e.code == 'PLAN_LIMIT' && mounted) unawaited(askodoxShowPlanLimit(context, widget.businessId, 'video_catalogue'));
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
           ? (te ? 'AI Credits అయిపోయాయి. ఐటమ్స్ చెప్పండి లేదా రాయండి.' : 'AI Credits are used up. Say or type the items.')
           : e.detail == 'VIDEO_TOO_LARGE'
@@ -513,6 +517,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       if (!mounted) return;
       if (identical(_held, held)) setState(() => _held = null);
       askodoxPosSnack(context, '✓ ${held.lines.join(', ')}');
+      unawaited(ref.read(askodoxShopPlanDeskProvider).usedVoice(widget.businessId, askodoxNewTxnId())); // said, then saved
       await _load();
     } on AskodoxPosException catch (e) {
       if (!mounted) return;
@@ -530,6 +535,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
             width: 84,
             height: 84,
             child: AskodoxHoldMic(
+              businessId: widget.businessId,
               onWords: (words, complete) => unawaited(_said(words, complete)),
               onListening: (on) => setState(() => _listening = on),
             ),
