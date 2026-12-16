@@ -49,12 +49,12 @@ class LocationState {
     this.message,
     this.approximate = false,
     this.stale = false,
-    this.away,
+    this.movedFrom,
   });
 
-  /// Where the phone really is, when the place in use was picked by hand and is far from it (owner 2026-12-16: the
-  /// town stayed an old one). Only a question for the person (yes / no / stop): never used by itself.
-  final BuyerSavedLocation? away;
+  /// The hand-picked place the app just left by itself because the phone is far from it (owner 2026-12-16: "it must
+  /// change automatically"). Shown once so the person can go back to it.
+  final BuyerSavedLocation? movedFrom;
 
   /// The place shown is the last one detected, NOT a fresh fix (GPS off,
   /// permission revoked, no position): the app says so instead of silently
@@ -126,11 +126,11 @@ class LocationState {
     bool clearMessage = false,
     bool? approximate,
     bool? stale,
-    BuyerSavedLocation? away,
-    bool clearAway = false,
+    BuyerSavedLocation? movedFrom,
+    bool clearMoved = false,
   }) =>
       LocationState(
-        away: clearAway ? null : away ?? this.away,
+        movedFrom: clearMoved ? null : movedFrom ?? this.movedFrom,
         approximate: approximate ?? this.approximate,
         stale: stale ?? this.stale,
         permission: permission ?? this.permission,
@@ -198,7 +198,7 @@ class LocationController extends StateNotifier<LocationState> {
     }
     _markStaleIfDetected(await _deviceLocation.checkPermission());
     await refresh();
-    await checkAway();
+    await moveIfAway();
   }
 
   /// A place detected in an earlier session cannot be refreshed now (GPS
@@ -242,7 +242,7 @@ class LocationController extends StateNotifier<LocationState> {
   /// App came back to the foreground: silently re-read the phone's place
   /// (no prompt) when it follows the device, then keep following.
   Future<void> onResume() async {
-    if (!state.followsDevice) return checkAway();
+    if (!state.followsDevice) return moveIfAway();
     final permission = await _deviceLocation.checkPermission();
     if (permission == LocationPermissionStatus.granted) {
       // Indoors a fresh fix often fails: the phone's own recent fix (10 min at most) is still where it is now.
@@ -284,80 +284,63 @@ class LocationController extends StateNotifier<LocationState> {
     super.dispose();
   }
 
-  /// A hand-picked place further than this from the phone is asked about.
+  /// A hand-picked place further than this from the phone is left by itself.
   static const awayMetres = 3000.0;
 
-  /// A place picked this recently was picked on purpose (another town on the mind): not asked yet.
+  /// A place picked this recently was picked on purpose (another town on the mind): kept for now.
   static const awayQuiet = Duration(hours: 6);
   static const _pickedAtKey = 'askodox.location.picked_at.v1';
   static const _awayNoKey = 'askodox.location.away.no.v1';
-  static const _awayStopKey = 'askodox.location.away.stop.v1';
-  bool _checkingAway = false;
+  bool _movingAway = false;
 
   /// A place picked by hand stays for ever, so a person who moved kept seeing the old town's shops. With location
-  /// already allowed (never a prompt here) the phone's real place is offered ONCE: yes / no / stop.
-  Future<void> checkAway() async {
+  /// already allowed (never a prompt here) the app changes to the phone's real place by itself and follows it.
+  Future<void> moveIfAway() async {
     final picked = state.defaultLocation;
-    if (!mounted || _checkingAway || picked == null || state.followsDevice) return;
-    _checkingAway = true;
+    if (!mounted || _movingAway || picked == null || state.followsDevice) return;
+    _movingAway = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_awayStopKey) == true) return;
       final at = DateTime.fromMillisecondsSinceEpoch(prefs.getInt(_pickedAtKey) ?? 0);
       if (DateTime.now().difference(at).abs() < awayQuiet) return;
       if (await _deviceLocation.checkPermission() != LocationPermissionStatus.granted) return;
       final point = await _deviceLocation.getCurrentPosition() ?? await _deviceLocation.getLastKnownPosition();
       if (point == null || !point.isValid) return;
       const distance = GeoDistanceService();
-      if ((distance.distanceMetres(picked.point, point) ?? 0) < awayMetres) {
-        if (mounted && state.away != null) state = state.copyWith(clearAway: true);
-        return;
-      }
-      // "No" holds for this picked place until the phone is somewhere else again.
+      if ((distance.distanceMetres(picked.point, point) ?? 0) < awayMetres) return;
+      // "Keep the old place" holds for this picked place until the phone is somewhere else again.
       final no = (prefs.getString(_awayNoKey) ?? '').split('|');
       if (no.length == 3 && no[0] == picked.id) {
         final said = GeoPoint(double.tryParse(no[1]) ?? 0, double.tryParse(no[2]) ?? 0);
         if ((distance.distanceMetres(said, point) ?? double.infinity) < awayMetres) return;
       }
-      String? place;
-      try {
-        place = await _placeNamer?.call(point.latitude, point.longitude);
-      } catch (_) {}
-      // Picked something else meanwhile: nothing to ask.
+      // Picked something else meanwhile: that one stays.
       if (!mounted || state.defaultLocation?.id != picked.id) return;
-      state = state.copyWith(
-          away: BuyerSavedLocation(
-              id: 'current-location',
-              name: place ?? 'Current location',
-              address: place ?? '',
-              point: point,
-              type: SavedLocationType.currentLocation));
+      await _selectDevicePoint(point);
+      if (!mounted) return;
+      state = state.copyWith(movedFrom: picked);
+      await startFollowing();
     } catch (_) {
       // the picked place simply stays
     } finally {
-      _checkingAway = false;
+      _movingAway = false;
     }
   }
 
-  /// Yes: use where the phone is now, and follow it from here on.
-  Future<void> acceptAway() async {
-    final away = state.away;
-    if (away == null) return;
-    await selectManualLocation(away);
-    await startFollowing();
-  }
+  /// OK on the "location changed" line.
+  void dismissMoved() => state = state.copyWith(clearMoved: true);
 
-  /// No: keep the picked place ([stop] = never ask this again).
-  Future<void> declineAway({bool stop = false}) async {
-    final away = state.away, picked = state.defaultLocation;
-    state = state.copyWith(clearAway: true);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (stop) await prefs.setBool(_awayStopKey, true);
-      if (away != null && picked != null) {
-        await prefs.setString(_awayNoKey, '${picked.id}|${away.point.latitude}|${away.point.longitude}');
-      }
-    } catch (_) {}
+  /// Back to the hand-picked place; it is not left again while the phone stays around here.
+  Future<void> keepOldPlace() async {
+    final old = state.movedFrom, here = state.defaultLocation;
+    if (old == null) return;
+    if (here != null) {
+      try {
+        await (await SharedPreferences.getInstance())
+            .setString(_awayNoKey, '${old.id}|${here.point.latitude}|${here.point.longitude}');
+      } catch (_) {}
+    }
+    await selectManualLocation(old);
   }
 
   /// Opens the right settings screen for the current problem: the phone's
@@ -448,7 +431,7 @@ class LocationController extends StateNotifier<LocationState> {
     ];
     // A fresh detection or a hand-picked place is never stale.
     state = state.copyWith(
-        locations: nextLocations, centre: selected.point, stale: false, clearAway: true, clearMessage: state.stale);
+        locations: nextLocations, centre: selected.point, stale: false, clearMoved: true, clearMessage: state.stale);
     if (selected.type != SavedLocationType.currentLocation) {
       try {
         await (await SharedPreferences.getInstance()).setInt(_pickedAtKey, DateTime.now().millisecondsSinceEpoch);

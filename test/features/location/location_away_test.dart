@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/location/application/location_controller.dart';
 import 'package:podx/features/location/domain/geo_models.dart';
-import 'package:podx/features/location/presentation/away_place_card.dart';
+import 'package:podx/features/location/presentation/place_moved_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes/fake_device_location_gateway.dart';
@@ -43,47 +43,57 @@ void main() {
     return c;
   }
 
-  test('far from a place picked earlier: asked, never changed by itself; yes follows the phone', () async {
+  test('far from a place picked earlier: the app changes by itself, says so, and follows the phone', () async {
     savedPick();
     final phone = _Phone(now);
     final c = await open(phone);
-    expect(c.state.headerLocation, 'Town A');
-    expect(c.state.away?.address, 'Town B, State');
-    expect(phone.prompts, 0, reason: 'never a permission dialog');
-    await c.acceptAway();
     expect(c.state.headerLocation, 'Town B');
     expect(c.state.followsDevice, isTrue);
-    expect(c.state.away, isNull);
+    expect(c.state.movedFrom?.address, 'Town A, State');
+    expect(phone.prompts, 0, reason: 'never a permission dialog');
     expect(phone.watchers, 1);
+    c.dismissMoved();
+    expect(c.state.movedFrom, isNull);
+    expect(c.state.headerLocation, 'Town B');
     c.dispose();
   });
 
-  test('no = not asked again there, asked again somewhere else; stop = never', () async {
+  test('moved while the app was in the background: changes on coming back', () async {
+    savedPick();
+    final phone = _Phone(old);
+    final c = await open(phone);
+    expect(c.state.headerLocation, 'Town A');
+    phone.fix = now;
+    await c.onResume();
+    expect(c.state.headerLocation, 'Town B');
+    c.dispose();
+  });
+
+  test('"keep the old place" holds here, also after the quiet hours; far away again it changes', () async {
     savedPick();
     final phone = _Phone(now);
     final c = await open(phone);
-    await c.declineAway();
+    await c.keepOldPlace();
+    expect(c.state.headerLocation, 'Town A');
+    expect(c.state.movedFrom, isNull);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('askodox.location.picked_at.v1', 0);
     await c.onResume();
-    expect(c.state.away, isNull);
+    expect(c.state.headerLocation, 'Town A');
     phone.fix = const GeoPoint(17.0, 81.8);
     await c.onResume();
-    expect(c.state.away, isNotNull);
-    await c.declineAway(stop: true);
-    phone.fix = const GeoPoint(18.0, 83.0);
-    await c.onResume();
-    expect(c.state.away, isNull);
-    expect(c.state.headerLocation, 'Town A');
+    expect(c.state.headerLocation, 'Town B');
     c.dispose();
   });
 
-  test('picked a little while ago, or close to the phone: nothing asked', () async {
+  test('picked a little while ago, or close to the phone: the picked place stays', () async {
     savedPick(hoursAgo: 1);
     final recent = await open(_Phone(now));
-    expect(recent.state.away, isNull);
+    expect(recent.state.headerLocation, 'Town A');
     recent.dispose();
     savedPick();
     final near = await open(_Phone(const GeoPoint(16.471, 80.711)));
-    expect(near.state.away, isNull);
+    expect(near.state.headerLocation, 'Town A');
     near.dispose();
   });
 
@@ -98,23 +108,17 @@ void main() {
     c.dispose();
   });
 
-  testWidgets('the card asks with yes / no / stop and goes after the answer', (tester) async {
+  testWidgets('the line names the new place and can go back to the old one', (tester) async {
     savedPick();
     final c = (await tester.runAsync(() => open(_Phone(now))))!;
     await tester.pumpWidget(ProviderScope(
       overrides: [locationControllerProvider.overrideWith((ref) => c)],
-      child: const MaterialApp(home: Scaffold(body: AskodoxAwayPlaceCard())),
+      child: const MaterialApp(home: Scaffold(body: AskodoxPlaceMovedCard())),
     ));
     expect(find.textContaining('Town B'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('askodoxChatConfirm-place-no')));
+    await tester.tap(find.byKey(const Key('askodoxPlaceMovedBack')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxAwayPlace')), findsNothing);
-  });
-
-  test('every language names both places', () {
-    for (final lang in ['te', 'hi', 'en']) {
-      final words = askodoxAwayPlaceWords(lang, here: 'Town B', picked: 'Town A');
-      expect(words, allOf(contains('Town A'), contains('Town B')));
-    }
+    expect(find.byKey(const Key('askodoxPlaceMoved')), findsNothing);
+    expect(c.state.headerLocation, 'Town A');
   });
 }
