@@ -1589,7 +1589,14 @@ def _user_memory(request: Request) -> list[str]:
         return []
 
 
+class GuidePageIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
+    name: str = Field(min_length=1, max_length=120)
+
+
 class GuideAskIn(BaseModel):
+    # The pages this person can open right now (owner 2026-12-16: "open the bill page" on the bar only got talk).
+    pages: list[GuidePageIn] = Field(default_factory=list, max_length=160)
     question: str = Field(min_length=1, max_length=600)
     screen: str = Field(default="", max_length=120)
     steps: list[str] = Field(default_factory=list, max_length=12)
@@ -1602,6 +1609,34 @@ class GuideAskIn(BaseModel):
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
 _GUIDE_PAGE_LINES: dict[tuple[str, str], str] = {}
+
+
+_GUIDE_PAGE_TAG = re.compile(r"\[\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*(?::\s*(open|button)\s*)?\]", re.IGNORECASE)
+
+
+def _guide_pages_block(pages: list[GuidePageIn]) -> str:
+    """The AI picks the page by meaning (never a word list); the app opens it."""
+    return (
+        "PAGES THE APP CAN OPEN FOR THEM NOW (key = name):\n"
+        + "\n".join(f"{p.key} = {p.name}" for p in pages)
+        + "\nIf they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
+        "of these pages, the app opens it by itself: say in one short line that you are opening that page, then (if "
+        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. If they "
+        "only ask a question and one of these pages is where it is done, answer it and end with the last line "
+        "[page:KEY:button]. Use only a key from this list; none fits = no such line. Never tell them to look for a page "
+        "of this list in Profile, a menu or the three lines: you open it for them. Making a bill for a customer is the "
+        "shop's bill page; bills a shop sent TO them are a different page.\n")
+
+
+def _guide_take_page(text: str, pages: list[GuidePageIn]) -> tuple[str, dict[str, Any] | None]:
+    """The AI's page line off the words; only a page the app offered counts."""
+    found = None
+    known = {p.key: p for p in pages}
+    for match in _GUIDE_PAGE_TAG.finditer(text):
+        key = match.group(1).lower()
+        if key in known:
+            found = {"key": key, "open": (match.group(2) or "button").lower() == "open"}
+    return _GUIDE_PAGE_TAG.sub("", text).strip(), found
 
 
 def _guide_language(locale: str) -> str:
@@ -1717,6 +1752,7 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + grounding + " No markdown, no lists symbols.\n"
         + app_block
+        + (_guide_pages_block(payload.pages) if payload.pages and not page and not simpler else "")
         + _guide_language(payload.locale)
         + f"Current screen: {payload.screen[:120]}\n"
         + "What this screen does: " + " ".join(s[:300] for s in payload.steps[:12]) + "\n"
@@ -1728,7 +1764,12 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     except Exception:
         logger.exception("guide_ask failed")
         text = ""
-    text = text.strip()
+    text, target = _guide_take_page(text.strip(), payload.pages)
+    if target:
+        if text.lower().startswith("[unsure]"):
+            text = text[len("[unsure]"):].strip()
+        logging.getLogger("uvicorn.error").info("ASKODOX GUIDE PAGE key=%s open=%s", target["key"], target["open"])
+        return {"answer": text, "source": "ai", "page": target}
     if text.lower().startswith("[unsure]") or not text:
         # Owner 2026-12-07: the cloud must learn where the eye could not help -- one eye report (page + question,
         # masked, no person), read from the deploy log `ASKODOX EYE REPORT`.

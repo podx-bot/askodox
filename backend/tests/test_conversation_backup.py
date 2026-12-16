@@ -91,6 +91,36 @@ def test_guide_answers_from_the_screen_help(monkeypatch):
     assert client.post("/api/in-app/guide/ask", json={"question": "?"}).json() == {"answer": "", "source": "none"}
 
 
+def test_the_bar_opens_the_page_the_person_asked_for(monkeypatch):
+    """Owner phone 2026-12-16: "open my bill page" on the bar only talked (Profile, three lines) and opened nothing."""
+    client, container, _ = _client(monkeypatch)
+
+    class Writer:
+        said = ""
+        prompts = []
+
+        def write_text(self, prompt, max_tokens=1024):
+            self.prompts.append(prompt)
+            return self.said
+
+    w = Writer()
+    monkeypatch.setattr(container, "universal_ai_assistant_service", w, raising=False)
+    body = {"question": "నా బిల్ పేజ్ ఓపెన్ చేయి", "screen": "My Business", "locale": "te",
+            "pages": [{"key": "s.bill", "name": "Make a bill / బిల్లు చేయి"}, {"key": "s.counter", "name": "Counter bill"}]}
+    w.said = "బిల్లు చేయి పేజీ తెరుస్తున్నాను.\n[page:s.bill:open]"
+    out = client.post("/api/in-app/guide/ask", json=body).json()
+    assert out == {"answer": "బిల్లు చేయి పేజీ తెరుస్తున్నాను.", "source": "ai", "page": {"key": "s.bill", "open": True}}
+    assert "s.bill = Make a bill" in w.prompts[0] and "three lines" in w.prompts[0]
+    w.said = "Counter bill is for the counter. [page:s.counter:button]"
+    assert client.post("/api/in-app/guide/ask", json=body).json()["page"] == {"key": "s.counter", "open": False}
+    w.said = "Opening. [page:s.unknown:open]"
+    out = client.post("/api/in-app/guide/ask", json=body).json()
+    assert out == {"answer": "Opening.", "source": "ai"}, "a page the app did not offer is never opened, its tag never shown"
+    w.said = "Tap Add."
+    client.post("/api/in-app/guide/ask", json={"question": "how?", "screen": "Items"})
+    assert "PAGES THE APP CAN OPEN" not in w.prompts[-1], "older apps: as before"
+
+
 def test_clearing_personalization_stops_earlier_chats_and_a_resync_does_not_bring_them_back(monkeypatch):
     """Owner task 2026-10-27: consent / turn-off / clear personalization must really stop it."""
     client, container, auth = _client(monkeypatch)

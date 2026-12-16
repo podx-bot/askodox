@@ -177,6 +177,15 @@ void main() {
       expect(askodoxSellerShippedLayout().entries.where((e) => e.isFolder), isEmpty);
     });
 
+    test('owner 2026-12-16: bill, counter bill and bill history stand first on the business page, and in Money', () {
+      final all = askodoxSellerPages('k1', {'role': 'owner', 'template': 'kirana'});
+      for (final section in ['side', 'money']) {
+        final ids = [for (final p in askodoxPagesFor(all, section)) p.id];
+        expect(ids.take(3), ['s.bill', 's.counter', 's.history'], reason: section);
+        expect(ids.toSet().length, ids.length);
+      }
+    });
+
     test('the owner runs everything; a staff member sees what the owner gave + their OWN check in / month', () {
       final owner = {for (final p in askodoxSellerPages('k1', {'role': 'owner', 'template': 'kirana'})) p.id: p};
       expect(owner.keys, containsAll(['s.people', 's.salary', 's.kiosk', 's.checkin', 's.voice', 's.qr', 's.details']));

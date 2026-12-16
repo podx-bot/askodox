@@ -13,6 +13,7 @@ import 'command_mic.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
+import 'guide_pages.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 
 /// Answers "how do I ...?" about the app, grounded on THIS screen's help and the guide list
@@ -21,6 +22,7 @@ typedef AskodoxGuideAnswerer = Future<String> Function(
     String question, String screen, List<String> steps, List<String> guides, String locale);
 
 final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (question, screen, steps, guides, locale) async {
+      final pick = ref.read(askodoxGuidePagePickProvider);
       try {
         final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': question,
@@ -28,8 +30,17 @@ final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (qu
           'steps': steps,
           'guides': guides,
           'locale': locale,
+          if (pick.offered.isNotEmpty)
+            'pages': [for (final p in pick.offered) {'key': p.key, 'name': '${p.en} / ${p.te}'}],
         });
-        if (out case ApiSuccess<Map<String, Object?>>(:final data)) return '${data['answer'] ?? ''}'.trim();
+        if (out case ApiSuccess<Map<String, Object?>>(:final data)) {
+          if (data['page'] case final Map<Object?, Object?> page) {
+            pick
+              ..key = '${page['key'] ?? ''}'
+              ..open = page['open'] == true;
+          }
+          return '${data['answer'] ?? ''}'.trim();
+        }
       } catch (_) {}
       return '';
     });

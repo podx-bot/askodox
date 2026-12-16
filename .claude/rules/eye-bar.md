@@ -35,3 +35,6 @@
   (`focused_page_box.dart`, every page at once); no page box in focus = the bar answers / fills as before. Never add a
   second mic beside a box for this.
 - An "Add ..." button opens the adding step itself, never a list whose own "Add ..." must be tapped again.
+- THE BAR OPENS PAGES (owner 2026-12-16): "open the bill page" / "show me how to make a bill" on any page opens that page.
+  The app sends the pages this person really has (`askodoxGuidePagesProvider`, shop in view first), the guide's AI picks
+  one by meaning (`page` in `/guide/ask`), never a word list. Never answer "look in Profile / the three lines".

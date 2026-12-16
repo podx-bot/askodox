@@ -176,9 +176,15 @@ const askodoxMoneySectionIds = {
   's.gst', 's.purchases', 's.salary', 's.reportset',
 };
 
+/// Owner phone 2026-12-16 ("the bill page is not on my business page -- bill, invoice and counter must be here"): the
+/// billing pages are a shop's main work, so they stand on the business page AND in Money.
+const askodoxBothSectionIds = {'s.bill', 's.counter', 's.history'};
+
 /// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
-List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) =>
-    [for (final p in pages) if (askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p];
+List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) => [
+      for (final p in pages)
+        if (askodoxBothSectionIds.contains(p.id) || askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p
+    ];
 
 /// Every page on its own (no folders): the person makes their own.
 AskodoxLaunchLayout askodoxBuyerShippedLayout() =>
@@ -222,6 +228,11 @@ class _SellerSpec {
 const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.bill', 'money.bill', 'Make a bill', 'బిల్లు చేయి', Icons.calculate_rounded, Color(0xFF2B823E),
       tool: 'sale', perm: 'sell'),
+  // Owner 2026-12-16: bill, counter bill and bill history stand together, first.
+  _SellerSpec('s.counter', 'money.counter', 'Counter bill', 'కౌంటర్ బిల్లు', Icons.point_of_sale_rounded,
+      Color(0xFF463626), tool: 'sale', perm: 'sell'),
+  _SellerSpec('s.history', 'money.history', 'Bill history', 'బిల్లుల చరిత్ర', Icons.history_rounded, Color(0xFF0F5E63),
+      tool: 'bills', perm: 'sell|return|cancel|reports'),
   _SellerSpec('s.orders', 'orders.incoming', 'Incoming orders', 'వచ్చిన ఆర్డర్లు', Icons.inbox_rounded, Color(0xFF0F5E63),
       tool: 'desk', perm: 'tables|kitchen|sell|deliver'),
   // Business Kit ways 3-5 (owner 2026-11-24): only for shops that work that way.
@@ -284,8 +295,6 @@ const _sellerSpecs = <_SellerSpec>[
       tool: 'dues|customers', perm: 'customers|sell'),
   _SellerSpec('s.qr', 'money.accounts', 'My QR / accounts', 'నా QR / ఖాతాలు', Icons.qr_code_2_rounded, Color(0xFF2B1A0B),
       who: 'owner'),
-  _SellerSpec('s.history', 'money.history', 'Bill history', 'బిల్లుల చరిత్ర', Icons.history_rounded, Color(0xFF0F5E63),
-      tool: 'bills', perm: 'sell|return|cancel|reports'),
   _SellerSpec('s.sales', 'money.sales', 'Sales', 'అమ్మకాలు', Icons.trending_up_rounded, Color(0xFF0F5E63),
       tool: 'gst', perm: 'reports'),
   _SellerSpec('s.reports', 'reports', 'Reports', 'రిపోర్ట్స్', Icons.bar_chart_rounded, Color(0xFF0F5E63),
@@ -298,8 +307,6 @@ const _sellerSpecs = <_SellerSpec>[
       tool: 'gst', perm: 'reports'),
   _SellerSpec('s.purchases', 'money.purchases', 'Purchases', 'కొనుగోళ్లు', Icons.local_shipping_rounded, Color(0xFFC15315),
       tool: 'suppliers', perm: 'purchases'),
-  _SellerSpec('s.counter', 'money.counter', 'Counter bill', 'కౌంటర్ బిల్లు', Icons.point_of_sale_rounded,
-      Color(0xFF463626), tool: 'sale', perm: 'sell'),
   _SellerSpec('s.tables', 'orders.tables', 'Tables', 'టేబుల్స్', Icons.table_restaurant_rounded, Color(0xFF297F74),
       tool: 'tables|desk', perm: 'tables', food: true),
   _SellerSpec('s.kitchen', 'orders.kitchen', 'Kitchen (KOT)', 'వంటగది KOT', Icons.soup_kitchen_rounded, Color(0xFFCF1750),
@@ -423,6 +430,8 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
 /// Every page on its own (no folders): the person makes their own.
 AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.bill'),
+      AskodoxLaunchEntry.page('s.counter'),
+      AskodoxLaunchEntry.page('s.history'),
       AskodoxLaunchEntry.page('s.orders'),
       AskodoxLaunchEntry.page('s.send'),
       AskodoxLaunchEntry.page('s.team'),
@@ -454,7 +463,6 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.qr'),
       AskodoxLaunchEntry.page('s.link'),
       AskodoxLaunchEntry.page('s.voice'),
-      AskodoxLaunchEntry.page('s.history'),
       AskodoxLaunchEntry.page('s.sales'),
       AskodoxLaunchEntry.page('s.reports'),
       AskodoxLaunchEntry.page('s.tables'),
@@ -467,7 +475,6 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.day'),
       AskodoxLaunchEntry.page('s.gst'),
       AskodoxLaunchEntry.page('s.purchases'),
-      AskodoxLaunchEntry.page('s.counter'),
       AskodoxLaunchEntry.page('s.sort'),
       AskodoxLaunchEntry.page('s.salary'),
       AskodoxLaunchEntry.page('s.people'),

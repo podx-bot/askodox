@@ -27,6 +27,7 @@ import '../location/application/location_controller.dart' show deviceLocationGat
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../location/presentation/map_pin_picker.dart';
 import 'guide_watch.dart';
+import 'guide_pages.dart';
 import 'guide_sheet.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
@@ -35,6 +36,7 @@ import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import '../../shared/widgets/askodox_guided_field.dart' show AskodoxGuidedField;
 import 'in_app_guide.dart';
+import '../../shared/widgets/chat_pins.dart' show askodoxShellTabRoutes;
 import 'screen_help.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../page_feedback/page_feedback.dart';
@@ -1186,6 +1188,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       }
     }
     final help = askodoxEyeHelpFor(pattern);
+    final pick = ref.read(askodoxGuidePagePickProvider);
+    final pages = await ref.read(askodoxGuidePagesProvider)(path);
+    if (!mounted) return;
+    pick.start(pages);
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,
         help?.title(te) ?? path,
@@ -1193,6 +1199,26 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) te ? f.titleTe : f.titleEn],
         lang);
     if (!mounted) return;
+    final page = pick.picked;
+    if (page != null && !askodoxAlreadyOn(_where().$2, page.route)) {
+      final name = te ? page.te : page.en;
+      if (pick.open) {
+        _openPage(page.route);
+        // The page comes first; the words come on it (a page change hushes the voice of the page before).
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        if (!mounted) return;
+        _say(answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".'),
+            always: true, asked: true, stays: const Duration(seconds: 60));
+        return;
+      }
+      _say(answer.isNotEmpty ? answer : name, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
+        AskodoxEyeButton('askodoxEyeOpenPage', te ? '$name తెరువు' : 'Open $name', () {
+          _clearLine();
+          _openPage(page.route);
+        }, icon: Icons.arrow_forward_rounded, main: true),
+      ]);
+      return;
+    }
     final flow = askodoxFlowForQuestion(question);
     if (answer.isNotEmpty) {
       _say(answer, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
@@ -1214,6 +1240,17 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             widget.router?.go('/');
           }, icon: Icons.chat_bubble_outline_rounded, main: true),
         ]);
+  }
+
+  /// Opens a page picked by the AI: a bottom-bar tab is gone to, any other page goes on top (Back comes back here).
+  void _openPage(String route) {
+    final router = widget.router;
+    if (router == null) return;
+    if (askodoxShellTabRoutes.contains(route.split('?').first)) {
+      router.go(route);
+    } else {
+      unawaited(router.push<Object?>(route));
+    }
   }
 
   /// Puts the person's words / records into this page's boxes. Null = the page has no boxes.
