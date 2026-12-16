@@ -192,3 +192,11 @@ def test_3_confirm_route(monkeypatch):
     assert isinstance(saved.json()["card"].get("pay"), list)
     again = client.post("/api/pos/calc-bill/confirm", json={"id": out["card"]["id"], "save": True}, headers=h)
     assert again.status_code == 409
+
+
+def test_a_reminder_with_a_clock_time_is_never_a_bill():
+    for text in ("రేపు ఉదయం 7:30 కి కరెంట్ బిల్లు కట్టమని గుర్తు చెయ్యి", "remind me on 20 to pay bill 500 rs, 300 rs",
+                 "kal subah 7 baje bijli bill 1200 rupaye yaad dilana", "रोज 2 गोली 8 बजे याद दिलाना",
+                 "meeting 10:30 ki, bill 2 items"):
+        assert parse_amounts(text) is None, text
+        assert parse_items(text) is None, text
