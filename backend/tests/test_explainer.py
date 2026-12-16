@@ -311,3 +311,48 @@ def test_a_counting_story_draws_the_count_scene_only_where_the_number_matters(tm
                                         question="1 నుంచి 3 వరకు అంకెలు నేర్పించు")
     assert drawn == [2, 3] and len(made["pictures"]) == 3
     assert '"show"' in explainer._SCENE_PROMPT % {"scenes": "x"}
+
+
+# ---------- a part of a whole (phone test 2026-12-16: 1/3 of an apple was drawn as "3 apples x 1 apple") ----------
+
+
+def test_a_fraction_sentence_never_becomes_a_multiplication():
+    apples = explainer.clean_show([{"icon": "🍎", "count": 3}, {"icon": "🍎", "count": 1, "sign": "x"}])
+    slide = {"title": "ఆపిల్ ముక్కలు", "caption": "ఆపిల్‌ను 3 సమాన ముక్కలుగా కోస్తే, ఒక ముక్క 1/3."}
+    got = explainer.fraction_for(slide, [], apples)
+    assert [(f["num"], f["den"]) for f in got] == [(1, 3)]
+    given = explainer.clean_fraction([{"num": 1, "den": 3, "thing": "apple"}])
+    assert explainer.fraction_for(slide, given, [])[0]["thing"] == "apple"
+    # the sentence's own numbers win over a wrong one from the model
+    wrong = explainer.clean_fraction([{"num": 1, "den": 4, "thing": "apple"}])
+    assert [(f["num"], f["den"], f["thing"]) for f in explainer.fraction_for(slide, wrong, [])] == [(1, 3, "apple")]
+
+
+def test_other_numbers_with_a_slash_stay_as_they_were():
+    for caption in ("Open 24/7.", "16/12/2026 నాడు.", "Two flowers."):
+        show = explainer.clean_show([{"icon": "🌸", "count": 2}])
+        assert explainer.fraction_for({"caption": caption}, [], show) == [], caption
+    assert explainer.fraction_for({"caption": "Take 1/2 a tablet."}, [], []) == [], "no number picture asked"
+    for bad in (None, "x", [{"num": 5, "den": 4}], [{"num": 1, "den": 40}], [{"num": 1.5, "den": 4}], [{"num": 1, "den": 2}] * 4):
+        assert explainer.clean_fraction(bad) == [], bad
+
+
+def test_every_fraction_and_thing_draws():
+    import io
+
+    from PIL import Image
+
+    for thing in explainer._CUT:
+        for den in range(2, 13):
+            png = explainer.draw_fraction_scene([{"num": den - 1, "den": den, "thing": thing, "sign": ""}], "భిన్నం")
+            assert Image.open(io.BytesIO(png)).size == (explainer.W, explainer.H)
+    three = explainer.clean_fraction([{"num": 1, "den": 4, "thing": "pizza"}, {"num": 1, "den": 4, "thing": "pizza", "sign": "+"},
+                                      {"num": 1, "den": 2, "thing": "pizza", "sign": "="}])
+    assert [f["sign"] for f in three] == ["", "+", "="] and explainer.draw_fraction_scene(three, "1/4 + 1/4")
+
+
+def test_a_flow_line_glued_to_a_slide_gets_its_own_line():
+    glued = "@@ 🍎 | ఆపిల్ | ఒక ముక్క 1/3. >> మొత్తం -> సమాన భాగాలు -> భిన్నం\n\nరెండు >> మూడు"
+    out = explainer.split_glued(glued)
+    assert "\n>> మొత్తం" in out and out.endswith("రెండు >> మూడు")
+    assert explainer.slides_of(glued)[0]["caption"] == "ఒక ముక్క 1/3."
