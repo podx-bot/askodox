@@ -76,6 +76,7 @@ import '../../camera_ai/camera_ai_screen.dart';
 import '../../shop_plans/shop_plans_screen.dart';
 import '../../yield/live_stock.dart';
 import '../../yield/stock_setup.dart';
+import '../../yield/unload_live.dart';
 import '../../yield/rate_trend.dart';
 import '../../yield/weekly_report.dart';
 import '../../yield/yield_screen.dart';
@@ -438,6 +439,11 @@ final askodoxPosRoutes = <GoRoute>[
       path: '/pos/:id/camera-eyes',
       builder: (context, state) => AskodoxCameraEyesScreen(
           businessId: state.pathParameters['id']!, card: state.uri.queryParameters['card'] ?? '')),
+  // Owner 2026-12-16: the person's own phone records the unloading while the trips are counted; saved on that phone.
+  GoRoute(
+      path: '/pos/:id/unload-live',
+      builder: (context, state) => AskodoxUnloadLiveScreen(
+          businessId: state.pathParameters['id']!, item: state.uri.queryParameters['item'] ?? '')),
   GoRoute(
       path: '/pos/:id/camera-work',
       builder: (context, state) => AskodoxCameraWorkScreen(

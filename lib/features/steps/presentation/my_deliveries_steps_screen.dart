@@ -118,6 +118,15 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                 onPressed: () => Navigator.pop(ctx, 'maps'),
                 icon: const Icon(Icons.directions_rounded),
                 label: Text(te ? 'దారి చూపించు' : 'Directions')),
+            if ('${job['customer_phone'] ?? ''}'.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                  key: ValueKey('askodoxMyDeliveriesStepsCall-$id'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  onPressed: () => Navigator.pop(ctx, 'call'),
+                  icon: const Icon(Icons.call),
+                  label: Text('${te ? 'కస్టమర్‌కి కాల్' : 'Call the customer'} · ${job['customer_phone']}')),
+            ],
             if (given) ...[
               const SizedBox(height: 8),
               FilledButton(
@@ -158,6 +167,10 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     if (action == 'maps') {
       try {
         await launchUrl(Uri.parse('${job['maps_url']}'), mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    } else if (action == 'call') {
+      try {
+        await launchUrl(Uri.parse('tel:${job['customer_phone']}'));
       } catch (_) {}
     } else if (action == 'picked') {
       await _do(() => _repo.stepDeliveryJob(id, 'picked'));

@@ -915,14 +915,38 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     final te = _te;
     final body = <Widget>[];
     if (_side == '') {
+      // Owner 2026-12-16: the person's OWN phone first; a phone that stays at the shop as a camera is the extra.
+      body.add(Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'ఇప్పుడు సరుకు దింపుకుంటున్నారా?' : 'Unloading goods now?', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(
+                te
+                    ? 'మీ ఫోన్‌తోనే వీడియో తీస్తూ లెక్క వేసుకోండి. వీడియో మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది.'
+                    : 'Record with your own phone while you count. The video is saved in your phone\'s gallery.',
+                style: const TextStyle(fontSize: 16)),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const ValueKey('askodoxEyesMyPhone'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+              onPressed: () => context.push('/pos/${widget.businessId}/unload-live'),
+              icon: const Icon(Icons.videocam_rounded),
+              label: Text(te ? 'నా ఫోన్‌తో తీస్తాను' : 'Use my phone', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            ),
+          ]),
+        ),
+      ));
       body.add(AskodoxEyesAsk(
         key: const ValueKey('askodoxEyesWhich'),
         te: te,
-        title: te ? 'ఈ ఫోన్ ఏది?' : 'Which phone is this?',
+        title: te ? 'రోజంతా చూసే కెమెరా' : 'A camera that watches all day',
         line: te
-            ? 'షాప్ లో ఉంచే పాత ఫోన్ (DVR చూసేది) అయితే అవును. మీ సొంత ఫోన్ (లెక్కలు, alert లు) అయితే కాదు.'
-            : 'Yes if this is the spare phone kept at the shop (it watches the DVR). No if this is your own phone (counts and alerts).',
-        yesLabel: te ? 'కెమెరా ఫోన్' : 'Camera phone',
+            ? 'షాప్‌లోనే ఉంచే ఫోన్ / CCTV కావాలి. ఇది ఆ ఫోనా? మీరు లెక్కలు, అలర్ట్స్ మాత్రమే చూస్తే కాదు నొక్కండి.'
+            : 'It needs a phone / CCTV that stays at the shop. Is this that phone? Tap No if you only look at the counts and alerts here.',
+        yesLabel: te ? 'అవును, ఇదే' : 'Yes, this one',
         yes: () => setState(() => _side = 'camera'),
         no: () {
           setState(() => _side = 'owner');
