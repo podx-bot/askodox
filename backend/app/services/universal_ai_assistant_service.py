@@ -42,7 +42,11 @@ def _observe_ai(provider: str, *, ok: bool = False, error: Exception | None = No
         text = str(error or "")
         try:  # OpenAI puts the machine code (e.g. insufficient_quota) in the body
             body = getattr(error, "response", None).json()
-            text += " " + str(((body or {}).get("error") or {}).get("code") or "")
+            said = (body or {}).get("error") or {}
+            text += " " + str(said.get("code") or "")
+            # Claude says "Your credit balance is too low" with HTTP 400: that is money, not a broken service.
+            if re.search(r"credit balance", str(said.get("message") or ""), re.I):
+                text, code = text + " billing", 402
         except Exception:
             pass
         quota = "QUOTA" if re.search(r"quota|RESOURCE_EXHAUSTED|insufficient_quota|billing|credit", text, re.I) else ""

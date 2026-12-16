@@ -79,7 +79,7 @@ def run(repo: Any, cc: Any, *, notify: Callable[..., int] | None = None, at: dat
         for person in staff:
             if notify is not None:
                 pushed += int(notify(person["app_user_id"], title="ASKODOX: మన దగ్గర లేనిది అడిగారు",
-                                     body=title[:170], route="/admin", event_key=f"owner_alert:{day}:{item['key']}") or 0)
+                                     body=title[:170], route="/admin/command-center", event_key=f"owner_alert:{day}:{item['key']}") or 0)
     # Self-correction watch (owner 2026-11-10): the AI brain giving no answer again and again.
     hour = moment.strftime("%Y%m%d%H")
     failures = brain_failures(repo, at=moment)
@@ -90,7 +90,7 @@ def run(repo: Any, cc: Any, *, notify: Callable[..., int] | None = None, at: dat
             for person in staff:
                 if notify is not None:
                     pushed += int(notify(person["app_user_id"], title="ASKODOX: AI పని చేయట్లేదు", body=title[:170],
-                                         route="/admin", event_key=f"brain_failure:{hour}") or 0)
+                                         route="/admin/command-center", event_key=f"brain_failure:{hour}") or 0)
     return {"alerts": created, "pushed": pushed}
 
 

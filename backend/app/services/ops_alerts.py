@@ -1,0 +1,457 @@
+"""Alerts that reach the owner's phone (owner 2026-12-16): a quota running out, a key refused, a failed build, affiliate
+items that stopped working, repeated errors, a missing backup, our own bills. Design: docs/designs/own-bills-alerts/.
+
+A check says what is wrong NOW and what it could not look at. A wrong thing opens ONE alert; when the check sees it right
+again the alert closes itself; "could not look" changes nothing. Each alert = what happened, what to do, one button.
+Nothing is fixed, paid, recharged or switched off from here.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import threading
+import time
+from collections import deque
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+
+IST = timezone(timedelta(hours=5, minutes=30))
+QUIET = (22, 7)  # orange alerts wait for the morning; red ones do not
+ERROR_MIN, ERROR_WINDOW = 5, 3600
+PUSH_TRIES = 8
+KEEP_DAYS = 90
+BILLS_PERM, OPS_PERM = "finance:view", "health:view"
+
+# file -> (words, branch that counts; "" = any branch, because patches and Play bundles are built from their own branches)
+WORKFLOWS: Dict[str, Tuple[str, str]] = {
+    "android-apk.yml": ("APK build", "main"), "android-live-build.yml": ("APK / Play bundle build", ""),
+    "shorebird.yml": ("App update (Shorebird)", ""), "web-app.yml": ("iPhone web app", "main"),
+    "uptime.yml": ("Server check", "main"),
+}
+STORE_HOST = re.compile(r"(^|\.)(amazon\.in|flipkart\.com|meesho\.com|myntra\.com|ajio\.com|nykaa\.com|jiomart\.com)$")
+_AFFILIATE_MARKS = re.compile(r"(?i)[?&](tag|affid|affExtParam\d|utm_source=aff|subid|clickid)=")
+
+
+class Found:
+    """One thing that is wrong now. ``looks`` = how many looks in a row must see it before anybody is told."""
+
+    def __init__(self, key: str, level: str, title: str, todo: str, *, view: str = "", link: str = "", button: str = "చూడండి",
+                 perm: str = OPS_PERM, looks: int = 1) -> None:
+        self.key, self.level, self.title, self.todo = key[:160], level, title[:200], todo[:300]
+        self.view, self.link, self.button, self.perm, self.looks = view, link, button, perm, looks
+
+
+# ------------------------------------------------------------------------------- errors counted in memory (no people) --
+
+_errors: Dict[str, Deque[float]] = {}
+_errors_lock = threading.Lock()
+
+
+def _shape(path: str) -> str:
+    """/api/pos/businesses/ab12cd/invoices -> /api/pos/businesses/*/invoices (no ids, so one fault is one line)."""
+    return "/".join("*" if re.search(r"\d", p) or len(p) > 24 else re.sub(r"[^A-Za-z_.\-]", "", p)
+                    for p in str(path or "").split("?")[0].split("/")[:9])[:120]
+
+
+def note_error(where: str, path: str, *, at: Optional[float] = None) -> None:
+    """``where`` = server | app. Only the place is counted: never words, never who."""
+    try:
+        now = at if at is not None else time.time()
+        with _errors_lock:
+            key = f"{where}:{_shape(path)}"
+            if key not in _errors and len(_errors) >= 300:
+                return
+            seen = _errors.setdefault(key, deque(maxlen=500))
+            seen.append(now)
+    except Exception:
+        pass
+
+
+def errors_now(now: float) -> Dict[str, int]:
+    with _errors_lock:
+        for key in list(_errors):
+            while _errors[key] and _errors[key][0] < now - ERROR_WINDOW:
+                _errors[key].popleft()
+            if not _errors[key]:
+                _errors.pop(key)
+        return {k: len(v) for k, v in _errors.items()}
+
+
+# ------------------------------------------------------------------------------------------------------------- store --
+
+class OpsAlerts:
+    def __init__(self, db_path: str, *, clock: Callable[[], float] = time.time) -> None:
+        self.db_path, self.clock = db_path, clock
+        self._running = threading.Lock()
+        with closing(self._conn()) as conn:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS ops_alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT UNIQUE NOT NULL, check_name TEXT NOT NULL,
+                    level TEXT NOT NULL, title TEXT NOT NULL, todo TEXT NOT NULL, view TEXT NOT NULL, link TEXT NOT NULL,
+                    button TEXT NOT NULL, perm TEXT NOT NULL, state TEXT NOT NULL, looks INTEGER NOT NULL DEFAULT 0,
+                    first_at REAL NOT NULL, last_at REAL NOT NULL, opened_at REAL, closed_at REAL,
+                    closed_by TEXT NOT NULL DEFAULT '', quiet_until REAL NOT NULL DEFAULT 0, pushed_at REAL,
+                    push_tries INTEGER NOT NULL DEFAULT 0);
+                CREATE TABLE IF NOT EXISTS ops_checks (name TEXT PRIMARY KEY, last_at REAL NOT NULL, ok INTEGER NOT NULL,
+                    note TEXT NOT NULL DEFAULT '');
+                CREATE TABLE IF NOT EXISTS ops_link_looks (item_id TEXT PRIMARY KEY, last_at REAL NOT NULL, bad_since REAL);
+            """)
+            conn.commit()
+
+    def _conn(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    # -- checks --
+
+    def due(self, name: str, every: float) -> bool:
+        """The last look is kept in the database: a restart does not ask everybody again."""
+        with closing(self._conn()) as conn:
+            row = conn.execute("SELECT last_at FROM ops_checks WHERE name=?", (name,)).fetchone()
+        return row is None or self.clock() - row["last_at"] >= every - 5
+
+    def look(self, name: str, check: Callable[[], Tuple[List[Found], Callable[[str], bool]]]) -> bool:
+        """Run one check. It returns (wrong now, sure(key) = "I looked at this one"). A check that fails changes nothing."""
+        ok, note = True, ""
+        try:
+            found, sure = check()
+            self.apply(name, found, sure)
+        except Exception as error:  # noqa: BLE001 - one check never stops the others
+            ok, note = False, type(error).__name__
+        with closing(self._conn()) as conn:
+            conn.execute("INSERT OR REPLACE INTO ops_checks VALUES(?,?,?,?)", (name, self.clock(), int(ok), note))
+            conn.commit()
+        return ok
+
+    def apply(self, name: str, found: List[Found], sure: Callable[[str], bool]) -> None:
+        now = self.clock()
+        keys = {f.key for f in found}
+        with closing(self._conn()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            old = {r["key"]: r for r in conn.execute("SELECT * FROM ops_alerts WHERE check_name=?", (name,))}
+            for f in found:
+                row = old.get(f.key)
+                text = (f.level, f.title, f.todo, f.view, f.link, f.button, f.perm)
+                if row is None:
+                    state = "open" if f.looks <= 1 else "watch"
+                    conn.execute("INSERT INTO ops_alerts(check_name, level, title, todo, view, link, button, perm, key, state,"
+                                 " looks, first_at, last_at, opened_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?,?)",
+                                 (name, *text, f.key, state, now, now, now if state == "open" else None))
+                    continue
+                conn.execute("UPDATE ops_alerts SET level=?, title=?, todo=?, view=?, link=?, button=?, perm=?, last_at=?,"
+                             " looks=looks+1 WHERE key=?", (*text, now, f.key))
+                worse = f.level == "red" and row["level"] != "red" and row["state"] == "open"
+                opens = (row["state"] == "watch" and row["looks"] + 1 >= f.looks) or (row["state"] == "fixed" and f.looks <= 1)
+                if row["state"] == "fixed" and not opens:
+                    conn.execute("UPDATE ops_alerts SET state='watch', looks=1, first_at=? WHERE key=?", (now, f.key))
+                if opens or worse:
+                    conn.execute("UPDATE ops_alerts SET state='open', opened_at=?, closed_at=NULL, closed_by='',"
+                                 " pushed_at=CASE WHEN ? AND pushed_at > ? THEN pushed_at ELSE NULL END,"
+                                 " push_tries=0, first_at=CASE WHEN state='fixed' THEN ? ELSE first_at END WHERE key=?",
+                                 (now, int(not worse), now - 6 * 3600, now, f.key))  # on and off again: told once in 6 h
+            for key, row in old.items():
+                if key in keys or row["state"] == "fixed" or not sure(key):
+                    continue
+                conn.execute("UPDATE ops_alerts SET state='fixed', looks=0, closed_at=?, closed_by='auto' WHERE key=?", (now, key))
+            conn.execute("DELETE FROM ops_alerts WHERE state='fixed' AND closed_at < ?", (now - KEEP_DAYS * 86400,))
+            conn.commit()
+
+    # -- people --
+
+    def list(self, can: Callable[[str], bool]) -> Dict[str, Any]:
+        now = self.clock()
+        with closing(self._conn()) as conn:
+            rows = [dict(r) for r in conn.execute("SELECT * FROM ops_alerts WHERE opened_at IS NOT NULL AND state IN ('open','fixed','done')"
+                                                  " ORDER BY level='red' DESC, opened_at DESC LIMIT 300")]
+            checks = [dict(r) for r in conn.execute("SELECT * FROM ops_checks ORDER BY name")]
+        rows = [r for r in rows if can(r["perm"])]
+        shown = [{k: r[k] for k in ("id", "level", "title", "todo", "view", "link", "button", "state", "opened_at",
+                                    "closed_at", "closed_by", "quiet_until")} for r in rows]
+        live = [r for r in shown if r["state"] == "open"]
+        return {"open": [r for r in live if r["quiet_until"] <= now], "later": [r for r in live if r["quiet_until"] > now],
+                "fixed": [r for r in shown if r["state"] != "open" and (r["closed_at"] or 0) > now - 7 * 86400][:30],
+                "checks": checks}
+
+    def act(self, alert_id: int, what: str, who: str, can: Callable[[str], bool]) -> bool:
+        """later = quiet for a day; done = a person says it is handled (it comes back only after it was right again)."""
+        with closing(self._conn()) as conn:
+            row = conn.execute("SELECT * FROM ops_alerts WHERE id=? AND state='open'", (alert_id,)).fetchone()
+            manage = "finance:manage" if row is not None and row["perm"] == BILLS_PERM else "integrations:manage"
+            if row is None or not can(row["perm"]) or not can(manage):
+                return False
+            if what == "later":
+                conn.execute("UPDATE ops_alerts SET quiet_until=? WHERE id=?", (self.clock() + 86400, alert_id))
+            else:
+                conn.execute("UPDATE ops_alerts SET state='done', closed_at=?, closed_by=? WHERE id=?",
+                             (self.clock(), who[:80], alert_id))
+            conn.commit()
+        return True
+
+    def push(self, staff: List[Dict[str, Any]], allowed: Callable[[Any, str], bool], notify: Callable[..., int]) -> int:
+        """Each open alert once to every staff phone that may see it; more than three at once = one message. Marked as told
+        only when a phone really took it."""
+        now = self.clock()
+        hour = datetime.fromtimestamp(now, IST).hour
+        night = hour >= QUIET[0] or hour < QUIET[1]
+        with closing(self._conn()) as conn:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM ops_alerts WHERE state='open' AND pushed_at IS NULL AND push_tries < ? AND quiet_until <= ?"
+                " ORDER BY level='red' DESC, id", (PUSH_TRIES, now))]
+        rows = [r for r in rows if r["level"] == "red" or not night]
+        told, sent = set(), 0
+        for person in staff:
+            mine = [r for r in rows if allowed(person.get("permissions") or [], r["perm"])]
+            if not mine:
+                continue
+            groups = [mine] if len(mine) > 3 else [[r] for r in mine]
+            for group in groups:
+                first, many = group[0], len(group) > 1
+                count = notify(person["app_user_id"],
+                               title=f"ASKODOX: {len(group)} హెచ్చరికలు" if many else ("🔴 " if first["level"] == "red" else "🟠 ") + first["title"],
+                               body=" · ".join(r["title"] for r in group)[:170] if many else first["todo"][:170],
+                               route="/admin/command-center",
+                               event_key=f"ops:{first['id']}:{int(first['opened_at'] or 0)}:{first['push_tries']}:{len(group)}") or 0
+                if count:
+                    sent += int(count)
+                    told.update(r["id"] for r in group)
+        with closing(self._conn()) as conn:
+            for r in rows:
+                conn.execute("UPDATE ops_alerts SET push_tries=push_tries+1, pushed_at=? WHERE id=?",
+                             (now if r["id"] in told else None, r["id"]))
+            conn.commit()
+        return sent
+
+
+# ------------------------------------------------------------------------------------------------------------ checks --
+
+def check_providers(rows: List[Dict[str, Any]]) -> Tuple[List[Found], Callable[[str], bool]]:
+    """From API Health rows. Only a real good answer closes; after a restart nothing is known, so nothing closes."""
+    found, live, balance = [], set(), set()
+    words = {"billing_quota": ("{n}: డబ్బు / quota అయిపోయింది", "Company page లో recharge చేయండి. అప్పటివరకు ఆ పని ఆగుతుంది.", "red", 1),
+             "credential": ("{n}: key తీసుకోవట్లేదు", "Company page లో కొత్త key చేసి, Railway లో మార్చండి.", "red", 2),
+             "rate_limit": ("{n}: ఒకేసారి ఎక్కువ అడుగుతున్నాం", "తగ్గకపోతే పెద్ద plan చూడండి.", "orange", 3),
+             "downtime": ("{n}: పని చేయట్లేదు", "కొంతసేపట్లో మళ్ళీ చూస్తాం. ఆగకపోతే company status page చూడండి.", "orange", 3)}
+    for r in rows:
+        name, label = r["provider"], str(r["label"]).split(" (")[0]
+        if r["state"] == "LIVE":
+            live.add(f"api:{name}:")
+        kind = r.get("failure_type")
+        if kind in words:
+            title, todo, level, looks = words[kind]
+            found.append(Found(f"api:{name}:{kind}", level, title.format(n=label), todo, link=r["dashboard_url"],
+                               button="Company page", looks=looks))
+            live.add(f"api:{name}:")  # another kind of trouble on the same company is over
+        left = (r.get("credits") or {}).get("remaining_pct")
+        if left is None:
+            continue
+        balance.add(f"low:{name}")
+        if left <= 20 and kind != "billing_quota":
+            guess = " (అంచనా)" if r["credits"].get("source") == "estimate" else ""
+            found.append(Found(f"low:{name}", "red" if left <= 5 else "orange", f"{label}: {left:.0f}% మాత్రమే మిగిలింది{guess}",
+                               "అయిపోకముందే company page లో recharge చేయండి.", link=r["dashboard_url"], button="Company page"))
+    return found, lambda key: key in balance or any(key.startswith(p) for p in live)
+
+
+def check_builds(http: Any, repo: str, now: float) -> Tuple[List[Found], Callable[[str], bool]]:
+    """GitHub's own public answer: the newest run that really finished. Cancelled / skipped runs say nothing."""
+    found, seen = [], set()
+    for file, (words, branch) in WORKFLOWS.items():
+        params = {"per_page": 15, "status": "completed", **({"branch": branch} if branch else {})}
+        answer = http.get(f"https://api.github.com/repos/{repo}/actions/workflows/{file}/runs", params=params,
+                          headers={"Accept": "application/vnd.github+json"}, timeout=10)
+        if answer.status_code in (403, 429):
+            break  # asked too much: the next hour looks again
+        if answer.status_code != 200:
+            continue
+        runs = (answer.json() or {}).get("workflow_runs") or []
+        run = next((r for r in runs if r.get("conclusion") in ("success", "failure", "timed_out", "startup_failure")), None)
+        seen.add(f"build:{file}:")
+        if run is None or run["conclusion"] == "success":
+            continue
+        try:
+            age = now - datetime.fromisoformat(str(run.get("updated_at")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            age = 0
+        if age > 7 * 86400:
+            continue
+        server = file == "uptime.yml"
+        found.append(Found(f"build:{file}:{run.get('id')}", "red" if server else "orange",
+                           "Server జవాబు ఇవ్వలేదు" if server else f"{words} fail అయింది",
+                           "Server పేజీ తెరుచుకుంటుందో చూడండి, Claude కి చెప్పండి." if server
+                           else "Claude కి 'build fail అయింది, చూడు' అని చెప్పండి. పాత app పని చేస్తూనే ఉంటుంది.",
+                           link=str(run.get("html_url") or "") if str(run.get("html_url") or "").startswith("https://github.com/") else "",
+                           button="GitHub లో చూడండి"))
+    if not seen:
+        raise LookupError("no answer")  # shown as "could not look", never as fine
+    return found, lambda key: any(key.startswith(p) for p in seen)
+
+
+_LIVE = "deleted_at IS NULL AND active=1 AND COALESCE(review_status,'LIVE')='LIVE'"
+
+
+def check_expiry(db_path: str, now: float) -> Tuple[List[Found], Callable[[str], bool]]:
+    """LIVE items whose own end date has passed (they are out of the results) or comes in 3 days."""
+    stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")  # noqa: E731
+    with closing(sqlite3.connect(db_path, timeout=10)) as conn:
+        rows = conn.execute(f"SELECT title, substr(expires_at,1,19) FROM affiliate_products WHERE {_LIVE} AND expires_at GLOB"
+                            " '20[0-9][0-9]-*' AND substr(expires_at,1,19) <= ?", (stamp(now + 3 * 86400),)).fetchall()
+    over = [r for r in rows if r[1] < stamp(now)]
+    soon = [r for r in rows if r[1] >= stamp(now)]
+    out = []
+    if over:
+        out.append(Found("aff:over", "orange", f"{len(over)} items గడువు అయిపోయింది", "ఇవి results లో కనిపించవు: "
+                         + ", ".join(str(r[0])[:30] for r in over[:3]) + ". కొత్త తేదీ పెట్టండి లేదా తీసేయండి.", view="affproducts"))
+    if soon:
+        out.append(Found("aff:soon", "orange", f"{len(soon)} items గడువు 3 రోజుల్లో అయిపోతుంది",
+                         ", ".join(str(r[0])[:30] for r in soon[:3]), view="affproducts"))
+    return out, lambda key: True
+
+
+def page_to_check(page: str, affiliate: str) -> bool:
+    """Only a store's own product page. A commission link is never opened by us: stores treat that as a false click."""
+    url = urlparse(str(page or "").strip())
+    return (url.scheme == "https" and bool(STORE_HOST.search((url.hostname or "").lower())) and bool(url.path.strip("/"))
+            and str(page).strip() != str(affiliate or "").strip() and not _AFFILIATE_MARKS.search(str(page)))
+
+
+def check_pages(store: OpsAlerts, http: Any, *, limit: int = 10) -> Tuple[List[Found], Callable[[str], bool]]:
+    """A few product pages each time: gone (404 / 410) on two looks at least 20 hours apart. Blocked / odd = not known."""
+    now = store.clock()
+    with closing(store._conn()) as conn:
+        rows = conn.execute(f"SELECT p.id, p.title, COALESCE(NULLIF(p.canonical_url,''), p.original_product_url) page, p.affiliate_url,"
+                            " l.bad_since, l.last_at FROM affiliate_products p LEFT JOIN ops_link_looks l ON l.item_id=CAST(p.id AS TEXT)"
+                            f" WHERE {_LIVE.replace('deleted_at', 'p.deleted_at')} ORDER BY COALESCE(l.last_at, 0)").fetchall()
+    good = [r for r in rows if page_to_check(r["page"], r["affiliate_url"])]
+    looked = [r for r in good if (r["last_at"] or 0) < now - 20 * 3600][:limit]
+    for r in looked:
+        bad: Optional[float] = r["bad_since"]
+        try:
+            with http.stream("GET", r["page"], timeout=6, follow_redirects=False) as answer:
+                code = answer.status_code
+            bad = (bad or now) if code in (404, 410) else None if code == 200 else bad
+        except Exception:
+            pass
+        with closing(store._conn()) as conn:
+            conn.execute("INSERT OR REPLACE INTO ops_link_looks VALUES(?,?,?)", (str(r["id"]), now, bad))
+            conn.commit()
+    live = {str(r["id"]): str(r["title"]) for r in good}
+    with closing(store._conn()) as conn:
+        gone = [live[r["item_id"]] for r in conn.execute("SELECT * FROM ops_link_looks WHERE bad_since IS NOT NULL AND last_at - bad_since >= 72000")
+                if r["item_id"] in live]
+    found = [Found("aff:gone", "orange", f"{len(gone)} items పేజీ store లో లేదు", ", ".join(t[:30] for t in gone[:3])
+                   + ": కొత్త link పెట్టండి లేదా తీసేయండి.", view="affproducts")] if gone else []
+    return found, lambda key: True
+
+
+def check_errors(now: float) -> Tuple[List[Found], Callable[[str], bool]]:
+    found = []
+    for key, count in errors_now(now).items():
+        if count < ERROR_MIN:
+            continue
+        where, _, place = key.partition(":")
+        found.append(Found("err:" + key, "red" if count >= 25 else "orange",
+                           f"{'App' if where == 'app' else 'Server'} error గంటలో చాలాసార్లు: {place}",
+                           "ఈ పేజీ కొందరికి పని చేయట్లేదు. Claude కి ఈ పేరు చెప్పండి, సరిచేస్తుంది.", view="incidents"))
+    return found, lambda key: True
+
+
+def check_backup(status: Dict[str, Any], now: float) -> Tuple[List[Found], Callable[[str], bool]]:
+    last = status.get("last_ok") or {}
+    at = last.get("at")
+    try:
+        when = float(at) if isinstance(at, (int, float)) else datetime.fromisoformat(str(at).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        when = 0.0
+    if not status.get("recent"):
+        return [], lambda key: False  # this server never made one (a test server): nothing to say
+    if now - when < 36 * 3600:
+        return [], lambda key: True
+    return [Found("backup:late", "red", "రాత్రి backup కాలేదు", "36 గంటలుగా కొత్త backup లేదు. Claude కి చెప్పండి.", view="testreset",
+                  button="చూడండి")], lambda key: True
+
+
+def check_bills(bills: Any) -> Tuple[List[Found], Callable[[str], bool]]:
+    today = bills.today()
+    this, last = today.isoformat()[:7], (today.replace(day=1) - timedelta(days=1)).isoformat()[:7]
+    data = bills.month(this)
+    found = [Found(f"bills:missing:{this}:{m['vendor']}", "orange", f"{m['vendor']} బిల్ ఇంకా రాలేదు",
+                   f"ప్రతి నెల {m['usual_day']}వ తేదీ దగ్గర వచ్చేది. Company page లో PDF తీసుకుని పెట్టండి.", view="ownbills",
+                   perm=BILLS_PERM) for m in data["missing"]]
+    if today.day <= 10:
+        old = bills.month(last)
+        if old["count"]:
+            left = old["count"] - old["ready"] + len(old["missing"])
+            found.append(Found(f"bills:month:{last}", "orange", f"{last} బిల్లులు GST కి " + ("సిద్ధం" if not left else f"సిద్ధం చేయాలి ({left} చూడాలి)"),
+                               "నెల ఫైల్ download చేసి CA కి పంపండి." if not left else "మిగిలినవి సరిచూసి, నెల ఫైల్ CA కి పంపండి.",
+                               view="ownbills", perm=BILLS_PERM))
+    return found, lambda key: True
+
+
+def ops_alerts(container: Any) -> OpsAlerts:
+    found = getattr(container, "ops_alerts", None)
+    if found is None:
+        found = container.ops_alerts = OpsAlerts(container.settings.database_path)
+    return found
+
+
+def run(container: Any) -> Dict[str, Any]:
+    """All checks that are due, then the push. Only one run at a time."""
+    import os
+
+    import httpx
+
+    from app.api.routes.affiliate_catalog import catalog
+    from app.api.routes.command_center import command_center
+    from app.services import api_billing, auto_backup
+    from app.services import governance as gov
+    from app.services.own_bills import own_bills
+    from app.services.push_service import push_service
+
+    store = ops_alerts(container)
+    if not store._running.acquire(blocking=False):
+        return {"skipped": "running"}
+    try:
+        db = container.settings.database_path
+        bills = own_bills(container)
+        bills.read_waiting()
+        catalog(container)  # makes its table on a new server
+
+        def ask_elevenlabs() -> Tuple[List[Found], Callable[[str], bool]]:
+            if not api_billing.refresh_elevenlabs():  # only fetches the number; "providers" below judges it
+                raise LookupError("no answer")
+            return [], lambda key: False
+
+        if store.due("elevenlabs", 3600):
+            store.look("elevenlabs", ask_elevenlabs)
+        store.look("providers", lambda: check_providers(api_billing.overview(container, db)["providers"]))
+        store.look("errors", lambda: check_errors(store.clock()))
+        store.look("bills", lambda: check_bills(bills))
+        store.look("backup", lambda: check_backup(auto_backup.status(db), store.clock()))
+        with httpx.Client() as http:
+            if store.due("builds", 3600):
+                store.look("builds", lambda: check_builds(http, os.getenv("ASKODOX_GITHUB_REPO", "podx-bot/askodox"), store.clock()))
+            if store.due("expiry", 21600):
+                store.look("expiry", lambda: check_expiry(db, store.clock()))
+            if store.due("pages", 21600):
+                store.look("pages", lambda: check_pages(store, http))
+        staff = [s for s in command_center(container).list_staff() if s.get("active") and s.get("app_user_id")]
+        return {"pushed": store.push(staff, gov.has_permission, push_service(container).notify)}
+    finally:
+        store._running.release()
+
+
+def run_soon(container: Any) -> Dict[str, Any]:
+    """From the periodic runner: pages on the internet are slow, so the work has its own thread."""
+    threading.Thread(target=_quiet_run, args=(container,), name="ops-alerts", daemon=True).start()
+    return {"started": True}
+
+
+def _quiet_run(container: Any) -> None:
+    try:
+        run(container)
+    except Exception as error:  # noqa: BLE001
+        print(f"ASKODOX OPS ALERTS: {type(error).__name__}", flush=True)
