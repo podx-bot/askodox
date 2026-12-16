@@ -117,7 +117,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 value: left, minHeight: 5, color: AskodoxLook.sheet, backgroundColor: AskodoxLook.sheet54, borderRadius: BorderRadius.circular(3)),
           ),
         ],
-        Row(children: [
+        Wrap(alignment: WrapAlignment.spaceBetween, children: [
           if (held || bill.stage == AskodoxFastStage.saved)
             TextButton(
               key: const Key('askodoxFastBillChange'),
@@ -145,7 +145,6 @@ class AskodoxFastBillCard extends ConsumerWidget {
               onPressed: desk.takeBack,
               child: Text(te ? 'రద్దు' : 'Cancel', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
-          const Spacer(),
           if (bill.stage == AskodoxFastStage.saved)
             TextButton(
               key: const Key('askodoxFastBillOpen'),

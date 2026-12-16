@@ -151,7 +151,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxPosAskPrice')), '42000');
     await tester.tap(find.byKey(const Key('askodoxPosAskPriceOk')));
     await tester.pumpAndSettle();
-    expect(find.text('Next · ₹42,000'), findsOneWidget);
+    expect(find.text('Cash · ₹42,000'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
@@ -185,7 +185,7 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('askodoxBillCalcTotal'))).data, '₹55');
     await tester.tap(find.byKey(const Key('askodoxBillCalcOk')));
     await tester.pumpAndSettle();
-    expect(find.text('Next · ₹55'), findsOneWidget);
+    expect(find.text('Cash · ₹55'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
@@ -224,7 +224,7 @@ void main() {
       await tester.tap(find.byKey(Key('askodoxStepKey-$k')));
       await tester.pump();
     }
-    expect(find.text('Next · ₹500'), findsOneWidget);
+    expect(find.text('Cash · ₹500'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillPayDue')));

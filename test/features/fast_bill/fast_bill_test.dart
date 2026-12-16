@@ -80,6 +80,8 @@ void _say(WidgetTester tester, String words, {bool complete = true}) =>
     tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onWords(words, complete);
 
 void main() {
+  setUp(AskodoxFastBillDesk.resetForTests);
+
   test('the owner\'s sentence is a ready cash bill, in Telugu and in English', () {
     for (final said in [
       'ఒక కాఫీ రెండు టీ నాలుగు బిస్కెట్ క్యాష్',

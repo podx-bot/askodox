@@ -191,7 +191,7 @@ AskodoxHeardBill askodoxHearBill(String said, List<AskodoxPosItemRef> items) {
 
   // "coffee two tea four biscuit": the counts may belong to the word before or the word after. Two bills, one tap.
   var readings = const <List<AskodoxHeardLine>>[];
-  if (order.length > 1 && !rest.contains(',') && doubts.isEmpty && removed.isEmpty) {
+  if (order.length > 1 && !RegExp('[,;\n]').hasMatch(said) && doubts.isEmpty && removed.isEmpty) {
     final counted = [for (final p in order) askodoxPhraseHasQty(p.phrase)];
     if (!counted.last && counted.any((c) => c)) {
       final other = _plainLines('1 $rest', items);
