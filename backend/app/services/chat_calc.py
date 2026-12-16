@@ -117,10 +117,16 @@ def _rupees(paise: int) -> str:
 # ---------------------------------------------------------------- parsing
 
 
+# "Remind me at 7:30 to pay the current bill" (tester 2026-12-16) was saved as a Rs 30 bill. These words only STOP a bill.
+_NOT_A_BILL = re.compile(
+    r"గుర్తు\s*(?:చె|చే|పెట్ట)|రిమైండ్|అలారం|\bremind|\breminder\b|\balarm\b|\bgurth?u\s*(?:che|pett)|याद\s*(?:दिला|करा)|अलार्म"
+    r"|\byaad\s*dila|(?<![\d:.])\d{1,2}:\d{2}(?![\d:])", re.IGNORECASE)
+
+
 def parse_amounts(text: str) -> Optional[List[int]]:
     """'310, 410, 513 ఎంత?' / '310+410+513' -> [31000, 41000, 51300]; None when it is not a plain sum."""
     raw = str(text or "").strip()
-    if not raw or len(raw) > 400:
+    if not raw or len(raw) > 400 or _NOT_A_BILL.search(raw):
         return None
     nums = _numbers(raw)
     if len(nums) < 2:
@@ -219,7 +225,7 @@ def _line(segment: str) -> Optional[Dict[str, Any]]:
 def parse_items(text: str) -> Optional[Dict[str, Any]]:
     """Item lines with an optional customer; None when the words are not a bill."""
     raw = str(text or "").strip()
-    if not raw or len(raw) > 600 or not re.search(r"\d", raw):
+    if not raw or len(raw) > 600 or not re.search(r"\d", raw) or _NOT_A_BILL.search(raw):
         return None
     customer = ""
     body = raw
@@ -309,6 +315,8 @@ class ChatCalc:
         if not str(user or "").startswith("app-"):
             return None
         with self._connect() as conn:
+            if _NOT_A_BILL.search(text):
+                return None  # a reminder / clock time never fills the waiting bill either
             pending = self._pending(conn, user)
             if pending is not None and pending.get("confirm"):
                 # The bill waits for "save?" (owner 2026-12-03): yes saves it, no drops it, a new sum replaces it.
