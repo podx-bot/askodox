@@ -256,12 +256,35 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
       _rider = b['rider'] as String?;
       _riderLabel = '${b['rider_label'] ?? ''}';
     }
+    _armSoon();
     unawaited(_find());
     unawaited(_loadPeople());
   }
 
+  /// The pay buttons come up where the customer's row was: a double tap on the row must not send the order.
+  bool _armed = false;
+  Timer? _arm;
+
+  void _armSoon() {
+    if (_armed || _phone.length != 10 || (_arm?.isActive ?? false)) return;
+    _arm = Timer(const Duration(milliseconds: 450), () {
+      if (mounted) setState(() => _armed = true);
+    });
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    if (_phone.length != 10) {
+      _arm?.cancel();
+      _armed = false;
+    }
+    _armSoon();
+  }
+
   @override
   void dispose() {
+    _arm?.cancel();
     _name.dispose();
     _address.dispose();
     super.dispose();
@@ -399,7 +422,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
               padding: const EdgeInsets.symmetric(horizontal: 6),
               backgroundColor: color,
               foregroundColor: AskodoxLook.inkOn(color)),
-          onPressed: () => _done(way),
+          onPressed: _armed ? () => _done(way) : null,
           child: FittedBox(child: Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
         );
     return Padding(

@@ -79,11 +79,15 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   bool _ending = false;
   late String _item = widget.item;
 
+  /// Read once: the last part is saved also while the page is closing.
+  late final Future<bool> Function(String path, String name) _save;
+
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   @override
   void initState() {
     super.initState();
+    _save = ref.read(askodoxUnloadSaverProvider);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_open());
   }
@@ -94,8 +98,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     _tick?.cancel();
     _part?.cancel();
     final camera = _camera;
-    final save = ref.read(askodoxUnloadSaverProvider);
-    if (camera != null) unawaited(_closeCamera(camera, save, _recording));
+    if (camera != null) unawaited(_closeCamera(camera, _save, _recording));
     unawaited(_screenOn(false));
     super.dispose();
   }
@@ -178,7 +181,6 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     final camera = _camera;
     if (camera == null || !_recording || _changing) return;
     _changing = true;
-    final save = ref.read(askodoxUnloadSaverProvider);
     String? path;
     try {
       path = (await camera.stopVideoRecording()).path;
@@ -198,7 +200,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     _changing = false;
     if (mounted) setState(() {});
     if (path == null) return;
-    final ok = await save(path, _name());
+    final ok = await _save(path, _name());
     if (ok) {
       try {
         await File(path).delete(); // it is in the gallery now; never two copies

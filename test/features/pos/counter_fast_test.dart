@@ -229,6 +229,7 @@ void main() {
     await tap(tester, 'askodoxCounterKnown-9400000811');
     expect(find.textContaining('Main road, Temple'), findsOneWidget);
     expect(find.byKey(const Key('askodoxCounterMap')), findsNothing, reason: 'the place is decided; Change opens it');
+    await tester.pump(const Duration(milliseconds: 500));
     await tap(tester, 'askodoxCounterSend');
     final order = api.body('/desk/fast-order');
     expect((order['phone'], order['lat'], order['pay']), ('9400000811', 16.37, ''));
@@ -253,6 +254,7 @@ void main() {
     expect(find.textContaining('marks it on the link'), findsOneWidget);
     await tap(tester, 'askodoxCounterRider');
     await tap(tester, 'askodoxCounterRider-r1');
+    await tester.pump(const Duration(milliseconds: 500));
     await tap(tester, 'askodoxCounterPaid-cash');
     final order = api.body('/desk/fast-order');
     expect((order['phone'], order['rider'], order['pay']), ('9876543210', 'r1', 'cash'));
@@ -266,6 +268,7 @@ void main() {
     await tap(tester, 'askodoxPosProduct-tea');
     await tap(tester, 'askodoxCounterKind-delivery');
     await tap(tester, 'askodoxCounterKnown-9400000811');
+    await tester.pump(const Duration(milliseconds: 500));
     await tap(tester, 'askodoxCounterSend');
     final first = api.body('/desk/fast-order')['client_txn_id'];
     expect(total(tester), '₹0.00', reason: 'it may have arrived: not made a second time by hand');
