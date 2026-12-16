@@ -525,6 +525,8 @@ def tidy_layout(text: str) -> str:
     a wall of text). Only splits after a sentence end; never touches prices, times or decimals ("Rs 2.5", "10.30")."""
     out: list[str] = []
     for line in str(text or "").split("\n"):
+        # "_(note)_": the app does not draw underscore italics, the person saw the marks (tester 2026-12-16)
+        line = re.sub(r"(^|\s)_(?=\S)([^_\n]*[^\s_])_(?=$|[\s.,!?।])", r"\1\2", line)
         line = _INLINE_HEADING.sub(lambda m: "\n" + m.group(1), line)
         line = _INLINE_BULLET.sub(lambda m: "\n- ", line)
         nums = [int(n) for n in re.findall(r"(?:^|(?<=[.!?:)])\s)(\d{1,2})\.\s", line)]

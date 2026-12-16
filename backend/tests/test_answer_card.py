@@ -214,3 +214,9 @@ def test_chat_never_promises_a_file_it_cannot_send():
         assert "PDF and Word files" in rules and "never say you cannot give" in rules
         assert "Never name which AI or tool" in rules and "never promise a video" in rules
         assert "'ANY MORE?'" in rules
+
+
+def test_underscore_italics_never_show_their_marks():
+    from app.services.answer_card import tidy_layout
+    assert tidy_layout("_(GST నియమాలు CA తో చూడండి.)_") == "(GST నియమాలు CA తో చూడండి.)"
+    assert tidy_layout("open my_file_name.txt and a_b") == "open my_file_name.txt and a_b"

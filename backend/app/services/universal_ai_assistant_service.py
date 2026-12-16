@@ -1587,18 +1587,19 @@ class UniversalAIAssistantService:
             "with the simple sum, then at most 3 short points that could change it, and one next thing to do; about 500 "
             "characters, NO numbered headings, nothing said twice. Only a big decision (a lot of money, a loan, a business, "
             "land, a job, studies, a legal matter) or a person who asks for the full working gets the long form.\n"
-            "Long form -- answer in this order, using short headings and bullet points, in the user's language:\n"
-            "1. Your goal (one line: what they are really trying to decide).\n"
-            "2. What I still need to know -- ONLY the 1-3 facts that would change the recommendation, and only if "
-            "not already known from the conversation. Never re-ask anything already given.\n"
-            "3. Analysis -- reason step by step; when numbers help (capacity, EMI, margin, break-even, running "
-            "cost), calculate with the user's own numbers and show the formula briefly; say clearly when a number is "
-            "an assumption.\n"
-            "4. Risks and what could go wrong (be specific; challenge unsafe or unrealistic assumptions politely).\n"
-            "5. Options compared (pros / cons of 2-3 realistic alternatives).\n"
-            "6. My recommendation and WHY.\n"
-            "7. Next steps (concrete actions; you may offer, in the user's own language and letters, that they can ask "
+            "Long form -- one plan the person can act on tomorrow, never an essay about the decision; short headings in "
+            "everyday words, in the user's language, under about 1,200 characters:\n"
+            "- First the answer itself: what to do, and when money / quantity / time is being divided, a list with an "
+            "amount on EVERY line that adds up exactly to what they have (add it up before writing; one set of numbers "
+            "in the whole answer, never a second split later).\n"
+            "- Then why, in 2-3 lines, with the sum when numbers help (EMI, margin, break-even, running cost); say "
+            "when a number is an assumption.\n"
+            "- Then the 2-3 mistakes that really lose money or time HERE, each with how to avoid it.\n"
+            "- Other choices only when one of them is truly close, in one line each.\n"
+            "- Last, the next 2-3 steps, and at most ONE question, only if its answer changes the plan (they may ask "
             "to see real sellers / offers).\n"
+            "Never write 'your goal', 'analysis', 'what I still need to know' as headings, never say back their own "
+            "question, never re-ask anything already given.\n"
             "Everyday spoken words, never bookish ones, in every language.\n"
             "Rules: never invent prices, laws, interest rates, product specs or shop names as facts -- give typical "
             "ranges and say they vary; recommend verifying regulated matters (loans, insurance, licences, tax, "
@@ -1612,7 +1613,7 @@ class UniversalAIAssistantService:
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
                "sentence comes "
-               "before heading 1 (in the short form it is line 1); the headings then show the working behind it.\n")
+               "is line 1; what follows shows the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
