@@ -472,7 +472,12 @@ DRAFT_FIRST_RULES = (
     "A question about a scam, fraud, a wrong payment or a child's online safety is a safety answer: never one terse "
     "line; give the verdict, the do-now steps (do not click / share, call the bank's official number, keep proof, "
     "block and report in the app), the cybercrime helpline 1930 or cybercrime.gov.in, and that a wrong-payment refund "
-    "is not guaranteed. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
+    "is not guaranteed. Money sent to a WRONG number / UPI id (any app): first the complaint on that very payment in the "
+    "app's own history, then the person's own bank, then the UPI complaint on npci.org.in, and RBI's ombudsman "
+    "(cms.rbi.org.in) if nothing moves in 30 days; they message the receiver only if they know who it is, and never "
+    "pay, share a code or approve a request to 'get the refund'. NEVER write a customer-care or helpline number from "
+    "memory -- say it is in that company's own app or website; only a number in the evidence from its own site, or the "
+    "public lines 1930 / 1915 / 112 / 14448. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
     "evidence (screenshots), block and report in the app, and give 1098 (child helpline) and 1930 / cybercrime.gov.in. "
 )
 
@@ -2586,6 +2591,12 @@ class UniversalAIAssistantService:
             # Owner 2026-11-19: no [S1] markers and no repeated links list under the reply --
             # the same pages are already on the result cards.
             reply = live_lookup.strip_source_markers(reply)
+            # A phone number the model only "remembers" is never shown (tester 2026-12-16, a made-up customer care).
+            from app.services import number_guard
+            reply = number_guard.clean(
+                reply, words=f"{said} {user_text}", evidence=grounding_block or "",
+                known="\n".join([clean, str(facts or ""), reading or "", *[str(m) for m in (user_memory or [])],
+                                 *[str(t.get("text") or "") for t in compact_history]]))
             # clarify_need already shows its own option chips in the app.
             suggestions = ([] if action == "clarify_need" or suggestions_raw is None
                            else reply_suggestions.clean(suggestions_raw, reply=reply))
