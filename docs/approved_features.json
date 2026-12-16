@@ -11421,6 +11421,22 @@
       }
     },
     {
+      "acceptance": "A chicken shop hears about birds -> dressed kilos and a parlour gets the real booking taps; every kind in the Business Kit has pages.",
+      "id": "chat_kind_pages_real_taps",
+      "name": "The chat knows each kind of business's own pages and their real taps",
+      "purpose": "Owner phone tests 2026-12-16: a chicken shop got the list every shop gets, a beauty parlour got invented taps and a reminder that does not exist.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_kit_pages.py"
+        ],
+        "flutter": []
+      }
+    },
+    {
       "id": "shop_video_catalogue",
       "name": "Shop video -> catalogue (every item with photo, condition and price, one confirm)",
       "purpose": "Owner 2026-12-04: a user signs in, drops ONE shop video in the Home chat and says 'ఇవన్నీ అమ్మాలి, మొత్తం పెట్టేయ్' -- ASKODOX reads the whole video and the catalogue is ready to confirm; works for any shop (phones, sarees, furniture, used bikes).",
