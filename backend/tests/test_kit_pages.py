@@ -58,3 +58,10 @@ def test_an_everyday_question_gets_a_short_advice():
 
     source = inspect.getsource(UniversalAIAssistantService._advise)
     assert "SIZE THE ANSWER TO THE QUESTION FIRST" in source and "show me options" not in source
+
+
+def test_a_refused_return_gets_the_whole_ladder():
+    """2026-12-16, "the saree came in another colour, they will not take it back": good steps, but no consumer helpline."""
+    from app.services.universal_ai_assistant_service import OUTSIDE_SERVICES_AND_LEARNING_RULES as rules
+
+    assert "1915" in rules and "consumerhelpline.gov.in" in rules and "grievance officer" in rules
