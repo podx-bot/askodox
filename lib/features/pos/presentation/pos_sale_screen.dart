@@ -131,11 +131,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   /// Owner 2026-11-24: now (bill at once) / dine_in / takeaway / delivery (sent to the kitchen via the front desk).
   String _kind = 'now';
 
-  /// A delivery that did not go (no net): what was filled stays for the next try.
+  /// A delivery the server refused (or a number that was said): filled again for THIS bill only, never the next one's.
   AskodoxJson? _delivery;
-
-  /// The same order sent again keeps its id, so it is never made twice.
-  String _orderSig = '', _orderTxn = '';
 
   /// The cart as whole desk lines; null = something does not fit an order (said on the screen).
   List<AskodoxFastLine>? _orderLines() {
@@ -217,33 +214,27 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             totalPaise: total, before: kind == 'delivery' ? _delivery ?? _customerPlace() : null);
     if (!mounted) return;
     if (extra == null) {
-      setState(() => _kind = 'now');
+      setState(() {
+        _kind = 'now';
+        _delivery = null;
+      });
       return;
     }
     if (kind == 'dine_in') return _makeOrder(extra);
-    final items = [for (final l in lines!) {'product_id': l.id, 'qty': l.qtyMilli / 1000}];
-    final sig = '$items|$extra';
-    if (sig != _orderSig) {
-      _orderSig = sig;
-      _orderTxn = askodoxNewTxnId();
-    }
-    setState(() {
-      _delivery = extra;
-      _issuing = true;
-    });
+    final bill = AskodoxFastBill(
+        lines: lines!, summary: _said, showPaise: total, order: {for (final e in extra.entries) if (e.key != 'rider_label') e.key: e.value});
+    final desk = ref.read(askodoxFastBillDeskProvider(widget.businessId));
+    setState(() => _issuing = true);
+    void fresh() => setState(() {
+          _newCart();
+          _kind = 'now';
+          _customer = null;
+          _customerPrices = const {};
+        });
     try {
-      final out = await ref
-          .read(askodoxPosRepositoryProvider)
-          .deskFast(widget.businessId, {...extra, 'items': items, 'source': 'counter', 'client_txn_id': _orderTxn});
+      final out = await ref.read(askodoxPosRepositoryProvider).deskFast(widget.businessId, AskodoxFastBillDesk.orderBody(bill));
       if (!mounted) return;
-      setState(() {
-        _newCart();
-        _kind = 'now';
-        _delivery = null;
-        _orderSig = '';
-        _customer = null;
-        _customerPrices = const {};
-      });
+      fresh();
       unawaited(showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -251,9 +242,15 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, result: out),
       ));
     } on AskodoxPosException catch (e) {
-      if (mounted) {
+      if (e.retryable || e.kind == 'sign_in') {
+        desk.keep(bill); // it may have arrived: the same order goes again by itself, it is never typed again
+        if (mounted) fresh();
+      } else if (mounted) {
         askodoxPosSnack(context, e.message(te));
-        setState(() => _kind = 'now');
+        setState(() {
+          _kind = 'now';
+          _delivery = extra;
+        });
       }
     } finally {
       if (mounted) setState(() => _issuing = false);
@@ -290,6 +287,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   void _newCart() {
     _cart.clear();
+    _delivery = null;
     _sel = null;
     _padText = '';
     _typed = '';
@@ -1668,7 +1666,10 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                 cart ? () => _parcel('') : null),
           ])
         else
-          const SizedBox(height: 52, child: Center(child: CircularProgressIndicator())),
+          SizedBox(
+              height: 52,
+              child: Center(
+                  child: Text(_issuing ? (te ? 'పంపుతున్నాను…' : 'Sending…') : '…', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)))),
       ]),
     );
   }

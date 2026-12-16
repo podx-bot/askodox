@@ -17,6 +17,7 @@ class CounterApi implements ApiClient {
   CounterApi({required this.tables});
   final List<Map<String, Object?>> tables;
   final calls = <String>[];
+  bool down = false;
   final bodies = <String, Object?>{};
 
   Map<String, Object?> body(String end) => (bodies.entries.firstWhere((e) => e.key.endsWith(end)).value! as Map).cast<String, Object?>();
@@ -82,6 +83,7 @@ class CounterApi implements ApiClient {
   Future<ApiResult<T>> _go<T>(String method, String path, Object? body) async {
     calls.add('$method $path');
     if (method == 'POST') bodies[path] = body;
+    if (down && path.endsWith('/desk/fast-order')) return ApiError<T>(const ApiFailure(ApiFailureType.network, message: 'no net'));
     return ApiSuccess(_reply(method, path, body) as T);
   }
 
@@ -253,9 +255,29 @@ void main() {
     await tap(tester, 'askodoxCounterRider-r1');
     await tap(tester, 'askodoxCounterPaid-cash');
     final order = api.body('/desk/fast-order');
-    expect((order['phone'], order['rider'], order['rider_label'], order['pay']), ('9876543210', 'r1', 'Ravi', 'cash'));
+    expect((order['phone'], order['rider'], order['pay']), ('9876543210', 'r1', 'cash'));
     expect(find.textContaining('mark your place'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a delivery with no answer waits under the same id and goes again; the next bill starts empty', (tester) async {
+    await pump(tester);
+    api.down = true;
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    await tap(tester, 'askodoxCounterKnown-9400000811');
+    await tap(tester, 'askodoxCounterSend');
+    final first = api.body('/desk/fast-order')['client_txn_id'];
+    expect(total(tester), '₹0.00', reason: 'it may have arrived: not made a second time by hand');
+    expect(find.textContaining('waiting for the net'), findsOneWidget);
+    api.down = false;
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(api.body('/desk/fast-order')['client_txn_id'], first);
+    expect(find.textContaining('waiting for the net'), findsNothing);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    expect(find.byKey(const Key('askodoxCounterPhoneChange')), findsNothing, reason: 'the earlier customer is not filled in');
   });
 
   test('"parcel" / "delivery 98480 22338" are heard beside the items', () {

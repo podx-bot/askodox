@@ -631,8 +631,9 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
 
   // ---- one tap on the row itself (owner 2026-12-16 18:51: "only Cash is fast, the orders are slow")
 
-  static int _due(AskodoxJson o) =>
-      o['invoice'] is Map ? askodoxPosInt((o['invoice'] as Map)['balance_paise']) : askodoxPosInt(o['estimate_paise']);
+  static int _due(AskodoxJson o) => o['due_paise'] is num
+      ? askodoxPosInt(o['due_paise'])
+      : o['invoice'] is Map ? askodoxPosInt((o['invoice'] as Map)['balance_paise']) : askodoxPosInt(o['estimate_paise']);
 
   /// "Ready in 10 minutes" on a new order = accepted + the customer and the delivery person know the time; a delivery also
   /// asks the shop's own people by itself.
@@ -673,6 +674,22 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
         }
         return null;
       });
+
+  /// Given to somebody who is not on the order yet: who, then it is on the way.
+  Future<void> _sendOut(AskodoxJson o) async {
+    final p = await _pickPerson();
+    if (p == null || !mounted) return;
+    var courier = '', awb = '';
+    if (p['courier'] == '1') {
+      final sent = await askodoxAskCourier(context, te: _te);
+      if (sent == null) return;
+      (courier, awb) = sent;
+    } else if ('${p['label'] ?? ''}'.isEmpty) {
+      return;
+    }
+    await _run(() => _repo.deskAdvance(widget.businessId, '${o['id']}', 'out_for_delivery',
+        assignee: '${p['label'] ?? ''}', assigneeUser: '${p['id'] ?? ''}', courier: courier, awb: awb));
+  }
 
   Widget _rowButtons(AskodoxJson o) {
     final te = _te;
@@ -716,9 +733,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
           ],
         ('delivery', 'accepted' || 'preparing' || 'ready' || 'packed') => [
             if (cooking) ready,
-            if (rider.isEmpty)
-              b('Ride', te ? 'ఎవరు తీసుకెళ్తారు?' : 'Who takes it?', () => unawaited(_ride(o)), main: !cooking)
-            else if (!cooking)
+            if (rider.isEmpty) ...[
+              b('Ride', te ? 'ఎవరు తీసుకెళ్తారు?' : 'Who takes it?', () => unawaited(_ride(o)), main: !cooking),
+              if (!cooking) b('SendOut', te ? 'ఇచ్చి పంపాను' : 'Given', () => unawaited(_sendOut(o)), main: false),
+            ] else if (!cooking)
               b('Out', te ? '$rider కి ఇచ్చాను ✓' : 'Given to $rider ✓', () => unawaited(_gone(o, stage: 'out_for_delivery'))),
           ],
         ('delivery', 'out_for_delivery') => due > 0

@@ -193,6 +193,10 @@ class PosFrontDesk:
                 conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN ready_by TEXT")
             except sqlite3.OperationalError:
                 pass
+            try:  # owner 2026-12-16: the real bill total (GST, offers), so the right money is asked for at the door
+                conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN bill_paise INTEGER")
+            except sqlite3.OperationalError:
+                pass
 
             from app.services import pos_print as _pos_print
 
@@ -1357,6 +1361,9 @@ class PosFrontDesk:
             conn.execute("UPDATE pos_desk_orders SET promise_by = ?, promise_how = ?, basket_id = ?, stage = ? WHERE id = ?",
                          (promise.get("by"), promise.get("how") or "", _clean(basket_id, 40),
                           "awaiting_pay" if awaiting_pay else "placed", order_id))
+            if staff_made or kind == "delivery":
+                conn.execute("UPDATE pos_desk_orders SET bill_paise = ? WHERE id = ?",
+                             (self._bill_total(conn, business_id, items), order_id))
             if awaiting_pay:
                 conn.execute("UPDATE pos_desk_orders SET pay_choice = 'escrow' WHERE id = ?", (order_id,))
             if print_quote is not None:
@@ -1455,6 +1462,32 @@ class PosFrontDesk:
         shop_changed(business_id)
         out.update(saved=True, reply=f"సరే. {product['name']} స్టాక్ {target / 1000:g}.")
         return out
+
+    def _bill_total(self, conn: sqlite3.Connection, business_id: str, items: List[Dict[str, Any]]) -> Optional[int]:
+        """What the bill of these items will really be (GST, offers, quantity rates): a rolled-back run of the bill engine,
+        so nobody collects the plain price x count. None = not known (an agreed price, out of stock ...)."""
+        merged: Dict[str, int] = {}
+        for i in items:
+            if i.get("deal_id"):
+                return None
+            if i.get("status") != "unavailable":
+                merged[i["product_id"]] = merged.get(i["product_id"], 0) + int(i["qty_milli"])
+        if not merged:
+            return None
+        conn.execute("SAVEPOINT desk_total")
+        try:
+            owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+            saved = self.store.order_discounts(conn, business_id, merged)
+            made = self.store._issue(conn, business_id, owner, "owner", {
+                "lines": [{"product_id": p, "qty_milli": q, **({"discount_paise": saved[p]} if saved.get(p) else {})}
+                          for p, q in merged.items()], "pay_full_method": "cash"}, f"desktotal-{uuid.uuid4().hex[:12]}", "quote")
+            totals = json.loads(conn.execute("SELECT totals FROM pos_invoices WHERE id = ?", (made,)).fetchone()["totals"])
+            return int(totals.get("grand_total_paise") or 0) or None
+        except Exception:
+            return None
+        finally:
+            conn.execute("ROLLBACK TO desk_total")
+            conn.execute("RELEASE desk_total")
 
     def _promise_for(self, conn: sqlite3.Connection, business_id: str, kind: str, lat: Any, lng: Any,
                      items: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -1783,6 +1816,7 @@ class PosFrontDesk:
                                                      " AND status = 'open' ORDER BY created_at", (row["id"],))]
         if staff:
             out["customer_phone"] = row["customer_phone"]
+            out["due_paise"] = out["invoice"]["balance_paise"] if out["invoice"] else int(row.get("bill_paise") or estimate)
             out["ready_by"] = (row.get("ready_by") or "") if row["stage"] in ("accepted", "preparing") else ""
             out["customer_user_last4"] = (row["customer_user"] or "")[-4:]
             out["pos_order_id"] = row["pos_order_id"]
@@ -1991,6 +2025,12 @@ class PosFrontDesk:
     def rider_moved(self, business_id: str, order_id: str, step: str, rider: str, label: str, *, cash: bool = False) -> None:
         """Owner 2026-12-16 ("delivery is slow"): the delivery person's own tap moves the order -- picked = on the way,
         done = delivered; cash taken at the door closes the bill (made then, if there was none)."""
+        if step == "cancelled":  # they will not take it after all: the order asks for a person again
+            with self.store._tx() as conn:
+                conn.execute("UPDATE pos_desk_orders SET assignee = '', assignee_user = '', updated_at = ? WHERE id = ? AND"
+                             " business_id = ? AND assignee_user = ? AND stage NOT IN ('delivered', 'done')",
+                             (self._now().isoformat(), order_id, business_id, rider))
+            return
         target = "out_for_delivery" if step == "picked" else "delivered"
         with self.store._tx() as conn:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ? AND kind = 'delivery'",
@@ -2197,14 +2237,16 @@ class PosFrontDesk:
         self._push([row["customer_user"]], title[:70], (extra or en)[:160], f"/order-desk/track/{row['id']}", f"desk:{row['id']}:{stage}")
 
     def confirm(self, business_id: str, user: str, order_id: str, decisions: Optional[Dict[str, bool]] = None,
-                note: str = "") -> Dict[str, Any]:
+                note: str = "", counter: bool = False) -> Dict[str, Any]:
         """The kitchen's yes/no per item. Yes for all (or some) -> the order is accepted and a real KOT is cut; an item
         the kitchen cannot make is sold out for today and the customer is told which. Nothing left -> rejected."""
         decisions = decisions or {}
         with self.store._tx() as conn:
             self._floor(conn, business_id, user)
-            self._may_accept(conn, business_id, user)
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+            # ``counter``: the staff member took this order from the customer in front of them -- nobody else has to say yes.
+            if not (counter and row is not None and row["source"] == "counter"):
+                self._may_accept(conn, business_id, user)
             if row is None:
                 raise PosError(404, "order", "Order not found.")
             row = dict(row)
@@ -2227,6 +2269,9 @@ class PosFrontDesk:
                     conn.execute("UPDATE pos_products SET sold_out_on = ? WHERE id = ? AND business_id = ?",
                                  (self._today(), i["product_id"], business_id))
             conn.execute("UPDATE pos_desk_orders SET items_json = ? WHERE id = ?", (json.dumps(items), order_id))
+            if dropped and row.get("bill_paise"):
+                conn.execute("UPDATE pos_desk_orders SET bill_paise = ? WHERE id = ?",
+                             (self._bill_total(conn, business_id, items), order_id))
             owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
             if not kept:
                 self._set_stage(conn, row, "rejected", user, note or "no item available", reason=_clean(note, 160) or "not_available")
@@ -2345,7 +2390,7 @@ class PosFrontDesk:
                     raise PosError(409, "stage", f"A {row['stage']} order cannot go to {stage}.")
                 expected = flow[flow.index(row["stage"]) + 1]
                 # Owner 2026-12-16: "I gave it" is ONE tap -- a parcel / delivery may leave straight from the kitchen.
-                leaves = stage in ("handed", "out_for_delivery") and expected != stage
+                leaves = stage in ("handed", "out_for_delivery") and expected != stage and not self._is_print(conn, order_id)
                 if stage != expected and not leaves and not (row["stage"] == "accepted" and stage == "ready"):
                     raise PosError(409, "stage", f"Next step is {expected}.")
                 if stage in pos_pack_check.LEAVING and pos_pack_check.blocked(conn, order_id):
@@ -2446,6 +2491,8 @@ class PosFrontDesk:
         if not row["pos_order_id"]:
             raise PosError(409, "stage", "Accept the order before billing it.")
         txn = _clean(client_txn_id, 64) or f"dskbill-{order_id}"
+        if row["invoice_id"] and pay_full and not payments:  # "all of it, this way": what is still due on that bill
+            payments = [{"method": pay_full.get("method") or "cash", "amount_paise": 0}]
         if row["invoice_id"]:
             # Already billed (on accept, unpaid): what the cashier now took is money received for THAT bill.
             for index, p in enumerate(payments or []):

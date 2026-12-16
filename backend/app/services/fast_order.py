@@ -59,54 +59,59 @@ def run(desk: Any, jobs: Any, business_id: str, user: str, data: Dict[str, Any])
     order = desk.place(user, None, {**data, "address_later": kind == "delivery"}, business_id=business_id, source="counter")
     token, oid = token_of(order), order["id"]
     if order["stage"] == "placed":
-        order = try_step("accept", lambda: desk.confirm(business_id, user, oid)) or order
+        order = try_step("accept", lambda: desk.confirm(business_id, user, oid, counter=True)) or order
     open_now = order["stage"] not in ("placed", "rejected", "cancelled")
-    if open_now and not order.get("invoice") and (pay or data.get("payments")):
+    said_paid = bool(pay or data.get("payments"))
+    if open_now and not order.get("invoice") and said_paid:
         order = try_step("bill", lambda: desk.bill(
             business_id, user, oid, payments=data.get("payments") or None, customer_id=data.get("customer_id") or None,
             pay_full={"method": pay} if pay and not data.get("payments") else None)) or order
     if open_now and data.get("ready_min") and order["stage"] in ("accepted", "preparing"):
         order = try_step("ready", lambda: desk.not_ready(business_id, user, oid, int(data["ready_min"]))) or order
-    if kind == "delivery" and order["stage"] not in ("rejected", "cancelled"):
-        return ride(desk, jobs, business_id, user, oid, data.get("rider"), str(data.get("rider_label") or ""), problems)
-    return {"order": order, "token": token, "job": None, "riders": "", "problems": problems}
+    if kind == "delivery" and open_now:
+        return ride(desk, jobs, business_id, user, oid, data.get("rider"), problems, paid=said_paid)
+    return {"order": order, "token": token, "job": None, "riders": "", "place_known": True, "problems": problems}
 
 
-def ride(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, rider: Optional[str] = None, label: str = "",
-         problems: Optional[List[Dict[str, str]]] = None) -> Dict[str, Any]:
-    """The delivery of an order: who is asked + the tracking link. One delivery per order, however often it is asked.
-    ``rider``: None / "auto" = ASKODOX asks the shop's own people; a person id; "" = nobody now (only the link)."""
+def ride(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, rider: Optional[str] = None,
+         problems: Optional[List[Dict[str, str]]] = None, *, paid: bool = False) -> Dict[str, Any]:
+    """The delivery of an order: who is asked + the tracking link. One delivery per order, however often it is asked; with
+    nobody waiting on it, the same delivery asks again. ``rider``: None / "auto" = ASKODOX asks the shop's own people; a
+    person id; "" = nobody now (only the link). ``paid`` = the cashier has the money: nothing is collected at the door,
+    even when the bill itself could not be made."""
     problems = problems if problems is not None else []
     order = desk.order(business_id, user, order_id)
     if order["kind"] != "delivery":
         raise PosError(409, "kind", "Only a delivery order needs a delivery person.")
+    chosen = bool(rider and rider != "auto")
+    ask: Any = "none" if rider == "" else ([rider] if chosen else who_to_ask(jobs, business_id, user))
     job, riders = jobs.of_order(business_id, user, order_id), ""
-    if job is not None:
-        riders = "asked" if job["asks"] or job["assignee_user"] else "none"
-    else:
-        ask: Any = "none" if rider == "" else ([rider] if rider and rider != "auto" else who_to_ask(jobs, business_id, user))
-        bill = order.get("invoice") or {}
-        collect = int(bill["balance_paise"]) if bill else int(order.get("estimate_paise") or 0)
-        body = {"to": (order.get("address") or order.get("customer_name") or order.get("customer_phone") or "-")[:80],
+    if job is None:
+        collect = 0 if paid else int(order["due_paise"])
+        body = {"to": (order.get("address") or order.get("customer_name") or "కస్టమర్ · Customer")[:80],
                 "item": ", ".join(i["name"] for i in order["items"])[:80], "collect_paise": collect, "auto_first": True,
-                "desk_order_id": order_id}
+                "desk_order_id": order_id, "once": True}
         for who in ([ask, "none"] if ask != "none" else ["none"]):  # the link exists also when nobody could be asked
             try:
                 job = jobs.create(business_id, user, {**body, "ask": who})
-                riders = "auto" if who == "auto" else ("none" if who == "none" else "asked")
                 break
             except PosError as exc:
                 problems.append({"step": "rider", "code": exc.code, "message": str(exc)})
-        if isinstance(ask, list) and rider and label:  # the chosen person's name is on the order at once
-            for person in (rider, ""):
-                try:
-                    desk.assign(business_id, user, order_id, label, person)
-                    break
-                except PosError:
-                    continue
+    elif job["status"] == "asking" and ask != "none" and (chosen or not waiting(job)):
+        try:
+            job = jobs.ask_again(business_id, user, job["id"], ask)
+        except PosError as exc:
+            problems.append({"step": "rider", "code": exc.code, "message": str(exc)})
+    if job is not None:
+        riders = "asked" if job["assignee_user"] or waiting(job) else "none"
     order = desk.order(business_id, user, order_id)
     return {"order": order, "token": token_of(order), "job": job, "riders": riders, "problems": problems,
             "place_known": order.get("lat") is not None or len(order.get("address") or "") >= 6}
+
+
+def waiting(job: Dict[str, Any]) -> bool:
+    """Somebody can still say yes."""
+    return any(a["answer"] != "no" for a in job["asks"])
 
 
 def rider_step(desk: Any, view: Dict[str, Any], step: str, money: str = "") -> None:
@@ -114,7 +119,7 @@ def rider_step(desk: Any, view: Dict[str, Any], step: str, money: str = "") -> N
     on the way, done = delivered, cash taken at the door = the bill is paid. UPI taken by the person is left for the
     shop to check. Never raises: the person's own step is already saved."""
     order_id, business_id = view.get("desk_order_id") or "", view.get("business_id") or ""
-    if not order_id or step not in ("picked", "done"):
+    if not order_id or step not in ("picked", "done", "cancelled"):
         return
     try:
         desk.rider_moved(business_id, order_id, step, view.get("assignee_user") or "", view.get("assignee_label") or "",

@@ -32,7 +32,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
     final te = askodoxPosTe(context);
     final desk = ref.watch(askodoxFastBillDeskProvider(businessId));
     final bill = desk.current;
-    if (bill == null && desk.refused.isEmpty && desk.rejected == 0) return const SizedBox.shrink();
+    if (bill == null && desk.refused.isEmpty && desk.rejected == 0 && desk.tokens.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -45,6 +45,18 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 : '${desk.rejected} bills made without the net were not accepted — see them here'),
           ),
         for (final r in desk.refused) _refused(desk, r, te),
+        if (desk.tokens.isNotEmpty)
+          Wrap(spacing: 6, children: [
+            for (final t in desk.tokens)
+              InputChip(
+                key: Key('askodoxFastBillTokenChip-${t.token}'),
+                label: Text('${te ? 'టోకెన్' : 'Token'} ${t.token} · ${askodoxStepRupees(t.totalPaise)}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                onDeleted: () => desk.dropToken(t),
+                deleteIcon: const Icon(Icons.close, size: 18),
+                deleteButtonTooltipMessage: te ? 'తీసేయి' : 'Remove',
+              ),
+          ]),
         if (bill != null) _card(context, desk, bill, te),
       ]),
     );
@@ -88,7 +100,11 @@ class AskodoxFastBillCard extends ConsumerWidget {
         : bill.pay == 'upi' || bill.order?['payments'] is List
             ? 'UPI'
             : (te ? 'డబ్బు ఇంకా తీసుకోలేదు' : 'not paid yet');
-    final what = bill.kind == 'dine_in' ? (te ? 'టేబుల్' : 'Table') : (te ? 'పార్సిల్' : 'Parcel');
+    final what = switch (bill.kind) {
+      'dine_in' => te ? 'టేబుల్' : 'Table',
+      'delivery' => te ? 'డెలివరీ' : 'Delivery',
+      _ => te ? 'పార్సిల్' : 'Parcel',
+    };
     final problem = askodoxPosList(bill.result?['problems']).map((p) => p['step']).any((s) => s == 'bill' || s == 'accept');
     final status = order
         ? (bill.stage == AskodoxFastStage.waiting

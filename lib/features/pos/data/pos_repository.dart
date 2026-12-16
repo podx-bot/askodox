@@ -431,8 +431,8 @@ class AskodoxPosRepository {
   /// One tap = the whole counter order (fast_order.py) -> {order, token, job, riders, place_known, problems}.
   Future<AskodoxJson> deskFast(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/fast-order', body: body);
   /// The delivery person + tracking link of any delivery order; [rider] null = ASKODOX asks the shop's own people.
-  Future<AskodoxJson> deskRide(String biz, String id, {String? rider, String label = ''}) =>
-      _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider, 'rider_label': label});
+  Future<AskodoxJson> deskRide(String biz, String id, {String? rider}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider});
   /// Earlier delivery customers (name, address, map pin) -> {receivers: [...], shop_pin}; [phone] = the digits typed so far.
   Future<AskodoxJson> deskReceivers(String biz, {String phone = ''}) =>
       _send('GET', '${_b(biz)}/desk/receivers', query: {if (phone.isNotEmpty) 'phone': phone});

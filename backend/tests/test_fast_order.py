@@ -127,11 +127,64 @@ def test_i_gave_it_is_one_tap_from_the_kitchen(env):
         desk.advance(shop, OWNER, _fast(env, "ctr-fast-0012", kind="takeaway")["order"]["id"], "done")
 
 
-def test_the_chosen_person_is_on_the_order_at_once(env):
+def test_the_chosen_person_is_asked_and_stands_on_the_order_once_they_say_yes(env):
     _, desk, jobs, shop, item, _ = env
-    out = _fast(env, "ctr-fast-0013", kind="delivery", phone="9400000811", address="Main road", rider=RAVI, rider_label="Ravi")
-    assert out["order"]["assignee"] == "Ravi" and [a["user"] for a in out["job"]["asks"]] == [RAVI]
+    out = _fast(env, "ctr-fast-0013", kind="delivery", phone="9400000811", address="Main road", rider=RAVI)
+    assert out["order"]["assignee"] == "" and [a["user"] for a in out["job"]["asks"]] == [RAVI]
+    jobs.answer(RAVI, out["job"]["id"], "now")
+    assert desk.order(shop, OWNER, out["order"]["id"])["assignee"] == "Ravi"
+    view = jobs.step(RAVI, out["job"]["id"], "cancelled")  # cannot go after all
+    fast_order.rider_step(desk, view, "cancelled")
+    assert desk.order(shop, OWNER, out["order"]["id"])["assignee"] == ""
     plain = desk.place(OWNER, None, {"items": [{"product_id": item, "qty": 1}], "client_txn_id": "ctr-fast-0014",
                                      "kind": "takeaway"}, business_id=shop, source="counter")
     with pytest.raises(PosError):
         fast_order.ride(desk, jobs, shop, OWNER, plain["id"])
+
+
+def test_nobody_then_somebody_the_same_delivery_asks_again(env):
+    _, desk, jobs, shop, _, _ = env
+    jobs.set_status(RAVI, "off")
+    out = _fast(env, "ctr-fast-0015", kind="delivery", phone="9400000811", address="Main road")
+    assert out["riders"] == "none"
+    jobs.set_status(RAVI, "free")
+    again = fast_order.ride(desk, jobs, shop, OWNER, out["order"]["id"])
+    assert again["riders"] == "asked" and again["job"]["id"] == out["job"]["id"]
+    jobs.answer(RAVI, again["job"]["id"], "no")
+    assert fast_order.ride(desk, jobs, shop, OWNER, out["order"]["id"], rider=RAVI)["riders"] == "asked"
+
+
+def test_the_rider_collects_the_real_bill_and_a_paid_order_collects_nothing(env):
+    store, desk, jobs, shop, item, _ = env
+    with store._tx() as conn:
+        conn.execute("UPDATE pos_products SET offer = ? WHERE id = ?", ('{"kind": "percent", "bp": 1000}', item))
+        off = store.order_discounts(conn, shop, {item: 2000}).get(item, 0)
+    out = _fast(env, "ctr-fast-0016", kind="delivery", phone="9400000811", address="Main road")
+    assert off == 800
+    assert out["job"]["collect_paise"] == 8000 - off == out["order"]["due_paise"]
+
+
+def test_a_cashier_who_may_not_accept_app_orders_still_sends_the_counter_order(env):
+    store, desk, jobs, shop, item, _ = env
+    store.set_member(shop, OWNER, "9400000803", "cashier", label="Sita")
+    sita = "app-phone-9400000803"
+    out = fast_order.run(desk, jobs, shop, sita, {"items": [{"product_id": item, "qty": 1}], "client_txn_id": "ctr-fast-0017",
+                                                  "kind": "delivery", "phone": "9400000811", "address": "Main road", "pay": "cash"})
+    assert out["problems"] == [] and out["order"]["invoice"]["balance_paise"] == 0 and out["job"]["collect_paise"] == 0
+
+
+def test_no_phone_number_on_the_public_page(env):
+    _, desk, jobs, _, _, _ = env
+    out = _fast(env, "ctr-fast-0018", kind="delivery", phone="9400000811")
+    token = out["job"]["track_path"].split("/")[-1]
+    jobs.place_came(token, desk.set_place(out["order"]["id"], 16.37, 80.85, ""))
+    assert "9400000811" not in render(jobs.public(token), token)
+    with_number = _fast(env, "ctr-fast-0019", kind="delivery", phone="9400000811", address="9400000811 ki ivvandi")
+    token = with_number["job"]["track_path"].split("/")[-1]
+    assert "9400000811" not in render(jobs.public(token), token)
+
+
+def test_all_of_it_on_a_bill_made_before(env):
+    _, desk, _, shop, _, _ = env
+    oid = _fast(env, "ctr-fast-0020", kind="takeaway", pay="cash")["order"]["id"]
+    assert desk.bill(shop, OWNER, oid, pay_full={"method": "cash"})["invoice"]["balance_paise"] == 0

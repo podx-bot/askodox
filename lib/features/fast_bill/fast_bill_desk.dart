@@ -130,6 +130,9 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   /// The bill on the card (the newest).
   AskodoxFastBill? current;
 
+  /// Orders whose token came after the next bill took the card: the customers still wait by these numbers.
+  final List<AskodoxFastBill> tokens = [];
+
   /// Bills the server said no to: they stay on the screen until the person changes or drops them.
   final List<AskodoxFastBill> refused = [];
 
@@ -216,6 +219,23 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _tell();
   }
 
+  /// An order that was sent and got no answer (it may have arrived): it waits here under the SAME id and goes again by
+  /// itself, so it is never filled in and made a second time.
+  void keep(AskodoxFastBill bill) {
+    sendNow();
+    bill.stage = AskodoxFastStage.waiting;
+    _waiting.add(bill);
+    current = bill;
+    unawaited(_disk((rows) => rows.add(bill.toJson(businessId))));
+    _later();
+    _tell();
+  }
+
+  void dropToken(AskodoxFastBill bill) {
+    tokens.remove(bill);
+    _tell();
+  }
+
   /// The person is speaking: the held bill waits (the words may change it).
   void pause() {
     if (current?.stage != AskodoxFastStage.holding) return;
@@ -271,9 +291,13 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     };
     try {
       if (bill.order != null) {
-        final out = await _repoNow().deskFast(businessId, _orderBody(bill));
+        final out = await _repoNow().deskFast(businessId, orderBody(bill));
         bill.result = out;
         bill.token = askodoxPosInt(out['token']);
+        if (bill.token > 0 && !identical(current, bill)) {
+          tokens.add(bill);
+          if (tokens.length > 3) tokens.removeAt(0);
+        }
         final inv = askodoxPosMap(askodoxPosMap(out['order'])['invoice']);
         if (inv.isNotEmpty) {
           bill.invoice = {...inv, 'totals': {'grand_total_paise': askodoxPosInt(inv['total_paise'])}};
@@ -302,7 +326,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _tell();
   }
 
-  static AskodoxJson _orderBody(AskodoxFastBill bill) => {
+  static AskodoxJson orderBody(AskodoxFastBill bill) => {
         ...bill.order!,
         'client_txn_id': bill.txn,
         'source': 'counter',

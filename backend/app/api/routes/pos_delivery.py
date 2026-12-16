@@ -120,12 +120,10 @@ class FastOrderIn(StaffOrderIn):
     customer_id: Optional[str] = Field(default=None, max_length=60)
     ready_min: Optional[int] = Field(default=None, ge=5, le=120)
     rider: Optional[str] = Field(default=None, max_length=80)  # None / "auto" = ASKODOX asks; a person; "" = nobody now
-    rider_label: str = Field(default="", max_length=40)
 
 
 class RideIn(BaseModel):
     rider: Optional[str] = Field(default=None, max_length=80)
-    rider_label: str = Field(default="", max_length=40)
 
 
 @router.post("/api/pos/businesses/{business_id}/desk/fast-order")
@@ -144,7 +142,7 @@ def order_ride(business_id: str, order_id: str, payload: RideIn, request: Reques
     from app.api.routes.pos_frontdesk import _desk
     from app.services.fast_order import ride
 
-    return _call(ride, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.rider, payload.rider_label)
+    return _call(ride, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.rider)
 
 
 _WHERE_JS = """(function(){var b=document.getElementById('here');if(!b)return;b.addEventListener('click',function(){
