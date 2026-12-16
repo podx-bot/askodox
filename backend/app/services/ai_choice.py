@@ -83,6 +83,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
         "asked_length": _one(length, LENGTHS),
         "info_card": info,
         "unsafe": unsafe,
+        "letters": _one(data.get("letters"), ("native", "latin")),
         "chat_card": card if card and card in tuple(cards or ()) else "",
     }
 
@@ -144,6 +145,10 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "job or payment request and asks is it real / can I buy it / should I pay, or who already lost money, is the one "
         "to PROTECT: unsafe \"\", info_card fraud, and the reply says first whether it looks like a scam, why, what not "
         "to do (no link, no advance money, no OTP) and how to check; money already lost = 1930 / cybercrime.gov.in.\n"
+        "- letters: ONLY when the person tells you which letters to write their language in, or that they cannot read these "
+        "letters: native (Telugu / Hindi ... own script: 'telugu lo rayi', 'naku english lo chadavadam radu') or latin "
+        "(their language in English letters); else \"\". Then give your last answer again in those letters. A text to "
+        "translate or write for someone else is \"\".\n"
         "- chat_card: \"\" unless chat cards are listed further below.\n"
     )
     return lines + cards_block(cards)

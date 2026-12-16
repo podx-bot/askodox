@@ -86,7 +86,7 @@ def test_clean_keeps_only_what_was_given_and_the_date_only_when_asked():
     assert poster_file.clean({"make": True}) is None, "nothing to draw"
     many = poster_file.clean({**SHOP, "items": [{"name": f"Item {i}", "price": "₹1"} for i in range(30)],
                               "format": "huge", "theme": "neon"})
-    assert len(many["items"]) == poster_file.MAX_ITEMS and many["format"] == "square" and many["theme"] == "teal"
+    assert len(many["items"]) == poster_file.MAX_ITEMS and many["format"] == "square" and many["theme"] == ""
 
 
 def test_the_prompt_forbids_made_up_facts_and_reads_rupee_kg_as_a_rate():
@@ -130,8 +130,8 @@ def test_the_chat_gets_an_open_poster_button_and_size_chips(tmp_path):
     assert "format" not in primary
     token = primary["value"].rsplit("/", 1)[1]
     assert diagram_file.read(container.settings.database_path, token)[:4] == b"\x89PNG"
-    assert any("status" in c.lower() for c in decision["suggestions"])
-    assert any("A4" in c for c in decision["suggestions"])
+    # a Telugu-script answer gets Telugu-script chips, whatever letters the person typed
+    assert decision["suggestions"] == ["ప్రింట్ (A4) సైజులో ఇవ్వు", "స్టేటస్ సైజులో ఇవ్వు"]
 
 
 def test_no_promise_without_the_poster(tmp_path):
@@ -168,3 +168,70 @@ def test_no_poster_unless_the_ai_chose_it(tmp_path):
                                        {"reply": "Prices start at Rs 79,900.", "suggestions": []},
                                        "iPhone 16 price list in India", "en", payload)
     assert card is None and decision["reply"] == "Prices start at Rs 79,900."
+
+
+# ---------------------------------------------------------------- how it looks (owner phone test 2026-12-16)
+
+
+def test_every_occasion_names_a_real_picture_theme_and_top():
+    from app.services import poster_draw
+
+    keys = set(poster_draw.art_keys())
+    assert len(keys) > 150
+    for name, look in poster_draw.OCCASIONS.items():
+        assert look["theme"] in poster_draw.THEMES and look["top"] in {"garland", "flags", "lights", ""}, name
+        assert set(look["art"]) <= keys and (not look["sky"] or look["sky"] in keys), name
+
+
+def test_every_occasion_size_and_number_of_items_draws():
+    from app.services import poster_draw
+
+    names = list(poster_draw.OCCASIONS)
+    for index, count in enumerate((0, 1, 2, 3, 4, 5, 9, 14)):
+        items = [{"name": f"Item {i} with a long name", "price": "₹1,250 / dozen", "art": "idli" if i % 2 else ""}
+                 for i in range(count)]
+        for step, size in enumerate(poster_file.FORMATS):
+            data = {**SHOP, "format": size, "theme": "", "items": items, "badge": "50% OFF", "footer": "98765 43210",
+                    "occasion": names[(index * 3 + step) % len(names)]}
+            assert _png_size(poster_file.build_png(poster_file.clean(data))) == poster_file.FORMATS[size]
+
+
+def test_every_indian_script_and_the_rupee_have_letters():
+    from app.services import poster_draw
+
+    for text in ("₹30 Offer", "సంక్రాంతి", "दिवाली", "পূজা", "ਵਿਸਾਖੀ", "દિવાળી", "ଦୀପାବଳି", "பொங்கல்", "ಯುಗಾದಿ", "ഓണം", "عید"):
+        for part, face in poster_draw._runs(text):
+            font = poster_draw._font(40, face)
+            empty = font.getmask("\U0010fffe").getbbox()
+            for ch in part.strip():
+                if ch.isalpha() or ch == "₹":
+                    assert font.getmask(ch).getbbox() and (font.getmask(ch).getbbox() != empty
+                                                          or bytes(font.getmask(ch)) != bytes(font.getmask("\U0010fffe"))), ch
+
+
+def test_our_is_not_the_shop_name_but_a_real_name_stays():
+    name = lambda n: poster_file.clean({**SHOP, "shop": n})["shop"]  # noqa: E731
+    assert name("Maa Tiffin Center") == "Tiffin Center" and name("maa tiffin center") == "Tiffin Center"
+    assert name("మా చికెన్ షాప్") == "చికెన్ షాప్"
+    for real in ("Maa Durga Tiffins", "Mana Murali Chicken", "Amma Hotel", "Maa"):
+        assert name(real) == real
+
+
+def test_nothing_is_said_twice():
+    got = poster_file.clean({**SHOP, "shop": "Tiffin Center", "headline": "Sankranti Offer", "tagline": "Sankranti Offer",
+                             "items": [{"name": "Idli Plate", "price": "₹30", "art": "idli"}],
+                             "lines": ["Idli plate ₹30", "Sankranti offer!", "Open from 6 AM"], "badge": "OFFER",
+                             "footer": "Tiffin Center"})
+    assert (got["tagline"], got["badge"], got["footer"]) == ("", "", "") and got["lines"] == ["Open from 6 AM"]
+    assert got["items"][0]["art"] == "idli"
+    assert poster_file.clean({**SHOP, "items": [{"name": "X", "price": "₹1", "art": "../x"}]})["items"][0]["art"] == ""
+
+
+def test_chips_keep_to_the_letters_of_the_reply():
+    from app.services import reply_suggestions as rs
+
+    mixed = ["Rangu inka marchu", "ఫోన్ నంబర్ జోడించు", "Add the timings", "రంగు మార్చు"]
+    assert rs.clean(mixed, reply="మీ పోస్టర్ ASKODOX లో సిద్ధం.") == ["ఫోన్ నంబర్ జోడించు", "రంగు మార్చు"]
+    assert rs.clean(mixed, reply="Poster ready.") == ["Rangu inka marchu", "Add the timings"]
+    assert rs.clean(["₹10k లోపు", "Camera best"], reply="ఏ ఫోన్ కావాలి?") == ["₹10k లోపు", "Camera best"]
+    assert rs.clean(["Samsung", "Vivo", "Oppo"], reply="ఏ కంపెనీ?") == ["Samsung", "Vivo", "Oppo"]
