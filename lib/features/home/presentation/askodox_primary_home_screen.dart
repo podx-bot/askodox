@@ -4,6 +4,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../finance/finance_item_screen.dart';
 import '../../../core/flags/askodox_remote_flags.dart';
 import '../../../core/net/net_quality.dart';
+import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
@@ -5346,6 +5347,8 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   String _fallbackAssistantReply(String text, bool te) {
+    // The server was changing to a new version and the question never reached it: say that, not a filler sentence.
+    if (AskodoxServerRestart.instance.waiting.value) return askodoxRestartWords(te ? 'te' : 'en');
     final q = text.toLowerCase();
     if (_has(q, ['job', 'jobs', 'ఉద్యోగం', 'జాబ్', 'computer operator'])) {
       return te
@@ -5398,8 +5401,8 @@ class _AskodoxPrimaryHomeScreenState
     }
 
     return te
-        ? 'సరే. దీనిలో నేను మీకు సహాయం చేస్తాను. ముందుగా మీకు ముఖ్యమైన లక్ష్యం లేదా చేయాల్సిన పనులు ఏమిటో చెప్పండి; తెలిసిన విషయాలను మళ్లీ అడగకుండా కలిసి ప్లాన్ చేద్దాం.'
-        : 'Sure. I can help with that. Tell me the main goal or tasks you want to handle, and we’ll plan it together without forcing a shopping or local-matching flow.';
+        ? 'క్షమించండి, ఈ ప్రశ్నకి ఇప్పుడు జవాబు రాలేదు. ఒక్క నిమిషం ఆగి మళ్ళీ పంపండి.'
+        : 'Sorry, no answer came for this just now. Please wait a minute and send it again.';
   }
 
   bool _isContinuation(String text) => _has(text, [
