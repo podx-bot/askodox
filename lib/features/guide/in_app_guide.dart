@@ -16,6 +16,7 @@ import '../../core/providers/app_settings_provider.dart';
 import '../../services/reply_speech_service.dart';
 import '../../services/voice_endpointing.dart' show askodoxSpeechChunks, askodoxFirstSpeechMax;
 import '../../shared/widgets/askodox_mascot.dart';
+import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'guide_switch.dart';
 
 /// ASKODOX Screen Guide INSIDE the app: it points at the real button on the
@@ -695,6 +696,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
     final key = '${s.flow.id}:${s.index}:${s.done}';
     if (_spoken == key) return;
     _spoken = key;
+    if (!ref.read(askodoxGuideHelpProvider).voice) return; // shown, not spoken (help modes)
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en'));
   }
 

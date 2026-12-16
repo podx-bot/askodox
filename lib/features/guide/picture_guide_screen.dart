@@ -13,6 +13,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../paymail/paymail_logic.dart' show askodoxGmailForwardingUrl;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'box_walk.dart' show askodoxWalkGold;
+import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import 'picture_guide_steps.dart';
 
@@ -104,9 +105,10 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
     } catch (_) {}
   }
 
-  void _speak() {
+  void _speak({bool asked = false}) {
     if (!mounted || _steps.isEmpty) return;
     final line = _done ? _note : _steps[_at].say(_te);
+    if (!asked && !ref.read(askodoxGuideHelpProvider).voice) return; // shown, not spoken (help modes)
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en').catchError((_) {}));
   }
 
@@ -140,7 +142,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
     });
     if (on) {
       _speak();
-    } else {
+    } else if (ref.read(askodoxGuideHelpProvider).voice) {
       unawaited(ref.read(askodoxGuideSpeakerProvider)(_note, _te ? 'te' : 'en').catchError((_) {}));
     }
   }
@@ -196,7 +198,13 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
         : (_te ? 'నోటిఫికేషన్ యాక్సెస్ బొమ్మలతో' : 'Notification access in pictures');
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(title)),
+      appBar: AskodoxAppBar(title: Text(title), actions: [
+        IconButton(
+            key: const Key('askodoxPicGuideHear'),
+            tooltip: _te ? 'వినిపించు' : 'Hear it',
+            onPressed: () => _speak(asked: true),
+            icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText)),
+      ]),
       body: SafeArea(
         child: _stopped || _done ? _endCard() : _stepView(),
       ),

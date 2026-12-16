@@ -7,27 +7,43 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import 'box_walk.dart' show askodoxWalkGold;
 import 'eye_bar.dart' show askodoxEyeOnProvider;
 import 'guide_help.dart';
-import 'in_app_guide.dart' show AskodoxGuideList;
+import 'in_app_guide.dart' show AskodoxGuideList, askodoxHushGuide;
+import 'page_help_sheet.dart' show askodoxOpenPageHelp;
+import 'page_questions.dart' show askodoxQuestionsFor;
 import 'screen_help.dart' show askodoxEyeHelpFor;
 
-/// Owner 2026-12-14: "ఒక ON / OFF బటన్ ... టోటల్ టూర్, యాప్ ఎక్స్‌ప్లనేషన్, ఏం రాయాలి, ఈ పేజీ గురించి చెప్పనా" — ONE switch for all
-/// guide help (the eye on the bottom bar is the same switch), what kinds of help, pages where it was stopped, the
-/// app tour again, and the picture guides for steps outside ASKODOX. Route /me/guide-help (Profile → గైడ్ సహాయం).
+/// Owner 2026-12-16 (approved canvas 3uFJWvNsv8Fj5KLUPBeFvz, design docs/designs/help-modes): the help as MODES with On / Off
+/// switches (show, mistakes, voice), practice on a pretend shop, ready questions. Under "ఇంకా": the one switch for all guide
+/// help (the eye on the bottom bar is the same switch, owner 2026-12-14), page explanation, stopped pages, the app tour
+/// and the picture guides. Route /me/guide-help (Profile → సహాయ మోడ్స్).
 class AskodoxGuideHelpScreen extends ConsumerWidget {
-  const AskodoxGuideHelpScreen({super.key});
+  const AskodoxGuideHelpScreen({super.key, this.from = ''});
+
+  /// The page (route pattern) the person came from: "ask about this page" means that one.
+  final String from;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final te = Localizations.localeOf(context).languageCode != 'en';
+    final te = Localizations.localeOf(context).languageCode == 'te';
     final on = ref.watch(askodoxEyeOnProvider);
     final help = ref.watch(askodoxGuideHelpProvider);
     final notifier = ref.read(askodoxGuideHelpProvider.notifier);
 
-    Widget kind(AskodoxGuideKind k, String en, String tel, String subEn, String subTe) => SwitchListTile(
+    Widget kind(AskodoxGuideKind k, String en, String tel, String subEn, String subTe, {IconData? icon, bool opensEye = false}) =>
+        SwitchListTile(
           key: Key('askodoxGuideHelpKind-${k.name}'),
           value: on && help.kindOn(k),
-          onChanged: on ? (v) => notifier.setKind(k, v) : null,
-          title: Text(te ? tel : en),
+          onChanged: on
+              ? (v) => notifier.setKind(k, v)
+              : opensEye
+                  ? (v) async {
+                      // Help was off: only the mode the person tapped starts.
+                      await notifier.onlyKind(k);
+                      await ref.read(askodoxEyeOnProvider.notifier).set(true);
+                    }
+                  : null,
+          secondary: icon == null ? null : Icon(icon, color: AskodoxLook.accentText),
+          title: Text(te ? tel : en, style: icon == null ? null : const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           subtitle: Text(te ? subTe : subEn),
         );
 
@@ -36,50 +52,104 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
       return h == null ? p : (te ? h.titleTe : h.titleEn);
     }
 
+    final asks = from.isNotEmpty && askodoxQuestionsFor(from).isNotEmpty ? from : '/me/guide-help';
+
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'గైడ్ సహాయం' : 'Guide help')),
+      appBar: AskodoxAppBar(title: Text(te ? 'సహాయ మోడ్స్' : 'Help modes')),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Text(
+            te ? 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.' : 'On while you need it, off when you know it. Change it any time.',
+            style: const TextStyle(fontSize: 15.5, height: 1.4, color: AskodoxLook.muted),
+          ),
+        ),
+        Card(
+          key: const Key('askodoxHelpModes'),
+          child: Column(children: [
+            kind(AskodoxGuideKind.boxes, 'Show mode', 'చూపించే మోడ్', 'Lights up each box and says what to write',
+                'ఒక్కో బాక్స్ వెలిగించి, ఏం రాయాలో చెప్తా',
+                icon: Icons.touch_app_rounded, opensEye: true),
+            const Divider(height: 1),
+            kind(AskodoxGuideKind.mistakes, 'Mistake mode', 'తప్పు చెప్పే మోడ్', 'Tells you at once, like "one digit short"',
+                'తప్పు రాస్తే వెంటనే చెప్తా. ఉదా: "ఒక అంకె తక్కువ"',
+                icon: Icons.warning_amber_rounded, opensEye: true),
+            const Divider(height: 1),
+            SwitchListTile(
+              key: const Key('askodoxHelpVoice'),
+              value: help.voice,
+              onChanged: (v) {
+                if (!v) askodoxHushGuide();
+                notifier.setVoice(v);
+              },
+              secondary: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+              title: Text(te ? 'వాయిస్' : 'Voice', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(te
+                  ? 'ఆఫ్ చేస్తే చూపిస్తా, కానీ మాట్లాడను. పేమెంట్ వాయిస్ మారదు'
+                  : 'Off = I show but do not speak. The payment voice stays as it is'),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(children: [
+            ListTile(
+              key: const Key('askodoxHelpPractice'),
+              leading: const Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
+              title: Text(te ? 'ప్రాక్టీస్ మోడ్' : 'Practice mode', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(te ? 'ఉత్తుత్తి బిల్లుతో నేర్చుకోండి. ఏదీ సేవ్ కాదు' : 'Learn with a pretend bill. Nothing is saved'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push('/me/practice'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('askodoxHelpAskPage'),
+              leading: const Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
+              title: Text(
+                  asks == from
+                      ? (te ? '"${pageName(from)}" గురించి అడగండి' : 'Ask about "${pageName(from)}"')
+                      : (te ? 'ప్రశ్నలు అడగండి' : 'Ask a question'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(te ? 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు' : 'Ready questions, answered at once'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => askodoxOpenPageHelp(context,
+                  pattern: asks, lang: Localizations.localeOf(context).languageCode, here: false),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 18, 8, 6),
+          child: Text(te ? 'ఇంకా' : 'More',
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+        ),
         Card(
           key: const Key('askodoxGuideHelpMaster'),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? askodoxWalkGold : AskodoxLook.line, width: 2)),
-          child: SwitchListTile(
-            key: const Key('askodoxGuideHelpSwitch'),
-            value: on,
-            onChanged: (v) async {
-              await ref.read(askodoxEyeOnProvider.notifier).set(v);
-              await notifier.answered();
-            },
-            secondary: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 32, color: on ? AskodoxLook.good : AskodoxLook.muted),
-            title: Text(te ? (on ? 'గైడ్ ఆన్' : 'గైడ్ ఆఫ్') : (on ? 'Guide on' : 'Guide off'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            subtitle: Text(askodoxGuideSwitchLine(on, te)),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
-          child: Text(
-            te
-                ? 'కింద బార్‌లో కన్ను బటన్ కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే "ఈ పేజీ ఒక్కసారి చెప్పు" వస్తుంది.'
-                : 'The eye button on the bottom bar is this same switch. Press and hold the eye for "explain this page once".',
-            style: const TextStyle(color: AskodoxLook.muted),
-          ),
-        ),
-        Card(
           child: Column(children: [
+            SwitchListTile(
+              key: const Key('askodoxGuideHelpSwitch'),
+              value: on,
+              onChanged: (v) async {
+                await ref.read(askodoxEyeOnProvider.notifier).set(v);
+                await notifier.answered();
+              },
+              secondary: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 28, color: on ? AskodoxLook.good : AskodoxLook.muted),
+              title: Text(te ? (on ? 'సహాయం మొత్తం ఆన్' : 'సహాయం మొత్తం ఆఫ్') : (on ? 'All help is on' : 'All help is off'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(te
+                  ? 'కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే ఆ పేజీ సహాయం వస్తుంది.'
+                  : 'The eye on the bottom bar is this same switch. Press and hold the eye for help on that page.'),
+            ),
             kind(AskodoxGuideKind.page, 'Explain each page', 'పేజీ వివరణ', 'Offers "shall I tell you about this page?" the first time',
                 'మొదటిసారి "ఈ పేజీ గురించి చెప్పనా?" అడుగుతుంది'),
-            kind(AskodoxGuideKind.boxes, 'Box guide', 'బాక్స్ గైడ్', 'Lights up each box and says what to write',
-                'ఒక్కో బాక్స్ వెలిగించి ఏం రాయాలో చెప్తుంది'),
-            kind(AskodoxGuideKind.mistakes, 'Mistake warnings', 'పొరపాటు హెచ్చరిక', 'Says what went wrong and how to fix it',
-                'ఏం తప్పు అయిందో, ఎలా సరిచేయాలో చెప్తుంది'),
           ]),
         ),
         if (help.offPages.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
-            child: Text(te ? 'గైడ్ ఆపిన పేజీలు' : 'Pages where the guide is stopped',
+            child: Text(te ? 'సహాయం ఆపిన పేజీలు' : 'Pages where help is stopped',
                 style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           ),
           Card(

@@ -13,6 +13,12 @@
   `want: fill`): the person's own records first, then likely choices. "I will fill it" fills the whole page. A fill
   request never answers "ask in the chat"; the eye never answers "I do not know" (whole-app facts + general knowledge).
   Never guess a person's name, phone, ids, addresses or amounts (`form_fill._NO_GUESS`).
+- HELP MODES (owner 2026-12-16, `docs/designs/help-modes/`): show / mistakes / voice switches, practice, ready questions on
+  `/me/guide-help`. MISTAKE WHILE TYPING = `box_check.dart` ONLY (the one exception to "no new watcher code"): phone, PIN
+  code, GSTIN, e-mail by shape, on the phone, never sent / logged / spoken back, never UPI / bank / OTP boxes, never blocks
+  Save. A new shape = one kind there + every real label in its table test. A line the help says by itself obeys
+  `askodoxGuideHelpProvider.voice`; the speaker button always speaks. A page's ready questions = `page_questions.dart`
+  (change the page = change its help and its questions); the sheet opens only when the person asks.
 - BOX KINDS (owner 2026-12-08): `box_kinds.dart` `askodoxBoxKind` decides by the label words + keyboard: place = map /
   "where I am now" (GPS once, never changes the app location) / saved places; time = dated chips + "another day";
   search = left alone. A new kind = one regex + one branch in `_focusMoved`, never per-page code.

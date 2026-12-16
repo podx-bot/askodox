@@ -1336,14 +1336,21 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; మీ మాటలే సరదా గొంతుతో మళ్ళీ చెప్తుంది. తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
     'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
   ]),
-  '/me/guide-help': _H('Guide help', 'గైడ్ సహాయం', [
-    'The big switch turns all guide help on or off. The eye on the bottom bar is the same switch.',
-    'Below it, pick what help you want: explain each page, the box guide (one box at a time), mistake warnings. Pages where you stopped the guide are listed; tap "Turn on" to bring it back.',
-    'Show the app tour again, or open the picture guides for phone settings and Gmail forwarding.',
+  '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
+    'Turn each kind of help on or off: Show mode lights up each box, Mistake mode tells you at once when something is written wrong, Voice off = shown but not spoken.',
+    'Practice mode teaches the bill with a pretend customer; nothing is saved. Ready questions are answered at once.',
+    'Under More: all help on / off (the eye on the bottom bar is the same switch), pages where you stopped the help, the app tour, and picture guides for phone settings and Gmail.',
   ], [
-    'పెద్ద స్విచ్ అన్ని గైడ్ సహాయాలను ఆన్ / ఆఫ్ చేస్తుంది. కింద బార్‌లో కన్ను బటన్ కూడా ఇదే స్విచ్.',
-    'దాని కింద ఏ సహాయం కావాలో ఎంచుకోండి: పేజీ వివరణ, బాక్స్ గైడ్ (ఒక్కో బాక్స్), పొరపాటు హెచ్చరిక. గైడ్ ఆపిన పేజీలు కింద ఉంటాయి; "మళ్లీ ఆన్" నొక్కితే తిరిగి వస్తుంది.',
-    'యాప్ టూర్ మళ్లీ చూడండి, లేదా ఫోన్ సెట్టింగ్స్, Gmail ఫార్వర్డింగ్ బొమ్మల గైడ్ తెరవండి.',
+    'ఒక్కో సహాయాన్ని ఆన్ / ఆఫ్ చేయండి: చూపించే మోడ్ ఒక్కో బాక్స్ వెలిగిస్తుంది, తప్పు చెప్పే మోడ్ తప్పు రాస్తే వెంటనే చెప్తుంది, వాయిస్ ఆఫ్ చేస్తే చూపిస్తుంది కానీ మాట్లాడదు.',
+    'ప్రాక్టీస్ మోడ్ ఉత్తుత్తి కస్టమర్‌తో బిల్లు నేర్పిస్తుంది; ఏదీ సేవ్ కాదు. తయారుగా ఉన్న ప్రశ్నలకి జవాబు వెంటనే వస్తుంది.',
+    '"ఇంకా" కింద: సహాయం మొత్తం ఆన్ / ఆఫ్ (కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్), సహాయం ఆపిన పేజీలు, యాప్ టూర్, ఫోన్ సెట్టింగ్స్, Gmail బొమ్మల గైడ్.',
+  ]),
+  '/me/practice': _H('Practice', 'ప్రాక్టీస్', [
+    'Learn to make a bill with a pretend customer: tap what they took, then how they paid. Nothing is saved.',
+    'A wrong tap is fine: it tells you which one to tap and why. Three short lessons: cash, online and due.',
+  ], [
+    'ఉత్తుత్తి కస్టమర్‌తో బిల్లు చేయడం నేర్చుకోండి: ఏం ఇచ్చారో నొక్కండి, తర్వాత ఎలా కట్టారో నొక్కండి. ఏదీ సేవ్ కాదు.',
+    'తప్పు నొక్కినా పర్వాలేదు: ఏది నొక్కాలో, ఎందుకో చెప్తుంది. మూడు చిన్న పాఠాలు: క్యాష్, ఆన్‌లైన్, బాకీ.',
   ]),
   '/me/guide/phone-settings': _H('Phone settings in pictures', 'ఫోన్ సెట్టింగ్స్ బొమ్మలతో', [
     'Each picture looks like your phone\'s own settings page. Tap the ringed thing on your phone, then tap Next.',
