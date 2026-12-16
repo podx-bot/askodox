@@ -146,19 +146,23 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // One list for every shop on this phone, so one writer at a time across desks.
-  static Future<void> _writing = Future.value();
+  static Future<void>? _writing;
   @visibleForTesting
-  static void resetForTests() => _writing = Future.value();
+  static void resetForTests() => _writing = null;
 
   Future<void> _disk(void Function(List<AskodoxJson> rows) edit) {
-    final done = _writing.then((_) async {
-      final prefs = await SharedPreferences.getInstance();
-      final rows = [...askodoxPosList(jsonDecode(prefs.getString(askodoxFastHeldPrefsKey) ?? '[]'))];
-      edit(rows);
-      await prefs.setString(askodoxFastHeldPrefsKey, jsonEncode(rows));
-    }).then((_) {}, onError: (_) {});
-    _writing = done;
-    return done;
+    final before = _writing;
+    Future<void> write() async {
+      if (before != null) await before;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final rows = [...askodoxPosList(jsonDecode(prefs.getString(askodoxFastHeldPrefsKey) ?? '[]'))];
+        edit(rows);
+        await prefs.setString(askodoxFastHeldPrefsKey, jsonEncode(rows));
+      } catch (_) {}
+    }
+
+    return _writing = write();
   }
 
   Future<void> _forget(AskodoxFastBill bill) => _disk((rows) => rows.removeWhere((r) => r['txn'] == bill.txn));
