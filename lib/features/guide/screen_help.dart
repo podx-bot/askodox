@@ -911,11 +911,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/sale': _H('Counter bill', 'కౌంటర్ బిల్లు', [
     'Tap an item: each tap adds one. Or tap the count on the number pad first, then the item. Hold an item for its exact weight.',
     '"Show" opens the camera: show the goods and the counts fill in. Then tap Cash, UPI or Due: the bill is made.',
-    'For Table, Parcel or Delivery tap that word first. Delivery asks the number, the place on the map and who takes it.',
+    'Parcel, then Cash: it goes to the kitchen with a token. Delivery: the number, then how it is paid. ASKODOX asks your delivery people, and a customer whose place is not known marks it on the link. Table: one tap on the table.',
   ], [
     'ఐటమ్ నొక్కండి: ఒక్కో నొక్కుకి ఒకటి. లేదా కింద నంబర్ నొక్కి, తర్వాత ఐటమ్ నొక్కండి. సరైన తూకానికి ఐటమ్ నొక్కి పట్టుకోండి.',
     '"చూపించు" కెమెరా తెరుస్తుంది: సరుకు చూపిస్తే లెక్క నిండుతుంది. తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కితే బిల్లు అయిపోతుంది.',
-    'టేబుల్, పార్సిల్, డెలివరీ అయితే ముందు ఆ మాట నొక్కండి. డెలివరీలో నంబర్, మ్యాప్‌లో చోటు, ఎవరు తీసుకెళ్తారో అడుగుతుంది.',
+    'పార్సిల్ నొక్కి క్యాష్ నొక్కితే టోకెన్‌తో వంటకి వెళ్తుంది. డెలివరీకి నంబర్ నొక్కి, డబ్బు ఎలాగో నొక్కండి. మీ డెలివరీ వాళ్ళని ASKODOX అడుగుతుంది; చోటు తెలియకపోతే కస్టమరే లింక్‌లో పెడతారు. టేబుల్‌కి ఆ టేబుల్ నొక్కితే చాలు.',
   ]),
   '/pos/:id/items': _H('Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', [
     'The number on top is how many items you have. Search the list and tap an item to open it: its stock, units, prices, offer and photo are there. The big button adds an item.',
@@ -1879,12 +1879,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/desk/:id': _H('Incoming orders', 'వచ్చిన ఆర్డర్లు', [
     'The number on top is new orders waiting for you; new ones come first in the list.',
-    'Tap an order: Accept or Reject, then the big button moves it one step (the customer is told).',
+    'A new order: tap the minutes (5, 10, 15 ...). That accepts it and the customer knows when. Then one button on the same row: Ready, Given + cash, Served, Delivered. Tap the order itself to reject it or see more.',
     'Bill it with cash, UPI, later, or part / card (the rest stays as balance). Some items not there? "Some are not there" turns them off and tells the customer. Delivery orders ask who takes it (or type a name); Open in Maps and Call are on the order. Table requests show on top.',
     'New order opens the counter bill; Menu, Sales, QR and alerts are in the three-dot menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ కోసం వేచి ఉన్న కొత్త ఆర్డర్లు; కొత్తవి లిస్ట్‌లో ముందు ఉంటాయి.',
-    'ఆర్డర్ నొక్కండి: అంగీకరించు లేదా వద్దు, తర్వాత పెద్ద బటన్ ఒక్క స్టెప్ ముందుకు తీసుకెళ్తుంది (కస్టమర్‌కి తెలుస్తుంది).',
+    'కొత్త ఆర్డర్‌కి నిమిషాలు నొక్కండి (5, 10, 15…). ఒప్పుకున్నట్టే, ఎప్పుడు రెడీనో కస్టమర్‌కి తెలుస్తుంది. తర్వాత అదే వరుసలో ఒక్క బటన్: రెడీ, ఇచ్చాను + క్యాష్, వడ్డించాను, డెలివరీ అయింది. వద్దు అనడానికి, వివరాలకి ఆర్డర్ మీద నొక్కండి.',
     'క్యాష్, UPI, తర్వాత, లేదా కొంత / కార్డ్ అని బిల్లు చేయండి (మిగిలింది బాకీ). కొన్ని ఐటమ్స్ లేవా? "కొన్ని లేవు" నొక్కి తీసేయండి, కస్టమర్‌కి చెబుతాం. డెలివరీకి ఎవరు తీసుకెళ్తారో అడుగుతుంది (పేరు రాయొచ్చు); మ్యాప్, కాల్ ఆర్డర్ మీదే. టేబుల్ అభ్యర్థనలు పైన కనిపిస్తాయి.',
     'కొత్త ఆర్డర్ కౌంటర్ బిల్లు తెరుస్తుంది; మెనూ, అమ్మకాలు, QR, అలర్ట్స్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
@@ -2065,13 +2065,22 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
   ]),
   '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
-    'On the spare phone at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
+    'Unloading now? "Use my phone" records with your own phone. A camera that watches all day, on a phone kept at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
     'Scan the QR on that phone from your own phone. Counts come to you locked; photos, video and faces stay at the shop.',
     'Each delivery comes as one line: yes saves the lot on the yield page, no teaches the count, stop hides these lines.',
   ], [
-    'షాప్ లో ఉంచే పాత ఫోన్ లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
+    'ఇప్పుడు దింపుతున్నారా? "నా ఫోన్‌తో తీస్తాను" నొక్కండి. రోజంతా చూసే కెమెరాకి, షాప్‌లో ఉంచే ఫోన్‌లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; recording ఈ ఫోన్ లోనే. DVR ఉంటే: అవును, పాస్వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
     'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, కాదు = లెక్క నేర్పు, ఆపు = ఈ లైన్లు ఆపు.',
+  ]),
+  '/pos/:id/unload-live': _H('Unloading, live', 'సరుకు దింపడం, లైవ్', [
+    'Start recording: your own phone takes the video. It is saved in your phone gallery every 5 minutes and when you stop; nothing is sent to ASKODOX.',
+    'For each trip tap the count, then the weight, then "Add the trip". The total grows on top; "Undo last" takes one back.',
+    '"All unloaded": enter the rate and the lot is saved on Yield & rates.',
+  ], [
+    'రికార్డింగ్ మొదలుపెట్టండి: మీ ఫోనే వీడియో తీస్తుంది. 5 నిమిషాలకి ఒకసారి, ఆపినప్పుడు మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; ASKODOX కి ఏమీ రాదు.',
+    'ప్రతి ట్రిప్‌కి ఎన్ని, తర్వాత బరువు నొక్కి "ట్రిప్ చేర్చు" నొక్కండి. మొత్తం పైన పెరుగుతుంది; తప్పైతే "చివరిది తీసేయి".',
+    '"దింపడం అయింది" నొక్కి రేటు నొక్కితే, యీల్డ్ & రేట్లు పేజీలో సేవ్ అవుతుంది.',
   ]),
   '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
     'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
@@ -2137,10 +2146,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్లాన్ 30 రోజులకి. ఎంత మిగిలిందో బార్లు చూపిస్తాయి. అయిపోయాక దానంతట అదే డబ్బు కట్ అవ్వదు.',
   ]),
   '/pos/:id/yield': _H('Yield & rates', 'యీల్డ్ & రేట్లు', [
+    'The card on top always says the next job: buy, weigh, set the rate, day end. For chicken it asks one question at a time.',
     '"New lot came in": enter the weight you bought, the rate, transport and unloading. The total shows at once.',
     'After dressing / cleaning, weigh what is left to sell: you see your yield % and the real cost of each sellable kg.',
     'Enter your selling rate: profit a kg shows. "Day end" compares the stock that should be there with the scale. All numbers are your own.',
   ], [
+    'పైన ఉన్న కార్డు తర్వాత పని ఏమిటో ఎప్పుడూ చెబుతుంది: కొనడం, తూకం, రేటు, రోజు ముగింపు. చికెన్‌కి ఒక్కొక్క ప్రశ్న అడుగుతుంది.',
     '"కొత్త సరుకు వచ్చింది": కొన్న బరువు, రేటు, రవాణా, కూలి రాయండి. మొత్తం ఖర్చు వెంటనే కనిపిస్తుంది.',
     'డ్రెస్ / శుభ్రం చేశాక అమ్మడానికి మిగిలింది తూకం వేయండి: మీ యీల్డ్ %, అమ్మే ప్రతి కిలో అసలు ఖర్చు కనిపిస్తాయి.',
     'మీ అమ్మే రేటు రాయండి: కిలోకి లాభం కనిపిస్తుంది. "రోజు ముగింపు" ఉండాల్సిన స్టాక్‌ని తూకంతో పోలుస్తుంది. సంఖ్యలన్నీ మీవే.',

@@ -13192,7 +13192,7 @@
       "id": "counter_fast_bill_delivery",
       "name": "Counter bill: number pad, Show, one-tap cash + delivery / table / parcel in one place",
       "purpose": "Owner 2026-12-16 (phone, Counter bill page): the fast bill must be on the page he uses; Delivery must let him pick who takes it and use the map.",
-      "expected_behavior": "/pos/:id/sale on a phone: flat tiles (a tap = one more), the page's own number pad, Show (camera), Cash in one tap (5 seconds to change), UPI / Due open the pay sheet on that way, Other = the full sheet; type / search boxes open only from the search button (always open on a tall counter screen). Table: no tables yet = how many, right there; a tap on a table sends. Parcel: no name, a token. Delivery: the number finds an earlier customer, map pin or address, who takes it (ASKODOX asks the free people / a person / later), paid or collect there; then the tracking link and Porter / Rapido are one tap away. Nothing goes to the customer by itself.",
+      "expected_behavior": "/pos/:id/sale on a phone: flat tiles (a tap = one more), the page's own number pad, Show (camera), Cash in one tap (5 seconds to change), UPI / Due open the pay sheet on that way, Other = the full sheet; type / search boxes open only from the search button (always open on a tall counter screen). Table: no tables yet = how many, right there; a tap on a table sends. Delivery and parcel: see fast_orders_one_tap. Nothing goes to the customer by itself.",
       "roles": [
         "seller"
       ],
@@ -13243,6 +13243,131 @@
         {
           "approved_by": "owner",
           "change": "new: counter page fast bill + delivery (owner 2026-12-16 16:02); help modes row in the menu (16:07)",
+          "date": "2026-12-16"
+        },
+        {
+          "approved_by": "owner",
+          "change": "parcel / delivery / table sending replaced by fast_orders_one_tap (owner 2026-12-16 18:51)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "fast_orders_one_tap",
+      "name": "Parcel, delivery, table and incoming orders as fast as Cash",
+      "purpose": "Owner 2026-12-16 18:51: only Cash is fast; parcel and delivery are slow. An order is told its minutes once, the customer and the delivery person know, the shop's own people are asked by themselves, else an outside app.",
+      "expected_behavior": "Counter: Parcel + Cash / UPI / Pay later = accepted, billed, token on the green card (3 s to change, kept on the phone with no net, sent again under one id). Delivery = number + one tap on how it is paid; place unknown = the customer marks it on the tracking link (/t/<token>, GPS after their own tap or words, once); the shop's free delivery people are asked, else those who are not off, else Porter / Rapido with the address copied. WhatsApp opens on the customer's chat, the person sends. Live orders: minutes on a new order accept it and tell the customer; then one button per row (Ready, Given + cash, Who takes it, Served, Delivered). The delivery person's picked / done move the order, cash at the door closes the bill, UPI waits for the shop. A counter parcel paid and packed for 15 minutes closes by itself. Bar words: '2 tea parcel cash', '2 tea delivery 98480 22338'.",
+      "roles": [
+        "seller",
+        "delivery",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/fast-order",
+          "response_keys": [
+            "order",
+            "token",
+            "job",
+            "riders",
+            "problems"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/ride",
+          "response_keys": [
+            "order",
+            "job",
+            "riders"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPosParcelCash",
+          "askodoxPosParcelUpi",
+          "askodoxPosParcelLater",
+          "askodoxFastBillToken",
+          "askodoxCounterSend",
+          "askodoxCounterPaid-cash",
+          "askodoxCounterPaid-upi",
+          "askodoxCounterTrackShare"
+        ],
+        "symbols": [
+          "AskodoxCounterDeliverySent",
+          "AskodoxReadyChips",
+          "askodoxHearOrderWay"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_order.py"
+        ],
+        "flutter": [
+          "test/features/pos/counter_fast_test.dart",
+          "test/features/steps/order_steps_test.dart"
+        ]
+      },
+      "dependencies": [
+        "counter_fast_bill_delivery"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (owner 2026-12-16 18:51)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "unload_live_own_phone",
+      "name": "Unload goods with the person's own phone recording + the next job always on top of Yield",
+      "purpose": "Owner 2026-12-16 19:09: after the rate he did not know the next step; an old phone was asked for though he has his own; another shop's experience must never be named.",
+      "expected_behavior": "/pos/:id/unload-live records with this phone's back camera (parts of 5 minutes, saved to the phone gallery, never uploaded) while count + weight of each trip go in on the page's pad; the end asks only the rate and saves today's lot. Camera eyes offers the own phone first. Yield & rates: one next job card; chicken lot = one question at a time (mic or pad). Starting figures are called an estimate, never a shop's experience.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxUnloadRecord",
+          "askodoxUnloadAdd",
+          "askodoxUnloadDone",
+          "askodoxYieldWhatNext",
+          "askodoxYieldQuestion",
+          "askodoxEyesMyPhone"
+        ],
+        "symbols": [
+          "AskodoxUnloadLiveScreen",
+          "askodoxLotAnswer"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_plain_telugu_words.py"
+        ],
+        "flutter": [
+          "test/features/yield/unload_live_test.dart",
+          "test/features/yield/yield_guide_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new",
           "date": "2026-12-16"
         }
       ]
@@ -20662,7 +20787,12 @@
       "expected_behavior": "On the yield page of a chicken shop, ASKODOX offers the owner's chicken numbers as a starting tip (a 2 kg bird gives about 1.5 kg with skin, 1.3 kg without, 100 g up or down a bird) with yes / no / stop; nothing is used before yes. With the tip on, the owner says or types the day's lot ('50 కోళ్ళు, 100 కిలో, రేటు 120'): the card shows the total paid, meat with skin and without skin (about + range) and the cost of a kg of each, plus the selling rate with his own least profit when he set one; one tap saves the lot and the skinless form. In the evening, sold + left on the scale - the morning stock is checked against what the lots should give: under the lowest = 'something is off, check once'. After 5 weighed lots, his own yield is offered when it differs by 2% or more (yes / no / stop). Tips are data per item; an item without the owner's numbers gets no tip.",
       "flags": {},
       "history": [
-        "2026-12-09 owner (his own chicken shop): skin 250 g a kg goes, skinless 350 g a kg goes, 100 g up or down a bird; 'how will you design this' -> design shown -> Yes."
+        "2026-12-09 owner (his own chicken shop): skin 250 g a kg goes, skinless 350 g a kg goes, 100 g up or down a bird; 'how will you design this' -> design shown -> Yes.",
+        {
+          "approved_by": "owner",
+          "change": "the one sentence box became one question at a time, mic or pad (owner 2026-12-16: did not know the next step); the tip is called an estimate",
+          "date": "2026-12-16"
+        }
       ],
       "id": "chicken_yield_guide",
       "name": "Chicken yield guide (with skin / without skin)",
@@ -20680,7 +20810,7 @@
         "keys": [
           "askodoxYieldTip",
           "askodoxYieldGuide",
-          "askodoxYieldLotWords",
+          "askodoxYieldQuestion",
           "askodoxYieldGuideSkin",
           "askodoxYieldGuideSkinless",
           "askodoxYieldGuideSave",

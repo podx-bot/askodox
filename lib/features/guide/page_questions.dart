@@ -135,13 +135,13 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
         'ఐటమ్ నొక్కి "ఈ రోజు అయిపోయింది" ఎంచుకోండి. రేపు మళ్ళీ వస్తుంది.'),
   ],
   '/desk/:id': [
-    _Q('What do I do with a new order?', 'కొత్త ఆర్డర్ వస్తే ఏం చేయాలి?', 'Tap the order, then Accept or Reject.',
-        'ఆర్డర్ నొక్కి, అంగీకరించు లేదా వద్దు నొక్కండి.', [
-      'The big button moves it one step at a time. The customer is told each time.',
-      'Make the bill with cash, UPI or later.',
+    _Q('What do I do with a new order?', 'కొత్త ఆర్డర్ వస్తే ఏం చేయాలి?', 'Tap how many minutes it takes. That accepts it.',
+        'ఎన్ని నిమిషాలు పడుతుందో నొక్కండి. ఒప్పుకున్నట్టే.', [
+      'One button on the same row is the next step: Ready, Given, Delivered. The customer is told.',
+      'Given + cash makes the bill too. To reject, tap the order itself.',
     ], [
-      'పెద్ద బటన్ ఒక్కో స్టెప్ ముందుకు తీసుకెళ్తుంది. ప్రతిసారీ కస్టమర్‌కి తెలుస్తుంది.',
-      'క్యాష్, UPI లేదా తర్వాత అని బిల్లు చేయండి.',
+      'అదే వరుసలో ఒక్క బటన్ తర్వాతి పని: రెడీ, ఇచ్చాను, డెలివరీ అయింది. కస్టమర్‌కి తెలుస్తుంది.',
+      'ఇచ్చాను · క్యాష్ నొక్కితే బిల్లు కూడా అవుతుంది. వద్దు అనడానికి ఆర్డర్ మీద నొక్కండి.',
     ]),
     _Q('Some items are not there', 'కొన్ని ఐటమ్స్ లేవు', 'Tap "Some are not there" on the order. They are removed and the customer is told.',
         'ఆర్డర్‌లో "కొన్ని లేవు" నొక్కండి. వాటిని తీసేసి కస్టమర్‌కి చెప్తాం.'),

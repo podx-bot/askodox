@@ -9,6 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/ui/ui_switches.dart' show askodoxShopPlansOn;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../phone_os/phone_os.dart' show askodoxCheckLiveMic;
+import '../pos/data/pos_repository.dart' show askodoxPosList;
 import '../pos/presentation/pos_common.dart';
 import '../shop_plans/shop_plan_data.dart';
 import '../shop_plans/shop_plan_limit.dart';
@@ -31,7 +32,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
     final te = askodoxPosTe(context);
     final desk = ref.watch(askodoxFastBillDeskProvider(businessId));
     final bill = desk.current;
-    if (bill == null && desk.refused.isEmpty && desk.rejected == 0) return const SizedBox.shrink();
+    if (bill == null && desk.refused.isEmpty && desk.rejected == 0 && desk.tokens.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -44,6 +45,18 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 : '${desk.rejected} bills made without the net were not accepted — see them here'),
           ),
         for (final r in desk.refused) _refused(desk, r, te),
+        if (desk.tokens.isNotEmpty)
+          Wrap(spacing: 6, children: [
+            for (final t in desk.tokens)
+              InputChip(
+                key: Key('askodoxFastBillTokenChip-${t.token}'),
+                label: Text('${te ? 'టోకెన్' : 'Token'} ${t.token} · ${askodoxStepRupees(t.totalPaise)}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                onDeleted: () => desk.dropToken(t),
+                deleteIcon: const Icon(Icons.close, size: 18),
+                deleteButtonTooltipMessage: te ? 'తీసేయి' : 'Remove',
+              ),
+          ]),
         if (bill != null) _card(context, desk, bill, te),
       ]),
     );
@@ -81,7 +94,23 @@ class AskodoxFastBillCard extends ConsumerWidget {
 
   Widget _card(BuildContext context, AskodoxFastBillDesk desk, AskodoxFastBill bill, bool te) {
     final held = bill.stage == AskodoxFastStage.holding;
-    final status = switch (bill.stage) {
+    final order = bill.order != null;
+    final way = bill.pay == 'cash'
+        ? (te ? 'క్యాష్' : 'cash')
+        : bill.pay == 'upi' || bill.order?['payments'] is List
+            ? 'UPI'
+            : (te ? 'డబ్బు ఇంకా తీసుకోలేదు' : 'not paid yet');
+    final what = switch (bill.kind) {
+      'dine_in' => te ? 'టేబుల్' : 'Table',
+      'delivery' => te ? 'డెలివరీ' : 'Delivery',
+      _ => te ? 'పార్సిల్' : 'Parcel',
+    };
+    final problem = askodoxPosList(bill.result?['problems']).map((p) => p['step']).any((s) => s == 'bill' || s == 'accept');
+    final status = order
+        ? (bill.stage == AskodoxFastStage.waiting
+            ? (te ? '$what · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$what · waiting for the net, it goes by itself')
+            : '$what · $way')
+        : switch (bill.stage) {
       AskodoxFastStage.waiting => te ? 'క్యాష్ · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : 'Cash · waiting for the net, it goes by itself',
       AskodoxFastStage.kept => te ? 'బిల్లు అయింది · క్యాష్ · net వచ్చాక వెళ్తుంది' : 'Bill made · cash · sent when the net is back',
       _ => te ? 'బిల్లు అయింది · క్యాష్' : 'Bill made · cash',
@@ -93,16 +122,23 @@ class AskodoxFastBillCard extends ConsumerWidget {
       decoration: BoxDecoration(color: AskodoxLook.good, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
+          // The amount stands on the left: a floating button on the right edge of a phone never covers it.
+          Text(askodoxStepRupees(bill.totalPaise),
+              key: const Key('askodoxFastBillTotal'), style: white.copyWith(fontSize: 34, fontWeight: FontWeight.w900)),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (bill.token > 0)
+                Text(te ? 'టోకెన్ ${bill.token}' : 'Token ${bill.token}',
+                    key: const Key('askodoxFastBillToken'), style: white.copyWith(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900)),
               Text(status, style: white.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
               Text(bill.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: white.copyWith(fontSize: 15)),
             ]),
           ),
-          const SizedBox(width: 8),
-          Text(askodoxStepRupees(bill.totalPaise),
-              key: const Key('askodoxFastBillTotal'), style: white.copyWith(fontSize: 34, fontWeight: FontWeight.w900)),
         ]),
+        if (problem)
+          Text(te ? 'ఆర్డర్ వెళ్ళింది, బిల్లు మాత్రం అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ నొక్కండి.' : 'The order is sent but not billed. Tap Cash in Live orders.',
+              key: const Key('askodoxFastBillProblem'), style: white.copyWith(fontSize: 16, fontWeight: FontWeight.w900)),
         if (bill.stage == AskodoxFastStage.saved && bill.totalChanged)
           Text(
               te
@@ -115,7 +151,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
           TweenAnimationBuilder<double>(
             key: ValueKey('askodoxFastBillTime-${bill.txn}'),
             tween: Tween(begin: 1, end: 0),
-            duration: desk.hold,
+            duration: desk.holdOf(bill),
             builder: (_, left, __) => LinearProgressIndicator(
                 value: left, minHeight: 5, color: AskodoxLook.sheet, backgroundColor: AskodoxLook.sheet54, borderRadius: BorderRadius.circular(3)),
           ),
@@ -130,6 +166,10 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 if (back != null) {
                   onChange(back);
                 } else if (bill.stage == AskodoxFastStage.saved) {
+                  if (order) {
+                    context.push('/desk/$businessId');
+                    return;
+                  }
                   final change = onChangeSaved;
                   if (change != null) {
                     desk.drop(bill);
@@ -139,7 +179,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
                   }
                 }
               },
-              child: Text(te ? 'మార్చు' : 'Change', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              child: Text(order && !held ? (te ? 'ఆర్డర్లు చూడు' : 'See orders') : (te ? 'మార్చు' : 'Change'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           if (held)
             TextButton(
@@ -148,7 +188,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
               onPressed: desk.takeBack,
               child: Text(te ? 'రద్దు' : 'Cancel', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
-          if (bill.stage == AskodoxFastStage.saved)
+          if (bill.stage == AskodoxFastStage.saved && bill.invoice != null)
             TextButton(
               key: const Key('askodoxFastBillOpen'),
               style: TextButton.styleFrom(foregroundColor: AskodoxLook.sheet, minimumSize: const Size(64, 48)),

@@ -278,7 +278,18 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       ]),
       const SizedBox(height: 8),
       // Owner 2026-12-09: say the lot, see both forms' meat + cost; the evening check; the shop's own yield learned.
+      _whatNext(te, book, last),
       AskodoxYieldGuideCard(key: ValueKey('askodoxYieldGuideFor-$_item'), businessId: widget.businessId, item: _item),
+      // Owner 2026-12-16: "I unload the birds with my own phone, live, and it is saved on my phone".
+      if (!askodoxEarlyAccessSoon('/pos/${widget.businessId}/unload-live'))
+        ListTile(
+          key: const ValueKey('askodoxYieldUnloadLive'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.videocam_rounded),
+          title: Text(te ? 'నా ఫోన్‌తో వీడియో తీస్తూ దింపుకుంటాను' : 'Unload with my phone recording'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/pos/${widget.businessId}/unload-live?item=${Uri.encodeQueryComponent(_item)}'),
+        ),
       // Owner 2026-12-10: the shop's CCTV weighs + counts each delivery and brings it here as one yes / no line.
       if (!askodoxEarlyAccessSoon('/pos/${widget.businessId}/camera-eyes'))
         ListTile(
@@ -368,6 +379,51 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
           ),
       ],
     ];
+  }
+
+  /// Always ONE next job on top, with its button (owner 2026-12-16: "after the rate I did not know what to enter").
+  Widget _whatNext(bool te, AskodoxYieldBook book, AskodoxYieldBatch? last) {
+    final waiting = book.of(_item).where((b) => b.outGrams <= 0).lastOrNull;
+    final (String, String, VoidCallback)? next = waiting != null
+        ? (
+            te
+                ? '${askodoxYieldKg(waiting.liveGrams)} కిలో కొన్నారు. కోసి శుభ్రం చేశాక ఎంత వచ్చిందో తూకం వేయండి.'
+                : 'You bought ${askodoxYieldKg(waiting.liveGrams)} kg. Weigh what came out after cutting and cleaning.',
+            te ? 'తూకం రాస్తాను' : 'Enter the weight',
+            () => _open(waiting, 2)
+          )
+        : last != null && last.sellPaise <= 0
+            ? (
+                te ? 'అమ్మే కిలోకి మీ ఖర్చు ${askodoxYieldRupees(last.cost ?? 0)}. మీరు ఎంతకి అమ్ముతారు?' : 'A sellable kg cost you ${askodoxYieldRupees(last.cost ?? 0)}. What do you sell it for?',
+                te ? 'అమ్మే రేటు పెడతాను' : 'Set the selling rate',
+                () => _open(last, 3)
+              )
+            : last != null && last.day == _today && book.dayOf(_item, _today) == null
+                ? (
+                    te ? 'షాప్ మూసేముందు మిగిలింది తూకం వేయండి: ఈ రోజు లాభం, తేడా తెలుస్తాయి.' : 'Before closing, weigh what is left: today\'s profit and any gap show.',
+                    te ? 'రోజు ముగింపు' : 'Day end',
+                    _openDay
+                  )
+                : null;
+    if (next == null) return const SizedBox.shrink();
+    return Card(
+      key: const Key('askodoxYieldWhatNext'),
+      color: AskodoxLook.raised,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(te ? 'తర్వాత పని' : 'Next', style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(next.$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          FilledButton(
+              key: const Key('askodoxYieldWhatNextGo'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: next.$3,
+              child: Text(next.$2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+        ]),
+      ),
+    );
   }
 
   Widget _rateCard(bool te, AskodoxYieldBook book, AskodoxYieldBatch b, {VoidCallback? onTap}) {

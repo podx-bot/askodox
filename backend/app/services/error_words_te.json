@@ -800,5 +800,8 @@
 "Computer not found.": "కంప్యూటర్ దొరకలేదు.",
 "prints must be bw, colour or both.": "B&W, కలర్ లేదా రెండూ ఎంచుకోండి.",
 "Rate must be a number.": "రేటు నంబర్‌గా రాయండి.",
-"Draft not found.": "ఈ ఫైళ్ళు దొరకలేదు — మళ్ళీ పంపండి."
+"Draft not found.": "ఈ ఫైళ్ళు దొరకలేదు — మళ్ళీ పంపండి.",
+"pay must be cash, upi or card.": "క్యాష్, UPI లేదా కార్డ్ ఎంచుకోండి.",
+"The shop already has the place.": "షాప్ దగ్గర మీ చోటు ఇప్పటికే ఉంది.",
+"Only a delivery order needs a delivery person.": "డెలివరీ ఆర్డర్‌కి మాత్రమే డెలివరీ వ్యక్తి కావాలి."
 }

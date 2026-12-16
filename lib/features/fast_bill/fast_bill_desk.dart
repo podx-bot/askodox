@@ -12,6 +12,9 @@ import 'fast_bill_logic.dart';
 
 /// How long a fast bill can still be changed before it is sent (owner's canvas: 5 seconds).
 const askodoxFastHold = Duration(seconds: 5);
+
+/// A parcel / table order: its token is waited for, so it can be changed only this long.
+const askodoxFastOrderHold = Duration(seconds: 3);
 const askodoxFastUsualPrefsKey = 'askodox.fastbill.usual.v1';
 
 /// Bills made but not yet with the server (account-scoped).
@@ -30,7 +33,7 @@ enum AskodoxFastStage { holding, sending, waiting, saved, kept, refused }
 
 /// One cash bill made by one word / one tap.
 class AskodoxFastBill {
-  AskodoxFastBill({required this.lines, required this.summary, this.byVoice = false, String? txn, DateTime? at})
+  AskodoxFastBill({required this.lines, required this.summary, this.byVoice = false, this.order, this.showPaise, String? txn, DateTime? at})
       : txn = txn ?? askodoxNewTxnId(),
         at = at ?? DateTime.now();
 
@@ -39,6 +42,8 @@ class AskodoxFastBill {
         at: DateTime.fromMillisecondsSinceEpoch(askodoxPosInt(j['at'])),
         summary: '${j['summary']}',
         byVoice: j['voice'] == true,
+        order: j['order'] is Map ? askodoxPosMap(j['order']) : null,
+        showPaise: j['show'] is num ? askodoxPosInt(j['show']) : null,
         lines: [
           for (final l in askodoxPosList(j['lines']))
             AskodoxFastLine(
@@ -53,6 +58,21 @@ class AskodoxFastBill {
 
   /// Said, not tapped: counted once in the shop's plan when the bill is saved (never in its way).
   final bool byVoice;
+
+  /// Not a plain bill but an order for the kitchen (owner 2026-12-16: a parcel as fast as Cash): its kind, how it is paid.
+  final AskodoxJson? order;
+
+  /// The total with tax, when the lines alone do not say it.
+  final int? showPaise;
+
+  /// The order's token, once the server gave it.
+  int token = 0;
+
+  /// The server's answer for an order ({order, token, problems ...}).
+  AskodoxJson? result;
+
+  String get kind => '${order?['kind'] ?? 'now'}';
+  String get pay => order == null ? 'cash' : '${order!['pay'] ?? ''}';
 
   /// The sale's id: however often it is sent, it is one bill.
   final String txn;
@@ -69,6 +89,8 @@ class AskodoxFastBill {
         'at': at.millisecondsSinceEpoch,
         'summary': summary,
         if (byVoice) 'voice': true,
+        if (order != null) 'order': order,
+        if (showPaise != null) 'show': showPaise,
         'lines': [
           for (final l in lines) {'id': l.id, 'name': l.name, 'qty': l.qtyMilli, 'price': l.pricePaise},
         ],
@@ -77,7 +99,7 @@ class AskodoxFastBill {
   Map<String, int> get qty => {for (final l in lines) l.id: l.qtyMilli};
 
   /// What the cashier was shown (and collected).
-  int get shownPaise => lines.fold<int>(0, (sum, l) => sum + askodoxLinePaise(l.pricePaise, l.qtyMilli));
+  int get shownPaise => showPaise ?? lines.fold<int>(0, (sum, l) => sum + askodoxLinePaise(l.pricePaise, l.qtyMilli));
 
   int get totalPaise {
     final saved = askodoxPosInt(askodoxPosMap(invoice?['totals'])['grand_total_paise']);
@@ -108,6 +130,9 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   /// The bill on the card (the newest).
   AskodoxFastBill? current;
 
+  /// Orders whose token came after the next bill took the card: the customers still wait by these numbers.
+  final List<AskodoxFastBill> tokens = [];
+
   /// Bills the server said no to: they stay on the screen until the person changes or drops them.
   final List<AskodoxFastBill> refused = [];
 
@@ -124,6 +149,8 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   bool _gone = false;
 
   bool get paused => _paused;
+
+  Duration holdOf(AskodoxFastBill bill) => bill.order == null || hold < askodoxFastOrderHold ? hold : askodoxFastOrderHold;
 
   void _tell() {
     if (!_gone) notifyListeners();
@@ -180,14 +207,32 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     final before = current;
     if (before != null &&
         askodoxFastSig(before.qty) == askodoxFastSig(bill.qty) &&
+        before.kind == bill.kind &&
         bill.at.difference(before.at) < const Duration(milliseconds: 900)) {
       return; // a double tap on one chip is one bill
     }
     sendNow();
     current = bill;
     _paused = false;
-    _timer = Timer(hold, sendNow);
+    _timer = Timer(holdOf(bill), sendNow);
     unawaited(_disk((rows) => rows.add(bill.toJson(businessId))));
+    _tell();
+  }
+
+  /// An order that was sent and got no answer (it may have arrived): it waits here under the SAME id and goes again by
+  /// itself, so it is never filled in and made a second time.
+  void keep(AskodoxFastBill bill) {
+    sendNow();
+    bill.stage = AskodoxFastStage.waiting;
+    _waiting.add(bill);
+    current = bill;
+    unawaited(_disk((rows) => rows.add(bill.toJson(businessId))));
+    _later();
+    _tell();
+  }
+
+  void dropToken(AskodoxFastBill bill) {
+    tokens.remove(bill);
     _tell();
   }
 
@@ -202,7 +247,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   void resume() {
     if (!_paused) return;
     _paused = false;
-    if (current?.stage == AskodoxFastStage.holding) _timer = Timer(hold, sendNow);
+    if (current?.stage == AskodoxFastStage.holding) _timer = Timer(holdOf(current!), sendNow);
     _tell();
   }
 
@@ -245,7 +290,21 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
       'pay_full_method': 'cash',
     };
     try {
-      bill.invoice = await _repoNow().createInvoice(businessId, body);
+      if (bill.order != null) {
+        final out = await _repoNow().deskFast(businessId, orderBody(bill));
+        bill.result = out;
+        bill.token = askodoxPosInt(out['token']);
+        if (bill.token > 0 && !identical(current, bill)) {
+          tokens.add(bill);
+          if (tokens.length > 3) tokens.removeAt(0);
+        }
+        final inv = askodoxPosMap(askodoxPosMap(out['order'])['invoice']);
+        if (inv.isNotEmpty) {
+          bill.invoice = {...inv, 'totals': {'grand_total_paise': askodoxPosInt(inv['total_paise'])}};
+        }
+      } else {
+        bill.invoice = await _repoNow().createInvoice(businessId, body);
+      }
       bill.stage = AskodoxFastStage.saved;
       _waiting.remove(bill);
       await _forget(bill);
@@ -267,31 +326,43 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _tell();
   }
 
+  static AskodoxJson orderBody(AskodoxFastBill bill) => {
+        ...bill.order!,
+        'client_txn_id': bill.txn,
+        'source': 'counter',
+        'items': [
+          for (final l in bill.lines) {'product_id': l.id, 'qty': l.qtyMilli / 1000},
+        ],
+      };
+
   /// No answer: the counter's offline queue keeps it under this phone's own number (same id). No number yet = it waits
   /// here and is sent again by itself; it is never called "not made", because it may have arrived.
   Future<void> _keep(AskodoxFastBill bill, AskodoxJson body) async {
-    try {
-      final queue = _queueNow();
-      final number = await queue.takeNumber(businessId, askodoxFinancialYear(bill.at));
-      if (number != null) {
-        final offset = bill.at.timeZoneOffset;
-        final hh = offset.inHours.abs().toString().padLeft(2, '0');
-        final mm = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
-        await queue.add(businessId, {
-          ...body,
-          'offline': true,
-          'issued_at': '${bill.at.toIso8601String().split('.').first}${offset.isNegative ? '-' : '+'}$hh:$mm',
-          'device_id': await queue.deviceId(),
-          'invoice_number': number,
-        });
-        bill.stage = AskodoxFastStage.kept;
-        _waiting.remove(bill);
-        await _forget(bill);
-        unawaited(_count(bill));
-        _later();
-        return;
-      }
-    } catch (_) {}
+    if (bill.order == null) {
+      // an order has no offline number: it waits here
+      try {
+        final queue = _queueNow();
+        final number = await queue.takeNumber(businessId, askodoxFinancialYear(bill.at));
+        if (number != null) {
+          final offset = bill.at.timeZoneOffset;
+          final hh = offset.inHours.abs().toString().padLeft(2, '0');
+          final mm = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+          await queue.add(businessId, {
+            ...body,
+            'offline': true,
+            'issued_at': '${bill.at.toIso8601String().split('.').first}${offset.isNegative ? '-' : '+'}$hh:$mm',
+            'device_id': await queue.deviceId(),
+            'invoice_number': number,
+          });
+          bill.stage = AskodoxFastStage.kept;
+          _waiting.remove(bill);
+          await _forget(bill);
+          unawaited(_count(bill));
+          _later();
+          return;
+        }
+      } catch (_) {}
+    }
     bill.stage = AskodoxFastStage.waiting;
     if (!_waiting.contains(bill)) _waiting.add(bill);
     _later();
@@ -335,6 +406,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _count(AskodoxFastBill bill) async {
     if (bill.byVoice) unawaited(_voiceUsed?.call(businessId, bill.txn));
+    if (bill.order != null) return; // "the usual" chips make plain cash bills
     final sig = askodoxFastSig(bill.qty);
     usual[sig] = ((usual[sig]?.$1 ?? 0) + 1, bill.at.millisecondsSinceEpoch);
     if (usual.length > 60) {

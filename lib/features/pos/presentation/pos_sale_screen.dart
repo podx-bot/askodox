@@ -131,57 +131,135 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   /// Owner 2026-11-24: now (bill at once) / dine_in / takeaway / delivery (sent to the kitchen via the front desk).
   String _kind = 'now';
 
+  /// A delivery the server refused (or a number that was said): filled again for THIS bill only, never the next one's.
+  AskodoxJson? _delivery;
+
+  /// The cart as whole desk lines; null = something does not fit an order (said on the screen).
+  List<AskodoxFastLine>? _orderLines() {
+    if (_cart.any((l) => l.qtyMilli > 50000)) {
+      askodoxPosSnack(context, askodoxPosTe(context) ? 'ఆర్డర్‌లో ఒక ఐటమ్ 50 వరకే. ఎక్కువైతే మామూలు బిల్లు వేయండి.' : 'An order takes up to 50 of one item. Make a plain bill for more.');
+      return null;
+    }
+    if (_cart.any((l) => l.pack != null)) {
+      askodoxPosSnack(context, askodoxPosTe(context) ? 'బాక్స్ లెక్కన అమ్మే ఐటమ్‌కి మామూలు బిల్లు వేయండి.' : 'An item sold by the box needs a plain bill.');
+      return null;
+    }
+    return [
+      for (final l in _cart)
+        if ('${l.product['id'] ?? ''}'.isNotEmpty && l.qtyMilli > 0)
+          AskodoxFastLine(id: '${l.product['id']}', name: '${l.product['name']}', qtyMilli: l.qtyMilli, pricePaise: l.pricePaise),
+    ];
+  }
+
+  String get _said => [for (final l in _cart) '${askodoxQty(l.qtyMilli, l.unit)} ${_nameOf(l.product)}'].join(', ');
+
+  /// A parcel / table order in one tap (owner 2026-12-16: "parcel is slow"): the page is free at once, the green card
+  /// gives the token; it is kept on the phone until the server has it.
+  void _makeOrder(AskodoxJson order) {
+    final lines = _orderLines();
+    if (lines == null || lines.isEmpty) return;
+    HapticFeedback.mediumImpact();
+    ref.read(askodoxFastBillDeskProvider(widget.businessId)).make(AskodoxFastBill(
+          lines: lines,
+          summary: _said,
+          showPaise: _totalNow,
+          order: {
+            if (_customer != null) ...{'name': '${_customer!['name'] ?? ''}', 'phone': '${_customer!['phone'] ?? ''}'},
+            ...order,
+          },
+        ));
+    setState(() {
+      _newCart();
+      _customer = null;
+      _customerPrices = const {};
+      _kind = 'now';
+    });
+  }
+
+  void _parcel(String pay) {
+    if (_issuing || _tooLittle()) return;
+    _makeOrder({'kind': 'takeaway', if (pay.isNotEmpty) 'pay': pay});
+  }
+
+  /// The parcel is paid by UPI: the shop's QR first, then it goes.
+  Future<void> _parcelUpi() async {
+    if (_issuing || _tooLittle()) return;
+    final total = _totalNow;
+    final result = await _paySheet(total, 'upi');
+    if (result == null || !mounted) return;
+    String? customerId = _customer == null ? null : '${_customer!['id']}';
+    if (customerId == null && result.newDuePerson) {
+      customerId = await _dueCustomer(result.dueName, result.duePhone);
+      if (customerId == null || !mounted) return;
+    }
+    _makeOrder({'kind': 'takeaway', 'payments': result.payments, if (customerId != null) 'customer_id': customerId});
+  }
+
+  /// Parcel = how it is paid is the last tap; Table / Delivery open their one question at once.
+  Future<void> _pickKind(String kind) async {
+    if (_issuing) return;
+    setState(() => _kind = kind);
+    if (kind == 'dine_in' || kind == 'delivery') await _sendToKitchen();
+  }
+
   Future<void> _sendToKitchen() async {
     final te = askodoxPosTe(context);
-    if (_issuing || _tooLittle()) return;
+    if (_issuing) return;
     final kind = _kind;
     final total = _totalNow;
-    final extra = await askodoxCounterOrderDetails(context, ref, widget.businessId, kind, totalPaise: total);
-    if (extra == null || !mounted) return;
-    final lines = askodoxCounterDeskLines([
-      for (final l in _cart) (productId: '${l.product['id'] ?? ''}', qtyMilli: l.qtyMilli),
-    ]);
-    if (lines.isEmpty) return;
-    final paid = extra['paid'] == true;
-    setState(() => _issuing = true);
-    try {
-      final order = await ref.read(askodoxPosRepositoryProvider).deskStaffPlace(widget.businessId, {
-        for (final e in extra.entries)
-          if (!const {'rider', 'rider_label', 'paid'}.contains(e.key)) e.key: e.value,
-        if (paid) 'notes': te ? 'డబ్బు ముందే కట్టారు (paid)' : 'Already paid',
-        'items': lines,
-        'source': 'counter',
-        'client_txn_id': 'ctr-${DateTime.now().microsecondsSinceEpoch}',
-      });
-      if (!mounted) return;
+    final lines = _tooLittle() ? null : _orderLines();
+    final extra = lines == null || lines.isEmpty
+        ? null
+        : await askodoxCounterOrderDetails(context, ref, widget.businessId, kind,
+            totalPaise: total, before: kind == 'delivery' ? _delivery ?? _customerPlace() : null);
+    if (!mounted) return;
+    if (extra == null) {
       setState(() {
-        _newCart();
         _kind = 'now';
+        _delivery = null;
       });
-      if (kind == 'delivery') {
-        unawaited(showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          showDragHandle: true,
-          builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, order: order, details: extra, totalPaise: total),
-        ));
-        return;
-      }
-      final token = askodoxPosInt(order['token']);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            token > 0
-                ? (te ? '✓ పంపాను. టోకెన్ నంబర్ $token' : '✓ Sent. Token number $token')
-                : (te ? '✓ పంపాను. బిల్లు లైవ్ ఆర్డర్స్‌లో.' : '✓ Sent. The bill is in Live orders.'),
-            key: const Key('askodoxCounterSentToken'),
-            style: TextStyle(fontSize: token > 0 ? 20 : 15, fontWeight: FontWeight.w800)),
-        action: SnackBarAction(label: te ? 'చూడు' : 'Open', onPressed: () => context.push('/desk/${widget.businessId}')),
+      return;
+    }
+    if (kind == 'dine_in') return _makeOrder(extra);
+    final bill = AskodoxFastBill(
+        lines: lines!, summary: _said, showPaise: total, order: {for (final e in extra.entries) if (e.key != 'rider_label') e.key: e.value});
+    final desk = ref.read(askodoxFastBillDeskProvider(widget.businessId));
+    setState(() => _issuing = true);
+    void fresh() => setState(() {
+          _newCart();
+          _kind = 'now';
+          _customer = null;
+          _customerPrices = const {};
+        });
+    try {
+      final out = await ref.read(askodoxPosRepositoryProvider).deskFast(widget.businessId, AskodoxFastBillDesk.orderBody(bill));
+      if (!mounted) return;
+      fresh();
+      unawaited(showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, result: out),
       ));
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(te));
+      if (e.retryable || e.kind == 'sign_in') {
+        desk.keep(bill); // it may have arrived: the same order goes again by itself, it is never typed again
+        if (mounted) fresh();
+      } else if (mounted) {
+        askodoxPosSnack(context, e.message(te));
+        setState(() {
+          _kind = 'now';
+          _delivery = extra;
+        });
+      }
     } finally {
       if (mounted) setState(() => _issuing = false);
     }
+  }
+
+  AskodoxJson? _customerPlace() {
+    final phone = askodoxTenDigits('${_customer?['phone'] ?? ''}');
+    return phone.length == 10 ? {'phone': phone, 'name': '${_customer!['name'] ?? ''}', 'address': '${_customer!['address'] ?? ''}'} : null;
   }
 
   // ---- the page's own number pad + camera (owner 2026-12-16: the same fast way on the page he really bills on)
@@ -209,6 +287,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   void _newCart() {
     _cart.clear();
+    _delivery = null;
     _sel = null;
     _padText = '';
     _typed = '';
@@ -917,6 +996,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   bool _fromBar(String words) {
     if (_products.isEmpty || _issuing || askodoxFastIsQuestion(words)) return false;
     if (askodoxFastIsCancel(words) && ref.read(askodoxFastBillDeskProvider(widget.businessId)).takeBack() != null) return true;
+    if (_fastWay(words)) return true;
     if (!askodoxHearBill(words, _itemRefs()).understood) return false;
     _command.text = words;
     unawaited(_runCommand());
@@ -965,7 +1045,35 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     return true;
   }
 
+  /// "2 tea parcel cash" = the parcel itself; "2 tea delivery 98480 22338" = the delivery with the number filled, one tap
+  /// on how it is paid. With items already on the bill, "parcel" / "delivery 98..." alone is enough.
+  bool _fastWay(String words) {
+    final refs = _itemRefs();
+    final way = askodoxHearOrderWay(words, refs);
+    if (way.kind.isEmpty || _issuing) return false;
+    final heard = askodoxHearBill(way.rest, refs);
+    if (_cart.isEmpty) {
+      if (!heard.clear || heard.lines.any((l) => askodoxAsksPrice(_product(l.item.id)!))) return false;
+      for (final l in heard.lines) {
+        _setQty(_product(l.item.id)!, l.qtyMilli);
+      }
+    } else if (heard.understood) {
+      return false; // more items for a bill already started: the cart's own reader shows them
+    }
+    _command.clear();
+    if (way.kind == 'delivery') {
+      _delivery = way.phone.isEmpty ? null : {'phone': way.phone};
+      unawaited(_pickKind('delivery'));
+    } else if (heard.pay == 'cash' || (heard.lines.isEmpty && askodoxSpokenPayMethod(way.rest) == 'cash')) {
+      _parcel('cash');
+    } else {
+      setState(() => _kind = 'takeaway'); // how it is paid is one tap
+    }
+    return true;
+  }
+
   void _fastBack(AskodoxFastBill bill) {
+    if (bill.kind == 'takeaway') setState(() => _kind = 'takeaway');
     final byId = {for (final p in _products) '${p['id']}': p};
     for (final l in bill.lines) {
       final p = byId[l.id];
@@ -975,6 +1083,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   Future<void> _runCommand() async {
     final te = askodoxPosTe(context);
+    if (_fastWay(_command.text)) return;
     if (_fastCash(_command.text)) {
       _command.clear();
       return;
@@ -1239,19 +1348,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     if (business == null) return;
     final preview = _preview(business);
     if (preview == null) return;
-    final te = askodoxPosTe(context);
-    final result = await showModalBottomSheet<AskodoxPosPayResult>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => AskodoxPosPaymentSheet(
-        total: preview.totalPaise,
-        allowCredit: _customer != null,
-        te: te,
-        start: start,
-        // Owner 2026-11-24: UPI at the counter shows the shop's own QR right there (fetched only when UPI is chosen).
-        shopUpi: () => ref.read(askodoxPosRepositoryProvider).myPaymentMethods().then(askodoxDefaultUpi, onError: (_) => null),
-      ),
-    );
+    final result = await _paySheet(preview.totalPaise, start);
     if (result == null || !mounted) return;
     String? customerId;
     if (_customer == null && result.newDuePerson) {
@@ -1260,6 +1357,19 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     }
     await _issue(business, preview, result.payments, customerId: customerId, dueDate: result.dueDate);
   }
+
+  Future<AskodoxPosPayResult?> _paySheet(int total, String start) => showModalBottomSheet<AskodoxPosPayResult>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => AskodoxPosPaymentSheet(
+          total: total,
+          allowCredit: _customer != null,
+          te: askodoxPosTe(context),
+          start: start,
+          // Owner 2026-11-24: UPI at the counter shows the shop's own QR right there (fetched only when UPI is chosen).
+          shopUpi: () => ref.read(askodoxPosRepositoryProvider).myPaymentMethods().then(askodoxDefaultUpi, onError: (_) => null),
+        ),
+      );
 
   /// Owner 2026-11-24: "కొంతమంది క్యాష్ కడతారు, సగం అప్పు పెడతారు" -- a due needs a person. The one typed in the pay sheet:
   /// the shop's customer with that number, else a new customer. The bill's prices stay as they were (walk-in).
@@ -1525,7 +1635,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         if (_cart.isNotEmpty) ...[
           const SizedBox(height: 6),
           AskodoxCounterKindChips(
-              kind: _kind, food: business == null || askodoxPosHasTables(business), onKind: (k) => setState(() => _kind = k)),
+              kind: _kind, food: business == null || askodoxPosHasTables(business), onKind: _pickKind),
         ],
         const SizedBox(height: 6),
         if (_kind == 'now')
@@ -1545,21 +1655,21 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
               child: Text(te ? 'వేరే' : 'Other', style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ])
+        else if (_kind == 'takeaway')
+          Row(children: [
+            way('askodoxPosParcelCash', te ? 'పార్సిల్ · క్యాష్' : 'Parcel · cash', 4, AskodoxLook.accent,
+                cart ? () => _parcel('cash') : null),
+            const SizedBox(width: 6),
+            way('askodoxPosParcelUpi', 'UPI', 2, AskodoxLook.accentText, cart ? _parcelUpi : null),
+            const SizedBox(width: 6),
+            way('askodoxPosParcelLater', te ? 'డబ్బు తర్వాత' : 'Pay later', 3, AskodoxLook.warnStrong,
+                cart ? () => _parcel('') : null),
+          ])
         else
-          FilledButton(
-            key: const Key('askodoxPosSendOrder'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: cart ? _sendToKitchen : null,
-            child: Text(
-                _issuing
-                    ? (te ? 'పంపుతున్నాను…' : 'Sending…')
-                    : switch (_kind) {
-                        'dine_in' => te ? 'ఏ టేబుల్?' : 'Which table?',
-                        'delivery' => te ? 'ఎక్కడికి, ఎవరు తీసుకెళ్తారు?' : 'Where to, and who takes it?',
-                        _ => te ? 'పార్సిల్ పంపు (టోకెన్ వస్తుంది)' : 'Send the parcel (gives a token)',
-                      },
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          ),
+          SizedBox(
+              height: 52,
+              child: Center(
+                  child: Text(_issuing ? (te ? 'పంపుతున్నాను…' : 'Sending…') : '…', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)))),
       ]),
     );
   }

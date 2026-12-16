@@ -40,6 +40,7 @@ final List<RegExp> askodoxNoBrandRoutes = [
   RegExp(r'^/me/camera-ai'),
   RegExp(r'^/pos/[^/]+/camera-ai'),
   RegExp(r'^/pos/[^/]+/camera-study'),
+  RegExp(r'^/pos/[^/]+/unload-live'),
   RegExp(r'^/shop-scan'),
   RegExp(r'^/devices/live'),
   RegExp(r'^/tools/(measure-photo|inspect)'),
