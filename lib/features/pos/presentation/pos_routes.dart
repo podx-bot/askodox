@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueKey;
 import '../../bargain/bargain.dart';
 import '../../print/print_customer_screen.dart';
 import '../../print/print_setup_screen.dart';
@@ -129,7 +130,7 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       builder: (context, state) {
         final q = state.uri.queryParameters;
         return AskodoxPaymentNoticeScreen(
-            key: ValueKey('${q['id']}'), id: q['id'] ?? '', title: q['title'] ?? '', text: q['text'] ?? '', shop: q['shop'] ?? '');
+            key: ValueKey<String>('${q['id']}'), id: q['id'] ?? '', title: q['title'] ?? '', text: q['text'] ?? '', shop: q['shop'] ?? '');
       }),
   GoRoute(
       path: '/me/payments/phone',
