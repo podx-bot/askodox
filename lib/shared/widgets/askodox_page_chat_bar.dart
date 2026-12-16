@@ -66,6 +66,7 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
     this.onPhase,
     this.onMic,
     this.onHeard,
+    this.onWords,
     this.onChanged,
     this.maxLength,
     this.followCentre = false,
@@ -113,6 +114,10 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
 
   /// Words that came from the mic (Stop or Send), before they are sent.
   final ValueChanged<String>? onHeard;
+
+  /// Words from the mic, asked first: true = they were put somewhere else (the page box that holds the cursor), so
+  /// they go neither into this bar's box nor out as a question.
+  final bool Function(String words)? onWords;
 
   /// Typed changes (not words put in by the mic).
   final ValueChanged<String>? onChanged;
@@ -426,6 +431,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
       _say('I did not catch that. Please try again or type.', 'మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.');
       return;
     }
+    if (widget.onWords?.call(words) ?? false) return;
     _box.text = askodoxMergeVoiceDraft(_box.text, words);
     _box.selection = TextSelection.collapsed(offset: _box.text.length);
     widget.onHeard?.call(words);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/guide/eye_bar.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
 import 'package:podx/services/voice_transcription_service.dart';
 import 'package:podx/shared/widgets/askodox_chat_bar.dart';
@@ -201,6 +202,35 @@ void main() {
       await tester.pump();
       expect(sent, ['two kilos of onions']);
       expect(box.text, isEmpty);
+    });
+
+    testWidgets('the eye bar mic puts the words where the cursor is (owner 2026-12-16); Stop and Send alike',
+        (tester) async {
+      for (final button in ['askodoxEyeBarRecStop', 'askodoxEyeBarRecSend']) {
+        final page = TextEditingController(text: 'Tea 10');
+        final sent = <String>[];
+        final barFocus = FocusNode();
+        await tester.pumpWidget(ProviderScope(
+          key: UniqueKey(),
+          overrides: [askodoxVoiceTranscriptionServiceProvider.overrideWithValue(const _Stt())],
+          child: _app(Column(children: [
+            TextField(key: const Key('pageBox'), controller: page),
+            AskodoxEyeBar(focusNode: barFocus, onSend: sent.add, onPlus: () {}, onEye: (_) {}),
+          ])),
+        ));
+        await tester.tap(find.byKey(const Key('pageBox')));
+        await tester.pump();
+        page.selection = const TextSelection.collapsed(offset: 6);
+        await tester.tap(find.byKey(const Key('askodoxEyeBarMic')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.tap(find.byKey(Key(button)));
+        await tester.pump();
+        await tester.pump();
+        expect(page.text, 'Tea 10 two kilos of onions');
+        expect(sent, isEmpty, reason: 'words for a box are never asked as a question');
+        barFocus.dispose();
+      }
     });
 
     testWidgets('mic -> X throws the words away', (tester) async {
