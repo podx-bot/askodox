@@ -201,7 +201,7 @@ async function fetchOne(url,type){url=firstLink(url);const box=$("#res")||M;box.
  <label>Stock</label><select id="f_stock"><option>UNKNOWN</option><option ${d.suggested_stock==="IN_STOCK"?"selected":""}>IN_STOCK</option><option ${d.suggested_stock==="OUT_OF_STOCK"?"selected":""}>OUT_OF_STOCK</option></select>
  <div class="row"><button class="s" id="aidesc">✨ AI తో description మళ్లీ రాయి</button></div></details>
  ${reviewBlock("s_")}
- <label>Own video instead (optional, 60 సెకన్ల లోపు) / మీ సొంత వీడియో (ఐచ్ఛికం)</label><input type="file" id="pvid" accept="video/mp4,video/webm,video/quicktime"><span class="mut" id="vidnote"></span>
+ <label>Own video instead (optional, 60 సెకన్ల లోపు) / మీ సొంత వీడియో (కావాలంటే)</label><input type="file" id="pvid" accept="video/mp4,video/webm,video/quicktime"><span class="mut" id="vidnote"></span>
  <p class="mut">Description ఇంగ్లీష్‌లో రాస్తే చాలు -- వీడియో చూసేవారి భాషలోకి (తెలుగు, తమిళ్, హిందీ...) ఆటోమేటిక్‌గా మారుతుంది.</p>
  <div class="row" style="margin-top:10px"><button class="s" id="draft">Save draft</button><button class="p" id="submit">${ME.can_publish?"Publish":"Submit for review"}</button></div>`;
  const thumbs=()=>{$("#thumbs").innerHTML=photos.length?photos.map(p=>`<img src="${esc(p)}">`).join(""):`<span class="mut">No photos yet -- add from camera / gallery</span>`};thumbs();
@@ -252,7 +252,7 @@ async function ownForm(){let photos=[];M.innerHTML=`<div class="card"><h3 style=
  ${ME.can_commission?`<div class="row"><div><label>Commission %</label><input id="o_rate" inputmode="decimal" placeholder="e.g. 10"></div></div>`:""}
  <label>Offer / coupon for buyers (optional)</label><input id="o_offer" placeholder="e.g. coupon ASKO10 -- 10% off">
  ${reviewBlock("o_")}
- <label>Own video instead (optional, 60 సెకన్ల లోపు) / మీ సొంత వీడియో (ఐచ్ఛికం)</label><input type="file" id="o_pvid" accept="video/mp4,video/webm,video/quicktime"><span class="mut" id="o_vidnote"></span>
+ <label>Own video instead (optional, 60 సెకన్ల లోపు) / మీ సొంత వీడియో (కావాలంటే)</label><input type="file" id="o_pvid" accept="video/mp4,video/webm,video/quicktime"><span class="mut" id="o_vidnote"></span>
  <p class="mut">Description ఇంగ్లీష్‌లో రాస్తే చాలు -- వీడియో చూసేవారి భాషలోకి (తెలుగు, తమిళ్, హిందీ...) ఆటోమేటిక్‌గా మారుతుంది.</p>
  <div class="row" style="margin-top:10px"><button class="s" id="o_back">← Back</button><button class="s" id="o_draft">Save draft</button><button class="p" id="o_submit">${ME.can_publish?"Publish":"Submit for review"}</button></div>
  <p class="mut">Promote it to users: Command Center → Growth → Promotions (campaign with review, consent and caps). / Users కి promote: Command Center → Growth → Promotions.</p></div>`;
@@ -400,7 +400,7 @@ async function studioVideo(id){const box=$("#sv_"+id);let p;try{p=(await api(`/a
   <div class="row"><div><label>వాయిస్</label><select id="svv_${id}">${[["female","ఆడ"],["male","మగ"],["none","వాయిస్ వద్దు"]].map(([k,l])=>`<option value="${k}" ${op.voice===k?"selected":""}>${l}</option>`).join("")}</select></div>
    <div><label>భాష</label><select id="svl_${id}">${[["te","తెలుగు"],["hi","हिंदी"],["en","English"]].map(([k,l])=>`<option value="${k}" ${op.language===k?"selected":""}>${l}</option>`).join("")}</select></div></div>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="svpr_${id}" ${op.presenter===""?"":"checked"} style="width:auto;margin:0"> బొమ్మ గైడ్ (presenter) చూపించు</label>
-  <label>మీ మాట (ఐచ్ఛికం -- నిజమైనదే, హామీలు వద్దు)</label><input id="svo_${id}" maxlength="200" value="${esc(op.line||"")}" placeholder="ఉదా. పట్టీల మీద చిన్న మువ్వలు ఉన్నాయి">
+  <label>మీ మాట (కావాలంటే -- నిజమైనదే, హామీలు వద్దు)</label><input id="svo_${id}" maxlength="200" value="${esc(op.line||"")}" placeholder="ఉదా. పట్టీల మీద చిన్న మువ్వలు ఉన్నాయి">
   <div class="mut">వాయిస్: ${p.script.map(l=>esc(l.text)).join(" ")}</div>
   <button class="p" id="sve_${id}" ${p.edit_status==="MAKING"?"disabled":""}>${p.edit_status==="MAKING"?"⏳ తయారవుతోంది…":p.edit_status==="READY"?"✂️ మళ్లీ ఎడిట్":"✂️ ASKODOX ఎడిట్"}</button>
   ${p.edit_status==="FAILED"?`<div class="bad">ఎడిట్ కాలేదు (${esc(p.edit_reason)}). మళ్లీ ప్రయత్నించండి.</div>`:""}${p.edit_status==="PRICE_CHANGED"?`<div class="bad">ధర మారింది -- మళ్లీ ఎడిట్ చేయండి (ధర లైన్ మాత్రమే కొత్తగా రికార్డ్ అవుతుంది)</div>`:""}
@@ -408,7 +408,7 @@ async function studioVideo(id){const box=$("#sv_"+id);let p;try{p=(await api(`/a
   ${p.download_url?`<a class="s btn" href="${esc(p.download_url)}" download target="_blank" rel="noopener">⬇️ వీడియో డౌన్‌లోడ్</a>`:p.edit_status==="READY"?'<div class="mut">⬇️ Publish అయ్యాక డౌన్‌లోడ్ లింక్ వస్తుంది</div>':""}
   <h4>4. Publish</h4><div class="bad" id="svpe_${id}"></div><button class="p" id="svpub_${id}">${p.published_at?"✅ Publish అయింది":"🚀 Publish"}</button>
   ${p.published_at?`<h4>5. షేర్ + పోస్ట్ లింక్</h4>${pf.map(([k,l,u])=>`<div style="margin-top:8px"><b>${l}</b>${k==="youtube"?block("టైటిల్",cap.youtube.title,2):""}${block("టెక్స్ట్",cap[k].text,6)}<a class="s btn" href="${u}" target="_blank" rel="noopener">${l} తెరువు</a>
-    <div class="row"><input id="svpl_${id}_${k}" placeholder="${k==="whatsapp"?"(ఐచ్ఛికం)":"పోస్ట్ లింక్ https://…"}" value="${esc((posts[k]||{}).url||"")}"><button class="s" data-post="${k}">${posts[k]?"✅":"పోస్ట్ చేశాను"}</button></div>${k==="youtube"&&ME.can_publish&&!posts[k]?`<div class="row"><select id="svyp_${id}"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select><button class="p" id="svyt_${id}">▶️ ASKODOX channel కి పంపు</button></div><div class="bad" id="svye_${id}"></div>`:""}</div>`).join("")}`:""}
+    <div class="row"><input id="svpl_${id}_${k}" placeholder="${k==="whatsapp"?"(కావాలంటే)":"పోస్ట్ లింక్ https://…"}" value="${esc((posts[k]||{}).url||"")}"><button class="s" data-post="${k}">${posts[k]?"✅":"పోస్ట్ చేశాను"}</button></div>${k==="youtube"&&ME.can_publish&&!posts[k]?`<div class="row"><select id="svyp_${id}"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select><button class="p" id="svyt_${id}">▶️ ASKODOX channel కి పంపు</button></div><div class="bad" id="svye_${id}"></div>`:""}</div>`).join("")}`:""}
  </div>`;
  box.querySelectorAll("video[data-auth]").forEach(async v=>{try{const c=cred()||{},h={};if(c.session)h["X-ASKODOX-Staff-Session"]=c.session;if(c.token)h["X-ASKODOX-Staff-Token"]=c.token;if(c.bearer)h["Authorization"]="Bearer "+c.bearer;
   const r=await fetch(v.dataset.auth,{headers:h});if(r.ok)v.src=URL.createObjectURL(await r.blob())}catch(e){}});
@@ -594,8 +594,8 @@ async function openEdit(b){const old=document.getElementById("editbox");if(old)o
  <label>Price ₹ / ధర</label><input id="e_price" inputmode="decimal" value="${v(i.price)}">
  <label>MRP ₹</label><input id="e_mrp" inputmode="decimal" value="${v(i.mrp)}">
  <label>Description</label><textarea id="e_desc" rows="3">${v(i.description)}</textarea>
- ${ME.can_link?`<label>Commission link (optional / ఐచ్ఛికం)</label><input id="e_aff" value="${v(i.affiliate_url)}">`:""}
- ${ME.can_commission?`<label>Commission % (optional / ఐచ్ఛికం)</label><input id="e_rate" inputmode="decimal" value="${v(i.verified_commission_rate)}">`:""}
+ ${ME.can_link?`<label>Commission link (optional / కావాలంటే)</label><input id="e_aff" value="${v(i.affiliate_url)}">`:""}
+ ${ME.can_commission?`<label>Commission % (optional / కావాలంటే)</label><input id="e_rate" inputmode="decimal" value="${v(i.verified_commission_rate)}">`:""}
  <label>Stock</label><select id="e_stock">${["UNKNOWN","IN_STOCK","OUT_OF_STOCK"].map(s=>`<option ${i.stock_status===s?"selected":""}>${s}</option>`).join("")}</select>
  <label>Product video (optional, 60 సెకన్ల లోపు) / వీడియో</label><input type="file" id="e_vid" accept="video/mp4,video/webm,video/quicktime"><span class="mut" id="e_vidnote"></span>
  <p class="mut">Description ఇంగ్లీష్‌లో రాస్తే చాలు -- చూసేవారి భాషలోకి ఆటోమేటిక్‌గా మారుతుంది.</p>

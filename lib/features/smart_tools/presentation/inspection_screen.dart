@@ -214,7 +214,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
           TextField(
             controller: _note,
             decoration: InputDecoration(
-              labelText: te ? 'ఏం తెలుసుకోవాలి? (ఐచ్ఛికం)' : 'What do you want to know? (optional)',
+              labelText: te ? 'ఏం తెలుసుకోవాలి? (కావాలంటే)' : 'What do you want to know? (optional)',
               border: const OutlineInputBorder(),
               isDense: true,
             ),

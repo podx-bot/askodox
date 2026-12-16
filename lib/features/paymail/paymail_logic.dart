@@ -267,7 +267,7 @@ const Map<String, Map<String, String>> _words = {
   'readMailAsk': {'te': '{app} notification కూడా వినాలా? అవును', 'en': 'Also listen to {app} notifications? Yes', 'hi': '{app} notification भी सुनें? हाँ'},
   'readMailOn': {'te': '✓ {app} లో వచ్చే bank mails వింటోంది', 'en': '✓ Listening to bank mails in {app}', 'hi': '✓ {app} के bank mails सुन रहा है'},
   'cardForward': {
-    'te': 'ఫోన్ ఆఫ్‌లో ఉన్నా mail లెక్కలోకి రావాలంటే (ఐచ్ఛికం)',
+    'te': 'ఫోన్ ఆఫ్‌లో ఉన్నా mail లెక్కలోకి రావాలంటే (కావాలంటే)',
     'en': 'Want mail counted even when the phone is off? (optional)',
     'hi': 'phone बंद हो तब भी mail गिना जाए? (वैकल्पिक)',
   },

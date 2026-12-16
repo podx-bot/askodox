@@ -8060,7 +8060,7 @@ class _AskodoxPrimaryHomeScreenState
                 controller: note,
                 maxLength: 300,
                 decoration: InputDecoration(
-                    hintText: te ? 'సరైనది తెలిస్తే రాయండి (ఐచ్ఛికం)' : 'The right answer, if you know it (optional)'),
+                    hintText: te ? 'సరైనది తెలిస్తే రాయండి (కావాలంటే)' : 'The right answer, if you know it (optional)'),
               ),
             ),
             for (final r in reasons)

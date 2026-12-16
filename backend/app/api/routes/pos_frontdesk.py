@@ -317,6 +317,11 @@ def desk_order(business_id: str, order_id: str, request: Request) -> dict:
     return _call(_desk(request).order, business_id, _user(request, "desk", 300), order_id)
 
 
+@router.get("/businesses/{business_id}/desk/receivers")
+def desk_receivers(business_id: str, request: Request, phone: str = "") -> dict:
+    return _call(_desk(request).receivers, business_id, _user(request, "desk", 300), phone[:20])
+
+
 @router.post("/businesses/{business_id}/desk/orders")
 def desk_place(business_id: str, body: StaffOrderIn, request: Request) -> dict:
     user = _user(request, "desk-staff-place", 120)

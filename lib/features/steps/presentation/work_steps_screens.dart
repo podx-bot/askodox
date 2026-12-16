@@ -428,7 +428,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: InputDecoration(labelText: te ? 'కస్టమర్ పేరు (ఐచ్ఛికం)' : 'Customer name (optional)', border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: te ? 'కస్టమర్ పేరు (కావాలంటే)' : 'Customer name (optional)', border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             TextField(

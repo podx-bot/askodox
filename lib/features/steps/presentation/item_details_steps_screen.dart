@@ -346,7 +346,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                 key: const Key('askodoxItemDetailsStepsPackBarcode'),
                 initialValue: barcode,
                 maxLength: 64,
-                decoration: _boxLook(te ? 'దాని బార్‌కోడ్ (ఐచ్ఛికం)' : 'Its barcode (optional)'),
+                decoration: _boxLook(te ? 'దాని బార్‌కోడ్ (కావాలంటే)' : 'Its barcode (optional)'),
                 onChanged: (v) => barcode = v,
               ),
               _problemLine(problem),

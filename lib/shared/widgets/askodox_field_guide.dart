@@ -93,7 +93,7 @@ Future<void> askodoxShowFieldGuide(BuildContext context, {required String title,
   final required = spec['required'] == true;
   final kind = '${spec['kind'] ?? 'text'}';
   final needEn = required ? 'Customers need this before they buy — please fill it.' : 'Optional, but customers find and trust filled items more.';
-  final needTe = required ? 'కొనే ముందు కస్టమర్లకు ఇది కావాలి — దయచేసి నింపండి.' : 'ఐచ్ఛికం, కానీ నింపిన సరుకులను కస్టమర్లు ఎక్కువగా కనుగొంటారు, నమ్ముతారు.';
+  final needTe = required ? 'కొనే ముందు కస్టమర్లకు ఇది కావాలి — దయచేసి నింపండి.' : 'రాయకపోయినా పర్వాలేదు, కానీ నింపిన సరుకులను కస్టమర్లు ఎక్కువగా కనుగొంటారు, నమ్ముతారు.';
   switch (kind) {
     case 'choice':
       return (

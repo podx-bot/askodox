@@ -11,7 +11,7 @@ String askodoxNoteStepText(String kind, bool te) => switch (kind) {
           ? 'నోటును లైట్ / టార్చ్ ముందు పట్టుకుని (వెనకనుంచి వెలుగు) ఫోటో తీయండి.'
           : 'Hold the note up against a light or torch (light from behind) and take a photo.',
       'uv' => te
-          ? '(ఐచ్ఛికం) UV టార్చ్ ఉంటే, చీకట్లో దాని వెలుగులో ఫోటో తీయండి.'
+          ? '(కావాలంటే) UV టార్చ్ ఉంటే, చీకట్లో దాని వెలుగులో ఫోటో తీయండి.'
           : '(Optional) If you have a UV torch, take a photo under it in the dark.',
       _ => '',
     };

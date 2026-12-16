@@ -219,7 +219,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             exampleEn: 'Sona Masoori rice 25 kg', exampleTe: 'Sona Masoori rice 25 kg'),
         AskodoxPosField(controller: _nameTe, label: te ? 'తెలుగు పేరు' : 'Telugu name (optional)', maxLength: 80,
             guideEn: 'The same name in Telugu, so you can search it in Telugu at the counter. Optional.',
-            guideTe: 'అదే పేరు తెలుగులో — కౌంటర్‌లో తెలుగులో వెతకడానికి. ఐచ్ఛికం.',
+            guideTe: 'అదే పేరు తెలుగులో — కౌంటర్‌లో తెలుగులో వెతకడానికి. కావాలంటే రాయండి.',
             exampleEn: 'సోనా మసూరి బియ్యం 25 కిలో', exampleTe: 'సోనా మసూరి బియ్యం 25 కిలో'),
         Row(children: [
           Expanded(
@@ -272,9 +272,9 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             guideTe: 'ఈ సరుకు 4, 6 లేదా 8 అంకెల పన్ను కోడ్. మీ అకౌంటెంట్ నుండి లేదా సప్లయర్ బిల్లు నుండి తీసుకోండి — ASKODOX ఊహించదు. GST లేనివారికి అవసరం లేదు.'),
         Row(children: [
           Expanded(
-              child: AskodoxPosField(controller: _barcode, label: te ? 'బార్‌కోడ్ (ఐచ్ఛికం)' : 'Barcode (optional)', maxLength: 64,
+              child: AskodoxPosField(controller: _barcode, label: te ? 'బార్‌కోడ్ (కావాలంటే)' : 'Barcode (optional)', maxLength: 64,
                   guideEn: 'The number under the bars on the pack. Tap the scan button to read it from a photo. Optional.',
-                  guideTe: 'ప్యాక్‌పై గీతల కింద ఉన్న నంబర్. ఫోటో నుండి చదవడానికి స్కాన్ బటన్ నొక్కండి. ఐచ్ఛికం.')),
+                  guideTe: 'ప్యాక్‌పై గీతల కింద ఉన్న నంబర్. ఫోటో నుండి చదవడానికి స్కాన్ బటన్ నొక్కండి. కావాలంటే రాయండి.')),
           IconButton(
             key: const Key('askodoxPosItemScan'),
             tooltip: te ? 'బార్‌కోడ్ స్కాన్' : 'Scan barcode',

@@ -66,6 +66,45 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           ),
         ),
         Card(
+          key: const Key('askodoxGuideHelpMaster'),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? askodoxWalkGold : AskodoxLook.line, width: 2)),
+          child: Column(children: [
+            SwitchListTile(
+              key: const Key('askodoxGuideHelpSwitch'),
+              value: on,
+              onChanged: (v) async {
+                await ref.read(askodoxEyeOnProvider.notifier).set(v);
+                await notifier.answered();
+              },
+              secondary: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 28, color: on ? AskodoxLook.good : AskodoxLook.muted),
+              title: Text(te ? (on ? 'సహాయం మొత్తం ఆన్' : 'సహాయం మొత్తం ఆఫ్') : (on ? 'All help is on' : 'All help is off'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(te
+                  ? 'కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే ఆ పేజీ సహాయం వస్తుంది.'
+                  : 'The eye on the bottom bar is this same switch. Press and hold the eye for help on that page.'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('askodoxGuideHelpTour'),
+              leading: const Icon(Icons.assistant_navigation),
+              title: Text(te ? 'యాప్ టూర్ చూపించు' : 'Show the app tour'),
+              subtitle: Text(te ? 'మధ్యలో ఎప్పుడైనా "టూర్ వదిలేయి" నొక్కి ఆపొచ్చు' : 'Tap "Skip the tour" any time to end it'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                builder: (sheet) => SafeArea(
+                  child: SingleChildScrollView(
+                    child: AskodoxGuideList(te: te, onStarted: () => Navigator.of(sheet).maybePop()),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Card(
           key: const Key('askodoxHelpModes'),
           child: Column(children: [
             kind(AskodoxGuideKind.boxes, 'Show mode', 'చూపించే మోడ్', 'Lights up each box and says what to write',
@@ -75,6 +114,10 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
             kind(AskodoxGuideKind.mistakes, 'Mistake mode', 'తప్పు చెప్పే మోడ్', 'Tells you at once, like "one digit short"',
                 'తప్పు రాస్తే వెంటనే చెప్తా. ఉదా: "ఒక అంకె తక్కువ"',
                 icon: Icons.warning_amber_rounded, opensEye: true),
+            const Divider(height: 1),
+            kind(AskodoxGuideKind.page, 'Explain each page', 'పేజీ వివరణ', 'Offers "shall I tell you about this page?" the first time',
+                'మొదటిసారి "ఈ పేజీ గురించి చెప్పనా?" అడుగుతుంది',
+                icon: Icons.help_outline_rounded),
             const Divider(height: 1),
             SwitchListTile(
               key: const Key('askodoxHelpVoice'),
@@ -123,29 +166,6 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           child: Text(te ? 'ఇంకా' : 'More',
               style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
         ),
-        Card(
-          key: const Key('askodoxGuideHelpMaster'),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? askodoxWalkGold : AskodoxLook.line, width: 2)),
-          child: Column(children: [
-            SwitchListTile(
-              key: const Key('askodoxGuideHelpSwitch'),
-              value: on,
-              onChanged: (v) async {
-                await ref.read(askodoxEyeOnProvider.notifier).set(v);
-                await notifier.answered();
-              },
-              secondary: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 28, color: on ? AskodoxLook.good : AskodoxLook.muted),
-              title: Text(te ? (on ? 'సహాయం మొత్తం ఆన్' : 'సహాయం మొత్తం ఆఫ్') : (on ? 'All help is on' : 'All help is off'),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: Text(te
-                  ? 'కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే ఆ పేజీ సహాయం వస్తుంది.'
-                  : 'The eye on the bottom bar is this same switch. Press and hold the eye for help on that page.'),
-            ),
-            kind(AskodoxGuideKind.page, 'Explain each page', 'పేజీ వివరణ', 'Offers "shall I tell you about this page?" the first time',
-                'మొదటిసారి "ఈ పేజీ గురించి చెప్పనా?" అడుగుతుంది'),
-          ]),
-        ),
         if (help.offPages.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
@@ -172,21 +192,6 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
         const SizedBox(height: 14),
         Card(
           child: Column(children: [
-            ListTile(
-              key: const Key('askodoxGuideHelpTour'),
-              leading: const Icon(Icons.assistant_navigation),
-              title: Text(te ? 'యాప్ టూర్ మళ్లీ చూపించు' : 'Show the app tour again'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                showDragHandle: true,
-                builder: (sheet) => SafeArea(
-                  child: SingleChildScrollView(
-                    child: AskodoxGuideList(te: te, onStarted: () => Navigator.of(sheet).maybePop()),
-                  ),
-                ),
-              ),
-            ),
             ListTile(
               key: const Key('askodoxGuideHelpPhonePictures'),
               leading: const Icon(Icons.phone_android_rounded),

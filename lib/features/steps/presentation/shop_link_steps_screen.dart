@@ -355,7 +355,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         controller: _offer,
         maxLength: 80,
         decoration: InputDecoration(
-          labelText: te ? 'ఆఫర్ లైన్ (ఐచ్ఛికం)' : 'Offer line (optional)',
+          labelText: te ? 'ఆఫర్ లైన్ (కావాలంటే)' : 'Offer line (optional)',
           hintText: te ? 'ఉదా: ఆదివారం 10% తగ్గింపు' : 'e.g. Sunday 10% off',
           border: const OutlineInputBorder(),
         ),
@@ -368,7 +368,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         maxLength: 10,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: te ? 'WhatsApp బ్యాకప్ నంబర్ (ఐచ్ఛికం)' : 'WhatsApp backup number (optional)',
+          labelText: te ? 'WhatsApp బ్యాకప్ నంబర్ (కావాలంటే)' : 'WhatsApp backup number (optional)',
           border: const OutlineInputBorder(),
           counterText: '',
           helperMaxLines: 3,

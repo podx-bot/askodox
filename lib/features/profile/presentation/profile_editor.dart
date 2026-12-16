@@ -227,7 +227,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
         id: 'links',
         icon: Icons.link_rounded,
         title: _t('Website & social pages', 'వెబ్‌సైట్ & సోషల్ పేజీలు'),
-        status: linksCount > 0 ? _t('✓ $linksCount added', '✓ $linksCount ఉన్నాయి') : _t('Optional', 'ఐచ్ఛికం'),
+        status: linksCount > 0 ? _t('✓ $linksCount added', '✓ $linksCount ఉన్నాయి') : _t('Optional', 'కావాలంటే'),
         done: true
       ),
     ];
@@ -643,7 +643,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
           key: const Key('askodoxEditSubcategory'),
           controller: _subcategory,
           decoration: InputDecoration(
-              labelText: _t('Sub-category (optional)', 'ఉప-విభాగం (ఐచ్ఛికం)'),
+              labelText: _t('Sub-category (optional)', 'ఉప-విభాగం (కావాలంటే)'),
               hintText: _t('e.g. pulses & oils', 'ఉదా: పప్పులు & నూనెలు')),
         ),
         AskodoxGuidedField(fieldKey: const Key('askodoxEditGstin'), controller: _gstin,
@@ -653,7 +653,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
           controller: _businessEmail,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-              labelText: _t('Business e-mail (optional)', 'వ్యాపార ఈమెయిల్ (ఐచ్ఛికం)'), hintText: 'shop@gmail.com'),
+              labelText: _t('Business e-mail (optional)', 'వ్యాపార ఈమెయిల్ (కావాలంటే)'), hintText: 'shop@gmail.com'),
         ),
         const SizedBox(height: 6),
         Text(
@@ -810,7 +810,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             ),
             AskodoxGuidedField(fieldKey: const Key('askodoxEditEmail'), controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                label: _t('E-mail (optional)', 'ఈ-మెయిల్ (ఐచ్ఛికం)'), guide: AskodoxFieldGuides.email),
+                label: _t('E-mail (optional)', 'ఈ-మెయిల్ (కావాలంటే)'), guide: AskodoxFieldGuides.email),
           ]),
       'phones': _phonesBody,
       'addresses': _addressesBody,

@@ -66,15 +66,25 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
         'అదే రోజు అయితే మార్చొచ్చు. "బిల్లు మార్చు" నొక్కండి: కొత్త బిల్లు వస్తుంది, పాతది రద్దవుతుంది.'),
   ],
   '/pos/:id/sale': [
-    _Q('How do I make a bill here?', 'ఇక్కడ బిల్లు ఎలా చేయాలి?', 'Add the items, tap Pay, then Issue.',
-        'సరుకులు చేర్చి, "పే" నొక్కి, "ఇష్యూ" నొక్కండి.', [
-      'Tap items, or scan a barcode photo.',
-      'Tap Pay and add how the customer paid.',
-      'Tap Issue.',
+    _Q('How do I make a bill here?', 'ఇక్కడ బిల్లు ఎలా చేయాలి?', 'Tap the items, then tap Cash. That is all.',
+        'ఐటమ్స్ నొక్కి, "క్యాష్" నొక్కండి. అంతే.', [
+      'Tap an item once for one, twice for two.',
+      'Or tap a number on the pad, then the item.',
+      'Tap Cash, UPI or Due.',
     ], [
-      'సరుకులు నొక్కండి, లేదా బార్‌కోడ్ ఫోటో స్కాన్ చేయండి.',
-      '"పే" నొక్కి కస్టమర్ ఎలా కట్టారో చేర్చండి.',
-      '"ఇష్యూ" నొక్కండి.',
+      'ఐటమ్ ఒకసారి నొక్కితే ఒకటి, రెండుసార్లు నొక్కితే రెండు.',
+      'లేదా కింద నంబర్ నొక్కి, తర్వాత ఐటమ్ నొక్కండి.',
+      'క్యాష్, UPI లేదా బాకీ నొక్కండి.',
+    ]),
+    _Q('How do I send a delivery?', 'డెలివరీ ఎలా పంపాలి?', 'Tap the items, tap Delivery, then the big button.',
+        'ఐటమ్స్ నొక్కి, "డెలివరీ" నొక్కి, కింద పెద్ద బటన్ నొక్కండి.', [
+      'Tap the phone number. An earlier customer fills by itself.',
+      'Show the place on the map.',
+      'Choose who takes it, then Send the order.',
+    ], [
+      'ఫోన్ నంబర్ నొక్కండి. ముందు తీసుకున్నవాళ్ళ వివరాలు దానంతట అవే నిండుతాయి.',
+      'మ్యాప్‌లో చోటు చూపించండి.',
+      'ఎవరు తీసుకెళ్తారో ఎంచుకుని, "ఆర్డర్ పంపు" నొక్కండి.',
     ]),
   ],
   '/biz/:id/money/dues': [

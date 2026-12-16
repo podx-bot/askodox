@@ -226,7 +226,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
             TextField(
               key: const Key('askodoxServiceTxn'),
               controller: _txn,
-              decoration: InputDecoration(labelText: te ? 'Txn ID (ఐచ్ఛికం)' : 'Txn ID (optional)'),
+              decoration: InputDecoration(labelText: te ? 'Txn ID (కావాలంటే)' : 'Txn ID (optional)'),
             ),
             const SizedBox(height: 8),
             FilledButton(

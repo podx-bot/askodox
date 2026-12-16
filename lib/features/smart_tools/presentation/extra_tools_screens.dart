@@ -661,13 +661,13 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
           key: const Key('askodoxVehicleName'),
           controller: _vehicle,
           decoration: InputDecoration(
-            labelText: te ? 'వాహనం (ఉదా: Maruti Swift 2019) — ఐచ్ఛికం' : 'Vehicle (e.g. Maruti Swift 2019) — optional',
+            labelText: te ? 'వాహనం (ఉదా: Maruti Swift 2019) — కావాలంటే' : 'Vehicle (e.g. Maruti Swift 2019) — optional',
             border: const OutlineInputBorder(),
             isDense: true,
           ),
         ),
         const SizedBox(height: 10),
-        AskodoxNumberField(controller: _odometer, label: te ? 'ఓడోమీటర్ — ఐచ్ఛికం' : 'Odometer — optional', suffix: 'km'),
+        AskodoxNumberField(controller: _odometer, label: te ? 'ఓడోమీటర్ — కావాలంటే' : 'Odometer — optional', suffix: 'km'),
         for (final side in askodoxVehicleSides)
           Card(
             key: ValueKey('askodoxVehicleSide-${side.id}'),

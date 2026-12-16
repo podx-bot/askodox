@@ -198,7 +198,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
                 isDense: true,
                 labelText: _pay == 'due'
                     ? (te ? 'కస్టమర్ నంబర్ (బాకీకి తప్పనిసరి)' : 'Customer number (needed for pending)')
-                    : (te ? 'కస్టమర్ నంబర్ (ఐచ్ఛికం)' : 'Customer number (optional)'),
+                    : (te ? 'కస్టమర్ నంబర్ (కావాలంటే)' : 'Customer number (optional)'),
                 border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 8),

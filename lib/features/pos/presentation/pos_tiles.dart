@@ -40,6 +40,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
     required this.product,
     required this.priceText,
     required this.onTap,
+    this.onLongPress,
     this.inCartMilli = 0,
   });
 
@@ -47,6 +48,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
   final AskodoxJson product;
   final String priceText;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final int inCartMilli;
 
   static const _colors = [
@@ -69,6 +71,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [

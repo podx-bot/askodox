@@ -467,7 +467,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           icon: const Icon(Icons.image_outlined),
           label: Text(askodoxProofCount(_card['proofs'], 'user') > 0
               ? (te ? 'స్క్రీన్‌షాట్ పంపారు ✓ · ఇంకోటి' : 'Screenshot sent ✓ · add another')
-              : (te ? 'స్క్రీన్‌షాట్ ఉంటే పంపండి (ఐచ్ఛికం)' : 'Have a screenshot? Send it (optional)')),
+              : (te ? 'స్క్రీన్‌షాట్ ఉంటే పంపండి (కావాలంటే)' : 'Have a screenshot? Send it (optional)')),
         ),
       if (const {'offered', 'accepted'}.contains(state))
         TextButton(onPressed: _busy ? null : () => _do('cancel', const {}), child: Text(te ? 'క్యాన్సిల్' : 'Cancel')),

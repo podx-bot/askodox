@@ -909,7 +909,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
             const SizedBox(height: 2),
             Text(text, key: const Key('askodoxGuideText'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF2B1A0B))),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            Wrap(alignment: WrapAlignment.end, children: [
               if (lost && step.route != null)
                 TextButton(
                     key: const Key('askodoxGuideTakeMe'),
@@ -930,7 +930,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
                     askodoxHushGuide();
                     ref.read(askodoxGuideProvider.notifier).stop();
                   },
-                  child: Text(s.done ? (_te ? 'మూసివేయండి' : 'Close') : (_te ? 'ఆపండి' : 'Stop'))),
+                  child: Text(s.done ? (_te ? 'మూసివేయండి' : 'Close') : (_te ? 'టూర్ వదిలేయి' : 'Skip the tour'))),
             ]),
           ])),
           ]),

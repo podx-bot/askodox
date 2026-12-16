@@ -63,3 +63,11 @@ He did not like the typing part: a box brings the phone keyboard up, then it has
    are asked, weights and unseen counts are typed, things not on the menu are named. Never billed by the camera: the
    person taps Cash / UPI / Due. Same daily cap as camera work; no AI credits; photo not kept.
 Next: the counter camera (a fixed phone / CCTV that asks "2 coffee, 3 tea given, Rs 60 -- make the bill?").
+
+## The counter page gets the same (owner 2026-12-16 16:02: "I see no change")
+The pad was built on `/me/business/:id/bill` while he bills on `/pos/:id/sale`. Rule: a page change is checked on the page
+the owner opens (server log of his calls), not the one with the nearer name. Counter page now: flat tiles, pad, Show, Cash /
+UPI / Due in one row, boxes behind search (kept open on a counter screen >= 1100 high). Long press = exact weight / tare /
+scale. Delivery: `desk/receivers` (earlier customers + customer list), map pin -> desk order `lat` / `lng` -> the delivery
+job's km, `maps_url` and trip target; the person who takes the job shows on the order. Parcel = token. Tables made in place.
+Not built: many open bills, UPI QR closing by the payment message, the fixed counter camera.
