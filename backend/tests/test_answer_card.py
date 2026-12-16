@@ -214,3 +214,18 @@ def test_chat_never_promises_a_file_it_cannot_send():
         assert "PDF and Word files" in rules and "never say you cannot give" in rules
         assert "Never name which AI or tool" in rules and "never promise a video" in rules
         assert "'ANY MORE?'" in rules
+
+
+def test_underscore_italics_never_show_their_marks():
+    from app.services.answer_card import tidy_layout
+    assert tidy_layout("_(GST నియమాలు CA తో చూడండి.)_") == "(GST నియమాలు CA తో చూడండి.)"
+    assert tidy_layout("open my_file_name.txt and a_b") == "open my_file_name.txt and a_b"
+
+
+def test_latex_becomes_a_formula_a_phone_can_show():
+    from app.services.answer_card import tidy_layout
+    assert tidy_layout(r"$v = \sqrt{\frac{2GM}{R}}$") == "v = √((2GM) / (R))"
+    assert tidy_layout(r"\(G = 6.67 \times 10^{-11}\)") == "G = 6.67 × 10⁻¹¹"
+    assert tidy_layout(r"$E = mc^2$, H_{2}O") == "E = mc², H₂O"
+    for same in ("costs $5 and $6", "v = √(2GM / R) = 11.2 km/s", "C:\\new folder", "₹500 x^2"):
+        assert tidy_layout(same) == same

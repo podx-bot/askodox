@@ -519,12 +519,43 @@ _INLINE_HEADING = re.compile(r"[ \t]+(#{2,3} )")
 _INLINE_BULLET = re.compile(r"(?<=[.!?:)])[ \t]+([-•*])[ \t]+(?=\S)")
 
 
+_TEX_WORDS = {"times": "×", "cdot": "·", "div": "÷", "pm": "±", "approx": "≈", "leq": "≤", "geq": "≥", "le": "≤", "ge": "≥",
+              "neq": "≠", "infty": "∞", "rightarrow": "→", "to": "→", "pi": "π", "Delta": "Δ", "delta": "δ",
+              "alpha": "α", "beta": "β", "gamma": "γ", "lambda": "λ", "theta": "θ", "mu": "μ", "rho": "ρ", "sigma": "σ",
+              "omega": "ω", "Omega": "Ω", "phi": "φ", "psi": "ψ", "hbar": "ħ", "epsilon": "ε", "eta": "η", "partial": "∂",
+              "nabla": "∇", "sum": "Σ", "int": "∫", "degree": "°", "circ": "°", "quad": " ", "left": "", "right": "",
+              "ln": "ln", "log": "log", "sin": "sin", "cos": "cos", "tan": "tan", "exp": "exp"}
+_SUPER = str.maketrans("0123456789+-n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ")
+_SUB = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+
+
+def plain_formulas(text: str) -> str:
+    """LaTeX the model still wrote -> the same formula in letters a phone shows (the app draws no LaTeX)."""
+    out = str(text or "")
+    if not re.search(r"\\[A-Za-z(\[]|\$[^$\n]*[\\^_=][^$\n]*\$", out):
+        return out
+    out = re.sub(r"\\[()\[\]]", "", out)
+    out = re.sub(r"\$\$?([^$\n]*[\\^_=][^$\n]*)\$\$?", r"\1", out)
+    out = re.sub(r"\\(?:text|mathrm|mathbf|vec|hat|bar)\{([^{}]*)\}", r"\1", out)
+    for _ in range(4):  # inside out
+        out = re.sub(r"\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}", r"(\1) / (\2)", out)
+        out = re.sub(r"\\sqrt\{([^{}]*)\}", r"√(\1)", out)
+        out = re.sub(r"\^\{([0-9+\-n]+)\}", lambda m: m.group(1).translate(_SUPER), out)
+        out = re.sub(r"_\{([0-9]+)\}", lambda m: m.group(1).translate(_SUB), out)
+        out = re.sub(r"([\^_])\{([^{}\\]*)\}", lambda m: f"^({m.group(2)})" if m.group(1) == "^" else f"_{m.group(2)}", out)
+    out = re.sub(r"\^([0-9n])(?![0-9])", lambda m: m.group(1).translate(_SUPER), out)
+    out = re.sub(r"\\([A-Za-z]+)", lambda m: _TEX_WORDS.get(m.group(1), m.group(0)), out)
+    return re.sub(r"\\[,;:! ]", " ", out)
+
+
 def tidy_layout(text: str) -> str:
     """Puts each heading, bullet and numbered step back on its own line (owner 2026-11-29, Tenglish sample: the model
     sometimes writes "## Steps\n1. Open Profile. 2. Go to Settings. ## Note - one" on ONE line and the answer reads as
     a wall of text). Only splits after a sentence end; never touches prices, times or decimals ("Rs 2.5", "10.30")."""
     out: list[str] = []
-    for line in str(text or "").split("\n"):
+    for line in plain_formulas(text).split("\n"):
+        # "_(note)_": the app does not draw underscore italics, the person saw the marks (tester 2026-12-16)
+        line = re.sub(r"(^|\s)_(?=\S)([^_\n]*[^\s_])_(?=$|[\s.,!?।])", r"\1\2", line)
         line = _INLINE_HEADING.sub(lambda m: "\n" + m.group(1), line)
         line = _INLINE_BULLET.sub(lambda m: "\n- ", line)
         nums = [int(n) for n in re.findall(r"(?:^|(?<=[.!?:)])\s)(\d{1,2})\.\s", line)]
