@@ -170,7 +170,9 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
         for (final term in view.terms) _Term(term: term, te: te),
         if (view.on && view.terms.isEmpty) _Taste(view: view, te: te),
         if (view.on && view.owner)
-          _card(SwitchListTile(
+          _card(Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
             key: const Key('askodoxPlanGoOn'),
             contentPadding: EdgeInsets.zero,
             value: view.goOn,
@@ -178,7 +180,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
             title: Text(te ? 'అయిపోతే credits తో కొనసాగించు' : 'When it runs out, go on with credits',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             subtitle: Text(te ? 'గొంతు బిల్లుకి 5, ఫోటోకి 2 credits. ఆపితే టైప్ ఫ్రీ.' : '5 credits a voice bill, 2 a photo. Off = type, free.'),
-          )),
+          ))),
         if (askodoxPlayStoreBuild && view.owner)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
