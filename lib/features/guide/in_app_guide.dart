@@ -209,6 +209,10 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
   AskodoxGuideFlow('bill_tour', 'Make a bill', 'బిల్ వేయడం', [], [
     AskodoxGuideStep('askodoxBillStepsSearch', 'Tap an item once for 1, again for more. Many items? Search by name or number here.',
         'ఐటమ్ ఒకసారి నొక్కితే 1, మళ్ళీ నొక్కితే ఇంకొకటి. ఐటమ్స్ ఎక్కువైతే ఇక్కడ పేరు / నంబర్ తో వెతకండి.', info: true),
+    AskodoxGuideStep('askodoxBillPad', 'Tap an item, then how many: coffee, 2. No keyboard needed. Only the amount? Type 55 and tap Cash.',
+        'ఐటమ్ నొక్కి, ఎన్నో నొక్కండి: కాఫీ, 2. కీబోర్డ్ అక్కర్లేదు. మొత్తం మాత్రమే అయితే 55 నొక్కి క్యాష్ నొక్కండి.', info: true),
+    AskodoxGuideStep('askodoxBillShow', 'Show the goods to the camera: the items come on the bill by themselves. Check them, then tap Cash.',
+        'ఇచ్చిన వస్తువులు కెమెరాకి చూపించండి: ఐటమ్స్ బిల్లులో వస్తాయి. చూసుకుని క్యాష్ నొక్కండి.', info: true),
     AskodoxGuideStep('askodoxStepMic', 'Fastest: hold this mic, say "2 tea, 1 dosa, cash" and let go. The bill is made.',
         'అన్నిటికన్నా వేగం: ఈ మైక్ పట్టుకుని "రెండు టీ, ఒక దోశ, క్యాష్" అని వేలు తీయండి. బిల్లు అయిపోతుంది.', info: true),
     AskodoxGuideStep('askodoxBillStepsNext', 'Or tap Cash, UPI or Due after the items. This button has the other ways: part cash, which app.',

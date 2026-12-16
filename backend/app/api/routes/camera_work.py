@@ -93,6 +93,19 @@ def camera_read(business_id: str, body: ReadIn, request: Request) -> dict:
     return _call(_camera(request).read, business_id, user, photos, service, hint=body.hint, readers=readers)
 
 
+class GoodsIn(BaseModel):
+    images: List[Dict[str, Any]] = Field(default_factory=list, max_length=MAX_PHOTOS)
+
+
+@router.post("/businesses/{business_id}/camera-work/goods")
+def camera_goods(business_id: str, body: GoodsIn, request: Request) -> dict:
+    """What one customer is taking -> the shop's own items + counts for the bill page. Nothing saved, photo not kept."""
+    user = _user(request, "camera-goods", 30)
+    photos = _photos(body.images)
+    service = getattr(getattr(request.app.state, "container", None), "universal_image_service", None)
+    return _call(_camera(request).goods, business_id, user, photos, service)
+
+
 class SaleLineIn(BaseModel):
     name: str = Field(default="", max_length=80)
     product_id: Optional[str] = Field(default=None, max_length=64)

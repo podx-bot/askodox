@@ -296,3 +296,55 @@ class _AskodoxHoldMicState extends State<AskodoxHoldMic> {
     ]);
   }
 }
+
+/// The bill page's own number pad: always there, so the phone's keyboard never covers the page (owner 2026-12-16).
+/// Three short rows: 1 2 3 ⌫ / 4 5 6 0 / 7 8 9 and a dot (things sold by weight) or C.
+class AskodoxBillPad extends StatelessWidget {
+  const AskodoxBillPad({super.key, required this.onKey, this.dot = false, this.keyHeight = 46});
+  final ValueChanged<String> onKey;
+  final bool dot;
+  final double keyHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final te = askodoxPosTe(context);
+    final rows = [
+      const ['1', '2', '3', 'del'],
+      const ['4', '5', '6', '0'],
+      ['7', '8', '9', dot ? '.' : 'C'],
+    ];
+    Widget cell(String k) => Expanded(
+          child: SizedBox(
+            height: keyHeight,
+            child: Material(
+              color: AskodoxLook.bg,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AskodoxLook.line)),
+              child: InkWell(
+                key: Key('askodoxPadKey-$k'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onKey(k);
+                },
+                child: Center(
+                  child: k == 'del'
+                      ? Semantics(
+                          label: te ? 'తగ్గించు' : 'Take away', child: const Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
+                      : Semantics(
+                          label: k == 'C' ? (te ? 'ఖాళీ చేయి' : 'Clear') : null,
+                          child: Text(k, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
+                ),
+              ),
+            ),
+          ),
+        );
+    return Column(key: const Key('askodoxBillPad'), mainAxisSize: MainAxisSize.min, children: [
+      for (final (r, row) in rows.indexed) ...[
+        if (r > 0) const SizedBox(height: 6),
+        Row(children: [
+          for (final (i, k) in row.indexed) ...[if (i > 0) const SizedBox(width: 6), cell(k)],
+        ]),
+      ],
+    ]);
+  }
+}

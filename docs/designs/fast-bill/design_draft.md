@@ -51,3 +51,15 @@ bill by itself. 7 a saved total that differs from the shown one is said. 8 count
 9 items not loaded = words are never an amount (menu cache on the phone: later). 10 tiles already on = Cash is tapped.
 11 a broken press bills nothing; the time limit only shows the words; the buzz comes when the mic is open.
 12 the exception is in `eye-bar.md`; the bill page is asked before the cursor box.
+
+## Number pad + "Show" (owner 2026-12-16 14:15, "Yes" on the pad sample)
+He did not like the typing part: a box brings the phone keyboard up, then it has to be put away. So:
+1. The bill page has its own small pad, always there (hidden only while the item search keyboard is open, while a
+   question card is open, or on a very short screen). Item then count (coffee, 2) or count then item (2, coffee); only
+   an amount (55) + Cash is a bill too. Kg items show a dot; a whole number from 100 = grams. ⌫ after taps = one less.
+2. Tiles are two flat columns (one line each), the question moved to the line above the pad.
+3. An amount with no item uses ONE quiet server item per GST rate ("Amount"), never on a menu, never online.
+4. "Show": one photo -> `POST .../camera-work/goods` -> the shop's own items + counts. Lookalikes (tea / coffee in one cup)
+   are asked, weights and unseen counts are typed, things not on the menu are named. Never billed by the camera: the
+   person taps Cash / UPI / Due. Same daily cap as camera work; no AI credits; photo not kept.
+Next: the counter camera (a fixed phone / CCTV that asks "2 coffee, 3 tea given, Rs 60 -- make the bill?").

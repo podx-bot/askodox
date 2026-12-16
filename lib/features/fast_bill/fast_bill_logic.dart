@@ -14,8 +14,11 @@ typedef AskodoxHeardLine = ({AskodoxPosItemRef item, int qtyMilli});
 
 /// A part of the sentence the phone is not sure of: pick one of [candidates] (may be empty = not understood).
 class AskodoxHeardDoubt {
-  const AskodoxHeardDoubt(this.phrase, this.candidates);
+  const AskodoxHeardDoubt(this.phrase, this.candidates, {this.seen = -1});
   final String phrase;
+
+  /// How many the CAMERA saw (0 = could not count); -1 = this came from words.
+  final int seen;
   final List<AskodoxPosItemRef> candidates;
 }
 
