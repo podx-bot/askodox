@@ -203,10 +203,10 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
             ListTile(
               key: const Key('askodoxGuideHelpGmailPictures'),
               leading: const Icon(Icons.mail_outline_rounded),
-              title: Text(te ? 'Gmail ఫార్వర్డింగ్ బొమ్మలతో' : 'Gmail forwarding in pictures'),
-              subtitle: Text(te ? 'బ్యాంక్ మెయిల్స్ మాత్రమే ASKODOX కి పంపడం' : 'Sending only bank mails to ASKODOX'),
+              title: Text(te ? 'Gmail నోటిఫికేషన్ బొమ్మలతో' : 'Gmail notifications in pictures'),
+              subtitle: Text(te ? 'బ్యాంక్ మెయిల్ రాగానే వినిపించడానికి' : 'So a bank mail is said as it comes'),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => context.push('/me/guide/gmail-forward'),
+              onTap: () => context.push('/me/guide/gmail-app'),
             ),
           ]),
         ),

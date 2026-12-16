@@ -77,7 +77,7 @@ class AskodoxMockShot {
 }
 
 /// What a step's own button does.
-enum AskodoxPicAction { none, openSettings, checkAccess, openGmail, copyAddress, copyFilter }
+enum AskodoxPicAction { none, openSettings, checkAccess, openGmail, openGmailApp, copyAddress, copyFilter }
 
 class AskodoxPicStep {
   const AskodoxPicStep(this.te, this.en, this.shot, {this.action = AskodoxPicAction.none});
@@ -244,6 +244,67 @@ List<AskodoxPicStep> askodoxNotificationAccessSteps(String family) {
             action: AskodoxPicAction.checkAccess),
       ];
   }
+}
+
+/// Owner 2026-12-16 (no forwarding): the Gmail APP's own notifications, so that a bank mail is notified and said.
+/// part 1 = set "All"; part 2 = add another Gmail account first, then "All" for it.
+List<AskodoxPicStep> askodoxGmailAppSteps(int part) {
+  const inbox = [
+    AskodoxMockRow('☰  Search in mail', trail: AskodoxMockTrail.button, value: '●'),
+    AskodoxMockRow('Your bank', sub: 'Rs 500 credited to your account'),
+    AskodoxMockRow('Shop offers', sub: 'Weekend sale'),
+  ];
+  const all = [
+    AskodoxPicStep('కింద "Gmail తెరువు" నొక్కండి. Gmail లో పైన ఎడమవైపు "☰" నొక్కండి.', 'Tap "Open Gmail" below. In Gmail tap "☰" at the top left.',
+        AskodoxMockShot(title: 'Gmail', back: false, rows: inbox, hl: 0), action: AskodoxPicAction.openGmailApp),
+    AskodoxPicStep('లిస్ట్ చివరికి జరిపి "Settings" నొక్కండి.', 'Scroll to the end of the list and tap "Settings".',
+        AskodoxMockShot(title: 'Gmail', back: false, rows: [
+          AskodoxMockRow('Inbox', icon: Icons.inbox_rounded),
+          AskodoxMockRow('Starred', icon: Icons.star_border_rounded),
+          AskodoxMockRow('Settings', icon: Icons.settings_rounded),
+        ], hl: 2)),
+    AskodoxPicStep('బ్యాంక్ మెయిల్స్ వచ్చే మీ Gmail ఖాతా నొక్కండి.', 'Tap the Gmail account that gets your bank mails.',
+        AskodoxMockShot(title: 'Settings', rows: [
+          AskodoxMockRow('General settings'),
+          AskodoxMockRow('yourname@gmail.com', trail: AskodoxMockTrail.chevron),
+          AskodoxMockRow('Add account'),
+        ], hl: 1)),
+    AskodoxPicStep('"Notifications" నొక్కండి. (కొన్ని ఫోన్లలో "Email notifications" అని ఉంటుంది.)',
+        'Tap "Notifications". (On some phones it says "Email notifications".)',
+        AskodoxMockShot(title: 'yourname@gmail.com', rows: [
+          AskodoxMockRow('Inbox type', sub: 'Default inbox'),
+          AskodoxMockRow('Notifications', sub: 'High priority only', trail: AskodoxMockTrail.chevron),
+          AskodoxMockRow('Signature'),
+        ], hl: 1)),
+    AskodoxPicStep('"All" నొక్కండి. అంతే. బ్యాంక్ మెయిల్ రాగానే ASKODOX చెప్తుంది.', 'Tap "All". That is it: ASKODOX speaks when a bank mail comes.',
+        AskodoxMockShot(
+            title: 'yourname@gmail.com',
+            rows: [AskodoxMockRow('Notifications', sub: 'High priority only')],
+            dialogTitle: 'Notifications',
+            dialogButtons: ['All', 'High priority only', 'None'],
+            dialogHl: 0)),
+  ];
+  if (part != 2) return all;
+  return const [
+    AskodoxPicStep('కింద "Gmail తెరువు" నొక్కండి. పైన కుడివైపు మీ ఫోటో / అక్షరం ఉన్న గుండ్రం నొక్కండి.',
+        'Tap "Open Gmail" below. Tap the round photo / letter at the top right.',
+        AskodoxMockShot(title: 'Gmail', back: false, topIcon: Icons.person_rounded, hlTop: true, rows: inbox),
+        action: AskodoxPicAction.openGmailApp),
+    AskodoxPicStep('"Add another account" నొక్కండి.', 'Tap "Add another account".',
+        AskodoxMockShot(title: 'Google', back: false, rows: [
+          AskodoxMockRow('yourname@gmail.com', icon: Icons.person_rounded),
+          AskodoxMockRow('Add another account', icon: Icons.person_add_alt_1_rounded),
+          AskodoxMockRow('Manage accounts on this device'),
+        ], hl: 1)),
+    AskodoxPicStep('"Google" నొక్కి, ఆ Gmail ID, password ఇవ్వండి. Password Google కి మాత్రమే; ASKODOX దాన్ని చూడదు, అడగదు.',
+        'Tap "Google" and enter that Gmail ID and password. The password goes to Google only; ASKODOX never sees or asks for it.',
+        AskodoxMockShot(title: 'Set up email', rows: [
+          AskodoxMockRow('Google', trail: AskodoxMockTrail.chevron),
+          AskodoxMockRow('Outlook, Hotmail, and Live'),
+          AskodoxMockRow('Yahoo'),
+        ], hl: 0)),
+    ...all,
+  ];
 }
 
 /// Where each part of the payment-mail Gmail guide (its 4 steps) starts in [askodoxGmailForwardSteps].

@@ -109,10 +109,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the shop counter home (list of my shops, set up a shop): open the shop counter, stock, GST bills, KOT for a restaurant"),
     ("pos_payment_alerts", "/me/payments/phone", "Payment voice alerts", "Payment voice alerts",
      "UPI payment sound alerts for the shop (soundbox on the phone): turn payment-app / bank SMS alerts on, set up notification access"),
-    # Owner 2026-12-08: the bank's alert e-mail straight to ASKODOX (third source next to notifications and SMS).
-    ("payment_mail", "/me/payments/mail", "ASKODOX payment mail", "ASKODOX payment mail",
-     "bank alert e-mails straight to ASKODOX: my own random ASKODOX mail address, Gmail forward of bank mails only, "
-     "bank mail when no SMS / notification comes (small payments), fake bank mail check and block"),
+    # Owner 2026-12-16: one switch, no Gmail connect, no forwarding (the phone reads its own mail app's notification).
+    ("payment_mail", "/me/payments/phone", "Bank mails in payment voice", "బ్యాంక్ మెయిల్స్ వినిపించు",
+     "say bank alert e-mails (Gmail, Outlook ...) as payments: one ON / OFF switch on My phone payments, no Gmail "
+     "connect, no forwarding, no password; only bank mails are read, from the phone's own mail notification"),
     # Owner 2026-12-08: ASKODOX as the phone's digital assistant + optional ASKODOX home screen (one-time setup).
     ("phone_os_setup", "/phone-os", "ASKODOX phone setup", "ASKODOX phone setup",
      "make ASKODOX the phone's default / digital assistant (open it from any app with the assistant gesture or power "
