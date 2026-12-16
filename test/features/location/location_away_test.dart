@@ -116,7 +116,10 @@ void main() {
       child: const MaterialApp(home: Scaffold(body: AskodoxPlaceMovedCard())),
     ));
     expect(find.textContaining('Town B'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxPlaceMovedBack')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('askodoxPlaceMovedBack')));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxPlaceMoved')), findsNothing);
     expect(c.state.headerLocation, 'Town A');

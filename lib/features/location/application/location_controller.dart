@@ -334,6 +334,7 @@ class LocationController extends StateNotifier<LocationState> {
   Future<void> keepOldPlace() async {
     final old = state.movedFrom, here = state.defaultLocation;
     if (old == null) return;
+    state = state.copyWith(clearMoved: true); // the line goes at once
     if (here != null) {
       try {
         await (await SharedPreferences.getInstance())
