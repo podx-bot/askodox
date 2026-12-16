@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, open_question, romanized_reading
+from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, open_question, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -189,7 +189,8 @@ GUIDE_ANSWER_RULES = (
     "2. What to do now -- numbered steps, one action each; when a form or screen is shown, say what to choose "
     "or type in each field that matters, using the user's own situation from the conversation.\n"
     "3. Watch out -- at most 3 short points (common mistakes, things that must match, what NOT to click). Write every "
-    "heading in the user's language (Telugu: 'జాగ్రత్తలు' for Watch out, 'తర్వాత' for Next).\n"
+    "heading in the user's language AND in the same letters as the rest of the answer (Telugu script: 'జాగ్రత్తలు' for "
+    "Watch out, 'తర్వాత' for Next; Telugu in English letters: 'Jagrattalu', 'Tarvata').\n"
     "4. Next -- one line: what comes after this step, or what to send next (e.g. a photo of the next screen).\n"
     "When the person asks for it short (in any words: 'in short', 'briefly', 'చిన్నగా చెప్పు'), forget the order above: "
     "only the 2-3 things to do that matter most, one short line each, about 200 characters in all -- no heading, no "
@@ -1573,6 +1574,7 @@ class UniversalAIAssistantService:
             + _reply_language_rule(locale, user_text)
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
+            + kit_pages.prompt_block(user_text, history)
             + answer_corrections.prompt_block(lessons)
             + romanized_reading.prompt_block(reading)
             + f"Conversation so far JSON: {json.dumps(history, ensure_ascii=False)}\n"
@@ -2154,6 +2156,7 @@ class UniversalAIAssistantService:
             + advice_memory.prompt_block(ledger)
             + _reply_language_rule(locale, self.own_words(message)) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
+            + kit_pages.prompt_block(self.own_words(message), compact_history)
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)

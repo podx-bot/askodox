@@ -377,11 +377,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     if override:
         decision = {**decision, "reply": override, "mode": "advice", "transactional": False, "search_ready": False}
     decision = _own_shop_order(request, payload, decision)
-    if "lang_lock" not in capabilities and isinstance(decision.get("reply"), str):
+    from app.services import script_match
+    if isinstance(decision.get("reply"), str) and (
+            "lang_lock" not in capabilities or script_match.stray_native(user_words, decision["reply"])):
         # Typed in English letters but answered in a native script (the model ignored the SCRIPT RULE, or a fixed
         # Telugu header was added by _own_shop_order above): one
-        # rewrite in English letters, only then. A language the person chose (lang_lock) is never touched.
-        from app.services import script_match
+        # rewrite in English letters, only then. A language the person chose (lang_lock) is never touched, except an
+        # answer already in English letters with a few native words left in it.
         decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
 
     _record_knowledge_gap(container, decision, payload)
