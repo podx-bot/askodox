@@ -19,6 +19,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_bill_photo_screen.dart';
 import '../pos/presentation/pos_common.dart';
+import '../shop_plans/shop_plan_limit.dart';
 import 'camera_work_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -282,6 +283,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     try {
       await job();
     } on AskodoxPosException catch (e) {
+      if (e.code == 'PLAN_LIMIT' && mounted) unawaited(askodoxShowPlanLimit(context, widget.businessId, 'photo'));
       _note = e.code == 'AI_CREDITS_LOW' || e.detail.contains('AI_CREDITS_LOW')
           ? (_te
               ? 'AI క్రెడిట్స్ అయిపోయాయి. వాయిస్ లేకుండా చేయగలను.'

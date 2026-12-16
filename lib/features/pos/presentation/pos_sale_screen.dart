@@ -628,6 +628,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       lines.add(AskodoxFastLine(id: l.item.id, name: '${p['name']}', qtyMilli: l.qtyMilli, pricePaise: price));
     }
     final bill = AskodoxFastBill(
+      byVoice: true,
       lines: lines,
       summary: [
         for (final l in heard.lines)

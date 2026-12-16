@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../pos/data/pos_repository.dart';
+import '../shop_plans/shop_plan_data.dart';
 import '../steps/domain/step_logic.dart' show askodoxLinePaise;
 import 'fast_bill_logic.dart';
 
@@ -29,7 +30,7 @@ enum AskodoxFastStage { holding, sending, waiting, saved, kept, refused }
 
 /// One cash bill made by one word / one tap.
 class AskodoxFastBill {
-  AskodoxFastBill({required this.lines, required this.summary, String? txn, DateTime? at})
+  AskodoxFastBill({required this.lines, required this.summary, this.byVoice = false, String? txn, DateTime? at})
       : txn = txn ?? askodoxNewTxnId(),
         at = at ?? DateTime.now();
 
@@ -37,6 +38,7 @@ class AskodoxFastBill {
         txn: '${j['txn']}',
         at: DateTime.fromMillisecondsSinceEpoch(askodoxPosInt(j['at'])),
         summary: '${j['summary']}',
+        byVoice: j['voice'] == true,
         lines: [
           for (final l in askodoxPosList(j['lines']))
             AskodoxFastLine(
@@ -48,6 +50,9 @@ class AskodoxFastBill {
 
   /// "1 coffee, 2 tea".
   final String summary;
+
+  /// Said, not tapped: counted once in the shop's plan when the bill is saved (never in its way).
+  final bool byVoice;
 
   /// The sale's id: however often it is sent, it is one bill.
   final String txn;
@@ -63,6 +68,7 @@ class AskodoxFastBill {
         'txn': txn,
         'at': at.millisecondsSinceEpoch,
         'summary': summary,
+        if (byVoice) 'voice': true,
         'lines': [
           for (final l in lines) {'id': l.id, 'name': l.name, 'qty': l.qtyMilli, 'price': l.pricePaise},
         ],
@@ -86,7 +92,8 @@ class AskodoxFastBill {
 /// written on the phone the moment it is made and stays there until the server (or the offline queue) has it: the app
 /// being closed never loses a paid bill, and a bill is only ever sent again under the same id, never made twice.
 class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
-  AskodoxFastBillDesk(this._repoNow, this._queueNow, this.businessId, {this.hold = askodoxFastHold}) {
+  AskodoxFastBillDesk(this._repoNow, this._queueNow, this.businessId, {this.hold = askodoxFastHold, Future<void> Function(String businessId, String ref)? voiceUsed})
+      : _voiceUsed = voiceUsed {
     WidgetsBinding.instance.addObserver(this);
     unawaited(_start());
   }
@@ -96,6 +103,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   final AskodoxPosOfflineQueue Function() _queueNow;
   final String businessId;
   final Duration hold;
+  final Future<void> Function(String businessId, String ref)? _voiceUsed;
 
   /// The bill on the card (the newest).
   AskodoxFastBill? current;
@@ -326,6 +334,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _count(AskodoxFastBill bill) async {
+    if (bill.byVoice) unawaited(_voiceUsed?.call(businessId, bill.txn));
     final sig = askodoxFastSig(bill.qty);
     usual[sig] = ((usual[sig]?.$1 ?? 0) + 1, bill.at.millisecondsSinceEpoch);
     if (usual.length > 60) {
@@ -362,4 +371,5 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
 
 /// One desk per shop for the whole app run (a page that closes never takes a bill with it).
 final askodoxFastBillDeskProvider = ChangeNotifierProvider.family<AskodoxFastBillDesk, String>((ref, businessId) => AskodoxFastBillDesk(
-    () => ref.read(askodoxPosRepositoryProvider), () => ref.read(askodoxPosQueueProvider), businessId));
+    () => ref.read(askodoxPosRepositoryProvider), () => ref.read(askodoxPosQueueProvider), businessId,
+    voiceUsed: (id, txn) => ref.read(askodoxShopPlanDeskProvider).usedVoice(id, txn)));

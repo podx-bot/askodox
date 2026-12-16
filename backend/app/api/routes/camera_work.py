@@ -90,7 +90,13 @@ def camera_read(business_id: str, body: ReadIn, request: Request) -> dict:
         "menu_board": lambda imgs: _desk(request).parse_menu_photo(business_id, user, imgs, service),
         "supplier_bill": lambda imgs: _bill_photo(request).preview(business_id, user, imgs, service),
     }
-    return _call(_camera(request).read, business_id, user, photos, service, hint=body.hint, readers=readers)
+    from app.api.routes.shop_plans import plan_use
+
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_camera(request).read, business_id, user, photos, service, hint=body.hint, readers=readers)
+        if out.get("kind") in (None, "", "other"):
+            use.empty()
+    return out
 
 
 class SaleLineIn(BaseModel):
@@ -214,7 +220,7 @@ def camera_reel(business_id: str, body: ReelIn, request: Request) -> dict:
             credits = ai_credits(container)
             ref = f"camreel:{uuid.uuid4().hex}"
             try:
-                credits.reserve(user, "photo_read", ref)
+                credits.reserve(user, "photo_read", ref, business_id=business_id)
             except CreditsError as error:
                 if error.code == "insufficient":
                     raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None

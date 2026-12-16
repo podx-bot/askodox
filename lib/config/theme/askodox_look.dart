@@ -63,6 +63,12 @@ abstract final class AskodoxLook {
   static const guideGold = Color(0xFFE2B33C);
   static const guideDim = Color(0xA3041C22);
 
+  /// Shop plan cards (owner 2026-12-16): the metal band on top of each card, dark letters on it.
+  static const planSilver = Color(0xFFCBD3DB);
+  static const planGold = Color(0xFFF2C14E);
+  static const planPlatinum = Color(0xFFB4CCD3);
+  static const planDiamond = Color(0xFFA9DAF6);
+
   /// Picture guides draw OTHER apps' plain pages (phone settings, Gmail in Chrome): their own neutral colours,
   /// so the picture looks like what the person will see.
   static const mockPage = Color(0xFFFFFFFF);

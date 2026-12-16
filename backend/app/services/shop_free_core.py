@@ -38,7 +38,7 @@ FREE_FOREVER: Tuple[Dict[str, Any], ...] = (
     {
         "key": "quick_bill",
         "label": "Quick బిల్",
-        "what": "బిల్ చేయడం, save, print / WhatsApp పంపడం, పాత బిల్లులు చూడడం.",
+        "what": "టైప్ చేసి బిల్ చేయడం, save, print / WhatsApp పంపడం, పాత బిల్లులు చూడడం.",
         "routes": (
             r"^/api/pos/businesses/\{business_id\}/(invoices|drafts|bills)(/|$)",
             r"^/api/pos/me/bills(/|$)",
@@ -67,7 +67,7 @@ FREE_FOREVER: Tuple[Dict[str, Any], ...] = (
 # Words that mean "this costs the shop something": none may appear in the handler of a free-forever route.
 CHARGE_MARKERS: Tuple[str, ...] = (
     "_reserve_credits", "ai_credits", ".reserve(", "AI_CREDITS_LOW", "status_code=402", "entitlement",
-    "PAYMENT_REQUIRED", "plan_required",
+    "PAYMENT_REQUIRED", "plan_required", "shop_plans", "plan_use", "PLAN_LIMIT",
 )
 
 
