@@ -41,6 +41,25 @@ def test_a_paid_counter_parcel_closes_by_itself_an_unpaid_one_waits(env):
     assert desk.order(shop, OWNER, later)["stage"] == "packed"
 
 
+@pytest.mark.parametrize("hour_utc", [2, 8, 16, 18, 21])  # 7:30 AM, 1:30 PM, 9:30 PM, 11:30 PM, 2:30 AM in India
+def test_a_counter_order_is_for_now_even_after_the_usual_hours(env, hour_utc):
+    """2026-12-16: a parcel sold at the counter after 9 PM was promised for the next morning and stayed Preparing. An order
+    sent from home at night still waits for the opening."""
+    from app.services.delivery_promise import promise
+
+    store, desk, _, shop, _, _ = env
+    at = datetime.now(timezone.utc).replace(hour=hour_utc, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    desk._now = lambda: at
+    with store._connect() as conn:
+        here = promise(conn, shop, "takeaway", at, at_shop=True)["by"]
+        home = promise(conn, shop, "takeaway", at)["by"]
+    assert datetime.fromisoformat(here) - at <= timedelta(hours=1)
+    if hour_utc in (16, 18, 21):
+        assert datetime.fromisoformat(home) - at > timedelta(hours=3)
+    order = _fast(env, f"ctr-night-{hour_utc:04d}", kind="takeaway", pay="cash")["order"]
+    assert datetime.fromisoformat(order["promise"]["by"]) - at <= timedelta(hours=1)
+
+
 def test_delivery_asks_the_shops_own_people_and_no_address_is_fine(env):
     _, desk, jobs, shop, _, _ = env
     out = _fast(env, "ctr-fast-0004", kind="delivery", phone="9400000811", ready_min=10)

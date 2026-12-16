@@ -272,6 +272,54 @@ object PaymentAlertParser {
     }
 
     /**
+     * Owner's phone 2026-12-16 (HDFC "Rs.1.00 has been successfully credited to your HDFC Bank account ending in 4321"
+     * under a "Get rewarded / Monthly Cashback" banner: no voice, no row): a bank's MAIL carries adverts, help lines and
+     * fraud tips around ONE sentence about the money. That sentence is read on its own; the reference and the payer come
+     * from the whole mail. Only for a sender the caller already proved to be a bank ([bankMail]); the sentence must
+     * name the person's own account. A mail that says failed / reversed / pending anywhere, or looks fake, is read whole
+     * (and so stays not-money), and the person's own correction of that kind of mail always wins.
+     */
+    fun parseBankMail(
+        title: String?,
+        text: String?,
+        moreIncoming: Collection<String> = emptyList(),
+        moreReject: Collection<String> = emptyList(),
+        learnedIn: Collection<String> = emptyList(),
+        learnedOut: Collection<String> = emptyList(),
+        learnedKinds: Map<String, String> = emptyMap(),
+    ): Result {
+        val whole = parse(title, text, moreIncoming, moreReject, learnedIn, learnedOut, learnedKinds)
+        val body = text?.replace('\n', ' ')?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return whole
+        if (learnedKinds.containsKey(skeleton(withoutBoilerplate(body))) || mailNotDone.containsMatchIn(body) ||
+            fakeSigns(body).isNotEmpty()) return whole
+        for (sentence in mailSentence.split(body)) {
+            if (paymentAmounts(sentence).isEmpty()) continue
+            val acct = accountTail(sentence) ?: continue
+            when (val one = parse(null, sentence)) {
+                is Result.Accepted -> return one.copy(reference = rrn(body) ?: one.reference, payer = one.payer ?: payerOf(title, body),
+                    account = acct)
+                is Result.Outgoing -> return one.copy(party = one.party ?: payeeName(body), account = acct)
+                else -> {}
+            }
+        }
+        return whole
+    }
+
+    /** A new sentence: after . ! ? : or >> and before a capital letter / a greeting ("Rs.1.00" and "A/c no. XX1" stay whole). */
+    private val mailSentence = Regex("""(?:(?<=[.!?]|>>)\s+(?=[A-Z])|\s+(?=Dear\s+(?:Customer|Sir|Madam)\b))(?<!\bno\.\s)(?<!\bRs\.\s)""")
+    private val mailNotDone = Regex(
+        """(?i)\b(?:failed|declined|unsuccessful|reversed|pending|not\s+(?:been\s+)?(?:processed|completed|credited|debited))\b""")
+
+    /** Words about a bank ACCOUNT (an alert, even when only its subject reached the phone); a card / loan advert is not. */
+    fun mailAboutBankAccount(title: String?, text: String?): Boolean =
+        text != null && Regex("""(?i)\b(?:a/c|acct|account)(?![a-z])""").containsMatchIn(text) &&
+            (bankMail(title) || Regex("""(?i)\bbank\b""").containsMatchIn(text))
+
+    /** A mail whose words name a bank next to an own account ("your HDFC Bank account ending 4321"). Never enough alone. */
+    fun namesOwnBankAccount(text: String?): Boolean =
+        text != null && Regex("""(?i)\bbank\b""").containsMatchIn(text) && accountTail(text.replace('\n', ' ')) != null
+
+    /**
      * The payer's name from a notification's title AND text (owner 2026-11-22: the name was on the notification but
      * never spoken). Apps split one sentence over the two: title "₹300 received" + text "from RAMESH KUMAR", or
      * title "RAMESH KUMAR" + text "sent you ₹300". The text alone first, then the title alone, then both together.
@@ -909,6 +957,8 @@ object PaymentAlertParser {
         Regex("""received\s+$AMT\s+from\s+(.{2,60}?)(?:\s+(?:on|via|in|to|at)\b|[.,!]|$)""", RegexOption.IGNORE_CASE), // Paytm
         Regex("""upi/p2[am]/\d+/([A-Za-z][A-Za-z .]{1,40}?)(?:/|$END)""", RegexOption.IGNORE_CASE),     // Axis
         Regex("""$AMT\s+received\s+from\s+(.{2,60}?)(?:\s+(?:on|via|in|to|at)\b|[.,!]|$)""", RegexOption.IGNORE_CASE),
+        // HDFC credit e-mail (owner 2026-12-16): "b. Sender: RAVI TEJA (VPA: ******teja@ybl)".
+        Regex("""\bsender\s*(?:name)?\s*:\s*([A-Za-z][A-Za-z .]{1,40}?)\s*(?:\(|,|\bc\.|$)""", RegexOption.IGNORE_CASE),
         // MUST stay last (payerName applies it only to the text after the credit word).
         // Bank SMS: "... by|from NAME" anywhere AFTER the credit word (payerName passes only that part).
         Regex("""(?:^|\s)(?:by|from)\s+(?:upi\s*[-/:]?\s*|(?:a/c\s+linked\s+to\s+)?vpa\s+)?([A-Za-z][A-Za-z0-9 .@_-]{1,50}?)$END""", RegexOption.IGNORE_CASE),

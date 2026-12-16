@@ -22,6 +22,8 @@ Map<String, Object?>? askodoxMissedMail(Object? mailLast, DateTime? since) {
   final m = mailLast.map((k, v) => MapEntry('$k', v));
   if (!const {'ignored', 'unknown', 'account_off'}.contains(m['result'])) return null;
   final at = m['at'] is num ? DateTime.fromMillisecondsSinceEpoch((m['at']! as num).toInt()) : null;
+  // Once this phone has read a bank mail, a mail without a payment (a statement, an advert) is no news.
+  if (since != null && m['result'] == 'ignored') return null;
   if (at == null || (since != null && !at.isAfter(since))) return null;
   return m;
 }
