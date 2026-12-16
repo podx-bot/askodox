@@ -43,23 +43,43 @@ class AskodoxCounterKindChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
-    return SizedBox(
-      height: 40,
-      child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-        for (final (id, en, tel, icon) in askodoxCounterOrderKinds)
-          if (food || id != 'dine_in')
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                key: Key('askodoxCounterKind-$id'),
-                avatar: Icon(icon, size: 16),
-                label: Text(te ? tel : en),
+    final shown = [for (final k in askodoxCounterOrderKinds) if (food || k.$1 != 'dine_in') k];
+    // All of them side by side: on his phone Delivery was cut off at the edge.
+    return Row(children: [
+      for (final (i, (id, en, tel, icon)) in shown.indexed) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(
+          child: Material(
+            color: kind == id ? AskodoxLook.raised : AskodoxLook.sheet,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: kind == id ? AskodoxLook.accent : AskodoxLook.line, width: kind == id ? 2.5 : 1.5)),
+            child: InkWell(
+              key: Key('askodoxCounterKind-$id'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => onKind(id),
+              child: Semantics(
+                button: true,
                 selected: kind == id,
-                onSelected: (_) => onKind(id),
+                child: SizedBox(
+                  height: 48,
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(icon, size: 18, color: kind == id ? AskodoxLook.text : AskodoxLook.muted),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: FittedBox(
+                        child: Text(te ? tel : en,
+                            style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                      ),
+                    ),
+                  ]),
+                ),
               ),
             ),
-      ])),
-    );
+          ),
+        ),
+      ],
+    ]);
   }
 }
 
@@ -321,7 +341,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
         'free' => te ? 'ఖాళీ' : 'free',
         'busy' => te ? 'పనిలో' : 'on a job',
         'off' => te ? 'ఆఫ్' : 'off',
-        _ => te ? 'తెలియదు' : 'not set',
+        _ => '', // never said: only the name
       };
 
   Widget _head(String text) => Padding(
@@ -398,6 +418,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                     child: Text(te ? 'మార్చు' : 'Change'),
                   ),
                 ]),
+                const SizedBox(height: 10),
                 TextField(
                     key: const Key('askodoxCounterName'),
                     controller: _name,
@@ -433,7 +454,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                   for (final p in _people)
                     choice(
                         'askodoxCounterRider-${p['id']}',
-                        '${p['label']} · ${_colourWord('${p['colour']}', te)}',
+                        [p['label'], _colourWord('${p['colour']}', te)].where((w) => '$w'.isNotEmpty).join(' · '),
                         _rider == '${p['id']}',
                         () => _pickRider('${p['id']}', '${p['label']}')),
                   choice('askodoxCounterRider-later', te ? 'తర్వాత చెప్తాను' : 'I will say later', _rider.isEmpty, () => _pickRider('', '')),
