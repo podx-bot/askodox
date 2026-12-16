@@ -42,6 +42,10 @@ PROVIDERS: dict[str, dict[str, Any]] = {
                "dashboard": "https://platform.openai.com/usage"},
     "sarvam": {"label": "Sarvam (voice STT / TTS)", "usage": (), "fallback": "device voice",
                "dashboard": "https://dashboard.sarvam.ai/"},
+    "anthropic": {"label": "Claude (chat brain)", "usage": (), "fallback": "gemini",
+                  "dashboard": "https://platform.claude.com/settings/billing"},
+    "elevenlabs": {"label": "ElevenLabs (reply voice)", "usage": (), "fallback": "sarvam",
+                   "dashboard": "https://elevenlabs.io/app/subscription"},
     # Payment gateway: no API credit balance; its state is Razorpay's own answer
     # to an authenticated read-only call (payment_gateway_health).
     "razorpay": {"label": "Razorpay (payment gateway)", "usage": (), "fallback": None,
@@ -172,6 +176,34 @@ def _state(name: str, container: Any) -> dict[str, Any]:
             "last_success_at": worst.get("last_success_at"), "http_status": worst.get("last_status_code")}
 
 
+_eleven: dict[str, Any] = {}  # the last real answer of ElevenLabs about its own characters
+
+
+def refresh_elevenlabs(http: Any = None) -> bool:
+    """Ask ElevenLabs how many characters are left (read only, free). False = it did not say (the voice key may not be
+    allowed to read it): then the balance stays UNKNOWN."""
+    from app.services.elevenlabs_tts import api_key
+
+    key = api_key()
+    if not key:
+        return False
+    try:
+        import httpx
+
+        answer = (http or httpx).get("https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": key}, timeout=8)
+        data = answer.json() if answer.status_code == 200 else {}
+        limit, used = int(data.get("character_limit") or 0), int(data.get("character_count") or 0)
+    except Exception:
+        return False
+    if limit <= 0:
+        return False
+    reset = data.get("next_character_count_reset_unix")
+    _eleven.clear()
+    _eleven.update(limit=limit, remaining=max(0, limit - used), at=time.time(),
+                   reset_at=datetime.fromtimestamp(int(reset), timezone.utc).isoformat() if reset else None)
+    return True
+
+
 def _credits(name: str, live: dict[str, Any], usage: dict[str, Any], budget: dict[str, Any] | None,
              now: datetime) -> dict[str, Any]:
     rate = live.get("rate") or {}
@@ -187,6 +219,11 @@ def _credits(name: str, live: dict[str, Any], usage: dict[str, Any], budget: dic
     if live.get("state") == "QUOTA_EXHAUSTED":
         return {"source": "provider", "label": "provider refused for credit / quota", "remaining_pct": 0.0,
                 "used_pct": 100.0, "reset_at": None}
+    if name == "elevenlabs" and _eleven and time.time() - _eleven["at"] < 6 * 3600:
+        left = 100.0 * _eleven["remaining"] / _eleven["limit"]
+        return {"source": "provider", "label": "reported by ElevenLabs (characters)", "limit": _eleven["limit"],
+                "remaining": _eleven["remaining"], "remaining_pct": round(left, 1), "used_pct": round(100 - left, 1),
+                "reset_at": _eleven["reset_at"]}
     spend = (usage.get("estimated_cost_inr") or {}).get("month")
     if budget and budget.get("monthly_budget_inr") and spend is not None:
         total = float(budget["monthly_budget_inr"])

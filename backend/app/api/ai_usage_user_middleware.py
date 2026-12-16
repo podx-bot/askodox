@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.services import ai_usage_meter
+from app.services import ai_usage_meter, ops_alerts
 from app.services.session_tokens import issued_at_of, verify_token
 
 
@@ -34,19 +34,30 @@ class AiUsageUserMiddleware:
                     break
         except Exception:
             user = ""
-        if not user:
-            return await self.app(scope, receive, send)
-        token = ai_usage_meter.bind_user(user)
         status = 0
 
         async def watch(message):  # type: ignore[no-untyped-def]
             nonlocal status
             if message.get("type") == "http.response.start":
                 status = int(message.get("status") or 0)
+                if status == 500:  # alerts (owner 2026-12-16): only which page, never who or what
+                    ops_alerts.note_error("server", str(scope.get("path") or ""))
             await send(message)
 
+        async def counted():  # type: ignore[no-untyped-def]
+            try:
+                return await self.app(scope, receive, watch)
+            except Exception:
+                if status != 500:
+                    ops_alerts.note_error("server", str(scope.get("path") or ""))
+                raise
+
+        if not user:
+            return await counted()
+        token = ai_usage_meter.bind_user(user)
+
         try:
-            return await self.app(scope, receive, watch)
+            return await counted()
         finally:
             side = ai_usage_meter.current_side()
             ai_usage_meter.reset_user(token)

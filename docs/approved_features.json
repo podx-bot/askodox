@@ -7196,6 +7196,49 @@
       }
     },
     {
+      "id": "own_bills_gst_and_owner_alerts",
+      "name": "Our own bills by month and alerts on the phone",
+      "purpose": "Owner 2026-12-16: the bills ASKODOX pays come in by themselves as PDFs, ready when GST is filed; tell us when a quota, key, build, affiliate item or the server goes wrong.",
+      "expected_behavior": "GET /admin/cc/own-bills (finance:view) = one month's bills: mailed to a private address or added by hand, files sealed, a value kept only when the bill's text holds it, unproven / new senders, photos and bills without our GSTIN always ask for a look, rupees of a foreign bill are never guessed, no tax is worked out, nothing is sent. Pack = ZIP of the files + Excel. GET /admin/cc/alerts = one alert per fault, opens after real evidence, closes itself only when seen right again ('could not look' changes nothing), pushed once to staff who may see it, orange ones not at night. Commission links are never opened.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/own-bills",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/own-bills/pack/{month}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/alerts",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_own_bills_alerts.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
       "id": "usage_report_support_desk",
       "name": "Usage report and support desk in the Command Center",
       "purpose": "Owner 2026-12-16: who uses ASKODOX, how much, own or business, which business, daily users, what to do to grow, and everything waiting for customer support.",
