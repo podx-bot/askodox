@@ -60,7 +60,8 @@ def test_deep_turn_keeps_model_thinking_and_uses_the_strongest_model():
     S = svc.UniversalAIAssistantService
     svc._REQUEST.deep = True
     try:
-        assert S._quick_thinking("claude-haiku-5-5") == {}
+        assert S._quick_thinking("claude-sonnet-5-5") == {}, "the long writer thinks"
+        assert S._quick_thinking("claude-haiku-5-5") == {"thinking": {"type": "disabled"}}, "the small steps do not"
     finally:
         svc._REQUEST.deep = False
     assert S._quick_thinking("claude-haiku-5-5") == {"thinking": {"type": "disabled"}}
