@@ -180,6 +180,7 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           startVideo: state.uri.queryParameters['video'] == '1',
           startPhoto: state.uri.queryParameters['photo'] == '1',
+          startAdd: state.uri.queryParameters['add'] == '1',
           startSite: state.uri.queryParameters['site'])),
   GoRoute(
       path: '/desk/:id/settings',
