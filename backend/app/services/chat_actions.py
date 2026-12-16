@@ -110,7 +110,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("pos_payment_alerts", "/me/payments/phone", "Payment voice alerts", "Payment voice alerts",
      "UPI payment sound alerts for the shop (soundbox on the phone): turn payment-app / bank SMS alerts on, set up notification access"),
     # Owner 2026-12-16: one switch, no Gmail connect, no forwarding (the phone reads its own mail app's notification).
-    ("payment_mail", "/me/payments/phone?open=mail", "Bank mails in payment voice", "బ్యాంక్ మెయిల్స్ వినిపించు",
+    ("payment_mail", "/me/payments/phone", "Bank mails in payment voice", "బ్యాంక్ మెయిల్స్ వినిపించు",
      "say bank alert e-mails (Gmail, Outlook ...) as payments: one ON / OFF switch on My phone payments, no Gmail "
      "connect, no forwarding, no password; only bank mails are read, from the phone's own mail notification"),
     # Owner 2026-12-08: ASKODOX as the phone's digital assistant + optional ASKODOX home screen (one-time setup).
