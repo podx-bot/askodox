@@ -196,30 +196,6 @@ String askodoxAttachmentMimeType(String filename) {
   };
 }
 
-String askodoxContinuationReply({
-  required String previousUserTurn,
-  required bool telugu,
-}) {
-  final context = previousUserTurn.trim().replaceAll(RegExp(r'\s+'), ' ');
-  final shortContext = context.length <= 72
-      ? context
-      : '${context.substring(0, 69)}…';
-  return telugu
-      ? 'మనం “$shortContext” నుంచి కొనసాగిద్దాం. ఇప్పుడు మొదటి పని: ఆ ప్లాన్‌లో ఇంకా పూర్తికాని మొదటి అంశాన్ని ఎంచుకుని దానికి కావాల్సిన ఒక చిన్న చర్యను పూర్తి చేద్దాం. అది పూర్తయ్యాక తదుపరి అంశానికి వెళ్దాం.'
-      : 'Let’s continue from “$shortContext”. Next step: choose the first unfinished item in that plan and complete one small action for it. Then we’ll move to the next item.';
-}
-
-    bool askodoxIsGenericAssistantReply(String reply) {
-      final normalized = reply.trim().toLowerCase();
-      return normalized.isEmpty ||
-      normalized == 'understood' ||
-      normalized == 'got it' ||
-      normalized == 'okay' ||
-      normalized == 'ok' ||
-      normalized == 'continuing your request.' ||
-      normalized == 'understood. continuing your request.';
-    }
-
 // Injectable so widget tests can drive the whole chat → matching → results
 // flow without the network. Production uses the same default instances the
 // screen always constructed directly.
@@ -3584,12 +3560,6 @@ class _AskodoxPrimaryHomeScreenState
       }
     }
 
-    final previous = _previousUserTurn();
-    final isGeneralContinuation = !aiUsable &&
-      !transactional &&
-      previous != null &&
-      (_isContinuation(text.toLowerCase()) ||
-        _looksLikeGeneralFollowUp(text.toLowerCase()));
     var reply = needClarification != null
       ? (_te ? needClarification.teluguQuestion : needClarification.question)
       // A video ask answers from the REAL results (or the next detail it
@@ -3598,9 +3568,7 @@ class _AskodoxPrimaryHomeScreenState
         ? askodoxResultsReply(results, telugu: _te)
       : videoAsk && detailQuestion != null && detailQuestion.trim().isNotEmpty
         ? askodoxDetailQuestionReply(detailQuestion, telugu: _te)
-      : aiUsable &&
-        !(isGeneralContinuation &&
-          askodoxIsGenericAssistantReply(decision!.reply))
+      : aiUsable
       ? decision!.reply.trim()
       : wantsHuman
         ? askodoxHumanActionReply(telugu: _te)
@@ -3610,16 +3578,11 @@ class _AskodoxPrimaryHomeScreenState
             moneyEvents, DateTime.now(), _lang)
       : discussOnly && askodoxOptionFactsOf(explicitContext) != null
         ? askodoxOptionReply(askodoxOptionFactsOf(explicitContext)!, telugu: _te)
-      : isGeneralContinuation
-        ? askodoxContinuationReply(
-          previousUserTurn: previous,
-          telugu: _te,
-          )
-        : detailQuestion != null && detailQuestion.trim().isNotEmpty
+      : detailQuestion != null && detailQuestion.trim().isNotEmpty
           ? askodoxDetailQuestionReply(detailQuestion, telugu: _te)
           : results != null
             ? askodoxResultsReply(results, telugu: _te)
-            : _fallbackAssistantReply(text, _te);
+            : _fallbackAssistantReply(_te);
 
     // No false success: without cards on screen this turn the reply never
     // claims "showing / finding options" (APK 1292), and it never restates
@@ -5346,112 +5309,14 @@ class _AskodoxPrimaryHomeScreenState
     }
   }
 
-  String _fallbackAssistantReply(String text, bool te) {
+  String _fallbackAssistantReply(bool te) {
     // The server was changing to a new version and the question never reached it: say that, not a filler sentence.
     if (AskodoxServerRestart.instance.waiting.value) return askodoxRestartWords(te ? 'te' : 'en');
-    final q = text.toLowerCase();
-    if (_has(q, ['job', 'jobs', 'ఉద్యోగం', 'జాబ్', 'computer operator'])) {
-      return te
-          ? 'మీరు ఉద్యోగం కోసం చూస్తున్నారు. మీ అవసరానికి సరిపోయే స్థానిక ఉద్యోగ అవకాశాలను చూపిస్తున్నాను.'
-          : 'You’re looking for a job. I’m showing local openings that match your request.';
-    }
-    if (_has(q, [
-      'ac repair',
-      'repair',
-      'service provider',
-      'plumber',
-      'electrician',
-      'మెకానిక్',
-      'రిపేర్',
-      'సర్వీస్ కావాలి'
-    ])) {
-      return te
-          ? 'మీకు సర్వీస్ ప్రొవైడర్ కావాలి. దగ్గరలో అందుబాటులో ఉన్న సరైన ప్రొవైడర్లను చూపిస్తున్నాను.'
-          : 'You need a service provider. Here are relevant nearby providers available to help.';
-    }
-    if (_has(q, ['ride', 'carpool', 'driver', 'passenger', 'రైడ్'])) {
-      return te
-          ? 'మీ రైడ్ అవసరాన్ని అర్థం చేసుకున్నాను. సరిపోయే డ్రైవర్ లేదా రైడ్ ఆప్షన్లను చూపిస్తున్నాను.'
-          : 'I understand your ride request. Here are matching driver and ride options.';
-    }
-    if (_has(q, ['parcel', 'delivery', 'courier', 'పార్సెల్', 'డెలివరీ'])) {
-      return te
-          ? 'మీ పార్సెల్ లేదా డెలివరీ అవసరానికి సరిపోయే ఆప్షన్లను చూపిస్తున్నాను.'
-          : 'Here are delivery and courier options that match your request.';
-    }
-    if (_has(q, ['chicken', 'చికెన్', 'కోడి', 'mutton', 'మటన్', 'meat'])) {
-      return te
-          ? 'మీకు చికెన్ లేదా మాంసం కావాలి. దగ్గరలో ఉన్న సంబంధిత విక్రేతలను మాత్రమే చూపిస్తున్నాను.'
-          : 'You’re looking for chicken or meat. I’m showing only relevant nearby sellers.';
-    }
-    if (AskodoxHomeRequestRouting.isTransactional(text)) {
-      return te
-          ? 'మీ లావాదేవీ అవసరాన్ని అర్థం చేసుకున్నాను. దానికి సంబంధించిన ఎంపికలను మాత్రమే చూపిస్తున్నాను.'
-          : 'I understand your transactional request. I’m showing only relevant options.';
-    }
-
-    final previous = _previousUserTurn();
-    if (previous != null &&
-        previous.trim().isNotEmpty &&
-        (_isContinuation(q) || _looksLikeGeneralFollowUp(q))) {
-      return askodoxContinuationReply(
-        previousUserTurn: previous,
-        telugu: te,
-      );
-    }
-
+    // Owner 2026-12-16 ("remove all the bot words"): no word rule ever writes a ready-made answer here again.
     return te
         ? 'క్షమించండి, ఈ ప్రశ్నకి ఇప్పుడు జవాబు రాలేదు. ఒక్క నిమిషం ఆగి మళ్ళీ పంపండి.'
         : 'Sorry, no answer came for this just now. Please wait a minute and send it again.';
   }
-
-  bool _isContinuation(String text) => _has(text, [
-        'continue',
-        'continue it',
-        'next',
-        'same plan',
-        'అదే',
-        'కొనసాగించు',
-        'కొనసాగిద్దాం',
-        'తర్వాత',
-        'తదుపరి',
-      ]);
-
-  bool _looksLikeGeneralFollowUp(String text) {
-    final compact = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (compact.isEmpty || compact.length > 140) return false;
-    return _has(compact, [
-      'now',
-      'what next',
-      'what should i do',
-      'then',
-      'after that',
-      'ఇప్పుడు',
-      'ఏం చేయాలి',
-      'ఏమి చేయాలి',
-      'తర్వాత ఏం',
-      'మరి',
-      'అప్పుడు',
-      'ఎలా',
-    ]);
-  }
-
-  String? _previousUserTurn() {
-    var currentUserSeen = false;
-    for (var i = _turns.length - 1; i >= 0; i--) {
-      final turn = _turns[i];
-      if (!turn.isUser) continue;
-      if (!currentUserSeen) {
-        currentUserSeen = true;
-        continue;
-      }
-      return turn.text;
-    }
-    return null;
-  }
-
-
-  bool _has(String text, List<String> words) => words.any(text.contains);
 
   void _showStreamingReply(String textSoFar) {
     if (!mounted || !_sending) return;
