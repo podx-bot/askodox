@@ -532,6 +532,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cameraWorkRead(String biz, List<AskodoxJson> images, {String hint = ''}) =>
       _send('POST', '${_b(biz)}/camera-work/read', body: {'images': images, 'hint': hint},
           timeout: const Duration(seconds: 120));
+  /// One customer's goods in front of the camera -> this shop's items + counts for the bill page (nothing saved).
+  Future<AskodoxJson> cameraWorkGoods(String biz, List<AskodoxJson> images) =>
+      _send('POST', '${_b(biz)}/camera-work/goods', body: {'images': images}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cameraWorkSale(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/camera-work/sale', body: body);
   Future<AskodoxJson> cameraWorkReturn(String biz, AskodoxJson body) =>
       _send('POST', '${_b(biz)}/camera-work/return', body: body);

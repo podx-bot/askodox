@@ -13049,6 +13049,59 @@
       ]
     },
     {
+      "id": "bill_number_pad_and_show",
+      "name": "Bill page: own number pad + show the goods to the camera",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): no phone keyboard while billing; the camera fills the bill.",
+      "expected_behavior": "Bill page step 1: a number pad that is always there. Item then count, count then item, or only an amount, then Cash / UPI / Due. Kg items take a dot; 250 = 250 g. An amount with no item is billed on one quiet item that never shows on a menu. Show = one photo -> this shop's own items and counts on the tiles; lookalikes are asked, weights are typed, unknown things are named; the camera never makes a bill by itself.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/goods",
+          "response_keys": [
+            "read",
+            "items",
+            "asks",
+            "others"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillPad",
+          "askodoxBillShow"
+        ],
+        "symbols": [
+          "AskodoxBillPad",
+          "askodoxPadMilli",
+          "askodoxPadCountFirst"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_bill_goods.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/bill_pad_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: number pad + show the goods (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",

@@ -49,16 +49,16 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
   '/me/business/:id/bill': [
     _Q('How do I make a bill?', 'బిల్లు ఎలా చేయాలి?', 'Hold the mic and say it: "two tea, cash". Or tap the items, then Cash.',
         'మైక్ పట్టుకుని "రెండు టీ, క్యాష్" అనండి. లేదా ఐటమ్స్ నొక్కి క్యాష్ నొక్కండి.', [
-      'Tap the item. Tap again = one more.',
+      'Tap the item, then how many on the number pad.',
       'Then tap Cash, UPI or Due.',
       'Done. A mistake? Change or Cancel within 5 seconds.',
     ], [
-      'ఐటమ్ నొక్కండి. మళ్ళీ నొక్కితే ఇంకొకటి.',
+      'ఐటమ్ నొక్కి, కింద నంబర్లలో ఎన్నో నొక్కండి.',
       'తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కండి.',
       'అయింది. తప్పుంటే 5 సెకన్లలో మార్చు లేదా రద్దు నొక్కండి.',
     ]),
-    _Q('How do I type a weight?', 'బరువు ఎలా రాయాలి?', 'Press and hold the item, then pick or type the weight.',
-        'ఐటమ్‌ను నొక్కి పట్టుకోండి, తర్వాత బరువు ఎంచుకోండి లేదా టైప్ చేయండి.'),
+    _Q('How do I type a weight?', 'బరువు ఎలా రాయాలి?', 'Tap the item, then the numbers: 250 = 250 g, 1.5 = one and a half kilos.',
+        'ఐటమ్ నొక్కి, కింద నంబర్లు నొక్కండి: 250 = 250 గ్రాములు, 1.5 = కిలోన్నర.'),
     _Q('They will pay later. What do I do?', 'తర్వాత కడతామన్నారు. ఏం చేయాలి?', 'Tap Due and give their name and the pay date.',
         'బాకీ నొక్కి, వాళ్ల పేరు, కట్టే రోజు ఇవ్వండి.'),
     _Q('The bill is wrong. Can I change it?', 'బిల్లు తప్పు పడింది. మార్చొచ్చా?',
