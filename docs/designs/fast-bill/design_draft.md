@@ -71,3 +71,13 @@ UPI / Due in one row, boxes behind search (kept open on a counter screen >= 1100
 scale. Delivery: `desk/receivers` (earlier customers + customer list), map pin -> desk order `lat` / `lng` -> the delivery
 job's km, `maps_url` and trip target; the person who takes the job shows on the order. Parcel = token. Tables made in place.
 Not built: many open bills, UPI QR closing by the payment message, the fixed counter camera.
+
+## Parcel, delivery and orders as fast as Cash (owner 2026-12-16 18:51)
+Found: a counter order stayed "new" until somebody accepted it on another page; it was billed there; the delivery person's taps
+never moved the order. So every order was 6-10 taps. Now `fast_order.run` does place + accept + bill + delivery in one call,
+the same id again = the same order. Taps: parcel 2 (Parcel, Cash), delivery to a known customer 3, a new one = number + 1.
+Who decides: ASKODOX asks the shop's own people; nobody = Porter / Rapido (open + address copied; no API, never booked by us).
+The place: the customer marks it on the tracking link, so the shop never types an address. `/t/*` may read the location only
+after the customer's tap (one same-origin script; Caddy `geolocation=(self)` for that path only).
+Minutes are said once (`not_ready` = "ready in N"): customer page, customer push and the delivery person follow it.
+Not built: a delivery person's own phone voice "ready", UPI QR closing by the payment message, dues / stock / attendance by voice.

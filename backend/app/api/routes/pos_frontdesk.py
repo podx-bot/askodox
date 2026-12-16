@@ -117,6 +117,7 @@ class CourierIn(BaseModel):
 
 
 class BillIn(BaseModel):
+    pay_full: str = Field(default="", pattern="^(|cash|upi|card)$")  # the whole bill this way, whatever tax adds to it
     payments: List[Dict[str, Any]] = Field(default_factory=list, max_length=6)
     client_txn_id: str = Field(default="", max_length=64)
     customer_id: Optional[str] = Field(default=None, max_length=60)
@@ -366,7 +367,8 @@ def desk_courier(business_id: str, order_id: str, body: CourierIn, request: Requ
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/bill")
 def desk_bill(business_id: str, order_id: str, body: BillIn, request: Request) -> dict:
-    return _call(_desk(request).bill, business_id, _user(request, "desk", 300), order_id, body.payments, body.client_txn_id, body.customer_id)
+    return _call(_desk(request).bill, business_id, _user(request, "desk", 300), order_id, body.payments, body.client_txn_id, body.customer_id,
+                 {"method": body.pay_full} if body.pay_full and not body.payments else None)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/assign")

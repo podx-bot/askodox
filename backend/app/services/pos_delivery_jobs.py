@@ -304,6 +304,9 @@ class PosDeliveryJobs:
             a["phone"] = names.get(a["user"], {}).get("phone", "")
         shop = self.store._business_row(conn, row["business_id"])
         pin = self._order_pin(conn, row.get("desk_order_id") or "")
+        if row.get("desk_order_id") and pin is None and self._has_desk(conn):
+            place = conn.execute("SELECT address FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+            row = {**row, "ask_place": place is not None and len(place["address"] or "") < 6}
         request = None
         if row["request_id"] and self.collect is not None:
             got = conn.execute("SELECT * FROM pos_payment_requests WHERE id = ?", (row["request_id"],)).fetchone()
@@ -332,8 +335,11 @@ class PosDeliveryJobs:
                                "proof": row.get("proof") or ""}
         if token and row.get("drop_code") and viewer != row.get("assignee_user") and viewer not in carriers:
             out["drop_code"] = row["drop_code"]
+            # a fast order may have no address yet: the same link asks the customer for it
+            where = "ఈ లింక్‌లో మీ చోటు పెట్టండి · Mark your place here: " if row.get("ask_place") else \
+                "మీ ఆర్డర్ ఎక్కడ ఉందో ఇక్కడ చూడండి · Track your order: "
             out["share_text"] = (
-                f"{shop} #{row['order_no']}: మీ ఆర్డర్ ఎక్కడ ఉందో ఇక్కడ చూడండి · Track your order: "
+                f"{shop} #{row['order_no']}: {where}"
                 f"https://askodox.com/t/{token}\nడెలివరీ కోడ్ · Delivery code: {row['drop_code']}\n"
                 "సరుకు చేతికి వచ్చాకే ఈ కోడ్ చెప్పండి · Tell this code only after you get the parcel.")
         return out
@@ -363,11 +369,13 @@ class PosDeliveryJobs:
             auto = ask == "auto" and self.dispatcher is not None
             if ask in ("free", "auto"):
                 targets = [pid for pid in people if pid != user and self.status_of(conn, pid)["colour"] == "free"]
+            elif ask == "none":  # only the tracking link: the shop chooses a person (or an outside app) itself
+                targets = []
             elif ask == "all":
                 targets = [pid for pid in people if pid != user]
             else:
                 targets = [pid for pid in (ask if isinstance(ask, list) else [ask]) if pid in people]
-            if not targets:
+            if not targets and ask != "none":
                 raise PosError(409, "nobody", "Nobody is free (green) right now. Choose a person, or ask everyone.")
             jid = f"dlv_{uuid.uuid4().hex[:16]}"
             no = self.next_order_no(conn, business_id)
@@ -736,6 +744,44 @@ class PosDeliveryJobs:
             view = self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
         return view
 
+    def of_order(self, business_id: str, user: str, order_id: str) -> Optional[Dict[str, Any]]:
+        """The delivery already made for this order (a fast order sent again never makes a second one)."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE business_id = ? AND desk_order_id = ? AND status !="
+                               " 'cancelled' ORDER BY created_at DESC LIMIT 1", (business_id, order_id)).fetchone()
+            return self._view(conn, dict(row), user) if row else None
+
+    def order_of(self, token: str) -> str:
+        """The order behind a live tracking link ('' = none): its customer may mark the place."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{12,40}", str(token or "")):
+            return ""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT desk_order_id, status, created_at FROM pos_dlv_jobs WHERE track_token = ?", (token,)).fetchone()
+        if row is None or row["status"] in ("done", "cancelled") \
+                or row["created_at"] < (self._now() - timedelta(days=3)).isoformat():
+            return ""
+        return row["desk_order_id"] or ""
+
+    def place_came(self, token: str, order: Dict[str, Any]) -> None:
+        """The customer marked the place: km, the trip's target and the people who are asked / going follow it."""
+        with self.store._connect() as conn:
+            row = dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE track_token = ?", (token,)).fetchone())
+            way = self._pin_route(conn, row["business_id"], self._order_pin(conn, order["id"]))
+            asked = [a["user_id"] for a in conn.execute("SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND answer != 'no'",
+                                                        (row["id"],))]
+        to_text = _clean(order.get("address"), 80) or row["to_text"]
+        with self.store._tx() as conn:
+            conn.execute("UPDATE pos_dlv_jobs SET to_text = ?, km = COALESCE(?, km), minutes = COALESCE(?, minutes),"
+                         " updated_at = ? WHERE id = ?", (to_text, way.get("km"), way.get("minutes"), self._now().isoformat(), row["id"]))
+        if row["assignee_user"]:
+            self._set_trip_targets(row["business_id"], row["id"], to_text)
+        km = f"{way['km']} km" if way.get("km") else ""
+        for person in dict.fromkeys([row["assignee_user"]] if row["assignee_user"] else asked):
+            self._push(person, f"#{row['order_no']} చోటు వచ్చింది · The place is marked", km or to_text, "/me/deliveries",
+                       f"dlv:{row['id']}:place")
+        self._push(row["created_by"], f"#{row['order_no']} కస్టమర్ చోటు పెట్టారు · The customer marked the place", km or to_text,
+                   f"/desk/{row['business_id']}", f"dlv:{row['id']}:place")
+
     def mark_shared(self, business_id: str, user: str, job_id: str) -> Dict[str, Any]:
         """The shop sent the tracking text (with the code) to the customer: from now on "done" needs the code."""
         with self.store._tx() as conn:
@@ -760,8 +806,25 @@ class PosDeliveryJobs:
                 return None  # old links stop showing anything
             shop = self.store._business_row(conn, row["business_id"])["name"]
             names = {p["id"]: p for p in self._people(conn, row["business_id"])}
+            order = None
+            if row.get("desk_order_id") and self._has_desk(conn):
+                order = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+        extra: Dict[str, Any] = {}
+        if order is not None:
+            order = dict(order)
+            # Sent with an outside app / courier or moved by the shop: the page follows the order, not only the person.
+            status = {"out_for_delivery": "picked", "delivered": "done", "done": "done", "cancelled": "cancelled",
+                      "rejected": "cancelled"}.get(order["stage"], "")
+            rank = ("asking", "given", "picked", "done", "cancelled")
+            if status and rank.index(status) > rank.index(row["status"]):
+                row["status"] = status
+            extra = {"ask_place": order["lat"] is None and len(order["address"] or "") < 6
+                     and row["status"] not in ("done", "cancelled"),
+                     "ready_by": (order.get("ready_by") or "") if order["stage"] in ("accepted", "preparing") else ""}
+            if extra["ask_place"]:
+                row["to_text"] = ""  # only a name / number stands there
         person = str(names.get(row["assignee_user"], {}).get("label", "")).split(" ")[0]
-        return {"shop": shop, "order_no": row["order_no"], "item": row["item"], "to": row["to_text"],
+        return {**extra, "shop": shop, "order_no": row["order_no"], "item": row["item"], "to": row["to_text"],
                 "status": row["status"], "person": person, "minutes": row["minutes"],
                 "collect_paise": row["collect_paise"], "done_at": row["done_at"], "created_at": row["created_at"]}
 

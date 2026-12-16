@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/fast_bill/fast_bill_desk.dart';
+import 'package:podx/features/fast_bill/fast_bill_logic.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/features/pos/domain/pos_commands.dart';
 import 'package:podx/features/pos/presentation/pos_counter_orders.dart';
 import 'package:podx/features/pos/presentation/pos_sale_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,10 +58,23 @@ class CounterApi implements ApiClient {
         ],
       };
     }
-    if (method == 'POST' && path.endsWith('/delivery-jobs')) {
-      return {'id': 'dlv1', 'label': '#1', 'share_text': 'track', 'km': 1.2, 'minutes': 5, 'status': 'asking'};
+    if (path.endsWith('/desk/fast-order')) {
+      final b = body! as Map;
+      final paid = b['pay'] == 'cash';
+      return {
+        'token': b['kind'] == 'takeaway' ? 7 : 0,
+        'riders': 'asked',
+        'place_known': b['lat'] != null,
+        'problems': const <Object?>[],
+        'order': {
+          'id': 'dsk1', 'customer_phone': b['phone'], 'address': b['address'],
+          'invoice': paid ? {'id': 'inv7', 'number': 'A7', 'total_paise': 1000, 'balance_paise': 0} : null,
+        },
+        'job': b['kind'] == 'delivery'
+            ? {'id': 'dlv1', 'label': '#1', 'share_text': 'track', 'km': 1.2, 'minutes': 5, 'asks': [{'label': 'Ravi'}]}
+            : null,
+      };
     }
-    if (method == 'POST' && path.endsWith('/desk/orders')) return {'id': 'dsk1', 'token': 7};
     if (path.endsWith('/invoices')) return {'id': 'inv1', 'number': 'A1', 'totals': {'grand_total_paise': 3000}};
     return <String, Object?>{};
   }
@@ -92,15 +107,23 @@ class CounterApi implements ApiClient {
 
 void main() {
   late CounterApi api;
+  final whatsapp = <(String, String)>[];
 
   Future<void> pump(WidgetTester tester, {List<Map<String, Object?>> tables = const []}) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(380, 780); // a phone
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    whatsapp.clear();
     api = CounterApi(tables: [...tables]);
     await tester.pumpWidget(ProviderScope(
-      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      overrides: [
+        askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+        askodoxCounterWhatsAppProvider.overrideWithValue((phone, text) async {
+          whatsapp.add((phone, text));
+          return true;
+        }),
+      ],
       child: MaterialApp.router(
         routerConfig: GoRouter(routes: [
           GoRoute(path: '/', builder: (_, __) => const AskodoxPosSaleScreen(businessId: 'b1')),
@@ -154,46 +177,94 @@ void main() {
   testWidgets('no tables yet: how many, right there; then one tap on the table sends', (tester) async {
     await pump(tester);
     await tap(tester, 'askodoxPosProduct-tea');
-    await tap(tester, 'askodoxCounterKind-dine_in');
-    await tap(tester, 'askodoxPosSendOrder');
+    await tap(tester, 'askodoxCounterKind-dine_in'); // the question comes at once
     await tap(tester, 'askodoxCounterTablesMake-2');
     expect(api.tables.map((t) => t['name']), ['T1', 'T2']);
     await tap(tester, 'askodoxCounterTable-t2');
-    expect(api.body('/desk/orders')['table_id'], 't2');
+    await tester.pump(askodoxFastHold);
+    await tester.pumpAndSettle();
+    expect(api.body('/desk/fast-order')['table_id'], 't2');
   });
 
-  testWidgets('a parcel asks nothing and says its token', (tester) async {
+  testWidgets('a parcel is two taps: Parcel, Cash; the page is free at once, the token comes on the card', (tester) async {
     await pump(tester);
     await tap(tester, 'askodoxPosProduct-tea');
     await tap(tester, 'askodoxCounterKind-takeaway');
-    await tester.tap(find.byKey(const Key('askodoxPosSendOrder')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(TextField), findsNothing);
-    expect(find.textContaining('7'), findsWidgets);
-    expect(find.byKey(const Key('askodoxCounterSentToken')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxPosParcelCash')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('askodoxFastBillCard')), findsOneWidget);
+    expect(total(tester), '₹0.00');
+    await tester.pump(askodoxFastOrderHold + const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final sent = api.body('/desk/fast-order');
+    expect((sent['kind'], sent['pay'], sent['source']), ('takeaway', 'cash', 'counter'));
+    expect(sent['items'], [
+      {'product_id': 'tea', 'qty': 1.0}
+    ]);
+    expect(find.byKey(const Key('askodoxFastBillToken')), findsOneWidget);
+    expect(find.text('Token 7'), findsOneWidget);
+    expect(api.calls.where((c) => c.endsWith('/invoices')), isEmpty, reason: 'one order, not a second bill');
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('delivery: the number finds the customer, the person is chosen, the job goes with the order', (tester) async {
+  testWidgets('a parcel taken back in time sends nothing and fills the page again', (tester) async {
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-takeaway');
+    await tester.tap(find.byKey(const Key('askodoxPosParcelLater')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('askodoxFastBillChange')));
+    await tester.pumpAndSettle();
+    expect(total(tester), '₹10.00');
+    expect(find.byKey(const Key('askodoxPosParcelCash')), findsOneWidget);
+    expect(api.calls.where((c) => c.endsWith('/desk/fast-order')), isEmpty);
+  });
+
+  testWidgets('delivery: a known customer, one tap on the money sends; then WhatsApp on their chat and the minutes', (tester) async {
     await pump(tester);
     await tap(tester, 'askodoxPosProduct-tea');
     await tap(tester, 'askodoxCounterKind-delivery');
-    await tap(tester, 'askodoxPosSendOrder');
     await tap(tester, 'askodoxCounterKnown-9400000811');
-    expect(find.text('Main road, Temple'), findsOneWidget);
-    expect(find.byKey(const Key('askodoxCounterMap')), findsOneWidget);
-    await tap(tester, 'askodoxCounterRider-r1');
+    expect(find.textContaining('Main road, Temple'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCounterMap')), findsNothing, reason: 'the place is decided; Change opens it');
     await tap(tester, 'askodoxCounterSend');
-    final order = api.body('/desk/orders');
-    expect(order['phone'], '9400000811');
-    expect(order['lat'], 16.37);
-    expect(order.containsKey('rider'), isFalse);
-    final job = api.body('/delivery-jobs');
-    expect(job['ask'], ['r1']);
-    expect(job['desk_order_id'], 'dsk1');
-    expect(job['collect_paise'], 1000);
-    expect(find.byKey(const Key('askodoxCounterTrackShare')), findsOneWidget);
+    final order = api.body('/desk/fast-order');
+    expect((order['phone'], order['lat'], order['pay']), ('9400000811', 16.37, ''));
+    expect(order.containsKey('rider'), isFalse, reason: 'ASKODOX asks the shop people by itself');
+    expect(find.textContaining('Ravi'), findsOneWidget);
+    await tap(tester, 'askodoxCounterReady-10');
+    expect(api.body('/desk/orders/dsk1/not-ready')['minutes'], 10);
+    await tap(tester, 'askodoxCounterTrackShare');
+    expect(whatsapp, [('9400000811', 'track')]);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('delivery to a new number: no address is asked, a person can be chosen', (tester) async {
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    for (final d in '9876543210'.split('')) {
+      await tester.tap(find.descendant(of: find.byType(AskodoxCounterDelivery), matching: find.byKey(Key('askodoxPadKey-$d'))));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('marks it on the link'), findsOneWidget);
+    await tap(tester, 'askodoxCounterRider');
+    await tap(tester, 'askodoxCounterRider-r1');
+    await tap(tester, 'askodoxCounterPaid-cash');
+    final order = api.body('/desk/fast-order');
+    expect((order['phone'], order['rider'], order['rider_label'], order['pay']), ('9876543210', 'r1', 'Ravi', 'cash'));
+    expect(find.textContaining('mark your place'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('"parcel" / "delivery 98480 22338" are heard beside the items', () {
+    const items = [AskodoxPosItemRef(id: 'tea', name: 'Tea', nameTe: 'టీ', unit: 'cup', itemNo: 1)];
+    expect(askodoxHearOrderWay('2 టీ పార్సిల్ క్యాష్', items), (kind: 'takeaway', phone: '', rest: '2 టీ క్యాష్'));
+    expect(askodoxHearOrderWay('2 tea delivery 98480 22338', items), (kind: 'delivery', phone: '9848022338', rest: '2 tea'));
+    expect(askodoxHearOrderWay('2 tea cash', items).kind, '');
+    const box = [AskodoxPosItemRef(id: 'c', name: 'Parcel cover', nameTe: '', unit: 'pcs', itemNo: 2)];
+    expect(askodoxHearOrderWay('2 parcel cover', box).kind, '', reason: 'an item of this shop');
   });
 
   test('new tables leave out the names already there', () {

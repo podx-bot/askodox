@@ -10,6 +10,7 @@ import '../../pos/domain/order_steps.dart' show askodoxClockWords;
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/presentation/pos_counter_orders.dart' show AskodoxCounterDeliverySent, AskodoxReadyChips;
 import '../../pos/presentation/pos_frontdesk_screens.dart' show askodoxTableAskIcon;
 import '../../pos/presentation/pos_reservation_sheets.dart' show askodoxShowShopReservations;
 import '../../pack_check/pack_check.dart';
@@ -628,6 +629,137 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     );
   }
 
+  // ---- one tap on the row itself (owner 2026-12-16 18:51: "only Cash is fast, the orders are slow")
+
+  static int _due(AskodoxJson o) =>
+      o['invoice'] is Map ? askodoxPosInt((o['invoice'] as Map)['balance_paise']) : askodoxPosInt(o['estimate_paise']);
+
+  /// "Ready in 10 minutes" on a new order = accepted + the customer and the delivery person know the time; a delivery also
+  /// asks the shop's own people by itself.
+  Future<void> _takeIn(AskodoxJson o, int minutes) async {
+    var taken = false;
+    await _run(() async {
+      await _repo.deskConfirm(widget.businessId, '${o['id']}', {for (final i in askodoxPosList(o['items'])) '${i['product_id']}': true});
+      taken = true;
+      await _repo.deskNotReady(widget.businessId, '${o['id']}', minutes: minutes);
+    });
+    if (taken && o['kind'] == 'delivery') await _ride(o);
+  }
+
+  /// Who takes it: ASKODOX asks the shop's own people; nobody = Porter / Rapido, in the same sheet.
+  Future<void> _ride(AskodoxJson o) async {
+    AskodoxJson? out;
+    await _run(() async => out = await _repo.deskRide(widget.businessId, '${o['id']}'));
+    if (out == null || !mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, result: out!, fromOrders: true),
+    );
+    if (mounted) await _load();
+  }
+
+  /// Given / served / delivered, and the money with the same tap when [method] is said.
+  Future<void> _gone(AskodoxJson o, {String? stage, String? method}) => _run(() async {
+        if (stage != null) await _repo.deskAdvance(widget.businessId, '${o['id']}', stage);
+        final due = _due(o);
+        if (method != null && o['invoice'] is! Map) {
+          await _repo.deskBill(widget.businessId, '${o['id']}', const [], payFull: method); // tax may add to the estimate
+        } else if (method != null && due > 0) {
+          await _repo.deskBill(widget.businessId, '${o['id']}', [
+            {'method': method, 'amount_paise': due}
+          ]);
+        }
+      });
+
+  Widget _rowButtons(AskodoxJson o) {
+    final te = _te;
+    final id = '${o['id']}';
+    final kind = '${o['kind']}', stage = '${o['stage']}';
+    final due = _due(o);
+    final rupees = askodoxPaise(due).replaceFirst(RegExp(r'\.00$'), '');
+    Widget b(String key, String label, VoidCallback onTap, {bool main = true, int flex = 2}) => Expanded(
+          flex: flex,
+          child: main
+              ? FilledButton(
+                  key: Key('askodoxOrdersQuick$key-$id'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 50), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                  onPressed: _busy ? null : onTap,
+                  child: FittedBox(child: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))))
+              : OutlinedButton(
+                  key: Key('askodoxOrdersQuick$key-$id'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                  onPressed: _busy ? null : onTap,
+                  child: FittedBox(child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
+        );
+    // The money of something that is leaving / gone: cash is the big one.
+    List<Widget> money(String word, String? to) => due > 0
+        ? [
+            b('Cash', '$word${te ? 'క్యాష్' : 'cash'} $rupees', () => unawaited(_gone(o, stage: to, method: 'cash')), flex: 3),
+            b('Upi', 'UPI', () => unawaited(_gone(o, stage: to, method: 'upi')), main: false, flex: 1),
+          ]
+        : const [];
+    final ready = b('Ready', te ? 'రెడీ ✓' : 'Ready ✓', () => unawaited(_run(() => _repo.deskAdvance(widget.businessId, id, 'ready'))));
+    final rider = '${o['assignee'] ?? ''}';
+    final cooking = stage == 'accepted' || stage == 'preparing';
+    final buttons = <Widget>[
+      ...switch ((kind, stage)) {
+        (_, 'placed') => const [],
+        ('takeaway', 'accepted' || 'preparing' || 'ready' || 'packed') => [
+            if (cooking) b('Ready', te ? 'రెడీ ✓' : 'Ready ✓', () => unawaited(_run(() => _repo.deskAdvance(widget.businessId, id, 'ready'))), main: false, flex: 1),
+            if (due > 0)
+              ...money(te ? 'ఇచ్చాను · ' : 'Given · ', 'handed')
+            else
+              b('Given', te ? 'ఇచ్చాను ✓' : 'Given ✓', () => unawaited(_gone(o, stage: 'handed'))),
+          ],
+        ('delivery', 'accepted' || 'preparing' || 'ready' || 'packed') => [
+            if (cooking) ready,
+            if (rider.isEmpty)
+              b('Ride', te ? 'ఎవరు తీసుకెళ్తారు?' : 'Who takes it?', () => unawaited(_ride(o)), main: !cooking)
+            else if (!cooking)
+              b('Out', te ? '$rider కి ఇచ్చాను ✓' : 'Given to $rider ✓', () => unawaited(_gone(o, stage: 'out_for_delivery'))),
+          ],
+        ('delivery', 'out_for_delivery') => due > 0
+            ? money(te ? 'అందింది · ' : 'Delivered · ', null)
+            : [b('Done', te ? 'డెలివరీ అయింది ✓' : 'Delivered ✓', () => unawaited(_gone(o, stage: 'delivered')))],
+        ('dine_in', 'accepted' || 'preparing') => [ready],
+        ('dine_in', 'ready') => [b('Served', te ? 'వడ్డించాను ✓' : 'Served ✓', () => unawaited(_gone(o, stage: 'served')))],
+        (_, 'handed' || 'served' || 'delivered') => money('', null),
+        _ => const [],
+      },
+    ];
+    if (stage != 'placed' && buttons.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: stage == 'placed'
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(te ? 'ఎన్ని నిమిషాల్లో ఇస్తారు? (నొక్కితే ఒప్పుకున్నట్టే)' : 'Ready in how many minutes? (a tap accepts it)',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+              const SizedBox(height: 4),
+              AskodoxReadyChips(prefix: 'askodoxOrdersQuickIn-$id', onTap: _busy ? null : (m) => unawaited(_takeIn(o, m))),
+            ])
+          : Row(children: [
+              for (final (i, w) in buttons.indexed) ...[if (i > 0) const SizedBox(width: 8), w],
+            ]),
+    );
+  }
+
+  /// "7 min" left until the ready time the shop gave; '' when there is none.
+  String _left(AskodoxJson o) {
+    final at = DateTime.tryParse('${o['ready_by'] ?? ''}');
+    if (at == null) return '';
+    final left = at.difference(DateTime.now()).inSeconds;
+    if (left <= 0) return '';
+    final m = (left / 60).ceil();
+    return _te ? '$m ని. లో' : 'in $m min';
+  }
+
+  String _tokenOf(AskodoxJson o) {
+    final t = RegExp(r'^Token (\d+)\.').firstMatch('${o['notes'] ?? ''}')?.group(1);
+    return t == null ? '' : (_te ? ' · టోకెన్ $t' : ' · Token $t');
+  }
+
   List<AskodoxStepMore> _more() => [
         AskodoxStepMore('askodoxOrdersStepsMenu', _te ? 'మెనూ' : 'Menu', Icons.restaurant_menu_rounded,
             () => context.push('/desk/${widget.businessId}/menu')),
@@ -683,14 +815,14 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                           onChanged: _load,
                           onOpen: () => unawaited(_tapOrder(o)),
                         )
-                      else
+                      else ...[
                       AskodoxStepPersonRow(
                         key: Key('askodoxOrdersStepsRow-${o['id']}'),
-                        name: '${_kindName(o, te)}${'${o['customer_name'] ?? ''}'.isEmpty ? '' : ' · ${o['customer_name']}'}',
+                        name: '${_kindName(o, te)}${_tokenOf(o)}${'${o['customer_name'] ?? ''}'.isEmpty ? '' : ' · ${o['customer_name']}'}',
                         sub: [
                           if (o['escalated'] == true && o['stage'] == 'placed') te ? '⚠ 1 నిమిషం దాటింది' : '⚠ over a minute',
-                          _stage('${o['stage']}', te),
-                          askodoxPosList(o['items']).take(2).map((i) => '${i['name']}').join(', '),
+                          [_stage('${o['stage']}', te), _left(o)].where((s) => s.isNotEmpty).join(' '),
+                          askodoxPosList(o['items']).take(3).map((i) => '${(i['qty'] as num?)?.round() ?? 1} ${i['name']}').join(', '),
                         ].where((s) => s.isNotEmpty).join(' · '),
                         amount: askodoxPaise(askodoxPosInt(o['estimate_paise'])),
                         amountColor: o['escalated'] == true && o['stage'] == 'placed'
@@ -698,6 +830,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                             : (o['stage'] == 'placed' ? askodoxStepWarn : askodoxStepInk),
                         onTap: () => unawaited(_tapOrder(o)),
                       ),
+                      _rowButtons(o),
+                      ],
                   ]),
                 ),
       bottom: AskodoxStepBottom(

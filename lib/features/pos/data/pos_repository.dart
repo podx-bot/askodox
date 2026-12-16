@@ -428,6 +428,11 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskOrders(String biz, {String lane = 'active'}) =>
       _send('GET', '${_b(biz)}/desk/orders', query: {'lane': lane});
   Future<AskodoxJson> deskStaffPlace(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/orders', body: body);
+  /// One tap = the whole counter order (fast_order.py) -> {order, token, job, riders, place_known, problems}.
+  Future<AskodoxJson> deskFast(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/fast-order', body: body);
+  /// The delivery person + tracking link of any delivery order; [rider] null = ASKODOX asks the shop's own people.
+  Future<AskodoxJson> deskRide(String biz, String id, {String? rider, String label = ''}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider, 'rider_label': label});
   /// Earlier delivery customers (name, address, map pin) -> {receivers: [...], shop_pin}; [phone] = the digits typed so far.
   Future<AskodoxJson> deskReceivers(String biz, {String phone = ''}) =>
       _send('GET', '${_b(biz)}/desk/receivers', query: {if (phone.isNotEmpty) 'phone': phone});
@@ -478,9 +483,9 @@ class AskodoxPosRepository {
   /// The courier + AWB typed (or fixed) after the parcel left; a packed order goes out with it.
   Future<AskodoxJson> deskCourier(String biz, String id, String courier, String awb) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/courier', body: {'courier': courier, 'awb': awb});
-  Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId}) =>
+  Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId, String payFull = ''}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/bill',
-          body: {'payments': payments, 'client_txn_id': askodoxNewTxnId(), 'customer_id': customerId});
+          body: {'payments': payments, 'client_txn_id': askodoxNewTxnId(), 'customer_id': customerId, if (payFull.isNotEmpty) 'pay_full': payFull});
   Future<AskodoxJson> deskAssign(String biz, String id, String who, {String userId = ''}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/assign', body: {'assignee': who, 'assignee_user': userId});
   /// The staff an order can be assigned to ({id, label, role, you}).

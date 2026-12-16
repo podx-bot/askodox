@@ -224,6 +224,38 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('live orders: one tap on the row -- minutes accept, given + cash bills, the delivery finds its person', (tester) async {
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/desk/requests')) return {'requests': []};
+      if (path.endsWith('/ride')) {
+        return {'order': {'id': 'n1', 'customer_phone': '9000000001'}, 'job': {'id': 'd1', 'share_text': 'x', 'asks': []}, 'riders': 'none', 'place_known': true, 'problems': []};
+      }
+      if (method == 'POST') return {'ok': true};
+      return {
+        'orders': [
+          {'id': 'n1', 'stage': 'placed', 'kind': 'delivery', 'estimate_paise': 3000, 'items': [{'name': 'Tea', 'qty': 2, 'product_id': 'p1'}]},
+          {'id': 'p1', 'stage': 'preparing', 'kind': 'takeaway', 'estimate_paise': 3000, 'notes': 'Token 4. ', 'items': [{'name': 'Tea', 'qty': 2, 'product_id': 'p1'}]},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxOrdersStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Token 4'), findsOneWidget);
+    expect(find.textContaining('2 Tea'), findsWidgets);
+    await tester.tap(find.byKey(const Key('askodoxOrdersQuickCash-p1')));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/desk/orders/p1/advance'] as Map)['stage'], 'handed');
+    expect((api.calls['POST /api/pos/businesses/b1/desk/orders/p1/bill'] as Map)['pay_full'], 'cash');
+    await tester.tap(find.byKey(const Key('askodoxOrdersQuickIn-n1-10')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/orders/n1/confirm'), isTrue);
+    expect((api.calls['POST /api/pos/businesses/b1/desk/orders/n1/not-ready'] as Map)['minutes'], 10);
+    expect(find.byKey(const Key('askodoxCounterOutside-porter')), findsOneWidget, reason: 'nobody of their own: outside apps');
+    expect(find.byKey(const Key('askodoxCounterLiveOrders')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('kitchen: new tickets number, tap = ready', (tester) async {
     final api = _Api((method, path, body) {
       if (method == 'POST') return {'ok': true};

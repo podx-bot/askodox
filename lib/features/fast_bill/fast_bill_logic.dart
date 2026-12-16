@@ -61,6 +61,9 @@ class AskodoxHeardBill {
 
   bool get understood => lines.isNotEmpty || removed.isNotEmpty || readings.isNotEmpty || doubts.any((d) => d.candidates.isNotEmpty);
 
+  /// Every word is explained: the items and their counts are sure.
+  bool get clear => lines.isNotEmpty && removed.isEmpty && doubts.isEmpty && readings.isEmpty && !unsure && unknown.isEmpty;
+
   /// Clear enough to be a cash bill with no other tap.
   bool get ready => lines.isNotEmpty && removed.isEmpty && doubts.isEmpty && readings.isEmpty && !unsure && pay == 'cash';
 }
@@ -268,4 +271,36 @@ bool askodoxFastLooksAgain(Map<String, int> before, Map<String, int> now) =>
 bool askodoxFastPlainItem(Map<String, Object?> p) {
   bool none(Object? v) => v == null || v == false || v == 0 || v == '' || (v is List && v.isEmpty) || (v is Map && v.isEmpty);
   return none(p['tiers']) && none(p['min_qty_milli']) && none(p['track_serials']) && none(p['offer']) && none(p['ask_price']) && none(p['buy_only']);
+}
+
+/// "2 tea parcel cash" / "2 tea delivery 98480 22338": how the order goes and the customer's number; [rest] = the bill part.
+typedef AskodoxOrderWay = ({String kind, String phone, String rest});
+
+const _parcelWords = {'parcel', 'takeaway', 'packing', 'పార్సిల్', 'పార్సిలు', 'పార్సెల్', 'పార్శిల్', 'ప్యాకింగ్', 'पार्सल', 'பார்சல்', 'ಪಾರ್ಸೆಲ್', 'പാഴ്സൽ', 'পার্সেল', 'પાર્સલ'};
+const _deliveryWords = {'delivery', 'deliver', 'డెలివరీ', 'డెలివరి', 'డెలివర్', 'डिलीवरी', 'டெலிவரி', 'ಡೆಲಿವರಿ', 'ഡെലിവറി', 'ডেলিভারি', 'ડિલિવરી'};
+
+AskodoxOrderWay askodoxHearOrderWay(String said, List<AskodoxPosItemRef> items) {
+  var text = said;
+  var phone = '';
+  // A number said in groups ("98480 22338") is one number.
+  final number = RegExp(r'(?<!\d)[6-9](?:[\s-]?\d){9}(?!\d)').firstMatch(text);
+  if (number != null) {
+    phone = number.group(0)!.replaceAll(RegExp(r'\D'), '');
+    text = text.replaceRange(number.start, number.end, ' ');
+  }
+  // A word of one of this shop's item names ("Parcel cover") is the item.
+  final named = {for (final i in items) ..._words('${i.name} ${i.nameTe}')};
+  var kind = '';
+  final rest = <String>[];
+  for (final w in text.split(RegExp(r'\s+'))) {
+    final plain = w.toLowerCase().replaceAll(RegExp('[,;!?.।॥"“”]'), '');
+    if (!named.contains(plain) && _parcelWords.contains(plain)) {
+      kind = kind.isEmpty ? 'takeaway' : kind;
+    } else if (!named.contains(plain) && _deliveryWords.contains(plain)) {
+      kind = 'delivery';
+    } else if (w.isNotEmpty) {
+      rest.add(w);
+    }
+  }
+  return (kind: kind, phone: phone, rest: rest.join(' ').trim());
 }

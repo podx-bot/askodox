@@ -911,11 +911,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/sale': _H('Counter bill', 'కౌంటర్ బిల్లు', [
     'Tap an item: each tap adds one. Or tap the count on the number pad first, then the item. Hold an item for its exact weight.',
     '"Show" opens the camera: show the goods and the counts fill in. Then tap Cash, UPI or Due: the bill is made.',
-    'For Table, Parcel or Delivery tap that word first. Delivery asks the number, the place on the map and who takes it.',
+    'Parcel, then Cash: it goes to the kitchen with a token. Delivery: the number, then how it is paid. ASKODOX asks your delivery people, and a customer whose place is not known marks it on the link. Table: one tap on the table.',
   ], [
     'ఐటమ్ నొక్కండి: ఒక్కో నొక్కుకి ఒకటి. లేదా కింద నంబర్ నొక్కి, తర్వాత ఐటమ్ నొక్కండి. సరైన తూకానికి ఐటమ్ నొక్కి పట్టుకోండి.',
     '"చూపించు" కెమెరా తెరుస్తుంది: సరుకు చూపిస్తే లెక్క నిండుతుంది. తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కితే బిల్లు అయిపోతుంది.',
-    'టేబుల్, పార్సిల్, డెలివరీ అయితే ముందు ఆ మాట నొక్కండి. డెలివరీలో నంబర్, మ్యాప్‌లో చోటు, ఎవరు తీసుకెళ్తారో అడుగుతుంది.',
+    'పార్సిల్ నొక్కి క్యాష్ నొక్కితే టోకెన్‌తో వంటకి వెళ్తుంది. డెలివరీకి నంబర్ నొక్కి, డబ్బు ఎలాగో నొక్కండి. మీ డెలివరీ వాళ్ళని ASKODOX అడుగుతుంది; చోటు తెలియకపోతే కస్టమరే లింక్‌లో పెడతారు. టేబుల్‌కి ఆ టేబుల్ నొక్కితే చాలు.',
   ]),
   '/pos/:id/items': _H('Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', [
     'The number on top is how many items you have. Search the list and tap an item to open it: its stock, units, prices, offer and photo are there. The big button adds an item.',
@@ -1870,12 +1870,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/desk/:id': _H('Incoming orders', 'వచ్చిన ఆర్డర్లు', [
     'The number on top is new orders waiting for you; new ones come first in the list.',
-    'Tap an order: Accept or Reject, then the big button moves it one step (the customer is told).',
+    'A new order: tap the minutes (5, 10, 15 ...). That accepts it and the customer knows when. Then one button on the same row: Ready, Given + cash, Served, Delivered. Tap the order itself to reject it or see more.',
     'Bill it with cash, UPI, later, or part / card (the rest stays as balance). Some items not there? "Some are not there" turns them off and tells the customer. Delivery orders ask who takes it (or type a name); Open in Maps and Call are on the order. Table requests show on top.',
     'New order opens the counter bill; Menu, Sales, QR and alerts are in the three-dot menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ కోసం వేచి ఉన్న కొత్త ఆర్డర్లు; కొత్తవి లిస్ట్‌లో ముందు ఉంటాయి.',
-    'ఆర్డర్ నొక్కండి: అంగీకరించు లేదా వద్దు, తర్వాత పెద్ద బటన్ ఒక్క స్టెప్ ముందుకు తీసుకెళ్తుంది (కస్టమర్‌కి తెలుస్తుంది).',
+    'కొత్త ఆర్డర్‌కి నిమిషాలు నొక్కండి (5, 10, 15…). ఒప్పుకున్నట్టే, ఎప్పుడు రెడీనో కస్టమర్‌కి తెలుస్తుంది. తర్వాత అదే వరుసలో ఒక్క బటన్: రెడీ, ఇచ్చాను + క్యాష్, వడ్డించాను, డెలివరీ అయింది. వద్దు అనడానికి, వివరాలకి ఆర్డర్ మీద నొక్కండి.',
     'క్యాష్, UPI, తర్వాత, లేదా కొంత / కార్డ్ అని బిల్లు చేయండి (మిగిలింది బాకీ). కొన్ని ఐటమ్స్ లేవా? "కొన్ని లేవు" నొక్కి తీసేయండి, కస్టమర్‌కి చెబుతాం. డెలివరీకి ఎవరు తీసుకెళ్తారో అడుగుతుంది (పేరు రాయొచ్చు); మ్యాప్, కాల్ ఆర్డర్ మీదే. టేబుల్ అభ్యర్థనలు పైన కనిపిస్తాయి.',
     'కొత్త ఆర్డర్ కౌంటర్ బిల్లు తెరుస్తుంది; మెనూ, అమ్మకాలు, QR, అలర్ట్స్ మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
