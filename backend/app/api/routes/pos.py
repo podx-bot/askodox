@@ -2073,6 +2073,9 @@ def bulk_price(business_id: str, body: BulkPriceIn, request: Request) -> dict:
     store = _store(request)
     data = _dump(body)
     if not body.apply:
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("none")  # only a look at the new prices: not a use
         return _call(pos_bulk_price.preview, store, business_id, _user(request), data)
     out = _call(pos_bulk_price.apply, store, business_id, _user(request), data)
     _online_sync(request, business_id, out.get("product_ids") or [])

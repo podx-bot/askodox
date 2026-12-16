@@ -1488,6 +1488,10 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     from app.services.ai_credits import CreditsError
 
     container = request.app.state.container
+    if "seller_mode" in (capabilities or ()) and "buyer_mode" not in (capabilities or ()):
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("business")  # usage report: this chat turn is shop work
     if not deep and chat_is_free_on_side(capabilities):
         return None
     try:

@@ -7174,12 +7174,12 @@
       "domains": [
         "admin"
       ],
-      "expected_behavior": "Command Center top level = FIVE sections (admin_console_nav._five: today, business, catalogue, people, system); the old ten headings become labelled groups inside them, every page keeps its id / label; a heading not placed is still shown.",
+      "expected_behavior": "Command Center top level = SEVEN headings (admin_console_nav._HEADINGS: today, usage, support, money, catalogue, people, system; until 2026-12-16 five); placement is data, every page keeps its id / label and is listed once; a page not placed still shows under System; old heading links open the new one.",
       "flags": {},
       "history": [],
       "id": "console_five_sections",
-      "name": "Command Center in five sections",
-      "purpose": "Owner 2026-12-01: a simpler Command Center.",
+      "name": "Command Center in seven headings",
+      "purpose": "Owner 2026-12-01: a simpler Command Center; 2026-12-16: every option audited and put where it belongs.",
       "roles": [
         "staff"
       ],
@@ -7194,6 +7194,44 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "id": "usage_report_support_desk",
+      "name": "Usage report and support desk in the Command Center",
+      "purpose": "Owner 2026-12-16: who uses ASKODOX, how much, own or business, which business, daily users, what to do to grow, and everything waiting for customer support.",
+      "expected_behavior": "GET /admin/cc/usage counts a person's own successful writes (never reads, calls a phone sends alone, or previews), as day / person / side / area counts; our staff are left out, testers can be; a person = last 4 digits, shop names and kinds only with users:view; no data is said, never guessed. GET /admin/cc/support-desk = counts of the pages the staff member may open + tickets waiting for us, longest first. Counts are deleted with the account and after 400 days.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/usage",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/support-desk",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_usage_report.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
     },
     {
       "id": "desk_menu_edit_delete",
