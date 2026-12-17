@@ -66,3 +66,9 @@ def test_numbers_show_one_kind_of_thing(monkeypatch, tmp_path):
     explainer.pictures_for_story(lambda p: json.dumps(cards), str(tmp_path / "a.db"), "http://x/", story, "en",
                                  scene_writer=lambda p: "{}")
     assert drawn == [[("🍁", 3)], [("🌸", 4)], [("✋", 1)]]
+
+
+def test_a_hand_is_only_five_and_a_book_stack_is_one_book():
+    """Real-model run 2026-12-17: "seven fingers" was drawn as one ✋, "four books" as four 📚 stacks."""
+    assert "✋ is only for five" in explainer._SCENE_PROMPT and "☝️" in explainer._SCENE_PROMPT
+    assert explainer.clean_show([{"icon": "📚", "count": 4, "label": "books"}])[0]["icon"] == "📕"

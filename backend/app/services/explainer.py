@@ -62,8 +62,9 @@ Rules:
 - HOW MANY matters in a scene (counting, sums, sharing, "two spoons", "three tablets a day", "5 of 8 seats"): also give
   that scene "show": [{"icon": "🌸", "count": 2, "label": "Flowers"}] = exactly the things to SEE, with the same number
   the sentence says (count 1-20). A sum has its groups in order with the sign before the next one:
-  [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ already shows five
-  fingers: count 1. Pick an icon that holds ONE of the thing (👁️ not 👀, ✋ not 🤲) and write the label for that many.
+  [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ always shows FIVE
+  fingers, so ✋ is only for five (count 1) or ten (count 2); any other number of fingers is that many ☝️. Pick an icon
+  that holds ONE of the thing (👁️ not 👀, ✋ not 🤲, 📕 not 📚) and write the label for that many.
   A story that teaches numbers gives EVERY scene its "show", one group each, only the thing being counted. Scenes where the number does not matter have no "show".
 - A PART OF A WHOLE (a fraction, half, quarter, "cut into 4 equal pieces", "3 of 8 slices"): never "show"; give that scene
   "fraction": [{"num": 1, "den": 4, "thing": "pizza"}] = the whole cut into den equal pieces with num of them coloured,
@@ -284,7 +285,7 @@ _SIGNS = {"+": "+", "-": "−", "−": "−", "x": "×", "×": "×", "*": "×"}
 # One of these pictures already holds TWO of the thing (phone test 2026-12-17, nursery "two": two eye pictures + two
 # palm pictures = 4 eyes and 4 hands). Where the number matters a picture must hold exactly one.
 ONE_OF_PAIR = {"👀": "👁️", "🤲": "✋", "👐": "✋", "🙌": "✋", "👏": "✋", "👣": "🦶", "👯": "💃", "👫": "🧍",
-               "👭": "🧍", "👬": "🧍", "🍒": "🍎", "🍃": "🍁", "🍂": "🍁", "💕": "❤️", "🧦": "", "🥢": "", "🎎": "🧍"}
+               "👭": "🧍", "👬": "🧍", "🍒": "🍎", "🍃": "🍁", "🍂": "🍁", "💕": "❤️", "📚": "📕", "🧦": "", "🥢": "", "🎎": "🧍"}
 
 
 def counts_things(slides_show: list[list[dict[str, Any]]]) -> bool:
