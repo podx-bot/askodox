@@ -29,7 +29,6 @@ import re
 import secrets
 import shutil
 import sqlite3
-import statistics
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
@@ -751,13 +750,17 @@ class PosPrint:
                     " ORDER BY r.colour DESC, r.size, r.sides", (business_id,))]
 
     def suggestions(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, int]:
-        """The median price of the same spec in 2+ OTHER shops (by spec, never by name). None with fewer shops."""
+        """ASKODOX's estimate for each spec from 3+ OTHER shops, rounded (``rate_estimate``: never one shop's own rate,
+        by spec, never by name). Absent with fewer shops."""
         by: Dict[str, Dict[str, int]] = {}
         for r in conn.execute("SELECT r.business_id, r.colour, r.sides, r.size, p.price_paise FROM pos_print_rates r"
                               " JOIN pos_products p ON p.id = r.product_id WHERE r.business_id != ? AND p.active = 1",
                               (business_id,)):
             by.setdefault(spec_key(r["colour"], r["sides"], r["size"]), {})[r["business_id"]] = int(r["price_paise"])
-        return {k: int(statistics.median(v.values())) for k, v in by.items() if len(v) >= 2}
+        from app.services import rate_estimate
+
+        out = {k: rate_estimate.estimate(v.values()) for k, v in by.items()}
+        return {k: v for k, v in out.items() if v}
 
     def rates(self, business_id: str, user: str) -> Dict[str, Any]:
         with closing(self.store._connect()) as conn:

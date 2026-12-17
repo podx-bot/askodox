@@ -3569,12 +3569,17 @@
       "domains": [
         "seller"
       ],
-      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers).",
+      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with three answers only: askodoxBriefTipGo (అవును: opens the page where that setup is made), askodoxBriefTipNo (కాదు: that tip is not shown again, the next one comes) and askodoxBriefTipStop (ఆపు: no tips for 30 days); a tip answered yes / no is not shown again for that shop (POST /api/pos/businesses/{business_id}/morning-brief/tip, table business_tip_choices). General know-how only (no other shop's numbers; a figure is only an estimate).",
       "flags": {},
       "history": [
         {
           "date": "2026-12-01",
           "change": "Owner: no 'N shops like yours' counts (askodoxBriefTipPeers, peer_note removed); the tip now follows the person's own recent chat words (tip_for said=), else the day's rotation.",
+          "approved_by": "owner"
+        },
+        {
+          "date": "2026-12-17",
+          "change": "Owner 'Fix' after the advice check: అవును / కాదు / ఆపు on the tip; answered tips are not shown again; ఆపు = no tips for 30 days.",
           "approved_by": "owner"
         }
       ],
@@ -3587,16 +3592,23 @@
       "status": "approved",
       "tests": {
         "backend": [
-          "tests/test_business_tips.py"
+          "tests/test_business_tips.py",
+          "tests/test_advice_estimates.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/morning_brief/morning_brief_test.dart"
+        ]
       },
       "ui": {
         "keys": [
           "askodoxBriefTip",
-          "askodoxBriefTipGo"
+          "askodoxBriefTipGo",
+          "askodoxBriefTipNo",
+          "askodoxBriefTipStop"
         ],
-        "symbols": []
+        "symbols": [
+          "askodoxBriefTipAsk"
+        ]
       }
     },
     {
@@ -14381,10 +14393,11 @@
         "seller",
         "onboarding"
       ],
-      "expected_behavior": "No box is left for the person to guess. When the person stops on an empty box, within about 1.5 s the eye says what to write there and how much, with one example for their kind of business, and shows ready answers to tap: their own value when ASKODOX knows it (profile, their shops, what they told the chat), else likely choices (a shop name gets name ideas; a person's name, phone, ids, addresses and amounts are never guessed). The eye line also has 'I will fill it' and the Ask sheet has 'Not sure what to write? I will fill it': one tap fills every empty box of the page from the person's own records, shows choices for the rest, and names plainly what nothing could fill (say it on the mic); yes / no / stop, no / stop put the boxes back. A fill request never ends in 'ask in the chat'. The eye's answers use the whole app's facts and general knowledge, never 'I do not know'. A menu typed or said as names without rates and without commas is split by AI into items (only the person's own words), rates left as 'Price?' or the shop's own rate; when two or more other shops sell the same item, its usual rate is offered and one tap puts it on every item without a rate.",
+      "expected_behavior": "No box is left for the person to guess. When the person stops on an empty box, within about 1.5 s the eye says what to write there and how much, with one example for their kind of business, and shows ready answers to tap: their own value when ASKODOX knows it (profile, their shops, what they told the chat), else likely choices (a shop name gets name ideas; a person's name, phone, ids, addresses and amounts are never guessed). The eye line also has 'I will fill it' and the Ask sheet has 'Not sure what to write? I will fill it': one tap fills every empty box of the page from the person's own records, shows choices for the rest, and names plainly what nothing could fill (say it on the mic); yes / no / stop, no / stop put the boxes back. A fill request never ends in 'ask in the chat'. The eye's answers use the whole app's facts and general knowledge, never 'I do not know'. A menu typed or said as names without rates and without commas is split by AI into items (only the person's own words), rates left as 'Price?' or the shop's own rate; when three or more other shops sell the same item, ASKODOX's rounded estimate is offered (shown as 'అంచనా' / estimate, never as other shops' rate, never one shop's exact rate) and one tap puts it on every item without a rate.",
       "flags": {},
       "history": [
-        "2026-12-08 owner phone: 'ఆ బాక్స్ ఫిల్ చేయండి' got 'say it in the chat'; menu names without rates got 'no items found'; 'every box: what to write, how much, suggestions by voice and as boxes, refill'."
+        "2026-12-08 owner phone: 'ఆ బాక్స్ ఫిల్ చేయండి' got 'say it in the chat'; menu names without rates got 'no items found'; 'every box: what to write, how much, suggestions by voice and as boxes, refill'.",
+        "2026-12-17 owner 'Fix' (advice check): a rate guess is only ASKODOX's estimate -- 3+ shops, rounded, labelled అంచనా; never 'వేరే షాపుల్లో'."
       ],
       "id": "eye_fills_every_box",
       "name": "The eye fills every box with suggestions",

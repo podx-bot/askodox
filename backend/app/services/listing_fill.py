@@ -7,7 +7,7 @@ listing for a yes / no / stop card:
 * this shop's own template details (catalogue_templates: size, colour, material, warranty, expiry, ...) -- every value
   passes ``clean_attributes`` (only the template's keys, choices from its options, numbers in range, no contact
   details); what the photo does not show stays EMPTY and is listed as "missing" (never guessed);
-* a price only as a SUGGESTION (the middle price of the same item in other shops, never saved by itself).
+* a price only as ASKODOX's ESTIMATE (``rate_estimate``: 3+ shops, rounded, never one shop's rate; never saved by itself).
 
 Saving (after the owner's yes) goes through the same import as the menu photo / video, and the details are merged
 into the item's own details: a value the owner typed earlier is never overwritten, extra keys are never dropped.

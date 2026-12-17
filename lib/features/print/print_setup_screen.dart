@@ -217,7 +217,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
         ),
       if (tips.isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text(te ? 'దగ్గర్లో షాపుల రేట్లు (తాకితే బాక్సులో పడుతుంది)' : 'Rates of other shops (tap to put it in the box)',
+        Text(te ? 'అంచనా రేట్లు (తాకితే బాక్సులో పడుతుంది)' : 'Estimated rates (tap to put it in the box)',
             style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
         Wrap(spacing: 8, runSpacing: 6, children: [
           for (final e in tips.entries)
