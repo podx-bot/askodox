@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/features/buddy/brownie_face.dart';
 import 'package:podx/features/buddy/buddy_corner.dart';
 import 'package:podx/features/buddy/buddy_logic.dart';
 import 'package:podx/features/buddy/buddy_screen.dart';
@@ -42,6 +44,23 @@ class _NoServer implements ApiClient {
       _fail<Uri>(path);
 }
 
+/// Says the words back, and answers (or not).
+class _Talks extends _NoServer {
+  _Talks(this.answers);
+  final bool answers;
+
+  @override
+  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) async {
+    paths.add(path);
+    final voice = {'audio_b64': base64Encode([1, 2, 3]), 'levels': [0.5], 'level_ms': 60};
+    if (path == '/api/buddy/voice') return ApiSuccess<T>(Map<String, Object?>.from(voice) as T);
+    if (path == '/api/buddy/answer' && answers) {
+      return ApiSuccess<T>(<String, Object?>{...voice, 'text': 'Only if it is chicken!', 'serious': false} as T);
+    }
+    return ApiError<T>(const ApiFailure(ApiFailureType.server, statusCode: 429));
+  }
+}
+
 Future<_NoServer> _pump(WidgetTester tester, Widget child, {Map<String, Object> prefs = const {}}) async {
   SharedPreferences.setMockInitialValues(prefs);
   AskodoxBuddyPictures.instance.fetch = (_) async => null;
@@ -71,12 +90,12 @@ void main() {
   testWidgets('pick a friend with yes, then it greets in words', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen());
     expect(find.text('Pick your friend'), findsOneWidget);
-    for (final animal in askodoxBuddyAnimals.where((a) => a != 'puppy')) {
+    for (final animal in askodoxBuddyAnimals) {
       expect(find.byKey(Key('askodoxBuddyPick-$animal')), findsOneWidget);
     }
-    // Brownie's videos stand in the puppy's place, not in a separate button.
-    expect(find.byKey(const Key('askodoxBuddyPick-puppy')), findsNothing);
-    expect(find.byType(AskodoxPetVideosTile), findsOneWidget);
+    // Brownie is a friend like the others: no play mark, no separate video button.
+    expect(find.byType(AskodoxBrownieFace), findsOneWidget);
+    expect(find.text('Brownie'), findsOneWidget);
     expect(find.byType(AskodoxPetVideosStrip), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxBuddyPick-calf')));
     await tester.pumpAndSettle();
@@ -158,8 +177,80 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Brownie videos open from the puppy\'s place; with no net it says so', (tester) async {
+  testWidgets('Brownie is picked like the others, eats and says yum', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen());
+    await tester.ensureVisible(find.byKey(const Key('askodoxBuddyPick-puppy')));
+    await tester.tap(find.byKey(const Key('askodoxBuddyPick-puppy')));
+    await tester.pumpAndSettle();
+    expect(find.text('Make the Brownie your friend?'), findsNothing);
+    expect(find.text('Make Brownie your friend?'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxBuddyYes')));
+    await tester.tap(find.byKey(const Key('askodoxBuddyYes')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AskodoxBrownieFace), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byKey(const Key('askodoxBuddyFeed')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxBuddyFood-3'))); // chicken; its video does not come with no net
+    final yum = find.text(askodoxBuddyLine('yum', 'en'));
+    for (var i = 0; i < 40 && yum.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25))); // real file steps
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(yum, findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('he says the words back, then the answer shows; an answer that does not come changes nothing', (tester) async {
+    for (final answers in [true, false]) {
+      await _pump(tester, const SizedBox(), prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'puppy'})});
+      var loud = 100; // a quiet room first, then words
+      final rec = File('${Directory.systemTemp.createTempSync('buddy').path}/rec.m4a')..writeAsBytesSync([1, 2, 3]);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async => switch (call.method) {
+                'startVoiceRecording' => true,
+                'voiceRecordingLevel' => loud,
+                'stopVoiceRecording' => rec.path,
+                _ => null,
+              });
+      final server = _Talks(answers);
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(answers),
+        overrides: [
+          askodoxSignedApiProvider.overrideWithValue(SignedApiClient(server, 'tok')),
+          askodoxMyShopsProvider.overrideWith((ref) async => const []),
+        ],
+        child: const MaterialApp(home: AskodoxBuddyScreen()),
+      ));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.byKey(const Key('askodoxBuddyTalk')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400))); // the ear's own clock
+      loud = 9000;
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await tester.tap(find.byKey(const Key('askodoxBuddyTalk')));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10))); // the recording's file
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(server.paths, containsAll(['/api/buddy/voice', '/api/buddy/answer']));
+      expect(find.text('Only if it is chicken!'), answers ? findsOneWidget : findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+    }
+  });
+
+  testWidgets('more Brownie videos open from his page; with no net it says so', (tester) async {
+    await _pump(tester, const AskodoxBuddyScreen(),
+        prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'puppy'})});
+    await tester.pump(const Duration(seconds: 3));
     await tester.ensureVisible(find.byKey(const Key('askodoxPetVideosOpen')));
     await tester.tap(find.byKey(const Key('askodoxPetVideosOpen')));
     await tester.pump();

@@ -73,11 +73,11 @@ def test_app_pins_the_same_model_hashes():
 
 
 def test_buddy_pictures_are_transparent_webp():
-    from app.api.routes.app_files import BUDDY_FILES
+    from app.api.routes.app_files import BROWNIE_STILLS, BUDDY_FILES
 
     c = _client()
     assert len(BUDDY_FILES) == 24
-    for name in BUDDY_FILES:
+    for name in BUDDY_FILES + BROWNIE_STILLS:
         r = c.get(f"/api/app-files/{name}")
         assert r.status_code == 200, name
         assert r.headers["content-type"] == "image/webp"

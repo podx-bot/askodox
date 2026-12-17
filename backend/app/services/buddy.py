@@ -1,6 +1,6 @@
 """The talking friend (owner 2026-12-12, docs/designs/askodox-buddy).
 
-Four original animals (chick, calf, puppy, baby elephant). The phone records the person; the server only changes the
+Three original animals (chick, calf, baby elephant) and "puppy" = Brownie, the owner's real dog (2026-12-17). The phone records the person; the server only changes the
 pitch (ffmpeg) and sends the voice back with mouth levels. Fixed lines are said once by the ONE app voice
 (``elevenlabs_tts.APP_VOICE``) and kept pitched on disk. A short video is built from two still frames and the voice.
 Nothing the person says is kept: every file lives in a temp folder that is deleted at the end of the call.
@@ -36,7 +36,7 @@ PITCH: Dict[str, Dict[str, float]] = {
 NAMES: Dict[str, Dict[str, str]] = {
     "chick": {"te": "టిట్టు", "en": "Tittu", "hi": "टिट्टू"},
     "calf": {"te": "గోలు", "en": "Golu", "hi": "गोलू"},
-    "puppy": {"te": "బంటి", "en": "Banti", "hi": "बंटी"},
+    "puppy": {"te": "బ్రౌనీ", "en": "Brownie", "hi": "ब्राउनी"},
     "elephant": {"te": "గజ్జు", "en": "Gajju", "hi": "गज्जू"},
 }
 
@@ -70,7 +70,8 @@ MAX_AUDIO_BYTES = 600_000          # about 60 s of the phone's 64 kbps AAC; the 
 MAX_SECONDS = 8.0
 VIDEO_SECONDS = 15.0
 LEVEL_MS = 60
-DAILY = {"voice": 300, "video": 30}
+# "answer" costs money (listening + model + voice): a cap per person and one for the whole app ("answer_all").
+DAILY = {"voice": 300, "video": 30, "answer": 25, "answer_all": 500}
 
 # Own render gates (never the reel machine's lock: a long reel must not hold the friend's video, or the other way).
 _VOICE_GATE = threading.BoundedSemaphore(4)
@@ -247,29 +248,35 @@ def fixed_line(line: str, lang: str, character: str, mode: str, cache_dir: str, 
         if result.get("status_code") in (401, 402, 429) or result.get("status") == "ELEVENLABS_NOT_CONFIGURED":
             _ENGINE_REST["until"] = time.monotonic() + 300
         raise BuddyError(503, "NO_VOICE_ENGINE", "no voice engine")
+    made, levels = pitched(result["content"], character, mode)
+    with _LINE_LOCK:
+        tmp_audio, tmp_meta = audio_path + ".tmp", meta_path + ".tmp"
+        with open(tmp_audio, "wb") as handle:
+            handle.write(made)
+        with open(tmp_meta, "w", encoding="utf-8") as meta:
+            json.dump({"levels": levels, "line": line, "lang": lang}, meta)
+        os.replace(tmp_audio, audio_path)
+        os.replace(tmp_meta, meta_path)
+    return {"audio": made, "levels": levels, "text": text, "lang": lang}
+
+
+def pitched(mp3: bytes, character: str, mode: str) -> Tuple[bytes, List[float]]:
+    """The app voice's mp3 in this animal's pitch, with the mouth levels."""
     work = tempfile.mkdtemp(prefix="buddy_line_")
     try:
         src = os.path.join(work, "in.mp3")
         out = os.path.join(work, "out.mp3")
         with open(src, "wb") as handle:
-            handle.write(result["content"])
+            handle.write(mp3)
         run = _run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-f", "mp3",
                     "-i", src, "-af", pitch_filter(pitch_of(character, mode)), "-ac", "1", "-ar", "44100",
                     "-c:a", "libmp3lame", "-b:a", "64k", out])
         if run.returncode != 0 or not os.path.isfile(out):
             raise BuddyError(503, "NO_VOICE_ENGINE", "could not pitch the line")
-        levels = levels_of(out)
         with open(out, "rb") as handle:
-            made = handle.read()
-        with _LINE_LOCK:
-            tmp_audio, tmp_meta = audio_path + ".tmp", meta_path + ".tmp"
-            with open(tmp_audio, "wb") as handle:
-                handle.write(made)
-            with open(tmp_meta, "w", encoding="utf-8") as meta:
-                json.dump({"levels": levels, "line": line, "lang": lang}, meta)
-            os.replace(tmp_audio, audio_path)
-            os.replace(tmp_meta, meta_path)
-        return {"audio": made, "levels": levels, "text": text, "lang": lang}
+            return handle.read(), levels_of(out)
+    except subprocess.TimeoutExpired as error:
+        raise BuddyError(503, "NO_VOICE_ENGINE", "took too long") from error
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -316,6 +323,14 @@ def _picture(pictures_dir: str, character: str, pose: str):
     return Image.open(os.path.join(pictures_dir, f"buddy-{character}-{pose}-v1.webp")).convert("RGBA")
 
 
+def _stand(canvas, pictures_dir: str, character: str, pose: str, squash: float) -> None:
+    picture = _picture(pictures_dir, character, pose)
+    width = 470
+    height = int(470 * squash)
+    picture = picture.resize((int(width / max(squash, 0.01) ** 0.5), height))
+    canvas.paste(picture, ((W - picture.width) // 2, 640 - picture.height), picture)
+
+
 def _frame(pictures_dir: str, character: str, pose: str, squash: float, name: str, band: str):
     from PIL import Image, ImageDraw
 
@@ -323,13 +338,8 @@ def _frame(pictures_dir: str, character: str, pose: str, squash: float, name: st
 
     canvas = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(canvas)
-    picture = _picture(pictures_dir, character, pose)
-    width = 470
-    height = int(470 * squash)
-    picture = picture.resize((int(width / max(squash, 0.01) ** 0.5), height))
-    x = (W - picture.width) // 2
-    y = 640 - picture.height
-    canvas.paste(picture, (x, y), picture)
+    if pose:
+        _stand(canvas, pictures_dir, character, pose, squash)
     title_font = _font(54, name)
     box = draw.textbbox((0, 0), name, font=title_font)
     draw.text(((W - (box[2] - box[0])) // 2, 70), name, fill=INK, font=title_font)
@@ -366,6 +376,10 @@ def runs(levels: List[float], seconds: float) -> List[Tuple[int, float]]:
 def make_video(audio: bytes, levels: List[float], seconds: float, character: str, name: str, band: str,
                pictures_dir: str) -> bytes:
     """MP4 540x960, H.264 yuv420p main + AAC, faststart. Built from 3 still frames, never frame by frame."""
+    if character == "puppy":
+        loop = brownie_loop(pictures_dir)
+        if loop:
+            return _brownie_video(audio, seconds, name, band, pictures_dir, loop)
     if not _VIDEO_GATE.acquire(timeout=15):
         raise BuddyError(503, "BUSY", "busy, try again")
     work = tempfile.mkdtemp(prefix="buddy_video_")
@@ -390,6 +404,42 @@ def make_video(audio: bytes, levels: List[float], seconds: float, character: str
                     "-map", "0:v", "-map", "1:a", "-vf", "fps=25,format=yuv420p", "-c:v", "libx264",
                     "-profile:v", "main", "-preset", "veryfast", "-crf", "28", "-c:a", "aac", "-b:a", "96k",
                     "-t", str(min(VIDEO_SECONDS, seconds + 0.6)), "-movflags", "+faststart", out], timeout=60)
+        if run.returncode != 0 or not os.path.isfile(out):
+            raise BuddyError(503, "VIDEO_FAILED", "could not make the video")
+        with open(out, "rb") as handle:
+            return handle.read()
+    except subprocess.TimeoutExpired as error:
+        raise BuddyError(503, "BUSY", "took too long") from error
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        _VIDEO_GATE.release()
+
+
+def brownie_loop(pictures_dir: str) -> str:
+    """Brownie's newest talking loop on disk ("" = none)."""
+    for version in ("v2", "v1"):
+        path = os.path.join(pictures_dir, f"pet-brownie-talk-{version}.mp4")
+        if os.path.isfile(path):
+            return path
+    return ""
+
+
+def _brownie_video(audio: bytes, seconds: float, name: str, band: str, pictures_dir: str, loop: str) -> bytes:
+    """The real dog saying the person's words: his talking loop on the same 540x960 page, with the pitched voice."""
+    if not _VIDEO_GATE.acquire(timeout=15):
+        raise BuddyError(503, "BUSY", "busy, try again")
+    work = tempfile.mkdtemp(prefix="buddy_video_")
+    try:
+        page, voice, out = (os.path.join(work, part) for part in ("page.png", "voice.mp3", "buddy.mp4"))
+        _frame(pictures_dir, "puppy", "", 1.0, name, band).save(page)
+        with open(voice, "wb") as handle:
+            handle.write(audio)
+        run = _run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", "24", "-i", page,
+                    "-stream_loop", "-1", "-i", loop, "-f", "mp3", "-i", voice, "-filter_complex",
+                    "[1:v]scale=500:500,setsar=1[dog];[0:v][dog]overlay=20:190:shortest=0,fps=24,format=yuv420p[v]",
+                    "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-profile:v", "main", "-preset", "veryfast",
+                    "-crf", "27", "-c:a", "aac", "-b:a", "96k", "-t", f"{min(VIDEO_SECONDS, seconds + 0.2):.2f}",
+                    "-movflags", "+faststart", out], timeout=60)
         if run.returncode != 0 or not os.path.isfile(out):
             raise BuddyError(503, "VIDEO_FAILED", "could not make the video")
         with open(out, "rb") as handle:
