@@ -1,17 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/buddy/brownie_face.dart';
 import 'package:podx/features/buddy/buddy_logic.dart';
 
 void main() {
-  test('every animal has 6 poses, 3 foods and a name in te / en / hi', () {
+  test('every animal has 6 poses, 3 or more foods and a name in te / en / hi', () {
     for (final animal in askodoxBuddyAnimals) {
-      expect(askodoxBuddyFoods[animal], hasLength(3));
+      expect(askodoxBuddyFoods[animal]!.length, greaterThanOrEqualTo(3));
       for (final lang in ['te', 'en', 'hi']) {
         expect(askodoxBuddyDefaultName(animal, lang), isNotEmpty);
       }
       for (final pose in askodoxBuddyPoses) {
-        expect(askodoxBuddyPicture(animal, pose), 'buddy-$animal-$pose-v1.webp');
+        expect(askodoxBuddyPicture(animal, pose), 'buddy-$animal-$pose-${animal == askodoxBrownie ? 'v2' : 'v1'}.webp');
       }
     }
+  });
+
+  test('Brownie: one loop per pose, every food has its video', () {
+    expect(askodoxBrownieLoop('talk'), 'talk');
+    expect(askodoxBrownieLoop('laugh'), 'laugh');
+    expect(askodoxBrownieLoop('sleepy'), 'idle');
+    expect(askodoxBrownieFile('talk'), 'pet-brownie-talk-v1.mp4');
+    expect(askodoxBrownieBetterTalk, 'pet-brownie-talk-v2.mp4');
+    expect(askodoxBuddyFoods[askodoxBrownie]!.every((food) => food.clip.isNotEmpty), isTrue);
   });
 
   test('other languages hear and read English', () {

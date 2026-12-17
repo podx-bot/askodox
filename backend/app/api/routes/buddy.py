@@ -1,6 +1,7 @@
-"""The talking friend's three server jobs (owner 2026-12-12, docs/designs/askodox-buddy).
+"""The talking friend's server jobs (owner 2026-12-12, docs/designs/askodox-buddy).
 
-Signed in. Free (only ffmpeg on our side; the fixed lines are said once and kept). Nothing the person says is kept.
+Signed in. Free (only ffmpeg on our side; the fixed lines are said once and kept); the answer costs ASKODOX a little, so it
+is capped per person and for the whole app (buddy.DAILY). Nothing the person says is kept.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.app_files import APP_FILES_DIR
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import buddy, rate_limit
+from app.services import buddy, buddy_answer, rate_limit
 from app.services.buddy import BuddyError
 
 router = APIRouter(tags=["Talking friend"])
@@ -49,6 +50,11 @@ class VoiceIn(BaseModel):
     mode: Mode = "fun"
 
 
+class AnswerIn(VoiceIn):
+    name: str = Field(default="", max_length=60)
+    lang: str = Field(default="te", max_length=12)
+
+
 class VideoIn(VoiceIn):
     name: str = Field(default="", max_length=60)
     lang: str = Field(default="te", max_length=12)
@@ -69,6 +75,55 @@ async def voice(request: Request, body: VoiceIn) -> dict:
         raise _fail(error)
     return {"audio_b64": base64.b64encode(made["audio"]).decode(), "levels": made["levels"],
             "seconds": made["seconds"], "level_ms": buddy.LEVEL_MS}
+
+
+@router.post("/api/buddy/answer")
+async def answer(request: Request, body: AnswerIn) -> dict:
+    """What the friend answers to the words it just said back. 429 = enough answers for today (it still repeats)."""
+    user = _authenticated_app_user(request)
+    rate_limit.check_key(user, "buddy-answer", limit=12)
+    data = _audio(body.audio_b64)
+    if len(data) > buddy.MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail={"code": "TOO_LONG", "message": "the recording is too long"})
+    if not buddy.is_m4a(data):  # before any count: junk never uses up the app's answers
+        raise HTTPException(status_code=415, detail={"code": "NOT_M4A", "message": "the recording must be the phone's m4a"})
+    container: Any = request.app.state.container
+
+    def hear(audio: bytes, locale: str) -> dict:
+        from app.services import elevenlabs_stt
+
+        return elevenlabs_stt.transcribe(audio, mime_type="audio/mp4", locale=locale, timeout_seconds=12)
+
+    def write(prompt: str) -> str:
+        ai = getattr(container, "universal_ai_assistant_service", None)
+        return (ai.write_text(prompt, max_tokens=120) or "") if ai is not None else ""
+
+    def speak(text: str, locale: str) -> dict:
+        from app.api.routes.in_app_assistant import _elevenlabs
+
+        return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=12, store=False)
+
+    def run() -> dict:
+        db = _db(request)
+        if not buddy.take_use(db, user, "answer"):
+            raise BuddyError(429, "DAY_DONE", "enough for today")
+        if not buddy.take_use(db, "_all", "answer_all"):
+            buddy.give_back(db, user, "answer")
+            raise BuddyError(429, "DAY_DONE", "enough for today")
+        try:
+            return buddy_answer.answer(data, body.character, body.mode, body.lang, body.name,
+                                       hear=hear, write=write, speak=speak)
+        except BuddyError as error:
+            if error.code == "NO_ANSWER":  # our side gave nothing: the person keeps the use
+                buddy.give_back(db, user, "answer")
+            raise
+
+    try:
+        made = await run_in_threadpool(run)
+    except BuddyError as error:
+        raise _fail(error)
+    return {"text": made["text"], "audio_b64": base64.b64encode(made["audio"]).decode(), "levels": made["levels"],
+            "level_ms": buddy.LEVEL_MS, "serious": made["serious"]}
 
 
 @router.get("/api/buddy/line/{character}/{mode}/{line}")
