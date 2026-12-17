@@ -1744,6 +1744,35 @@ class UniversalAIAssistantService:
             return text
         return fixed.strip() if fixed and re.search(pattern, fixed) else text
 
+    def _buying_answer(self, reply: str, said: str, history: list[dict[str, str]], locale: str, capabilities: Any,
+                       evidence: str) -> str:
+        """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
+        looking ... are you looking for 5 litre? then I will show" -- a promise and a question, no help. When everything
+        needed is known and the answer still asks or is one thin line, ONE quick rewrite gives the real buying help.
+        Shape only (length / question mark), no word list, any product."""
+        text = str(reply or "").strip()
+        if len(text) >= 160 and "?" not in text:
+            return text
+        talk = "\n".join(f"{t.get('role')}: {str(t.get('text') or '')[:200]}" for t in (history or [])[-4:])
+        try:
+            better = self.write_text(
+                _reply_language_rule(locale, said, capabilities)
+                + "A person wants to buy something. Real listings are ALREADY shown to them with this answer. Write the "
+                "answer a friend who knows the subject gives, 3-5 short lines, everyday spoken words:\n"
+                "1. which kind to take, with its size / type, and why it suits this person and budget;\n"
+                "2. what their budget usually gets (an estimate, said as 'about');\n"
+                "3. two things to check before paying, one of them about safety or warranty.\n"
+                "Never say you are searching, will show or have shown anything. Ask nothing. No shop names. An exact "
+                "model or its price only when it stands in EVIDENCE. Output only the answer.\n\n"
+                f"TALK SO FAR:\n{talk}\n\nTHEY SAID: {str(said or '')[:600]}\n\nEVIDENCE:\n"
+                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=500)
+        except Exception:  # noqa: BLE001 -- best effort, the first answer stays
+            return text
+        better = str(better or "").strip()
+        good = len(better) >= 80 and not better.startswith("{") and not better.endswith("?")
+        logger.info("ASKODOX BUYING ANSWER rewritten=%s before=%d after=%d", good, len(text), len(better))
+        return better if good else text
+
     def write_text(self, prompt: str, *, max_tokens: int = 1024) -> str:
         """Plain text from the same models (Gemini, then OpenAI); "" when no
         model answered -- callers say so honestly, never fake text."""
@@ -2653,6 +2682,9 @@ class UniversalAIAssistantService:
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
             reply = answer_card.without_echo(answer_card.tidy_layout(reply), said)
             reply = answer_card.trim_to_length(reply, chose["asked_length"])
+            if brain["search_ready"] and transactional and domain == "PRODUCT" and model_action in self._SEARCH_ACTIONS \
+                    and action not in {"search_videos", "find_local"}:
+                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block)
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)

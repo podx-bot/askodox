@@ -130,6 +130,9 @@ def _usefulness(row: Dict[str, Any], used_asked: bool) -> int:
     rank = 0 if priced and own_page else 1 if priced else 2
     if not used_asked and str(row.get("segment") or "").lower() in ("used", "surplus"):
         rank += 3
+    # Owner test 2026-12-17 ("under 1500"): a Rs 2,499 one led the cards because it had a price and its own page.
+    if str(row.get("budget_fit") or "") == "over":
+        rank += 6
     return rank
 
 

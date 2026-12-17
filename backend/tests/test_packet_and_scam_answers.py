@@ -55,3 +55,32 @@ def test_only_a_judged_photo_gets_the_risk_card(monkeypatch):
     judged = _photo(monkeypatch, {"kind": "check", "headline": "Do not pay", "risk": "danger"})
     assert judged["card"]["risk"] == "danger"
     assert ac.KINDS == ("answer", "check")
+
+
+def test_typed_letters_are_never_a_choice():
+    assert not read_script.really_asked("1500 rupayala lopu pressure cooker chupinchu")
+    assert not read_script.really_asked("50000 phone 999 esthamani message vachindhi konacha")
+    for said in ("telugu lo rayi", "naku english lo chadavadam radu", "తెలుగు అక్షరాల్లో చెప్పు", "हिंदी में लिखो"):
+        assert read_script.really_asked(said)
+
+
+def test_over_budget_never_leads_the_cards():
+    from app.services.result_orchestrator import _usefulness
+
+    over = {"price": 2499, "destination_url": "https://s.in/p/cooker-10l", "segment": "deals", "budget_fit": "over"}
+    unknown = {"price": None, "destination_url": "https://s.in/search?q=x", "segment": "deals", "budget_fit": "unknown"}
+    within = {"price": 1299, "destination_url": "https://s.in/p/cooker-5l", "segment": "online", "budget_fit": "within"}
+    assert sorted([over, unknown, within], key=lambda r: _usefulness(r, False)) == [within, unknown, over]
+
+
+def test_thin_buying_answer_is_written_again_once():
+    svc = brain.UniversalAIAssistantService.__new__(brain.UniversalAIAssistantService)
+    calls = []
+    svc.write_text = lambda prompt, max_tokens=0: calls.append(prompt) or (
+        "Take a 5 litre one for a family of four. About Rs 1,000 to 1,500 gets a good one. Check the ISI mark and the warranty.")
+    out = svc._buying_answer("I am looking. Is it 5 litre?", "cooker under 1500", [], "en", [], "")
+    assert out.startswith("Take a 5 litre") and len(calls) == 1
+    full = "Take a 5 litre one. " * 10
+    assert svc._buying_answer(full, "x", [], "en", [], "") == full.strip() and len(calls) == 1
+    svc.write_text = lambda prompt, max_tokens=0: ""
+    assert svc._buying_answer("Is it 5?", "x", [], "en", [], "") == "Is it 5?"
