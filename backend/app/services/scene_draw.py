@@ -407,6 +407,12 @@ def clean_items(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def repeats(items: list[dict[str, Any]]) -> bool:
+    """The same little picture twice or more: the number of them says something."""
+    icons = [i["icon"] for i in items if i["k"] == "pic"]
+    return len(icons) != len(set(icons))
+
+
 def worth_drawing(items: list[dict[str, Any]]) -> bool:
     """A scene, not a few floating words: at least one real thing and two items in all."""
     return len(items) >= 2 and any(i["k"] in THINGS or i["k"] in ("pic", "rainbow") for i in items)

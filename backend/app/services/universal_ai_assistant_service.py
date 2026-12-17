@@ -376,6 +376,8 @@ DIY_PICTURE_STEPS_RULES = (
     "approx, and a cheaper swap for any costly item; "
     "(c) the steps as a PICTURE STORY of 3-8 lines '@@ <one emoji> | <title, max 4 words> | <one short sentence, max "
     "18 words>' -- each sentence names what the hands / feet / eyes do with which visible part, so it can be drawn; "
+    "a lesson about numbers: each line has that many of ONE whole familiar thing (never two kinds, never parts of a "
+    "thing such as its legs); "
     "a skill (driving, swimming) goes from first practice to the real thing; "
     "(d) after the story: the 2-3 mistakes beginners make and how to check it worked; "
     "(e) safety where it matters, short and plain (driving: learner's licence, L board, an empty ground, a trained "
@@ -547,6 +549,8 @@ PRINTED_PRICE_RULES = (
     "size when readable), then the price. A maximum retail price (MRP) printed on an Indian pack IS the price answer: say it "
     "plainly, and that no shop may charge more than it; never call it uncertain or old, never offer to look for "
     "'the current price'. No printed price: say so and give a usual range as an estimate. "
+    "Words came WITH the photo = they asked something: answer it and stop, never ask what they want to do with it (even "
+    "when the app's note below suggests asking). "
 )
 
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
@@ -1744,14 +1748,68 @@ class UniversalAIAssistantService:
             return text
         return fixed.strip() if fixed and re.search(pattern, fixed) else text
 
+    def _carry_on(self, data: dict[str, Any], prompt: str, clean: str, location: str,
+                  history: list[dict[str, str]], cache_upto: int) -> dict[str, Any]:
+        """Owner test 2026-12-17 21:44: "show pressure cookers under 1500" was asked three times, no option came.
+        Three shapes, no words of any language, any product, only while nothing is on screen yet:
+        1. the model itself chose a product search and knows the thing AND one more fact (a budget, a size ...) in the
+           first message but still held the options back with a question -> the options come now;
+        2. a short answer / chip ("show any") right after the chat's own question got "which item?" -> the talk is put in
+           front of the message and it is read again, once;
+        3. the chat already asked twice -> it never asks a third time (the rule was only in the prompt)."""
+        from app.services import open_question
+
+        def held(d: dict[str, Any]) -> bool:
+            return str(d.get("search_ready")).strip().lower() != "true"
+
+        def act(d: dict[str, Any]) -> str:
+            return str(d.get("action") or "").strip().lower()
+
+        said = self.own_words(clean)
+        asked = open_question.last_questions(history)
+        carried = False
+        if asked and held(data) and act(data).startswith("clarify") and len(said.split()) <= 6:
+            need = next((t["text"] for t in reversed(history) if t["role"] == "user" and len(t["text"].split()) > 3), "")
+            if need:
+                again = self._decision_json(
+                    prompt.replace("Current user message:", (
+                        f'THE NEED OF THIS TALK, in their own words: "{need[:300]}". You asked: "{asked[-1]}". The message '
+                        "below is their answer to that, never a new request: keep that need (its thing, budget and other "
+                        "facts). 'Show me / any' means show the options of that need now: search_ready true.\n"
+                        "Current user message:"), 1), clean, location, cache_upto=cache_upto)
+                if isinstance(again, dict) and str(again.get("reply") or "").strip():
+                    data, carried = again, True
+        if not held(data) or str(data.get("domain") or "").strip().upper() != "PRODUCT":
+            return data
+        if not act(data).startswith(("search", "clarify")):
+            return data
+        state = data.get("state") if isinstance(data.get("state"), dict) else {}
+        facts = {k: v for k, v in (state.get("facts") or {}).items() if v not in ("", None, [])} \
+            if isinstance(state.get("facts"), dict) else {}
+        entities = data.get("entities") if isinstance(data.get("entities"), dict) else {}
+        subject = str(data.get("search_subject") or entities.get("subject") or next(
+            (facts[k] for k in ("item", "product", "subject", "thing", "type") if facts.get(k)), "") or "").strip()
+        questions = sum(1 for t in history if t["role"] == "assistant" and "?" in t["text"])
+        why = ("carried" if carried else "asked_twice" if questions >= 2
+               else "known" if not questions and act(data).startswith("search") and len(facts) >= 2 else "")
+        if not subject or not why:
+            return data
+        logger.info("ASKODOX SHOW NOW why=%s facts=%d asked=%d", why, len(facts), questions)
+        return {**data, "search_ready": True, "next_question": None, "search_subject": subject, "transactional": True,
+                "action": "search_products", "entities": {**entities, "subject": entities.get("subject") or subject}}
+
     def _buying_answer(self, reply: str, said: str, history: list[dict[str, str]], locale: str, capabilities: Any,
-                       evidence: str) -> str:
+                       evidence: str, known: Any = None) -> str:
         """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
         looking ... are you looking for 5 litre? then I will show" -- a promise and a question, no help. When everything
         needed is known and the short answer still only asks, ONE quick rewrite gives the real buying help.
         Shape only (length / question mark), no word list, any product."""
         text = str(reply or "").strip()
-        if "?" not in text or len(text) >= 260:  # a ready turn asks nothing; a short answer without a question is help
+        # Real-model run 2026-12-17: "I will show cookers under 1500." -- no question, and no help either. Help names a
+        # size / figure the person did not say themselves; a short line without one only repeats the request.
+        given = set(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", f"{said} {known or ''}")))
+        new = set(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text))) - given
+        if len(text) >= 260 or ("?" not in text and (new or len(text) >= 180)):
             return text
         talk = "\n".join(f"{t.get('role')}: {str(t.get('text') or '')[:200]}" for t in (history or [])[-4:])
         try:
@@ -1762,10 +1820,11 @@ class UniversalAIAssistantService:
                 "1. which kind to take, with its size / type, and why it suits this person and budget;\n"
                 "2. what their budget usually gets (an estimate, said as 'about');\n"
                 "3. two things to check before paying, one of them about safety or warranty.\n"
-                "Never say you are searching, will show or have shown anything. Ask nothing. No shop names. An exact "
+                "No greeting. At most 70 words. Never say you are searching, will show or have shown anything, and never that you "
+                "could not check live prices. Ask nothing. No shop names. An exact "
                 "model or its price only when it stands in EVIDENCE. Output only the answer.\n\n"
                 f"TALK SO FAR:\n{talk}\n\nTHEY SAID: {str(said or '')[:600]}\n\nEVIDENCE:\n"
-                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=500)
+                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=1000)
         except Exception:  # noqa: BLE001 -- best effort, the first answer stays
             return text
         better = str(better or "").strip()
@@ -2413,6 +2472,8 @@ class UniversalAIAssistantService:
                 on_text = _ResetFirst(on_text)
         if not isinstance(data, dict):
             return None
+        if not prepared_guide and not searched_for:
+            data = self._carry_on(data, prompt, clean, clean_location, compact_history, cache_upto)
         try:
             if not isinstance(data, dict):
                 return None
@@ -2684,7 +2745,8 @@ class UniversalAIAssistantService:
             reply = answer_card.trim_to_length(reply, chose["asked_length"])
             if brain["search_ready"] and transactional and domain == "PRODUCT" \
                     and action not in {"search_videos", "find_local", "act_on_option", "order", "book"}:
-                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block)
+                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block,
+                                            brain["state"]["facts"])
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
@@ -2696,6 +2758,7 @@ class UniversalAIAssistantService:
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
             if (grounding is not None and not grounding["verified"] and self._needs_lookup(clean)
+                    and not chose["make"]  # a poster / file of the person's own words states no live fact
                     and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"

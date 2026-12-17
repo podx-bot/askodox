@@ -63,7 +63,8 @@ Rules:
   that scene "show": [{"icon": "🌸", "count": 2, "label": "Flowers"}] = exactly the things to SEE, with the same number
   the sentence says (count 1-20). A sum has its groups in order with the sign before the next one:
   [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ already shows five
-  fingers: count 1. Scenes where the number does not matter have no "show".
+  fingers: count 1. Pick an icon that holds ONE of the thing (👁️ not 👀, ✋ not 🤲) and write the label for that many.
+  A story that teaches numbers gives EVERY scene its "show", one group each, only the thing being counted. Scenes where the number does not matter have no "show".
 - A PART OF A WHOLE (a fraction, half, quarter, "cut into 4 equal pieces", "3 of 8 slices"): never "show"; give that scene
   "fraction": [{"num": 1, "den": 4, "thing": "pizza"}] = the whole cut into den equal pieces with num of them coloured,
   the same numbers the sentence says (den 2-12). thing = pizza, roti, cake, apple, orange, chocolate, bar or circle.
@@ -280,6 +281,17 @@ MAX_SHOWN = 20
 _SIGNS = {"+": "+", "-": "−", "−": "−", "x": "×", "×": "×", "*": "×"}
 
 
+# One of these pictures already holds TWO of the thing (phone test 2026-12-17, nursery "two": two eye pictures + two
+# palm pictures = 4 eyes and 4 hands). Where the number matters a picture must hold exactly one.
+ONE_OF_PAIR = {"👀": "👁️", "🤲": "✋", "👐": "✋", "🙌": "✋", "👏": "✋", "👣": "🦶", "👯": "💃", "👫": "🧍",
+               "👭": "🧍", "👬": "🧍", "🍒": "🍎", "🍃": "🍁", "🍂": "🍁", "💕": "❤️", "🧦": "", "🥢": "", "🎎": "🧍"}
+
+
+def counts_things(slides_show: list[list[dict[str, Any]]]) -> bool:
+    """The story is about HOW MANY (most scenes have an exact number of things to see)."""
+    return sum(1 for s in slides_show if s) * 2 >= len(slides_show) > 0
+
+
 def clean_show(raw: Any) -> list[dict[str, Any]]:
     """The things a "how many" scene shows: at most 3 groups and 20 pictures. Anything that cannot be drawn exactly is
     dropped whole ([] = the ordinary labelled picture): a wrong number of pictures teaches a wrong thing."""
@@ -290,6 +302,9 @@ def clean_show(raw: Any) -> list[dict[str, Any]]:
         count = _num(item.get("count"))
         icon = str(item.get("icon") or "").strip()
         if count != int(count) or not 1 <= count <= MAX_SHOWN or not 0 < len(icon) <= 8 or re.search(r"[A-Za-z0-9<>]", icon):
+            return []
+        icon = ONE_OF_PAIR.get(icon, icon)
+        if not icon:
             return []
         groups.append({"icon": icon, "count": int(count), "label": str(item.get("label") or "").strip()[:30],
                        "sign": _SIGNS.get(str(item.get("sign") or "").strip(), "") if groups else ""})
@@ -523,7 +538,8 @@ def draw_count_scene(show: list[dict[str, Any]], title: str) -> bytes:
                 half = size * 0.42
                 draw.ellipse([cx - half, cy - half, cx + half, cy + half], fill=(255, 138, 61), outline=(43, 26, 11), width=4)
         if group["label"]:
-            text = f"{group['count']} {group['label']}"
+            # one hand shows five fingers: "1 five fingers" would teach it wrong
+            text = group["label"] if group["icon"].startswith("✋") and group["count"] == 1 else f"{group['count']} {group['label']}"
             font, tw, th = _fit(draw, text, inner_w, label_h - 10, 40)
             draw.text((x + width / 2 - tw / 2, bottom - label_h + (label_h - th) / 2 - 12), text, font=font, fill=(43, 26, 11))
         x += width + gap
@@ -581,8 +597,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    # "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
-    return hashlib.sha256(f"4|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
+    return hashlib.sha256(f"5|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -708,26 +724,34 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
                        language: str, question: str = "", scene_writer: Any = None) -> dict[str, Any] | None:
     """{token, pictures: [{caption, url}]} for the reply's picture story, or None (no story / nothing drawn)."""
     slides = slides_of(reply)
-    if len(slides) < 2 or writer is None:
+    if not slides or writer is None:
         return None
     scenes = "\n".join(f"{i + 1}. {s['title']}: {s['caption']}" for i, s in enumerate(slides))
     from app.services import scene_draw
 
     # Real scenes first; the cards (and countings / fractions) only for the scenes that have none.
     real = [] if any(fractions_said(s["caption"]) for s in slides) else real_scenes(scene_writer or writer, scenes, len(slides))
-    whole = bool(real) and all(scene_draw.worth_drawing(items) for _, items in real)
+    # A number in the sentence and the same little pictures again and again = maybe a counting scene: ask for the exact
+    # "show" too, and let it win (a wrong number of pictures teaches a wrong thing).
+    many = any(scene_draw.repeats(items) for _, items in real)
+    whole = bool(real) and not many and all(scene_draw.worth_drawing(items) for _, items in real)
     diagram = None
     if not whole:
         try:
             diagram = clean_diagram(_json(writer(_SCENE_PROMPT % {"scenes": scenes})), len(slides))
         except Exception:
             diagram = None
-        if diagram is None:
+        if diagram is None and not (real and all(scene_draw.worth_drawing(items) for _, items in real)):
             return None
+    counting = diagram is not None and counts_things(diagram["show"])
+    if counting and sum(1 for s in diagram["show"] if len(s) > 1) * 2 <= len(slides):
+        # Teaching numbers, not sums: one kind of thing a picture ("five" was drawn as a hand + a flower).
+        diagram["show"] = [s[:1] for s in diagram["show"]]
     urls = []
     for i, slide in enumerate(slides):
         try:
-            if real and scene_draw.worth_drawing(real[i][1]):
+            exact = counting and bool(diagram["show"][i])
+            if real and not exact and scene_draw.worth_drawing(real[i][1]):
                 png = scene_draw.draw(real[i][1], real[i][0], slide["title"], _emoji_picture)
                 urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
                 continue

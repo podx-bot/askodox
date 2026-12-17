@@ -53,6 +53,8 @@ _FOLLOW = re.compile(
 FORMATS, THEMES = poster_draw.FORMATS, poster_draw.THEMES
 MAX_ITEMS = 14
 MAX_LINES = 4
+_NAMES = {"te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "bn": "Bengali",
+          "mr": "Marathi", "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "ur": "Urdu"}
 
 _PROMPT = """The person wants a POSTER (shop price board / offer / greeting / notice / status picture). Write ONLY its
 words. Return ONLY one JSON object, no markdown fence:
@@ -210,8 +212,17 @@ def clean(data: dict[str, Any] | None, now: datetime | None = None) -> dict[str,
 def poster_from_model(writer: Any, user_text: str, reply: str, context: str = "") -> dict[str, Any] | None:
     if writer is None:
         return None
+    # Phone test 2026-12-17: asked in Telugu script with a few English words in it ("tiffin center", the mic writes them
+    # so) -> the whole poster came in English. The letters of most of the person's own words decide.
+    from app.services import romanized_language
+
+    own = str(user_text or "")
+    native = romanized_language.script_language(own) if len(re.findall(r"[^\x00-\x7f]", own)) >= len(
+        re.findall(r"[A-Za-z]", own)) else ""
+    rule = (f"\nTHE POSTER'S LANGUAGE: {_NAMES.get(native, native)}, in its own script. Write EVERY word so -- items, headline, "
+            "badge, and the shop name too, spelled as it sounds (English only when they ask for English).\n" if native else "")
     try:
-        raw = writer(_PROMPT % {"occasions": ", ".join(poster_draw.OCCASIONS),
+        raw = writer(rule + _PROMPT % {"occasions": ", ".join(poster_draw.OCCASIONS),
                                 "pictures": ", ".join(poster_draw.art_keys()), "user": str(user_text or "")[:1500], "reply": str(reply or "")[:2000],
                                 "context": str(context or "")[-3000:]})
     except Exception:
