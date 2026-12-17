@@ -147,7 +147,7 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "to do (no link, no advance money, no OTP) and how to check; money already lost = 1930 / cybercrime.gov.in.\n"
         "- letters: ONLY when the person tells you which letters to write their language in, or that they cannot read these "
         "letters: native (Telugu / Hindi ... own script: 'telugu lo rayi', 'naku english lo chadavadam radu') or latin "
-        "(their language in English letters); else \"\". Then give your last answer again in those letters. A text to "
+        "(their language in English letters); else \"\". The letters a message is merely TYPED in are never a choice: \"\". Then give your last answer again in those letters. A text to "
         "translate or write for someone else is \"\".\n"
         "- chat_card: \"\" unless chat cards are listed further below.\n"
     )

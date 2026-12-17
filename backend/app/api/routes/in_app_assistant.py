@@ -389,10 +389,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         decision = {**decision, "reply": override, "mode": "advice", "transactional": False, "search_ready": False}
     decision = _own_shop_order(request, payload, decision)
     from app.services import script_match
-    if decision.get("letters") in read_script.CAPS:  # said in their own words: kept from now on
+    if decision.get("letters") in read_script.CAPS and read_script.really_asked(user_words):  # said in their own words: kept from now on
         letters = decision["letters"]
         read_script.save(db_path, reader, letters)
-    if letters == read_script.NATIVE:
+    if letters == read_script.NATIVE or (not letters and typed_script and typed_script == str(locale)[:2]):
+        # ... and a question in Telugu script is never answered in English letters (owner test 2026-12-17)
         if isinstance(decision.get("reply"), str) and not romanized_language.names_a_language(user_words):
             decision = {**decision, "reply": read_script.to_native(service, user_words, locale, decision["reply"])}
     elif isinstance(decision.get("reply"), str) and (
@@ -435,7 +436,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 facts = ""
         if facts.strip():
             card = _answer_card(service, decision, payload.message, user_words)
-        else:
+        if not card or card.get("kind") != "check":
+            # Owner test 2026-12-17 (a biscuit packet: "what is this, what does it cost?"): a risk meter "be careful",
+            # "what is your situation?" -- the big card is only for judging something; any other photo = plain answer.
+            card = None
             decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)

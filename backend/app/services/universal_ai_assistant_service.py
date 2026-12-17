@@ -526,7 +526,10 @@ DRAFT_FIRST_RULES = (
     "draft or the list at once with [placeholders] for unknown details, in the length they asked; only after it, at "
     "most one short line offering to adjust. Never answer a writing request with questions only. "
     "A question about a scam, fraud, a wrong payment or a child's online safety is a safety answer: never one terse "
-    "line; give the verdict, the do-now steps (do not click / share, call the bank's official number, keep proof, "
+    "line; the FIRST words are the verdict as a plain instruction (do not buy / do not pay / do not reply), then in one "
+    "line WHY it is a trick (the sign in THEIR message, e.g. a price nobody could really sell at); say 'may be' only when it "
+    "is truly unclear. Never quote the person's own spelling back or ask whether the message came -- they said so. Give the "
+    "do-now steps (do not click / share, call the bank's official number, keep proof, "
     "block and report in the app), the cybercrime helpline 1930 or cybercrime.gov.in, and that a wrong-payment refund "
     "is not guaranteed. Money sent to a WRONG number / UPI id (any app): first the complaint on that very payment in the "
     "app's own history, then the person's own bank, then the UPI complaint on npci.org.in, and RBI's ombudsman "
@@ -535,6 +538,15 @@ DRAFT_FIRST_RULES = (
     "memory -- say it is in that company's own app or website; only a number in the evidence from its own site, or the "
     "public lines 1930 / 1915 / 112 / 14448. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
     "evidence (screenshots), block and report in the app, and give 1098 (child helpline) and 1930 / cybercrime.gov.in. "
+)
+
+# Owner test 2026-12-17: a biscuit packet photo, "what is this, what does it cost?" -> "Rs 10 is printed; this may not be
+# the current price". In India the printed MRP IS the answer: no shop may charge more.
+PRINTED_PRICE_RULES = (
+    "A shared photo of a thing with a question what it is / what it costs: say the thing's name first (brand, kind, "
+    "size when readable), then the price. A maximum retail price (MRP) printed on an Indian pack IS the price answer: say it "
+    "plainly, and that no shop may charge more than it; never call it uncertain or old, never offer to look for "
+    "'the current price'. No printed price: say so and give a usual range as an estimate. "
 )
 
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
@@ -1632,6 +1644,7 @@ class UniversalAIAssistantService:
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
+            + PRINTED_PRICE_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)
@@ -1730,6 +1743,35 @@ class UniversalAIAssistantService:
         except Exception:  # noqa: BLE001 -- best effort, never breaks the answer
             return text
         return fixed.strip() if fixed and re.search(pattern, fixed) else text
+
+    def _buying_answer(self, reply: str, said: str, history: list[dict[str, str]], locale: str, capabilities: Any,
+                       evidence: str) -> str:
+        """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
+        looking ... are you looking for 5 litre? then I will show" -- a promise and a question, no help. When everything
+        needed is known and the short answer still only asks, ONE quick rewrite gives the real buying help.
+        Shape only (length / question mark), no word list, any product."""
+        text = str(reply or "").strip()
+        if "?" not in text or len(text) >= 260:  # a ready turn asks nothing; a short answer without a question is help
+            return text
+        talk = "\n".join(f"{t.get('role')}: {str(t.get('text') or '')[:200]}" for t in (history or [])[-4:])
+        try:
+            better = self.write_text(
+                _reply_language_rule(locale, said, capabilities)
+                + "A person wants to buy something. Real listings are ALREADY shown to them with this answer. Write the "
+                "answer a friend who knows the subject gives, 3-5 short lines, everyday spoken words:\n"
+                "1. which kind to take, with its size / type, and why it suits this person and budget;\n"
+                "2. what their budget usually gets (an estimate, said as 'about');\n"
+                "3. two things to check before paying, one of them about safety or warranty.\n"
+                "Never say you are searching, will show or have shown anything. Ask nothing. No shop names. An exact "
+                "model or its price only when it stands in EVIDENCE. Output only the answer.\n\n"
+                f"TALK SO FAR:\n{talk}\n\nTHEY SAID: {str(said or '')[:600]}\n\nEVIDENCE:\n"
+                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=500)
+        except Exception:  # noqa: BLE001 -- best effort, the first answer stays
+            return text
+        better = str(better or "").strip()
+        good = len(better) >= 80 and not better.startswith("{") and not better.endswith("?")
+        logger.info("ASKODOX BUYING ANSWER rewritten=%s before=%d after=%d", good, len(text), len(better))
+        return better if good else text
 
     def write_text(self, prompt: str, *, max_tokens: int = 1024) -> str:
         """Plain text from the same models (Gemini, then OpenAI); "" when no
@@ -2204,6 +2246,7 @@ class UniversalAIAssistantService:
             + app_mode_rules(capabilities)
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
+            + PRINTED_PRICE_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)
@@ -2639,6 +2682,9 @@ class UniversalAIAssistantService:
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
             reply = answer_card.without_echo(answer_card.tidy_layout(reply), said)
             reply = answer_card.trim_to_length(reply, chose["asked_length"])
+            if brain["search_ready"] and transactional and domain == "PRODUCT" \
+                    and action not in {"search_videos", "find_local", "act_on_option", "order", "book"}:
+                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block)
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)

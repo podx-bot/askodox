@@ -31,7 +31,7 @@ LATIN_CHIP = "Write in English letters"
 
 def _connect(db_path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
-    conn.execute("CREATE TABLE IF NOT EXISTS read_script (user_id TEXT PRIMARY KEY, script TEXT NOT NULL, "
+    conn.execute("CREATE TABLE IF NOT EXISTS read_letters (user_id TEXT PRIMARY KEY, script TEXT NOT NULL, "
                  "updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
     return conn
 
@@ -41,7 +41,7 @@ def save(db_path: str, user_id: str, script: str) -> None:
         return
     conn = _connect(db_path)
     try:
-        conn.execute("INSERT OR REPLACE INTO read_script(user_id, script) VALUES(?,?)", (user_id, script))
+        conn.execute("INSERT OR REPLACE INTO read_letters(user_id, script) VALUES(?,?)", (user_id, script))
         conn.commit()
     finally:
         conn.close()
@@ -52,7 +52,7 @@ def saved(db_path: str, user_id: str) -> str:
         return ""
     conn = _connect(db_path)
     try:
-        row = conn.execute("SELECT script FROM read_script WHERE user_id=?", (user_id,)).fetchone()
+        row = conn.execute("SELECT script FROM read_letters WHERE user_id=?", (user_id,)).fetchone()
     finally:
         conn.close()
     return str(row[0]) if row and row[0] in CAPS else ""
@@ -85,6 +85,21 @@ def choice(db_path: str, user_id: str, user_words: str, history: Iterable[dict[s
     return ""
 
 
+# Words about letters / reading, in any spelling. They only STOP a wrong "letters" field: on 2026-12-17 the model filled it
+# from the letters a message was TYPED in, that was kept as the person's choice, and a question asked in Telugu script came
+# back in English letters. (The table name changed with it, so choices guessed that way are gone.)
+_ABOUT_LETTERS = re.compile(
+    r"letter|script|lipi|akshar|aksar|read|chadav|chadiv|padh|padi|likh|raay|raas|\brayi|font|language|bhasha"
+    r"|అక్షర|లిపి|చదవ|చదివ|రాయి|రాయండి|భాష|अक्षर|लिपि|पढ़|पढ|लिख|भाषा|எழுத்|படிக்க|மொழி|ಅಕ್ಷರ|ಓದ|ಭಾಷೆ"
+    r"|അക്ഷര|വായ|ഭാഷ|অক্ষর|পড়|ভাষা|અક્ષર|વાંચ|ભાષા|ਅੱਖਰ|ਪੜ੍ਹ|ਭਾਸ਼ਾ|ଅକ୍ଷର|ପଢ|ଭାଷା|حروف|پڑھ|زبان", re.IGNORECASE)
+
+
+def really_asked(user_words: str) -> bool:
+    """The message itself talks about letters, reading or a language (not just typed in some letters)."""
+    words = str(user_words or "")
+    return bool(_ABOUT_LETTERS.search(words)) or romanized_language.names_a_language(words)
+
+
 def language_of(user_words: str, locale: Any) -> str:
     """The Indian language of this turn ("" = English or unknown: no letters to choose)."""
     code = (romanized_language.script_language(user_words) or romanized_language.romanized_language(user_words)
@@ -94,9 +109,16 @@ def language_of(user_words: str, locale: Any) -> str:
 
 def offer(user_words: str, locale: Any, reply: str) -> str:
     """The one chip to show to someone who typed an Indian language in English letters and has not chosen yet."""
-    if romanized_language.script_language(user_words) or not romanized_language.romanized_language(user_words):
+    if romanized_language.script_language(user_words):
         return ""
-    lang = language_of(user_words, locale)
+    typed = romanized_language.romanized_language(user_words)
+    # Owner test 2026-12-17: "1500 rupayala lopu pressure cooker chupinchu" was not recognised, the answer came in English
+    # letters and no chip was shown -- the answer's own letters and language tell it too.
+    if not typed and not mostly_native(reply):
+        typed = romanized_language.romanized_language(str(reply or ""))
+    if not typed:
+        return ""
+    lang = typed if typed in CHIPS else language_of(user_words, locale)
     if not lang or not str(reply or "").strip():
         return ""
     return LATIN_CHIPS.get(lang, LATIN_CHIP) if mostly_native(reply) else CHIPS[lang]
