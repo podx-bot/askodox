@@ -51,3 +51,18 @@ def test_poster_follows_the_letters_of_most_words():
     poster_file.poster_from_model(writer, "Make a Sankranti poster for Sai tiffin center, idli 30", "")
     poster_file.poster_from_model(writer, "पोस्टर बनाओ, दुकान का नाम शर्मा", "")
     assert "LANGUAGE: Telugu" in seen[0] and "LANGUAGE:" not in seen[1] and "LANGUAGE: Hindi" in seen[2]
+
+
+def test_numbers_show_one_kind_of_thing(monkeypatch, tmp_path):
+    """Real-model run: "five" = a hand + a flower, "three leaves" = 3 pictures of two leaves."""
+    drawn = []
+    monkeypatch.setattr(explainer, "draw_count_scene", lambda show, title: drawn.append([(g["icon"], g["count"]) for g in show]) or b"x")
+    monkeypatch.setattr(explainer.diagram_file, "store", lambda *a, **k: "0" * 32)
+    part = {"label": "a", "icon": "🌸", "x": 5, "y": 20, "w": 18, "h": 16}
+    cards = {"parts": [part, {**part, "label": "b", "x": 40}], "scenes": [
+        {"focus": [0], "show": [{"icon": "🍃", "count": 3}]}, {"focus": [0], "show": [{"icon": "🌸", "count": 4}]},
+        {"focus": [0], "show": [{"icon": "✋", "count": 1}, {"icon": "🌸", "count": 1, "sign": "+"}]}]}
+    story = "@@ 🍃 | Three | Three leaves.\n@@ 🌸 | Four | Four flowers.\n@@ ✋ | Five | Five fingers."
+    explainer.pictures_for_story(lambda p: json.dumps(cards), str(tmp_path / "a.db"), "http://x/", story, "en",
+                                 scene_writer=lambda p: "{}")
+    assert drawn == [[("🍁", 3)], [("🌸", 4)], [("✋", 1)]]
