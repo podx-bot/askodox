@@ -13379,6 +13379,49 @@
       ]
     },
     {
+      "id": "counter_money_said_held_bills",
+      "name": "Money taken at the counter is said; held bills stay on the page",
+      "purpose": "Owner 2026-12-17: cash received must say cash received and online the same; a held bill had no visible way back.",
+      "expected_behavior": "Cash / UPI taken on the counter bill, quick bill, parcel, delivery paid before, dues and live orders is said once at the tap in the app's voice and the screen's language: '15 rupees cash received'; online is said as 'online payment 30 rupees', never as 'came' (the bank message says that), and not at all when this phone heard that bank message in the last 5 minutes. Cancel stops the voice. The phone's payment sound switch turns it off. Free (shop core). Held bills show as chips on the counter page with their items and amount; one tap opens one, a bill being made is held first; with an empty bill the pause button opens the held bill.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxPosHold",
+          "askodoxPosHeld",
+          "askodoxPosHeldRow"
+        ],
+        "symbols": [
+          "askodoxMoneySaidProvider",
+          "askodoxMoneySaidLine"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/fast_bill/money_said_test.dart",
+          "test/features/pos/pos_restaurant_test.dart"
+        ]
+      },
+      "dependencies": [
+        "counter_fast_bill_delivery"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new",
+          "date": "2026-12-17"
+        }
+      ]
+    },
+    {
       "id": "fast_orders_one_tap",
       "name": "Parcel, delivery, table and incoming orders as fast as Cash",
       "purpose": "Owner 2026-12-16 18:51: only Cash is fast; parcel and delivery are slow. An order is told its minutes once, the customer and the delivery person know, the shop's own people are asked by themselves, else an outside app.",

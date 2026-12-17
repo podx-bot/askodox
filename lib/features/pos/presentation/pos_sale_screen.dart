@@ -23,6 +23,7 @@ import '../../fast_bill/bill_pad_logic.dart';
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart';
+import '../../fast_bill/money_said.dart';
 import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../domain/pos_commands.dart';
 import '../domain/pos_item_icons.dart';
@@ -234,6 +235,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).deskFast(widget.businessId, AskodoxFastBillDesk.orderBody(bill));
       if (!mounted) return;
+      final (cash, online) = bill.taken;
+      ref.read(askodoxMoneySaidProvider)(cash: cash, online: online);
       fresh();
       unawaited(showModalBottomSheet<void>(
         context: context,
@@ -555,6 +558,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     super.initState();
     AskodoxEyeBarWords.takeQuick(_barPattern, _fromBar);
     _load();
+    unawaited(_loadHeld());
     ref.read(askodoxPosQueueProvider).ensureSeries(widget.businessId).catchError((_) => <String, Object?>{});
   }
 
@@ -1232,6 +1236,25 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     }
   }
 
+  /// Bills put aside: shown on the page itself (owner 2026-12-17: "I held the bill and there is no way to open it").
+  List<AskodoxJson> _held = const [];
+
+  Future<void> _loadHeld() async {
+    try {
+      final list = await ref.read(askodoxPosRepositoryProvider).drafts(widget.businessId, kind: 'hold');
+      if (mounted) setState(() => _held = [for (final d in list) if ('${d['kind']}' == 'hold') d]);
+    } catch (_) {
+      // no net or no right to see them: the clock button still says why
+    }
+  }
+
+  /// One tap on a held bill. A bill being made now is put aside first, so nothing is lost.
+  Future<void> _openHeld(AskodoxJson draft) async {
+    if (_issuing) return;
+    if (_cart.isNotEmpty && !await _saveDraft('hold')) return;
+    if (mounted) await _restore(draft);
+  }
+
   AskodoxJson _cartPayload() => {
         'customer_id': _customer?['id'],
         if (widget.leadId != null) 'lead_id': widget.leadId,
@@ -1254,11 +1277,15 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   /// Hold = park this cart to finish later; quotation = the same, plus a text the
   /// customer can receive. Neither is an invoice (no number, no stock, no tax record).
-  Future<void> _saveDraft(String kind) async {
+  Future<bool> _saveDraft(String kind) async {
     final te = askodoxPosTe(context);
     final business = ref.read(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final preview = business == null ? null : _preview(business);
-    final title = '${_customer?['name'] ?? (te ? 'వాక్-ఇన్' : 'Walk-in')} · ${_cart.length} ${te ? 'ఐటమ్స్' : 'items'}'
+    final total = preview == null ? '' : ' · ${askodoxPaise(preview.totalPaise).replaceFirst(RegExp(r'\.00$'), '')}';
+    // A held bill is found again by what is on it.
+    final title = kind == 'hold'
+        ? '${_customer == null ? '' : '${_customer!['name']} · '}${_said.length > 60 ? '${_said.substring(0, 60)}…' : _said}$total'
+        : '${_customer?['name'] ?? (te ? 'వాక్-ఇన్' : 'Walk-in')} · ${_cart.length} ${te ? 'ఐటమ్స్' : 'items'}'
         '${preview == null ? '' : ' · ${askodoxPaise(preview.totalPaise)}'}';
     try {
       await ref.read(askodoxPosRepositoryProvider).saveDraft(widget.businessId, {
@@ -1269,22 +1296,23 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       });
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
-      return;
+      return false;
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     if (kind == 'hold') {
       setState(() {
         _newCart();
         _customer = null;
         _customerPrices = const {};
       });
-      askodoxPosSnack(context, te ? 'బిల్లు ఆపాం.' : 'Bill held.');
-      return;
+      askodoxPosSnack(context, te ? 'బిల్లు ఆపాం. కింద "ఆపిన బిల్లు" నొక్కితే మళ్ళీ వస్తుంది.' : 'Bill held. Tap "Held" below to open it again.');
+      await _loadHeld();
+      return true;
     }
     if (widget.leadId != null && mounted) {
       askodoxPosSnack(context, te ? 'Quotation lead కి link అయింది.' : 'Quotation linked to the lead.');
     }
-    if (preview == null || business == null) return;
+    if (preview == null || business == null) return true;
     final text = [
       '${business['name']}',
       'QUOTATION (not a tax invoice) · ${askodoxPosToday()}',
@@ -1297,12 +1325,21 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     try {
       await const MethodChannel('com.askodox.app/device').invokeMethod<bool>('shareText', <String, Object?>{'text': text, 'title': 'Quotation'});
     } catch (_) {}
+    return true;
   }
 
   Future<void> _resume() async {
     final draft = await Navigator.of(context).push<AskodoxJson>(
         MaterialPageRoute(builder: (_) => AskodoxPosDraftsScreen(businessId: widget.businessId)));
-    if (draft == null || !mounted) return;
+    if (!mounted) return;
+    if (draft == null) {
+      await _loadHeld(); // one may have been deleted there
+      return;
+    }
+    await _openHeld(draft);
+  }
+
+  Future<void> _restore(AskodoxJson draft) async {
     final payload = askodoxPosMap(draft['payload']);
     final byId = {for (final p in _products) '${p['id']}': p};
     final restored = <AskodoxCartLine>[];
@@ -1331,7 +1368,20 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     setState(() {
       _newCart();
       _cart.addAll(restored);
+      _held = [for (final d in _held) if (d['id'] != draft['id']) d];
     });
+    final who = '${payload['customer_id'] ?? ''}';
+    if (who.isNotEmpty) {
+      try {
+        final full = await ref.read(askodoxPosRepositoryProvider).customer(widget.businessId, who);
+        if (mounted) {
+          setState(() {
+            _customer = full;
+            _customerPrices = {for (final e in askodoxPosMap(full['prices']).entries) e.key: askodoxPosInt(e.value)};
+          });
+        }
+      } catch (_) {}
+    }
     if (draft['kind'] == 'hold') {
       try {
         await ref.read(askodoxPosRepositoryProvider).deleteDraft(widget.businessId, '${draft['id']}');
@@ -1391,6 +1441,12 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     }
   }
 
+  void _sayMoney(List<AskodoxJson> payments) {
+    if (!mounted) return;
+    final (cash, online) = askodoxMoneyParts(payments);
+    ref.read(askodoxMoneySaidProvider)(cash: cash, online: online);
+  }
+
   Future<void> _issue(AskodoxJson business, AskodoxInvoicePreview preview, List<AskodoxJson> payments,
       {String? customerId, String dueDate = ''}) async {
     final te = askodoxPosTe(context);
@@ -1408,6 +1464,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     });
     try {
       final invoice = await repo.createInvoice(widget.businessId, body);
+      _sayMoney(payments);
       if (dueDate.isNotEmpty) {
         // The pay-by day for the baaki reminders (best effort; the bill is already made).
         unawaited(repo.setDueDate(widget.businessId, '${invoice['id']}', dueDate).then((_) => null, onError: (_) => null));
@@ -1441,6 +1498,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         'device_id': await queue.deviceId(),
         'invoice_number': number,
       });
+      _sayMoney(payments);
       if (!mounted) return;
       final local = _localInvoice(business, preview, number, payments);
       setState(_newCart);
@@ -1696,14 +1754,19 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         actions: [
           IconButton(
             key: const Key('askodoxPosHold'),
-            tooltip: te ? 'బిల్లు ఆపు' : 'Hold bill',
-            onPressed: _cart.isEmpty ? null : () => _saveDraft('hold'),
+            tooltip: _cart.isEmpty && _held.isNotEmpty ? (te ? 'ఆపిన బిల్లు తెరువు' : 'Open the held bill') : (te ? 'బిల్లు ఆపు' : 'Hold bill'),
+            // Nothing on the bill and one put aside: the same button brings it back.
+            onPressed: _cart.isNotEmpty
+                ? () => unawaited(_saveDraft('hold'))
+                : _held.isEmpty
+                    ? null
+                    : () => unawaited(_held.length == 1 ? _openHeld(_held.first) : _resume()),
             icon: const Icon(Icons.pause_circle_outline),
           ),
           IconButton(
             key: const Key('askodoxPosQuote'),
             tooltip: te ? 'కొటేషన్' : 'Quotation',
-            onPressed: _cart.isEmpty ? null : () => _saveDraft('quotation'),
+            onPressed: _cart.isEmpty ? null : () => unawaited(_saveDraft('quotation')),
             icon: const Icon(Icons.request_quote_outlined),
           ),
           IconButton(
@@ -1817,6 +1880,28 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
               ]),
             ),
         ],
+        if (_held.isNotEmpty)
+          SizedBox(
+            height: 52,
+            child: ListView(
+              key: const Key('askodoxPosHeldRow'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                for (final d in _held)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      key: ValueKey('askodoxPosHeldChip-${d['id']}'),
+                      backgroundColor: AskodoxLook.warnBg,
+                      label: Text('${te ? 'ఆపిన బిల్లు' : 'Held'}: ${d['title'] ?? ''}',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
+                      onPressed: _loading ? null : () => unawaited(_openHeld(d)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         AskodoxFastBillCard(businessId: widget.businessId, onChange: _fastBack),
         if (_find || _tall) ...[
         Padding(

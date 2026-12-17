@@ -136,6 +136,7 @@ def test_no_numbers_yet_is_said_not_guessed(tmp_path):
 def test_desk_shows_only_allowed_blocks_and_longest_wait_first(tmp_path):
     now = datetime.now(timezone.utc)  # the ticket store works out OVERDUE with the real clock
     db = str(tmp_path / "s.db")
+    NOW = datetime.now(timezone.utc)  # overdue is judged by the real clock in the ticket store: a fixed day broke a day later
     from app.repositories.hybrid_support_repository import SupportEscalationRepository
 
     repo = SupportEscalationRepository(db)

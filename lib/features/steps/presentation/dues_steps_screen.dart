@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../fast_bill/money_said.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxSettleBill;
 import '../../pos/presentation/pos_common.dart';
@@ -126,6 +127,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
         _left = due - done;
         _step = 3;
       });
+      ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? done : 0, online: _pay == 'cash' ? 0 : done);
       unawaited(_load());
     } on AskodoxPosException catch (e) {
       if (!mounted) return;
