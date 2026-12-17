@@ -289,8 +289,9 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     final answer = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${job['shop']} · ${job['label']}', style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepMuted)),

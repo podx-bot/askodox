@@ -22,7 +22,7 @@ String askodoxDeliveryLine(AskodoxJson r, bool te) {
   switch ('${r['state']}') {
     case 'asking':
       final asked = r['asking'] is List ? (r['asking'] as List).map((a) => '$a').take(3).join(', ') : '';
-      return te ? '${asked}ని అడుగుతున్నాను' : 'Asking $asked';
+      return te ? '$askedని అడుగుతున్నాను' : 'Asking $asked';
     case 'given':
       return te ? '$rider తీసుకెళ్తున్నారు$soon' : '$rider is taking it$soon';
     case 'picked':
