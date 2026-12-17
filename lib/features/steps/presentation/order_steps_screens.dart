@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../fast_bill/money_said.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart' show askodoxClockWords;
 import '../../pos/domain/pos_money.dart';
@@ -308,13 +309,26 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     final amount = askodoxParsePaise(paid) ?? 0;
     if (go != true || !mounted) return;
     if (due > 0 && amount <= 0) return;
-    await _run(() => _repo.deskBill(widget.businessId, '${o['id']}', amount > 0 ? [{'method': method, 'amount_paise': amount}] : const []));
+    await _run(() => _bill(o, amount > 0 ? [{'method': method, 'amount_paise': amount}] : const []));
   }
 
   Future<void> _assign(AskodoxJson o) async {
     final p = await _pickPerson(courierToo: false, current: '${o['assignee'] ?? ''}');
     if (p == null || '${p['label'] ?? ''}'.isEmpty || !mounted) return;
     await _run(() => _repo.deskAssign(widget.businessId, '${o['id']}', '${p['label']}', userId: '${p['id'] ?? ''}'));
+  }
+
+  /// The bill / the money of an order; what was taken is said once the server has it.
+  Future<AskodoxJson> _bill(AskodoxJson o, List<AskodoxJson> payments, {String payFull = ''}) async {
+    final out = await _repo.deskBill(widget.businessId, '${o['id']}', payments, payFull: payFull);
+    var (cash, online) = askodoxMoneyParts(payments);
+    if (payFull.isNotEmpty) {
+      final total = askodoxPosInt(askodoxPosMap(out['invoice'])['total_paise']);
+      final all = total > 0 ? total : _due(o);
+      (cash, online) = payFull == 'cash' ? (all, 0) : (0, all);
+    }
+    if (mounted) ref.read(askodoxMoneySaidProvider)(cash: cash, online: online);
+    return out;
   }
 
   Future<void> _run(Future<Object?> Function() action) async {
@@ -566,7 +580,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}', const [])));
+                      unawaited(_run(() => _bill(o, const [])));
                     },
                     child: Text(te ? 'బిల్లు · తర్వాత' : 'Bill · later'),
                   ),
@@ -588,7 +602,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: FilledButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}', [{'method': 'cash', 'amount_paise': due}])));
+                      unawaited(_run(() => _bill(o, [{'method': 'cash', 'amount_paise': due}])));
                     },
                     child: Text(te ? 'డబ్బు తీసుకున్నాను · క్యాష్' : 'Money received · cash'),
                   ),
@@ -597,7 +611,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: FilledButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}', [{'method': 'upi', 'amount_paise': due}])));
+                      unawaited(_run(() => _bill(o, [{'method': 'upi', 'amount_paise': due}])));
                     },
                     child: Text(te ? 'డబ్బు తీసుకున్నాను · UPI' : 'Money received · UPI'),
                   ),
@@ -666,9 +680,9 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
         if (stage != null) await _repo.deskAdvance(widget.businessId, '${o['id']}', stage);
         final due = _due(o);
         if (method != null && o['invoice'] is! Map) {
-          await _repo.deskBill(widget.businessId, '${o['id']}', const [], payFull: method); // tax may add to the estimate
+          await _bill(o, const [], payFull: method); // tax may add to the estimate
         } else if (method != null && due > 0) {
-          await _repo.deskBill(widget.businessId, '${o['id']}', [
+          await _bill(o, [
             {'method': method, 'amount_paise': due}
           ]);
         }
