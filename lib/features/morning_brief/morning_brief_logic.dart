@@ -138,3 +138,11 @@ List<(String, int)> askodoxBriefHandled(Object? raw, bool te) {
       if (raw[entry.key] is num) (te ? entry.value.$1 : entry.value.$2, (raw[entry.key] as num).toInt()),
   ];
 }
+
+
+/// The line under today's tip (owner 2026-12-17): what అవును does; the answers are అవును / కాదు / ఆపు only.
+String askodoxBriefTipAsk(Map tip, bool te) {
+  final button = '${te ? tip['button_te'] ?? '' : tip['button_en'] ?? ''}'.trim();
+  if (button.isEmpty) return te ? 'అవును అంటే సెటప్ పేజీ తెరుస్తాను.' : 'Yes opens the setup.';
+  return te ? 'అవును అంటే "$button" పేజీ తెరుస్తాను.' : 'Yes opens "$button".';
+}

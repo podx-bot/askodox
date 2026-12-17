@@ -87,13 +87,13 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               ),
             ]),
           ),
-          data: (data) => _body(context, data, te),
+          data: (data) => _body(context, ref, data, te),
         ),
       ),
     );
   }
 
-  Widget _body(BuildContext context, AskodoxJson data, bool te) {
+  Widget _body(BuildContext context, WidgetRef ref, AskodoxJson data, bool te) {
     final tasks = askodoxBriefTasks(data['tasks']);
     final handled = askodoxBriefHandled(data['handled'], te);
     final weekday = data['weekday'] is num ? (data['weekday'] as num).toInt() : DateTime.now().weekday - 1;
@@ -107,7 +107,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
             key: const Key('askodoxBriefHeadline'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         for (var i = 0; i < tasks.length; i++) _task(context, i + 1, tasks[i], te),
-        if (data['tip'] case final Map tip) _tip(context, tip, te),
+        if (data['tip'] case final Map tip) _tip(context, ref, tip, te),
         if (handled.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(te ? 'నిన్న ASKODOX చూసుకున్నవి' : 'What ASKODOX took care of yesterday',
@@ -136,9 +136,21 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
     );
   }
 
-  /// ASKODOX సలహా (owner 2026-11-30): one tip for how this business works; the button opens its ready setup.
-  Widget _tip(BuildContext context, Map tip, bool te) {
+  /// ASKODOX సలహా (owner 2026-11-30): one tip for how this business works; its setup is ready behind అవును.
+  /// Owner 2026-12-17: three answers only -- అవును opens the setup, కాదు brings another tip, ఆపు stops tips for a while.
+  Widget _tip(BuildContext context, WidgetRef ref, Map tip, bool te) {
     final route = '${tip['route'] ?? ''}';
+    final id = '${tip['id'] ?? ''}';
+    Future<void> answer(String choice) async {
+      try {
+        await ref.read(askodoxPosRepositoryProvider).briefTipChoice(businessId, id, choice);
+      } catch (_) {
+        // The answer is only a memory for tomorrow's tip; the page still opens / the card still refreshes.
+      }
+      if (choice == 'yes' && route.startsWith('/') && context.mounted) _open(context, route);
+      ref.invalidate(askodoxMorningBriefProvider(businessId));
+    }
+
     return Card(
       key: const Key('askodoxBriefTip'),
       child: Padding(
@@ -148,14 +160,41 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 4),
           Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
-          if (route.startsWith('/')) ...[
-            const SizedBox(height: 10),
-            FilledButton(
-              key: const Key('askodoxBriefTipGo'),
-              onPressed: () => context.push(route),
-              child: Text('${te ? tip['button_te'] : tip['button_en']}'),
+          if (route.startsWith('/'))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(askodoxBriefTipAsk(tip, te),
+                  key: const Key('askodoxBriefTipAsk'),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
             ),
-          ],
+          const SizedBox(height: 10),
+          Row(children: [
+            if (route.startsWith('/')) ...[
+              Expanded(
+                child: FilledButton(
+                  key: const Key('askodoxBriefTipGo'),
+                  onPressed: () => answer('yes'),
+                  child: Text(te ? 'అవును' : 'Yes'),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('askodoxBriefTipNo'),
+                onPressed: () => answer('no'),
+                child: Text(te ? 'కాదు' : 'No'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextButton(
+                key: const Key('askodoxBriefTipStop'),
+                onPressed: () => answer('stop'),
+                child: Text(te ? 'ఆపు' : 'Stop'),
+              ),
+            ),
+          ]),
         ]),
       ),
     );
