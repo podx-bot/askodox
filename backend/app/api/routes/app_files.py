@@ -46,13 +46,17 @@ BUDDY_FILES = tuple(f"buddy-{animal}-{pose}-v1.webp" for animal in BUDDY_ANIMALS
 # Brownie's sample pet videos (owner 2026-12-17: his own dog, AI-made from its photo, free for everyone). The app's list
 # is lib/features/buddy/pet_videos.dart. A changed clip gets a NEW name (-v2).
 PET_VIDEOS = ("biscuit", "milk", "chicken", "rice", "walk", "party", "hospital", "vaccine")
-PET_VIDEO_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in PET_VIDEOS)
+# Brownie as a talking friend (owner 2026-12-17, docs/designs/brownie-talks): short loops with no sound, cut from the clips
+# above. A better talking loop goes in as pet-brownie-talk-v2.mp4: the app asks for -v2 first, so it needs no patch.
+BROWNIE_LOOPS = ("idle", "talk", "laugh")
+PET_VIDEO_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in PET_VIDEOS + BROWNIE_LOOPS)
+BROWNIE_STILLS = tuple(f"buddy-puppy-{pose}-v2.webp" for pose in BUDDY_POSES)
 
 ALLOWED = frozenset(
     [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES for weight in ("Regular", "Bold")]
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
-    + list(BUDDY_FILES) + list(PET_VIDEO_FILES)
+    + list(BUDDY_FILES) + list(BROWNIE_STILLS) + list(PET_VIDEO_FILES)
 )
 
 

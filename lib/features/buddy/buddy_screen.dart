@@ -16,6 +16,7 @@ import '../guide/eye_bar.dart';
 import '../money_home/money_home_store.dart' show askodoxMyShopsProvider, askodoxPickShop;
 import '../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../reel_machine/reel_machine_logic.dart' show askodoxReelChoiceOf;
+import 'brownie_face.dart';
 import 'buddy_api.dart';
 import 'buddy_logic.dart';
 import 'buddy_store.dart';
@@ -41,7 +42,7 @@ class _Ask {
   final String value;
 }
 
-enum _Busy { none, listening, thinking, playing, video }
+enum _Busy { none, listening, thinking, playing, eating, video }
 
 /// `/me/buddy` -- the talking friend (owner 2026-12-12, docs/designs/askodox-buddy).
 class AskodoxBuddyScreen extends ConsumerStatefulWidget {
@@ -71,6 +72,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   String _note = '';
   _Busy _busy = _Busy.none;
   bool _feeding = false;
+  String _eating = ''; // Brownie's eating video on screen
+  Completer<void>? _eaten;
+  int _turn = 0; // a new tap, a new recording or leaving the app ends the talk that was going on
   bool _forVideo = false;
   bool _restAsked = false;
   _Ask? _ask;
@@ -108,7 +112,16 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      _turn++; // the answer never starts speaking in the background
       unawaited(_player.stop());
+      _ate();
+      setState(() {
+        if (_busy == _Busy.thinking || _busy == _Busy.playing || _busy == _Busy.eating) _busy = _Busy.none;
+        _eating = '';
+        _pose = 'idle';
+        _level = 0;
+        if (_bubble == '...') _bubble = '';
+      });
       if (_busy == _Busy.listening) unawaited(_cancelListening());
     }
   }
@@ -185,19 +198,20 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Future<void> _say(String line) async {
     final me = _me;
     if (!me.picked) return;
+    final turn = ++_turn;
     final pose = line.startsWith('giggle') || line == 'enough' ? 'laugh' : (line == 'yum' ? 'eat' : 'talk');
     setState(() {
       _bubble = askodoxBuddyLine(line, _lang);
       _pose = pose;
     });
     final audio = await _api.line(me.animal, me.mode, line, _lang);
-    if (!mounted) return;
+    if (!mounted || turn != _turn || _busy != _Busy.none) return; // the person went on: never talk over them
     if (audio != null) {
       setState(() => _busy = _Busy.playing);
       await _player.play(audio, _lang, (level) {
         if (mounted) setState(() => _level = level);
       });
-      if (!mounted) return;
+      if (!mounted || turn != _turn) return;
       setState(() => _busy = _Busy.none);
     }
     _settle(audio == null ? 2200 : 400);
@@ -217,6 +231,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
 
   Future<void> _startListening({bool forVideo = false}) async {
     if (_busy != _Busy.none) return;
+    _turn++;
     await _player.stop();
     bool? started;
     try {
@@ -269,6 +284,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Future<void> _stopListening() async {
     if (_busy != _Busy.listening) return;
     _micPoll?.cancel();
+    final turn = _turn;
     setState(() => _busy = _Busy.thinking);
     String? path;
     try {
@@ -284,7 +300,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         await file.delete(); // the person's voice never stays on the phone either
       } catch (_) {}
     }
-    if (!mounted) return;
+    if (!mounted || turn != _turn) return;
     if (recording == null || recording.isEmpty || !_ear.heardSpeech) {
       setState(() {
         _busy = _Busy.none;
@@ -300,11 +316,15 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     }
   }
 
+  /// The friend says the words back, then answers them (both asked at once, so the answer is ready sooner).
   Future<void> _talkBack(Uint8List recording) async {
     final me = _me;
+    final turn = ++_turn;
     setState(() => _bubble = '...');
+    final answering = _api.answer(recording, me.animal, me.mode,
+        name: me.nameIn(_lang), lang: Localizations.localeOf(context).languageCode);
     final out = await _api.voice(recording, me.animal, me.mode);
-    if (!mounted) return;
+    if (!mounted || turn != _turn) return;
     final audio = out.value;
     if (audio == null) {
       setState(() {
@@ -313,18 +333,39 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       });
       return;
     }
+    await _speak(audio, '');
+    if (!mounted || turn != _turn) return;
+    // Nothing is locked while the answer is on its way: a tap, a food or new words simply take over.
+    setState(() {
+      _busy = _Busy.none;
+      _pose = 'idle';
+      _bubble = '...';
+    });
+    final answer = await answering.timeout(const Duration(seconds: 8), onTimeout: () => null);
+    if (!mounted || turn != _turn) return;
+    if (_busy != _Busy.none) return;
+    if (answer == null) {
+      setState(() => _bubble = '');
+    } else if (answer.audio != null) {
+      await _speak(answer.audio!, answer.text, pose: answer.serious ? 'idle' : 'talk');
+    } else {
+      setState(() => _bubble = answer.text);
+    }
+    if (!mounted || turn != _turn) return;
+    setState(() => _busy = _Busy.none);
+    _settle(300);
+    _maybeRest();
+  }
+
+  Future<void> _speak(AskodoxBuddyAudio audio, String words, {String pose = 'talk'}) async {
     setState(() {
       _busy = _Busy.playing;
-      _pose = 'talk';
-      _bubble = '';
+      _pose = pose;
+      _bubble = words;
     });
     await _player.play(audio, _lang, (level) {
       if (mounted) setState(() => _level = level);
     });
-    if (!mounted) return;
-    setState(() => _busy = _Busy.none);
-    _settle(300);
-    _maybeRest();
   }
 
   String _missWords(AskodoxBuddyMiss? miss) {
@@ -356,10 +397,13 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
 
   Future<void> _feed(AskodoxBuddyFood food) async {
     if (_busy != _Busy.none) return;
+    final turn = ++_turn;
     final out = await ref.read(askodoxBuddyProvider.notifier).feed();
-    if (!mounted) return;
+    if (!mounted || turn != _turn) return;
     setState(() => _feeding = false);
     if (out.ate) {
+      if (_me.animal == askodoxBrownie && food.clip.isNotEmpty) await _eat(food.clip);
+      if (!mounted || turn != _turn) return;
       setState(() => _pose = 'eat');
       await _say(out.full ? 'full' : 'yum');
     } else {
@@ -368,10 +412,43 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     _maybeRest();
   }
 
+  /// Brownie really eats: his video plays once, then he says it was tasty.
+  Future<void> _eat(String clip) async {
+    _setAsk(null);
+    await _dropClip(); // a finished video may still stand in his place
+    await _player.stop();
+    if (!mounted) return;
+    final eaten = _eaten = Completer<void>();
+    setState(() {
+      _busy = _Busy.eating;
+      _eating = clip;
+      _bubble = '';
+    });
+    await eaten.future.timeout(const Duration(seconds: 15), onTimeout: () {});
+    if (!mounted || _eaten != eaten) return;
+    setState(() {
+      if (_busy == _Busy.eating) _busy = _Busy.none;
+      _eating = '';
+    });
+  }
+
+  /// Something else opens over the friend: no voice, and no late answer.
+  Future<void> _hush() {
+    _turn++;
+    if (_bubble == '...') setState(() => _bubble = '');
+    return _player.stop();
+  }
+
+  void _ate() {
+    final eaten = _eaten;
+    if (eaten != null && !eaten.isCompleted) eaten.complete();
+  }
+
   Future<void> _tap() async {
-    if (_busy == _Busy.listening || _busy == _Busy.video) return;
+    if (_busy == _Busy.listening || _busy == _Busy.video || _busy == _Busy.eating || _busy == _Busy.thinking) return;
     final line = _tickle.tap(DateTime.now());
     if (line == null) return;
+    _turn++;
     await _player.stop();
     if (!mounted) return;
     setState(() => _busy = _Busy.none);
@@ -541,7 +618,10 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                 tooltip: _t('Another friend', 'వేరే బొమ్మ', 'दूसरा दोस्त'),
                 icon: const Icon(Icons.swap_horiz_rounded),
                 onPressed: _busy == _Busy.none
-                    ? () => ref.read(askodoxBuddyProvider.notifier).update(me.copy(animal: '', name: ''))
+                    ? () {
+                        unawaited(_hush());
+                        unawaited(ref.read(askodoxBuddyProvider.notifier).update(me.copy(animal: '', name: '')));
+                      }
                     : null),
           ],
         ],
@@ -555,9 +635,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Widget _picker(AskodoxBuddyState me) {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
       Text(
-        _t('Pick a friend. It talks back in a funny voice, eats, laughs and makes little videos.',
-            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, తింటుంది, నవ్వుతుంది, చిన్న వీడియోలు చేస్తుంది.',
-            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, खाता है, हँसता है, छोटे वीडियो बनाता है।'),
+        _t('Pick a friend. It says your words back in a funny voice, answers you, eats and laughs.',
+            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, నీకు జవాబు ఇస్తుంది, తింటుంది, నవ్వుతుంది.',
+            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, जवाब देता है, खाता है, हँसता है।'),
         style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
@@ -570,32 +650,32 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         childAspectRatio: 0.85,
         children: [
           for (final animal in askodoxBuddyAnimals)
-            if (animal == 'puppy')
-              AskodoxPetVideosTile(lang: _lang, own: me.mode != 'kids') // Brownie took the puppy's place
-            else
-              InkWell(
-                key: Key('askodoxBuddyPick-$animal'),
-                borderRadius: BorderRadius.circular(20),
-                onTap: () {
-                  setState(() => _picked = animal);
-                  final kind = askodoxBuddyKinds[animal]![_lang]!;
-                  _setAsk(_Ask('pick', _t('Make the $kind your friend?', '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
-                      value: animal));
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: _picked == animal ? AskodoxLook.tealTint : AskodoxLook.cardA,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _picked == animal ? AskodoxLook.accentText : AskodoxLook.line, width: 2),
-                  ),
-                  padding: const EdgeInsets.all(8),
-                  child: Column(children: [
-                    Expanded(child: AskodoxBuddyFace(animal: animal, pose: 'idle')),
-                    Text(askodoxBuddyKinds[animal]![_lang]!,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
-                  ]),
+            InkWell(
+              key: Key('askodoxBuddyPick-$animal'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                setState(() => _picked = animal);
+                final kind = askodoxBuddyKinds[animal]![_lang]!;
+                _setAsk(_Ask('pick', _t(animal == askodoxBrownie ? 'Make Brownie your friend?' : 'Make the $kind your friend?', '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
+                    value: animal));
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _picked == animal ? AskodoxLook.tealTint : AskodoxLook.cardA,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _picked == animal ? AskodoxLook.accentText : AskodoxLook.line, width: 2),
                 ),
+                padding: const EdgeInsets.all(8),
+                child: Column(children: [
+                  Expanded(
+                      child: animal == askodoxBrownie
+                          ? const AskodoxBrownieFace(loops: ['idle'])
+                          : AskodoxBuddyFace(animal: animal, pose: 'idle')),
+                  Text(askodoxBuddyKinds[animal]![_lang]!,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                ]),
               ),
+            ),
         ],
       ),
       if (_ask != null) ...[const SizedBox(height: 12), _askCard(_ask!)],
@@ -650,10 +730,10 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
             ),
         ]),
       ),
-      if (me.animal == 'puppy' && !working && _ask == null && !_feeding && _clipPlayer == null)
+      if (me.animal == askodoxBrownie && !working && _ask == null && !_feeding && _clipPlayer == null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: AskodoxPetVideosStrip(lang: _lang, onOpen: _player.stop, own: me.mode != 'kids'),
+          child: AskodoxPetVideosStrip(lang: _lang, onOpen: _hush, own: me.mode != 'kids'),
         ),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
@@ -672,11 +752,13 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                 child: SizedBox(
                   height: side,
                   width: side,
-                  child: Transform.scale(
-                    scaleY: _busy == _Busy.playing ? askodoxBuddyStretch(_level) : 1.0,
-                    alignment: Alignment.bottomCenter,
-                    child: AskodoxBuddyFace(animal: me.animal, pose: _pose),
-                  ),
+                  child: me.animal == askodoxBrownie
+                      ? AskodoxBrownieFace(pose: _pose, clip: _eating, onClipDone: _ate)
+                      : Transform.scale(
+                          scaleY: _busy == _Busy.playing ? askodoxBuddyStretch(_level) : 1.0,
+                          alignment: Alignment.bottomCenter,
+                          child: AskodoxBuddyFace(animal: me.animal, pose: _pose),
+                        ),
                 ),
               ),
             if (_bubble.isNotEmpty && _clipPlayer == null)

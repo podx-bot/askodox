@@ -1,6 +1,6 @@
 /// The talking friend's rules (owner 2026-12-12, docs/designs/askodox-buddy). Pure: no Flutter, no phone.
 ///
-/// Four ORIGINAL animals (never a copy of another app's character). The server makes the funny voice and the video
+/// Three ORIGINAL animals (never a copy of another app's character) and 'puppy' = Brownie, the owner's real dog (2026-12-17). The server makes the funny voice and the video
 /// (backend/app/services/buddy.py); the lines below are the same words the server says (`LINES`), so the bubble shows
 /// them even with no net or no voice engine (backend test `test_dart_lines_match_the_server`).
 library;
@@ -10,7 +10,11 @@ const askodoxBuddyPoses = <String>['idle', 'talk', 'eat', 'laugh', 'sleepy', 'ch
 const askodoxBuddyModes = <String>['fun', 'shop', 'kids'];
 
 /// The picture file served by `/api/app-files/<name>` (backend app_files.BUDDY_FILES).
-String askodoxBuddyPicture(String animal, String pose) => 'buddy-$animal-$pose-v1.webp';
+/// -v2 of the puppy = photos of Brownie himself; -v1 was a drawn puppy (older apps).
+String askodoxBuddyPicture(String animal, String pose) => 'buddy-$animal-$pose-${animal == askodoxBrownie ? 'v2' : 'v1'}.webp';
+
+/// Brownie is a real dog: he moves in short video loops (`brownie_face.dart`), the others are pictures.
+const askodoxBrownie = 'puppy';
 
 /// What shows while a picture is still coming (or never comes).
 const askodoxBuddyEmoji = <String, String>{'chick': '🐥', 'calf': '🐮', 'puppy': '🐶', 'elephant': '🐘'};
@@ -19,20 +23,23 @@ const askodoxBuddyEmoji = <String, String>{'chick': '🐥', 'calf': '🐮', 'pup
 const askodoxBuddyNames = <String, Map<String, String>>{
   'chick': {'te': 'టిట్టు', 'en': 'Tittu', 'hi': 'टिट्टू'},
   'calf': {'te': 'గోలు', 'en': 'Golu', 'hi': 'गोलू'},
-  'puppy': {'te': 'బంటి', 'en': 'Banti', 'hi': 'बंटी'},
+  'puppy': {'te': 'బ్రౌనీ', 'en': 'Brownie', 'hi': 'ब्राउनी'},
   'elephant': {'te': 'గజ్జు', 'en': 'Gajju', 'hi': 'गज्जू'},
 };
 
 const askodoxBuddyKinds = <String, Map<String, String>>{
   'chick': {'te': 'కోడిపిల్ల', 'en': 'Chick', 'hi': 'चूज़ा'},
   'calf': {'te': 'దూడ', 'en': 'Calf', 'hi': 'बछड़ा'},
-  'puppy': {'te': 'కుక్కపిల్ల', 'en': 'Puppy', 'hi': 'पिल्ला'},
+  'puppy': {'te': 'బ్రౌనీ', 'en': 'Brownie', 'hi': 'ब्राउनी'},
   'elephant': {'te': 'ఏనుగు పిల్ల', 'en': 'Baby elephant', 'hi': 'हाथी का बच्चा'},
 };
 
 class AskodoxBuddyFood {
-  const AskodoxBuddyFood(this.emoji, this.te, this.en, this.hi);
+  const AskodoxBuddyFood(this.emoji, this.te, this.en, this.hi, {this.clip = ''});
   final String emoji, te, en, hi;
+
+  /// Brownie really eats it: the video that plays before the "yum" ('' = the eating picture).
+  final String clip;
   String say(String lang) => lang == 'te' ? te : (lang == 'hi' ? hi : en);
 }
 
@@ -48,9 +55,10 @@ const askodoxBuddyFoods = <String, List<AskodoxBuddyFood>>{
     AskodoxBuddyFood('🍌', 'అరటిపండు', 'Banana', 'केला'),
   ],
   'puppy': [
-    AskodoxBuddyFood('🍪', 'బిస్కెట్', 'Biscuit', 'बिस्कुट'),
-    AskodoxBuddyFood('🥛', 'పాలు', 'Milk', 'दूध'),
-    AskodoxBuddyFood('🍚', 'అన్నం', 'Rice', 'चावल'),
+    AskodoxBuddyFood('🍪', 'బిస్కెట్', 'Biscuit', 'बिस्कुट', clip: 'biscuit'),
+    AskodoxBuddyFood('🥛', 'పాలు', 'Milk', 'दूध', clip: 'milk'),
+    AskodoxBuddyFood('🍚', 'అన్నం', 'Rice', 'चावल', clip: 'rice'),
+    AskodoxBuddyFood('🍗', 'చికెన్', 'Chicken', 'चिकन', clip: 'chicken'),
   ],
   'elephant': [
     AskodoxBuddyFood('🍌', 'అరటిపండు', 'Banana', 'केला'),
