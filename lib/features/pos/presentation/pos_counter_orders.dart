@@ -9,6 +9,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
 import '../../../core/net/outbound_clicks.dart';
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
+import '../../home/presentation/question_mic.dart' show AskodoxQuestionMic;
 import '../../location/application/location_controller.dart' show locationControllerProvider;
 import '../../location/presentation/map_pin_picker.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
@@ -211,9 +212,33 @@ class _AskodoxCounterTablesState extends ConsumerState<AskodoxCounterTables> {
   }
 }
 
-/// A delivery in one sheet (owner 2026-12-16 18:51: "only Cash is fast, delivery is slow"): the number, then ONE tap on how
-/// it is paid sends it. The place may be unknown (the customer marks it on the link) and ASKODOX asks the shop's own
-/// people by itself; both can be changed, neither has to be.
+/// The number and the place in what the cashier SAID ("98480 22338 Gandhi nagar 3rd line", "గాంధీ నగర్ మూడో లైన్").
+/// A number said in groups is one number; delivery / phone / address words are not the place.
+({String phone, String place}) askodoxHearDeliverySaid(String said) {
+  var text = said;
+  var phone = '';
+  final number = RegExp(r'(?<!\d)(?:\+?91[\s-]?)?([6-9](?:[\s-]?\d){9})(?!\d)').firstMatch(text);
+  if (number != null) {
+    phone = number.group(1)!.replaceAll(RegExp(r'\D'), '');
+    text = text.replaceRange(number.start, number.end, ' ');
+  }
+  const skip = {
+    'delivery', 'deliver', 'phone', 'number', 'no', 'address', 'place', 'to',
+    'డెలివరీ', 'డెలివరి', 'ఫోన్', 'నంబర్', 'నెంబర్', 'అడ్రస్', 'చిరునామా', 'చోటు', 'కి',
+  };
+  final words = [
+    for (final w in text.split(RegExp(r'\s+')))
+      if (w.trim().isNotEmpty && !skip.contains(w.toLowerCase().replaceAll(RegExp('[,;!?.।:"“”]'), ''))) w,
+  ];
+  final place = words.join(' ').replaceAll(RegExp(r'^[\s,.;:-]+|[\s,.;:-]+$'), '');
+  return (phone: phone, place: place.length > 240 ? place.substring(0, 240) : place);
+}
+
+/// A delivery in one sheet (owner 2026-12-16 18:51: "only Cash is fast, delivery is slow"): ONE tap on how it is paid
+/// sends it. Owner 2026-12-17 ("the process stopped right there"): the phone number is NOT needed -- the money buttons
+/// are there from the start; a number, a known customer or the place SAID on the mic only add to it. The place may be
+/// unknown (the customer marks it on the link, or the delivery person calls the shop) and ASKODOX asks the shop's own
+/// people by itself; all of it can be changed, none of it has to be.
 /// Pops {kind, name, phone, address, lat, lng, rider, rider_label, pay}.
 class AskodoxCounterDelivery extends ConsumerStatefulWidget {
   const AskodoxCounterDelivery({super.key, required this.businessId, this.totalPaise = 0, this.before});
@@ -261,25 +286,28 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
     unawaited(_loadPeople());
   }
 
-  /// The pay buttons come up where the customer's row was: a double tap on the row must not send the order.
+  /// The money buttons wake a moment after the sheet opens: the tap that opened it (Delivery) must not send the order.
   bool _armed = false;
   Timer? _arm;
 
   void _armSoon() {
-    if (_armed || _phone.length != 10 || (_arm?.isActive ?? false)) return;
+    if (_armed || (_arm?.isActive ?? false)) return;
     _arm = Timer(const Duration(milliseconds: 450), () {
       if (mounted) setState(() => _armed = true);
     });
   }
 
-  @override
-  void setState(VoidCallback fn) {
-    super.setState(fn);
-    if (_phone.length != 10) {
-      _arm?.cancel();
-      _armed = false;
+  /// What was said on the mic: the number (if any) and the place.
+  void _heard(String said) {
+    final heard = askodoxHearDeliverySaid(said);
+    setState(() {
+      if (heard.phone.length == 10) _phone = heard.phone;
+      if (heard.place.isNotEmpty) _address.text = heard.place;
+    });
+    if (heard.phone.length == 10) unawaited(_find());
+    if (heard.phone.isEmpty && heard.place.isEmpty && mounted) {
+      askodoxPosSnack(context, askodoxPosTe(context) ? 'వినబడలేదు. మళ్ళీ చెప్పండి, లేదా అలాగే పంపండి.' : 'Not heard. Say it again, or just send.');
     }
-    _armSoon();
   }
 
   @override
@@ -399,6 +427,14 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                     ? (te ? 'ASKODOX అడుగుతుంది: ${own.take(3).join(', ')}' : 'ASKODOX asks: ${own.take(3).join(', ')}')
                     : (te ? 'మీ వాళ్ళు లేరు. పంపాక Porter / Rapido వస్తాయి' : 'Nobody of your own. Porter / Rapido show after sending');
     final money = askodoxPaise(widget.totalPaise).replaceFirst(RegExp(r'\.00$'), '');
+    final address = _address.text.trim();
+    final placeLine = address.isNotEmpty
+        ? [if (_name.text.trim().isNotEmpty) _name.text.trim(), address].join(' · ')
+        : _lat != null
+            ? (te ? 'మ్యాప్‌లో పెట్టారు' : 'Marked on the map')
+            : full
+                ? (te ? 'చోటు తెలియదు: పంపాక లింక్‌లో కస్టమరే పెడతారు' : 'Place not known: the customer marks it on the link')
+                : (te ? 'చోటు చెప్పలేదు: కావాలంటే మైక్ నొక్కి చెప్పండి' : 'No place said: tap the mic and say it, if you like');
     Widget choice(String key, String label, bool on, VoidCallback onTap) => ChoiceChip(
           key: Key(key),
           label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -432,10 +468,30 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(te ? 'ఎవరికి డెలివరీ?' : 'Deliver to whom?', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+              Row(children: [
+                Expanded(
+                    child: Text(te ? 'ఎవరికి డెలివరీ?' : 'Deliver to whom?', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                TextButton(
+                  key: const Key('askodoxCounterDeliveryStop'),
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(te ? 'ఆపు' : 'Stop', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+              // Say it: "98480 22338, Gandhi nagar 3rd line" fills the number and the place (owner 2026-12-17).
+              Material(
+                color: AskodoxLook.sheet,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                child: Row(children: [
+                  AskodoxQuestionMic(key: const Key('askodoxCounterSayPlace'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: _heard),
+                  Expanded(
+                    child: Text(te ? 'చోటు / ఫోన్ నోటితో చెప్పండి (కావాలంటే)' : 'Say the place / phone (if you like)',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  ),
+                ]),
+              ),
               const SizedBox(height: 8),
               if (!full) ...[
-                Text(_phone.isEmpty ? (te ? 'ఫోన్ నంబర్ నొక్కండి' : 'Tap the phone number') : _phone,
+                Text(_phone.isEmpty ? (te ? 'ఫోన్ నంబర్ (కావాలంటే) నొక్కండి' : 'Phone number (if you like)') : _phone,
                     key: const Key('askodoxCounterPhone'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -483,81 +539,71 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                     child: Text(te ? 'మార్చు' : 'Change'),
                   ),
                 ]),
-                decided(
-                    'askodoxCounterPlace',
-                    Icons.place_outlined,
-                    _address.text.trim().isNotEmpty
-                        ? [if (_name.text.trim().isNotEmpty) _name.text.trim(), _address.text.trim()].join(' · ')
-                        : _lat != null
-                            ? (te ? 'మ్యాప్‌లో పెట్టారు' : 'Marked on the map')
-                            : (te ? 'చోటు తెలియదు: పంపాక లింక్‌లో కస్టమరే పెడతారు' : 'Place not known: the customer marks it on the link'),
-                    _placeOpen,
-                    () => setState(() => _placeOpen = !_placeOpen)),
-                if (_placeOpen) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  key: const Key('askodoxCounterMap'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                  onPressed: _map,
-                  icon: Icon(_lat == null ? Icons.map_outlined : Icons.check_circle, color: _lat == null ? null : AskodoxLook.good),
-                  label: Text(
-                      _lat == null ? (te ? 'మ్యాప్‌లో చూపించండి' : 'Show it on the map') : (te ? 'మ్యాప్‌లో పెట్టారు · మార్చు' : 'Set on the map · change'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                    key: const Key('askodoxCounterAddress'),
-                    controller: _address,
-                    minLines: 1,
-                    maxLines: 3,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                        isDense: true,
-                        labelText: _lat == null ? (te ? 'లేదా చిరునామా రాయండి' : 'Or write the address') : (te ? 'ఇంటి నంబర్, గుర్తు' : 'House number, landmark'),
-                        border: const OutlineInputBorder())),
-                const SizedBox(height: 10),
-                TextField(
-                    key: const Key('askodoxCounterName'),
-                    controller: _name,
-                    maxLength: 40,
-                    decoration: InputDecoration(
-                        isDense: true, counterText: '', labelText: te ? 'పేరు (కావాలంటే)' : 'Name (optional)', border: const OutlineInputBorder())),
-                ],
-                decided('askodoxCounterRider', Icons.delivery_dining_rounded, who, _riderOpen, () => setState(() => _riderOpen = !_riderOpen)),
-                if (_riderOpen) Wrap(spacing: 8, runSpacing: 6, children: [
-                  if (_people.isNotEmpty)
-                    choice('askodoxCounterRider-auto', te ? 'ASKODOX అడుగుతుంది' : 'ASKODOX asks', _rider == null, () => _pickRider(null, '')),
-                  for (final p in _people)
-                    choice(
-                        'askodoxCounterRider-${p['id']}',
-                        [p['label'], _colourWord('${p['colour']}', te)].where((w) => '$w'.isNotEmpty).join(' · '),
-                        _rider == '${p['id']}',
-                        () => _pickRider('${p['id']}', '${p['label']}')),
-                  choice('askodoxCounterRider-later', te ? 'తర్వాత చెప్తాను' : 'I will say later', _rider == '', () => _pickRider('', '')),
-                ]),
-                if (_riderOpen && _people.isEmpty)
-                  Text(te ? 'మీ డెలివరీ వాళ్ళని స్టాఫ్ పేజీలో చేర్చితే ఇక్కడ కనబడతారు.' : 'Add your delivery people on the Staff page and they show here.',
-                      style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
               ],
+              decided('askodoxCounterPlace', Icons.place_outlined, placeLine, _placeOpen, () => setState(() => _placeOpen = !_placeOpen)),
+              if (_placeOpen) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('askodoxCounterMap'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                onPressed: _map,
+                icon: Icon(_lat == null ? Icons.map_outlined : Icons.check_circle, color: _lat == null ? null : AskodoxLook.good),
+                label: Text(
+                    _lat == null ? (te ? 'మ్యాప్‌లో చూపించండి' : 'Show it on the map') : (te ? 'మ్యాప్‌లో పెట్టారు · మార్చు' : 'Set on the map · change'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                  key: const Key('askodoxCounterAddress'),
+                  controller: _address,
+                  minLines: 1,
+                  maxLines: 3,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                      isDense: true,
+                      labelText: _lat == null ? (te ? 'లేదా చిరునామా రాయండి' : 'Or write the address') : (te ? 'ఇంటి నంబర్, గుర్తు' : 'House number, landmark'),
+                      border: const OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(
+                  key: const Key('askodoxCounterName'),
+                  controller: _name,
+                  maxLength: 40,
+                  decoration: InputDecoration(
+                      isDense: true, counterText: '', labelText: te ? 'పేరు (కావాలంటే)' : 'Name (optional)', border: const OutlineInputBorder())),
+              ],
+              decided('askodoxCounterRider', Icons.delivery_dining_rounded, who, _riderOpen, () => setState(() => _riderOpen = !_riderOpen)),
+              if (_riderOpen) Wrap(spacing: 8, runSpacing: 6, children: [
+                if (_people.isNotEmpty)
+                  choice('askodoxCounterRider-auto', te ? 'ASKODOX అడుగుతుంది' : 'ASKODOX asks', _rider == null, () => _pickRider(null, '')),
+                for (final p in _people)
+                  choice(
+                      'askodoxCounterRider-${p['id']}',
+                      [p['label'], _colourWord('${p['colour']}', te)].where((w) => '$w'.isNotEmpty).join(' · '),
+                      _rider == '${p['id']}',
+                      () => _pickRider('${p['id']}', '${p['label']}')),
+                choice('askodoxCounterRider-later', te ? 'తర్వాత చెప్తాను' : 'I will say later', _rider == '', () => _pickRider('', '')),
+              ]),
+              if (_riderOpen && _people.isEmpty)
+                Text(te ? 'మీ డెలివరీ వాళ్ళని స్టాఫ్ పేజీలో చేర్చితే ఇక్కడ కనబడతారు.' : 'Add your delivery people on the Staff page and they show here.',
+                    style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
             ]),
           ),
         ),
-        if (full)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(te ? 'డబ్బు ఎలా? నొక్కగానే ఆర్డర్ వెళ్తుంది' : 'How is it paid? One tap sends the order',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              pay('askodoxCounterSend', te ? 'అక్కడ తీసుకోవాలి $money' : 'Collect there $money', AskodoxLook.accent, ''),
-              const SizedBox(height: 6),
-              Row(children: [
-                Expanded(child: pay('askodoxCounterPaid-cash', te ? 'ముందే క్యాష్' : 'Paid cash', AskodoxLook.good, 'cash')),
-                const SizedBox(width: 8),
-                Expanded(child: pay('askodoxCounterPaid-upi', te ? 'ముందే UPI' : 'Paid UPI', AskodoxLook.accentText, 'upi')),
-              ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(te ? 'డబ్బు ఎలా? నొక్కగానే ఆర్డర్ వెళ్తుంది' : 'How is it paid? One tap sends the order',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            pay('askodoxCounterSend', te ? 'అక్కడ తీసుకోవాలి $money' : 'Collect there $money', AskodoxLook.accent, ''),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: pay('askodoxCounterPaid-cash', te ? 'ముందే క్యాష్' : 'Paid cash', AskodoxLook.good, 'cash')),
+              const SizedBox(width: 8),
+              Expanded(child: pay('askodoxCounterPaid-upi', te ? 'ముందే UPI' : 'Paid UPI', AskodoxLook.accentText, 'upi')),
             ]),
-          ),
+          ]),
+        ),
       ]),
     );
   }
@@ -641,6 +687,8 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
     final te = askodoxPosTe(context);
     final riders = '${widget.result['riders'] ?? ''}';
     final place = widget.result['place_known'] == true;
+    // A counter delivery may go with no number (owner 2026-12-17): then the link goes by the phone's share list.
+    final hasPhone = '${_order['customer_phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '').length >= 10;
     final going = '${_order['assignee'] ?? ''}';
     final asked = [for (final a in askodoxPosList(_job['asks'])) '${a['label'] ?? ''}'].where((l) => l.isNotEmpty).take(3).join(', ');
     final nobody = riders == 'none';
@@ -694,7 +742,9 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
               icon: Icon(_sent ? Icons.check_circle : Icons.share_outlined),
               label: FittedBox(
                 child: Text(
-                    place
+                    !hasPhone
+                        ? (te ? 'కస్టమర్‌కి లింక్ పంపు' : 'Send the customer the link')
+                        : place
                         ? (te ? 'కస్టమర్‌కి WhatsApp: ఎక్కడ ఉందో లింక్' : 'WhatsApp the customer the tracking link')
                         : (te ? 'కస్టమర్‌కి WhatsApp: మీ చోటు పెట్టండి' : 'WhatsApp the customer: mark your place'),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
