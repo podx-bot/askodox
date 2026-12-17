@@ -637,7 +637,7 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
                 lines = explainer.story_from_reply(writer, user_words, reply)
                 if lines:
                     reply, added = (reply + "\n\n" + lines).strip(), True
-            if len(explainer.slides_of(reply)) >= 2:
+            if explainer.slides_of(reply):  # one line too: a lone step showed an icon of nothing (a weighing scale, 2026-12-17)
                 chat_stages.say("draw")
                 made = explainer.pictures_for_story(
                     writer, db, base, reply, lang, question=user_words,
@@ -650,6 +650,8 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
                 line = "ఇదిగో వీడియో. నొక్కితే ఇక్కడే ప్లే అవుతుంది." if te else "Here is the video. Tap to play it here."
                 print("ASKODOX EXPLAINER: video asked for an earlier story", flush=True)
                 return {**decision, "reply": line + "\n\n" + _story_video_link(explainer, base, token, te)}
+            if len(explainer.slides_of(reply)) == 1:  # no picture came: its words stay, not a card with a stray icon
+                reply = re.sub(r"(?m)^\s*@@\s*(?:[^|\n]*\|\s*)?([^|\n]+)\|\s*(.+)$", r"\1: \2", reply)
             return {**decision, "reply": reply}
         # Owner 2026-12-04: the slides ARE the answer -- no video link under every story (each video costs voice);
         # a video only when the person asked for it.
@@ -1020,7 +1022,14 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                 decision = {**decision, "suggestions": [
                     c for c in decision.get("suggestions") or []
                     if not typed_te or reply_suggestions.native_script(c)]}
+                # The picture is there: the top line never says "I am making it" (phone test 2026-12-17).
+                done = ("మీ పోస్టర్ సిద్ధం" if typed_te else "Mee poster ready" if te_locale and not telugu
+                        else "Your poster is ready")
+                if not te_locale and not typed_te and locale and not str(locale).startswith("en"):
+                    done = ""  # another language: the brain's own line stays
                 card = _add_action(card, decision, action)
+                if card and done:
+                    card = {**card, "headline": done}
                 if size != "story":
                     decision = _chip(decision, ai_choice.chip("poster_story", typed_te, te_locale))
                 if size != "a4":

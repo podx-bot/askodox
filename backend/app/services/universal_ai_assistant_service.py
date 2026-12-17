@@ -376,6 +376,8 @@ DIY_PICTURE_STEPS_RULES = (
     "approx, and a cheaper swap for any costly item; "
     "(c) the steps as a PICTURE STORY of 3-8 lines '@@ <one emoji> | <title, max 4 words> | <one short sentence, max "
     "18 words>' -- each sentence names what the hands / feet / eyes do with which visible part, so it can be drawn; "
+    "a lesson about numbers: each line has that many of ONE whole familiar thing (never two kinds, never parts of a "
+    "thing such as its legs); "
     "a skill (driving, swimming) goes from first practice to the real thing; "
     "(d) after the story: the 2-3 mistakes beginners make and how to check it worked; "
     "(e) safety where it matters, short and plain (driving: learner's licence, L board, an empty ground, a trained "
@@ -547,6 +549,8 @@ PRINTED_PRICE_RULES = (
     "size when readable), then the price. A maximum retail price (MRP) printed on an Indian pack IS the price answer: say it "
     "plainly, and that no shop may charge more than it; never call it uncertain or old, never offer to look for "
     "'the current price'. No printed price: say so and give a usual range as an estimate. "
+    "Words came WITH the photo = they asked something: answer it and stop, never ask what they want to do with it (even "
+    "when the app's note below suggests asking). "
 )
 
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
