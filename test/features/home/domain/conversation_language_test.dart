@@ -130,4 +130,28 @@ void main() {
     await notifier.observe('నాకు బిల్ పేమెంట్ చేయాలి');
     expect(c.read(askodoxReplyLanguageProvider), 'hi');
   });
+
+  test('phone test 2026-12-15: a Telugu app + an English question = everything in English, then Telugu again', () async {
+    SharedPreferences.setMockInitialValues({});
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(appSettingsProvider.notifier).setLocale(const Locale('te'));
+    final notifier = c.read(askodoxConversationLanguageProvider.notifier);
+    await notifier.observe('show me pressure cooker under 1500 rupees');
+    expect(c.read(askodoxReplyLanguageProvider), 'en', reason: 'the stored language starts as en: it must still count');
+    await notifier.observe('ok');
+    expect(c.read(askodoxReplyLanguageProvider), 'en', reason: 'a short word keeps the language');
+    await notifier.observe('వీటిలో ఏది మంచిది?');
+    expect(c.read(askodoxReplyLanguageProvider), 'te');
+  });
+
+  test('an answer keeps the language of its own question', () {
+    const english = 'show me pressure cooker under 1500 rupees';
+    expect(askodoxAnswerLanguage([english], current: 'te'), 'en');
+    expect(askodoxAnswerLanguage([english, 'ok'], current: 'te'), 'en', reason: 'a short word follows the question before it');
+    expect(askodoxAnswerLanguage([english, 'వీటిలో ఏది మంచిది?'], current: 'en'), 'te');
+    expect(askodoxAnswerLanguage(['mujhe AC chahiye'], current: 'te'), 'hi');
+    expect(askodoxAnswerLanguage(['500'], current: 'te'), 'te', reason: 'nothing shown: the language in use');
+    expect(askodoxAnswerLanguage([english], current: 'te', locked: true), 'te', reason: 'a chosen language wins');
+  });
 }

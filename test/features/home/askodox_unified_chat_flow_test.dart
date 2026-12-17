@@ -23,6 +23,7 @@ import 'package:podx/features/deal_brain/domain/universal_deal.dart';
 import 'package:podx/features/growth/data/growth_repository.dart';
 import 'package:podx/features/growth/data/partner_tracking.dart';
 import 'package:podx/features/growth/data/benefits.dart';
+import 'package:podx/features/home/domain/conversation_language.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
 import 'package:podx/features/home/presentation/fare_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -1798,6 +1799,32 @@ void main() {
           reason: 'the cards are drawn inside the conversation');
     });
 
+    testWidgets('owner 2026-12-16: the answer words first, its cards right under them -- also on a small phone',
+        (tester) async {
+      askodoxResultsInAnswer = true;
+      addTearDown(() => askodoxResultsInAnswer = false);
+      final h = harness([
+        d(List.filled(12, 'Instagram Reels are short vertical videos.').join('\n\n')),
+        d('A refurbished phone with a warranty is the safer choice.', ready: true, action: 'search_products',
+            transactional: true, subject: 'refurbished phones'),
+      ], const [UniversalMatchResult(dealId: 'rb10', matches: [a, b, c])]);
+      await h.pump(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      await h.send(tester, 'what are instagram reels?');
+      await tester.pumpAndSettle();
+      await h.send(tester, 'show me refurbished phones');
+      await tester.pumpAndSettle();
+      final question = find.text('show me refurbished phones');
+      final words = find.textContaining('safer choice', findRichText: true).last;
+      expect(tester.getTopLeft(words).dy, greaterThan(tester.getTopLeft(question).dy));
+      expect(tester.getTopLeft(cards().last).dy, greaterThan(tester.getBottomLeft(words).dy - 1),
+          reason: 'cards under the words');
+      expect(tester.getTopLeft(question).dy, greaterThanOrEqualTo(0),
+          reason: 'the chat stops at the question: the cards never push the words off the screen');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a genuinely unrelated topic retires the board and its pill automatically', (tester) async {
       final h = harness([
         search('refurbished phones'),
@@ -2607,19 +2634,39 @@ void main() {
     expect(find.text('Connect'), findsNothing);
   });
 
-  testWidgets('Telugu conversation keeps Telugu replies and result labels', (tester) async {
+  testWidgets('Telugu chosen for the replies keeps Telugu replies and result labels, whatever language is typed', (tester) async {
     final h = _Harness(
       matches: _FakeMatchRepository([
         const UniversalMatchResult(dealId: '91', matches: [_onlineMatch]),
       ]),
     );
     await h.pump(tester, locale: 'te');
+    ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)))
+        .read(askodoxLanguageLockProvider.notifier)
+        .state = 'te';
     await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
 
     expect(h.assistant.requests.single['locale'], 'te');
     expect(find.textContaining('ధృవీకరించిన స్థానిక match దొరకలేదు'), findsOneWidget);
     expect(find.text('స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
     expect(find.text('తెరవండి'), findsOneWidget);
+  });
+
+  // Owner rule 2026-10-12 (the UI language never forces the reply) + his phone test 2026-12-15: a Telugu app with an
+  // English question showed an English reply inside Telugu headings and buttons.
+  testWidgets('a Telugu app + an English question: the answer and everything drawn with it are English', (tester) async {
+    final h = _Harness(
+      matches: _FakeMatchRepository([
+        const UniversalMatchResult(dealId: '93', matches: [_onlineMatch]),
+      ]),
+    );
+    await h.pump(tester, locale: 'te');
+    await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
+
+    expect(h.assistant.requests.single['locale'], 'en');
+    expect(find.textContaining('No verified local match yet'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('తెరవండి'), findsNothing);
   });
 
   group('conversation language (Section 2)', () {
