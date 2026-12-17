@@ -321,10 +321,10 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     if (answer == null || !mounted) return;
     await _do(() async {
       try {
-        await _repo.answerDeliveryJob(id, answer);
+        return await _repo.answerDeliveryJob(id, answer);
       } on AskodoxPosException catch (e) {
         if (e.code != 'location_consent' || !await _agree()) rethrow;
-        await _repo.answerDeliveryJob(id, answer);
+        return await _repo.answerDeliveryJob(id, answer);
       }
     });
   }
