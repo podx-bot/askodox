@@ -14,6 +14,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import '../pos/presentation/pos_counter_orders.dart' show askodoxDeliveryOutside, askodoxHearDeliverySaid, askodoxShareDelivery;
+import 'delivery_apps.dart';
 import 'delivery_live_logic.dart';
 import 'fast_bill_desk.dart';
 import 'money_said.dart';
@@ -21,7 +22,7 @@ import 'money_said.dart';
 /// The deliveries of one shop going on now (owner 2026-12-17: the cashier sends it with two taps and goes on billing; the
 /// card and the voice say the rest). Asks the server every few seconds only while a delivery is open.
 class AskodoxDeliveryLive extends ChangeNotifier {
-  AskodoxDeliveryLive(this._repo, this.businessId, {this.say, AskodoxShopWatch Function(Future<void> Function() onChange)? watch}) {
+  AskodoxDeliveryLive(this._repo, this.businessId, {this.say, this.apps, AskodoxShopWatch Function(Future<void> Function() onChange)? watch}) {
     _watch = watch?.call(load)?..start();
     unawaited(load());
   }
@@ -29,6 +30,9 @@ class AskodoxDeliveryLive extends ChangeNotifier {
   final AskodoxPosRepository Function() _repo;
   final String businessId;
   final AskodoxCounterSay? say;
+
+  /// The outside apps on this phone, for the question when nobody is free.
+  final AskodoxDeliveryApps Function()? apps;
   AskodoxShopWatch? _watch;
 
   List<AskodoxJson> _all = const [];
@@ -90,9 +94,10 @@ class AskodoxDeliveryLive extends ChangeNotifier {
     if (before == null) return; // the page was just opened: what happened earlier is seen, not said
     final news = [for (final r in rows) if (before['${r['order_id']}'] != askodoxDeliveryMark(r)) (before['${r['order_id']}'], r)];
     if (!news.any((n) => askodoxDeliverySaid(n.$1, n.$2, 'en') != null)) return; // nothing to say never cuts another voice
+    final outside = apps?.call(), ask = outside?.ask();
     say?.call((language) => [
           for (final (was, r) in news)
-            if (askodoxDeliverySaid(was, r, language) case final String line) line,
+            if (askodoxDeliverySaid(was, r, language, outside: ask?.name ?? '', install: outside?.none ?? false) case final String line) line,
         ].join('. '));
   }
 
@@ -106,8 +111,10 @@ class AskodoxDeliveryLive extends ChangeNotifier {
 }
 
 final askodoxDeliveryLiveProvider = ChangeNotifierProvider.autoDispose.family<AskodoxDeliveryLive, String>((ref, businessId) {
+  ref.listen(askodoxDeliveryAppsProvider, (_, __) {}); // known before the question is asked
   final live = AskodoxDeliveryLive(() => ref.read(askodoxPosRepositoryProvider), businessId,
       say: ref.read(askodoxCounterSayProvider),
+      apps: () => ref.read(askodoxDeliveryAppsProvider),
       watch: AskodoxShopWatch.live
           ? (onChange) => AskodoxShopWatch(businessId: businessId, ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)), onChange: onChange)
           : null);
@@ -131,13 +138,40 @@ class AskodoxDeliveryLiveCards extends ConsumerStatefulWidget {
   ConsumerState<AskodoxDeliveryLiveCards> createState() => _AskodoxDeliveryLiveCardsState();
 }
 
-class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCards> {
+class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCards> with WidgetsBindingObserver {
   /// null = chosen by itself; '' = all folded.
   String? _open;
   bool _busy = false;
 
-  /// The outside app opened for an order: "did they take it?".
-  final _outside = <String, String>{};
+  /// The outside app opened for an order: "is it booked there?".
+  final _outside = <String, AskodoxDeliveryApp>{};
+
+  /// The apps the person said no to, per order.
+  final _refused = <String, Set<String>>{};
+
+  /// The order whose app was just opened: asked aloud once, when the person is back.
+  String? _left;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    unawaited(ref.read(askodoxDeliveryAppsProvider.notifier).look());
+    final app = _outside[_left];
+    _left = null;
+    if (app != null) ref.read(askodoxCounterSayProvider)((language) => askodoxOutsideBooked(app.name, language));
+  }
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
@@ -164,10 +198,19 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     unawaited(_do(() => _repo.deskSayPlace(widget.businessId, '${r['order_id']}', heard.place, phone: heard.phone)));
   }
 
-  Future<void> _rapido(AskodoxJson r, String id, String name, String package) async {
-    setState(() => _outside['${r['order_id']}'] = name);
-    await askodoxDeliveryOutside(context, ref, id, package, [r['place'], r['customer_phone']]);
+  Future<void> _openApp(AskodoxJson r, AskodoxDeliveryApp app, {bool install = false}) async {
+    final id = '${r['order_id']}';
+    if (!install) {
+      setState(() => _outside[id] = app);
+      _left = id;
+    }
+    await askodoxDeliveryOutside(context, ref, app.id, app.package, install ? const [] : [r['place'], r['customer_phone']]);
   }
+
+  void _no(String id, String app) => setState(() {
+        _outside.remove(id);
+        (_refused[id] ??= {}).add(app);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +244,11 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     final place = '${r['place'] ?? ''}';
     final left = askodoxPosInt(r['seconds_left']);
     final gone = _outside[id];
+    final apps = ref.watch(askodoxDeliveryAppsProvider);
+    final refused = _refused[id] ?? const <String>{};
+    final ask = nobody && gone == null ? apps.ask(refused) : null;
+    final others = nobody && !apps.none ? [for (final a in apps.open) if (a.id != ask?.id && a.id != gone?.id) a] : const <AskodoxDeliveryApp>[];
+    final question = gone != null ? askodoxOutsideBooked(gone.name, te ? 'te' : 'en') : (ask == null ? '' : askodoxOutsideAsk(ask.name, te ? 'te' : 'en', install: apps.none));
     Widget act(String key, String label, VoidCallback onTap, {IconData? icon, bool main = false}) => Padding(
           padding: const EdgeInsets.only(right: 8, top: 6),
           child: FilledButton(
@@ -281,18 +329,39 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (widget.roomy && (state == 'given' || state == 'picked') && (r['drop'] is Map || r['rider_at'] is Map))
                 Padding(padding: const EdgeInsets.only(right: 8, bottom: 2), child: AskodoxDeliveryMap(row: r)),
-              if (nobody && gone != null)
-                Text(te ? '$gone తీసుకెళ్తుందా?' : 'Is $gone taking it?',
+              if (nobody && question.isNotEmpty)
+                Text(question,
+                    key: Key('askodoxDeliveryQuestion-$id'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ink)),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                if (nobody && gone != null)
-                  act('askodoxDeliveryGone', te ? 'అవును' : 'Yes',
-                      () => _do(() => _repo.deskAdvance(widget.businessId, id, 'out_for_delivery', assignee: gone)), main: true),
-                if (nobody) ...[
-                  act('askodoxDeliveryRapido', 'Rapido', () => unawaited(_rapido(r, 'rapido', 'Rapido', 'com.rapido.passenger')), main: gone == null),
-                  act('askodoxDeliveryPorter', 'Porter', () => unawaited(_rapido(r, 'porter', 'Porter', 'com.theporter.android.customerapp'))),
-                  act('askodoxDeliveryAskAgain', te ? 'మళ్ళీ అడుగు' : 'Ask again', () => _do(() => _repo.deskRide(widget.businessId, id))),
+                if (nobody && gone != null) ...[
+                  act('askodoxDeliveryYes', te ? 'అవును' : 'Yes', () {
+                    ref.read(askodoxDeliveryAppsProvider.notifier).booked(gone.id);
+                    unawaited(_do(() => _repo.deskAdvance(widget.businessId, id, 'out_for_delivery', assignee: gone.name)));
+                  }, main: true),
+                  act('askodoxDeliveryNo', te ? 'కాదు' : 'No', () => _no(id, gone.id)),
                 ],
+                if (ask != null) ...[
+                  act('askodoxDeliveryYes', te ? 'అవును' : 'Yes', () => unawaited(_openApp(r, ask, install: apps.none)), main: true),
+                  act('askodoxDeliveryNo', te ? 'కాదు' : 'No', () => _no(id, apps.none ? 'install' : ask.id)),
+                  if (apps.none) act('askodoxDeliveryStop', te ? 'ఆపు' : 'Stop', ref.read(askodoxDeliveryAppsProvider.notifier).stopInstall),
+                ],
+                if (nobody)
+                  act('askodoxDeliveryAskAgain', te ? 'మళ్ళీ అడుగు' : 'Ask again', () {
+                    _refused.remove(id);
+                    _outside.remove(id);
+                    unawaited(_do(() => _repo.deskRide(widget.businessId, id)));
+                  }, main: ask == null && gone == null),
+              ]),
+              if (others.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(apps.found == null ? (te ? 'వేరే యాప్' : 'Another app') : (te ? 'మీ ఫోన్‌లో ఇవి కూడా ఉన్నాయి' : 'Also on your phone'),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
+                ),
+                Wrap(children: [for (final a in others) act('askodoxDeliveryApp-${a.id}', a.name, () => unawaited(_openApp(r, a)))]),
+              ],
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 if (state == 'picked' && phone.isEmpty) // an outside app took it: nobody there taps "delivered"
                   act('askodoxDeliveryGot', te ? 'అందింది' : 'Delivered', () => _do(() => _repo.deskAdvance(widget.businessId, id, 'delivered')), main: true),
                 Padding(

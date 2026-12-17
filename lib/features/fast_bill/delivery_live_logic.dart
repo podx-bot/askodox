@@ -43,7 +43,8 @@ String askodoxDeliveryMark(AskodoxJson r) =>
     '${r['state']}:${r['state'] == 'asking' ? (r['asking'] is List ? (r['asking'] as List).join(',') : '') : '${r['rider'] ?? ''}'}';
 
 /// What is said aloud when a delivery goes from [was] (a mark; null = it was not there) to [r]; null = nothing.
-String? askodoxDeliverySaid(String? was, AskodoxJson r, String language) {
+/// [outside] = the outside app to ask about when nobody is free ('' = no question), [install] = not on the phone yet.
+String? askodoxDeliverySaid(String? was, AskodoxJson r, String language, {String outside = '', bool install = false}) {
   final rider = '${r['rider'] ?? ''}'.trim();
   String line(Map<String, String> of) => (of[language] ?? of['en']!).replaceAll('#', rider);
   switch ('${r['state']}') {
@@ -56,7 +57,7 @@ String? askodoxDeliverySaid(String? was, AskodoxJson r, String language) {
       if (paise <= 0 || r['money_mode'] != 'cash' || rider.isEmpty) return line(_done);
       return '${line(_done)}. ${line(_cashWith).replaceAll('@', paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2))}';
     case 'nobody':
-      return line(_nobody);
+      return [line(_nobody), if (outside.isNotEmpty) askodoxOutsideAsk(outside, language, install: install)].join(' ');
   }
   return null;
 }
@@ -107,19 +108,73 @@ const _cashWith = {
 };
 
 const _nobody = {
-  'en': 'None of your people is free. Shall I open Rapido?',
-  'te': 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు. Rapido తెరవనా?',
-  'hi': 'आपका कोई भी खाली नहीं है। Rapido खोलूँ?',
-  'ta': 'உங்கள் ஆட்கள் யாரும் காலியாக இல்லை. Rapido திறக்கட்டுமா?',
-  'kn': 'ನಿಮ್ಮವರು ಯಾರೂ ಖಾಲಿ ಇಲ್ಲ. Rapido ತೆರೆಯಲೇ?',
-  'ml': 'നിങ്ങളുടെ ആരും ഒഴിവില്ല. Rapido തുറക്കട്ടെ?',
-  'mr': 'तुमचे कोणीही मोकळे नाही. Rapido उघडू का?',
-  'bn': 'আপনার কেউ খালি নেই। Rapido খুলব?',
-  'gu': 'તમારું કોઈ ખાલી નથી. Rapido ખોલું?',
-  'pa': 'ਤੁਹਾਡਾ ਕੋਈ ਵੀ ਖਾਲੀ ਨਹੀਂ ਹੈ। Rapido ਖੋਲ੍ਹਾਂ?',
-  'or': 'ଆପଣଙ୍କ କେହି ଖାଲି ନାହାନ୍ତି। Rapido ଖୋଲିବି କି?',
-  'ur': 'آپ کا کوئی بھی خالی نہیں۔ Rapido کھولوں؟',
+  'en': 'None of your people is free.',
+  'te': 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు.',
+  'hi': 'आपका कोई भी खाली नहीं है।',
+  'ta': 'உங்கள் ஆட்கள் யாரும் காலியாக இல்லை.',
+  'kn': 'ನಿಮ್ಮವರು ಯಾರೂ ಖಾಲಿ ಇಲ್ಲ.',
+  'ml': 'നിങ്ങളുടെ ആരും ഒഴിവില്ല.',
+  'mr': 'तुमचे कोणीही मोकळे नाही.',
+  'bn': 'আপনার কেউ খালি নেই।',
+  'gu': 'તમારું કોઈ ખાલી નથી.',
+  'pa': 'ਤੁਹਾਡਾ ਕੋਈ ਵੀ ਖਾਲੀ ਨਹੀਂ ਹੈ।',
+  'or': 'ଆପଣଙ୍କ କେହି ଖାଲି ନାହାନ୍ତି।',
+  'ur': 'آپ کا کوئی بھی خالی نہیں۔',
 };
+
+const _openApp = {
+  'en': 'Shall I open #?',
+  'te': '# తెరవనా?',
+  'hi': '# खोलूँ?',
+  'ta': '# திறக்கட்டுமா?',
+  'kn': '# ತೆರೆಯಲೇ?',
+  'ml': '# തുറക്കട്ടെ?',
+  'mr': '# उघडू का?',
+  'bn': '# খুলব?',
+  'gu': '# ખોલું?',
+  'pa': '# ਖੋਲ੍ਹਾਂ?',
+  'or': '# ଖୋଲିବି କି?',
+  'ur': '# کھولوں؟',
+};
+
+const _installApp = {
+  'en': 'Shall I install #?',
+  'te': '# ఇన్‌స్టాల్ చేయనా?',
+  'hi': '# इंस्टॉल करूँ?',
+  'ta': '# இன்ஸ்டால் செய்யட்டுமா?',
+  'kn': '# ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲೇ?',
+  'ml': '# ഇൻസ്റ്റാൾ ചെയ്യട്ടെ?',
+  'mr': '# इन्स्टॉल करू का?',
+  'bn': '# ইনস্টল করব?',
+  'gu': '# ઇન્સ્ટોલ કરું?',
+  'pa': '# ਇੰਸਟਾਲ ਕਰਾਂ?',
+  'or': '# ଇନଷ୍ଟଲ କରିବି କି?',
+  'ur': '# انسٹال کروں؟',
+};
+
+const _bookedIn = {
+  'en': 'Is it booked in #?',
+  'te': '# లో బుక్ అయిందా?',
+  'hi': '# में बुक हो गया?',
+  'ta': '# இல் புக் ஆகிவிட்டதா?',
+  'kn': '# ನಲ್ಲಿ ಬುಕ್ ಆಯಿತೇ?',
+  'ml': '# ൽ ബുക്ക് ആയോ?',
+  'mr': '# मध्ये बुक झाले का?',
+  'bn': '# এ বুক হয়েছে?',
+  'gu': '# માં બુક થયું?',
+  'pa': '# ਵਿੱਚ ਬੁੱਕ ਹੋ ਗਿਆ?',
+  'or': '# ରେ ବୁକ୍ ହେଲା କି?',
+  'ur': '# میں بک ہو گیا؟',
+};
+
+/// "Shall I open Rapido?" ([install]: it is not on the phone).
+String askodoxOutsideAsk(String app, String language, {bool install = false}) {
+  final lines = install ? _installApp : _openApp;
+  return (lines[language] ?? lines['en']!).replaceAll('#', app);
+}
+
+/// Back from the outside app: "Is it booked in Rapido?"
+String askodoxOutsideBooked(String app, String language) => (_bookedIn[language] ?? _bookedIn['en']!).replaceAll('#', app);
 
 /// "2 tea bus stand cash" / "bus stand 2 tea": the bill part and the place, when one end of the sentence is a clear bill
 /// and the other end holds no item. Null = not sure, a person looks.

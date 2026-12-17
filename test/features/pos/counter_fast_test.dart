@@ -1,10 +1,13 @@
 // Owner 2026-12-16 (Samsung, Counter bill): the fast bill on the page he uses, and a delivery finished in one sheet.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
+import 'package:podx/core/providers/backend_providers.dart' show askodoxSignedApiProvider;
+import 'package:podx/features/fast_bill/delivery_apps.dart';
 import 'package:podx/features/fast_bill/delivery_live_logic.dart';
 import 'package:podx/features/fast_bill/fast_bill_desk.dart';
 import 'package:podx/features/fast_bill/fast_bill_logic.dart';
@@ -120,6 +123,7 @@ class CounterApi implements ApiClient {
 void main() {
   late CounterApi api;
   final whatsapp = <(String, String)>[];
+  List<Map<String, String>>? phoneApps;
 
   Future<void> pump(WidgetTester tester, {List<Map<String, Object?>> tables = const []}) async {
     AskodoxFastBillDesk.resetForTests();
@@ -132,6 +136,8 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+        askodoxSignedApiProvider.overrideWithValue(SignedApiClient(api, 't')),
+        askodoxPhoneAppsProvider.overrideWithValue(() async => phoneApps),
         askodoxCounterWhatsAppProvider.overrideWithValue((phone, text) async {
           whatsapp.add((phone, text));
           return true;
@@ -292,8 +298,12 @@ void main() {
     api.deliveries.first.addAll({'state': 'nobody', 'asking': <String>[]});
     await look(tester);
     expect(line(tester), 'None of your people is free');
-    expect(find.byKey(const Key('askodoxDeliveryRapido-dsk1')), findsOneWidget);
-    expect(find.byKey(const Key('askodoxDeliveryPorter-dsk1')), findsOneWidget);
+    String question() => tester.widget<Text>(find.byKey(const Key('askodoxDeliveryQuestion-dsk1'))).data!;
+    expect(question(), 'Shall I open Rapido?');
+    expect(find.byKey(const Key('askodoxDeliveryApp-porter-dsk1')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxDeliveryNo-dsk1')));
+    await tester.pump();
+    expect(question(), 'Shall I open Porter?', reason: 'no = the next app');
     await tester.ensureVisible(find.byKey(const Key('askodoxDeliveryAskAgain-dsk1')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxDeliveryAskAgain-dsk1')));
@@ -413,11 +423,69 @@ void main() {
     expect(askodoxDeliverySaid('picked:Raju', row('done', collect: 0), 'te'), 'డెలివరీ అయింది');
     expect(askodoxDeliverySaid('picked:Raju', row('done', money: 'upi'), 'en'), 'Delivered', reason: 'UPI at the door is for the shop to check');
     expect(askodoxDeliverySaid(null, row('asking'), 'te'), isNull);
-    expect(askodoxDeliverySaid(null, row('nobody', rider: ''), 'te'), contains('Rapido'));
+    expect(askodoxDeliverySaid(null, row('nobody', rider: ''), 'te', outside: 'Porter'), 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు. Porter తెరవనా?');
+    expect(askodoxDeliverySaid(null, row('nobody', rider: ''), 'te', outside: 'Rapido', install: true), endsWith('Rapido ఇన్‌స్టాల్ చేయనా?'));
+    expect(askodoxDeliverySaid(null, row('nobody', rider: ''), 'te'), 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు.', reason: 'nothing to open = no question');
     for (final l in ['te', 'hi', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa', 'or', 'ur', 'en']) {
       final said = askodoxDeliverySaid('picked:Raju', row('done'), l)!;
       expect(said, allOf(contains('30'), contains('Raju'), isNot(contains('@')), isNot(contains('#'))), reason: l);
     }
+  });
+
+  test('only the delivery apps on this phone are offered, the last one booked first', () {
+    final on = askodoxDeliveryAppsOn([
+      {'label': 'Zomato', 'package': 'com.application.zomato'},
+      {'label': 'Borzo', 'package': 'some.borzo.app'},
+      {'label': 'Uber', 'package': 'com.ubercab'},
+      {'label': 'Porter', 'package': 'com.theporter.android.customerapp'},
+    ]);
+    expect([for (final a in on) a.id], ['porter', 'uber', 'borzo']);
+    expect(on.last.package, 'some.borzo.app');
+    final apps = AskodoxDeliveryApps(found: on, last: 'uber');
+    expect(apps.ask()!.id, 'uber');
+    expect(apps.ask({'uber'})!.id, 'porter');
+    expect(apps.ask({'uber', 'porter', 'borzo'}), isNull);
+    const none = AskodoxDeliveryApps(found: []);
+    expect(none.none, isTrue);
+    expect(none.ask()!.id, 'rapido');
+    expect(none.ask({'install'}), isNull);
+    expect(const AskodoxDeliveryApps(found: [], stopInstall: true).ask(), isNull);
+    expect(const AskodoxDeliveryApps().ask()!.id, 'rapido', reason: 'the phone did not say: open it, else its store page');
+  });
+
+  testWidgets('only the app on this phone is asked: opened, asked when back, booked', (tester) async {
+    phoneApps = [
+      {'label': 'Porter', 'package': 'com.theporter.android.customerapp'},
+      {'label': 'Clock', 'package': 'x.clock'},
+    ];
+    const device = MethodChannel('com.askodox.app/device');
+    final opened = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(device, (call) async {
+      if (call.method == 'openPackage') opened.add((call.arguments as Map)['package']);
+      return true;
+    });
+    addTearDown(() {
+      phoneApps = null;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(device, null);
+    });
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    await tester.tap(find.byKey(const Key('askodoxPosDeliveryThere')));
+    await sent(tester);
+    api.deliveries.first.addAll({'state': 'nobody', 'asking': <String>[]});
+    await look(tester);
+    String question() => tester.widget<Text>(find.byKey(const Key('askodoxDeliveryQuestion-dsk1'))).data!;
+    expect(question(), 'Shall I open Porter?');
+    expect(find.byKey(const Key('askodoxDeliveryApp-rapido-dsk1')), findsNothing, reason: 'not on this phone');
+    await tester.tap(find.byKey(const Key('askodoxDeliveryYes-dsk1')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(question(), 'Is it booked in Porter?');
+    expect(opened, ['com.theporter.android.customerapp']);
+    await tester.tap(find.byKey(const Key('askodoxDeliveryYes-dsk1')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(api.body('/desk/orders/dsk1/advance')['assignee'], 'Porter');
+    expect(tester.takeException(), isNull);
   });
 
   test('new tables leave out the names already there', () {
