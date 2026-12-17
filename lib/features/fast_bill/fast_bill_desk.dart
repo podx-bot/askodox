@@ -5,10 +5,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../guide/in_app_guide.dart' show askodoxHushGuide;
 import '../pos/data/pos_repository.dart';
 import '../shop_plans/shop_plan_data.dart';
 import '../steps/domain/step_logic.dart' show askodoxLinePaise;
 import 'fast_bill_logic.dart';
+import 'money_said.dart';
 
 /// How long a fast bill can still be changed before it is sent (owner's canvas: 5 seconds).
 const askodoxFastHold = Duration(seconds: 5);
@@ -72,6 +74,13 @@ class AskodoxFastBill {
   AskodoxJson? result;
 
   String get kind => '${order?['kind'] ?? 'now'}';
+  /// The money the cashier has in hand with this tap: (cash, online). Nothing taken yet = (0, 0).
+  (int, int) get taken {
+    final list = order?['payments'];
+    if (list is List) return askodoxMoneyParts([for (final p in list) askodoxPosMap(p)]);
+    return switch (pay) { 'cash' => (shownPaise, 0), '' => (0, 0), _ => (0, shownPaise) };
+  }
+
   String get pay => order == null ? 'cash' : '${order!['pay'] ?? ''}';
 
   /// The sale's id: however often it is sent, it is one bill.
@@ -114,7 +123,7 @@ class AskodoxFastBill {
 /// written on the phone the moment it is made and stays there until the server (or the offline queue) has it: the app
 /// being closed never loses a paid bill, and a bill is only ever sent again under the same id, never made twice.
 class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
-  AskodoxFastBillDesk(this._repoNow, this._queueNow, this.businessId, {this.hold = askodoxFastHold, Future<void> Function(String businessId, String ref)? voiceUsed})
+  AskodoxFastBillDesk(this._repoNow, this._queueNow, this.businessId, {this.hold = askodoxFastHold, Future<void> Function(String businessId, String ref)? voiceUsed, this.said})
       : _voiceUsed = voiceUsed {
     WidgetsBinding.instance.addObserver(this);
     unawaited(_start());
@@ -126,6 +135,9 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
   final String businessId;
   final Duration hold;
   final Future<void> Function(String businessId, String ref)? _voiceUsed;
+
+  /// Says the money taken, the moment the cashier taps (not 5 seconds later).
+  final AskodoxMoneySaid? said;
 
   /// The bill on the card (the newest).
   AskodoxFastBill? current;
@@ -216,6 +228,8 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _paused = false;
     _timer = Timer(holdOf(bill), sendNow);
     unawaited(_disk((rows) => rows.add(bill.toJson(businessId))));
+    final (cash, online) = bill.taken;
+    said?.call(cash: cash, online: online);
     _tell();
   }
 
@@ -258,6 +272,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _timer?.cancel();
     _paused = false;
     current = null;
+    if (said != null && bill.taken != (0, 0)) askodoxHushGuide(); // taken back: "cash received" stops at once
     unawaited(_forget(bill));
     _tell();
     return bill;
@@ -444,4 +459,5 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
 /// One desk per shop for the whole app run (a page that closes never takes a bill with it).
 final askodoxFastBillDeskProvider = ChangeNotifierProvider.family<AskodoxFastBillDesk, String>((ref, businessId) => AskodoxFastBillDesk(
     () => ref.read(askodoxPosRepositoryProvider), () => ref.read(askodoxPosQueueProvider), businessId,
-    voiceUsed: (id, txn) => ref.read(askodoxShopPlanDeskProvider).usedVoice(id, txn)));
+    voiceUsed: (id, txn) => ref.read(askodoxShopPlanDeskProvider).usedVoice(id, txn),
+    said: ref.read(askodoxMoneySaidProvider)));
