@@ -1210,26 +1210,37 @@ class PosFrontDesk:
 
     # ------------------------------------------------------------------ placing
     def _items_from(self, conn: sqlite3.Connection, business_id: str, raw_items: List[Dict[str, Any]],
-                    user: str = "", check_left: bool = False) -> List[Dict[str, Any]]:
+                    user: str = "", check_left: bool = False, staff: bool = False) -> List[Dict[str, Any]]:
+        """``staff`` (owner 2026-12-17, "the process stopped right there"): an order the shop's own staff makes at the
+        counter is never stopped by the buyer's menu rules -- the item is in their hand, so "finished for today", a
+        print-rate item and a big parcel (catering, 100 chapatis) all go; an ask-the-price item takes the counter's price."""
         if not raw_items or len(raw_items) > 60:
             raise PosError(400, "items", "Choose 1-60 items.")
-        menu = {m["id"]: m for m in self._menu(conn, business_id, hold=check_left)}
+        menu = {m["id"]: m for m in self._menu(conn, business_id, hold=check_left, everything=staff)}
+        most = 10_000_000 if staff else 50_000
         merged: Dict[str, Dict[str, Any]] = {}
         for raw in raw_items:
             pid = str(raw.get("product_id") or "")
             item = menu.get(pid)
             if item is None:
                 raise PosError(400, "items", "An item is not on the menu today.")
-            if not item["available"]:
+            if not item["available"] and not staff:
                 raise PosError(409, "unavailable", f"{item['name']} is finished for today.", product_id=pid)
+            price_paise = item["price_paise"]
             if item.get("ask_price"):  # owner 2026-12-04: no fixed price -> the buyer asks the shop first
-                raise PosError(409, "ask_price", f"{item['name']}: ధర షాప్‌ని అడగండి (ask the shop for the price).",
-                               product_id=pid)
+                said = raw.get("price_paise") if staff else None
+                if isinstance(said, (int, float)) and not isinstance(said, bool) and 0 < said <= 100_000_000:
+                    price_paise = int(said)  # the counter said the price
+                elif not (staff and int(price_paise or 0) > 0):
+                    raise PosError(409, "ask_price", f"{item['name']}: ధర షాప్‌ని అడగండి (ask the shop for the price).",
+                                   product_id=pid)
             try:
                 qty = int(round(float(raw.get("qty") or 1) * 1000))
             except (TypeError, ValueError):
                 raise PosError(400, "qty", "Quantity must be a number.")
-            if not 1 <= qty <= 50_000:
+            if not 1 <= qty <= most:
+                if staff:
+                    raise PosError(400, "qty", "Quantity must be between 1 and 10000.")
                 raise PosError(400, "qty", "Quantity must be between 1 and 50.")
             deal = _clean(raw.get("deal_id"), 40)
             if deal:  # owner 2026-12-05: a price agreed with the shop (pos_bargain.py) for this buyer + item
@@ -1240,7 +1251,7 @@ class PosFrontDesk:
                     merged[f"{pid}#{deal}"]["note"] = _clean(raw.get("note"), 120)
                 continue
             line = merged.setdefault(pid, {"product_id": pid, "name": item["name"], "qty_milli": 0, "note": "",
-                                           "price_paise": item["price_paise"]})
+                                           "price_paise": price_paise})
             line["qty_milli"] += qty
             if raw.get("note"):
                 line["note"] = _clean(raw.get("note"), 120)
@@ -1331,7 +1342,7 @@ class PosFrontDesk:
                 items, print_quote = made["items"], made["quote"]
             else:
                 items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user,
-                                         check_left=not staff_made)
+                                         check_left=not staff_made, staff=staff_made)
             address = _clean(payload.get("address"), 240)
             lat, lng = self._pin(payload.get("lat"), payload.get("lng"))
             # Owner 2026-12-16: at the counter the address may come later -- the customer marks it on the tracking link.
@@ -1339,7 +1350,9 @@ class PosFrontDesk:
             if kind == "delivery" and len(address) < 6 and lat is None and not later:
                 raise PosError(400, "address", "Give the delivery address (or drop a map pin).")
             phone = phone_key(payload.get("phone") or "") or (phone_key(user) if not staff_made else "")
-            if kind == "delivery" and len(phone) < 10:
+            # Owner 2026-12-17: at the counter the number is the customer's choice ("the cashier has no time to type a
+            # phone number"); the delivery person then calls the shop. A buyer's own order still needs one.
+            if kind == "delivery" and len(phone) < 10 and not later:
                 raise PosError(400, "phone", "Give a phone number the delivery person can call.")
             order_id = _id("dsk")
             now = self._now().isoformat()
