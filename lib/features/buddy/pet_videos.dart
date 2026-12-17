@@ -23,7 +23,7 @@ const askodoxPetVideos = <AskodoxPetVideo>[
   AskodoxPetVideo('biscuit', '🍪', 'బిస్కెట్', 'Biscuit', 'बिस्कुट'),
   AskodoxPetVideo('milk', '🥛', 'పాలు', 'Milk', 'दूध'),
   AskodoxPetVideo('chicken', '🍗', 'చికెన్', 'Chicken', 'चिकन'),
-  AskodoxPetVideo('rice', '🍚', 'పెరుగన్నం', 'Curd rice', 'दही चावल'),
+  AskodoxPetVideo('rice', '🍚', 'అన్నం', 'Rice', 'चावल'),
   AskodoxPetVideo('walk', '🦮', 'వాకింగ్', 'Walk', 'सैर'),
   AskodoxPetVideo('party', '🎂', 'పార్టీ', 'Party', 'पार्टी'),
   AskodoxPetVideo('hospital', '🩺', 'చెకప్', 'Check-up', 'चेकअप'),
