@@ -84,3 +84,19 @@ def test_thin_buying_answer_is_written_again_once():
     assert svc._buying_answer(full, "x", [], "en", [], "") == full.strip() and len(calls) == 1
     svc.write_text = lambda prompt, max_tokens=0: ""
     assert svc._buying_answer("Is it 5?", "x", [], "en", [], "") == "Is it 5?"
+
+
+def test_the_whole_turn_gives_a_buying_answer(monkeypatch):
+    """The production turn of 2026-12-17 11:52: action search_products, ready, reply = a promise + a question."""
+    svc = brain.UniversalAIAssistantService(None, api_key="", model="", http_client=object(), anthropic_api_key="a")
+    monkeypatch.setattr(svc, "_plan", lambda *a, **k: {"search": False, "level": "simple", "steps": 0, "queries": []})
+    monkeypatch.setattr(svc, "_live_grounding", lambda *a, **k: (None, ""))
+    monkeypatch.setattr(svc, "_decision_json", lambda *a, **k: {
+        "reply": "I am looking in your budget. Is it 5 litre? Then I will show.", "domain": "PRODUCT", "transactional": True,
+        "action": "search_products", "confidence": 0.9, "entities": {"subject": "pressure cooker"},
+        "search_ready": True, "next_question": None, "search_subject": "pressure cooker"})
+    good = ("Take a 5 litre steel one for a family of four. About Rs 1,000 to 1,500 gets a good one. "
+            "Check the ISI mark and a 5 year warranty.")
+    monkeypatch.setattr(svc, "write_text", lambda prompt, max_tokens=0: good)
+    out = svc.decide("Show pressure cookers under 1500", locale="en", capabilities=["suggestions"])
+    assert out["reply"].startswith("Take a 5 litre") and out["search_ready"] is True

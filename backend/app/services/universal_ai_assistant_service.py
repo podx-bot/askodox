@@ -2682,8 +2682,8 @@ class UniversalAIAssistantService:
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
             reply = answer_card.without_echo(answer_card.tidy_layout(reply), said)
             reply = answer_card.trim_to_length(reply, chose["asked_length"])
-            if brain["search_ready"] and transactional and domain == "PRODUCT" and model_action in self._SEARCH_ACTIONS \
-                    and action not in {"search_videos", "find_local"}:
+            if brain["search_ready"] and transactional and domain == "PRODUCT" \
+                    and action not in {"search_videos", "find_local", "act_on_option", "order", "book"}:
                 reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block)
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
