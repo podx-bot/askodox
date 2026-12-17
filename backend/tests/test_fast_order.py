@@ -308,3 +308,19 @@ def test_live_routes_need_a_sign_in():
     with TestClient(server.app) as client:
         assert client.get("/api/pos/businesses/b/desk/deliveries").status_code == 401
         assert client.post("/api/pos/businesses/b/desk/orders/o/place", json={"text": "Main road"}).status_code == 401
+
+
+def test_a_yes_without_the_location_agreement_is_never_lost_silently(env):
+    """Found 2026-12-17: the delivery person said "I will come", nothing was given to them and nobody was told why."""
+    from app.services.trip_live import TripLive
+
+    store, desk, jobs, shop, _, _ = env
+    jobs.trips = TripLive(store.db_path)
+    jobs.maps.geocode = lambda q: None
+    out = _fast(env, "ctr-live-0004", kind="delivery")
+    with pytest.raises(PosError) as error:
+        jobs.answer(RAVI, out["job"]["id"], "now")
+    assert error.value.code == "location_consent"
+    jobs.trips.agree(RAVI)
+    jobs.answer(RAVI, out["job"]["id"], "now")
+    assert jobs.of_order(shop, OWNER, out["order"]["id"])["assignee_user"] == RAVI

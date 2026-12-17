@@ -595,6 +595,9 @@ class PosDeliveryJobs:
             row = self._member_job(conn, user, job_id)
             if row["status"] != "asking":
                 raise PosError(409, "taken", "This job is already given.")
+            if answer != "no" and self.trips is not None and not self.trips.agreed(user):
+                # Found 2026-12-17: a "yes" without the one-time agreement was kept but never given, and nobody was told.
+                raise PosError(409, "location_consent", "Agree to 'location shared during trips' first.")
             conn.execute("UPDATE pos_dlv_asks SET answer = ?, answered_at = ? WHERE job_id = ? AND user_id = ?",
                          (answer, self._now().isoformat(), job_id, user))
             label = next((p["label"] for p in self._people(conn, row["business_id"]) if p["id"] == user), "")

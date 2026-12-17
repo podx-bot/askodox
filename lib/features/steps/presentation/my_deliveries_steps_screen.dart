@@ -66,6 +66,34 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     }
   }
 
+  /// Asked once, at the first "I will come": the shop and the customer see where they are, only during a delivery.
+  Future<bool> _agree() async {
+    if (!mounted) return false;
+    final te = _te;
+    final yes = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+              key: const Key('askodoxMyDeliveriesStepsConsent'),
+              title: Text(te ? 'డెలివరీ సమయంలో లొకేషన్ చూపించనా?' : 'Show your location during a delivery?'),
+              content: Text(te
+                  ? 'ఒప్పుకున్నప్పటి నుంచి డెలివరీ అయ్యే వరకు మాత్రమే మీరు ఎక్కడ ఉన్నారో షాప్‌కి, కస్టమర్‌కి కనబడుతుంది. ఖాళీగా ఉన్నప్పుడు తీసుకోదు. 24 గంటల్లో తీసేస్తుంది. ఇది ఒప్పుకుంటేనే డెలివరీ వస్తుంది.'
+                  : 'Only from accepting until delivered, the shop and the customer see where you are. Never while you are free. Deleted within 24 hours. Deliveries are given only with this.'),
+              actions: [
+                TextButton(
+                    key: const Key('askodoxMyDeliveriesStepsConsentNo'),
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: Text(te ? 'కాదు' : 'No')),
+                FilledButton(
+                    key: const Key('askodoxMyDeliveriesStepsConsentYes'),
+                    onPressed: () => Navigator.pop(dialog, true),
+                    child: Text(te ? 'అవును' : 'Yes')),
+              ],
+            ));
+    if (yes != true) return false;
+    await _repo.dispatchConsent();
+    return true;
+  }
+
   String _answerWords(String a) => switch (a) {
         'now' => _te ? 'వెంటనే వస్తా' : "I'll come now",
         'no' => _te ? 'కుదరదు' : "Can't",
@@ -290,7 +318,14 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
       ),
     );
     if (answer == null || !mounted) return;
-    await _do(() => _repo.answerDeliveryJob(id, answer));
+    await _do(() async {
+      try {
+        await _repo.answerDeliveryJob(id, answer);
+      } on AskodoxPosException catch (e) {
+        if (e.code != 'location_consent' || !await _agree()) rethrow;
+        await _repo.answerDeliveryJob(id, answer);
+      }
+    });
   }
 
   @override

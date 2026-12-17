@@ -22,7 +22,7 @@ String askodoxDeliveryLine(AskodoxJson r, bool te) {
   switch ('${r['state']}') {
     case 'asking':
       final asked = r['asking'] is List ? (r['asking'] as List).map((a) => '$a').take(3).join(', ') : '';
-      return te ? '$asked ని అడుగుతున్నాను' : 'Asking $asked';
+      return te ? '${asked}ని అడుగుతున్నాను' : 'Asking $asked';
     case 'given':
       return te ? '$rider తీసుకెళ్తున్నారు$soon' : '$rider is taking it$soon';
     case 'picked':
@@ -31,7 +31,7 @@ String askodoxDeliveryLine(AskodoxJson r, bool te) {
       final from = DateTime.tryParse('${r['created_at'] ?? ''}'), to = DateTime.tryParse('${r['done_at'] ?? ''}');
       final took = from == null || to == null ? 0 : (to.difference(from).inSeconds / 60).ceil();
       return te
-          ? ['డెలివరీ అయింది', if (rider.isNotEmpty) rider, if (took > 0) '$took నిమిషాలు'].join(' · ')
+          ? ['డెలివరీ అయింది', if (rider.isNotEmpty) rider, if (took > 0) (took == 1 ? '1 నిమిషం' : '$took నిమిషాలు')].join(' · ')
           : ['Delivered', if (rider.isNotEmpty) rider, if (took > 0) '$took min'].join(' · ');
     default:
       return te ? 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు' : 'None of your people is free';
