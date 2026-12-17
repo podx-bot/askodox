@@ -555,9 +555,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Widget _picker(AskodoxBuddyState me) {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
       Text(
-        _t('Pick a friend. It talks back in a funny voice, eats, laughs and makes little videos. Tap Brownie to see a real-looking dog.',
-            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, తింటుంది, నవ్వుతుంది, చిన్న వీడియోలు చేస్తుంది. బ్రౌనీని నొక్కితే నిజమైన కుక్కలాంటి వీడియోలు వస్తాయి.',
-            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, खाता है, हँसता है, छोटे वीडियो बनाता है। ब्राउनी दबाओ तो असली कुत्ते जैसे वीडियो आएँगे।'),
+        _t('Pick a friend. It talks back in a funny voice, eats, laughs and makes little videos.',
+            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, తింటుంది, నవ్వుతుంది, చిన్న వీడియోలు చేస్తుంది.',
+            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, खाता है, हँसता है, छोटे वीडियो बनाता है।'),
         style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
