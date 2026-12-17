@@ -7162,6 +7162,10 @@
         {
           "date": "2026-12-12",
           "change": "Built from the owner's ask (start now): 4 original animals, talk back, feed, tickle, video to WhatsApp status after yes, chat corner, payment cheer, morning hello. Design docs/designs/askodox-buddy after 2 fresh reviews."
+        },
+        {
+          "date": "2026-12-17",
+          "change": "Brownie's 8 sample pet videos (the owner's own dog, AI-made, free) open from the friend page; own-pet videos are said as coming soon."
         }
       ],
       "id": "askodox_buddy",
@@ -7199,7 +7203,9 @@
           "askodoxBuddyBubble",
           "askodoxBuddyRename",
           "askodoxBuddySwap",
-          "askodoxBuddyNoThanks"
+          "askodoxBuddyNoThanks",
+          "askodoxPetVideosOpen",
+          "askodoxPetVideosSheet"
         ],
         "symbols": [
           "AskodoxBuddyScreen",
@@ -7212,7 +7218,9 @@
           "askodoxBuddyFeed",
           "AskodoxBuddyTickle",
           "askodoxBuddyHelloDue",
-          "askodoxBuddyCleanName"
+          "askodoxBuddyCleanName",
+          "AskodoxPetVideosStrip",
+          "askodoxPetVideos"
         ]
       }
     },
@@ -7940,7 +7948,7 @@
           "askodoxMineMailAskodox",
           "askodoxMineMailHow",
           "askodoxMineMailLast",
-        "askodoxMineMailMissed",
+          "askodoxMineMailMissed",
           "askodoxMineMailQuiet",
           "askodoxMineMailSwitch",
           "askodoxPayMailMake",

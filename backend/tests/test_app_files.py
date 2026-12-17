@@ -83,3 +83,19 @@ def test_buddy_pictures_are_transparent_webp():
         assert r.headers["content-type"] == "image/webp"
         assert r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP"
         assert len(r.content) < 60_000, name
+
+
+def test_brownie_videos_are_small_mp4_and_match_the_app():
+    from app.api.routes.app_files import PET_VIDEO_FILES, PET_VIDEOS
+
+    c = _client()
+    for name in PET_VIDEO_FILES:
+        r = c.get(f"/api/app-files/{name}")
+        assert r.status_code == 200, name
+        assert r.headers["content-type"] == "video/mp4"
+        assert r.content[4:8] == b"ftyp"
+        assert len(r.content) < 600_000, name
+    dart = open(os.path.join(os.path.dirname(__file__), "..", "..", "lib", "features", "buddy", "pet_videos.dart"),
+                encoding="utf-8").read()
+    for name in PET_VIDEOS:
+        assert f"AskodoxPetVideo('{name}'," in dart, name

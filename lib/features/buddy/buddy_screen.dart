@@ -20,6 +20,7 @@ import 'buddy_api.dart';
 import 'buddy_logic.dart';
 import 'buddy_store.dart';
 import 'buddy_widgets.dart';
+import 'pet_videos.dart';
 
 /// The friend's own mic: a child's short "hi" counts (0.25 s), it stops 1.2 s after the words end, 8 s at most.
 AskodoxVoiceEndpointer askodoxBuddyEndpointer() => AskodoxVoiceEndpointer(
@@ -555,6 +556,8 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
+      AskodoxPetVideosStrip(lang: _lang),
+      const SizedBox(height: 12),
       GridView.count(
         crossAxisCount: 2,
         shrinkWrap: true,
@@ -641,6 +644,11 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
             ),
         ]),
       ),
+      if (!working && _ask == null && !_feeding && _clipPlayer == null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: AskodoxPetVideosStrip(lang: _lang, onOpen: _player.stop),
+        ),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           final side = box.maxHeight.clamp(120.0, 420.0);

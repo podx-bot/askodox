@@ -1,0 +1,202 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../config/theme/askodox_look.dart';
+import 'buddy_store.dart';
+
+/// Brownie's real-looking videos (owner 2026-12-17): the owner's own dog eating, walking, at a party, at the vet.
+/// Samples for everyone, free. The files come once from `/api/app-files` (backend app_files.PET_VIDEO_FILES) and stay
+/// in the app's own folder, so a Shorebird patch carries the feature.
+class AskodoxPetVideo {
+  const AskodoxPetVideo(this.id, this.emoji, this.te, this.en, this.hi);
+  final String id, emoji, te, en, hi;
+  String say(String lang) => lang == 'te' ? te : (lang == 'hi' ? hi : en);
+  String get file => 'pet-brownie-$id-v1.mp4';
+}
+
+const askodoxPetVideos = <AskodoxPetVideo>[
+  AskodoxPetVideo('biscuit', '🍪', 'బిస్కెట్', 'Biscuit', 'बिस्कुट'),
+  AskodoxPetVideo('milk', '🥛', 'పాలు', 'Milk', 'दूध'),
+  AskodoxPetVideo('chicken', '🍗', 'చికెన్', 'Chicken', 'चिकन'),
+  AskodoxPetVideo('rice', '🍚', 'పెరుగన్నం', 'Curd rice', 'दही चावल'),
+  AskodoxPetVideo('walk', '🦮', 'వాకింగ్', 'Walk', 'सैर'),
+  AskodoxPetVideo('party', '🎂', 'పార్టీ', 'Party', 'पार्टी'),
+  AskodoxPetVideo('hospital', '🩺', 'చెకప్', 'Check-up', 'चेकअप'),
+  AskodoxPetVideo('vaccine', '💉', 'వ్యాక్సిన్', 'Vaccine', 'टीका'),
+];
+
+String _t(String lang, String en, String te, String hi) => lang == 'te' ? te : (lang == 'hi' ? hi : en);
+
+/// The strip on "My talking friend" that opens Brownie's videos.
+class AskodoxPetVideosStrip extends StatelessWidget {
+  const AskodoxPetVideosStrip({super.key, required this.lang, this.onOpen});
+  final String lang;
+
+  /// Runs before the sheet opens (the friend stops talking: two voices never play at once).
+  final Future<void> Function()? onOpen;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AskodoxLook.tealTint,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: const Key('askodoxPetVideosOpen'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () async {
+            await onOpen?.call();
+            if (context.mounted) await askodoxShowPetVideos(context, lang);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Text(
+              _t(lang, '🐶 Watch Brownie\'s videos', '🐶 బ్రౌనీ వీడియోలు చూడు', '🐶 ब्राउनी के वीडियो देखो'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text),
+            ),
+          ),
+        ),
+      );
+}
+
+Future<void> askodoxShowPetVideos(BuildContext context, String lang) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AskodoxLook.bg,
+      builder: (_) => AskodoxPetVideosSheet(lang: lang),
+    );
+
+class AskodoxPetVideosSheet extends StatefulWidget {
+  const AskodoxPetVideosSheet({super.key, required this.lang});
+  final String lang;
+
+  @override
+  State<AskodoxPetVideosSheet> createState() => _AskodoxPetVideosSheetState();
+}
+
+class _AskodoxPetVideosSheetState extends State<AskodoxPetVideosSheet> {
+  VideoPlayerController? _player;
+  AskodoxPetVideo? _picked;
+  bool _failed = false;
+  int _turn = 0; // the newest tap wins: a slow earlier video never replaces it
+
+  @override
+  void dispose() {
+    _turn++;
+    unawaited(_player?.dispose());
+    super.dispose();
+  }
+
+  Future<File?> _file(AskodoxPetVideo video) async {
+    final bytes = await AskodoxBuddyPictures.instance.get(video.file);
+    if (bytes == null) return null;
+    final kept = File('${(await getApplicationSupportDirectory()).path}/askodox_buddy/${video.file}');
+    if (!await kept.exists()) {
+      await kept.parent.create(recursive: true);
+      await kept.writeAsBytes(bytes, flush: true);
+    }
+    return kept;
+  }
+
+  Future<void> _play(AskodoxPetVideo video) async {
+    final turn = ++_turn;
+    final old = _player;
+    setState(() {
+      _player = null;
+      _picked = video;
+      _failed = false;
+    });
+    await old?.dispose();
+    VideoPlayerController? next;
+    try {
+      final file = await _file(video);
+      if (file != null) {
+        next = VideoPlayerController.file(file);
+        await next.initialize();
+        await next.setLooping(true);
+      }
+    } catch (_) {
+      await next?.dispose();
+      next = null;
+    }
+    if (!mounted || turn != _turn) {
+      await next?.dispose();
+      return;
+    }
+    setState(() {
+      _player = next;
+      _failed = next == null;
+    });
+    await next?.play();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = widget.lang;
+    final player = _player;
+    final String hint = _failed
+        ? _t(lang, 'The video did not come. Check the net and tap again.', 'వీడియో రాలేదు. నెట్ చూసి మళ్ళీ నొక్కండి.',
+            'वीडियो नहीं आया। नेट देखकर फिर दबाइए।')
+        : _t(lang, 'Tap one below', 'కింద ఒకటి నొక్కండి', 'नीचे एक दबाइए');
+    return SingleChildScrollView(
+      key: const Key('askodoxPetVideosSheet'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(_t(lang, 'Brownie', 'బ్రౌనీ', 'ब्राउनी'),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: ColoredBox(
+                color: AskodoxLook.cardA,
+                child: player != null
+                    ? VideoPlayer(player, key: const Key('askodoxPetVideoPlaying'))
+                    : Center(
+                        child: _picked != null && !_failed
+                            ? const CircularProgressIndicator()
+                            : Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(hint,
+                                    key: const Key('askodoxPetVideosHint'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 17, color: AskodoxLook.text)),
+                              ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+          for (final video in askodoxPetVideos)
+            ActionChip(
+              key: Key('askodoxPetVideo-${video.id}'),
+              backgroundColor: _picked == video ? AskodoxLook.tealTint : AskodoxLook.cardA,
+              label: Text('${video.emoji} ${video.say(lang)}', style: const TextStyle(fontSize: 16)),
+              onPressed: () => unawaited(_play(video)),
+            ),
+        ]),
+        const SizedBox(height: 12),
+        Text(
+          _t(lang, 'Videos made by AI from Brownie\'s photo. Videos of your own pet are coming soon.',
+              'బ్రౌనీ ఫోటోతో AI చేసిన వీడియోలు. మీ సొంత పెట్ ఫోటోతో కూడా త్వరలో వస్తాయి.',
+              'ब्राउनी की फोटो से AI ने बनाए वीडियो। आपके अपने पेट के वीडियो भी जल्द आएँगे।'),
+          key: const Key('askodoxPetVideosSoon'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: AskodoxLook.muted),
+        ),
+      ]),
+    );
+  }
+}
