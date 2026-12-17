@@ -83,14 +83,34 @@ final askodoxMoneySaidProvider = Provider<AskodoxMoneySaid>((ref) => ({int cash 
       unawaited(_say(ref, cash, online).catchError((_) {}));
     });
 
+/// Another line of the counter in the same voice ("Raju is taking it"), in the language of the screen. It waits until the
+/// money just taken has been said.
+typedef AskodoxCounterSay = void Function(String Function(String language) line);
+
+final askodoxCounterSayProvider = Provider<AskodoxCounterSay>((ref) => (line) {
+      if (!askodoxMoneySaidOn) return;
+      unawaited(() async {
+        final wait = const Duration(milliseconds: 3500) - DateTime.now().difference(_lastSaid);
+        if (wait > Duration.zero) await Future<void>.delayed(wait);
+        if (await ref.read(askodoxPaymentAlertsBridgeProvider).soundOn() == false) return;
+        final language = _language(ref);
+        await _speak(line(language), language, ++askodoxGuideSpeechTurn);
+      }()
+          .catchError((_) {}));
+    });
+
+String _language(Ref ref) => ref.read(appSettingsProvider).locale?.languageCode ?? PlatformDispatcher.instance.locale.languageCode;
+
+DateTime _lastSaid = DateTime.fromMillisecondsSinceEpoch(0);
+
 /// The last amounts said: the same price again needs no net and no wait (one app run).
 final _kept = <String, Uint8List>{};
 
 Future<void> _say(Ref ref, int cash, int online) async {
-  const device = MethodChannel('com.askodox.app/device');
   // One voice at a time with the guide's lines: the newest is heard, X / Cancel silences it too.
   final turn = ++askodoxGuideSpeechTurn;
-  final language = ref.read(appSettingsProvider).locale?.languageCode ?? PlatformDispatcher.instance.locale.languageCode;
+  _lastSaid = DateTime.now();
+  final language = _language(ref);
   final phone = ref.read(askodoxPaymentAlertsBridgeProvider);
   if (await phone.soundOn() == false) return; // the person turned every payment sound off
   if (online > 0 && askodoxAlreadyHeard(await phone.localEvents(), online, DateTime.now().millisecondsSinceEpoch)) online = 0;
@@ -98,11 +118,16 @@ Future<void> _say(Ref ref, int cash, int online) async {
     if (cash > 0) askodoxMoneySaidLine(cash, cash: true, language: language),
     if (online > 0) askodoxMoneySaidLine(online, cash: false, language: language),
   ].join('. ');
+  await _speak(text, language, turn);
+}
+
+Future<void> _speak(String text, String language, int turn) async {
   if (text.isEmpty) return;
   final audio = _kept['$language|$text'] ??
       await const ReplySpeechService().sarvamAudio(text, locale: language, timeout: const Duration(seconds: 6));
   if (audio == null || turn != askodoxGuideSpeechTurn) return;
   if (_kept.length > 80) _kept.remove(_kept.keys.first);
   _kept['$language|$text'] = audio;
-  await device.invokeMethod<bool>('playReplyAudio', {'bytes': audio, 'languageCode': language});
+  _lastSaid = DateTime.now();
+  await const MethodChannel('com.askodox.app/device').invokeMethod<bool>('playReplyAudio', {'bytes': audio, 'languageCode': language});
 }

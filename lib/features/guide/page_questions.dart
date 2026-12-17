@@ -76,15 +76,15 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
       'లేదా కింద నంబర్ నొక్కి, తర్వాత ఐటమ్ నొక్కండి.',
       'క్యాష్, UPI లేదా బాకీ నొక్కండి.',
     ]),
-    _Q('How do I send a delivery?', 'డెలివరీ ఎలా పంపాలి?', 'Tap the items, tap Delivery, then the big button.',
-        'ఐటమ్స్ నొక్కి, "డెలివరీ" నొక్కి, కింద పెద్ద బటన్ నొక్కండి.', [
-      'Tap the phone number. An earlier customer fills by itself.',
-      'Show the place on the map.',
-      'Choose who takes it, then Send the order.',
+    _Q('How do I send a delivery?', 'డెలివరీ ఎలా పంపాలి?', 'Tap the items, tap Delivery, then how it is paid.',
+        'ఐటమ్స్ నొక్కి, "డెలివరీ" నొక్కి, డబ్బు ఎలాగో నొక్కండి.', [
+      'Tap Cash, UPI or Collect there: the order goes. No phone number is needed.',
+      'Say the place on the mic if you like, before or after.',
+      'The card shows who is taking it and when it is delivered.',
     ], [
-      'ఫోన్ నంబర్ నొక్కండి. ముందు తీసుకున్నవాళ్ళ వివరాలు దానంతట అవే నిండుతాయి.',
-      'మ్యాప్‌లో చోటు చూపించండి.',
-      'ఎవరు తీసుకెళ్తారో ఎంచుకుని, "ఆర్డర్ పంపు" నొక్కండి.',
+      'క్యాష్, UPI లేదా "అక్కడ తీసుకోవాలి" నొక్కండి: ఆర్డర్ వెళ్తుంది. ఫోన్ నంబర్ అవసరం లేదు.',
+      'కావాలంటే ముందు గానీ తర్వాత గానీ చోటు మైక్‌లో చెప్పండి.',
+      'ఎవరు తీసుకెళ్తున్నారో, ఎప్పుడు అయిందో కార్డ్‌లో కనబడుతుంది.',
     ]),
   ],
   '/biz/:id/money/dues': [

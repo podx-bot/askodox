@@ -81,3 +81,15 @@ The place: the customer marks it on the tracking link, so the shop never types a
 after the customer's tap (one same-origin script; Caddy `geolocation=(self)` for that path only).
 Minutes are said once (`not_ready` = "ready in N"): customer page, customer push and the delivery person follow it.
 Not built: a delivery person's own phone voice "ready", UPI QR closing by the payment message, dues / stock / attendance by voice.
+
+## Delivery in two taps + a live card (owner 2026-12-17, "Yes" on the shown design)
+His words: typing a number, searching and pinning stops the counter; 5-10x faster than by hand. So:
+1. Delivery -> Cash / UPI / Collect there IN the page. One tap sends (3 s to take it back), the bill is empty at once.
+   "Near the bus stand, cash" on the row's mic or the bottom bar does the same. The old sheet stays behind "Number / map".
+2. The rest is on a live card (`delivery_live.dart`, GET `desk/deliveries`, every 4 s while asked, 8 s while going, nothing when
+   none is open): asked + countdown -> who goes + minutes + map -> delivered + cash with them. Nobody = Rapido / Porter / again.
+3. Said once each: taking it, delivered (+ cash taken), nobody free. What happened before the page opened is not said.
+Limits: the person's point only while their ASKODOX is open on this trip and they agreed (a point older than 5 minutes is not
+shown); minutes are "about" (straight line x 1.3, no paid map call); a free person's distance is not known (no tracking off
+duty), so nearest = the first free one; Rapido / Porter are booked by the person, then one Yes marks them as gone.
+A said place is kept as words, never made a pin by guess (the trip target is a best-effort look-up for the map only).

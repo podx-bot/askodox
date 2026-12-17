@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _directLaunchers = {
   'lib/features/ask_links/ask_links_screen.dart',
   'lib/features/automations/shop_automations_screen.dart',
+  'lib/features/fast_bill/delivery_live.dart', // a call to the delivery person
   'lib/features/followups/followups_screens.dart',
   'lib/features/home/presentation/answer_card_view.dart',
   'lib/features/home/presentation/askodox_primary_home_screen.dart',

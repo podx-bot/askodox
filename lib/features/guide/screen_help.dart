@@ -911,11 +911,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/sale': _H('Counter bill', 'కౌంటర్ బిల్లు', [
     'Tap an item: each tap adds one. Or tap the count on the number pad first, then the item. Hold an item for its exact weight.',
     '"Show" opens the camera: show the goods and the counts fill in. Then tap Cash, UPI or Due: the bill is made.',
-    'Parcel, then Cash: it goes to the kitchen with a token. Delivery: the number, then how it is paid. ASKODOX asks your delivery people, and a customer whose place is not known marks it on the link. Table: one tap on the table.',
+    'Parcel, then Cash: it goes to the kitchen with a token. Delivery, then how it is paid: that is all. ASKODOX asks your delivery people, and the card shows who is going and when it is delivered. Say the place on the mic, or the customer marks it on the link. Table: one tap on the table.',
   ], [
     'ఐటమ్ నొక్కండి: ఒక్కో నొక్కుకి ఒకటి. లేదా కింద నంబర్ నొక్కి, తర్వాత ఐటమ్ నొక్కండి. సరైన తూకానికి ఐటమ్ నొక్కి పట్టుకోండి.',
     '"చూపించు" కెమెరా తెరుస్తుంది: సరుకు చూపిస్తే లెక్క నిండుతుంది. తర్వాత క్యాష్, UPI లేదా బాకీ నొక్కితే బిల్లు అయిపోతుంది.',
-    'పార్సిల్ నొక్కి క్యాష్ నొక్కితే టోకెన్‌తో వంటకి వెళ్తుంది. డెలివరీకి నంబర్ నొక్కి, డబ్బు ఎలాగో నొక్కండి. మీ డెలివరీ వాళ్ళని ASKODOX అడుగుతుంది; చోటు తెలియకపోతే కస్టమరే లింక్‌లో పెడతారు. టేబుల్‌కి ఆ టేబుల్ నొక్కితే చాలు.',
+    'పార్సిల్ నొక్కి క్యాష్ నొక్కితే టోకెన్‌తో వంటకి వెళ్తుంది. డెలివరీ నొక్కి, డబ్బు ఎలాగో నొక్కితే చాలు. మీ డెలివరీ వాళ్ళని ASKODOX అడుగుతుంది; ఎవరు తీసుకెళ్తున్నారో, ఎప్పుడు అయిందో కార్డ్‌లో కనబడుతుంది. చోటు మైక్‌లో చెప్పండి, లేదా కస్టమరే లింక్‌లో పెడతారు. టేబుల్‌కి ఆ టేబుల్ నొక్కితే చాలు.',
   ]),
   '/pos/:id/items': _H('Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', [
     'The number on top is how many items you have. Search the list and tap an item to open it: its stock, units, prices, offer and photo are there. The big button adds an item.',

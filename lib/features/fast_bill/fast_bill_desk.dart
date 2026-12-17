@@ -322,6 +322,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
       }
       bill.stage = AskodoxFastStage.saved;
       _waiting.remove(bill);
+      _tell(); // the token / the live delivery shows now, not after the phone's disk
       await _forget(bill);
       unawaited(_count(bill));
       unawaited(_sendWaiting());

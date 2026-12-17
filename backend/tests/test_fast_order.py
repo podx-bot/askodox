@@ -233,3 +233,94 @@ def test_the_counter_is_not_stopped_by_the_buyers_menu_rules(env):
             desk._items_from(conn, shop, [{"product_id": item, "qty": 1}], "buyer-1", check_left=True)
         lines = desk._items_from(conn, shop, [{"product_id": item, "qty": 100}], "", staff=True)
     assert lines[0]["qty_milli"] == 100_000
+
+
+def test_the_counter_card_follows_the_delivery(env):
+    """Owner 2026-12-17: two taps send it; the card says who is asked, who goes, where they are and that it is done."""
+    from app.services.trip_live import TripLive
+
+    store, desk, jobs, shop, _, _ = env
+    jobs.trips = TripLive(store.db_path)
+    out = _fast(env, "ctr-live-0001", kind="delivery")
+    oid, jid = out["order"]["id"], out["job"]["id"]
+    assert out["token"] == 1
+
+    def row():
+        return next((r for r in jobs.live(shop, OWNER)["deliveries"] if r["order_id"] == oid), None)
+
+    first = row()
+    assert (first["state"], first["asking"], first["token"], first["total_paise"], first["place"]) == ("asking", ["Ravi"], 1, 8000, "")
+    assert "Mark your place" in first["share_text"] and "shop" not in first and first["seconds_left"] == 0
+    said = fast_order.say_place(desk, jobs, shop, OWNER, oid, "Bus stand daggara", "98480 22338")
+    assert said["place"] == "Bus stand daggara" and said["customer_phone"] == "9848022338"
+    assert row()["place"] == "Bus stand daggara" and jobs.of_order(shop, OWNER, oid)["to"] == "Bus stand daggara"
+    jobs.trips.agree(RAVI)
+    jobs.maps.geocode = lambda q: {"latitude": 16.40, "longitude": 80.84}
+    jobs.answer(RAVI, jid, "now")
+    given = row()
+    assert (given["state"], given["rider"], given["rider_phone"]) == ("given", "Ravi", "9400000802") and "rider_at" not in given
+    fast_order.rider_step(desk, jobs.step(RAVI, jid, "picked"), "picked")
+    jobs.trips.record(jobs.trip_key(jid), RAVI, 16.37, 80.84, on_trip=True, heading_to="drop")
+    going = row()
+    assert going["state"] == "picked" and going["rider_at"] == {"lat": 16.37, "lng": 80.84}
+    assert going["drop"] == {"lat": 16.40, "lng": 80.84} and going["minutes"] >= 5
+    fast_order.rider_step(desk, jobs.step(RAVI, jid, "done", "cash"), "done", "cash")
+    done = row()
+    assert (done["state"], done["money_mode"], done["collect_paise"]) == ("done", "cash", 8000)
+    with pytest.raises(PosError):
+        fast_order.say_place(desk, jobs, shop, OWNER, oid, "Somewhere else")
+    real = jobs._now
+    jobs._now = lambda: real() + timedelta(minutes=3)
+    assert row() is None  # the card goes by itself
+    with pytest.raises(PosError):
+        jobs.live(shop, "app-phone-9400000999")
+
+
+def test_nobody_is_free_is_said_and_an_order_closed_by_hand_leaves_the_card(env):
+    _, desk, jobs, shop, _, _ = env
+    jobs.set_status(RAVI, "off")
+    out = _fast(env, "ctr-live-0002", kind="delivery", pay="cash")
+    live = jobs.live(shop, OWNER)["deliveries"]
+    assert [(r["state"], r["collect_paise"]) for r in live] == [("nobody", 0)]
+    desk.advance(shop, OWNER, out["order"]["id"], "out_for_delivery", assignee="Rapido")
+    assert [(r["state"], r["rider"]) for r in jobs.live(shop, OWNER)["deliveries"]] == [("picked", "Rapido")]
+    desk.advance(shop, OWNER, out["order"]["id"], "delivered")
+    assert jobs.live(shop, OWNER)["deliveries"] == []
+
+
+def test_the_free_person_is_asked_for_twenty_seconds(env):
+    from app.services.dispatch import Dispatcher
+
+    store, desk, jobs, shop, _, _ = env
+    jobs.dispatcher = Dispatcher(store.db_path)
+    jobs.set_status(RAVI, "free")
+    _fast(env, "ctr-live-0003", kind="delivery")
+    row = jobs.live(shop, OWNER)["deliveries"][0]
+    assert row["asking"] == ["Ravi"] and 15 <= row["seconds_left"] <= 20
+    real = jobs.dispatcher._now
+    jobs.dispatcher._now = lambda: real() + timedelta(seconds=25)
+    assert jobs.live(shop, OWNER)["deliveries"][0]["state"] == "nobody"
+
+
+def test_live_routes_need_a_sign_in():
+    import server
+
+    with TestClient(server.app) as client:
+        assert client.get("/api/pos/businesses/b/desk/deliveries").status_code == 401
+        assert client.post("/api/pos/businesses/b/desk/orders/o/place", json={"text": "Main road"}).status_code == 401
+
+
+def test_a_yes_without_the_location_agreement_is_never_lost_silently(env):
+    """Found 2026-12-17: the delivery person said "I will come", nothing was given to them and nobody was told why."""
+    from app.services.trip_live import TripLive
+
+    store, desk, jobs, shop, _, _ = env
+    jobs.trips = TripLive(store.db_path)
+    jobs.maps.geocode = lambda q: None
+    out = _fast(env, "ctr-live-0004", kind="delivery")
+    with pytest.raises(PosError) as error:
+        jobs.answer(RAVI, out["job"]["id"], "now")
+    assert error.value.code == "location_consent"
+    jobs.trips.agree(RAVI)
+    jobs.answer(RAVI, out["job"]["id"], "now")
+    assert jobs.of_order(shop, OWNER, out["order"]["id"])["assignee_user"] == RAVI
