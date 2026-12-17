@@ -13322,7 +13322,7 @@
       "id": "counter_delivery_live_card",
       "name": "Delivery from the counter in two taps, then a live card and voice",
       "purpose": "Owner 2026-12-17: typing the customer's phone, searching and pinning stops the counter; delivery must be 5-10x faster than by hand, matched to a nearby delivery person by itself (design shown, owner 'Yes' 20:10).",
-      "expected_behavior": "Counter bill: Delivery shows Cash / UPI / Collect there in the page (no sheet); one tap sends after 3 s in which it can be taken back, and the bill is empty at once. The place is said if the cashier likes ('near the bus stand, cash'), before or after sending; number, map, earlier customers and a chosen person stay behind 'Number / map'. A live card per delivery: who is asked (countdown), who goes, about how many minutes + map when their phone shares the trip, call, say the place, link to the customer, delivered with the cash they hold; nobody free = Rapido / Porter (opened, booked by the person) / ask again. 'N on the way' in the header. Said once each in the app voice: taking it, delivered (+ cash), nobody free.",
+      "expected_behavior": "Counter bill: Delivery shows Cash / UPI / Collect there in the page (no sheet); one tap sends after 3 s in which it can be taken back, and the bill is empty at once. The place is said if the cashier likes ('near the bus stand, cash'), before or after sending; number, map, earlier customers and a chosen person stay behind 'Number / map'. A live card per delivery: who is asked (countdown), who goes, about how many minutes + map when their phone shares the trip, call, say the place, link to the customer, delivered with the cash they hold; nobody free = 'Shall I open Rapido?' yes / no with only the delivery apps on this phone (the last one booked first; none = install yes / no / stop), back from the app = 'Is it booked there?' yes / no, or ask again. 'N on the way' in the header. Said once each in the app voice: taking it, delivered (+ cash), nobody free.",
       "roles": [
         "seller"
       ],
@@ -13356,6 +13356,8 @@
         ],
         "symbols": [
           "AskodoxDeliveryLiveCards",
+          "AskodoxDeliveryApps",
+          "askodoxDeliveryAppsOn",
           "AskodoxDeliveryMap",
           "askodoxDeliverySaid",
           "askodoxSplitBillPlace"

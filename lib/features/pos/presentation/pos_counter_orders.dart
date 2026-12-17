@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../fast_bill/delivery_apps.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
 import '../../../core/net/outbound_clicks.dart';
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
@@ -712,11 +713,11 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
             ? (te ? 'మీ డెలివరీ వాళ్ళు ఇప్పుడు లేరు. బయట యాప్‌కి ఇవ్వనా?' : 'None of your delivery people now. Give it to an outside app?')
             : (te ? 'మీ డెలివరీ వాళ్ళని అడిగాను${asked.isEmpty ? '' : ': $asked'}.' : 'Asked your delivery people${asked.isEmpty ? '' : ': $asked'}.');
     final km = _job['km'];
+    final apps = ref.watch(askodoxDeliveryAppsProvider);
     final unbilled = askodoxPosList(widget.result['problems']).any((p) => p['step'] == 'bill' || p['step'] == 'accept');
     final outside = Row(children: [
-      for (final (i, (id, name, package)) in const [
-        ('porter', 'Porter', 'com.theporter.android.customerapp'),
-        ('rapido', 'Rapido', 'com.rapido.passenger'),
+      for (final (i, (id, name, package)) in [
+        for (final a in apps.none ? askodoxDeliveryAppsKnown.take(1) : apps.open.take(3)) (a.id, a.name, a.package),
       ].indexed) ...[
         if (i > 0) const SizedBox(width: 8),
         Expanded(
