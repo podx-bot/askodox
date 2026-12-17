@@ -4,6 +4,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../finance/finance_item_screen.dart';
 import '../../../core/flags/askodox_remote_flags.dart';
 import '../../../core/net/net_quality.dart';
+import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
@@ -15,6 +16,7 @@ import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -195,30 +197,6 @@ String askodoxAttachmentMimeType(String filename) {
   };
 }
 
-String askodoxContinuationReply({
-  required String previousUserTurn,
-  required bool telugu,
-}) {
-  final context = previousUserTurn.trim().replaceAll(RegExp(r'\s+'), ' ');
-  final shortContext = context.length <= 72
-      ? context
-      : '${context.substring(0, 69)}…';
-  return telugu
-      ? 'మనం “$shortContext” నుంచి కొనసాగిద్దాం. ఇప్పుడు మొదటి పని: ఆ ప్లాన్‌లో ఇంకా పూర్తికాని మొదటి అంశాన్ని ఎంచుకుని దానికి కావాల్సిన ఒక చిన్న చర్యను పూర్తి చేద్దాం. అది పూర్తయ్యాక తదుపరి అంశానికి వెళ్దాం.'
-      : 'Let’s continue from “$shortContext”. Next step: choose the first unfinished item in that plan and complete one small action for it. Then we’ll move to the next item.';
-}
-
-    bool askodoxIsGenericAssistantReply(String reply) {
-      final normalized = reply.trim().toLowerCase();
-      return normalized.isEmpty ||
-      normalized == 'understood' ||
-      normalized == 'got it' ||
-      normalized == 'okay' ||
-      normalized == 'ok' ||
-      normalized == 'continuing your request.' ||
-      normalized == 'understood. continuing your request.';
-    }
-
 // Injectable so widget tests can drive the whole chat → matching → results
 // flow without the network. Production uses the same default instances the
 // screen always constructed directly.
@@ -250,6 +228,9 @@ class _AskodoxPrimaryHomeScreenState
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
+
+  /// Where the latest question starts in the chat (see [_scrollBottom]).
+  final _exchangeTop = GlobalKey();
   final _store = ConversationTurnStore();
   final List<ConversationTurnRecord> _turns = [];
 
@@ -507,6 +488,13 @@ class _AskodoxPrimaryHomeScreenState
   /// The ONE conversation language (Preferred Language, else what the
   /// customer is speaking) -- replies, headings and actions all follow it.
   String get _lang => ref.read(askodoxReplyLanguageProvider);
+
+  /// The language of the answer at [index]: its own question's, never a mix (owner's phone test 2026-12-15).
+  String _answerLang(int index) => askodoxAnswerLanguage(
+        [for (final (i, t) in _turns.indexed) if (i <= index && t.isUser) t.text],
+        current: _lang,
+        locked: (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty,
+      );
   bool get _te => _lang == 'te';
 
   static const _device = MethodChannel('com.askodox.app/device');
@@ -1715,6 +1703,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// "New ask": a clean conversation. The previous one stays in History.
   Future<void> _startNewConversation() async {
+    _showNewChatCue(already: !_active && _turns.isEmpty);
     await _saveSnapshot();
     if (!mounted) return;
     setState(() {
@@ -1725,6 +1714,46 @@ class _AskodoxPrimaryHomeScreenState
     ref.read(universalDealControllerProvider.notifier).reset();
     await _store.clear();
     await ref.read(askodoxConversationArchiveProvider.notifier).setCurrent(null);
+  }
+
+  /// What the last tap on + did, said for a moment above the greeting. [taps] restarts the blink on every tap.
+  ({bool already, int taps})? _newChatCue;
+  Timer? _newChatCueTimer;
+
+  /// Tester 2026-12-16 pressed + four times and said it does not work: the new chat WAS open, it just looked the same.
+  void _showNewChatCue({required bool already}) {
+    _newChatCueTimer?.cancel();
+    setState(() => _newChatCue = (already: already, taps: (_newChatCue?.taps ?? 0) + 1));
+    unawaited(HapticFeedback.selectionClick());
+    _newChatCueTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _newChatCue = null);
+    });
+  }
+
+  Widget _newChatCueLine(({bool already, int taps}) cue) {
+    final text = switch (_lang) {
+      'te' => cue.already ? 'ఇది కొత్త చాటే. కింద అడగండి' : 'కొత్త చాట్ తెరిచాను. కింద అడగండి',
+      'hi' => cue.already ? 'यह नई चैट ही है। नीचे पूछिए' : 'नई चैट खुल गई। नीचे पूछिए',
+      _ => cue.already ? 'This is already a new chat. Ask below' : 'New chat opened. Ask below',
+    };
+    final pill = Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('askodoxNewChatCue'),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(14)),
+        child: Text(text, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 15, fontWeight: FontWeight.w800, height: 1.3)),
+      ),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return pill;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('askodoxNewChatCue-${cue.taps}'),
+      tween: Tween(begin: 0, end: 3),
+      duration: const Duration(milliseconds: 1500),
+      builder: (context, t, child) => Opacity(opacity: t % 1 < 0.5 || t == 3 ? 1 : 0.35, child: child),
+      child: pill,
+    );
   }
 
   /// Reopens a History conversation exactly: turns, results, deals, role,
@@ -3583,12 +3612,6 @@ class _AskodoxPrimaryHomeScreenState
       }
     }
 
-    final previous = _previousUserTurn();
-    final isGeneralContinuation = !aiUsable &&
-      !transactional &&
-      previous != null &&
-      (_isContinuation(text.toLowerCase()) ||
-        _looksLikeGeneralFollowUp(text.toLowerCase()));
     var reply = needClarification != null
       ? (_te ? needClarification.teluguQuestion : needClarification.question)
       // A video ask answers from the REAL results (or the next detail it
@@ -3597,9 +3620,7 @@ class _AskodoxPrimaryHomeScreenState
         ? askodoxResultsReply(results, telugu: _te)
       : videoAsk && detailQuestion != null && detailQuestion.trim().isNotEmpty
         ? askodoxDetailQuestionReply(detailQuestion, telugu: _te)
-      : aiUsable &&
-        !(isGeneralContinuation &&
-          askodoxIsGenericAssistantReply(decision!.reply))
+      : aiUsable
       ? decision!.reply.trim()
       : wantsHuman
         ? askodoxHumanActionReply(telugu: _te)
@@ -3609,16 +3630,11 @@ class _AskodoxPrimaryHomeScreenState
             moneyEvents, DateTime.now(), _lang)
       : discussOnly && askodoxOptionFactsOf(explicitContext) != null
         ? askodoxOptionReply(askodoxOptionFactsOf(explicitContext)!, telugu: _te)
-      : isGeneralContinuation
-        ? askodoxContinuationReply(
-          previousUserTurn: previous,
-          telugu: _te,
-          )
-        : detailQuestion != null && detailQuestion.trim().isNotEmpty
+      : detailQuestion != null && detailQuestion.trim().isNotEmpty
           ? askodoxDetailQuestionReply(detailQuestion, telugu: _te)
           : results != null
             ? askodoxResultsReply(results, telugu: _te)
-            : _fallbackAssistantReply(text, _te);
+            : _fallbackAssistantReply(_te);
 
     // No false success: without cards on screen this turn the reply never
     // claims "showing / finding options" (APK 1292), and it never restates
@@ -3803,7 +3819,7 @@ class _AskodoxPrimaryHomeScreenState
     });
     await _store.save(_turns);
     await _saveSnapshot();
-    _scrollBottom();
+    _scrollBottom(answered: true);
     if (speakResponse) await _speakReply(askodoxCardSpokenReply(reply), userText: text);
   }
 
@@ -5345,110 +5361,14 @@ class _AskodoxPrimaryHomeScreenState
     }
   }
 
-  String _fallbackAssistantReply(String text, bool te) {
-    final q = text.toLowerCase();
-    if (_has(q, ['job', 'jobs', 'ఉద్యోగం', 'జాబ్', 'computer operator'])) {
-      return te
-          ? 'మీరు ఉద్యోగం కోసం చూస్తున్నారు. మీ అవసరానికి సరిపోయే స్థానిక ఉద్యోగ అవకాశాలను చూపిస్తున్నాను.'
-          : 'You’re looking for a job. I’m showing local openings that match your request.';
-    }
-    if (_has(q, [
-      'ac repair',
-      'repair',
-      'service provider',
-      'plumber',
-      'electrician',
-      'మెకానిక్',
-      'రిపేర్',
-      'సర్వీస్ కావాలి'
-    ])) {
-      return te
-          ? 'మీకు సర్వీస్ ప్రొవైడర్ కావాలి. దగ్గరలో అందుబాటులో ఉన్న సరైన ప్రొవైడర్లను చూపిస్తున్నాను.'
-          : 'You need a service provider. Here are relevant nearby providers available to help.';
-    }
-    if (_has(q, ['ride', 'carpool', 'driver', 'passenger', 'రైడ్'])) {
-      return te
-          ? 'మీ రైడ్ అవసరాన్ని అర్థం చేసుకున్నాను. సరిపోయే డ్రైవర్ లేదా రైడ్ ఆప్షన్లను చూపిస్తున్నాను.'
-          : 'I understand your ride request. Here are matching driver and ride options.';
-    }
-    if (_has(q, ['parcel', 'delivery', 'courier', 'పార్సెల్', 'డెలివరీ'])) {
-      return te
-          ? 'మీ పార్సెల్ లేదా డెలివరీ అవసరానికి సరిపోయే ఆప్షన్లను చూపిస్తున్నాను.'
-          : 'Here are delivery and courier options that match your request.';
-    }
-    if (_has(q, ['chicken', 'చికెన్', 'కోడి', 'mutton', 'మటన్', 'meat'])) {
-      return te
-          ? 'మీకు చికెన్ లేదా మాంసం కావాలి. దగ్గరలో ఉన్న సంబంధిత విక్రేతలను మాత్రమే చూపిస్తున్నాను.'
-          : 'You’re looking for chicken or meat. I’m showing only relevant nearby sellers.';
-    }
-    if (AskodoxHomeRequestRouting.isTransactional(text)) {
-      return te
-          ? 'మీ లావాదేవీ అవసరాన్ని అర్థం చేసుకున్నాను. దానికి సంబంధించిన ఎంపికలను మాత్రమే చూపిస్తున్నాను.'
-          : 'I understand your transactional request. I’m showing only relevant options.';
-    }
-
-    final previous = _previousUserTurn();
-    if (previous != null &&
-        previous.trim().isNotEmpty &&
-        (_isContinuation(q) || _looksLikeGeneralFollowUp(q))) {
-      return askodoxContinuationReply(
-        previousUserTurn: previous,
-        telugu: te,
-      );
-    }
-
+  String _fallbackAssistantReply(bool te) {
+    // The server was changing to a new version and the question never reached it: say that, not a filler sentence.
+    if (AskodoxServerRestart.instance.waiting.value) return askodoxRestartWords(te ? 'te' : 'en');
+    // Owner 2026-12-16 ("remove all the bot words"): no word rule ever writes a ready-made answer here again.
     return te
-        ? 'సరే. దీనిలో నేను మీకు సహాయం చేస్తాను. ముందుగా మీకు ముఖ్యమైన లక్ష్యం లేదా చేయాల్సిన పనులు ఏమిటో చెప్పండి; తెలిసిన విషయాలను మళ్లీ అడగకుండా కలిసి ప్లాన్ చేద్దాం.'
-        : 'Sure. I can help with that. Tell me the main goal or tasks you want to handle, and we’ll plan it together without forcing a shopping or local-matching flow.';
+        ? 'క్షమించండి, ఈ ప్రశ్నకి ఇప్పుడు జవాబు రాలేదు. ఒక్క నిమిషం ఆగి మళ్ళీ పంపండి.'
+        : 'Sorry, no answer came for this just now. Please wait a minute and send it again.';
   }
-
-  bool _isContinuation(String text) => _has(text, [
-        'continue',
-        'continue it',
-        'next',
-        'same plan',
-        'అదే',
-        'కొనసాగించు',
-        'కొనసాగిద్దాం',
-        'తర్వాత',
-        'తదుపరి',
-      ]);
-
-  bool _looksLikeGeneralFollowUp(String text) {
-    final compact = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (compact.isEmpty || compact.length > 140) return false;
-    return _has(compact, [
-      'now',
-      'what next',
-      'what should i do',
-      'then',
-      'after that',
-      'ఇప్పుడు',
-      'ఏం చేయాలి',
-      'ఏమి చేయాలి',
-      'తర్వాత ఏం',
-      'మరి',
-      'అప్పుడు',
-      'ఎలా',
-    ]);
-  }
-
-  String? _previousUserTurn() {
-    var currentUserSeen = false;
-    for (var i = _turns.length - 1; i >= 0; i--) {
-      final turn = _turns[i];
-      if (!turn.isUser) continue;
-      if (!currentUserSeen) {
-        currentUserSeen = true;
-        continue;
-      }
-      return turn.text;
-    }
-    return null;
-  }
-
-
-  bool _has(String text, List<String> words) => words.any(text.contains);
 
   void _showStreamingReply(String textSoFar) {
     if (!mounted || !_sending) return;
@@ -5799,11 +5719,20 @@ class _AskodoxPrimaryHomeScreenState
     }
   }
 
-  void _scrollBottom() {
+  /// To the end of the chat -- but when the latest answer has cards under its words, only as far as its question, so
+  /// the words are read first and the cards follow (owner 2026-12-16). [answered] = this answer just arrived: a
+  /// question already far above means a long answer is being read, and the chat stays where the person is.
+  void _scrollBottom({bool answered = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(_scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      final position = _scrollController.position;
+      var target = position.maxScrollExtent;
+      if (askodoxResultsInAnswer && _turns.isNotEmpty && _resultsByTurn[_turns.length - 1] != null) {
+        final top = _exchangeTop.currentContext?.findRenderObject();
+        if (top == null && answered) return;
+        if (top != null) target = math.min(target, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
+      }
+      _scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     });
   }
 
@@ -6435,6 +6364,7 @@ class _AskodoxPrimaryHomeScreenState
               child: AskodoxCompanion(
                   key: const Key('askodoxHomeOrb'), mood: _companionMood, size: 96, onTap: _onCompanionTap),
             ),
+          if (_newChatCue case final cue?) Align(alignment: Alignment.centerLeft, child: _newChatCueLine(cue)),
           Align(alignment: Alignment.centerLeft, child: Container(
                 key: const Key('askodoxHomeGreeting'),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -6446,7 +6376,9 @@ class _AskodoxPrimaryHomeScreenState
                     bottomRight: Radius.circular(18),
                     bottomLeft: Radius.circular(4),
                   ),
-                  border: Border.all(color: AskodoxLook.line),
+                  // The greeting is the sign of a new chat: its edge lights up with the cue.
+                  border: Border.all(
+                      color: _newChatCue == null ? AskodoxLook.line : AskodoxLook.accent, width: _newChatCue == null ? 1 : 3),
                   boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4))],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -6963,7 +6895,7 @@ class _AskodoxPrimaryHomeScreenState
         onLongPress: () => _messageActions(turn, te, index: index),
         child: AskodoxAnswerCardView(
           card: card,
-          language: _lang,
+          language: _answerLang(index),
           // The chat area below the header and above the composer.
           maxHeight: (screen - 230).clamp(380.0, 760.0),
           extra: _cardExtraByTurn[index] ?? '',
@@ -7076,7 +7008,7 @@ class _AskodoxPrimaryHomeScreenState
                           child: ActionChip(
                             key: ValueKey('askodoxUploadStudy-$studyRef'),
                             avatar: const Icon(Icons.auto_awesome_motion_rounded, size: 16),
-                            label: Text(askodoxChatLabel('video_study_ask', _lang)),
+                            label: Text(askodoxChatLabel('video_study_ask', _answerLang(index))),
                             onPressed: () => _openUploadStudy(studyRef),
                           ),
                         )
@@ -7162,7 +7094,7 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxCatalogueCard(
                 template: _catalogue!,
                 selected: _catalogueSelected,
-                lang: _lang,
+                lang: _answerLang(index),
                 onToggle: (key) => setState(() =>
                     _catalogueSelected.contains(key) ? _catalogueSelected.remove(key) : _catalogueSelected.add(key)),
                 onSelectAll: () => setState(() => _catalogueSelected
@@ -7180,7 +7112,7 @@ class _AskodoxPrimaryHomeScreenState
                 mega: _boardMegaFor == index,
                 results: askodoxResultsForAttributes(askodoxResultsForTab(results, tab), _boardAttrsFor[index] ?? const {}),
                 te: te,
-                lang: _lang,
+                lang: _answerLang(index),
                 retrying: _sending,
                 onRetry: _dealByTurn.containsKey(index)
                     ? () => _retryMatching(index)
@@ -7324,15 +7256,15 @@ class _AskodoxPrimaryHomeScreenState
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
                 kind: confirm.kind,
-                lang: _lang,
+                lang: _answerLang(index),
                 enabled: !_sending,
                 onAnswer: (answer) => unawaited(_answerConfirmAt(
                     index,
                     answer,
                     switch (answer) {
-                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_lang).yes,
-                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_lang).no,
-                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_lang).stop,
+                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_answerLang(index)).yes,
+                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_answerLang(index)).no,
+                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_answerLang(index)).stop,
                     },
                     false)),
               ),
@@ -7493,26 +7425,27 @@ class _AskodoxPrimaryHomeScreenState
           // Earlier exchanges (their results + messages) scroll up...
           for (final (index, turn) in _turns.indexed)
             if (index < _currentExchangeStart) ...[
-              // Owner 2026-12-10: the answer's cards on top of its words (one swipe row), not in the middle.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnHead(index, turn, te),
+              ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
               // The active results are shown once, above the conversation.
-              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnFollowUps(index, turn, te),
+              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           // ...then the CURRENT exchange: its results first, the companion
           // in the middle, and the conversation itself at the bottom next to
           // the input -- however many results there are.
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart && index != _pinnedResultsTurn && !askodoxResultsInAnswer)
-              ..._turnResults(index, turn, te),
+              ..._turnResults(index, turn, _answerLang(index) == 'te'),
           _companionStage(te),
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
-              // Owner 2026-12-10 (was words first, 2026-12-02): the answer's cards on top, then its words.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnHead(index, turn, te),
-              ..._turnFollowUps(index, turn, te),
+              if (askodoxResultsInAnswer && index == _currentExchangeStart) SizedBox.shrink(key: _exchangeTop),
+              // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
+              ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           if (_sending && _streamingReply != null)
             Align(
@@ -8204,6 +8137,7 @@ class _AskodoxPrimaryHomeScreenState
     _router?.routerDelegate.removeListener(_routeMoved);
     AskodoxNetQuality.instance.state.removeListener(_onNetChanged);
     _device.setMethodCallHandler(null);
+    _newChatCueTimer?.cancel();
     _modeBannerTimer?.cancel();
     askodoxShoppingMode = false;
     _lipSyncTimer?.cancel();
@@ -8782,7 +8716,7 @@ class _ChatResultsView extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (segment, rows) in askodoxGroupResults(results.matches))
+                for (final (segment, rows) in askodoxGroupResults(results.matches, asRanked: true))
                   for (final match in rows)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -8879,6 +8813,7 @@ class _ChatResultsView extends StatelessWidget {
             : const [],
         dealId: results.dealId,
         te: te,
+        lang: lang,
         actionable: isActionable(match),
         alreadySent: wasRequested(match),
         onAsk: onAsk == null ? null : () => onAsk!(match),
@@ -9248,6 +9183,7 @@ class _MatchCard extends ConsumerStatefulWidget {
   const _MatchCard({
     required this.match,
     required this.te,
+    required this.lang,
     required this.onRequestSent,
     this.dealId,
     this.actionable = false,
@@ -9273,6 +9209,9 @@ class _MatchCard extends ConsumerStatefulWidget {
   final AskodoxCompareKind? kind;
   final String? dealId;
   final bool te;
+
+  /// The language of the answer this card belongs to.
+  final String lang;
 
   /// A card inside a horizontal rail: fixed width, short title, only the
   /// essential facts (price/salary, distance/place, source) -- the rest is
@@ -9358,7 +9297,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
   bool get _requestableCard => _action == ChatResultAction.connect || _action == ChatResultAction.sendRequest;
 
   String _l(String key, String telugu, String english) {
-    final lang = ref.watch(askodoxReplyLanguageProvider);
+    final lang = widget.lang;
     return lang == 'te' || lang == 'en' ? (_te ? telugu : english) : askodoxChatLabel(key, lang);
   }
 
@@ -9375,7 +9314,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
         builder: (_) => AskodoxVideoViewerScreen(
           video: _match,
           telugu: _te,
-          lang: ref.read(askodoxReplyLanguageProvider),
+          lang: widget.lang,
           related: widget.relatedVideos,
         ),
       ));
@@ -9688,7 +9627,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     _meta(te ? 'జీతం (పేజీ ప్రకారం): ${match.salaryText}' : 'Salary (as listed): ${match.salaryText}'),
                   if (match.offerTitle?.trim().isNotEmpty == true) _meta('🏷 ${match.offerTitle!.trim()}'),
                   if (match.benefits != null)
-                    AskodoxBenefitsChip(match: match, lang: ref.watch(askodoxReplyLanguageProvider)),
+                    AskodoxBenefitsChip(match: match, lang: widget.lang),
                   if (match.locationLabel?.trim().isNotEmpty == true &&
                       !(compact && (match.subtitle ?? '').contains(match.locationLabel!.trim())))
                     _meta(match.locationLabel!),
