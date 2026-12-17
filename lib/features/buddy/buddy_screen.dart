@@ -22,7 +22,6 @@ import 'buddy_logic.dart';
 import 'buddy_store.dart';
 import 'buddy_widgets.dart';
 import 'own_pet.dart';
-import 'pet_videos.dart';
 
 /// The friend's own mic: a child's short "hi" counts (0.25 s), it stops 1.2 s after the words end, 8 s at most.
 AskodoxVoiceEndpointer askodoxBuddyEndpointer() => AskodoxVoiceEndpointer(
@@ -64,7 +63,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   final _clock = Stopwatch();
   final _played = Stopwatch();
   AskodoxVoiceEndpointer _ear = askodoxBuddyEndpointer();
-  Timer? _micPoll, _poseTimer;
+  Timer? _micPoll, _poseTimer, _moodTimer;
+  int _moods = 0;
+  double _clipVolume = 1;
 
   String _pose = 'idle';
   double _level = 0;
@@ -72,7 +73,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   String _note = '';
   _Busy _busy = _Busy.none;
   bool _feeding = false;
-  String _eating = ''; // Brownie's eating video on screen
+  String _eating = ''; // the video of what Brownie is doing now
   Completer<void>? _eaten;
   int _turn = 0; // a new tap, a new recording or leaving the app ends the talk that was going on
   bool _forVideo = false;
@@ -103,6 +104,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     AskodoxEyeBarWords.release(_pattern, _onWords);
     _micPoll?.cancel();
     _poseTimer?.cancel();
+    _moodTimer?.cancel();
     unawaited(_player.stop());
     if (_busy == _Busy.listening) _device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null);
     unawaited(_dropClip());
@@ -138,7 +140,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     }
     if (me.picked) {
       unawaited(AskodoxBuddyPictures.instance.warm(me.animal));
-      if (!_feeding) await _say('hello');
+      if (!_feeding) await _say('hello', clip: 'tail');
     }
   }
 
@@ -195,7 +197,8 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
 
   // --- talking ------------------------------------------------------------------------------------------------
 
-  Future<void> _say(String line) async {
+  /// One of the fixed lines; [clip] = what Brownie does while she says it.
+  Future<void> _say(String line, {String clip = ''}) async {
     final me = _me;
     if (!me.picked) return;
     final turn = ++_turn;
@@ -206,7 +209,10 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     });
     final audio = await _api.line(me.animal, me.mode, line, _lang);
     if (!mounted || turn != _turn || _busy != _Busy.none) return; // the person went on: never talk over them
-    if (audio != null) {
+    if (clip.isNotEmpty && me.animal == askodoxBrownie && _ask == null) {
+      await _perform(clip, audio: audio, words: askodoxBuddyLine(line, _lang), pose: pose);
+      if (!mounted || turn != _turn) return;
+    } else if (audio != null) {
       setState(() => _busy = _Busy.playing);
       await _player.play(audio, _lang, (level) {
         if (mounted) setState(() => _level = level);
@@ -226,11 +232,13 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         _pose = ref.read(askodoxBuddyProvider.notifier).bellyNow() <= 30 ? 'sleepy' : 'idle';
         _level = 0;
       });
+      _waitForMood();
     });
   }
 
   Future<void> _startListening({bool forVideo = false}) async {
-    if (_busy != _Busy.none) return;
+    if (!mounted || _busy != _Busy.none) return;
+    _moodTimer?.cancel();
     _turn++;
     await _player.stop();
     bool? started;
@@ -316,45 +324,62 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     }
   }
 
-  /// The friend says the words back, then answers them (both asked at once, so the answer is ready sooner).
+  /// The friend answers, and does what was asked (owner 2026-12-17: no need to say the words back first). Only when no
+  /// answer came (today's answers are over, the net or our side failed) it says the words back in its funny voice.
   Future<void> _talkBack(Uint8List recording) async {
     final me = _me;
     final turn = ++_turn;
     setState(() => _bubble = '...');
-    final answering = _api.answer(recording, me.animal, me.mode,
+    final heard = await _api.answer(recording, me.animal, me.mode,
         name: me.nameIn(_lang), lang: Localizations.localeOf(context).languageCode);
-    final out = await _api.voice(recording, me.animal, me.mode);
     if (!mounted || turn != _turn) return;
-    final audio = out.value;
-    if (audio == null) {
+    final answer = heard.value;
+    if (answer != null) {
+      await _reply(answer, turn);
+    } else if (heard.miss == AskodoxBuddyMiss.noVoice) {
       setState(() {
         _busy = _Busy.none;
-        _bubble = _missWords(out.miss);
+        _bubble = _missWords(heard.miss);
       });
       return;
-    }
-    await _speak(audio, '');
-    if (!mounted || turn != _turn) return;
-    // Nothing is locked while the answer is on its way: a tap, a food or new words simply take over.
-    setState(() {
-      _busy = _Busy.none;
-      _pose = 'idle';
-      _bubble = '...';
-    });
-    final answer = await answering.timeout(const Duration(seconds: 8), onTimeout: () => null);
-    if (!mounted || turn != _turn) return;
-    if (_busy != _Busy.none) return;
-    if (answer == null) {
-      setState(() => _bubble = '');
-    } else if (answer.audio != null) {
-      await _speak(answer.audio!, answer.text, pose: answer.serious ? 'idle' : 'talk');
     } else {
-      setState(() => _bubble = answer.text);
+      final out = await _api.voice(recording, me.animal, me.mode);
+      if (!mounted || turn != _turn) return;
+      if (out.value == null) {
+        setState(() {
+          _busy = _Busy.none;
+          _bubble = _missWords(out.miss);
+        });
+        return;
+      }
+      await _speak(out.value!, '');
     }
     if (!mounted || turn != _turn) return;
     setState(() => _busy = _Busy.none);
     _settle(300);
     _maybeRest();
+  }
+
+  Future<void> _reply(AskodoxBuddyAnswer answer, int turn) async {
+    final brownie = _me.animal == askodoxBrownie;
+    var act = answer.act;
+    if (brownie && askodoxBuddyFoods[askodoxBrownie]!.any((food) => food.clip == act)) {
+      final out = await ref.read(askodoxBuddyProvider.notifier).feed();
+      if (!mounted || turn != _turn) return;
+      if (!out.ate) act = ''; // the tummy is full: only the words
+    }
+    if (act == 'own_pet') {
+      if (answer.audio != null) await _speak(answer.audio!, answer.text);
+      if (!mounted || turn != _turn) return;
+      setState(() => _busy = _Busy.none);
+      if (_me.mode != 'kids') await askodoxShowOwnPet(context, _lang);
+    } else if (brownie && act.isNotEmpty) {
+      await _perform(act, audio: answer.audio, words: answer.text);
+    } else if (answer.audio != null) {
+      await _speak(answer.audio!, answer.text, pose: answer.serious ? 'idle' : 'talk');
+    } else {
+      setState(() => _bubble = answer.text);
+    }
   }
 
   Future<void> _speak(AskodoxBuddyAudio audio, String words, {String pose = 'talk'}) async {
@@ -396,39 +421,84 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   // --- feed and tickle ----------------------------------------------------------------------------------------
 
   Future<void> _feed(AskodoxBuddyFood food) async {
+    await _stopAct();
+    if (!mounted) return;
     if (_busy != _Busy.none) return;
     final turn = ++_turn;
     final out = await ref.read(askodoxBuddyProvider.notifier).feed();
     if (!mounted || turn != _turn) return;
     setState(() => _feeding = false);
     if (out.ate) {
-      if (_me.animal == askodoxBrownie && food.clip.isNotEmpty) await _eat(food.clip);
+      if (_me.animal == askodoxBrownie && food.clip.isNotEmpty) await _perform(food.clip, pose: 'eat');
       if (!mounted || turn != _turn) return;
       setState(() => _pose = 'eat');
-      await _say(out.full ? 'full' : 'yum');
+      await _say(out.full ? 'full' : 'yum', clip: 'tail');
     } else {
       await _say('full');
     }
     _maybeRest();
   }
 
-  /// Brownie really eats: his video plays once, then he says it was tasty.
-  Future<void> _eat(String clip) async {
+  /// Brownie does it: her video plays once, with her voice over it when there is one. A video that does not come (no net,
+  /// not on the server yet) leaves her talking or laughing as before.
+  Future<void> _perform(String clip, {AskodoxBuddyAudio? audio, String words = '', String pose = 'talk', double volume = 1}) async {
+    final turn = _turn;
     _setAsk(null);
-    await _dropClip(); // a finished video may still stand in his place
-    await _player.stop();
-    if (!mounted) return;
-    final eaten = _eaten = Completer<void>();
+    await _dropClip(); // a finished video may still stand in her place
+    if (audio == null) await _player.stop();
+    if (!mounted || turn != _turn) return;
+    _moodTimer?.cancel();
+    final shown = _eaten = Completer<void>();
     setState(() {
       _busy = _Busy.eating;
       _eating = clip;
-      _bubble = '';
+      _clipVolume = audio == null ? volume : 0.25;
+      _pose = pose;
+      _bubble = words;
     });
-    await eaten.future.timeout(const Duration(seconds: 15), onTimeout: () {});
-    if (!mounted || _eaten != eaten) return;
+    final seen = shown.future.timeout(const Duration(seconds: 15), onTimeout: () {}).then((_) {
+      if (mounted && _eaten == shown) setState(() => _eating = ''); // her voice may still go on
+    });
+    await Future.wait([
+      seen,
+      if (audio != null)
+        _player.play(audio, _lang, (level) {
+          if (mounted) setState(() => _level = level);
+        }),
+    ]);
+    if (!mounted || _eaten != shown) return;
     setState(() {
       if (_busy == _Busy.eating) _busy = _Busy.none;
+    });
+  }
+
+  /// A tap never waits for a video to end: what she is doing stops and the page is free.
+  Future<void> _stopAct() async {
+    if (_busy != _Busy.eating) return;
+    _turn++;
+    final shown = _eaten;
+    _eaten = null;
+    if (shown != null && !shown.isCompleted) shown.complete();
+    setState(() {
+      _busy = _Busy.none;
       _eating = '';
+      _bubble = '';
+      _level = 0;
+    });
+    await _player.stop();
+  }
+
+  /// Left alone for a while she does something by herself (a few times, quietly; any touch starts the wait again).
+  void _waitForMood() {
+    _moodTimer?.cancel();
+    if (_me.animal != askodoxBrownie || _moods >= 6) return;
+    _moodTimer = Timer(const Duration(seconds: 20), () async {
+      if (!mounted || _busy != _Busy.none || _ask != null || _feeding || _clipPlayer != null) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return;
+      final clip = askodoxBrownieMood(DateTime.now().hour, ref.read(askodoxBuddyProvider.notifier).bellyNow(), _moods++);
+      await _perform(clip, pose: 'idle', volume: 0.3);
+      if (mounted && _busy == _Busy.none) _settle(200);
     });
   }
 
@@ -445,14 +515,16 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   }
 
   Future<void> _tap() async {
-    if (_busy == _Busy.listening || _busy == _Busy.video || _busy == _Busy.eating || _busy == _Busy.thinking) return;
+    if (_busy == _Busy.listening || _busy == _Busy.video || _busy == _Busy.thinking) return;
     final line = _tickle.tap(DateTime.now());
     if (line == null) return;
+    await _stopAct();
+    if (!mounted) return;
     _turn++;
     await _player.stop();
     if (!mounted) return;
     setState(() => _busy = _Busy.none);
-    await _say(line);
+    await _say(line, clip: line == 'enough' ? '' : 'tickle');
     _maybeRest();
   }
 
@@ -635,9 +707,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Widget _picker(AskodoxBuddyState me) {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
       Text(
-        _t('Pick a friend. It says your words back in a funny voice, answers you, eats and laughs.',
-            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, నీకు జవాబు ఇస్తుంది, తింటుంది, నవ్వుతుంది.',
-            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, जवाब देता है, खाता है, हँसता है।'),
+        _t('Pick a friend. Talk to it: it answers you, does what you ask, eats and laughs.',
+            'ఒక బొమ్మను ఎంచుకో. మాట్లాడితే జవాబు ఇస్తుంది, అడిగింది చేస్తుంది, తింటుంది, నవ్వుతుంది.',
+            'एक दोस्त चुनो। बात करो तो जवाब देता है, जो कहो वह करता है, खाता है, हँसता है।'),
         style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
@@ -680,6 +752,12 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       ),
       if (_ask != null) ...[const SizedBox(height: 12), _askCard(_ask!)],
       const SizedBox(height: 8),
+      if (me.mode != 'kids')
+        TextButton(
+          key: const Key('askodoxPetVideosOwn'),
+          onPressed: () => unawaited(askodoxShowOwnPet(context, _lang)),
+          child: Text(_t('My own pet\'s video', 'నా సొంత పెట్ వీడియో', 'मेरे अपने पेट का वीडियो')),
+        ),
       TextButton(
         key: const Key('askodoxBuddyNoThanks'),
         onPressed: () async {
@@ -695,7 +773,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     final belly = ref.read(askodoxBuddyProvider.notifier).bellyNow();
     final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const [];
     final modes = <String>['fun', if (shops.isNotEmpty || me.mode == 'shop') 'shop', 'kids'];
-    final working = _busy != _Busy.none;
+    final working = _busy != _Busy.none && _busy != _Busy.eating; // a tap may end what she is doing
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -730,11 +808,6 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
             ),
         ]),
       ),
-      if (me.animal == askodoxBrownie && !working && _ask == null && !_feeding && _clipPlayer == null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: AskodoxPetVideosStrip(lang: _lang, onOpen: _hush, own: me.mode != 'kids'),
-        ),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           final side = box.maxHeight.clamp(120.0, 420.0);
@@ -753,7 +826,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                   height: side,
                   width: side,
                   child: me.animal == askodoxBrownie
-                      ? AskodoxBrownieFace(pose: _pose, clip: _eating, onClipDone: _ate)
+                      ? AskodoxBrownieFace(pose: _pose, clip: _eating, clipVolume: _clipVolume, onClipDone: _ate)
                       : Transform.scale(
                           scaleY: _busy == _Busy.playing ? askodoxBuddyStretch(_level) : 1.0,
                           alignment: Alignment.bottomCenter,
@@ -808,9 +881,14 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
               _busy == _Busy.listening && !_forVideo ? _t('Stop', 'ఆపు', 'रोको') : _t('Talk', 'మాట్లాడు', 'बोलो'),
               _busy == _Busy.listening
                   ? () => unawaited(_stopListening())
-                  : (working ? null : () => unawaited(_startListening()))),
+                  : (working ? null : () => unawaited(_stopAct().then((_) => _startListening())))),
           _button('askodoxBuddyFeed', '🍽️', _t('Feed', 'తినిపించు', 'खिलाओ'),
-              working ? null : () => setState(() => _feeding = !_feeding)),
+              working
+                  ? null
+                  : () {
+                      unawaited(_stopAct());
+                      setState(() => _feeding = !_feeding);
+                    }),
           _button('askodoxBuddyTickle', '🤭', _t('Tickle', 'గిలిగింత', 'गुदगुदी'), working ? null : () => unawaited(_tap())),
           _button('askodoxBuddyVideo', _busy == _Busy.listening && _forVideo ? '⏹' : '🎬',
               _busy == _Busy.listening && _forVideo ? _t('Stop', 'ఆపు', 'रोको') : _t('Video', 'వీడియో చెయ్', 'वीडियो'),
@@ -818,9 +896,12 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                   ? () => unawaited(_stopListening())
                   : (working
                       ? null
-                      : () => _setAsk(_Ask('video', _t('Make a 10 second video? Say a line after you tap Yes.',
+                      : () {
+                          unawaited(_stopAct());
+                          _setAsk(_Ask('video', _t('Make a 10 second video? Say a line after you tap Yes.',
                           '10 సెకన్ల వీడియో చేయనా? అవును నొక్కాక ఒక మాట చెప్పు.',
-                          '10 सेकंड का वीडियो बनाऊँ? हाँ दबाकर एक बात बोलो।'))))),
+                          '10 सेकंड का वीडियो बनाऊँ? हाँ दबाकर एक बात बोलो।')));
+                        })),
         ]),
       ),
     ]);

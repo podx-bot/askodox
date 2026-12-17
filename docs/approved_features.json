@@ -7249,8 +7249,6 @@
           "askodoxBuddyRename",
           "askodoxBuddySwap",
           "askodoxBuddyNoThanks",
-          "askodoxPetVideosOpen",
-          "askodoxPetVideosSheet",
           "askodoxPetVideosOwn",
           "askodoxOwnPetSheet"
         ],
@@ -7266,8 +7264,8 @@
           "AskodoxBuddyTickle",
           "askodoxBuddyHelloDue",
           "askodoxBuddyCleanName",
-          "AskodoxPetVideosStrip",
-          "askodoxPetVideos",
+          "askodoxPetVideoFile",
+          "askodoxBrownieMood",
           "AskodoxOwnPetSheet",
           "AskodoxBrownieFace",
           "askodoxOwnPetWords"

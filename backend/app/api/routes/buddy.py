@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.app_files import APP_FILES_DIR
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import buddy, buddy_answer, rate_limit
+from app.services import buddy, buddy_acts, buddy_answer, rate_limit
 from app.services.buddy import BuddyError
 
 router = APIRouter(tags=["Talking friend"])
@@ -79,7 +79,7 @@ async def voice(request: Request, body: VoiceIn) -> dict:
 
 @router.post("/api/buddy/answer")
 async def answer(request: Request, body: AnswerIn) -> dict:
-    """What the friend answers to the words it just said back. 429 = enough answers for today (it still repeats)."""
+    """What the friend answers, and what it does (`act`). 429 = enough answers for today (it then says the words back)."""
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "buddy-answer", limit=12)
     data = _audio(body.audio_b64)
@@ -112,7 +112,8 @@ async def answer(request: Request, body: AnswerIn) -> dict:
             raise BuddyError(429, "DAY_DONE", "enough for today")
         try:
             return buddy_answer.answer(data, body.character, body.mode, body.lang, body.name,
-                                       hear=hear, write=write, speak=speak)
+                                       hear=hear, write=write, speak=speak,
+                                       acts=buddy_acts.ready(body.character, body.mode, APP_FILES_DIR))
         except BuddyError as error:
             if error.code == "NO_ANSWER":  # our side gave nothing: the person keeps the use
                 buddy.give_back(db, user, "answer")
@@ -123,7 +124,7 @@ async def answer(request: Request, body: AnswerIn) -> dict:
     except BuddyError as error:
         raise _fail(error)
     return {"text": made["text"], "audio_b64": base64.b64encode(made["audio"]).decode(), "levels": made["levels"],
-            "level_ms": buddy.LEVEL_MS, "serious": made["serious"]}
+            "level_ms": buddy.LEVEL_MS, "serious": made["serious"], "act": made.get("act", "")}
 
 
 @router.get("/api/buddy/line/{character}/{mode}/{line}")
