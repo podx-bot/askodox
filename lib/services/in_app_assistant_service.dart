@@ -343,6 +343,9 @@ class InAppAssistantService {
 
   final http.Client? _client;
 
+  /// An edge refusal of the streamed question is asked again when it came within this time.
+  static const streamResendWithin = Duration(seconds: 25);
+
   Future<InAppAssistantDecision?> decide({
     required String message,
     required String locale,
@@ -410,9 +413,12 @@ class InAppAssistantService {
   /// the shared /health poll says the server is back, and only when that answer came within 3 s -- a refused
   /// connection, so the question never reached a server and nothing was charged. A slower 502 may mean the old server
   /// was already working on it: then it is not sent again (the person sees the strip and asks again).
-  Future<bool> _waitForRestart(http.Client client, Duration answeredIn, bool alreadyResent) async {
+  /// The stream route sends its first line at once when a server has the question, so an edge answer there always means
+  /// nobody had it: [within] is longer (tester 2026-12-16: the edge tried the stopped server for 15 s, then 502).
+  Future<bool> _waitForRestart(http.Client client, Duration answeredIn, bool alreadyResent,
+      {Duration within = const Duration(seconds: 3)}) async {
     AskodoxServerRestart.instance.markDown();
-    if (alreadyResent || answeredIn > const Duration(seconds: 3)) return false;
+    if (alreadyResent || answeredIn > within) return false;
     return AskodoxServerRestart.instance.untilBack(() async {
       try {
         final r = await client.get(Uri.parse('$_baseUrl/health')).timeout(const Duration(seconds: 5));
@@ -485,7 +491,7 @@ class InAppAssistantService {
       if (response.statusCode == 502 || response.statusCode == 503 || response.statusCode == 504) {
         final text = await response.stream.bytesToString();
         if (!askodoxEdgeDown(response.statusCode, text)) return null;
-        if (!await _waitForRestart(client, sent.elapsed, restartResent)) return null;
+        if (!await _waitForRestart(client, sent.elapsed, restartResent, within: streamResendWithin)) return null;
         return await decideStreaming(
           message: message,
           locale: locale,
