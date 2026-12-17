@@ -346,7 +346,8 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
         'client_txn_id': bill.txn,
         'source': 'counter',
         'items': [
-          for (final l in bill.lines) {'product_id': l.id, 'qty': l.qtyMilli / 1000},
+          // the price on the counter goes too: the server takes it only for an ask-the-price item (owner 2026-12-17)
+          for (final l in bill.lines) {'product_id': l.id, 'qty': l.qtyMilli / 1000, if (l.pricePaise > 0) 'price_paise': l.pricePaise},
         ],
       };
 

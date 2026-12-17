@@ -218,3 +218,18 @@ def test_a_counter_delivery_needs_no_phone_number(env):
     nothing = _fast(env, "ctr-fast-0102", kind="delivery")
     assert nothing["order"]["kind"] == "delivery" and nothing["job"] is not None
     assert nothing["place_known"] is False
+
+
+def test_the_counter_is_not_stopped_by_the_buyers_menu_rules(env):
+    """Owner 2026-12-17: finished-for-today, a big parcel and an ask-the-price item all go at the counter."""
+    store, desk, _, shop, item, _ = env
+    with store._tx() as conn:
+        conn.execute("UPDATE pos_products SET sold_out_on = ? WHERE id = ?", (desk._today(), item))
+    big = fast_order.run(desk, None, shop, OWNER, {"items": [{"product_id": item, "qty": 100}],
+                                                   "client_txn_id": "ctr-fast-0201", "kind": "takeaway"})
+    assert big["order"]["kind"] == "takeaway" and big["token"] >= 1
+    with store._connect() as conn:  # a buyer still cannot order what is finished, nor 100 at once
+        with pytest.raises(PosError):
+            desk._items_from(conn, shop, [{"product_id": item, "qty": 1}], "buyer-1", check_left=True)
+        lines = desk._items_from(conn, shop, [{"product_id": item, "qty": 100}], "", staff=True)
+    assert lines[0]["qty_milli"] == 100_000

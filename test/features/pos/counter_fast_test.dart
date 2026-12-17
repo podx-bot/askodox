@@ -201,7 +201,7 @@ void main() {
     final sent = api.body('/desk/fast-order');
     expect((sent['kind'], sent['pay'], sent['source']), ('takeaway', 'cash', 'counter'));
     expect(sent['items'], [
-      {'product_id': 'tea', 'qty': 1.0}
+      {'product_id': 'tea', 'qty': 1.0, 'price_paise': 1000}
     ]);
     expect(find.byKey(const Key('askodoxFastBillToken')), findsOneWidget);
     expect(find.text('Token 7'), findsOneWidget);
