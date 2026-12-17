@@ -121,8 +121,8 @@ answer itself uses). Use ONLY facts in the ANSWER, the USER MESSAGE or the ATTAC
 number, link or bank name that is not there.
 
 Keys:
-- kind: "check" when the user shared a photo / screenshot / SMS / message and the answer judges it (scam, genuine,
-  what it means); else "answer".
+- kind: "check" ONLY when the answer judges whether a shared message / paper / screenshot / thing can be trusted (scam,
+  genuine, fake, safe to pay or use); a photo asked about for its name, price, use, meaning or steps is "answer".
 - label: 2-6 words naming the topic (e.g. "Mudra loan - for your shop").
 - headline: the answer in at most 15 words (big line on top).
 - speak: what the voice says, at most 2 short sentences.

@@ -23060,6 +23060,21 @@
     {
       "api": [],
       "dependencies": [],
+      "domains": ["all"],
+      "flags": {},
+      "history": ["2026-12-17: owner test questions 1-3 (cooker, scam message, biscuit packet photo)"],
+      "id": "chat_packet_photo_and_scam_verdict",
+      "name": "Chat: scam verdict first, packet photo answered plainly",
+      "purpose": "A scam message gets the plain instruction first; a photo of a thing gets its name and printed price, never a risk meter.",
+      "expected_behavior": "DRAFT_FIRST_RULES: verdict first, why, steps. PRINTED_PRICE_RULES: MRP is the price answer. The big card is kept only for kind check; any other photo is a plain answer. read_script.offer also reads the answer's own letters, so the letters chip is not missed.",
+      "roles": ["buyer", "seller"],
+      "status": "approved",
+      "tests": {"backend": ["tests/test_packet_and_scam_answers.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
+    },
+    {
+      "api": [],
+      "dependencies": [],
       "domains": [
         "buyer",
         "seller"

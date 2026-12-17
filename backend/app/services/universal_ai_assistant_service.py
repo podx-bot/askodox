@@ -526,7 +526,10 @@ DRAFT_FIRST_RULES = (
     "draft or the list at once with [placeholders] for unknown details, in the length they asked; only after it, at "
     "most one short line offering to adjust. Never answer a writing request with questions only. "
     "A question about a scam, fraud, a wrong payment or a child's online safety is a safety answer: never one terse "
-    "line; give the verdict, the do-now steps (do not click / share, call the bank's official number, keep proof, "
+    "line; the FIRST words are the verdict as a plain instruction (do not buy / do not pay / do not reply), then in one "
+    "line WHY it is a trick (the sign in THEIR message, e.g. a price nobody could really sell at); say 'may be' only when it "
+    "is truly unclear. Never quote the person's own spelling back or ask whether the message came -- they said so. Give the "
+    "do-now steps (do not click / share, call the bank's official number, keep proof, "
     "block and report in the app), the cybercrime helpline 1930 or cybercrime.gov.in, and that a wrong-payment refund "
     "is not guaranteed. Money sent to a WRONG number / UPI id (any app): first the complaint on that very payment in the "
     "app's own history, then the person's own bank, then the UPI complaint on npci.org.in, and RBI's ombudsman "
@@ -535,6 +538,15 @@ DRAFT_FIRST_RULES = (
     "memory -- say it is in that company's own app or website; only a number in the evidence from its own site, or the "
     "public lines 1930 / 1915 / 112 / 14448. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
     "evidence (screenshots), block and report in the app, and give 1098 (child helpline) and 1930 / cybercrime.gov.in. "
+)
+
+# Owner test 2026-12-17: a biscuit packet photo, "what is this, what does it cost?" -> "Rs 10 is printed; this may not be
+# the current price". In India the printed MRP IS the answer: no shop may charge more.
+PRINTED_PRICE_RULES = (
+    "A shared photo of a thing with a question what it is / what it costs: say the thing's name first (brand, kind, "
+    "size when readable), then the price. A maximum retail price (MRP) printed on an Indian pack IS the price answer: say it "
+    "plainly, and that no shop may charge more than it; never call it uncertain or old, never offer to look for "
+    "'the current price'. No printed price: say so and give a usual range as an estimate. "
 )
 
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
@@ -1632,6 +1644,7 @@ class UniversalAIAssistantService:
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
+            + PRINTED_PRICE_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)
@@ -2204,6 +2217,7 @@ class UniversalAIAssistantService:
             + app_mode_rules(capabilities)
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
+            + PRINTED_PRICE_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)

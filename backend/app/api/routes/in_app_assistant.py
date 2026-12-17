@@ -435,7 +435,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 facts = ""
         if facts.strip():
             card = _answer_card(service, decision, payload.message, user_words)
-        else:
+        if not card or card.get("kind") != "check":
+            # Owner test 2026-12-17 (a biscuit packet: "what is this, what does it cost?"): a risk meter "be careful",
+            # "what is your situation?" -- the big card is only for judging something; any other photo = plain answer.
+            card = None
             decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)

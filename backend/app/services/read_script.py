@@ -94,9 +94,16 @@ def language_of(user_words: str, locale: Any) -> str:
 
 def offer(user_words: str, locale: Any, reply: str) -> str:
     """The one chip to show to someone who typed an Indian language in English letters and has not chosen yet."""
-    if romanized_language.script_language(user_words) or not romanized_language.romanized_language(user_words):
+    if romanized_language.script_language(user_words):
         return ""
-    lang = language_of(user_words, locale)
+    typed = romanized_language.romanized_language(user_words)
+    # Owner test 2026-12-17: "1500 rupayala lopu pressure cooker chupinchu" was not recognised, the answer came in English
+    # letters and no chip was shown -- the answer's own letters and language tell it too.
+    if not typed and not mostly_native(reply):
+        typed = romanized_language.romanized_language(str(reply or ""))
+    if not typed:
+        return ""
+    lang = typed if typed in CHIPS else language_of(user_words, locale)
     if not lang or not str(reply or "").strip():
         return ""
     return LATIN_CHIPS.get(lang, LATIN_CHIP) if mostly_native(reply) else CHIPS[lang]
