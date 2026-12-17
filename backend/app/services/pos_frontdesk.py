@@ -1360,8 +1360,8 @@ class PosFrontDesk:
                     pos_bargain.spend_deal(conn, line["deal_id"], order_id, now)
             notes = reserved_note + str(payload.get("notes") or "")
             token = 0
-            if src == "desk_phone" or print_quote is not None or (src == "counter" and kind == "takeaway"):
-                # Owner 2026-12-16: a counter parcel asks for no name -- the token is who it belongs to.
+            if src == "desk_phone" or print_quote is not None or (src == "counter" and kind in ("takeaway", "delivery")):
+                # Owner 2026-12-16: a counter parcel asks for no name -- the token is who it belongs to (a delivery too).
                 # Owner 2026-12-04: the customer at the entrance desk gets a TOKEN (today's count of this shop's orders,
                 # India day) and the kitchen sees the same number on the order.
                 token = self.token_today(conn, business_id)
@@ -2090,6 +2090,29 @@ class PosFrontDesk:
             conn.execute("UPDATE pos_desk_orders SET lat = ?, lng = ?, address = ?, updated_at = ? WHERE id = ?",
                          (*pin, text or row["address"] or "", self._now().isoformat(), order_id))
             self._event(conn, order_id, row["business_id"], row["stage"], "customer", "చోటు పెట్టారు (marked the place)")
+            return dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+
+    def say_place(self, business_id: str, user: str, order_id: str, text: str, phone: str = "") -> Dict[str, Any]:
+        """Owner 2026-12-17: the cashier SAYS where the delivery goes, before or after it was sent ("near the bus stand").
+        The words are kept as said, never turned into a map pin by guess; a pin that was there is for another place."""
+        said, number = _clean(text, 240), phone_key(phone or "")[-10:]
+        if len(said) < 2 and len(number) < 10:
+            raise PosError(400, "address", "Give the delivery address (or drop a map pin).")
+        with self.store._tx() as conn:
+            self.store._require(conn, business_id, user, "sell")
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ? AND kind = 'delivery'",
+                               (order_id, business_id)).fetchone()
+            if row is None:
+                raise PosError(404, "order", "Order not found.")
+            if row["stage"] in CLOSED or row["stage"] == "delivered":
+                raise PosError(409, "stage", "This order is closed.")
+            if len(said) >= 2:
+                conn.execute("UPDATE pos_desk_orders SET address = ?, landmark = '', lat = NULL, lng = NULL WHERE id = ?",
+                             (said, order_id))
+                self._event(conn, order_id, business_id, row["stage"], user, "చోటు చెప్పారు (the shop said the place)")
+            if len(number) == 10:
+                conn.execute("UPDATE pos_desk_orders SET customer_phone = ? WHERE id = ?", (number, order_id))
+            conn.execute("UPDATE pos_desk_orders SET updated_at = ? WHERE id = ?", (self._now().isoformat(), order_id))
             return dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
 
     def received_mine(self, user: str, order_id: str) -> Dict[str, Any]:

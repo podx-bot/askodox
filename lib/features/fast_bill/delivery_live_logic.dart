@@ -1,0 +1,146 @@
+import '../pos/data/pos_repository.dart';
+import '../pos/domain/pos_commands.dart';
+import 'fast_bill_logic.dart';
+
+/// The way the money of a delivery goes, beside the amount.
+String askodoxDeliveryMoney(AskodoxJson r, bool te) {
+  final there = askodoxPosInt(r['collect_paise']) > 0;
+  if (!there) return te ? 'డబ్బు వచ్చింది' : 'paid';
+  if (r['state'] != 'done') return te ? 'అక్కడ తీసుకోవాలి' : 'collect there';
+  return switch ('${r['money_mode']}') {
+    'cash' => te ? '${r['rider']} దగ్గర క్యాష్ ఉంది' : 'cash with ${r['rider']}',
+    'upi' => te ? 'UPI: మీ ఫోన్‌లో చూడండి' : 'UPI: check your phone',
+    _ => te ? 'ముందే కట్టారు' : 'paid before',
+  };
+}
+
+/// What is happening now, in one line.
+String askodoxDeliveryLine(AskodoxJson r, bool te) {
+  final rider = '${r['rider'] ?? ''}';
+  final minutes = askodoxPosInt(r['minutes']);
+  final soon = minutes > 0 ? (te ? ' · సుమారు $minutes ని.' : ' · about $minutes min') : '';
+  switch ('${r['state']}') {
+    case 'asking':
+      final asked = r['asking'] is List ? (r['asking'] as List).map((a) => '$a').take(3).join(', ') : '';
+      return te ? '$askedని అడుగుతున్నాను' : 'Asking $asked';
+    case 'given':
+      return te ? '$rider తీసుకెళ్తున్నారు$soon' : '$rider is taking it$soon';
+    case 'picked':
+      return te ? '$rider దారిలో ఉన్నారు$soon' : '$rider is on the way$soon';
+    case 'done':
+      final from = DateTime.tryParse('${r['created_at'] ?? ''}'), to = DateTime.tryParse('${r['done_at'] ?? ''}');
+      final took = from == null || to == null ? 0 : (to.difference(from).inSeconds / 60).ceil();
+      return te
+          ? ['డెలివరీ అయింది', if (rider.isNotEmpty) rider, if (took > 0) (took == 1 ? '1 నిమిషం' : '$took నిమిషాలు')].join(' · ')
+          : ['Delivered', if (rider.isNotEmpty) rider, if (took > 0) '$took min'].join(' · ');
+    default:
+      return te ? 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు' : 'None of your people is free';
+  }
+}
+
+/// "given:Raju": a change of it is news.
+String askodoxDeliveryMark(AskodoxJson r) =>
+    '${r['state']}:${r['state'] == 'asking' ? (r['asking'] is List ? (r['asking'] as List).join(',') : '') : '${r['rider'] ?? ''}'}';
+
+/// What is said aloud when a delivery goes from [was] (a mark; null = it was not there) to [r]; null = nothing.
+String? askodoxDeliverySaid(String? was, AskodoxJson r, String language) {
+  final rider = '${r['rider'] ?? ''}'.trim();
+  String line(Map<String, String> of) => (of[language] ?? of['en']!).replaceAll('#', rider);
+  switch ('${r['state']}') {
+    case 'given':
+    case 'picked':
+      if (rider.isEmpty || was == 'given:$rider' || was == 'picked:$rider') return null;
+      return line(_taking);
+    case 'done':
+      final paise = askodoxPosInt(r['collect_paise']);
+      if (paise <= 0 || r['money_mode'] != 'cash' || rider.isEmpty) return line(_done);
+      return '${line(_done)}. ${line(_cashWith).replaceAll('@', paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2))}';
+    case 'nobody':
+      return line(_nobody);
+  }
+  return null;
+}
+
+const _taking = {
+  'en': '# is taking the delivery',
+  'te': '# తీసుకెళ్తున్నారు',
+  'hi': '# डिलीवरी ले जा रहे हैं',
+  'ta': '# டெலிவரி எடுத்துச் செல்கிறார்',
+  'kn': '# ಡೆಲಿವರಿ ತೆಗೆದುಕೊಂಡು ಹೋಗುತ್ತಿದ್ದಾರೆ',
+  'ml': '# ഡെലിവറി കൊണ്ടുപോകുന്നു',
+  'mr': '# डिलिव्हरी घेऊन जात आहेत',
+  'bn': '# ডেলিভারি নিয়ে যাচ্ছেন',
+  'gu': '# ડિલિવરી લઈ જઈ રહ્યા છે',
+  'pa': '# ਡਿਲੀਵਰੀ ਲੈ ਕੇ ਜਾ ਰਹੇ ਹਨ',
+  'or': '# ଡେଲିଭରି ନେଇ ଯାଉଛନ୍ତି',
+  'ur': '# ڈیلیوری لے جا رہے ہیں',
+};
+
+const _done = {
+  'en': 'Delivered',
+  'te': 'డెలివరీ అయింది',
+  'hi': 'डिलीवरी हो गई',
+  'ta': 'டெலிவரி ஆகிவிட்டது',
+  'kn': 'ಡೆಲಿವರಿ ಆಯಿತು',
+  'ml': 'ഡെലിവറി കഴിഞ്ഞു',
+  'mr': 'डिलिव्हरी झाली',
+  'bn': 'ডেলিভারি হয়ে গেছে',
+  'gu': 'ડિલિવરી થઈ ગઈ',
+  'pa': 'ਡਿਲੀਵਰੀ ਹੋ ਗਈ',
+  'or': 'ଡେଲିଭରି ହୋଇଗଲା',
+  'ur': 'ڈیلیوری ہو گئی',
+};
+
+const _cashWith = {
+  'en': '# took @ rupees cash',
+  'te': '# @ రూపాయలు క్యాష్ తీసుకున్నారు',
+  'hi': '# ने @ रुपये कैश लिए',
+  'ta': '# @ ரூபாய் ரொக்கம் வாங்கினார்',
+  'kn': '# @ ರೂಪಾಯಿ ನಗದು ತೆಗೆದುಕೊಂಡರು',
+  'ml': '# @ രൂപ ക്യാഷ് വാങ്ങി',
+  'mr': '# यांनी @ रुपये रोख घेतले',
+  'bn': '# @ টাকা নগদ নিয়েছেন',
+  'gu': '# એ @ રૂપિયા રોકડા લીધા',
+  'pa': '# ਨੇ @ ਰੁਪਏ ਨਕਦ ਲਏ',
+  'or': '# @ ଟଙ୍କା ନଗଦ ନେଲେ',
+  'ur': '# نے @ روپے نقد لیے',
+};
+
+const _nobody = {
+  'en': 'None of your people is free. Shall I open Rapido?',
+  'te': 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు. Rapido తెరవనా?',
+  'hi': 'आपका कोई भी खाली नहीं है। Rapido खोलूँ?',
+  'ta': 'உங்கள் ஆட்கள் யாரும் காலியாக இல்லை. Rapido திறக்கட்டுமா?',
+  'kn': 'ನಿಮ್ಮವರು ಯಾರೂ ಖಾಲಿ ಇಲ್ಲ. Rapido ತೆರೆಯಲೇ?',
+  'ml': 'നിങ്ങളുടെ ആരും ഒഴിവില്ല. Rapido തുറക്കട്ടെ?',
+  'mr': 'तुमचे कोणीही मोकळे नाही. Rapido उघडू का?',
+  'bn': 'আপনার কেউ খালি নেই। Rapido খুলব?',
+  'gu': 'તમારું કોઈ ખાલી નથી. Rapido ખોલું?',
+  'pa': 'ਤੁਹਾਡਾ ਕੋਈ ਵੀ ਖਾਲੀ ਨਹੀਂ ਹੈ। Rapido ਖੋਲ੍ਹਾਂ?',
+  'or': 'ଆପଣଙ୍କ କେହି ଖାଲି ନାହାନ୍ତି। Rapido ଖୋଲିବି କି?',
+  'ur': 'آپ کا کوئی بھی خالی نہیں۔ Rapido کھولوں؟',
+};
+
+/// "2 tea bus stand cash" / "bus stand 2 tea": the bill part and the place, when one end of the sentence is a clear bill
+/// and the other end holds no item. Null = not sure, a person looks.
+({AskodoxHeardBill bill, String place})? askodoxSplitBillPlace(String said, List<AskodoxPosItemRef> items) {
+  final whole = askodoxHearBill(said, items);
+  if (whole.clear) return (bill: whole, place: '');
+  final words = whole.order.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.length < 2 || words.length > 24) return null;
+  ({AskodoxHeardBill bill, String place})? part(List<String> bill, List<String> place) {
+    final b = askodoxHearBill(bill.join(' '), items);
+    if (!b.clear || askodoxHearBill(place.join(' '), items).clear) return null;
+    return (bill: AskodoxHeardBill(lines: b.lines, pay: whole.pay, order: b.order), place: place.join(' '));
+  }
+
+  for (var i = words.length - 1; i > 0; i--) {
+    final got = part(words.sublist(0, i), words.sublist(i));
+    if (got != null) return got;
+  }
+  for (var i = 1; i < words.length; i++) {
+    final got = part(words.sublist(i), words.sublist(0, i));
+    if (got != null) return got;
+  }
+  return null;
+}

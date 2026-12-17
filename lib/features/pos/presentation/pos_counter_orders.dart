@@ -613,6 +613,37 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
 final askodoxCounterWhatsAppProvider = Provider<Future<bool> Function(String phone, String text)>((ref) => (phone, text) =>
     askodoxOpenOutside(null, Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent(text)}'), source: AskodoxOutSource.other));
 
+/// The tracking link to the customer: their WhatsApp chat when the number is known, else the phone's share list.
+Future<void> askodoxShareDelivery(WidgetRef ref, String businessId,
+    {required String text, required String phone, required String jobId, String label = ''}) async {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  final repo = ref.read(askodoxPosRepositoryProvider);
+  final share = ref.read(askodoxShareTextProvider);
+  var opened = false;
+  if (digits.length >= 10) {
+    try {
+      opened = await ref.read(askodoxCounterWhatsAppProvider)(digits.substring(digits.length - 10), text);
+    } catch (_) {}
+  }
+  if (!opened) await share(text, subject: 'ASKODOX $label');
+  try {
+    await repo.deliveryShared(businessId, jobId);
+  } catch (_) {}
+}
+
+/// Porter / Rapido opened with the place and phone copied; the person books it there (no way for us to book it).
+Future<void> askodoxDeliveryOutside(BuildContext context, WidgetRef ref, String id, String package, List<Object?> where) async {
+  final text = where.map((v) => '${v ?? ''}'.trim()).where((v) => v.isNotEmpty).join(', ');
+  if (text.isNotEmpty) {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    askodoxPosSnack(context, askodoxPosTe(context) ? 'కాపీ అయింది: $text. ఆ యాప్‌లో పేస్ట్ చేయండి.' : 'Copied: $text. Paste it in that app.');
+  }
+  await askodoxOpenOutsideApp(
+      ref, {'id': id, 'package': package, 'store': 'https://play.google.com/store/apps/details?id=$package'},
+      kind: 'parcel');
+}
+
 /// Minutes a shop says most.
 const askodoxReadyMinutes = [5, 10, 15, 20, 30];
 
@@ -657,30 +688,13 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
   }
 
   Future<void> _share() async {
-    final text = '${_job['share_text']}';
-    final phone = '${_order['customer_phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
-    var opened = false;
-    if (phone.length >= 10) {
-      try {
-        opened = await ref.read(askodoxCounterWhatsAppProvider)(phone.substring(phone.length - 10), text);
-      } catch (_) {}
-    }
-    if (!opened) await ref.read(askodoxShareTextProvider)(text, subject: 'ASKODOX ${_job['label'] ?? ''}');
+    await askodoxShareDelivery(ref, widget.businessId,
+        text: '${_job['share_text']}', phone: '${_order['customer_phone'] ?? ''}', jobId: '${_job['id']}', label: '${_job['label'] ?? ''}');
     if (mounted) setState(() => _sent = true);
-    try {
-      await _repo.deliveryShared(widget.businessId, '${_job['id']}');
-    } catch (_) {}
   }
 
-  Future<void> _outside(String id, String package) async {
-    final where = [_order['address'], _order['customer_phone']].map((v) => '${v ?? ''}'.trim()).where((v) => v.isNotEmpty).join(', ');
-    await Clipboard.setData(ClipboardData(text: where));
-    if (!mounted) return;
-    askodoxPosSnack(context, askodoxPosTe(context) ? 'చిరునామా, ఫోన్ కాపీ అయ్యాయి. ఆ యాప్‌లో పేస్ట్ చేయండి.' : 'Address and phone copied. Paste them in that app.');
-    await askodoxOpenOutsideApp(
-        ref, {'id': id, 'package': package, 'store': 'https://play.google.com/store/apps/details?id=$package'},
-        kind: 'parcel');
-  }
+  Future<void> _outside(String id, String package) =>
+      askodoxDeliveryOutside(context, ref, id, package, [_order['address'], _order['customer_phone']]);
 
   @override
   Widget build(BuildContext context) {
