@@ -14,6 +14,7 @@ import '../../fast_bill/bill_pad_logic.dart';
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart';
+import '../../fast_bill/money_said.dart';
 import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../pos/data/pos_invoice_pdf.dart' show askodoxShareInvoicePdf;
 import '../../pos/data/pos_repository.dart';
@@ -813,6 +814,13 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         _onlinePart = how == 'split' ? online : (how == 'online' ? askodoxPosInt(askodoxPosMap(out['totals'])['grand_total_paise']) : 0);
         _step = 3;
       });
+      if (old == null) {
+        // A changed bill: that money was said when it was taken.
+        final taken = askodoxPosInt(askodoxPosMap(out['totals'])['grand_total_paise']);
+        final paid = (taken > 0 ? taken : total) - askodoxPosInt(out['pending_paise']);
+        ref.read(askodoxMoneySaidProvider)(
+            cash: how == 'split' ? cash : (paidOnline ? 0 : paid), online: how == 'split' ? online : (paidOnline ? paid : 0));
+      }
       unawaited(_loadPaper('${out['id']}'));
       if (_byVoice) unawaited(ref.read(askodoxShopPlanDeskProvider).usedVoice(widget.businessId, _txn));
       // Changed after the day was over (GST rule): the new bill stands, the old one could not be cancelled -- say why.
