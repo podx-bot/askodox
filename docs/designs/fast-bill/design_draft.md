@@ -93,3 +93,12 @@ Limits: the person's point only while their ASKODOX is open on this trip and the
 shown); minutes are "about" (straight line x 1.3, no paid map call); a free person's distance is not known (no tracking off
 duty), so nearest = the first free one; Rapido / Porter are booked by the person, then one Yes marks them as gone.
 A said place is kept as words, never made a pin by guess (the trip target is a best-effort look-up for the map only).
+
+## Outside delivery apps on this phone (owner 2026-12-17 23:53, "Ok" on the shown design)
+
+- Nobody of the shop is free: one question, "Shall I open Rapido?", yes / no / ask again. Only delivery apps that are on
+  this phone are offered; the one a parcel was last booked in comes first. No = the next app.
+- Back from the app: "Is it booked in Rapido?" (shown and said). Yes = out for delivery with that app's name.
+- None on the phone: "Shall I install Rapido?" yes / no / stop. Its ordinary store page, no commission link until the
+  affiliate network allows one inside an app.
+- The list of apps on the phone never leaves the phone.

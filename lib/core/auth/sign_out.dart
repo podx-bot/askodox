@@ -50,6 +50,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.pos.series.v1',
   'askodox.pos.device.v1',
   'askodox.pos.printer.v1',
+  'askodox.delivery.apps.v1', // the outside delivery app used last (owner 2026-12-17)
   'askodox.fastbill.held.v1', // bills made, not yet with the server
   'askodox.fastbill.usual.v1', // the bills made most often, per shop (owner 2026-12-16)
   'askodox.roles.v1',
