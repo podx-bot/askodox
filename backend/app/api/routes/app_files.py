@@ -50,6 +50,10 @@ PET_VIDEOS = ("biscuit", "milk", "chicken", "rice", "walk", "party", "hospital",
 # above. A better talking loop goes in as pet-brownie-talk-v2.mp4: the app asks for -v2 first, so it needs no patch.
 BROWNIE_LOOPS = ("idle", "talk", "laugh")
 PET_VIDEO_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in PET_VIDEOS + BROWNIE_LOOPS)
+# Things Brownie does when asked, touched or left alone (owner 2026-12-17). A name here whose file is not in the folder
+# yet is simply not there (404; `buddy_acts` never offers it): adding the file is enough, no patch.
+BROWNIE_ACTS = ("tickle", "tail", "shake", "hungry", "joy", "sleep")
+BROWNIE_ACT_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in BROWNIE_ACTS) + ("pet-brownie-talk-v2.mp4",)
 BROWNIE_STILLS = tuple(f"buddy-puppy-{pose}-v2.webp" for pose in BUDDY_POSES)
 
 ALLOWED = frozenset(
@@ -57,6 +61,7 @@ ALLOWED = frozenset(
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
     + list(BUDDY_FILES) + list(BROWNIE_STILLS) + list(PET_VIDEO_FILES)
+    + list(BROWNIE_ACT_FILES)
 )
 
 

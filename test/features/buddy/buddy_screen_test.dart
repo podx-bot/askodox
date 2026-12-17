@@ -13,7 +13,6 @@ import 'package:podx/features/buddy/buddy_corner.dart';
 import 'package:podx/features/buddy/buddy_logic.dart';
 import 'package:podx/features/buddy/buddy_screen.dart';
 import 'package:podx/features/buddy/buddy_store.dart';
-import 'package:podx/features/buddy/pet_videos.dart';
 import 'package:podx/features/money_home/money_home_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,7 +43,7 @@ class _NoServer implements ApiClient {
       _fail<Uri>(path);
 }
 
-/// Says the words back, and answers (or not).
+/// Answers (or today's answers are over), and can say the words back.
 class _Talks extends _NoServer {
   _Talks(this.answers);
   final bool answers;
@@ -55,7 +54,7 @@ class _Talks extends _NoServer {
     final voice = {'audio_b64': base64Encode([1, 2, 3]), 'levels': [0.5], 'level_ms': 60};
     if (path == '/api/buddy/voice') return ApiSuccess<T>(Map<String, Object?>.from(voice) as T);
     if (path == '/api/buddy/answer' && answers) {
-      return ApiSuccess<T>(<String, Object?>{...voice, 'text': 'Only if it is chicken!', 'serious': false} as T);
+      return ApiSuccess<T>(<String, Object?>{...voice, 'text': 'Only if it is chicken!', 'serious': false, 'act': 'shake'} as T);
     }
     return ApiError<T>(const ApiFailure(ApiFailureType.server, statusCode: 429));
   }
@@ -96,7 +95,7 @@ void main() {
     // Brownie is a friend like the others: no play mark, no separate video button.
     expect(find.byType(AskodoxBrownieFace), findsOneWidget);
     expect(find.text('Brownie'), findsOneWidget);
-    expect(find.byType(AskodoxPetVideosStrip), findsNothing);
+    expect(find.byKey(const Key('askodoxPetVideosOwn')), findsOneWidget); // the own pet's videos start here
     await tester.tap(find.byKey(const Key('askodoxBuddyPick-calf')));
     await tester.pumpAndSettle();
     expect(find.text('Make the Calf your friend?'), findsOneWidget);
@@ -201,7 +200,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('he says the words back, then the answer shows; an answer that does not come changes nothing', (tester) async {
+  testWidgets('the answer comes at once, without saying the words back; only when none came are they said back', (tester) async {
     for (final answers in [true, false]) {
       await _pump(tester, const SizedBox(), prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'puppy'})});
       var loud = 100; // a quiet room first, then words
@@ -240,32 +239,28 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10))); // the recording's file
         await tester.pump(const Duration(milliseconds: 20));
       }
-      expect(server.paths, containsAll(['/api/buddy/voice', '/api/buddy/answer']));
+      expect(server.paths, contains('/api/buddy/answer'));
+      expect(server.paths.contains('/api/buddy/voice'), !answers);
       expect(find.text('Only if it is chicken!'), answers ? findsOneWidget : findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.pump(const Duration(seconds: 3));
     }
   });
 
-  testWidgets('more Brownie videos open from his page; with no net it says so', (tester) async {
+  testWidgets('no separate video button on her page; the tap never waits for what she is doing', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen(),
         prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'puppy'})});
-    await tester.pump(const Duration(seconds: 3));
-    await tester.ensureVisible(find.byKey(const Key('askodoxPetVideosOpen')));
-    await tester.tap(find.byKey(const Key('askodoxPetVideosOpen')));
+    expect(find.textContaining('Walk, party'), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxBuddyFeed')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600)); // the first video is loading: a spinner never settles
-    for (final video in askodoxPetVideos) {
-      expect(find.byKey(Key('askodoxPetVideo-${video.id}')), findsOneWidget);
-    }
-    expect(find.byKey(const Key('askodoxPetVideosOwn')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('askodoxPetVideo-walk')));
-    await tester.tap(find.byKey(const Key('askodoxPetVideo-walk')));
-    final sorry = find.text('The video did not come. Check the net and tap again.');
-    for (var i = 0; i < 40 && sorry.evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25))); // real file steps
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('The video did not come. Check the net and tap again.'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBuddyFood-0')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+  });
+
+  test('left alone: asleep at night, asking for food when hungry, else happy', () {
+    expect(askodoxBrownieMood(23, 90, 0), 'sleep');
+    expect(askodoxBrownieMood(3, 10, 1), 'sleep');
+    expect(askodoxBrownieMood(12, 20, 0), 'hungry');
+    expect([askodoxBrownieMood(12, 90, 0), askodoxBrownieMood(12, 90, 1)], ['tail', 'joy']);
   });
 }

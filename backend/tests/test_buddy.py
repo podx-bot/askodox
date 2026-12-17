@@ -347,3 +347,36 @@ def test_brownies_video_is_the_real_dog():
     clip = buddy.make_video(made["audio"], made["levels"], made["seconds"], "puppy", "బ్రౌనీ", "", APP_FILES_DIR)
     assert clip[4:8] == b"ftyp" and len(clip) < 2_000_000
     assert 1.5 < _len_of(clip, ".mp4") < 3.5
+
+
+def test_the_friend_does_what_is_asked(tmp_path):
+    from app.services import buddy_acts, buddy_answer
+
+    for name in ("shake", "walk"):
+        (tmp_path / f"pet-brownie-{name}-v1.mp4").write_bytes(b"x")
+    acts = buddy_acts.ready("puppy", "fun", str(tmp_path))
+    assert set(acts) == {"shake", "walk", "own_pet"}  # a clip that is not there is never offered
+    assert set(buddy_acts.ready("puppy", "kids", str(tmp_path))) == {"shake", "walk"}
+    assert set(buddy_acts.ready("calf", "fun", str(tmp_path))) == {"own_pet"}
+    assert buddy_acts.split("[do: shake] ఇదిగో నా చెయ్యి!", acts) == ("shake", "ఇదిగో నా చెయ్యి!")
+    assert buddy_acts.split("[do:fly] hm", acts) == ("", "hm")
+    asked = []
+
+    def write(prompt):
+        asked.append(prompt)
+        return "[do:shake] ఇదిగో నా చెయ్యి!"
+
+    out = buddy_answer.answer(_m4a(1.0), "puppy", "fun", "te", "", hear=lambda a, l: {"transcript": "షేక్ హ్యాండ్ ఇవ్వు"},
+                              write=write, speak=lambda t, l: {"success": False}, acts=acts)
+    assert (out["act"], out["text"]) == ("shake", "ఇదిగో నా చెయ్యి!")
+    assert "[do:id]" in asked[0] and "feminine" in asked[0]
+    sad = buddy_answer.answer(_m4a(1.0), "puppy", "fun", "te", "", hear=lambda a, l: {"transcript": "నాకు బతకాలని లేదు"},
+                              write=write, speak=lambda t, l: {"success": False}, acts=acts)
+    assert sad["serious"] and sad["act"] == "" and len(asked) == 1
+
+
+def test_every_act_has_a_served_name():
+    from app.api.routes.app_files import ALLOWED
+    from app.services import buddy_acts
+
+    assert all(f"pet-brownie-{name}-v1.mp4" in ALLOWED for name in buddy_acts.BROWNIE)
