@@ -1744,6 +1744,56 @@ class UniversalAIAssistantService:
             return text
         return fixed.strip() if fixed and re.search(pattern, fixed) else text
 
+    def _carry_on(self, data: dict[str, Any], prompt: str, clean: str, location: str,
+                  history: list[dict[str, str]], cache_upto: int) -> dict[str, Any]:
+        """Owner test 2026-12-17 21:44: "show pressure cookers under 1500" was asked three times, no option came.
+        Three shapes, no words of any language, any product, only while nothing is on screen yet:
+        1. the model itself chose a product search and knows the thing AND one more fact (a budget, a size ...) in the
+           first message but still held the options back with a question -> the options come now;
+        2. a short answer / chip ("show any") right after the chat's own question got "which item?" -> the talk is put in
+           front of the message and it is read again, once;
+        3. the chat already asked twice -> it never asks a third time (the rule was only in the prompt)."""
+        from app.services import open_question
+
+        def held(d: dict[str, Any]) -> bool:
+            return str(d.get("search_ready")).strip().lower() != "true"
+
+        def act(d: dict[str, Any]) -> str:
+            return str(d.get("action") or "").strip().lower()
+
+        said = self.own_words(clean)
+        asked = open_question.last_questions(history)
+        carried = False
+        if asked and held(data) and act(data).startswith("clarify") and len(said.split()) <= 6:
+            need = next((t["text"] for t in reversed(history) if t["role"] == "user" and len(t["text"].split()) > 3), "")
+            if need:
+                again = self._decision_json(
+                    prompt.replace("Current user message:", (
+                        f'THE NEED OF THIS TALK, in their own words: "{need[:300]}". You asked: "{asked[-1]}". The message '
+                        "below is their answer to that, never a new request: keep that need (its thing, budget and other "
+                        "facts). 'Show me / any' means show the options of that need now: search_ready true.\n"
+                        "Current user message:"), 1), clean, location, cache_upto=cache_upto)
+                if isinstance(again, dict) and str(again.get("reply") or "").strip():
+                    data, carried = again, True
+        if not held(data) or str(data.get("domain") or "").strip().upper() != "PRODUCT":
+            return data
+        if not act(data).startswith(("search", "clarify")):
+            return data
+        state = data.get("state") if isinstance(data.get("state"), dict) else {}
+        facts = {k: v for k, v in (state.get("facts") or {}).items() if v not in ("", None, [])} \
+            if isinstance(state.get("facts"), dict) else {}
+        entities = data.get("entities") if isinstance(data.get("entities"), dict) else {}
+        subject = str(data.get("search_subject") or entities.get("subject") or next(
+            (facts[k] for k in ("item", "product", "subject", "thing", "type") if facts.get(k)), "") or "").strip()
+        questions = sum(1 for t in history if t["role"] == "assistant" and "?" in t["text"])
+        why = ("carried" if carried else "asked_twice" if questions >= 2
+               else "known" if not questions and act(data).startswith("search") and len(facts) >= 2 else "")
+        if not subject or not why:
+            return data
+        logger.info("ASKODOX SHOW NOW why=%s facts=%d asked=%d", why, len(facts), questions)
+        return {**data, "search_ready": True, "next_question": None, "search_subject": subject, "transactional": True,
+                "action": "search_products", "entities": {**entities, "subject": entities.get("subject") or subject}}
+
     def _buying_answer(self, reply: str, said: str, history: list[dict[str, str]], locale: str, capabilities: Any,
                        evidence: str) -> str:
         """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
@@ -2413,6 +2463,8 @@ class UniversalAIAssistantService:
                 on_text = _ResetFirst(on_text)
         if not isinstance(data, dict):
             return None
+        if not prepared_guide and not searched_for:
+            data = self._carry_on(data, prompt, clean, clean_location, compact_history, cache_upto)
         try:
             if not isinstance(data, dict):
                 return None
