@@ -1236,7 +1236,9 @@ class PosFrontDesk:
             except (TypeError, ValueError):
                 raise PosError(400, "qty", "Quantity must be a number.")
             if not 1 <= qty <= most:
-                raise PosError(400, "qty", f"Quantity must be between 1 and {most // 1000}.")
+                if staff:
+                    raise PosError(400, "qty", "Quantity must be between 1 and 10000.")
+                raise PosError(400, "qty", "Quantity must be between 1 and 50.")
             deal = _clean(raw.get("deal_id"), 40)
             if deal:  # owner 2026-12-05: a price agreed with the shop (pos_bargain.py) for this buyer + item
                 price = pos_bargain.deal_price(conn, business_id, user, pid, deal, qty, self._now().isoformat())

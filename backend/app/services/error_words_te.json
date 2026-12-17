@@ -331,6 +331,7 @@
 "Quantity must be a whole number from 0 to 999.": "సంఖ్య 0 నుంచి 999 మధ్య పూర్తి సంఖ్య ఉండాలి.",
 "Quantity must be between 1 and 1000.": "పరిమాణం 1 నుండి 1000 లోపు ఉండాలి.",
 "Quantity must be between 1 and 50.": "సంఖ్య 1 నుంచి 50 మధ్య ఉండాలి.",
+"Quantity must be between 1 and 10000.": "సంఖ్య 1 నుంచి 10000 మధ్య ఉండాలి.",
 "Quantity must be more than zero.": "సంఖ్య సున్నా కంటే ఎక్కువ ఉండాలి.",
 "Quantity must not be zero.": "సంఖ్య సున్నా ఉండకూడదు.",
 "Quotation not found. Make it on the sale screen first.": "quotation కనబడలేదు. ముందు అమ్మకం స్క్రీన్‌లో తయారు చేయండి.",
