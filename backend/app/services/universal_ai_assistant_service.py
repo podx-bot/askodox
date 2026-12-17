@@ -1748,10 +1748,10 @@ class UniversalAIAssistantService:
                        evidence: str) -> str:
         """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
         looking ... are you looking for 5 litre? then I will show" -- a promise and a question, no help. When everything
-        needed is known and the answer still asks or is one thin line, ONE quick rewrite gives the real buying help.
+        needed is known and the short answer still only asks, ONE quick rewrite gives the real buying help.
         Shape only (length / question mark), no word list, any product."""
         text = str(reply or "").strip()
-        if len(text) >= 160 and "?" not in text:
+        if "?" not in text or len(text) >= 260:  # a ready turn asks nothing; a short answer without a question is help
             return text
         talk = "\n".join(f"{t.get('role')}: {str(t.get('text') or '')[:200]}" for t in (history or [])[-4:])
         try:
