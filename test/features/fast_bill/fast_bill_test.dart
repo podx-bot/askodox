@@ -23,7 +23,7 @@ const _menu = [
 
 Map<String, int> _q(AskodoxHeardBill b) => {for (final l in b.lines) l.item.id: l.qtyMilli};
 
-class _Api implements ApiClient {
+class FastBillTestApi implements ApiClient {
   final posts = <Map<String, Object?>>[];
   bool down = false;
 
@@ -64,7 +64,7 @@ class _Api implements ApiClient {
       throw UnimplementedError();
 }
 
-Future<void> _pump(WidgetTester tester, _Api api) async {
+Future<void> _pump(WidgetTester tester, FastBillTestApi api) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3.0;
@@ -150,7 +150,7 @@ void main() {
   });
 
   testWidgets('say it, let go: ONE cash bill after 5 seconds, the page is ready for the next customer', (tester) async {
-    final api = _Api();
+    final api = FastBillTestApi();
     await _pump(tester, api);
     _say(tester, 'one coffee two tea four biscuit cash');
     await tester.pump();
@@ -166,7 +166,7 @@ void main() {
   });
 
   testWidgets('Cancel inside the 5 seconds: nothing is ever sent', (tester) async {
-    final api = _Api();
+    final api = FastBillTestApi();
     await _pump(tester, api);
     _say(tester, 'two tea cash');
     await tester.pump();
@@ -177,7 +177,7 @@ void main() {
   });
 
   testWidgets('same items, another count at once: asked; "correcting" makes ONE bill', (tester) async {
-    final api = _Api();
+    final api = FastBillTestApi();
     await _pump(tester, api);
     _say(tester, 'two tea cash');
     await tester.pump();
@@ -192,7 +192,7 @@ void main() {
   });
 
   testWidgets('tiles, then Cash right there; tiles already on + spoken cash waits for the tap', (tester) async {
-    final api = _Api();
+    final api = FastBillTestApi();
     await _pump(tester, api);
     await tester.tap(find.byKey(const Key('askodoxBillTile-tea')));
     await tester.pump();
@@ -211,7 +211,7 @@ void main() {
   });
 
   testWidgets('two readings on the page: one tap picks and bills', (tester) async {
-    final api = _Api();
+    final api = FastBillTestApi();
     await _pump(tester, api);
     _say(tester, 'coffee two tea four biscuit cash');
     await tester.pump();
@@ -226,7 +226,7 @@ void main() {
 
   testWidgets('no answer from the server: kept on the phone and sent again under the SAME id', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final api = _Api()..down = true;
+    final api = FastBillTestApi()..down = true;
     final repo = AskodoxPosRepository(api, authToken: 't');
     final queue = AskodoxPosOfflineQueue(repo);
     final desk = AskodoxFastBillDesk(() => repo, () => queue, 'b1', hold: const Duration(milliseconds: 10));
