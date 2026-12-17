@@ -63,7 +63,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   final _clock = Stopwatch();
   final _played = Stopwatch();
   AskodoxVoiceEndpointer _ear = askodoxBuddyEndpointer();
-  Timer? _micPoll, _poseTimer, _moodTimer;
+  Timer? _micPoll, _poseTimer, _moodTimer, _actLimit;
   int _moods = 0;
   double _clipVolume = 1;
 
@@ -105,6 +105,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     _micPoll?.cancel();
     _poseTimer?.cancel();
     _moodTimer?.cancel();
+    _actLimit?.cancel();
     unawaited(_player.stop());
     if (_busy == _Busy.listening) _device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null);
     unawaited(_dropClip());
@@ -456,7 +457,12 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       _pose = pose;
       _bubble = words;
     });
-    final seen = shown.future.timeout(const Duration(seconds: 15), onTimeout: () {}).then((_) {
+    _actLimit?.cancel();
+    _actLimit = Timer(const Duration(seconds: 15), () {
+      if (!shown.isCompleted) shown.complete(); // the face never told: the page goes on
+    });
+    final seen = shown.future.then((_) {
+      if (_eaten == shown) _actLimit?.cancel();
       if (mounted && _eaten == shown) setState(() => _eating = ''); // her voice may still go on
     });
     await Future.wait([
