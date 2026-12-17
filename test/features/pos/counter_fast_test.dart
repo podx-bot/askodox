@@ -136,7 +136,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
-        askodoxSignedApiProvider.overrideWithValue(api),
+        askodoxSignedApiProvider.overrideWithValue(SignedApiClient(api, 't')),
         askodoxPhoneAppsProvider.overrideWithValue(() async => phoneApps),
         askodoxCounterWhatsAppProvider.overrideWithValue((phone, text) async {
           whatsapp.add((phone, text));
