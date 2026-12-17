@@ -161,7 +161,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
       askodoxPosSnack(context, askodoxPosTe(context) ? 'వినబడలేదు. మళ్ళీ చెప్పండి.' : 'Not heard. Say it again.');
       return;
     }
-    unawaited(_do(() => _repo.deskPlace(widget.businessId, '${r['order_id']}', heard.place, phone: heard.phone)));
+    unawaited(_do(() => _repo.deskSayPlace(widget.businessId, '${r['order_id']}', heard.place, phone: heard.phone)));
   }
 
   Future<void> _rapido(AskodoxJson r, String id, String name, String package) async {
