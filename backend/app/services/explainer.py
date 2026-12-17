@@ -320,7 +320,8 @@ def clean_show(raw: Any, number: Any = None) -> list[dict[str, Any]]:
         # Real-model run 2026-12-17: "two hands" came as ONE 🙌 (drawn as one ✋), "seven fingers" as one ✋.
         group = groups[0]
         if group["icon"].startswith("✋") and group["count"] * 5 == want:
-            return groups  # one hand = five fingers
+            group["shown"] = int(want)  # one hand = five fingers
+            return groups
         if pairs[0] and group["count"] * 2 == want or not group["icon"].startswith("✋") or want < 5:
             group["count"] = int(want)  # the picture now holds one; draw the number the sentence says
             return groups
@@ -553,8 +554,9 @@ def draw_count_scene(show: list[dict[str, Any]], title: str) -> bytes:
                 half = size * 0.42
                 draw.ellipse([cx - half, cy - half, cx + half, cy + half], fill=(255, 138, 61), outline=(43, 26, 11), width=4)
         if group["label"]:
-            # one hand shows five fingers: "1 five fingers" would teach it wrong
-            text = group["label"] if group["icon"].startswith("✋") and group["count"] == 1 else f"{group['count']} {group['label']}"
+            # hands that show fingers carry the fingers' number ("10 fingers" under two hands, never "2 fingers")
+            text = (f"{group['shown']} {group['label']}" if group.get("shown") else group["label"]
+                    if group["icon"].startswith("✋") and group["count"] == 1 else f"{group['count']} {group['label']}")
             font, tw, th = _fit(draw, text, inner_w, label_h - 10, 40)
             draw.text((x + width / 2 - tw / 2, bottom - label_h + (label_h - th) / 2 - 12), text, font=font, fill=(43, 26, 11))
         x += width + gap
@@ -761,7 +763,8 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
     counting = diagram is not None and counts_things(diagram["show"])
     if counting and sum(1 for s in diagram["show"] if len(s) > 1) * 2 <= len(slides):
         # Teaching numbers, not sums: one kind of thing a picture ("five" was drawn as a hand + a flower).
-        diagram["show"] = [s[:1] for s in diagram["show"]]
+        # A sum of one kind (2 🍎 + 3 🍎 = "all together") stays whole: only mixed kinds are cut (real-model run).
+        diagram["show"] = [s[:1] if len({g["icon"] for g in s}) > 1 else s for s in diagram["show"]]
     urls = []
     for i, slide in enumerate(slides):
         try:

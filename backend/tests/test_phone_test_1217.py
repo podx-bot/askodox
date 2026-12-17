@@ -79,7 +79,7 @@ def test_one_group_shows_the_number_the_sentence_says():
     show = explainer.clean_show
     assert show([{"icon": "🙌", "count": 1, "label": "hands"}], 2)[0] == {"icon": "✋", "count": 2, "label": "hands", "sign": ""}
     assert show([{"icon": "✋", "count": 1, "label": "fingers"}], 5)[0]["count"] == 1  # one hand = five fingers
-    assert show([{"icon": "✋", "count": 2}], 10)[0]["count"] == 2
+    assert show([{"icon": "✋", "count": 2}], 10)[0] == {"icon": "✋", "count": 2, "label": "", "sign": "", "shown": 10}
     assert show([{"icon": "✋", "count": 1, "label": "fingers"}], 7) == []  # never one hand for seven
     assert show([{"icon": "🌸", "count": 2}], 3)[0]["count"] == 3
     assert show([{"icon": "👀", "count": 2}], 2)[0] == {"icon": "👁️", "count": 2, "label": "", "sign": ""}
@@ -91,3 +91,18 @@ def test_teach_with_pictures_is_a_picture_story_choice():
     from app.services import ai_choice
 
     assert "TEACH or explain WITH pictures" in ai_choice.prompt_block()
+
+
+def test_a_sum_of_one_kind_stays_whole(monkeypatch, tmp_path):
+    """Real-model run 2026-12-17: "2 + 3 = all together 5" drew only the first 2 apples."""
+    drawn = []
+    monkeypatch.setattr(explainer, "draw_count_scene", lambda show, title: drawn.append([(g["icon"], g["count"]) for g in show]) or b"x")
+    monkeypatch.setattr(explainer.diagram_file, "store", lambda *a, **k: "0" * 32)
+    part = {"label": "a", "icon": "🍎", "x": 5, "y": 20, "w": 18, "h": 16}
+    cards = {"parts": [part, {**part, "label": "b", "x": 40}], "scenes": [
+        {"focus": [0], "show": [{"icon": "🍎", "count": 2}]}, {"focus": [0], "show": [{"icon": "🍎", "count": 3}]},
+        {"focus": [0], "show": [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]}]}
+    story = "@@ 🍎 | Two | Two apples.\n@@ 🍎 | Three | Three more.\n@@ 🧮 | Together | All together five."
+    explainer.pictures_for_story(lambda p: json.dumps(cards), str(tmp_path / "a.db"), "http://x/", story, "en",
+                                 scene_writer=lambda p: "{}")
+    assert drawn == [[("🍎", 2)], [("🍎", 3)], [("🍎", 2), ("🍎", 3)]]
