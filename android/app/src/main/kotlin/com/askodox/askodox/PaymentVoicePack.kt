@@ -194,7 +194,8 @@ object PaymentVoicePack {
 
     private const val NAME_MARK = "QXZ"
     private val NOTICE_KINDS = listOf("refund_started", "pending", "failed", "cancelled", "bill", "autopay", "autopay_off",
-        "request", "unsure", "late_in", "late_out", "sorry_out", "sorry_in", "suspect", "ask", "due_remind")
+        "request", "unsure", "late_in", "late_out", "sorry_out", "sorry_in", "suspect", "ask", "due_remind",
+        "balance")
 
     /** Days-left values whose words differ (past / today / tomorrow / any number of days). */
     val DAYS_LEFT_SAMPLES = listOf(-3, 0, 1, 2, 9)

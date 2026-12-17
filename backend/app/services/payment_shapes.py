@@ -35,6 +35,15 @@ MIN_PEOPLE = 2
 AGREE = 0.8
 MAX_PER_SEND = 40
 MAX_SHAPE_CHARS = 300
+# Owner 2026-12-17: a bank's balance SMS ("Balance in your Axis Bank A/c no. XX1234 as on 17-12-26 is Rs ...") is clear;
+# phones whose app is older than ``balanceOnly`` asked "did it come or go?" about it. "none" only stops that question
+# (the phone never uses it to silence a payment). Newer apps say the balance themselves before looking here.
+_BALANCE_SENDERS = {"axis": ("AXISBK", "AXISBN"), "hdfc": ("HDFCBK", "HDFCBN"), "icici": ("ICICIB", "ICICIT", "ICICIO"),
+                    "sbi": ("SBIINB", "SBIBNK", "CBSSBI", "SBIPSG"), "kotak": ("KOTAKB",)}
+BALANCE_SHAPES = tuple(
+    {"s": sender, "k": shape.format(bank=bank), "c": "none"}
+    for bank, senders in _BALANCE_SENDERS.items() for sender in senders
+    for shape in ("balance in your {bank} bank a/c on is ₹#", "bal in {bank} bank a/c on is ₹#"))
 _SENDER = re.compile(r"^[A-Z0-9]{3,9}$")
 
 
@@ -142,6 +151,12 @@ class PaymentShapes:
         """What every phone gets: [{s, k, c}] -- the safe, agreed shapes only."""
         return [{"s": r["sender"], "k": r["shape"], "c": r["choice"]} for r in self._rows()
                 if r["shared"] and r["choice"] in CHOICES and shareable(r["shape"])]
+
+    def for_phones(self) -> List[Dict[str, str]]:
+        """What a phone is sent: the agreed shapes + the known balance messages (people's or staff's word wins)."""
+        rows = self._rows()
+        known = {(r["sender"], r["shape"]) for r in rows if r["shared"] or r["staff"]}
+        return self.published() + [dict(b) for b in BALANCE_SHAPES if (b["s"], b["k"]) not in known]
 
     # ------------------------------------------------------------------- staff
     def review(self, limit: int = 300) -> List[Dict[str, Any]]:

@@ -69,7 +69,7 @@ async def get_shapes(request: Request) -> Dict[str, Any]:
     user = _authenticated_app_user(request)
     rate_limit.check(request, f"payment-shapes-get:{user}", limit=60)
     store = shapes(request.app.state.container)
-    return {"shapes": await run_in_threadpool(store.published)}
+    return {"shapes": await run_in_threadpool(store.for_phones)}
 
 
 @router.get("/admin/cc/payment-shapes")

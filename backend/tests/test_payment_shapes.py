@@ -65,6 +65,18 @@ def test_staff_approve_block_and_account_deletion(tmp_path):
     assert s.review() == []
 
 
+def test_a_balance_sms_is_never_asked_about_on_older_apps(tmp_path):
+    """Owner 2026-12-17: "Balance in your Axis Bank A/c ... is Rs 19706.00" got "did it come or go?"."""
+    s = ps.PaymentShapes(str(tmp_path / "s.db"), salt="t")
+    axis = {"s": "AXISBK", "k": "balance in your axis bank a/c on is ₹#", "c": "none"}
+    assert axis in s.for_phones()
+    for b in ps.BALANCE_SHAPES:
+        assert ps.shareable(b["k"]) and b["c"] == "none"
+        assert "credited" not in b["k"] and "debited" not in b["k"]
+    s.decide(axis["s"], axis["k"], "block")
+    assert axis not in s.for_phones()
+
+
 @pytest.fixture()
 def api(monkeypatch, tmp_path):
     from server import app, container
@@ -84,11 +96,13 @@ def test_http_routes(api):
                           json={"shapes": [{"s": "ICICIB", "k": SHAPE, "c": "in"}]}).json()
         assert out["taken"] == [f"ICICIB|{SHAPE}"]
     got = client.get("/api/me/payment-shapes", headers=auth("app-phone-9000000003")).json()
-    assert got["shapes"] == [{"s": "ICICIB", "k": SHAPE, "c": "in"}]
+    assert got["shapes"][0] == {"s": "ICICIB", "k": SHAPE, "c": "in"}
+    assert got["shapes"][1:] == [dict(b) for b in ps.BALANCE_SHAPES]
     assert client.get("/admin/cc/payment-shapes").status_code in (401, 403)
     owner = {"X-ASKODOX-Admin-Key": KEY}
     rows = client.get("/admin/cc/payment-shapes", headers=owner).json()["shapes"]
     assert rows[0]["people"] == 2 and rows[0]["shared"] is True
     assert client.post("/admin/cc/payment-shapes", headers=owner,
                        json={"s": "ICICIB", "k": SHAPE, "state": "block"}).json() == {"ok": True}
-    assert client.get("/api/me/payment-shapes", headers=auth("app-phone-9000000003")).json()["shapes"] == []
+    assert client.get("/api/me/payment-shapes", headers=auth("app-phone-9000000003")).json()["shapes"] == [
+        dict(b) for b in ps.BALANCE_SHAPES]  # the blocked one is gone; only the known balance messages stay
