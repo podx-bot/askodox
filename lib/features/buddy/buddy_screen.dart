@@ -561,8 +561,6 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
-      AskodoxPetVideosStrip(lang: _lang, own: me.mode != 'kids'),
-      const SizedBox(height: 12),
       GridView.count(
         crossAxisCount: 2,
         shrinkWrap: true,
@@ -598,6 +596,11 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         ],
       ),
       if (_ask != null) ...[const SizedBox(height: 12), _askCard(_ask!)],
+      // Below the friends, and away while the yes / no is up: the question must stay on a small screen.
+      if (_ask == null) ...[
+        const SizedBox(height: 12),
+        AskodoxPetVideosStrip(lang: _lang, own: me.mode != 'kids'),
+      ],
       const SizedBox(height: 8),
       TextButton(
         key: const Key('askodoxBuddyNoThanks'),

@@ -137,7 +137,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
   String _note = '';
   bool _recharge = false;
 
-  /// The question on the page: photo / here / make:<action id> / delete; '' = none.
+  /// The question on the page: photo / here / `make:` + action id / delete; '' = none.
   String _ask = '';
   Timer? _poll;
   VideoPlayerController? _player;

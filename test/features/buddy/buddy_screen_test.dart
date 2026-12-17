@@ -156,6 +156,7 @@ void main() {
 
   testWidgets('Brownie videos open from the friend page; with no net it says so', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen());
+    await tester.ensureVisible(find.byKey(const Key('askodoxPetVideosOpen')));
     await tester.tap(find.byKey(const Key('askodoxPetVideosOpen')));
     await tester.pumpAndSettle();
     for (final video in askodoxPetVideos) {
@@ -164,8 +165,11 @@ void main() {
     expect(find.byKey(const Key('askodoxPetVideosOwn')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxPetVideo-walk')));
     await tester.tap(find.byKey(const Key('askodoxPetVideo-walk')));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pumpAndSettle();
+    final sorry = find.text('The video did not come. Check the net and tap again.');
+    for (var i = 0; i < 40 && sorry.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25))); // real file steps
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.text('The video did not come. Check the net and tap again.'), findsOneWidget);
   });
 }
