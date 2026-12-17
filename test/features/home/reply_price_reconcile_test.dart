@@ -23,10 +23,10 @@ void main() {
   group('reply prices must agree with the cards (owner 2026-11-04)', () {
     final cards = [_card('a', 38999), _card('b', 40999), _card('c', 36499)];
 
-    test('a memory price far from the cards is replaced by the cards\' real range', () {
+    test('the AI answer stays whole; the cards\' real range is added under it (owner 2026-12-17)', () {
       const reply = 'Vivo V50 is a good mid-range phone. Its price is about ₹20,000 – ₹23,000.\n\nCamera is strong.';
       final fixed = askodoxReconcileReplyPrices(reply, cards, telugu: false)!;
-      expect(fixed, isNot(contains('20,000')));
+      expect(fixed, startsWith(reply));
       expect(fixed, contains('good mid-range phone'));
       expect(fixed, contains('Camera is strong'));
       expect(fixed, contains('₹36,499 – ₹40,999'));
@@ -35,7 +35,14 @@ void main() {
     test('Telugu reply gets the Telugu line', () {
       final fixed = askodoxReconcileReplyPrices('దీని ధర 20 నుంచి 23 వేలు.', cards, telugu: true)!;
       expect(fixed, contains('కింద చూపిన listings లో ఇప్పటి ధర'));
-      expect(fixed, isNot(contains('20 నుంచి')));
+      expect(fixed, contains('20 నుంచి'));
+    });
+
+    test('a long quality answer whose every line has a far price is never wiped', () {
+      const reply = 'Sony A7 IV: full-frame, ₹2,10,000.\nCanon R6: great low light, ₹2,15,000.\nPick by lens choice.';
+      final fixed = askodoxReconcileReplyPrices(reply, [_card('x', 1299), _card('y', 2499)], telugu: false)!;
+      expect(fixed, startsWith(reply));
+      expect(fixed, contains('₹1,299 – ₹2,499'));
     });
 
     test('a reply that already agrees, or no priced cards, is left alone', () {

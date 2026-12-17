@@ -1467,9 +1467,9 @@ EGM artifact directory: docs/designs
   skips local sources + forces the web search; local-only skips the web search;
   remembered as deal `dynamicFields['channel']`; a channel switch archives the old
   deck. Never per-category.
-- Reply prices = card prices: `askodoxReconcileReplyPrices` (chat_result_policy.dart) drops reply sentences whose rupee
-  figures are far outside the shown cards' range and adds the cards' real range; the brain never prices a named model
-  from memory (DECISION_GUIDANCE_RULES). The customer's own figures are never touched.
+- Reply prices = card prices: `askodoxReconcileReplyPrices` (chat_result_policy.dart) KEEPS the whole AI answer and
+  adds one line with the shown cards' real range when the answer's rupee figures are far from them (owner 2026-12-17:
+  the app never cuts the AI's answer; his rules are about how things are SHOWN). The customer's own figures never count.
 - Assistant replies render through `AskodoxRichReply` (headings / points / bold /
   tables / links); speech gets `askodoxPlainReply`. Never show raw markup.
 - Voice ends on the user's Stop; `AskodoxVoiceEndpointer` silence (8 s) and 2 min
