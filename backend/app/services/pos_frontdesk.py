@@ -494,8 +494,9 @@ class PosFrontDesk:
         return {"items": items, "gst": business["registration_type"] != "unregistered"}
 
     def _suggest_rates(self, business_id: str, items: List[Dict[str, Any]]) -> None:
-        """An item with no rate gets `suggested_price_paise` = the middle rate of the SAME item name in at least two
-        other shops on ASKODOX (a guess the owner says yes / no to; never saved by itself, no shop named)."""
+        """An item with no rate gets `suggested_price_paise` = ASKODOX's ESTIMATE from the SAME item name in at least
+        three other shops, rounded (``rate_estimate``: never one shop's own rate, never worded as other shops' rate);
+        a guess the owner says yes / no to, never saved by itself, no shop named."""
         wanted = {pos_menu_voice.normalize(i["name"]): i for i in items if not i.get("price_paise")}
         if not wanted:
             return
@@ -510,10 +511,12 @@ class PosFrontDesk:
             key = pos_menu_voice.normalize(r["name"])
             if key in wanted:
                 rates.setdefault(key, {})[r["business_id"]] = int(r["price_paise"])
+        from app.services import rate_estimate
+
         for key, by_shop in rates.items():
-            if len(by_shop) >= 2:
-                values = sorted(by_shop.values())
-                wanted[key]["suggested_price_paise"] = values[len(values) // 2]
+            guess = rate_estimate.estimate(by_shop.values())
+            if guess:
+                wanted[key]["suggested_price_paise"] = guess
 
     def parse_menu_photo(self, business_id: str, user: str, images: List[Any], image_service: Any) -> Dict[str, Any]:
         """Menu photo(s) -> a PREVIEW (nothing saved): every item with the price printed on the photo, marked when it

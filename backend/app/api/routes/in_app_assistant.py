@@ -1391,8 +1391,9 @@ def _business_lessons(request: Request) -> list[str]:
         if not kinds:
             return []
         rows = ShopCameras(db, None).approved_for(kinds)
-        return [f"Business know-how (say it as ASKODOX advice; never mention other shops or numbers of shops): "
-                f"{r['en']} | {r['te']}" for r in rows]
+        from app.services.answer_corrections import KNOW_HOW_PREFIX
+
+        return [f"{KNOW_HOW_PREFIX} {r['en']} | {r['te']}" for r in rows]
     except Exception:
         return []
 

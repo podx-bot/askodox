@@ -108,7 +108,7 @@ void main() {
     expect(askodoxAskUnknownLine(['x'], true).contains('చాట్'), isFalse);
   });
 
-  test('menu names without rates: one yes puts other shops\' usual rate only where none was given', () {
+  test('menu names without rates: one yes puts the estimated rate only where none was given', () {
     final out = askodoxDeskMenuUseGuesses([
       {'name': 'Chicken', 'price_paise': 0, 'suggested_price_paise': 24000},
       {'name': 'Mutton', 'price_paise': 80000, 'suggested_price_paise': 70000},

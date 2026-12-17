@@ -328,6 +328,9 @@ class AskodoxPosRepository {
   /// Morning brief (owner 2026-11-27): at most three things for today; read only.
   Future<AskodoxJson> myBrief() => _send('GET', '/api/me/morning-brief');
   Future<AskodoxJson> shopBrief(String biz) => _send('GET', '${_b(biz)}/morning-brief');
+  /// Today's tip answer (owner 2026-12-17): 'yes' / 'no' / 'stop'; a no returns the next tip.
+  Future<AskodoxJson> briefTipChoice(String biz, String tipId, String choice) =>
+      _send('POST', '${_b(biz)}/morning-brief/tip', body: {'tip_id': tipId, 'choice': choice});
   /// Shop auto-setup (owner 2026-12-04): name (+ area) -> the whole setup as a preview; board photo -> its name;
   /// create = the shop + its details in one go, only after the person said yes.
   Future<AskodoxJson> autoSetupGuess(String name, {String place = '', String words = ''}) =>

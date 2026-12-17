@@ -731,7 +731,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     final paise = askodoxPosInt(row['price_paise']);
     _editName.text = '${row['name']}';
     final guess = askodoxPosInt(row['suggested_price_paise']);
-    final shown = paise > 0 ? paise : guess; // owner 2026-12-08: never an empty box -- other shops' usual rate first
+    final shown = paise > 0 ? paise : guess; // owner 2026-12-08: never an empty box -- ASKODOX's estimate first (2026-12-17: never "other shops' rate")
     _editPrice.text = shown > 0 ? (shown / 100).toStringAsFixed(shown % 100 == 0 ? 0 : 2) : '';
     final ok = await showDialog<bool>(
       context: context,
@@ -953,7 +953,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 key: const Key('askodoxDeskMenuStepsUseGuesses'),
                 onPressed: () => setState(() => _preview = askodoxDeskMenuUseGuesses(_preview)),
                 icon: const Icon(Icons.auto_fix_high_rounded),
-                label: Text(te ? 'రేటు లేనివాటికి వేరే షాపుల రేట్లు పెట్టు' : 'Use other shops\' rates where missing'),
+                label: Text(te ? 'రేటు లేనివాటికి అంచనా రేటు పెట్టు' : 'Use the estimated rate where missing'),
               ),
             ),
           for (final (i, m) in _preview.indexed)
@@ -980,8 +980,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 if (m['today_only'] == true) te ? 'ఈ రోజు మాత్రమే' : 'Today only',
                 if (askodoxPosInt(m['price_paise']) <= 0 && askodoxPosInt(m['suggested_price_paise']) > 0)
                   te
-                      ? 'వేరే షాపుల్లో ${_rupees(askodoxPosInt(m['suggested_price_paise']))}'
-                      : 'other shops: ${_rupees(askodoxPosInt(m['suggested_price_paise']))}',
+                      ? 'అంచనా ${_rupees(askodoxPosInt(m['suggested_price_paise']))}'
+                      : 'estimate: ${_rupees(askodoxPosInt(m['suggested_price_paise']))}',
               ].join(' · '),
               amount: askodoxPosInt(m['price_paise']) > 0
                   ? _rupees(askodoxPosInt(m['price_paise']))
@@ -1171,7 +1171,7 @@ String askodoxSiteLinkIn(String words) {
 /// price": buyers see it and ask the shop; it is never billed at Rs 0).
 bool _hasGuess(AskodoxJson m) => askodoxPosInt(m['price_paise']) <= 0 && askodoxPosInt(m['suggested_price_paise']) > 0;
 
-/// Owner 2026-12-08: one yes puts the usual rate of other ASKODOX shops on every item that has none (the owner can
+/// Owner 2026-12-08: one yes puts ASKODOX's estimated rate (3+ shops, rounded; 2026-12-17) on every item that has none (the owner can
 /// still tap any row to change it). Items that already have a rate keep it.
 List<AskodoxJson> askodoxDeskMenuUseGuesses(List<AskodoxJson> rows) => [
       for (final m in rows)

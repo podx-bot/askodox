@@ -90,17 +90,16 @@ def test_rates_parse_te_hi_en_and_unparsed_shown():
     assert pos_print.parse_rates("colour")["unparsed"] == ["colour"], "no price = shown back, never guessed"
 
 
-def test_suggestion_only_with_two_other_shops(env):
+def test_suggestion_only_with_three_other_shops_and_rounded(env):
+    """Owner 2026-12-17: one shop's rate is its secret -- an estimate needs 3+ shops, averaged and rounded."""
     store, desk, alerts, engine, biz, now, pushes, _ = env
     assert engine.rates(biz, OWNER)["suggestions"] == {}
-    others = []
-    for i, price in enumerate((300, 500)):
+    for i, price in enumerate((300, 500, 450)):
         other = store.create_business(f"app-phone-94000007{10 + i}", {"name": f"Shop {i}", "state_code": "37"})["id"]
         engine.save_rates(other, f"app-phone-94000007{10 + i}", [{"colour": "bw", "sides": 1, "size": "A4", "price_paise": price}])
-        others.append(other)
         tips = engine.rates(biz, OWNER)["suggestions"]
-        assert ("bw:1:A4" in tips) is (i == 1), "a suggestion only once 2+ other shops have that spec"
-    assert engine.rates(biz, OWNER)["suggestions"]["bw:1:A4"] == 400
+        assert ("bw:1:A4" in tips) is (i == 2), "an estimate only once 3+ other shops have that spec"
+    assert engine.rates(biz, OWNER)["suggestions"]["bw:1:A4"] == 400, "the average (4.17) rounded to 50 paise"
 
 
 def test_save_answers_and_gst_asked_once_for_registered(env):
