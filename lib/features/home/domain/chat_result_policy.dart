@@ -322,14 +322,16 @@ String askodoxSegmentTitle(
 /// Groups rows into non-empty sections in display order (no empty sections
 /// are ever shown just to fill the screen).
 List<(AskodoxResultSegment, List<UniversalMatch>)> askodoxGroupResults(
-  List<UniversalMatch> matches,
-) {
+  List<UniversalMatch> matches, {
+  /// Keep the order the rows came in (the server already put the most useful kind first) instead of the fixed one.
+  bool asRanked = false,
+}) {
   final groups = <AskodoxResultSegment, List<UniversalMatch>>{};
   for (final match in matches) {
     groups.putIfAbsent(askodoxSegmentOf(match), () => []).add(match);
   }
   return [
-    for (final segment in AskodoxResultSegment.values)
+    for (final segment in asRanked ? groups.keys.toList() : AskodoxResultSegment.values)
       if (groups[segment] case final rows?) (segment, rows),
   ];
 }
