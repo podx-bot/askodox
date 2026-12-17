@@ -277,6 +277,7 @@ def test_the_answer_is_one_clean_line():
     from app.services import buddy_answer
 
     assert buddy_answer.clean('[laughs] **Woof!** 😀 see www.bad.com "now"') == "Woof! see now"
+    assert buddy_answer.clean("call me at 9876543210 ok") == ""
     assert len(buddy_answer.clean("I love walks. " * 40)) <= buddy_answer.MAX_LETTERS
     with pytest.raises(buddy.BuddyError) as error:
         _answer("hi", written="")
@@ -305,6 +306,39 @@ def test_route_answer_is_capped_and_gives_back(tmp_path, monkeypatch):
     monkeypatch.setitem(buddy.DAILY, "answer", 99)
     monkeypatch.setitem(buddy.DAILY, "answer_all", 1)
     assert client.post("/api/buddy/answer", json=body).status_code == 429
+
+
+def test_long_or_silent_recordings_are_not_paid_for():
+    from app.services import buddy_answer
+
+    assert _len_of(buddy_answer.short(_m4a(20.0)), ".m4a") < 8.6
+    with pytest.raises(buddy.BuddyError) as error:
+        buddy_answer.short(_m4a(1.0, loud=False))
+    assert error.value.code == "NO_VOICE"
+
+
+def test_junk_never_uses_up_the_answers(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    body = {"audio_b64": base64.b64encode(b"hello world" * 3).decode(), "character": "puppy", "lang": "te"}
+    assert client.post("/api/buddy/answer", json=body).status_code == 415
+    conn = buddy._connect(str(tmp_path / "x.db"))
+    assert conn.execute("SELECT COUNT(*) FROM buddy_uses").fetchone()[0] == 0
+    conn.close()
+
+
+def test_a_private_answer_is_never_kept(tmp_path):
+    from app.services.elevenlabs_tts import ElevenLabsTTS
+
+    class _Http:
+        def post(self, *args, **kwargs):
+            return type("R", (), {"status_code": 200, "content": b"ID3abc"})()
+
+    tts = ElevenLabsTTS(cache_dir=str(tmp_path / "c"))
+    tts._key = "k"
+    tts._http = lambda: _Http()
+    assert tts.synthesize("హాయ్ అన్నా", locale="te", store=False)["success"]
+    assert not tts._cache and not list((tmp_path / "c").rglob("*.mp3"))
+    assert tts.synthesize("హాయ్ అన్నా", locale="te")["success"] and tts._cache
 
 
 def test_brownies_video_is_the_real_dog():

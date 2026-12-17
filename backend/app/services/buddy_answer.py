@@ -6,7 +6,11 @@ Every failure is quiet: the friend has already said the person's words back, so 
 """
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import tempfile
+import time
 from typing import Any, Callable, Dict
 
 from app.services import buddy, crisis_support
@@ -14,6 +18,7 @@ from app.services import buddy, crisis_support
 KIND = {"chick": "a baby chick", "calf": "a calf", "puppy": "a real pet dog (a labrador)", "elephant": "a baby elephant"}
 LANGUAGE = {"te": "Telugu (Telugu script)", "hi": "Hindi (Devanagari script)", "en": "English"}
 MAX_LETTERS = 160
+MAX_WAIT = 18.0  # the phone has stopped waiting by then: no paid voice for nobody
 
 _TAG = re.compile(r"\[[^\]]{0,30}\]")
 _LINK = re.compile(r"\S*(https?:|www\.|\.com|\.in/)\S*", re.IGNORECASE)
@@ -45,9 +50,9 @@ def clean(text: str) -> str:
         return ""
     from app.services import talk_moderation
 
-    out, _ = talk_moderation.hide_contacts(out)
+    out, numbers = talk_moderation.hide_contacts(out)
     out, hits = talk_moderation.mask_words(out)
-    if hits:
+    if hits or numbers:
         return ""
     if len(out) > MAX_LETTERS:
         cut = out[:MAX_LETTERS]
@@ -56,14 +61,37 @@ def clean(text: str) -> str:
     return out.strip()
 
 
+def short(audio: bytes) -> bytes:
+    """At most the 8 seconds the friend says back; silence is refused here, before anything is paid for."""
+    work = tempfile.mkdtemp(prefix="buddy_hear_")
+    try:
+        src, out = os.path.join(work, "in.m4a"), os.path.join(work, "out.m4a")
+        with open(src, "wb") as handle:
+            handle.write(audio)
+        run = buddy._run([buddy.ffmpeg(), "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-f",
+                          "mov", "-i", src, "-t", str(buddy.MAX_SECONDS), "-vn", "-ac", "1", "-ar", "16000", "-c:a",
+                          "aac", "-b:a", "48k", out], timeout=15)
+        if run.returncode != 0 or not os.path.isfile(out) or not buddy._raw_peak(out):
+            raise buddy.BuddyError(422, "NO_VOICE", "no voice heard")
+        with open(out, "rb") as handle:
+            return handle.read()
+    except buddy.subprocess.TimeoutExpired as error:
+        raise buddy.BuddyError(503, "NO_ANSWER", "took too long") from error
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def answer(audio: bytes, character: str, mode: str, lang: str, name: str, *,
            hear: Callable[[bytes, str], Dict[str, Any]], write: Callable[[str], str],
            speak: Callable[[str, str], Dict[str, Any]]) -> Dict[str, Any]:
     """{text, audio, levels, serious}. Raises BuddyError when there is nothing to say; no voice = the words alone."""
     if not buddy.is_m4a(audio):
         raise buddy.BuddyError(415, "NOT_M4A", "the recording must be the phone's m4a")
-    heard = hear(audio, lang) or {}
+    started = time.monotonic()
+    heard = hear(short(audio), lang) or {}
     said = " ".join(str(heard.get("transcript") or heard.get("text") or "").split())[:400]
+    if not said and heard.get("status") not in (None, "ELEVENLABS_STT_EMPTY"):
+        raise buddy.BuddyError(503, "NO_ANSWER", "could not listen")  # our side failed, not the person
     if not said:
         raise buddy.BuddyError(422, "NO_VOICE", "no words heard")
     # A cry for help never gets a joke: the fixed help line, in the app's own plain voice.
@@ -74,6 +102,8 @@ def answer(audio: bytes, character: str, mode: str, lang: str, name: str, *,
                                   buddy.clean_name(name, character, lang))))
     if not text:
         raise buddy.BuddyError(503, "NO_ANSWER", "nothing to say")
+    if not serious and time.monotonic() - started > MAX_WAIT:
+        raise buddy.BuddyError(503, "NO_ANSWER", "took too long")
     result = speak(text, lang) or {}
     made, levels = b"", []
     if result.get("success") and result.get("content"):

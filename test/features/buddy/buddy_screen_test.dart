@@ -192,19 +192,24 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxBuddyFeed')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBuddyFood-3'))); // chicken; its video does not come with no net
-    await tester.pumpAndSettle();
-    expect(find.text(askodoxBuddyLine('yum', 'en')), findsOneWidget);
+    final yum = find.text(askodoxBuddyLine('yum', 'en'));
+    for (var i = 0; i < 40 && yum.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25))); // real file steps
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(yum, findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('he says the words back, then the answer shows; an answer that does not come changes nothing', (tester) async {
     for (final answers in [true, false]) {
       await _pump(tester, const SizedBox(), prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'puppy'})});
+      var loud = 100; // a quiet room first, then words
       final rec = File('${Directory.systemTemp.createTempSync('buddy').path}/rec.m4a')..writeAsBytesSync([1, 2, 3]);
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async => switch (call.method) {
                 'startVoiceRecording' => true,
-                'voiceRecordingLevel' => 9000,
+                'voiceRecordingLevel' => loud,
                 'stopVoiceRecording' => rec.path,
                 _ => null,
               });
@@ -224,6 +229,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400))); // the ear's own clock
+      loud = 9000;
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 150));
       }

@@ -14,9 +14,10 @@ String askodoxBrownieLoop(String pose) => switch (pose) {
       _ => 'idle',
     };
 
-/// The loop's files, the best first: a better talking loop goes on the server as -v2 and phones take it with no patch.
-List<String> askodoxBrownieFiles(String loop) =>
-    [if (loop == 'talk') 'pet-brownie-talk-v2.mp4', 'pet-brownie-$loop-v1.mp4'];
+String askodoxBrownieFile(String loop) => 'pet-brownie-$loop-v1.mp4';
+
+/// A better talking loop goes on the server under this name and phones take it with no patch (not there = the first one).
+const askodoxBrownieBetterTalk = 'pet-brownie-talk-v2.mp4';
 
 /// Brownie, the owner's real dog, as a talking friend (owner 2026-12-17, docs/designs/brownie-talks): quiet while he
 /// listens, his mouth moves while he talks, he laughs when touched and really eats ([clip], played once with its sound).
@@ -80,34 +81,38 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     super.dispose();
   }
 
-  Future<VideoPlayerController?> _open(List<String> names, {required bool loop}) async {
-    for (final name in names) {
-      VideoPlayerController? next;
-      try {
-        final file = await askodoxPetVideoFile(name);
-        if (file == null) continue;
-        // mixWithOthers: his picture never takes the sound away from his own voice.
-        next = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
-        await next.initialize();
-        await next.setLooping(loop);
-        if (loop) await next.setVolume(0);
-        return next;
-      } catch (_) {
-        await next?.dispose();
-      }
+  Future<VideoPlayerController?> _open(String name, {required bool loop}) async {
+    VideoPlayerController? next;
+    try {
+      final file = await askodoxPetVideoFile(name);
+      if (file == null) return null;
+      // mixWithOthers: his picture never takes the sound away from his own voice.
+      next = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+      await next.initialize();
+      await next.setLooping(loop);
+      if (loop) await next.setVolume(0);
+      return next;
+    } catch (_) {
+      await next?.dispose();
+      return null;
     }
-    return null;
   }
 
   Future<void> _loadLoops() async {
-    for (final loop in widget.loops) {
-      final player = await _open(askodoxBrownieFiles(loop), loop: true);
+    final wanted = [
+      for (final loop in widget.loops) (loop, askodoxBrownieFile(loop)),
+      if (widget.loops.contains('talk')) ('talk', askodoxBrownieBetterTalk), // last: never holds the others up
+    ];
+    for (final (loop, name) in wanted) {
+      final player = await _open(name, loop: true);
       if (!mounted) {
         await player?.dispose();
         return;
       }
       if (player == null) continue;
+      final old = _loops[loop];
       setState(() => _loops[loop] = player);
+      unawaited(old?.dispose());
       _runShown();
     }
   }
@@ -117,7 +122,7 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     final turn = ++_turn;
     _limit?.cancel();
     _limit = Timer(const Duration(seconds: 12), () => _finished(turn));
-    final player = await _open(['pet-brownie-${widget.clip}-v1.mp4'], loop: false);
+    final player = await _open(askodoxBrownieFile(widget.clip), loop: false);
     if (!mounted || turn != _turn) {
       await player?.dispose();
       return;
@@ -174,7 +179,7 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
           for (final player in [..._loops.values, if (_once != null) _once!])
             Opacity(
               key: ObjectKey(player),
-              opacity: identical(player, shown) ? 1 : 0,
+              opacity: identical(player, shown) && !player.value.hasError ? 1 : 0,
               child: VideoPlayer(player),
             ),
         ]),

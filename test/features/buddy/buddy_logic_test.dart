@@ -15,12 +15,12 @@ void main() {
     }
   });
 
-  test('Brownie: one loop per pose, the better talking loop is asked first, every food has its video', () {
+  test('Brownie: one loop per pose, every food has its video', () {
     expect(askodoxBrownieLoop('talk'), 'talk');
     expect(askodoxBrownieLoop('laugh'), 'laugh');
     expect(askodoxBrownieLoop('sleepy'), 'idle');
-    expect(askodoxBrownieFiles('talk'), ['pet-brownie-talk-v2.mp4', 'pet-brownie-talk-v1.mp4']);
-    expect(askodoxBrownieFiles('idle'), ['pet-brownie-idle-v1.mp4']);
+    expect(askodoxBrownieFile('talk'), 'pet-brownie-talk-v1.mp4');
+    expect(askodoxBrownieBetterTalk, 'pet-brownie-talk-v2.mp4');
     expect(askodoxBuddyFoods[askodoxBrownie]!.every((food) => food.clip.isNotEmpty), isTrue);
   });
 

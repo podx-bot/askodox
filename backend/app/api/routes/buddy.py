@@ -85,6 +85,8 @@ async def answer(request: Request, body: AnswerIn) -> dict:
     data = _audio(body.audio_b64)
     if len(data) > buddy.MAX_AUDIO_BYTES:
         raise HTTPException(status_code=413, detail={"code": "TOO_LONG", "message": "the recording is too long"})
+    if not buddy.is_m4a(data):  # before any count: junk never uses up the app's answers
+        raise HTTPException(status_code=415, detail={"code": "NOT_M4A", "message": "the recording must be the phone's m4a"})
     container: Any = request.app.state.container
 
     def hear(audio: bytes, locale: str) -> dict:
@@ -99,7 +101,7 @@ async def answer(request: Request, body: AnswerIn) -> dict:
     def speak(text: str, locale: str) -> dict:
         from app.api.routes.in_app_assistant import _elevenlabs
 
-        return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=12)
+        return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=12, store=False)
 
     def run() -> dict:
         db = _db(request)
@@ -112,7 +114,7 @@ async def answer(request: Request, body: AnswerIn) -> dict:
             return buddy_answer.answer(data, body.character, body.mode, body.lang, body.name,
                                        hear=hear, write=write, speak=speak)
         except BuddyError as error:
-            if error.code in ("NO_ANSWER", "NOT_M4A"):  # our side gave nothing: the person keeps the use
+            if error.code == "NO_ANSWER":  # our side gave nothing: the person keeps the use
                 buddy.give_back(db, user, "answer")
             raise
 
