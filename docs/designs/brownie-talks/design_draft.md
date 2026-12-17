@@ -19,3 +19,9 @@ Not done: lip sync to each letter; the person's OWN pet as a talking friend (nee
 
 Fresh review (1 reviewer, 13 findings): all fixed except two accepted: up to 4 small video players on his page (a broken one
 is hidden), and the old app's drawn puppy "Banti" gets the real dog in its share video.
+
+## Same evening: she does what is asked (owner 2026-12-17 22:02)
+- No repeating first: the answer comes at once; the words are said back only when no answer came.
+- The answer model may start with `[do:<id>]` (`buddy_acts.py`, decided by meaning, no word list); the app plays that clip under her voice. An act whose clip is not on the server is never offered: adding the file needs no patch.
+- The separate "Walk, party" strip is gone (owner: not needed); "My own pet's video" moved to the picker.
+- Touch = tickle clip, page open / after food = tail, left alone 20 s = tail / joy, hungry on an empty tummy, asleep at night (6 times at most). Any tap ends what she is doing.

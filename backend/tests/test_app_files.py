@@ -17,7 +17,9 @@ def _client():
 
 
 def test_every_listed_file_is_on_disk():
-    for name in ALLOWED:
+    from app.api.routes.app_files import BROWNIE_ACT_FILES
+
+    for name in ALLOWED - set(BROWNIE_ACT_FILES):  # an act's clip may come later: until then it is a plain 404
         assert os.path.isfile(os.path.join(APP_FILES_DIR, name)), name
 
 
@@ -95,7 +97,6 @@ def test_brownie_videos_are_small_mp4_and_match_the_app():
         assert r.headers["content-type"] == "video/mp4"
         assert r.content[4:8] == b"ftyp"
         assert len(r.content) < 600_000, name
-    dart = open(os.path.join(os.path.dirname(__file__), "..", "..", "lib", "features", "buddy", "pet_videos.dart"),
-                encoding="utf-8").read()
-    for name in PET_VIDEOS:
-        assert f"AskodoxPetVideo('{name}'," in dart, name
+    from app.services import buddy_acts
+
+    assert set(PET_VIDEOS) <= set(buddy_acts.BROWNIE)  # every clip can be asked for

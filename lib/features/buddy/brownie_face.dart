@@ -16,6 +16,13 @@ String askodoxBrownieLoop(String pose) => switch (pose) {
 
 String askodoxBrownieFile(String loop) => 'pet-brownie-$loop-v1.mp4';
 
+/// What she does by herself when left alone: asleep at night, asking for food on an empty tummy, else happy.
+String askodoxBrownieMood(int hour, int belly, int turn) {
+  if (hour >= 22 || hour < 6) return 'sleep';
+  if (belly <= 30) return 'hungry';
+  return turn.isEven ? 'tail' : 'joy';
+}
+
 /// A better talking loop goes on the server under this name and phones take it with no patch (not there = the first one).
 const askodoxBrownieBetterTalk = 'pet-brownie-talk-v2.mp4';
 
@@ -23,9 +30,12 @@ const askodoxBrownieBetterTalk = 'pet-brownie-talk-v2.mp4';
 /// listens, his mouth moves while he talks, he laughs when touched and really eats ([clip], played once with its sound).
 /// Until a loop is here (or with no net) his photo in that pose shows.
 class AskodoxBrownieFace extends StatefulWidget {
-  const AskodoxBrownieFace({super.key, this.pose = 'idle', this.clip = '', this.onClipDone, this.loops = const ['idle', 'talk', 'laugh']});
+  const AskodoxBrownieFace({super.key, this.pose = 'idle', this.clip = '', this.clipVolume = 1, this.onClipDone, this.loops = const ['idle', 'talk', 'laugh']});
   final String pose;
   final String clip;
+
+  /// The clip's own sound: low while she talks over it, so two sounds never fight.
+  final double clipVolume;
   final VoidCallback? onClipDone;
 
   /// The loops this place needs (the picker's small box only needs the quiet one).
@@ -129,6 +139,11 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     }
     if (player == null) {
       _finished(turn);
+      return;
+    }
+    await player.setVolume(widget.clipVolume);
+    if (!mounted || turn != _turn) {
+      await player.dispose();
       return;
     }
     final old = _once;
