@@ -717,9 +717,11 @@ List<double> askodoxRupeeFigures(String text) {
 /// The reply's own price figures disagree with the prices on the cards
 /// shown with it (owner 2026-11-04: reply "20-23 thousand", cards up to
 /// ₹40,000 -- the reply came from the model's memory, the cards from live
-/// store pages). Sentences carrying a figure far outside the cards' range
-/// are dropped and one line with the cards' real range is added. Figures the
-/// customer said themselves (their budget) are never touched. Null = no change.
+/// store pages). The AI's answer is NEVER cut (owner 2026-12-17: a camera
+/// quality answer vanished because its price was far from cheap cards): the
+/// whole answer stays and one line with the cards' real range is added under
+/// it. Figures the customer said themselves (their budget) are never counted
+/// as disagreeing. Null = no change.
 String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
     {required bool telugu, String userText = ''}) {
   final prices = [
@@ -737,12 +739,6 @@ String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
   bool theirs(double v) => said.any((s) => (s - v).abs() <= s * 0.02);
   bool off(double v) => !theirs(v) && (v < low * 0.7 || v > high * 1.4);
   if (!askodoxRupeeFigures(reply).any(off)) return null;
-  final kept = <String>[];
-  for (final line in reply.split('\n')) {
-    final sentences = line.split(RegExp(r'(?<=[.!?।])\s+'));
-    final clean = sentences.where((s) => !askodoxRupeeFigures(s).any(off)).join(' ').trimRight();
-    if (clean.trim().isNotEmpty || line.trim().isEmpty) kept.add(clean);
-  }
   String rupees(double v) {
     final digits = v.round().toString();
     if (digits.length <= 3) return '₹$digits';
@@ -761,7 +757,7 @@ String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
   final line = telugu
       ? 'కింద చూపిన listings లో ఇప్పటి ధర: **$range** (store pages ప్రకారం; మారవచ్చు).'
       : 'Prices on the listings below right now: **$range** (from the store pages; they can change).';
-  final rest = kept.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+  final rest = reply.trim();
   return rest.isEmpty ? line : '$rest\n\n$line';
 }
 
