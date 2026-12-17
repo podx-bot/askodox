@@ -17,9 +17,7 @@ def _client():
 
 
 def test_every_listed_file_is_on_disk():
-    from app.api.routes.app_files import BROWNIE_ACT_FILES
-
-    for name in ALLOWED - set(BROWNIE_ACT_FILES):  # an act's clip may come later: until then it is a plain 404
+    for name in ALLOWED:
         assert os.path.isfile(os.path.join(APP_FILES_DIR, name)), name
 
 
@@ -88,10 +86,10 @@ def test_buddy_pictures_are_transparent_webp():
 
 
 def test_brownie_videos_are_small_mp4_and_match_the_app():
-    from app.api.routes.app_files import PET_VIDEO_FILES, PET_VIDEOS
+    from app.api.routes.app_files import BROWNIE_ACT_FILES, PET_VIDEO_FILES, PET_VIDEOS
 
     c = _client()
-    for name in PET_VIDEO_FILES:
+    for name in PET_VIDEO_FILES + BROWNIE_ACT_FILES:
         r = c.get(f"/api/app-files/{name}")
         assert r.status_code == 200, name
         assert r.headers["content-type"] == "video/mp4"
