@@ -64,7 +64,8 @@ Rules:
   the sentence says (count 1-20). A sum has its groups in order with the sign before the next one:
   [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ always shows FIVE
   fingers, so ✋ is only for five (count 1) or ten (count 2); any other number of fingers is that many ☝️. Pick an icon
-  that holds ONE of the thing (👁️ not 👀, ✋ not 🤲, 📕 not 📚) and write the label for that many.
+  that holds ONE of the thing (👁️ not 👀, ✋ not 🤲, 📕 not 📚) and write the label for that many. Also give
+  "number" = the number that sentence says (two hands = 2, five fingers = 5).
   A story that teaches numbers gives EVERY scene its "show", one group each, only the thing being counted. Scenes where the number does not matter have no "show".
 - A PART OF A WHOLE (a fraction, half, quarter, "cut into 4 equal pieces", "3 of 8 slices"): never "show"; give that scene
   "fraction": [{"num": 1, "den": 4, "thing": "pizza"}] = the whole cut into den equal pieces with num of them coloured,
@@ -271,7 +272,7 @@ def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | 
         item = raw_scenes[i] if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else {}
         idx = [int(_num(v, -1)) for v in (item.get("focus") or []) if 0 <= int(_num(v, -1)) < len(parts)]
         focus.append(idx[:4])
-    show = [clean_show(raw_scenes[i].get("show")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else []
+    show = [clean_show(raw_scenes[i].get("show"), raw_scenes[i].get("number")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else []
             for i in range(scenes)]
     fraction = [clean_fraction(raw_scenes[i].get("fraction")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict)
                 else [] for i in range(scenes)]
@@ -293,10 +294,12 @@ def counts_things(slides_show: list[list[dict[str, Any]]]) -> bool:
     return sum(1 for s in slides_show if s) * 2 >= len(slides_show) > 0
 
 
-def clean_show(raw: Any) -> list[dict[str, Any]]:
+def clean_show(raw: Any, number: Any = None) -> list[dict[str, Any]]:
     """The things a "how many" scene shows: at most 3 groups and 20 pictures. Anything that cannot be drawn exactly is
-    dropped whole ([] = the ordinary labelled picture): a wrong number of pictures teaches a wrong thing."""
+    dropped whole ([] = the ordinary labelled picture): a wrong number of pictures teaches a wrong thing.
+    ``number`` = the number the scene's sentence says (the AI's own): one group must show exactly that many."""
     groups: list[dict[str, Any]] = []
+    pairs: list[bool] = []
     for item in raw if isinstance(raw, list) else []:
         if not isinstance(item, dict):
             return []
@@ -304,6 +307,7 @@ def clean_show(raw: Any) -> list[dict[str, Any]]:
         icon = str(item.get("icon") or "").strip()
         if count != int(count) or not 1 <= count <= MAX_SHOWN or not 0 < len(icon) <= 8 or re.search(r"[A-Za-z0-9<>]", icon):
             return []
+        pairs.append(icon in ONE_OF_PAIR)
         icon = ONE_OF_PAIR.get(icon, icon)
         if not icon:
             return []
@@ -311,6 +315,16 @@ def clean_show(raw: Any) -> list[dict[str, Any]]:
                        "sign": _SIGNS.get(str(item.get("sign") or "").strip(), "") if groups else ""})
     if len(groups) > 3 or sum(g["count"] for g in groups) > MAX_SHOWN:
         return []
+    want = _num(number)
+    if len(groups) == 1 and want == int(want) and 1 <= want <= MAX_SHOWN and groups[0]["count"] != want:
+        # Real-model run 2026-12-17: "two hands" came as ONE 🙌 (drawn as one ✋), "seven fingers" as one ✋.
+        group = groups[0]
+        if group["icon"].startswith("✋") and group["count"] * 5 == want:
+            return groups  # one hand = five fingers
+        if pairs[0] and group["count"] * 2 == want or not group["icon"].startswith("✋") or want < 5:
+            group["count"] = int(want)  # the picture now holds one; draw the number the sentence says
+            return groups
+        return []  # hands for "seven" are fingers that a hand picture cannot show exactly
     return groups
 
 

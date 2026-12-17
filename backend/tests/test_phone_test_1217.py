@@ -72,3 +72,22 @@ def test_a_hand_is_only_five_and_a_book_stack_is_one_book():
     """Real-model run 2026-12-17: "seven fingers" was drawn as one ✋, "four books" as four 📚 stacks."""
     assert "✋ is only for five" in explainer._SCENE_PROMPT and "☝️" in explainer._SCENE_PROMPT
     assert explainer.clean_show([{"icon": "📚", "count": 4, "label": "books"}])[0]["icon"] == "📕"
+
+
+def test_one_group_shows_the_number_the_sentence_says():
+    """Real-model run 2026-12-17: "two hands" came as ONE 🙌 (drawn as one ✋)."""
+    show = explainer.clean_show
+    assert show([{"icon": "🙌", "count": 1, "label": "hands"}], 2)[0] == {"icon": "✋", "count": 2, "label": "hands", "sign": ""}
+    assert show([{"icon": "✋", "count": 1, "label": "fingers"}], 5)[0]["count"] == 1  # one hand = five fingers
+    assert show([{"icon": "✋", "count": 2}], 10)[0]["count"] == 2
+    assert show([{"icon": "✋", "count": 1, "label": "fingers"}], 7) == []  # never one hand for seven
+    assert show([{"icon": "🌸", "count": 2}], 3)[0]["count"] == 3
+    assert show([{"icon": "👀", "count": 2}], 2)[0] == {"icon": "👁️", "count": 2, "label": "", "sign": ""}
+    assert show([{"icon": "🍎", "count": 5}, {"icon": "🍎", "count": 2, "sign": "-"}], 3)[1]["count"] == 2  # sums untouched
+    assert show([{"icon": "🌸", "count": 2}])[0]["count"] == 2  # no number: as drawn
+
+
+def test_teach_with_pictures_is_a_picture_story_choice():
+    from app.services import ai_choice
+
+    assert "TEACH or explain WITH pictures" in ai_choice.prompt_block()
