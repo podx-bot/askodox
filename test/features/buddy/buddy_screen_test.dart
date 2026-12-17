@@ -71,9 +71,13 @@ void main() {
   testWidgets('pick a friend with yes, then it greets in words', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen());
     expect(find.text('Pick your friend'), findsOneWidget);
-    for (final animal in askodoxBuddyAnimals) {
+    for (final animal in askodoxBuddyAnimals.where((a) => a != 'puppy')) {
       expect(find.byKey(Key('askodoxBuddyPick-$animal')), findsOneWidget);
     }
+    // Brownie's videos stand in the puppy's place, not in a separate button.
+    expect(find.byKey(const Key('askodoxBuddyPick-puppy')), findsNothing);
+    expect(find.byType(AskodoxPetVideosTile), findsOneWidget);
+    expect(find.byType(AskodoxPetVideosStrip), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxBuddyPick-calf')));
     await tester.pumpAndSettle();
     expect(find.text('Make the Calf your friend?'), findsOneWidget);
@@ -91,7 +95,7 @@ void main() {
 
   testWidgets('no on the pick card keeps the picker', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen());
-    await tester.tap(find.byKey(const Key('askodoxBuddyPick-puppy')));
+    await tester.tap(find.byKey(const Key('askodoxBuddyPick-chick')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBuddyNo')));
     await tester.pumpAndSettle();
@@ -154,11 +158,12 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Brownie videos open from the friend page; with no net it says so', (tester) async {
+  testWidgets('Brownie videos open from the puppy\'s place; with no net it says so', (tester) async {
     await _pump(tester, const AskodoxBuddyScreen());
     await tester.ensureVisible(find.byKey(const Key('askodoxPetVideosOpen')));
     await tester.tap(find.byKey(const Key('askodoxPetVideosOpen')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600)); // the first video is loading: a spinner never settles
     for (final video in askodoxPetVideos) {
       expect(find.byKey(Key('askodoxPetVideo-${video.id}')), findsOneWidget);
     }

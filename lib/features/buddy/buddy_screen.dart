@@ -555,9 +555,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Widget _picker(AskodoxBuddyState me) {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
       Text(
-        _t('Pick a friend. It talks back in a funny voice, eats, laughs and makes little videos.',
-            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, తింటుంది, నవ్వుతుంది, చిన్న వీడియోలు చేస్తుంది.',
-            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, खाता है, हँसता है, छोटे वीडियो बनाता है।'),
+        _t('Pick a friend. It talks back in a funny voice, eats, laughs and makes little videos. Tap Brownie to see a real-looking dog.',
+            'ఒక బొమ్మను ఎంచుకో. నువ్వు చెప్పింది సరదా గొంతుతో మళ్ళీ చెప్తుంది, తింటుంది, నవ్వుతుంది, చిన్న వీడియోలు చేస్తుంది. బ్రౌనీని నొక్కితే నిజమైన కుక్కలాంటి వీడియోలు వస్తాయి.',
+            'एक दोस्त चुनो। तुम्हारी बात मज़ेदार आवाज़ में दोहराता है, खाता है, हँसता है, छोटे वीडियो बनाता है। ब्राउनी दबाओ तो असली कुत्ते जैसे वीडियो आएँगे।'),
         style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
@@ -570,37 +570,35 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         childAspectRatio: 0.85,
         children: [
           for (final animal in askodoxBuddyAnimals)
-            InkWell(
-              key: Key('askodoxBuddyPick-$animal'),
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                setState(() => _picked = animal);
-                final kind = askodoxBuddyKinds[animal]![_lang]!;
-                _setAsk(_Ask('pick', _t('Make the $kind your friend?', '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
-                    value: animal));
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: _picked == animal ? AskodoxLook.tealTint : AskodoxLook.cardA,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _picked == animal ? AskodoxLook.accentText : AskodoxLook.line, width: 2),
+            if (animal == 'puppy')
+              AskodoxPetVideosTile(lang: _lang, own: me.mode != 'kids') // Brownie took the puppy's place
+            else
+              InkWell(
+                key: Key('askodoxBuddyPick-$animal'),
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  setState(() => _picked = animal);
+                  final kind = askodoxBuddyKinds[animal]![_lang]!;
+                  _setAsk(_Ask('pick', _t('Make the $kind your friend?', '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
+                      value: animal));
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _picked == animal ? AskodoxLook.tealTint : AskodoxLook.cardA,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _picked == animal ? AskodoxLook.accentText : AskodoxLook.line, width: 2),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: Column(children: [
+                    Expanded(child: AskodoxBuddyFace(animal: animal, pose: 'idle')),
+                    Text(askodoxBuddyKinds[animal]![_lang]!,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                  ]),
                 ),
-                padding: const EdgeInsets.all(8),
-                child: Column(children: [
-                  Expanded(child: AskodoxBuddyFace(animal: animal, pose: 'idle')),
-                  Text(askodoxBuddyKinds[animal]![_lang]!,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
-                ]),
               ),
-            ),
         ],
       ),
       if (_ask != null) ...[const SizedBox(height: 12), _askCard(_ask!)],
-      // Below the friends, and away while the yes / no is up: the question must stay on a small screen.
-      if (_ask == null) ...[
-        const SizedBox(height: 12),
-        AskodoxPetVideosStrip(lang: _lang, own: me.mode != 'kids'),
-      ],
       const SizedBox(height: 8),
       TextButton(
         key: const Key('askodoxBuddyNoThanks'),
@@ -652,7 +650,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
             ),
         ]),
       ),
-      if (!working && _ask == null && !_feeding && _clipPlayer == null)
+      if (me.animal == 'puppy' && !working && _ask == null && !_feeding && _clipPlayer == null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: AskodoxPetVideosStrip(lang: _lang, onOpen: _player.stop, own: me.mode != 'kids'),

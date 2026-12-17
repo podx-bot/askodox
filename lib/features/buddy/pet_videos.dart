@@ -32,7 +32,109 @@ const askodoxPetVideos = <AskodoxPetVideo>[
 
 String _t(String lang, String en, String te, String hi) => lang == 'te' ? te : (lang == 'hi' ? hi : en);
 
-/// The strip on "My talking friend" that opens Brownie's videos.
+/// The video's file on this phone (fetched once); null = it did not come.
+Future<File?> _petVideoFile(AskodoxPetVideo video) async {
+  final bytes = await AskodoxBuddyPictures.instance.get(video.file);
+  if (bytes == null) return null;
+  final kept = File('${(await getApplicationSupportDirectory()).path}/askodox_buddy/${video.file}');
+  if (!await kept.exists()) {
+    await kept.parent.create(recursive: true);
+    await kept.writeAsBytes(bytes, flush: true);
+  }
+  return kept;
+}
+
+/// Brownie in the puppy's place among the friends (owner 2026-12-17: "why separately?"): he moves in the box itself, with no
+/// sound; a tap opens all his videos. Until the clip is here the puppy emoji shows.
+class AskodoxPetVideosTile extends StatefulWidget {
+  const AskodoxPetVideosTile({super.key, required this.lang, this.own = true});
+  final String lang;
+  final bool own;
+
+  @override
+  State<AskodoxPetVideosTile> createState() => _AskodoxPetVideosTileState();
+}
+
+class _AskodoxPetVideosTileState extends State<AskodoxPetVideosTile> {
+  VideoPlayerController? _player;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_player?.dispose());
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    VideoPlayerController? next;
+    try {
+      final file = await _petVideoFile(askodoxPetVideos.first);
+      if (file == null || !mounted) return;
+      next = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+      await next.initialize();
+      await next.setVolume(0);
+      await next.setLooping(true);
+    } catch (_) {
+      await next?.dispose();
+      return;
+    }
+    if (!mounted) {
+      await next.dispose();
+      return;
+    }
+    setState(() => _player = next);
+    await next.play();
+  }
+
+  Future<void> _open() async {
+    await _player?.pause();
+    if (!mounted) return;
+    await askodoxShowPetVideos(context, widget.lang, own: widget.own);
+    if (mounted) await _player?.play();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = _player;
+    return InkWell(
+      key: const Key('askodoxPetVideosOpen'),
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => unawaited(_open()),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AskodoxLook.cardA,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AskodoxLook.line, width: 2),
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Column(children: [
+          Expanded(
+            child: Center(
+              child: player == null
+                  ? const FittedBox(child: Text('🐶', style: TextStyle(fontSize: 80)))
+                  : AspectRatio(
+                      aspectRatio: 1,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: VideoPlayer(player, key: const Key('askodoxPetVideosTilePlaying')),
+                      ),
+                    ),
+            ),
+          ),
+          Text(_t(widget.lang, '▶ Brownie', '▶ బ్రౌనీ', '▶ ब्राउनी'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The strip that opens Brownie's videos, on the page of someone who picked the puppy before Brownie took its place.
 class AskodoxPetVideosStrip extends StatelessWidget {
   const AskodoxPetVideosStrip({super.key, required this.lang, this.onOpen, this.own = true});
   final String lang;
@@ -93,21 +195,16 @@ class _AskodoxPetVideosSheetState extends State<AskodoxPetVideosSheet> {
   int _turn = 0; // the newest tap wins: a slow earlier video never replaces it
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(_play(askodoxPetVideos.first)); // something moves at once, nothing to find first
+  }
+
+  @override
   void dispose() {
     _turn++;
     unawaited(_player?.dispose());
     super.dispose();
-  }
-
-  Future<File?> _file(AskodoxPetVideo video) async {
-    final bytes = await AskodoxBuddyPictures.instance.get(video.file);
-    if (bytes == null) return null;
-    final kept = File('${(await getApplicationSupportDirectory()).path}/askodox_buddy/${video.file}');
-    if (!await kept.exists()) {
-      await kept.parent.create(recursive: true);
-      await kept.writeAsBytes(bytes, flush: true);
-    }
-    return kept;
   }
 
   Future<void> _play(AskodoxPetVideo video) async {
@@ -121,7 +218,7 @@ class _AskodoxPetVideosSheetState extends State<AskodoxPetVideosSheet> {
     await old?.dispose();
     VideoPlayerController? next;
     try {
-      final file = await _file(video);
+      final file = await _petVideoFile(video);
       if (file != null) {
         next = VideoPlayerController.file(file);
         await next.initialize();
