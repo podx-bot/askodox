@@ -913,6 +913,8 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
           '❓ ఈ బ్యాంక్ మెసేజ్ అర్థం కాలేదు — డబ్బు వచ్చిందా, వెళ్ళిందా? నొక్కి ఒకసారి చెప్పండి; తర్వాత నుంచి ఫోనే చదువుతుంది.'
         ),
       'bill' => askodoxBillNote(e),
+      // Owner 2026-12-17: a bank's balance SMS is clear, never a question.
+      'balance' => ('ℹ️ Your account balance, as the bank told it. No money came or went.', 'ℹ️ ఇది మీ ఖాతా బ్యాలెన్స్ — బ్యాంక్ చెప్పింది. డబ్బు రాలేదు, వెళ్ళలేదు.'),
       // Owner 2026-11-22 ("cancel, autopay, someone asking for money ... read those too")
       'cancelled' => (
           'ℹ️ Payment cancelled — no money moved. If money was cut, check your bank app.',

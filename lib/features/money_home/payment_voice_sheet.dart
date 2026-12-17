@@ -43,6 +43,8 @@ const _due = AskodoxVoiceKind('due', 'Bill generated / due', 'బిల్లు
     '"కరెంట్ బిల్లు 962 రూపాయలు, ఇంకా 5 రోజుల్లో కట్టాలి — కట్టేసి ఉంటే పట్టించుకోకండి"');
 const _autopay = AskodoxVoiceKind('autopay', 'Autopay set / stopped', 'ఆటోపే', '"Autopay of 499 rupees set for Netflix"',
     '"Netflix కి 499 రూపాయల ఆటోపే పెట్టారు"');
+const _balance = AskodoxVoiceKind('balance', 'Bank balance SMS', 'బ్యాంక్ బ్యాలెన్స్ SMS', '"Axis Bank account balance is 10000 rupees"',
+    '"Axis Bank ఖాతాలో 10000 రూపాయలు బ్యాలెన్స్ ఉంది"');
 const _request = AskodoxVoiceKind('request', 'Money asked (collect)', 'డబ్బు అడిగారు', '"Someone asked for 2000 rupees -- check before you pay"',
     '"ఎవరో 2000 రూపాయలు అడిగారు — చూసి కట్టండి"');
 const _fake = AskodoxVoiceKind('fake', 'Looks fake (warning)', 'ఫేక్‌లా ఉంది (హెచ్చరిక)', '"Careful -- this message looks fake. Not counted."',
@@ -51,7 +53,7 @@ const _fake = AskodoxVoiceKind('fake', 'Looks fake (warning)', 'ఫేక్‌�
 
 /// The person's own phone: every kind. A shop phone only says money that came in, refunds, collect requests and the
 /// fake warning (a shop's own debits are the owner's business, not the counter's).
-const askodoxPersonalVoiceKinds = [_in, _out, _bill, _refund, _cashback, _pending, _failed, _due, _autopay, _request, _fake];
+const askodoxPersonalVoiceKinds = [_in, _out, _bill, _refund, _cashback, _pending, _failed, _due, _autopay, _balance, _request, _fake];
 const askodoxShopVoiceKinds = [_in, _refund, _request, _fake];
 
 /// Pilot finding 2026-11-26: fifteen lines on one sheet was too many for a first look. These four are shown first (every

@@ -928,6 +928,24 @@ fun main() {
         PaymentAlertParser.unreadBankMoney("JD-NEWBNK-S", "INR 1,250.00 moved through NEFT today.") == null)
     yes("ask-net: a fake-looking message is never asked about (it is a warning)",
         PaymentAlertParser.unreadBankMoney("JD-NEWBNK-S", "INR 1,250.00 moved in your A/c 123456789012. Open bit.ly/x") == null)
+    // Owner 2026-12-17: a bank's balance SMS is clear -- said as the balance, never "did it come or go?". Made-up numbers.
+    for ((from, body, paise) in listOf(
+        Triple("AX-AXISBK-S", "Balance in your Axis Bank A/c no. XX1234 as on 17-12-26 is Rs 19706.00.", 1970600L),
+        Triple("VM-HDFCBK-S", "Available Bal in HDFC Bank A/c XX4321 as on yesterday:16-DEC-26 is INR 1,234.50. Cheques are subject to clearing.", 123450L),
+        Triple("JD-SBIINB-T", "Dear Customer, your A/C XXXXX123456 has available balance of INR 500.00 as on 17-12-26 -SBI", 50000L),
+        Triple("AD-ICICIT-S", "ICICI Bank Account XX123 Avl Bal: Rs. 8,551.00 on 17-Dec-26.", 855100L),
+    )) yes("owner 2026-12-17: balance SMS of $from", PaymentAlertParser.balanceOnly(from, body) == PaymentAlertParser.Notice("balance", paise))
+    yes("balance: a payment / limit / low-balance / fake / person's message is never 'only a balance'", listOf(
+        "AX-AXISBK-S" to "INR 500.00 credited to A/c XX1234 on 17-12-26. Avl Bal INR 20,206.00",
+        "AX-AXISBK-S" to "A/c XX1234 Dr Rs1.00 on 17-12-26. Bal: Rs 500.00",
+        "AX-AXISBK-S" to "Balance in your A/c XX1234 is below the minimum of Rs 10,000. Maintain it to avoid charges.",
+        "AX-AXISBK-S" to "Available limit on card XX1234, balance Rs 10,000",
+        "AX-AXISBK-S" to "Balance in your A/c XX1234 is Rs 5,000. See bit.ly/abc",
+        "AX-AXISBK-P" to "Balance in your Axis Bank A/c no. XX1234 is Rs 19706.00.",
+        "+91 98765 43210" to "Balance in your Axis Bank A/c no. XX1234 is Rs 19706.00.",
+    ).all { PaymentAlertParser.balanceOnly(it.first, it.second) == null })
+    yes("balance: the bank is named, the account number never", PaymentAlertParser.bankNameIn("Balance in your Axis Bank A/c no. XX1234") == "Axis Bank" &&
+        PaymentAlertParser.noticeParts("balance", 1970600, "te", "Axis Bank").joinToString(" ").let { it.contains("Axis Bank") && it.contains("19706") && it.contains("బ్యాలెన్స్ ఉంది") })
     val oddKey = PaymentAlertParser.skeleton(odd)
     yes("ask-net: once answered, the same kind of message is not asked again",
         PaymentAlertParser.unreadBankMoney("JD-NEWBNK-S", odd, mapOf(oddKey to "none")) == null)

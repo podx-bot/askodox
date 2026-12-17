@@ -231,7 +231,7 @@ void main() {
       final saved = askodoxVoiceKindsWithDefaults(const {'bill': false, 'fake': false}, askodoxPersonalVoiceKinds);
       expect(saved['bill'], isFalse);
       expect(saved['fake'], isTrue, reason: 'never switched off');
-      expect(askodoxPersonalVoiceKinds.length, 11);
+      expect(askodoxPersonalVoiceKinds.length, 12);
       expect(askodoxShopVoiceKinds.map((k) => k.id), ['in', 'refund', 'request', 'fake']);
     });
 

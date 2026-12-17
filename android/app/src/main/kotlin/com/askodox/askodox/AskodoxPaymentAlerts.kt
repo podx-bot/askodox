@@ -993,6 +993,15 @@ object AskodoxPaymentAlerts {
         }
         // TRAI: a sender id ending in -P is an advertisement -- never a payment or a notice.
         if (PaymentAlertParser.isPromoSender(title)) return mapOf("result" to "ignored")
+        // Owner 2026-12-17: "Balance in your Axis Bank A/c ... is Rs 19,706" is clear -- said as the balance, never asked
+        // about, never counted. A shop phone never says (or keeps) anyone's bank balance; an account that is OFF is silent.
+        if (!test && !summary) {
+            PaymentAlertParser.balanceOnly(title, text)?.let { n ->
+                val to = routeByAccount(context, cfg, pkg, PaymentAlertParser.accountTail(text ?: "")) ?: return mapOf("result" to "account_off")
+                if (to.optString("business_id").isNotEmpty()) return mapOf("result" to "ignored")
+                return saveNotice(context, to, pkg, n, title, text, notificationKey, whenMillis, label = PaymentAlertParser.bankNameIn(text))
+            }
+        }
         val phrases = cfg.optJSONObject("phrases")
         val more = strings(phrases?.optJSONArray("incoming"))
         val never = strings(phrases?.optJSONArray("reject"))
@@ -2126,6 +2135,7 @@ object AskodoxPaymentAlerts {
             "failed" -> PaymentAlertParser.noticeParts("failed", 30000, language)
             "due" -> PaymentAlertParser.noticeParts("bill", 96200, language, if (te) "కరెంట్" else "Electricity", 5)
             "autopay" -> PaymentAlertParser.noticeParts("autopay", 49900, language, "Netflix")
+            "balance" -> PaymentAlertParser.noticeParts("balance", 1000000, language, "Axis Bank")
             "request" -> PaymentAlertParser.noticeParts("request", 200000, language)
             "fake" -> PaymentAlertParser.noticeParts("suspect", null, language)
             // Owner 2026-11-23 (ASKODOX lines): the tune plays before the money line; hello / customer line around it.

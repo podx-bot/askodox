@@ -145,6 +145,11 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     `PaymentVoicePack.partsBudgetMs` (1.8 s when the phone can say it itself). Only an UNSURE debit waits 60 s
     (`debitWaitMs`); a clear one the bank contradicts later is taken back by the "sorry" voice.
 
+26. A bank's BALANCE SMS ("Balance in your Axis Bank A/c no. XX1234 as on ... is Rs 19706.00") is CLEAR (owner 2026-12-17):
+    `PaymentAlertParser.balanceOnly` -> notice `balance`, said "Axis Bank ఖాతాలో ... బ్యాలెన్స్ ఉంది" (switch "balance"), never
+    counted, never ❓; a shop phone stays silent. Any money / limit / low-balance word or a second amount = not only a
+    balance. Older apps: the server sends its shapes as "none" (`payment_shapes.BALANCE_SHAPES`), so they do not ask.
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.

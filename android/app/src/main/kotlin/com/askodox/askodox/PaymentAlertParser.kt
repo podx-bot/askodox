@@ -463,6 +463,32 @@ object PaymentAlertParser {
         return paymentAmounts(withoutBoilerplate(body)).firstOrNull()
     }
 
+    /**
+     * Owner 2026-12-17 (AX-AXISBK-S "Balance in your Axis Bank A/c no. XX1234 as on 17-12-26 is Rs 19706.00." was said as
+     * "I could not tell if money came or went"): a registered bank's SMS that ONLY tells the account balance. It is
+     * clear, so it is said as the balance and never asked about, never counted. Null when any money word (credited,
+     * debited, paid ...), a limit / due / minimum-balance / failed word, a second amount or a fake sign is there.
+     */
+    fun balanceOnly(title: String?, text: String?): Notice? {
+        if (!isBankSender(title) || isPromoSender(title)) return null
+        val body = text?.replace('\n', ' ')?.replace(spaces, " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (fakeSigns(body).isNotEmpty() || !ownAccountHint.containsMatchIn(body) || notBalanceOnly.containsMatchIn(body)) return null
+        val amount = amountRegex.findAll(body).toList().singleOrNull() ?: return null
+        if (!balanceWord.containsMatchIn(body.substring(0, amount.range.first))) return null
+        return toPaise(amount.groupValues[1])?.let { Notice("balance", it) }
+    }
+
+    /** "Axis Bank" / "State Bank of India" named in the message (to say whose balance it is), or null. */
+    fun bankNameIn(text: String?): String? =
+        Regex("""\b(State Bank of India|Bank of [A-Z][a-z]+|(?!Your\b|The\b|Our\b)[A-Z][A-Za-z]{1,14} Bank)\b""").find(text ?: "")?.value
+
+    private val balanceWord = Regex("""(?i)\b(?:balance|bal)\b""")
+    private val notBalanceOnly = Regex(
+        """(?i)\b(?:credited|debited|credit|debit|received|sent|paid|pay|payment|withdrawn|withdrawal|spent|deposit(?:ed)?|""" +
+            """transfer(?:red)?|trf|txn|transaction|refund(?:ed)?|purchase|cashback|reward|charges?|fee|penalty|limit|due|overdue|""" +
+            """outstanding|minimum|min|mab|amb|low|below|maintain|insufficient|failed|declined|otp|offer|loan|emi|mandate|""" +
+            """lien|hold|blocked|kyc|card|wallet|fastag|click)\b|\b(?:dr|cr)\b\.?\s*(?:by|for|with|of)?\s*(?:₹|rs|inr)""")
+
     private val askNever = Regex(
         """(?i)\botp\b|one[\s-]?time|password|\bpin\b|do\s+not\s+share|never\s+share|log(?:ged)?\s*in|\blimit\b|statement|""" +
             """\bdue\b|overdue|minimum|\boffer|pre-?approved|eligible|\bapply\b|\bloan\b|\bemi\b|reward|points|cashback|""" +
@@ -1140,6 +1166,12 @@ object PaymentAlertParser {
                 te -> "$m బ్యాంక్ మెసేజ్ వచ్చింది. డబ్బు వచ్చిందో వెళ్ళిందో అర్థం కాలేదు. యాప్‌లో ఒకసారి చెప్పండి."
                 hi -> "$m का बैंक मैसेज आया है। पैसे आए या गए, समझ नहीं आया। ऐप में एक बार बता दें।"
                 else -> "A bank message" + (if (money != null) " about $money" else "") + " came. I could not tell if money came in or went out. Please tell me once in the app."
+            }
+            // Owner 2026-12-17: a bank's balance SMS is clear -- said as the balance, never as came / went, never asked.
+            "balance" -> when {
+                te -> "${who ?: "బ్యాంక్"} ఖాతాలో $m బ్యాలెన్స్ ఉంది."
+                hi -> "${who ?: "बैंक"} खाते में $m बैलेंस है।"
+                else -> "${who ?: "Bank"} account balance is ${money ?: "in the message"}."
             }
             "autopay" -> when {
                 te -> "${who ?: ""} ఆటోపే $m సెట్ అయింది."
