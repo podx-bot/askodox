@@ -1799,13 +1799,17 @@ class UniversalAIAssistantService:
                 "action": "search_products", "entities": {**entities, "subject": entities.get("subject") or subject}}
 
     def _buying_answer(self, reply: str, said: str, history: list[dict[str, str]], locale: str, capabilities: Any,
-                       evidence: str) -> str:
+                       evidence: str, known: Any = None) -> str:
         """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
         looking ... are you looking for 5 litre? then I will show" -- a promise and a question, no help. When everything
         needed is known and the short answer still only asks, ONE quick rewrite gives the real buying help.
         Shape only (length / question mark), no word list, any product."""
         text = str(reply or "").strip()
-        if "?" not in text or len(text) >= 260:  # a ready turn asks nothing; a short answer without a question is help
+        # Real-model run 2026-12-17: "I will show cookers under 1500." -- no question, and no help either. Help names a
+        # size / figure the person did not say themselves; a short line without one only repeats the request.
+        given = set(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", f"{said} {known or ''}")))
+        new = set(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text))) - given
+        if len(text) >= 260 or ("?" not in text and (new or len(text) >= 180)):
             return text
         talk = "\n".join(f"{t.get('role')}: {str(t.get('text') or '')[:200]}" for t in (history or [])[-4:])
         try:
@@ -1816,10 +1820,11 @@ class UniversalAIAssistantService:
                 "1. which kind to take, with its size / type, and why it suits this person and budget;\n"
                 "2. what their budget usually gets (an estimate, said as 'about');\n"
                 "3. two things to check before paying, one of them about safety or warranty.\n"
-                "Never say you are searching, will show or have shown anything. Ask nothing. No shop names. An exact "
+                "No greeting. At most 70 words. Never say you are searching, will show or have shown anything, and never that you "
+                "could not check live prices. Ask nothing. No shop names. An exact "
                 "model or its price only when it stands in EVIDENCE. Output only the answer.\n\n"
                 f"TALK SO FAR:\n{talk}\n\nTHEY SAID: {str(said or '')[:600]}\n\nEVIDENCE:\n"
-                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=500)
+                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=1000)
         except Exception:  # noqa: BLE001 -- best effort, the first answer stays
             return text
         better = str(better or "").strip()
@@ -2740,7 +2745,8 @@ class UniversalAIAssistantService:
             reply = answer_card.trim_to_length(reply, chose["asked_length"])
             if brain["search_ready"] and transactional and domain == "PRODUCT" \
                     and action not in {"search_videos", "find_local", "act_on_option", "order", "book"}:
-                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block)
+                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block,
+                                            brain["state"]["facts"])
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
@@ -2752,6 +2758,7 @@ class UniversalAIAssistantService:
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
             if (grounding is not None and not grounding["verified"] and self._needs_lookup(clean)
+                    and not chose["make"]  # a poster / file of the person's own words states no live fact
                     and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"

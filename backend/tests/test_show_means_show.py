@@ -60,3 +60,13 @@ def test_options_on_screen_are_left_alone(monkeypatch):
     out = svc.decide("home delivery please", locale="en", capabilities=["suggestions"], history=ASKED,
                      searched_for={"subject": "pressure cooker"})
     assert out["search_ready"] is False
+
+
+def test_a_bare_promise_is_not_an_answer(monkeypatch):
+    """Real-model run 2026-12-17: ready, but the reply only repeated the request."""
+    svc, _ = _svc(monkeypatch)
+    facts = {"item": "pressure cooker", "budget_max": "1500"}
+    assert svc._buying_answer("I will show pressure cookers under Rs 1,500.", "cookers under fifteen hundred", [], "en",
+                              [], "", facts) == GOOD
+    helpful = "For five people take a 7 kg one."
+    assert svc._buying_answer(helpful, "washing machine under 10000", [], "en", [], "", {"people": "5"}) == helpful
