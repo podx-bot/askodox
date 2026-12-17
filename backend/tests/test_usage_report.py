@@ -134,6 +134,7 @@ def test_no_numbers_yet_is_said_not_guessed(tmp_path):
 
 
 def test_desk_shows_only_allowed_blocks_and_longest_wait_first(tmp_path):
+    now = datetime.now(timezone.utc)  # the ticket store works out OVERDUE with the real clock
     db = str(tmp_path / "s.db")
     NOW = datetime.now(timezone.utc)  # overdue is judged by the real clock in the ticket store: a fixed day broke a day later
     from app.repositories.hybrid_support_repository import SupportEscalationRepository
@@ -143,16 +144,16 @@ def test_desk_shows_only_allowed_blocks_and_longest_wait_first(tmp_path):
     with sqlite3.connect(db) as c:
         info = c.execute("PRAGMA table_info(support_escalations)").fetchall()
         for n, (status, hours) in enumerate((("OPEN", 1), ("OPEN", 50), ("WAITING_FOR_USER", 90), ("CLOSED", 99)), 1):
-            at = (NOW - timedelta(hours=hours)).isoformat()
+            at = (now - timedelta(hours=hours)).isoformat()
             cols = {x[1]: 0 if "INT" in (x[2] or "").upper() else "" for x in info if x[3] and x[4] is None}
             cols.update(id=n, status=status, created_at=at, updated_at=at, issue=f"t{n}",
-                        sla_due_at=(NOW - timedelta(hours=hours) + timedelta(hours=24)).isoformat())
+                        sla_due_at=(now - timedelta(hours=hours) + timedelta(hours=24)).isoformat())
             c.execute(f"INSERT INTO support_escalations({','.join(cols)}) VALUES({','.join('?' * len(cols))})",
                       list(cols.values()))
-    out = desk(db, lambda p: p == "support:view", now=NOW)
+    out = desk(db, lambda p: p == "support:view", now=now)
     assert [w["id"] for w in out["waiting"]] == [2, 1] and out["overdue"] == 1 and out["waiting_for_user"] == 1
     assert {b["id"] for b in out["blocks"]} == {"tickets", "recharge"}
-    assert len(desk(db, lambda p: True, now=NOW)["blocks"]) == 6
+    assert len(desk(db, lambda p: True, now=now)["blocks"]) == 6
 
 
 def test_every_page_is_placed_under_seven_headings():

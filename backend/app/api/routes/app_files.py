@@ -7,6 +7,7 @@ app falls back to the phone's own font / the light companion when a fetch fails:
   (SIL Open Font License, ``OFL.txt`` beside them).
 * ``companion-engine.html`` -- the Human HD companion page (three.js + three-vrm).
 * ``buddy-<animal>-<pose>-v1.webp`` -- the talking friend's pictures (owner 2026-12-12, docs/designs/askodox-buddy).
+* ``pet-brownie-<action>-v1.mp4`` -- Brownie's sample pet videos (owner 2026-12-17).
 * ``askodox-detect-v1.tflite`` / ``askodox-sound-v1.tflite`` -- the Camera AI object finder and sound finder (Google's
   EfficientDet-Lite0 and YAMNet, Apache 2.0, ``camera-ai-models-NOTICE.txt``); the app checks their sha256.
 
@@ -30,7 +31,7 @@ DOWNLOADED_FONT_FAMILIES = (
 )
 
 _TYPES = {".ttf": "font/ttf", ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8",
-          ".tflite": "application/octet-stream", ".webp": "image/webp"}
+          ".tflite": "application/octet-stream", ".webp": "image/webp", ".mp4": "video/mp4"}
 
 # Camera AI models (owner 2026-12-11, docs/designs/camera-ai-modes). A new model gets a NEW name (-v2), never the same
 # name with other bytes: phones keep the file and check it against the sha256 in the app.
@@ -42,11 +43,16 @@ BUDDY_ANIMALS = ("chick", "calf", "puppy", "elephant")
 BUDDY_POSES = ("idle", "talk", "eat", "laugh", "sleepy", "cheer")
 BUDDY_FILES = tuple(f"buddy-{animal}-{pose}-v1.webp" for animal in BUDDY_ANIMALS for pose in BUDDY_POSES)
 
+# Brownie's sample pet videos (owner 2026-12-17: his own dog, AI-made from its photo, free for everyone). The app's list
+# is lib/features/buddy/pet_videos.dart. A changed clip gets a NEW name (-v2).
+PET_VIDEOS = ("biscuit", "milk", "chicken", "rice", "walk", "party", "hospital", "vaccine")
+PET_VIDEO_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in PET_VIDEOS)
+
 ALLOWED = frozenset(
     [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES for weight in ("Regular", "Bold")]
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
-    + list(BUDDY_FILES)
+    + list(BUDDY_FILES) + list(PET_VIDEO_FILES)
 )
 
 
