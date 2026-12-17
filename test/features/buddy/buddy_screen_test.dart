@@ -161,7 +161,7 @@ void main() {
     for (final video in askodoxPetVideos) {
       expect(find.byKey(Key('askodoxPetVideo-${video.id}')), findsOneWidget);
     }
-    expect(find.byKey(const Key('askodoxPetVideosSoon')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxPetVideosOwn')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxPetVideo-walk')));
     await tester.tap(find.byKey(const Key('askodoxPetVideo-walk')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));

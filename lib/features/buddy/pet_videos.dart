@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
 import 'buddy_store.dart';
+import 'own_pet.dart';
 
 /// Brownie's real-looking videos (owner 2026-12-17): the owner's own dog eating, walking, at a party, at the vet.
 /// Samples for everyone, free. The files come once from `/api/app-files` (backend app_files.PET_VIDEO_FILES) and stay
@@ -33,8 +34,11 @@ String _t(String lang, String en, String te, String hi) => lang == 'te' ? te : (
 
 /// The strip on "My talking friend" that opens Brownie's videos.
 class AskodoxPetVideosStrip extends StatelessWidget {
-  const AskodoxPetVideosStrip({super.key, required this.lang, this.onOpen});
+  const AskodoxPetVideosStrip({super.key, required this.lang, this.onOpen, this.own = true});
   final String lang;
+
+  /// The own-pet button is shown (never in Kids mode: it takes photos and may take credits).
+  final bool own;
 
   /// Runs before the sheet opens (the friend stops talking: two voices never play at once).
   final Future<void> Function()? onOpen;
@@ -48,7 +52,7 @@ class AskodoxPetVideosStrip extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: () async {
             await onOpen?.call();
-            if (context.mounted) await askodoxShowPetVideos(context, lang);
+            if (context.mounted) await askodoxShowPetVideos(context, lang, own: own);
           },
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
@@ -65,17 +69,18 @@ class AskodoxPetVideosStrip extends StatelessWidget {
       );
 }
 
-Future<void> askodoxShowPetVideos(BuildContext context, String lang) => showModalBottomSheet<void>(
+Future<void> askodoxShowPetVideos(BuildContext context, String lang, {bool own = true}) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: AskodoxLook.bg,
-      builder: (_) => AskodoxPetVideosSheet(lang: lang),
+      builder: (_) => AskodoxPetVideosSheet(lang: lang, own: own),
     );
 
 class AskodoxPetVideosSheet extends StatefulWidget {
-  const AskodoxPetVideosSheet({super.key, required this.lang});
+  const AskodoxPetVideosSheet({super.key, required this.lang, this.own = true});
   final String lang;
+  final bool own;
 
   @override
   State<AskodoxPetVideosSheet> createState() => _AskodoxPetVideosSheetState();
@@ -189,13 +194,25 @@ class _AskodoxPetVideosSheetState extends State<AskodoxPetVideosSheet> {
         ]),
         const SizedBox(height: 12),
         Text(
-          _t(lang, 'Videos made by AI from Brownie\'s photo. Videos of your own pet are coming soon.',
-              'బ్రౌనీ ఫోటోతో AI చేసిన వీడియోలు. మీ సొంత పెట్ ఫోటోతో కూడా త్వరలో వస్తాయి.',
-              'ब्राउनी की फोटो से AI ने बनाए वीडियो। आपके अपने पेट के वीडियो भी जल्द आएँगे।'),
-          key: const Key('askodoxPetVideosSoon'),
+          _t(lang, 'Videos made by AI from Brownie\'s photo.', 'బ్రౌనీ ఫోటోతో AI చేసిన వీడియోలు.', 'ब्राउनी की फोटो से AI ने बनाए वीडियो।'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14, color: AskodoxLook.muted),
         ),
+        if (widget.own) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 56,
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('askodoxPetVideosOwn'),
+              onPressed: () async {
+                await _player?.pause();
+                if (context.mounted) await askodoxShowOwnPet(context, lang);
+              },
+              child: Text(_t(lang, 'Make it with my own pet', 'నా పెట్ ఫోటోతో చేయి', 'मेरे पेट की फोटो से बनाओ'), textAlign: TextAlign.center),
+            ),
+          ),
+        ],
       ]),
     );
   }

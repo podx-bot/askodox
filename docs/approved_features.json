@@ -7146,6 +7146,22 @@
         {
           "method": "GET",
           "path": "/api/app-files/{name}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/buddy/pet"
+        },
+        {
+          "method": "POST",
+          "path": "/api/buddy/pet/videos"
+        },
+        {
+          "method": "GET",
+          "path": "/api/buddy/pet/videos/{video_id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/buddy/pet"
         }
       ],
       "dependencies": [
@@ -7165,7 +7181,7 @@
         },
         {
           "date": "2026-12-17",
-          "change": "Brownie's 8 sample pet videos (the owner's own dog, AI-made, free) open from the friend page; own-pet videos are said as coming soon."
+          "change": "Brownie's 8 sample pet videos (the owner's own dog, AI-made, free) open from the friend page; the person's own pet: photos -> best one picked, people cut out -> yes -> action -> video (docs/designs/own-pet-videos; staff / testers until AI Credits charging is on)."
         }
       ],
       "id": "askodox_buddy",
@@ -7180,11 +7196,13 @@
         "backend": [
           "tests/test_buddy.py",
           "tests/test_app_files.py",
-          "tests/test_chat_actions.py"
+          "tests/test_chat_actions.py",
+          "tests/test_pet_videos.py"
         ],
         "flutter": [
           "test/features/buddy/buddy_logic_test.dart",
-          "test/features/buddy/buddy_screen_test.dart"
+          "test/features/buddy/buddy_screen_test.dart",
+          "test/features/buddy/own_pet_test.dart"
         ]
       },
       "ui": {
@@ -7205,7 +7223,9 @@
           "askodoxBuddySwap",
           "askodoxBuddyNoThanks",
           "askodoxPetVideosOpen",
-          "askodoxPetVideosSheet"
+          "askodoxPetVideosSheet",
+          "askodoxPetVideosOwn",
+          "askodoxOwnPetSheet"
         ],
         "symbols": [
           "AskodoxBuddyScreen",
@@ -7220,7 +7240,9 @@
           "askodoxBuddyHelloDue",
           "askodoxBuddyCleanName",
           "AskodoxPetVideosStrip",
-          "askodoxPetVideos"
+          "askodoxPetVideos",
+          "AskodoxOwnPetSheet",
+          "askodoxOwnPetWords"
         ]
       }
     },
