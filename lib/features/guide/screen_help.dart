@@ -1333,16 +1333,16 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఇంకా సమస్య ఉందా? "report పంపు" నొక్కితే ఫోన్ కంపెనీ పేరు, app వెర్షన్, ఈ లైన్లు మాత్రమే వెళ్తాయి. మీరు "పంపు" నొక్కితేనే.',
   ]),
   '/me/buddy': _H('My talking friend', 'నా బొమ్మ', [
-    'Pick a friend (chick, calf, puppy or baby elephant) and tap Yes. Tap the pencil to give it a name.',
+    'Pick a friend (chick, calf or baby elephant) and tap Yes. Tap the pencil to give it a name.',
     'Talk: tap the mic and say something; it says your words back in its funny voice. Feed: pick a food. Tickle: tap the friend. Your recording is not kept.',
     'Video: tap Yes, say a line, watch the 10 second video. It asks before putting it on your WhatsApp status; Kids mode never shares.',
-    'Watch Brownie\'s videos: tap it, then tap biscuit, milk, walk, party or any other to see a real-looking dog do it.',
+    'Brownie: tap him among the friends, then tap biscuit, milk, walk, party or any other to see a real-looking dog do it.',
     'Your own pet: in the same box tap Make it with my own pet, give photos, tap Yes, then tap what it should do. Where it is open, the video comes in a minute or two.',
   ], [
-    'ఒక బొమ్మను ఎంచుకుని అవును నొక్కండి (కోడిపిల్ల, దూడ, కుక్కపిల్ల, ఏనుగు పిల్ల). పెన్సిల్ నొక్కి పేరు పెట్టండి.',
+    'ఒక బొమ్మను ఎంచుకుని అవును నొక్కండి (కోడిపిల్ల, దూడ, ఏనుగు పిల్ల). పెన్సిల్ నొక్కి పేరు పెట్టండి.',
     'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; మీ మాటలే సరదా గొంతుతో మళ్ళీ చెప్తుంది. తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
     'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
-    'బ్రౌనీ వీడియోలు చూడు: అది నొక్కి బిస్కెట్, పాలు, వాకింగ్, పార్టీ ఇలా ఏదైనా నొక్కితే నిజమైన కుక్కలా చేసే వీడియో వస్తుంది.',
+    'బ్రౌనీ: బొమ్మల మధ్యలో బ్రౌనీని నొక్కి బిస్కెట్, పాలు, వాకింగ్, పార్టీ ఇలా ఏదైనా నొక్కితే నిజమైన కుక్కలా చేసే వీడియో వస్తుంది.',
     'మీ సొంత పెట్: అదే బాక్స్‌లో నా పెట్ ఫోటోతో చేయి నొక్కి, ఫోటోలు ఇచ్చి, అవును నొక్కి, ఏం చేయాలో నొక్కండి. తెరిచి ఉన్న వాళ్ళకి ఒకటి రెండు నిమిషాల్లో వీడియో వస్తుంది.',
   ]),
   '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
