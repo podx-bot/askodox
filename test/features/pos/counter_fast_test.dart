@@ -122,6 +122,7 @@ void main() {
   final whatsapp = <(String, String)>[];
 
   Future<void> pump(WidgetTester tester, {List<Map<String, Object?>> tables = const []}) async {
+    AskodoxFastBillDesk.resetForTests();
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(380, 780); // a phone
     tester.view.devicePixelRatio = 1;
@@ -294,12 +295,14 @@ void main() {
     expect(find.byKey(const Key('askodoxDeliveryRapido-dsk1')), findsOneWidget);
     expect(find.byKey(const Key('askodoxDeliveryPorter-dsk1')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxDeliveryAskAgain-dsk1')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxDeliveryAskAgain-dsk1')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(api.calls, contains('POST /api/pos/businesses/b1/desk/orders/dsk1/ride'));
     api.deliveries.first.addAll({'state': 'picked', 'rider': 'Rapido'});
     await look(tester);
     await tester.ensureVisible(find.byKey(const Key('askodoxDeliveryGot-dsk1')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxDeliveryGot-dsk1')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(api.body('/desk/orders/dsk1/advance')['stage'], 'delivered');
@@ -348,6 +351,7 @@ void main() {
     await tap(tester, 'askodoxCounterRider-r1');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.byKey(const Key('askodoxCounterPaid-cash')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxCounterPaid-cash')));
     await tester.pump(const Duration(milliseconds: 500));
     await sent(tester);
