@@ -7151,6 +7151,10 @@
           "path": "/api/buddy/video"
         },
         {
+          "method": "POST",
+          "path": "/api/buddy/answer"
+        },
+        {
           "method": "GET",
           "path": "/api/app-files/{name}"
         },
@@ -7189,6 +7193,10 @@
         {
           "date": "2026-12-17",
           "change": "Brownie's 8 sample pet videos (the owner's own dog, AI-made, free) open from the friend page; the person's own pet: photos -> best one picked, people cut out -> yes -> action -> video (docs/designs/own-pet-videos; staff / testers until AI Credits charging is on)."
+        },
+        {
+          "date": "2026-12-17",
+          "change": "Owner: Brownie like a talking cat, no video mark. Brownie (puppy) is picked like the others and moves in real loops (AskodoxBrownieFace replaces AskodoxPetVideosTile); every friend repeats the words, then answers (POST /api/buddy/answer, 25 a person a day). Design docs/designs/brownie-talks."
         }
       ],
       "id": "askodox_buddy",
@@ -7249,7 +7257,7 @@
           "AskodoxPetVideosStrip",
           "askodoxPetVideos",
           "AskodoxOwnPetSheet",
-          "AskodoxPetVideosTile",
+          "AskodoxBrownieFace",
           "askodoxOwnPetWords"
         ]
       }

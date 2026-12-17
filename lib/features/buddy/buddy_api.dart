@@ -40,7 +40,15 @@ AskodoxBuddyMiss _missOf(ApiFailure failure) {
 List<double> _levels(Object? raw) =>
     raw is List ? [for (final v in raw) (v is num ? v.toDouble() : 0.0).clamp(0.0, 1.0)] : const <double>[];
 
-/// The three server jobs (backend/app/api/routes/buddy.py). Signed in; free.
+/// What the friend answers: always the words, the voice when there is one. [serious] = a help line, never in the funny voice.
+class AskodoxBuddyAnswer {
+  const AskodoxBuddyAnswer(this.text, this.audio, {this.serious = false});
+  final String text;
+  final AskodoxBuddyAudio? audio;
+  final bool serious;
+}
+
+/// The server jobs (backend/app/api/routes/buddy.py). Signed in; free.
 class AskodoxBuddyApi {
   AskodoxBuddyApi(this._api);
   final SignedApiClient _api;
@@ -59,6 +67,23 @@ class AskodoxBuddyApi {
           levelMs: (data['level_ms'] as num?)?.toInt() ?? 60));
     }
     return AskodoxBuddyResult.miss(_missOf((out as ApiError<Map<String, Object?>>).failure));
+  }
+
+  /// The friend's own answer to the same recording; null = none (no words, today's answers are over, no net): it has
+  /// already said the words back, so the page simply goes on.
+  Future<AskodoxBuddyAnswer?> answer(Uint8List recording, String animal, String mode,
+      {required String name, required String lang}) async {
+    final out = await _api.post<Map<String, Object?>>('/api/buddy/answer',
+        body: {'audio_b64': base64Encode(recording), 'character': animal, 'mode': mode, 'name': name, 'lang': lang},
+        options: const ApiRequestOptions(timeout: Duration(seconds: 25)));
+    if (out is! ApiSuccess<Map<String, Object?>>) return null;
+    final data = out.data;
+    final text = '${data['text'] ?? ''}'.trim();
+    if (text.isEmpty) return null;
+    final bytes = base64Decode('${data['audio_b64'] ?? ''}');
+    return AskodoxBuddyAnswer(text,
+        bytes.isEmpty ? null : AskodoxBuddyAudio(bytes, _levels(data['levels']), levelMs: (data['level_ms'] as num?)?.toInt() ?? 60),
+        serious: data['serious'] == true);
   }
 
   /// A fixed line (hello, yum, giggle ...), said once by the app voice and kept on the server.

@@ -238,3 +238,78 @@ def test_dart_lines_match_the_server():
     for names in buddy.NAMES.values():
         for name in names.values():
             assert f"'{name}'" in dart, name
+
+
+# --- the answer (docs/designs/brownie-talks) -------------------------------------------------------------------
+
+def _answer(said, written="చికెన్ పెడితే ఇప్పుడే తినేస్తా!", voice=True, character="puppy"):
+    from app.services import buddy_answer
+
+    asked = []
+
+    def write(prompt):
+        asked.append(prompt)
+        return written
+
+    out = buddy_answer.answer(
+        _m4a(1.0), character, "kids", "te", "", hear=lambda audio, lang: {"success": True, "transcript": said},
+        write=write, speak=lambda text, lang: {"success": True, "content": _mp3()} if voice else {"success": False})
+    return out, asked
+
+
+def test_the_friend_answers_in_its_own_voice():
+    out, asked = _answer("బ్రౌనీ అన్నం తిన్నావా")
+    assert out["text"] == "చికెన్ పెడితే ఇప్పుడే తినేస్తా!" and out["audio"] and out["levels"] and not out["serious"]
+    assert "బ్రౌనీ అన్నం తిన్నావా" in asked[0] and "small child" in asked[0] and "You are బ్రౌనీ" in asked[0]
+
+
+def test_no_voice_engine_still_gives_the_words():
+    out, _ = _answer("hello", voice=False)
+    assert out["text"] and out["audio"] == b""
+
+
+def test_a_cry_for_help_gets_the_help_line_not_a_joke():
+    out, asked = _answer("నాకు బతకాలని లేదు")
+    assert out["serious"] and "14416" in out["text"] and not asked
+
+
+def test_the_answer_is_one_clean_line():
+    from app.services import buddy_answer
+
+    assert buddy_answer.clean('[laughs] **Woof!** 😀 see www.bad.com "now"') == "Woof! see now"
+    assert len(buddy_answer.clean("I love walks. " * 40)) <= buddy_answer.MAX_LETTERS
+    with pytest.raises(buddy.BuddyError) as error:
+        _answer("hi", written="")
+    assert error.value.code == "NO_ANSWER"
+
+
+def test_route_answer_is_capped_and_gives_back(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    from app.services import buddy_answer
+
+    made = {"text": "Woof!", "audio": b"abc", "levels": [0.5], "serious": False}
+    monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
+    monkeypatch.setitem(buddy.DAILY, "answer", 2)
+    body = {"audio_b64": base64.b64encode(_m4a(0.5)).decode(), "character": "puppy", "mode": "fun", "lang": "te"}
+    r = client.post("/api/buddy/answer", json=body)
+    assert r.status_code == 200 and r.json()["text"] == "Woof!" and r.json()["level_ms"] == 60
+
+    def nothing(*a, **k):
+        raise buddy.BuddyError(503, "NO_ANSWER", "x")
+
+    monkeypatch.setattr(buddy_answer, "answer", nothing)
+    assert client.post("/api/buddy/answer", json=body).status_code == 503  # given back
+    monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
+    assert client.post("/api/buddy/answer", json=body).status_code == 200
+    assert client.post("/api/buddy/answer", json=body).status_code == 429
+    monkeypatch.setitem(buddy.DAILY, "answer", 99)
+    monkeypatch.setitem(buddy.DAILY, "answer_all", 1)
+    assert client.post("/api/buddy/answer", json=body).status_code == 429
+
+
+def test_brownies_video_is_the_real_dog():
+    assert buddy.brownie_loop(APP_FILES_DIR)
+    made = buddy.funny_voice(_m4a(2.0), "puppy", "fun")
+    clip = buddy.make_video(made["audio"], made["levels"], made["seconds"], "puppy", "బ్రౌనీ", "", APP_FILES_DIR)
+    assert clip[4:8] == b"ftyp" and len(clip) < 2_000_000
+    assert 1.5 < _len_of(clip, ".mp4") < 3.5
