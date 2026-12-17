@@ -38,7 +38,9 @@ from app.services import shop_free_core, shop_plans
 
 AUDIENCE = "ai_credits"
 FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video_study", "shop_message",
-            "auto_dub", "skill_run", "photo_read")
+            "auto_dub", "skill_run", "photo_read", "pet_video")
+# pet_video (owner 2026-12-17): one AI video of the person's own pet. The engine bills ASKODOX per second, so it is never sold
+# under the floor below, even when staff left the rate at 0.
 # (shop plans, owner 2026-12-16: a plan's own credits sit in the same ledger under the mode "plan:<term>"; a shop's voice
 # bill / photo after its limit is a ``spend`` with the feature shop_voice / shop_photo, only on the owner's "go on".)
 # photo_read (owner 2026-12-16): the AI only READS a photo (bill, notes, count, shelf, camera still). ``image`` = a
@@ -53,7 +55,9 @@ FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video
 # the shop OWNER switched "send by itself" on. The owner's own manual sending (his WhatsApp, one tap) stays free for
 # ever. One price per message (staff set it; Meta's charge, when there is one, is part of it). While charging is ON a
 # message never costs less than MIN_RATE_PAISE, even when staff left the rate at 0.
-MIN_RATE_PAISE = {"shop_message": 5}
+MIN_RATE_PAISE = {"shop_message": 5, "pet_video": 4500}
+# Costly to ASKODOX per use: never given by "free uses a day", never for less than the whole price.
+FULL_PRICE = frozenset({"pet_video"})
 # Owner 2026-11-23: the shop's everyday tools (payment voice, quick bill, dues, sales reports) are free for ever --
 # they are never a credits feature, never carry a rate, and a reserve for one always answers free.
 assert not set(FEATURES) & set(shop_free_core.keys()), "a free-forever shop tool can never be an AI Credits feature"
@@ -381,7 +385,8 @@ class AiCredits:
                 conn.execute("COMMIT")
                 return {"charged": existing["kind"] == "usage", "paise": -int(existing["delta_paise"]),
                         "mode": existing["mode"], "repeat": True}
-            if rate <= 0 or self._used_today(conn, user_id, feature) < settings["free_per_day"][feature]:
+            if rate <= 0 or (feature not in FULL_PRICE
+                             and self._used_today(conn, user_id, feature) < settings["free_per_day"][feature]):
                 self._insert(conn, user_id, "live", 0, "free", f"use:{ref}", feature=feature)
                 conn.execute("COMMIT")
                 return {"charged": False, "free": True, "paise": 0}
@@ -404,7 +409,7 @@ class AiCredits:
                 conn.execute("COMMIT")
                 out = {"charged": True, "paise": rate, "mode": mode}
                 return {**out, "pack_paise": rest} if from_free else out
-            if from_free:  # the last of today's free part still gives one whole use
+            if from_free and feature not in FULL_PRICE:  # the last of today's free part still gives one whole use
                 self._insert(conn, user_id, FREE_MODE, -from_free, "usage", f"use:{ref}", feature=feature)
                 conn.execute("COMMIT")
                 return {"charged": True, "paise": from_free, "mode": FREE_MODE, "pack_paise": 0}

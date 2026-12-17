@@ -11,6 +11,7 @@ import 'package:podx/features/buddy/buddy_corner.dart';
 import 'package:podx/features/buddy/buddy_logic.dart';
 import 'package:podx/features/buddy/buddy_screen.dart';
 import 'package:podx/features/buddy/buddy_store.dart';
+import 'package:podx/features/buddy/pet_videos.dart';
 import 'package:podx/features/money_home/money_home_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -151,5 +152,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('Brownie videos open from the friend page; with no net it says so', (tester) async {
+    await _pump(tester, const AskodoxBuddyScreen());
+    await tester.ensureVisible(find.byKey(const Key('askodoxPetVideosOpen')));
+    await tester.tap(find.byKey(const Key('askodoxPetVideosOpen')));
+    await tester.pumpAndSettle();
+    for (final video in askodoxPetVideos) {
+      expect(find.byKey(Key('askodoxPetVideo-${video.id}')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('askodoxPetVideosOwn')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxPetVideo-walk')));
+    await tester.tap(find.byKey(const Key('askodoxPetVideo-walk')));
+    final sorry = find.text('The video did not come. Check the net and tap again.');
+    for (var i = 0; i < 40 && sorry.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25))); // real file steps
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('The video did not come. Check the net and tap again.'), findsOneWidget);
   });
 }

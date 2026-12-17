@@ -198,6 +198,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "కెమెరాతో పని: ఫోటోలు చదువుతాం, దాచం; స్టాఫ్ కెమెరాతో సేవ్ చేసిన బిల్లు చిన్న ఫోటో యజమాని కోసం 90 రోజులు; చేసిన వీడియో 24 గంటలు."},
     {"id": "buddy", "en": "Talking friend: your voice is changed and sent back at once, never kept; a made video is not kept on our server.",
      "te": "నా బొమ్మ: మీ గొంతును మార్చి వెంటనే తిరిగి పంపుతాం, దాచం; చేసిన వీడియో మా సర్వర్‌లో ఉండదు."},
+    {"id": "own_pet_videos", "en": "Your own pet: the one photo chosen (people cut out) and its AI videos are kept until you delete them or your account; the other photos are not kept. The photo goes to our video AI partner only to make the video.",
+     "te": "మీ సొంత పెట్: ఎంచుకున్న ఒక ఫోటో (మనుషులని కట్ చేసి), దాని AI వీడియోలు మీరు తీసేసే వరకు లేదా అకౌంట్ తీసేసే వరకు ఉంటాయి; మిగతా ఫోటోలు దాచం. వీడియో చేయడానికి మాత్రమే ఆ ఫోటో మా వీడియో AI భాగస్వామికి వెళ్తుంది."},
     {"id": "camera_ai", "days": 30, "en": "Camera AI: pictures and sounds stay on the phone, nothing is sent; only an alert's kind and time (and which phones you paired) are kept, alerts 30 days.",
      "te": "కెమెరా AI: ఫోటోలు, శబ్దాలు ఫోన్‌లోనే ఉంటాయి, ఎక్కడికీ పంపం; అలర్ట్ రకం, సమయం (మీరు జత చేసిన ఫోన్లు) మాత్రమే, అలర్ట్‌లు 30 రోజులు."},
     {"id": "outbound_taps", "days": 90, "en": "Taps on links to other sites (Amazon, Flipkart, insurance and others): the site's name, the kind of item, the search (never one with numbers, ids or health / money-trouble words), a coded app id (never your name or number) and your town; 90 days, then only day totals without any id or search for 400 days.",

@@ -250,6 +250,11 @@ def erase_account(db_path: str, user_id: str) -> dict:
             dub = AutoDub(db_path)
             dub.delete_voice(user_id)
             dub.delete_user_jobs(user_id)
+        if "own_pets" in tables:  # the pet's photo and its videos
+            from app.services.pet_videos import PetVideos
+
+            conn.commit()
+            PetVideos(db_path).erase_user(user_id)
         if "app_calls" in tables:  # in-app call records + call settings go with the account
             for sql in ("DELETE FROM app_call_ice WHERE call_id IN (SELECT id FROM app_calls WHERE caller=? OR callee=?)",
                         "DELETE FROM app_calls WHERE caller=? OR callee=?"):

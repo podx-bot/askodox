@@ -723,6 +723,9 @@ def create_app() -> FastAPI:
     from app.api.routes.buddy import router as buddy_router
 
     app.include_router(buddy_router)
+    from app.api.routes.pet_videos import router as pet_videos_router
+
+    app.include_router(pet_videos_router)  # owner 2026-12-17, docs/designs/own-pet-videos
     from app.api.routes.shop_autosetup import router as shop_autosetup_router
 
     app.include_router(shop_autosetup_router)
