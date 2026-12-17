@@ -20,6 +20,8 @@ import '../data/pos_raster.dart';
 import '../data/pos_repository.dart';
 import '../domain/escpos.dart';
 import '../../fast_bill/bill_pad_logic.dart';
+import '../../fast_bill/delivery_live.dart';
+import '../../fast_bill/delivery_live_logic.dart' show askodoxSplitBillPlace;
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart';
@@ -196,15 +198,50 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     _makeOrder({'kind': 'takeaway', 'payments': result.payments, if (customerId != null) 'customer_id': customerId});
   }
 
-  /// Parcel = how it is paid is the last tap; Table / Delivery open their one question at once.
-  Future<void> _pickKind(String kind) async {
-    if (_issuing) return;
-    setState(() => _kind = kind);
-    if (kind == 'dine_in' || kind == 'delivery') await _sendToKitchen();
+  /// Delivery in two taps (owner 2026-12-17: no number, no map, no page in between): how it is paid sends it. The place is
+  /// said if the cashier likes, before or after; the live card asks the shop's own people and says the rest.
+  void _deliver(String pay) {
+    if (_issuing || _tooLittle()) return;
+    _makeOrder({
+      'kind': 'delivery',
+      for (final e in (_delivery ?? const <String, Object?>{}).entries)
+        if (e.key != 'rider_label' && e.key != 'kind' && (e.key == 'rider' || (e.value != null && '${e.value}'.isNotEmpty))) e.key: e.value,
+      'pay': pay,
+    });
   }
 
+  /// "Near the bus stand, cash" on the delivery row: the place is kept, a way of paying sends it.
+  void _deliverySaid(String words) {
+    final heard = askodoxHearBill(words, const []);
+    final said = askodoxHearDeliverySaid(heard.order);
+    final pay = switch (heard.pay) { 'cash' => 'cash', 'online' => 'upi', _ => null };
+    if (said.place.isEmpty && said.phone.isEmpty && pay == null) {
+      askodoxPosSnack(context, askodoxPosTe(context) ? 'వినబడలేదు. మళ్ళీ చెప్పండి, లేదా అలాగే పంపండి.' : 'Not heard. Say it again, or just send.');
+      return;
+    }
+    setState(() {
+      _kind = 'delivery';
+      _delivery = {
+        ...?_delivery,
+        if (said.place.isNotEmpty) ...{'address': said.place, 'lat': null, 'lng': null},
+        if (said.phone.isNotEmpty) 'phone': said.phone,
+      };
+    });
+    if (pay != null) _deliver(pay);
+  }
+
+  /// Parcel / Delivery = how it is paid is the last tap; Table opens its one question at once.
+  Future<void> _pickKind(String kind) async {
+    if (_issuing) return;
+    setState(() {
+      _kind = kind;
+      if (kind == 'delivery') _delivery ??= _customerPlace();
+    });
+    if (kind == 'dine_in') await _sendToKitchen();
+  }
+
+  /// The table, or a delivery filled in full (an earlier customer, the map, a chosen person).
   Future<void> _sendToKitchen() async {
-    final te = askodoxPosTe(context);
     if (_issuing) return;
     final kind = _kind;
     final total = _totalNow;
@@ -215,51 +252,13 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             totalPaise: total, before: kind == 'delivery' ? _delivery ?? _customerPlace() : null);
     if (!mounted) return;
     if (extra == null) {
-      setState(() {
-        _kind = 'now';
-        _delivery = null;
-      });
+      if (kind == 'dine_in') setState(() => _kind = 'now');
       return;
     }
     if (kind == 'dine_in') return _makeOrder(extra);
-    final bill = AskodoxFastBill(
-        lines: lines!, summary: _said, showPaise: total, order: {for (final e in extra.entries) if (e.key != 'rider_label') e.key: e.value});
-    final desk = ref.read(askodoxFastBillDeskProvider(widget.businessId));
-    setState(() => _issuing = true);
-    void fresh() => setState(() {
-          _newCart();
-          _kind = 'now';
-          _customer = null;
-          _customerPrices = const {};
-        });
-    try {
-      final out = await ref.read(askodoxPosRepositoryProvider).deskFast(widget.businessId, AskodoxFastBillDesk.orderBody(bill));
-      if (!mounted) return;
-      final (cash, online) = bill.taken;
-      ref.read(askodoxMoneySaidProvider)(cash: cash, online: online);
-      fresh();
-      unawaited(showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => AskodoxCounterDeliverySent(businessId: widget.businessId, result: out),
-      ));
-    } on AskodoxPosException catch (e) {
-      if (e.retryable || e.kind == 'sign_in') {
-        desk.keep(bill); // it may have arrived: the same order goes again by itself, it is never typed again
-        if (mounted) fresh();
-      } else if (mounted) {
-        askodoxPosSnack(context, e.message(te));
-        setState(() {
-          _kind = 'now';
-          _delivery = extra;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _issuing = false);
-    }
+    _delivery = extra;
+    _deliver('${extra['pay'] ?? ''}');
   }
-
   AskodoxJson? _customerPlace() {
     final phone = askodoxTenDigits('${_customer?['phone'] ?? ''}');
     return phone.length == 10 ? {'phone': phone, 'name': '${_customer!['name'] ?? ''}', 'address': '${_customer!['address'] ?? ''}'} : null;
@@ -1054,7 +1053,9 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   bool _fastWay(String words) {
     final refs = _itemRefs();
     final way = askodoxHearOrderWay(words, refs);
-    if (way.kind.isEmpty || _issuing) return false;
+    final delivery = way.kind == 'delivery' || (way.kind.isEmpty && _kind == 'delivery' && _cart.isNotEmpty);
+    if ((way.kind.isEmpty && !delivery) || _issuing) return false;
+    if (delivery) return _fastDelivery(way, refs);
     final heard = askodoxHearBill(way.rest, refs);
     if (_cart.isEmpty) {
       if (!heard.clear || heard.lines.any((l) => askodoxAsksPrice(_product(l.item.id)!))) return false;
@@ -1065,10 +1066,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       return false; // more items for a bill already started: the cart's own reader shows them
     }
     _command.clear();
-    if (way.kind == 'delivery') {
-      _delivery = way.phone.isEmpty ? null : {'phone': way.phone};
-      unawaited(_pickKind('delivery'));
-    } else if (heard.pay == 'cash' || (heard.lines.isEmpty && askodoxSpokenPayMethod(way.rest) == 'cash')) {
+    if (heard.pay == 'cash' || (heard.lines.isEmpty && askodoxSpokenPayMethod(way.rest) == 'cash')) {
       _parcel('cash');
     } else {
       setState(() => _kind = 'takeaway'); // how it is paid is one tap
@@ -1076,7 +1074,32 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     return true;
   }
 
+  /// "2 tea, bus stand, delivery, cash" = the delivery itself; with items already on the bill the place and the way alone.
+  bool _fastDelivery(AskodoxOrderWay way, List<AskodoxPosItemRef> refs) {
+    final split = askodoxSplitBillPlace(way.rest, refs);
+    var said = way.rest;
+    if (_cart.isEmpty) {
+      if (split == null || split.bill.lines.any((l) => askodoxAsksPrice(_product(l.item.id)!))) return false;
+      for (final l in split.bill.lines) {
+        _setQty(_product(l.item.id)!, l.qtyMilli);
+      }
+      said = '${split.place} ${switch (split.bill.pay) { 'cash' => 'cash', 'online' => 'upi', _ => '' }}';
+    } else if (split != null) {
+      return false; // more items for a bill already started: the cart's own reader shows them
+    }
+    _command.clear();
+    unawaited(_pickKind('delivery'));
+    if ('$said ${way.phone}'.trim().isNotEmpty) _deliverySaid('$said ${way.phone}');
+    return true;
+  }
+
   void _fastBack(AskodoxFastBill bill) {
+    if (bill.kind == 'delivery') {
+      setState(() {
+        _kind = 'delivery';
+        _delivery = {...bill.order!}..removeWhere((k, _) => k == 'kind' || k == 'pay');
+      });
+    }
     if (bill.kind == 'takeaway') setState(() => _kind = 'takeaway');
     final byId = {for (final p in _products) '${p['id']}': p};
     for (final l in bill.lines) {
@@ -1630,6 +1653,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final can = !_issuing && business != null;
     final cart = can && _cart.isNotEmpty;
     final shown = total > 0 ? total : askodoxKeypadPaise(_typed);
+    final place = [_delivery?['address'], _delivery?['phone']].map((v) => '${v ?? ''}').where((v) => v.isNotEmpty).join(' · ');
     Widget way(String key, String label, int flex, Color color, VoidCallback? onTap) => Expanded(
           flex: flex,
           child: FilledButton(
@@ -1723,11 +1747,35 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             way('askodoxPosParcelLater', te ? 'డబ్బు తర్వాత' : 'Pay later', 3, AskodoxLook.warnStrong,
                 cart ? () => _parcel('') : null),
           ])
-        else
-          SizedBox(
-              height: 52,
-              child: Center(
-                  child: Text(_issuing ? (te ? 'పంపుతున్నాను…' : 'Sending…') : '…', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)))),
+        else if (_kind == 'delivery') ...[
+          Row(children: [
+            AskodoxQuestionMic(
+                key: const Key('askodoxPosDeliverySay'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: _deliverySaid),
+            Expanded(
+              child: Text(
+                  place.isNotEmpty
+                      ? place
+                      : (te ? 'చోటు చెప్పండి (కావాలంటే): "బస్టాండ్ దగ్గరికి, క్యాష్"' : 'Say the place (if you like): "near the bus stand, cash"'),
+                  key: const Key('askodoxPosDeliveryPlace'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            ),
+            TextButton(
+              key: const Key('askodoxPosDeliveryMore'),
+              onPressed: cart ? () => unawaited(_sendToKitchen()) : null,
+              child: Text(te ? 'నంబర్ / మ్యాప్' : 'Number / map', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ]),
+          Row(children: [
+            way('askodoxPosDeliveryCash', te ? 'క్యాష్' : 'Cash', 3, AskodoxLook.accent, cart ? () => _deliver('cash') : null),
+            const SizedBox(width: 6),
+            way('askodoxPosDeliveryUpi', 'UPI', 2, AskodoxLook.accentText, cart ? () => _deliver('upi') : null),
+            const SizedBox(width: 6),
+            way('askodoxPosDeliveryThere', te ? 'అక్కడ తీసుకోవాలి' : 'Collect there', 4, AskodoxLook.warnStrong, cart ? () => _deliver('') : null),
+          ]),
+        ] else
+          const SizedBox(height: 52),
       ]),
     );
   }
@@ -1748,9 +1796,18 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final te = askodoxPosTe(context);
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final preview = business == null ? null : _preview(business);
+    final live = ref.watch(askodoxDeliveryLiveProvider(widget.businessId));
     return Scaffold(
       appBar: AskodoxAppBar(
-        title: Text(te ? 'కౌంటర్ బిల్లు' : 'Counter bill'),
+        title: live.out == 0
+            ? Text(te ? 'కౌంటర్ బిల్లు' : 'Counter bill')
+            : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(te ? 'కౌంటర్ బిల్లు' : 'Counter bill', maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(te ? 'దారిలో ${live.out}' : '${live.out} on the way',
+                    key: const Key('askodoxPosOnTheWay'),
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w900)),
+              ]),
         actions: [
           IconButton(
             key: const Key('askodoxPosHold'),
@@ -1902,7 +1959,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
               ],
             ),
           ),
-        AskodoxFastBillCard(businessId: widget.businessId, onChange: _fastBack),
+        AskodoxDeliveryLiveCards(businessId: widget.businessId, roomy: _cart.isEmpty),
+        AskodoxFastBillCard(businessId: widget.businessId, onChange: _fastBack, live: live.has),
         if (_find || _tall) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),

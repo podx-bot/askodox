@@ -109,6 +109,15 @@ def ride(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, rider
             "place_known": order.get("lat") is not None or len(order.get("address") or "") >= 6}
 
 
+def say_place(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, text: str, phone: str = "") -> Dict[str, Any]:
+    """The cashier said where it goes; the people asked / going are told."""
+    order = desk.say_place(business_id, user, order_id, text, phone)
+    job = jobs.of_order(business_id, user, order_id)
+    if job and job["status"] in ("asking", "given", "picked") and len(str(text or "").strip()) >= 2:
+        jobs.place_came(job["track_path"].split("/")[-1], order, by_shop=True)
+    return {"order_id": order_id, "place": order["address"] or "", "customer_phone": order["customer_phone"] or ""}
+
+
 def waiting(job: Dict[str, Any]) -> bool:
     """Somebody can still say yes."""
     return any(a["answer"] != "no" for a in job["asks"])

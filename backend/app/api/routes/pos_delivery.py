@@ -145,6 +145,26 @@ def order_ride(business_id: str, order_id: str, payload: RideIn, request: Reques
     return _call(ride, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.rider)
 
 
+class SaidPlaceIn(BaseModel):
+    text: str = Field(default="", max_length=240)
+    phone: str = Field(default="", max_length=20)
+
+
+@router.post("/api/pos/businesses/{business_id}/desk/orders/{order_id}/place")
+def order_place(business_id: str, order_id: str, payload: SaidPlaceIn, request: Request) -> dict:
+    """The cashier said (or typed) where the delivery goes, after it was sent."""
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.fast_order import say_place
+
+    return _call(say_place, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.text, payload.phone)
+
+
+@router.get("/api/pos/businesses/{business_id}/desk/deliveries")
+def live_deliveries(business_id: str, request: Request) -> dict:
+    """The deliveries going on now, for the counter page."""
+    return _call(_jobs(request).live, business_id, _user(request))
+
+
 _WHERE_JS = """(function(){var b=document.getElementById('here');if(!b)return;b.addEventListener('click',function(){
 var m=document.getElementById('msg');if(!navigator.geolocation){m.textContent=b.dataset.no;return;}
 m.textContent=b.dataset.wait;navigator.geolocation.getCurrentPosition(function(p){

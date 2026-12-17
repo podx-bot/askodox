@@ -9,7 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/ui/ui_switches.dart' show askodoxShopPlansOn;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../phone_os/phone_os.dart' show askodoxCheckLiveMic;
-import '../pos/data/pos_repository.dart' show askodoxPosList;
+import '../pos/data/pos_repository.dart' show askodoxPosList, askodoxPosMap;
 import '../pos/presentation/pos_common.dart';
 import '../shop_plans/shop_plan_data.dart';
 import '../shop_plans/shop_plan_limit.dart';
@@ -18,8 +18,11 @@ import 'fast_bill_desk.dart';
 
 /// The result of the newest fast bill + any bill the shop's rules refused (owner's canvas, screen 3).
 class AskodoxFastBillCard extends ConsumerWidget {
-  const AskodoxFastBillCard({super.key, required this.businessId, required this.onChange, this.onChangeSaved});
+  const AskodoxFastBillCard({super.key, required this.businessId, required this.onChange, this.onChangeSaved, this.live});
   final String businessId;
+
+  /// An order with a live card of its own is not shown here too.
+  final bool Function(String orderId)? live;
 
   /// "Change": the bill was taken back (nothing was sent); put its items on the page again.
   final ValueChanged<AskodoxFastBill> onChange;
@@ -31,7 +34,9 @@ class AskodoxFastBillCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final te = askodoxPosTe(context);
     final desk = ref.watch(askodoxFastBillDeskProvider(businessId));
-    final bill = desk.current;
+    final now = desk.current;
+    final order = '${askodoxPosMap(now?.result?['order'])['id'] ?? ''}';
+    final bill = order.isNotEmpty && askodoxPosList(now?.result?['problems']).isEmpty && (live?.call(order) ?? false) ? null : now;
     if (bill == null && desk.refused.isEmpty && desk.rejected == 0 && desk.tokens.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),

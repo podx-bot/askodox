@@ -436,6 +436,11 @@ class AskodoxPosRepository {
   /// The delivery person + tracking link of any delivery order; [rider] null = ASKODOX asks the shop's own people.
   Future<AskodoxJson> deskRide(String biz, String id, {String? rider}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider});
+  /// The deliveries going on now, for the counter page -> {deliveries: [...]}.
+  Future<AskodoxJson> deskDeliveries(String biz) => _send('GET', '${_b(biz)}/desk/deliveries');
+  /// Where the delivery goes, said after it was sent; [phone] when a number was said too.
+  Future<AskodoxJson> deskPlace(String biz, String id, String text, {String phone = ''}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/place', body: {'text': text, if (phone.isNotEmpty) 'phone': phone});
   /// Earlier delivery customers (name, address, map pin) -> {receivers: [...], shop_pin}; [phone] = the digits typed so far.
   Future<AskodoxJson> deskReceivers(String biz, {String phone = ''}) =>
       _send('GET', '${_b(biz)}/desk/receivers', query: {if (phone.isNotEmpty) 'phone': phone});

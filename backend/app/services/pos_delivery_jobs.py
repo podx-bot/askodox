@@ -799,6 +799,79 @@ class PosDeliveryJobs:
                                " 'cancelled' ORDER BY created_at DESC LIMIT 1", (business_id, order_id)).fetchone()
             return self._view(conn, dict(row), user) if row else None
 
+    def live(self, business_id: str, user: str) -> Dict[str, Any]:
+        """The shop's deliveries going on now, for the counter page (owner 2026-12-17: the cashier sends it and the card
+        says the rest): who is asked, who goes, where they are, done. Read every few seconds while one is open, so it makes
+        no paid map call: the minutes are "about", from the person's own point (only during their trip, as agreed)."""
+        self.tick_open(business_id=business_id)
+        now = self._now()
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, "view")
+            if not self._has_desk(conn):
+                return {"deliveries": []}
+            rows = [dict(r) for r in conn.execute(
+                "SELECT j.*, o.notes AS o_notes, o.stage AS o_stage, o.assignee AS o_assignee, o.address AS o_address,"
+                " o.customer_phone AS o_phone, o.lat AS o_lat, o.lng AS o_lng, o.bill_paise AS o_bill FROM pos_dlv_jobs j"
+                " JOIN pos_desk_orders o ON o.id = j.desk_order_id WHERE j.business_id = ? AND ((j.status IN ('asking',"
+                " 'given', 'picked') AND j.created_at >= ?) OR (j.status = 'done' AND j.done_at >= ?))"
+                " ORDER BY j.created_at DESC LIMIT 12",
+                (business_id, (now - timedelta(hours=12)).isoformat(), (now - timedelta(minutes=2)).isoformat()))]
+            people = {p["id"]: p for p in self._people(conn, business_id)}
+            asks: Dict[str, List[str]] = {r["id"]: [a["user_id"] for a in conn.execute(
+                "SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND answer != 'no' ORDER BY asked_at", (r["id"],))] for r in rows}
+        out = []
+        for r in rows:
+            if r["status"] != "done" and r["o_stage"] in ("delivered", "done", "cancelled", "rejected"):
+                continue  # closed from Live orders
+            rider = people.get(r["assignee_user"], {})
+            state = {"asking": "asking" if asks[r["id"]] else "nobody"}.get(r["status"], r["status"])
+            name = rider.get("label", "")
+            if r["status"] == "asking" and r["o_stage"] == "out_for_delivery":
+                state, name = "picked", r["o_assignee"] or ""  # gone with an outside app
+            token = re.match(r"Token (\d+)\.", str(r["o_notes"] or ""))
+            run = self.dispatcher.get("shop", r["id"]) if self.dispatcher is not None and state == "asking" else None
+            until = [a["until"] for a in (run or {}).get("asked", []) if a["state"] == "waiting"] if (run or {}).get("state") == "running" else []
+            left = round((datetime.fromisoformat(min(until)) - now).total_seconds()) if until else 0
+            view = self._customer_part({**r, "ask_place": r["o_lat"] is None and len(r["o_address"] or "") < 6}, user,
+                                       self._shop_name(business_id), set(asks[r["id"]]))
+            out.append({
+                "order_id": r["desk_order_id"], "job_id": r["id"], "token": int(token.group(1)) if token else 0,
+                "order_no": r["order_no"], "item": r["item"], "total_paise": r["o_bill"] or 0,
+                "collect_paise": r["collect_paise"], "money_mode": r["money_mode"], "state": state, "rider": name,
+                "rider_phone": rider.get("phone", "") if state in ("given", "picked") else "",
+                "asking": [people[p]["label"] for p in asks[r["id"]] if p in people] if state == "asking" else [],
+                "seconds_left": max(0, left), "place": r["o_address"] or "", "customer_phone": r["o_phone"] or "",
+                "created_at": r["created_at"], "done_at": r["done_at"] or "",
+                "share_text": view.get("share_text", ""), **self._where(r, state, (r["o_lat"], r["o_lng"]))})
+        return {"deliveries": out}
+
+    def _shop_name(self, business_id: str) -> str:
+        with self.store._connect() as conn:
+            return str(self.store._business_row(conn, business_id)["name"] or "")
+
+    def _where(self, row: Dict[str, Any], state: str, pin: tuple) -> Dict[str, Any]:
+        """Shop, place and the person's newest point + about how many minutes; {} when nothing is known."""
+        if self.trips is None or state not in ("given", "picked") or not row["assignee_user"]:
+            return {}
+        from app.services.trip_live import FALLBACK_KMPH, metres
+
+        key = self.trip_key(row["id"])
+        try:
+            target, here = self.trips.targets(key), self.trips.latest(key)
+        except Exception:
+            return {}
+        if here and self._now() - datetime.fromisoformat(here["at"]) > timedelta(minutes=5):
+            here = None  # their app is closed: an old point is not where they are
+        shop, drop = target.get("pickup"), pin if pin[0] is not None else target.get("drop")
+        goal = shop if state == "given" else drop
+        out: Dict[str, Any] = {k: {"lat": p[0], "lng": p[1]} for k, p in (("shop", shop), ("drop", drop)) if p}
+        if here:
+            out["rider_at"] = {"lat": here["lat"], "lng": here["lng"]}
+            if goal:
+                km = metres((here["lat"], here["lng"]), goal) / 1000 * 1.3  # roads are ~1.3x the line
+                out["minutes"] = max(1, round(km / FALLBACK_KMPH * 60))
+        return out
+
     def order_of(self, token: str) -> str:
         """The order behind a live tracking link ('' = none): its customer may mark the place."""
         if not re.fullmatch(r"[A-Za-z0-9_-]{12,40}", str(token or "")):
@@ -810,8 +883,8 @@ class PosDeliveryJobs:
             return ""
         return row["desk_order_id"] or ""
 
-    def place_came(self, token: str, order: Dict[str, Any]) -> None:
-        """The customer marked the place: km, the trip's target and the people who are asked / going follow it."""
+    def place_came(self, token: str, order: Dict[str, Any], *, by_shop: bool = False) -> None:
+        """The customer marked the place (or the cashier said it, ``by_shop``): km, the trip's target and the people who are asked / going follow it."""
         with self.store._connect() as conn:
             row = dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE track_token = ?", (token,)).fetchone())
             way = self._pin_route(conn, row["business_id"], self._order_pin(conn, order["id"]))
@@ -827,6 +900,8 @@ class PosDeliveryJobs:
         for person in dict.fromkeys([row["assignee_user"]] if row["assignee_user"] else asked):
             self._push(person, f"#{row['order_no']} చోటు వచ్చింది · The place is marked", km or to_text, "/me/deliveries",
                        f"dlv:{row['id']}:place")
+        if by_shop:
+            return
         self._push(row["created_by"], f"#{row['order_no']} కస్టమర్ చోటు పెట్టారు · The customer marked the place", km or to_text,
                    f"/desk/{row['business_id']}", f"dlv:{row['id']}:place")
 
