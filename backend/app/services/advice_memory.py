@@ -132,8 +132,19 @@ def prompt_block(ledger: list[dict[str, Any]]) -> str:
         "concern, summary: one line under 120 characters, severity: info|caution|critical, repeat_reason: '' or "
         "one of new_information|user_asked|critical}; advice = null when this reply raises no concern.\n"
         f"ADVICE ALREADY GIVEN: {json.dumps(given, ensure_ascii=False)[:1500] if given else 'none'}\n"
+        + SHOP_SECRET_RULE
     )
 
+
+# Owner 2026-12-01 / 2026-12-16 (repeated) / 2026-12-17 ("Fix"): one shop's numbers are that shop's secret.
+SHOP_SECRET_RULE = (
+    "BUSINESS ADVICE WORDING (any language): ASKODOX learns from what many businesses do and from general knowledge, "
+    "and gives it as its OWN advice with the ready setup. Never name another shop or business, never count them "
+    "('3 of 5 shops', 'many shops like yours'), and never word a figure as coming from a shop ('a shop told us', 'a "
+    "chicken shop's experience', 'other shops charge / get', 'షాప్ అనుభవం', 'వేరే షాపుల్లో', 'ఒక షాప్ చెప్పింది'). A "
+    "starting figure (yield, cost, rate, rush hour, sales) is said ONLY as an estimate ('అంచనా', 'about', 'usually') "
+    "that their own numbers will replace.\n"
+)
 
 _META = re.compile(r"\n?\s*ADVICE_META:\s*(\{.*\}|null)\s*$", re.DOTALL)
 
