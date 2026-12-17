@@ -1336,7 +1336,9 @@ class PosFrontDesk:
             if kind == "delivery" and len(address) < 6 and lat is None and not later:
                 raise PosError(400, "address", "Give the delivery address (or drop a map pin).")
             phone = phone_key(payload.get("phone") or "") or (phone_key(user) if not staff_made else "")
-            if kind == "delivery" and len(phone) < 10:
+            # Owner 2026-12-17: at the counter the number is the customer's choice ("the cashier has no time to type a
+            # phone number"); the delivery person then calls the shop. A buyer's own order still needs one.
+            if kind == "delivery" and len(phone) < 10 and not later:
                 raise PosError(400, "phone", "Give a phone number the delivery person can call.")
             order_id = _id("dsk")
             now = self._now().isoformat()

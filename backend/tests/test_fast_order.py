@@ -207,3 +207,14 @@ def test_all_of_it_on_a_bill_made_before(env):
     _, desk, _, shop, _, _ = env
     oid = _fast(env, "ctr-fast-0020", kind="takeaway", pay="cash")["order"]["id"]
     assert desk.bill(shop, OWNER, oid, pay_full={"method": "cash"})["invoice"]["balance_paise"] == 0
+
+
+def test_a_counter_delivery_needs_no_phone_number(env):
+    """Owner 2026-12-17: the walk-in delivery stopped at "Tap the phone number" -- the cashier has no time to type it.
+    The order goes with only what was said (or nothing); the delivery person calls the shop."""
+    said = _fast(env, "ctr-fast-0101", kind="delivery", address="Gandhi nagar 3rd line", pay="cash")
+    assert said["order"]["kind"] == "delivery" and said["order"]["customer_phone"] == ""
+    assert said["place_known"] is True and said["job"] is not None
+    nothing = _fast(env, "ctr-fast-0102", kind="delivery")
+    assert nothing["order"]["kind"] == "delivery" and nothing["job"] is not None
+    assert nothing["place_known"] is False

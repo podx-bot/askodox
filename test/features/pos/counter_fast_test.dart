@@ -262,6 +262,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('delivery with NO phone number: the money buttons are there at once, one tap sends (owner 2026-12-17)',
+      (tester) async {
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    expect(find.byKey(const Key('askodoxCounterSayPlace')), findsOneWidget, reason: 'the place can be said, not typed');
+    expect(find.byKey(const Key('askodoxCounterDeliveryStop')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tap(tester, 'askodoxCounterSend');
+    final order = api.body('/desk/fast-order');
+    expect((order['kind'], order['phone'], order['pay']), ('delivery', '', ''));
+    expect(find.text('Send the customer the link'), findsOneWidget, reason: 'no number: the link goes by the share list');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('delivery: Stop closes the sheet and sends nothing', (tester) async {
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    await tap(tester, 'askodoxCounterDeliveryStop');
+    expect(find.byType(AskodoxCounterDelivery), findsNothing);
+    expect(api.calls.where((c) => c.endsWith('/desk/fast-order')), isEmpty);
+  });
+
   testWidgets('a delivery with no answer waits under the same id and goes again; the next bill starts empty', (tester) async {
     await pump(tester);
     api.down = true;
@@ -290,6 +314,13 @@ void main() {
     expect(askodoxHearOrderWay('2 tea cash', items).kind, '');
     const box = [AskodoxPosItemRef(id: 'c', name: 'Parcel cover', nameTe: '', unit: 'pcs', itemNo: 2)];
     expect(askodoxHearOrderWay('2 parcel cover', box).kind, '', reason: 'an item of this shop');
+  });
+
+  test('the number and the place are heard in what the cashier said', () {
+    expect(askodoxHearDeliverySaid('98480 22338 Gandhi nagar 3rd line'), (phone: '9848022338', place: 'Gandhi nagar 3rd line'));
+    expect(askodoxHearDeliverySaid('delivery to Temple street'), (phone: '', place: 'Temple street'));
+    expect(askodoxHearDeliverySaid('ఫోన్ +91 9876543210, గాంధీ నగర్ మూడో లైన్'), (phone: '9876543210', place: 'గాంధీ నగర్ మూడో లైన్'));
+    expect(askodoxHearDeliverySaid('  '), (phone: '', place: ''));
   });
 
   test('new tables leave out the names already there', () {
