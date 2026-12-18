@@ -11,6 +11,7 @@ import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../phone_os/phone_os.dart' show askodoxCheckLiveMic;
 import '../pos/data/pos_repository.dart' show askodoxPosList, askodoxPosMap;
 import '../pos/presentation/pos_common.dart';
+import '../pos/presentation/pos_queue_card.dart';
 import '../shop_plans/shop_plan_data.dart';
 import '../shop_plans/shop_plan_limit.dart';
 import '../steps/domain/step_logic.dart';
@@ -44,7 +45,12 @@ class AskodoxFastBillCard extends ConsumerWidget {
         if (desk.rejected > 0)
           TextButton(
             key: const Key('askodoxFastBillRejected'),
-            onPressed: () => context.push('/pos/$businessId'),
+            // The old shop dashboard that held these is gone (owner 2026-12-18): the same card opens here, so the
+            // counter stays where it is.
+            onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                builder: (_) => SafeArea(
+                    child: AskodoxPosQueueCard(businessId: businessId, padding: const EdgeInsets.all(12)))),
             child: Text(te
                 ? 'net లేనప్పుడు చేసిన ${desk.rejected} బిల్లులు నమోదు కాలేదు — ఇక్కడ చూడండి'
                 : '${desk.rejected} bills made without the net were not accepted — see them here'),

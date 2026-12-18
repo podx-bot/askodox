@@ -15,6 +15,7 @@ import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider, askod
 import '../home/domain/shopping_mode.dart';
 import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
+import '../pos/presentation/pos_queue_card.dart';
 import '../pos/domain/money_ledger.dart';
 import '../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../shared/widgets/chat_pins.dart' show AskodoxChatPin, askodoxChatPinsProvider, askodoxOfferChatPin;
@@ -44,7 +45,12 @@ const _ink = Color(0xFF2B1A0B);
 /// open folder = back on the screen, inside a folder = its new place. Pages are hidden (never deleted) and brought
 /// back; "Reset" brings the shipped screen back.
 class AskodoxMoneyHomeScreen extends ConsumerStatefulWidget {
-  const AskodoxMoneyHomeScreen({super.key, this.section = 'money'});
+  const AskodoxMoneyHomeScreen({super.key, this.section = 'money', this.openShop, this.openSeller = false});
+
+  /// Owner 2026-12-18 (old pages out): the old shop pages (`/biz/<id>`, `/pos/<id>`, `/pos`, `/me/business`) now land
+  /// here: `/mode?shop=<id>` = the shop's side with that shop in view, `/mode?seller=1` = the shop side.
+  final String? openShop;
+  final bool openSeller;
 
   /// Owner 2026-11-23: `money` = the Money tab (money only); `side` = the కొను / అమ్ము page (everything else of the
   /// side: orders, shops, items, staff, customers, settings).
@@ -84,6 +90,27 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   void initState() {
     super.initState();
     unawaited(_load());
+    _openAsked();
+  }
+
+  @override
+  void didUpdateWidget(covariant AskodoxMoneyHomeScreen old) {
+    super.didUpdateWidget(old);
+    if (old.openShop != widget.openShop || old.openSeller != widget.openSeller) _openAsked();
+  }
+
+  /// A link that names the shop side (or one shop) switches to it once.
+  void _openAsked() {
+    final shop = widget.openShop?.trim() ?? '';
+    if (shop.isEmpty && !widget.openSeller) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (!ref.read(askodoxSellerModeProvider)) await askodoxSetSellerMode(ref, true);
+      if (!mounted || shop.isEmpty) return;
+      setState(() => _page = 0);
+      if (_pager.hasClients) _pager.jumpToPage(0);
+      await ref.read(askodoxMoneyShopProvider.notifier).choose(shop);
+    });
   }
 
   @override
@@ -268,6 +295,9 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   key: ValueKey('askodoxSellerOneTouch-$id'),
                   shop: {...business, 'role': shop['role'], 'status': business['status'] ?? shop['status']})
               : null,
+          // Owner 2026-12-18: the offline-bills card moved here from the old shop dashboard (removed).
+          banner: AskodoxPosQueueCard(
+              key: ValueKey('askodoxPosQueue-$id'), businessId: id, padding: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
         );
       },
     );
@@ -499,6 +529,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     required bool canEdit,
     List<AskodoxLaunchPage> allPages = const [],
     Widget? oneTouch,
+    Widget? banner,
   }) {
     if (_side && _query.trim().isNotEmpty) return _searchResults(te, shop, allPages, color);
     // The person's "keep my order" choice for this side is read once (the now row waits for it).
@@ -518,6 +549,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && askodoxSideTopRowsOn && oneTouch != null) oneTouch,
+      if (!_editing && banner != null) banner,
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
