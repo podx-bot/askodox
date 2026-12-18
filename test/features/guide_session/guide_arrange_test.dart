@@ -31,4 +31,15 @@ void main() {
     expect(askodoxBringFirst(before, const []).encode(), before.encode());
     expect(askodoxBringFirst(before, ['s.bill']).encode(), before.encode());
   });
+
+  test("owner 2026-12-18: a page inside one of the app's step groups comes out of the group to the front", () {
+    const before = AskodoxLaunchLayout([
+      AskodoxLaunchEntry.page('s.bill'),
+      AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.dues', 's.day']),
+    ]);
+    final out = askodoxBringFirst(before, ['s.dues']);
+    expect(out.entries.first.id, 's.dues');
+    expect(out.entry('f:step.sell')!.children, ['s.collect', 's.day']);
+    expect(out.placed, before.placed, reason: 'nothing hidden or lost');
+  });
 }

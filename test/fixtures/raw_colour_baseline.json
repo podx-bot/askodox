@@ -84,7 +84,7 @@
  "lib/features/pos/presentation/pos_combo_sheet.dart": 1,
  "lib/features/pos/presentation/pos_frontdesk_screens.dart": 6,
  "lib/features/pos/presentation/pos_frontdesk_staff_screens.dart": 1,
- "lib/features/pos/presentation/pos_home_screen.dart": 2,
+ "lib/features/pos/presentation/pos_home_screen.dart": 1,
  "lib/features/pos/presentation/pos_order_review.dart": 3,
  "lib/features/pos/presentation/pos_payment_alerts_screen.dart": 30,
  "lib/features/pos/presentation/pos_payment_alerts_setup.dart": 4,

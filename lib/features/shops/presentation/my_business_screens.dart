@@ -4,6 +4,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../config/router/old_shop_pages.dart' show askodoxShopSideRoute;
 
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
@@ -127,6 +130,12 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
         if (mounted) {
           ref.invalidate(askodoxMyShopsProvider);
           await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
+        }
+        // Owner 2026-12-18: the old "My business" hub is gone -- the new shop opens on its side page (step groups).
+        final router = mounted ? GoRouter.maybeOf(context) : null;
+        if (router != null) {
+          router.go(askodoxShopSideRoute(id));
+          return;
         }
       }
       await _load();
@@ -288,7 +297,11 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
           if (shops.isNotEmpty)
             TextButton(
                 key: const Key('askodoxMyBusinessAddCancel'),
-                onPressed: _busy ? null : () => setState(() => _adding = false),
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).canPop()
+                        ? Navigator.of(context).pop()
+                        : GoRouter.maybeOf(context)?.go('/mode?seller=1'),
                 child: Text(te ? 'వద్దు' : 'Cancel')),
           if (_failed) ...[
             const SizedBox(height: 8),

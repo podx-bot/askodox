@@ -76,12 +76,30 @@ SCHEMA = (
     " PRIMARY KEY (item_id, user))",
     "CREATE TABLE IF NOT EXISTS camera_job_nights (business_id TEXT PRIMARY KEY, sent_day TEXT NOT NULL DEFAULT '',"
     " last_at TEXT NOT NULL DEFAULT '')",
+    # Slice 3a: a boss's answers to the team report's questions (q='*' = questions stopped for this person).
+    "CREATE TABLE IF NOT EXISTS camera_job_team_answers (business_id TEXT NOT NULL, user TEXT NOT NULL,"
+    " day TEXT NOT NULL, q TEXT NOT NULL, answer TEXT NOT NULL, at TEXT NOT NULL,"
+    " PRIMARY KEY (business_id, user, day, q))",
 )
 # Columns added after slice 2 shipped (ALTER, because CREATE TABLE IF NOT EXISTS never adds a column).
 ADDED_COLUMNS = (
     ("camera_job_items", "seen_at", "TEXT"), ("camera_job_items", "step", "INTEGER NOT NULL DEFAULT 0"),
     ("camera_job_items", "stepped_at", "TEXT"), ("camera_job_routing", "night_off", "INTEGER NOT NULL DEFAULT 0"),
 )
+
+
+GOODS_WAIT_DEFAULT = 180  # minutes after a camera-seen arrival before "no supplier bill yet?" is asked
+GOODS_BACK_DAYS = 2
+
+
+def goods_wait_min() -> int:
+    """Staff setting (Command Center) `team.goods_wait_min`: supplier bills often come a little later."""
+    try:
+        from app.services import platform_settings
+
+        return max(0, int(float(platform_settings.get("team.goods_wait_min"))))
+    except Exception:
+        return GOODS_WAIT_DEFAULT
 
 
 def pass_min(job: str) -> int:
@@ -247,7 +265,7 @@ class CameraJobs:
         if "stock" not in jobs:
             needs.append({"job": "stock", "te": "ర్యాక్ ఖాళీ అలర్ట్‌కు DVR కెమెరాలో ర్యాక్ పేర్లు పెట్టండి",
                           "en": "For empty-rack alerts, name the racks on a DVR camera", "route": "cameras"})
-        return {"jobs": jobs, "needs": needs}
+        return {"jobs": jobs, "needs": needs, "eyes_places": len([p for p in places if p])}
 
     # ------------------------------------------------------------------------------------------ boss: assignment
     def assign(self, business_id: str, user: str, answer: str, members: Dict[str, Sequence[str]]) -> Dict[str, Any]:
@@ -351,7 +369,120 @@ class CameraJobs:
             out.update({"offered": offered["jobs"], "needs": offered["needs"], "people": people,
                         "decided": routing is not None, "night_on": not (routing and routing["night_off"]),
                         "waits": {j: pass_min(j) for j in JOBS}, "has_staff": bool(people)})
+            try:
+                out["team"] = self._team(business_id, user, offered, items, day)
+            except Exception:  # the report never breaks the jobs page
+                out["team"] = None
         return out
+
+    # ------------------------------------------------------------------------------------------ boss: team report
+    def _team(self, business_id: str, user: str, offered: Dict[str, Any], items: List[Dict[str, Any]],
+              day: str) -> Dict[str, Any]:
+        """Board 18/19: each camera is like a helper; shop totals only (no per-person numbers, no faces).
+
+        Scale and cash drawer numbers stay on the counter phone (sealed); this report only links to them."""
+        def job_counts(job: str) -> Dict[str, int]:
+            mine = [i for i in items if i["job"] == job]
+            return {"spotted": len(mine), "camera": sum(1 for i in mine if i["done_how"] == "camera"),
+                    "hand": sum(1 for i in mine if i["done_how"] == "hand"),
+                    "time": sum(1 for i in mine if i["done_how"] == "time"),
+                    "open": sum(1 for i in mine if i["status"] in ("open", "going"))}
+
+        now = _now()
+        with self._connect() as conn:
+            bills = 0
+            if _has(conn, "pos_invoices"):
+                bills = int(conn.execute("SELECT COUNT(*) FROM pos_invoices WHERE business_id = ? AND local_date = ?"
+                                         " AND doc_kind = 'invoice' AND status != 'cancelled'",
+                                         (business_id, day)).fetchone()[0])
+            asks = {"yes": 0, "expired": 0, "by_hand": 0}
+            if _has(conn, "counter_camera_asks"):
+                for r in conn.execute("SELECT status, COUNT(*) AS n FROM counter_camera_asks WHERE business_id = ?"
+                                      " AND local_date = ? GROUP BY status", (business_id, day)):
+                    key = {"billed": "yes", "expired": "expired", "by_hand": "by_hand"}.get(r["status"])
+                    if key:
+                        asks[key] += int(r["n"])
+            purchases: List[datetime] = []
+            if _has(conn, "pos_purchases"):
+                since = _iso(now - timedelta(days=GOODS_BACK_DAYS + 1))
+                for r in conn.execute("SELECT created_at FROM pos_purchases WHERE business_id = ? AND status = 'recorded'"
+                                      " AND created_at >= ?", (business_id, since[:10])):
+                    at = _parse(r["created_at"])
+                    if at:
+                        purchases.append(at)
+            racks_now: Dict[str, str] = {}
+            if _has(conn, "shop_camera_reads"):
+                for r in conn.execute("SELECT racks FROM shop_camera_reads WHERE business_id = ? AND day = ? ORDER BY id",
+                                      (business_id, day)):
+                    try:
+                        racks_now.update({str(k): str(v) for k, v in json.loads(r["racks"] or "{}").items()})
+                    except (TypeError, ValueError, AttributeError):
+                        continue
+            back = (now - timedelta(days=GOODS_BACK_DAYS)).astimezone(IST).date().isoformat()
+            arrivals = [dict(r) for r in conn.execute(
+                "SELECT id, place, opened_at, day FROM camera_job_items WHERE business_id = ? AND job = 'goods_in'"
+                " AND day >= ? ORDER BY id", (business_id, back))]
+            answers = {(r["day"], r["q"]): r["answer"] for r in conn.execute(
+                "SELECT day, q, answer FROM camera_job_team_answers WHERE business_id = ? AND user = ?",
+                (business_id, user))}
+        stopped = any(q == "*" for (_d, q) in answers)
+        today_bills = sum(1 for at in purchases if at.astimezone(IST).date().isoformat() == day)
+        eyes_on = bool(offered.get("eyes_places"))
+        rows: List[Dict[str, Any]] = []
+        b = job_counts("bill")
+        rows.append({"key": "bill", "te": "బిల్లు కెమెరా", "en": "Billing camera", "ready": True,
+                     "asks": asks, "bills": bills, "jobs": b, "route": "", "need_te": "", "need_en": ""})
+        rows.append({"key": "eyes", "te": "కాటా, క్యాష్ డ్రాయర్ (కౌంటర్ ఫోన్)", "en": "Scale and cash drawer (counter phone)",
+                     "ready": eyes_on, "route": "camera-eyes?card=sales",
+                     "need_te": "ఈ లెక్కలు కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి కెమెరా కళ్ళు తెరవండి",
+                     "need_en": "These numbers stay locked on the counter phone. Open camera eyes to see them"})
+        if "goods_in" in offered.get("jobs", []):
+            rows.append({"key": "goods_in", "te": "సరుకు కెమెరా", "en": "Goods-in camera", "ready": True,
+                         "jobs": job_counts("goods_in"), "supplier_bills": today_bills, "route": "purchase/new",
+                         "need_te": "", "need_en": ""})
+        if "stock" in offered.get("jobs", []):
+            rows.append({"key": "stock", "te": "ర్యాక్ కెమెరా", "en": "Rack camera", "ready": True,
+                         "jobs": job_counts("stock"), "racks_empty": sum(1 for v in racks_now.values() if v == "empty"),
+                         "racks": len(racks_now), "route": "", "need_te": "", "need_en": ""})
+        questions: List[Dict[str, Any]] = []
+        wait = goods_wait_min()
+        if not stopped and "goods_in" in offered.get("jobs", []):
+            for a in arrivals:
+                opened = _parse(a["opened_at"])
+                if not opened or (now - opened).total_seconds() < wait * 60:
+                    continue
+                if any(at >= opened for at in purchases):
+                    continue  # a supplier bill was entered after the goods came
+                q = f"goods:{a['id']}"
+                if (day, q) in answers:
+                    continue
+                when_te = "ఈరోజు" if a["day"] == day else "ముందు రోజు"
+                when_en = "today" if a["day"] == day else "earlier"
+                questions.append({"q": q, "route": "purchase/new",
+                                  "te": f"{when_te} సరుకు వచ్చినట్టు కెమెరా చూసింది, సప్లయర్ బిల్లు ఇంకా ఎంటర్ కాలేదు."
+                                        " ఇప్పుడు బిల్లు ఎంటర్ చేద్దామా?",
+                                  "en": f"The camera saw goods come in {when_en}; no supplier bill is entered yet."
+                                        " Enter the bill now?"})
+                break  # one question at a time
+        return {"day": day, "rows": rows, "questions": questions[:1], "stopped": stopped,
+                "goods_wait_min": wait}
+
+    def team_answer(self, business_id: str, user: str, q: str, answer: str) -> Dict[str, Any]:
+        role = self._role(business_id, user)
+        if role not in BOSSES:
+            raise JobsError(403, "boss_only", "Only the owner or a manager answers the team report.")
+        day = _now().astimezone(IST).date().isoformat()
+        with self._connect() as conn:
+            if answer == "on":
+                conn.execute("DELETE FROM camera_job_team_answers WHERE business_id = ? AND user = ? AND q = '*'",
+                             (business_id, user))
+            else:
+                key = "*" if answer == "stop" else str(q)[:60]
+                conn.execute("INSERT OR REPLACE INTO camera_job_team_answers (business_id, user, day, q, answer, at)"
+                             " VALUES (?, ?, ?, ?, ?, ?)", (business_id, user, day, key, answer, _iso(_now())))
+            conn.execute("DELETE FROM camera_job_team_answers WHERE business_id = ? AND q != '*' AND day < ?",
+                         (business_id, (_now() - timedelta(days=KEEP_DAYS)).astimezone(IST).date().isoformat()))
+        return self.view(business_id, user)
 
     @staticmethod
     def _item_out(i: Dict[str, Any]) -> Dict[str, Any]:
