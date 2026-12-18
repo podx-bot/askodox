@@ -60,6 +60,9 @@ LINES: Dict[str, Dict[str, str]] = {
     "pat": {"te": "హాయిగా ఉంది! ఇంకా కొంచెం నిమురు.",
             "en": "That feels so nice! A little more, please.",
             "hi": "बहुत अच्छा लग रहा है! थोड़ा और सहलाओ।"},
+    "tired": {"te": "ఈ రోజు చాలా మాట్లాడాను, గొంతు అలసిపోయింది! బిస్కెట్ పెట్టు, తల నిమురు. రేపు మళ్ళీ పాడతాను.",
+              "en": "I talked so much today, my throat is tired! Feed me, stroke me. I will sing again tomorrow.",
+              "hi": "आज मैंने बहुत बातें कीं, गला थक गया! बिस्कुट खिलाओ, सिर सहलाओ। कल फिर गाऊँगी।"},
     "morning": {"te": "శుభోదయం! ఈ రోజు నాకు ఏమైనా తినిపిస్తావా?",
                 "en": "Good morning! Will you give me something to eat today?",
                 "hi": "सुप्रभात! आज मुझे कुछ खिलाओगे?"},
@@ -75,7 +78,7 @@ VIDEO_SECONDS = 15.0
 LEVEL_MS = 60
 MUSIC_SECONDS = 30.0
 # "answer" costs money (listening + model + voice): a cap per person and one for the whole app ("answer_all").
-DAILY = {"voice": 300, "video": 30, "answer": 25, "answer_all": 500}
+DAILY = {"voice": 300, "video": 30, "answer": 60, "answer_all": 500, "answer_team": 400}
 
 # Own render gates (never the reel machine's lock: a long reel must not hold the friend's video, or the other way).
 _VOICE_GATE = threading.BoundedSemaphore(4)

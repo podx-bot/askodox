@@ -102,6 +102,11 @@ const askodoxBuddyLines = <String, Map<String, String>>{
     'en': 'Good morning! Will you give me something to eat today?',
     'hi': 'सुप्रभात! आज मुझे कुछ खिलाओगे?',
   },
+  'tired': {
+    'te': 'ఈ రోజు చాలా మాట్లాడాను, గొంతు అలసిపోయింది! బిస్కెట్ పెట్టు, తల నిమురు. రేపు మళ్ళీ పాడతాను.',
+    'en': 'I talked so much today, my throat is tired! Feed me, stroke me. I will sing again tomorrow.',
+    'hi': 'आज मैंने बहुत बातें कीं, गला थक गया! बिस्कुट खिलाओ, सिर सहलाओ। कल फिर गाऊँगी।',
+  },
   'rest': {
     'te': 'చాలా సేపు ఆడాం! ఇప్పుడు కళ్ళకు కాస్త విశ్రాంతి ఇద్దాం.',
     'en': 'We played a long time! Let us rest our eyes for a while.',
@@ -186,12 +191,11 @@ double askodoxBuddyLevelAt(List<double> levels, int positionMs, {int stepMs = 60
 /// mouth is shown by the talk pose + this bounce, never by swapping pictures every 60 ms).
 double askodoxBuddyStretch(double level) => 1.0 + 0.06 * level.clamp(0, 1) - 0.02;
 
-/// Which of Brownie's five mouth pictures fits the voice now (0 = closed). The mouth closes one step at a time, so it
-/// never flickers; it opens at once, because a late mouth is what looks wrong.
-int askodoxBrownieMouth(double level, int last) {
-  final wanted = level < 0.10 ? 0 : (level < 0.26 ? 1 : (level < 0.46 ? 2 : (level < 0.70 ? 3 : 4)));
-  return wanted >= last - 1 ? wanted : last - 1;
-}
+/// Her lips rest only when the voice has really stopped: the small gaps between words never freeze her.
+const askodoxBrownieLipsRest = Duration(milliseconds: 300);
+
+/// Under this her voice is silent.
+const askodoxBrownieVoiceFloor = 0.06;
 
 /// Acts that go on as long as the sound does (their video repeats).
 const askodoxBrownieGoesOn = {'sing', 'speech', 'dance'};

@@ -33,6 +33,17 @@ def _cache_dir(request: Request) -> str:
     return os.path.join(os.path.dirname(os.path.abspath(_db(request))), "buddy_lines")
 
 
+def _team(request: Request, user: str) -> bool:
+    """Staff and testers try things many times a day: their own, higher cap."""
+    try:
+        from app.api.routes.test_runs import who_tests
+
+        staff, tester = who_tests(request, user)
+        return bool(staff) or tester
+    except Exception:
+        return False
+
+
 def _fail(error: BuddyError) -> HTTPException:
     return HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})
 
@@ -104,6 +115,13 @@ async def answer(request: Request, body: AnswerIn) -> dict:
 
         return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=12, store=False)
 
+    def speak_kept(text: str, locale: str) -> dict:
+        from app.api.routes.in_app_assistant import _elevenlabs
+        from app.services.elevenlabs_tts import KEEP_MODEL
+
+        return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=20, keep=True,
+                                                 model_override=KEEP_MODEL)
+
     def sing(text: str, locale: str) -> dict:
         from app.api.routes.in_app_assistant import _elevenlabs
         from app.services.elevenlabs_tts import KEEP_MODEL  # the fast model does not sing
@@ -111,20 +129,30 @@ async def answer(request: Request, body: AnswerIn) -> dict:
         return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=14, store=False,
                                                  model_override=KEEP_MODEL)
 
+    def tired() -> dict:
+        """Today's answers are over: she says so herself (a kept line, nothing to pay). She used to say the person's own words
+        back, which looked broken (owner 2026-12-18: "the song came only once")."""
+        try:
+            made = buddy.fixed_line("tired", body.lang, body.character, body.mode, _cache_dir(request), speak_kept)
+            return {"text": made["text"], "audio": made["audio"], "levels": made["levels"], "serious": False}
+        except BuddyError as error:
+            raise BuddyError(429, "DAY_DONE", "enough for today") from error
+
     def run() -> dict:
         db = _db(request)
-        if not buddy.take_use(db, user, "answer"):
-            raise BuddyError(429, "DAY_DONE", "enough for today")
-        if not buddy.take_use(db, "_all", "answer_all"):
-            buddy.give_back(db, user, "answer")
-            raise BuddyError(429, "DAY_DONE", "enough for today")
+        kind = "answer_team" if _team(request, user) else "answer"
+        if not buddy.take_use(db, user, kind):
+            return tired()
+        if kind == "answer" and not buddy.take_use(db, "_all", "answer_all"):
+            buddy.give_back(db, user, kind)
+            return tired()
         try:
             return buddy_answer.answer(data, body.character, body.mode, body.lang, body.name,
                                        hear=hear, write=write, speak=speak, sing=sing, folder=APP_FILES_DIR,
                                        acts=buddy_acts.ready(body.character, body.mode, APP_FILES_DIR, tuple(body.can)))
         except BuddyError as error:
             if error.code == "NO_ANSWER":  # our side gave nothing: the person keeps the use
-                buddy.give_back(db, user, "answer")
+                buddy.give_back(db, user, kind)
             raise
 
     try:

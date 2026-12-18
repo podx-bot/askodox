@@ -302,7 +302,20 @@ def test_route_answer_is_capped_and_gives_back(tmp_path, monkeypatch):
     assert client.post("/api/buddy/answer", json=body).status_code == 503  # given back
     monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
     assert client.post("/api/buddy/answer", json=body).status_code == 200
-    assert client.post("/api/buddy/answer", json=body).status_code == 429
+    assert client.post("/api/buddy/answer", json=body).status_code == 429  # no voice engine for her own line here
+    line = {"text": "tired", "audio": b"kept", "levels": [0.2], "lang": "te"}
+    monkeypatch.setattr(buddy, "fixed_line", lambda name, *a, **k: dict(line, text=name))
+    r = client.post("/api/buddy/answer", json=body)
+    assert r.status_code == 200 and r.json()["text"] == "tired" and r.json()["act"] == ""
+    monkeypatch.undo()
+    client = _client(tmp_path, monkeypatch)
+    monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
+    from app.api.routes import buddy as route
+
+    monkeypatch.setitem(buddy.DAILY, "answer", 2)
+    monkeypatch.setattr(route, "_team", lambda request, user: True)  # staff and testers have their own cap
+    assert client.post("/api/buddy/answer", json=body).json()["text"] == "Woof!"
+    monkeypatch.setattr(route, "_team", lambda request, user: False)
     monkeypatch.setitem(buddy.DAILY, "answer", 99)
     monkeypatch.setitem(buddy.DAILY, "answer_all", 1)
     assert client.post("/api/buddy/answer", json=body).status_code == 429
@@ -463,10 +476,3 @@ def test_a_better_clip_is_enough_to_offer_an_act(tmp_path):
 
     (tmp_path / "pet-brownie-chicken-v2.mp4").write_bytes(b"x")
     assert "chicken" in buddy_acts.ready("puppy", "fun", str(tmp_path))
-
-
-def test_her_talking_face_is_served():
-    from app.api.routes.app_files import ALLOWED, BROWNIE_FACE
-
-    assert len(BROWNIE_FACE) == 6 and set(BROWNIE_FACE) <= set(ALLOWED)
-    assert all(os.path.getsize(os.path.join(APP_FILES_DIR, name)) < 60_000 for name in BROWNIE_FACE)

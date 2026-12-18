@@ -350,7 +350,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     final answer = heard.value;
     if (answer != null) {
       await _reply(answer, turn);
-    } else if (heard.miss == AskodoxBuddyMiss.noVoice) {
+    } else if (heard.miss == AskodoxBuddyMiss.noVoice || heard.miss == AskodoxBuddyMiss.dayDone) {
       setState(() {
         _busy = _Busy.none;
         _bubble = _missWords(heard.miss);
