@@ -56,7 +56,7 @@ class _Talks extends _NoServer {
     if (path == '/api/buddy/answer' && answers) {
       return ApiSuccess<T>(<String, Object?>{...voice, 'text': 'Only if it is chicken!', 'serious': false, 'act': 'shake'} as T);
     }
-    return ApiError<T>(const ApiFailure(ApiFailureType.server, statusCode: 429));
+    return ApiError<T>(const ApiFailure(ApiFailureType.server, statusCode: 503));
   }
 }
 
@@ -266,12 +266,6 @@ void main() {
 
   // --- songs, dancing, a mouth that matches (owner 2026-12-18) -----------------------------------------------
 
-  test('the mouth opens at once with the voice and closes one step at a time', () {
-    expect([for (final level in [0.0, 0.2, 0.4, 0.6, 1.0]) askodoxBrownieMouth(level, 0)], [0, 1, 2, 3, 4]);
-    expect(askodoxBrownieMouth(0, 4), 3);
-    expect(askodoxBrownieMouth(0, 1), 0);
-  });
-
   test('she dances while there is sound, stands still when it stops, and a long quiet ends it', () {
     final music = AskodoxBrownieMusic();
     expect(music.hear(200, const Duration(milliseconds: 100)), isFalse); // only the room
@@ -309,16 +303,5 @@ void main() {
     expect(find.text(askodoxBuddyLine('giggle1', 'en')), findsOneWidget);
     await tester.pump(const Duration(seconds: 16));
     await tester.pump(const Duration(seconds: 3));
-  });
-
-  testWidgets('her talking face shows the mouth that fits the loudness', (tester) async {
-    final dot = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
-    Widget at(double level) => MaterialApp(
-        home: SizedBox(width: 200, height: 200, child: AskodoxBrownieTalking(pictures: List.filled(6, dot), level: level)));
-    await tester.pumpWidget(at(0));
-    expect(find.byKey(const Key('askodoxBrownieMouth-0')), findsOneWidget);
-    await tester.pumpWidget(at(0.9));
-    expect(find.byKey(const Key('askodoxBrownieMouth-4')), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
   });
 }

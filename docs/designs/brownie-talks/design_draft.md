@@ -41,3 +41,9 @@ shy; cross.
 6. Food clips made again as -v2 (asked first, -v1 after). Words stand above the picture, never over it.
 7. Touch on the head (upper 40 %, or a stroke there) = `pat`; elsewhere = tickle; too much tickling = she sulks.
 8. An older app: sing / speech / dance play the clip once and the sound goes on (its -v1 food clips stay).
+
+### After the owner's phone test (2026-12-18, 20:48)
+- "The song came only once": the cap of 25 answers a day was used up and she said his own words back. Now 60 a day (staff and
+  testers 400), and when they are over she says so herself (`LINES["tired"]`, a kept line, free); words are never said back for it.
+- "The mouth was better before": the five mouth pictures (item 1 above) are gone. The real talking video is back; it runs only
+  while her voice is heard and stands still 300 ms after it stops.
