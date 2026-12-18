@@ -1096,6 +1096,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cancel(String id, String invoiceId, String reason) =>
       _send('POST', '${_b(id)}/invoices/$invoiceId/cancel', body: {'reason': reason});
   Future<AskodoxJson> day(String id, String date) => _send('GET', '${_b(id)}/day/$date');
+  /// Seconds a bill took over the last [days] days, by way (owner 2026-12-18: measured before the counter camera).
+  Future<AskodoxJson> billSpeed(String id, {int days = 7}) => _send('GET', '${_b(id)}/bill-speed', query: {'days': '$days'});
   Future<AskodoxJson> closeDay(String id, AskodoxJson body) => _send('POST', '${_b(id)}/day-close', body: body);
   // ---- Shop link (shop_links.py): askodox.com/s/<slug>; only the owner saves, managers read it + its counts.
   Future<AskodoxJson> shopLink(String id) => _send('GET', '${_b(id)}/link');

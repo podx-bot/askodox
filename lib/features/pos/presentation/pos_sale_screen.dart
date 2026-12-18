@@ -287,7 +287,30 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     return (business == null ? null : _preview(business))?.totalPaise ?? 0;
   }
 
+  /// How long this bill took the person (owner 2026-12-18: measure first, then the camera): from the first tap, key, word
+  /// or photo of an empty bill to the bill. A held bill opened again is not timed (its start is not known).
+  DateTime? _billStart;
+  String? _billWay;
+
+  void _started(String way) {
+    if (_cart.isNotEmpty && _billStart == null) return; // a held bill opened again
+    _billStart ??= DateTime.now();
+    _billWay ??= way;
+  }
+
+  /// The way and the milliseconds sent with the bill, or nothing when it was not timed.
+  Map<String, Object> _billTiming() {
+    final start = _billStart;
+    final way = _billWay;
+    if (start == null || way == null) return const {};
+    final ms = DateTime.now().difference(start).inMilliseconds;
+    if (ms <= 0 || ms > 15 * 60 * 1000) return const {};
+    return {'way': way, 'took_ms': ms};
+  }
+
   void _newCart() {
+    _billStart = null;
+    _billWay = null;
     _cart.clear();
     _delivery = null;
     _sel = null;
@@ -305,7 +328,10 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   void _setQty(AskodoxJson p, int milli) {
     final line = _plain('${p['id']}');
     if (milli <= 0) {
-      if (line != null) setState(() => _cart.remove(line));
+      if (line != null) {
+        setState(() => _cart.remove(line));
+        if (_cart.isEmpty) _billStart = _billWay = null;
+      }
     } else if (line != null) {
       setState(() {
         line.qtyMilli = milli;
@@ -335,6 +361,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       return;
     }
     HapticFeedback.selectionClick();
+    _started('tap');
     var next = (_sel == null ? askodoxPadCountFirst(_typed, unit) : null) ?? askodoxBillTapQty(_plain(id)?.qtyMilli ?? 0, unit);
     final least = askodoxMinQty(p);
     if (least != null && next < least) next = least;
@@ -347,6 +374,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   }
 
   void _padKey(String k) {
+    if (k != 'C' && k != 'del') _started('pad');
     final p = _product(_sel);
     if (p == null) {
       setState(() {
@@ -387,6 +415,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final picked = await ref.read(askodoxMediaPickerProvider).pick('camera');
     final photos = picked.where((a) => a.isImage).take(1).toList();
     if (!mounted || photos.isEmpty) return;
+    _started('photo');
     if (photos.first.bytes.length > 4400000) {
       askodoxPosSnack(context, te ? 'ఫోటో చాలా పెద్దది. ఇంకొకటి తీయండి.' : 'The photo is too large. Take another.');
       return;
@@ -500,12 +529,15 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       return;
     }
     HapticFeedback.mediumImpact();
+    final timing = _billTiming();
     ref.read(askodoxFastBillDeskProvider(widget.businessId)).make(AskodoxFastBill(
           lines: [
             for (final l in _cart)
               AskodoxFastLine(id: '${l.product['id']}', name: '${l.product['name']}', qtyMilli: l.qtyMilli, pricePaise: l.pricePaise),
           ],
           summary: [for (final l in _cart) '${askodoxQty(l.qtyMilli, l.unit)} ${_nameOf(l.product)}'].join(', '),
+          way: timing['way'] as String?,
+          tookMs: timing['took_ms'] as int?,
         ));
     setState(_newCart);
   }
@@ -532,6 +564,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         'phone': '',
         'rate_bp': 0,
         'client_txn_id': askodoxNewTxnId(),
+        ..._billTiming(),
       });
       if (!mounted) return;
       setState(_newCart);
@@ -1031,8 +1064,11 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       if (!askodoxFastPlainItem(p) || price <= 0 || (gst && p['price_includes_tax'] == false && askodoxPosInt(p['rate_bp']) > 0)) return false;
       lines.add(AskodoxFastLine(id: l.item.id, name: '${p['name']}', qtyMilli: l.qtyMilli, pricePaise: price));
     }
+    final timing = _billTiming();
     final bill = AskodoxFastBill(
       byVoice: true,
+      way: timing['way'] as String?,
+      tookMs: timing['took_ms'] as int?,
       lines: lines,
       summary: [
         for (final l in heard.lines)
@@ -1045,6 +1081,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     if (before != null && before.stage == AskodoxFastStage.holding && askodoxFastLooksAgain(before.qty, bill.qty)) return false;
     HapticFeedback.mediumImpact();
     desk.make(bill);
+    _billStart = _billWay = null;
     return true;
   }
 
@@ -1110,6 +1147,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   Future<void> _runCommand() async {
     final te = askodoxPosTe(context);
+    if (_command.text.trim().isNotEmpty) _started('voice');
     if (_fastWay(_command.text)) return;
     if (_fastCash(_command.text)) {
       _command.clear();
@@ -1480,6 +1518,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       'lines': [for (final l in _cart) l.toRequest()],
       if (customerId != null || _customer != null) 'customer_id': customerId ?? _customer!['id'],
       'payments': payments,
+      ..._billTiming(),
     };
     setState(() {
       _issuing = true;

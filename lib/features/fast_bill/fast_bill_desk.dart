@@ -35,7 +35,16 @@ enum AskodoxFastStage { holding, sending, waiting, saved, kept, refused }
 
 /// One cash bill made by one word / one tap.
 class AskodoxFastBill {
-  AskodoxFastBill({required this.lines, required this.summary, this.byVoice = false, this.order, this.showPaise, String? txn, DateTime? at})
+  AskodoxFastBill(
+      {required this.lines,
+      required this.summary,
+      this.byVoice = false,
+      this.order,
+      this.showPaise,
+      this.way,
+      this.tookMs,
+      String? txn,
+      DateTime? at})
       : txn = txn ?? askodoxNewTxnId(),
         at = at ?? DateTime.now();
 
@@ -46,6 +55,8 @@ class AskodoxFastBill {
         byVoice: j['voice'] == true,
         order: j['order'] is Map ? askodoxPosMap(j['order']) : null,
         showPaise: j['show'] is num ? askodoxPosInt(j['show']) : null,
+        way: j['way'] is String ? '${j['way']}' : null,
+        tookMs: j['took_ms'] is num ? askodoxPosInt(j['took_ms']) : null,
         lines: [
           for (final l in askodoxPosList(j['lines']))
             AskodoxFastLine(
@@ -66,6 +77,10 @@ class AskodoxFastBill {
 
   /// The total with tax, when the lines alone do not say it.
   final int? showPaise;
+
+  /// How the person made it (tap, pad, voice, photo) and how long it took them, for the seconds-per-bill count.
+  final String? way;
+  final int? tookMs;
 
   /// The order's token, once the server gave it.
   int token = 0;
@@ -100,6 +115,7 @@ class AskodoxFastBill {
         if (byVoice) 'voice': true,
         if (order != null) 'order': order,
         if (showPaise != null) 'show': showPaise,
+        if (way != null && tookMs != null) ...{'way': way, 'took_ms': tookMs},
         'lines': [
           for (final l in lines) {'id': l.id, 'name': l.name, 'qty': l.qtyMilli, 'price': l.pricePaise},
         ],
@@ -303,6 +319,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
         for (final l in bill.lines) {'product_id': l.id, 'qty_milli': l.qtyMilli},
       ],
       'pay_full_method': 'cash',
+      if (bill.way != null && bill.tookMs != null) ...{'way': bill.way, 'took_ms': bill.tookMs},
     };
     try {
       if (bill.order != null) {

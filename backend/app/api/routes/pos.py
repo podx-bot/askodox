@@ -161,6 +161,10 @@ class InvoiceIn(BaseModel):
     issued_at: Optional[str] = Field(default=None, max_length=40)
     device_id: Optional[str] = Field(default=None, max_length=64)
     invoice_number: Optional[str] = Field(default=None, max_length=16)
+    # Counter camera P0 (owner 2026-12-18): how the bill was made and how long the person took (from the first touch
+    # of this bill to the save tap). Only measured, never checked against anything.
+    way: Optional[str] = Field(default=None, pattern="^(tap|pad|voice|photo)$")
+    took_ms: Optional[int] = Field(default=None, ge=0, le=86_400_000)
 
 
 class CreditLineIn(BaseModel):
@@ -466,6 +470,12 @@ def cancel(business_id: str, invoice_id: str, body: CancelIn, request: Request) 
     out = _call(_store(request).cancel_invoice, business_id, _user(request), invoice_id, body.reason)
     _online_sync(request, business_id, None)
     return out
+
+
+@router.get("/businesses/{business_id}/bill-speed")
+def bill_speed(business_id: str, request: Request, days: int = 7) -> dict:
+    """Counter camera P0: seconds a person spends per bill, by way (tap / pad / voice / photo / camera)."""
+    return _call(_store(request).bill_speed, business_id, _user(request), days=days)
 
 
 @router.get("/businesses/{business_id}/day/{local_date}")
