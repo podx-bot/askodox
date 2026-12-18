@@ -54,7 +54,7 @@ def shop(tmp_path, monkeypatch):
 def test_every_template_has_its_own_plan_and_unknown_is_general():
     assert set(TEMPLATES) <= set(ce.PLANS)
     meat = ce.plan_for("meat_fish")
-    assert [p["key"] for p in meat["places"]] == ["unload", "counter_scale", "cut", "door", "staff", "drawer", "night"]
+    assert [p["key"] for p in meat["places"]] == ["unload", "counter_scale", "cut", "door", "staff", "drawer", "counter_bill", "night"]
     assert meat["places"][0]["pieces"] == ["line", "display"]
     assert ce.plan_for("petrol")["kind"] == "general"
     assert any(not p["ready"] for p in meat["pieces"]), "person counting is shown as soon, never pretended"
@@ -179,10 +179,12 @@ def test_guess_is_clamped_capped_and_needs_reports(shop, monkeypatch):
     images = FakeImages({"place": "unload", "line": [0.1, 0.5, 0.9, 0.5], "inside": "b",
                          "display": [0.6, 0.1, 0.8, 0.2], "who": "a man"})
     out = eyes.guess(biz, MANAGER, b"jpeg", "image/jpeg", images)
-    assert out == {"place": "unload", "line": [0.1, 0.5, 0.9, 0.5], "inside": "b", "display": [0.6, 0.1, 0.8, 0.2]}
+    assert out == {"place": "unload", "line": [0.1, 0.5, 0.9, 0.5], "inside": "b", "display": [0.6, 0.1, 0.8, 0.2],
+                   "handover": None, "pin": None}
     assert "Never describe, name or identify" in images.prompts[0] and "unload" in images.prompts[0]
     assert ce.clean_guess({"place": "vault", "line": [0, 0, 0.01, 0], "display": [0.5, 0.5, 0.4, 0.6]},
-                          ["door"]) == {"place": None, "line": None, "inside": None, "display": None}
+                          ["door"]) == {"place": None, "line": None, "inside": None, "display": None,
+                                        "handover": None, "pin": None}
     with pytest.raises(PosError):
         eyes.guess(biz, CASHIER, b"j", "", images)
     monkeypatch.setattr(ce, "GUESSES_A_SHOP_DAY", 1)

@@ -132,7 +132,17 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
       return te ? '$teWho ఒక బిల్లుకు సగటు $s సెకన్లు ($n బిల్లులు)' : '$enWho $s seconds a bill on average ($n bills)';
     }
 
-    return [part(person, 'చేతితో', 'By hand'), part(camera, 'కెమెరాతో', 'By camera')].where((p) => p.isNotEmpty).join('\n');
+    // counter camera's asks: a no / nobody answered counts as a miss (design counter-camera 10, 19)
+    final asks = askodoxPosMap(speed['camera_asks']);
+    final yes = askodoxPosInt(asks['yes']), no = askodoxPosInt(asks['no']), none = askodoxPosInt(asks['none']);
+    final asked = yes + no + none == 0
+        ? ''
+        : (te
+            ? 'కెమెరా: $yes అవును, $no కాదు, $none ఎవరూ చెప్పలేదు'
+            : 'Camera: $yes yes, $no no, $none not answered');
+    return [part(person, 'చేతితో', 'By hand'), part(camera, 'కెమెరాతో', 'By camera'), asked]
+        .where((p) => p.isNotEmpty)
+        .join('\n');
   }
 
   String _summaryText(bool te) {

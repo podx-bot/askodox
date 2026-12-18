@@ -424,7 +424,6 @@ class CameraWork:
     def goods(self, business_id: str, user: str, images: Sequence[Tuple[bytes, str]], image_service: Any) -> Dict[str, Any]:
         """One sale's goods in front of the camera -> this shop's items + counts for the bill page (nothing saved)."""
         from app.services import bill_goods
-        from app.services.pos_quick_bill import AMOUNT_ONLY
 
         images = [(d, m) for d, m in list(images)[:MAX_PHOTOS] if d]
         if not images:
@@ -432,10 +431,8 @@ class CameraWork:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")  # people who may bill, BEFORE any AI call
             self._count_read(conn, business_id)
-            products = [dict(r) for r in conn.execute(
-                "SELECT id, name, name_te, unit FROM pos_products WHERE business_id = ? AND active = 1"
-                " AND COALESCE(buy_only, 0) = 0 ORDER BY name, id", (business_id,))]
-        return bill_goods.see(image_service, images, [p for p in products if not AMOUNT_ONLY.match(p["name"])])
+            products = bill_goods.sellable(conn, business_id)
+        return bill_goods.see(image_service, images, products)
 
     def _card(self, kind: str, business: Dict[str, Any], allowed: List[str]) -> Dict[str, Any]:
         return {"kind": kind, "alternatives": [k for k in allowed if k != kind and k != "video"],

@@ -333,7 +333,8 @@ final askodoxPosRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           leadId: state.uri.queryParameters['lead'],
           customerId: state.uri.queryParameters['customer'],
-          say: state.uri.queryParameters['say'])),
+          say: state.uri.queryParameters['say'],
+          ask: state.uri.queryParameters['ask'])),
   // Tester advice 25 (owner 2026-12-11): the 3-step items page only; one item's stock, units, prices, offer and where it
   // is sold are rows on its own page below.
   GoRoute(
