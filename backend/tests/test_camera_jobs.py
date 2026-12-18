@@ -452,3 +452,95 @@ def test_levels_and_night_words():
     assert cj.item_level({"status": "going", "step": 2}) == "orange"
     assert cj.item_level({"status": "open", "step": None}) == "orange"
     assert cj.night_words([]) is None
+
+
+# ---------------------------------------------------------------------------------- slice 3a: team report
+def _purchase(db, biz, at, status="recorded"):
+    from app.services.pos_purchases import PosPurchases
+
+    with sqlite3.connect(db) as conn:
+        have = conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pos_purchases'").fetchone()
+    if not have:
+        PosPurchases(PosStore(db))
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO pos_purchases (id, business_id, supplier_id, supplier_bill_no, bill_date, mode, totals,"
+                     " status, client_txn_id, payload_digest, created_by, created_at) VALUES (?, ?, 's', '1', ?, 'b2b',"
+                     " '{}', ?, ?, 'd', ?, ?)", (f"p{at.timestamp()}", biz, at.date().isoformat(), status,
+                                                  f"t{at.timestamp()}", OWNER, at.astimezone(cj.timezone.utc).isoformat()))
+
+
+def test_team_report_is_for_bosses_with_shop_totals_only(shop):
+    jobs, biz, store, db, clock = shop
+    team = jobs.view(biz, OWNER)["team"]
+    assert team["questions"] == [] and team["stopped"] is False
+    keys = [r["key"] for r in team["rows"]]
+    assert keys == ["bill", "eyes", "goods_in"]  # kirana: unloading spot, no DVR racks -> no rack row, no nag
+    bill = team["rows"][0]
+    assert bill["bills"] == 0 and bill["asks"] == {"yes": 0, "expired": 0, "by_hand": 0}
+    assert next(r for r in team["rows"] if r["key"] == "eyes")["route"] == "camera-eyes?card=sales"
+    assert "team" in jobs.view(biz, MANAGER)
+    assert "team" not in jobs.view(biz, CASHIER)
+    with pytest.raises(JobsError):
+        jobs.team_answer(biz, CASHIER, "x", "no")
+    _cams(db, store, biz)
+    _read(db, biz, 1, clock["now"], racks={"Rice": "empty", "Oil": "ok"})
+    team = jobs.view(biz, OWNER)["team"]
+    stock = next(r for r in team["rows"] if r["key"] == "stock")
+    assert stock["racks_empty"] == 1 and stock["racks"] == 2
+    assert MANAGER not in json.dumps(team) and CASHIER not in json.dumps(team)
+
+
+def test_goods_seen_without_a_supplier_bill_asks_once_after_the_wait(shop):
+    jobs, biz, store, db, clock = shop
+    _yes(jobs, biz)
+    assert jobs.signal(biz, "arrival", FakePush()) is True
+    assert jobs.view(biz, OWNER)["team"]["questions"] == []  # supplier bills often come a little later
+    clock["now"] += timedelta(minutes=cj.GOODS_WAIT_DEFAULT + 1)
+    qs = jobs.view(biz, OWNER)["team"]["questions"]
+    assert len(qs) == 1 and qs[0]["route"] == "purchase/new" and "సప్లయర్ బిల్లు" in qs[0]["te"]
+    # a bill entered after the goods came: no question
+    _purchase(db, biz, clock["now"])
+    assert jobs.view(biz, OWNER)["team"]["questions"] == []
+
+
+def test_team_no_hides_for_today_stop_hides_all_and_on_brings_back(shop):
+    jobs, biz, store, db, clock = shop
+    _yes(jobs, biz)
+    jobs.signal(biz, "arrival", FakePush())
+    _purchase(db, biz, clock["now"] - timedelta(hours=2), status="cancelled")  # a cancelled bill does not count
+    clock["now"] += timedelta(hours=4)
+    q = jobs.view(biz, OWNER)["team"]["questions"][0]["q"]
+    out = jobs.team_answer(biz, OWNER, q, "no")
+    assert out["team"]["questions"] == []
+    assert jobs.view(biz, MANAGER)["team"]["questions"][0]["q"] == q  # answers are per person
+    clock["now"] += timedelta(days=1)
+    assert jobs.view(biz, OWNER)["team"]["questions"][0]["q"] == q  # asked again the next day ("later")
+    out = jobs.team_answer(biz, OWNER, "", "stop")
+    assert out["team"]["stopped"] is True and out["team"]["questions"] == []
+    clock["now"] += timedelta(days=1)
+    assert jobs.view(biz, OWNER)["team"]["stopped"] is True
+    assert jobs.team_answer(biz, OWNER, "", "on")["team"]["stopped"] is False
+    clock["now"] += timedelta(days=3)
+    assert jobs.view(biz, OWNER)["team"]["questions"] == []  # older than two days: not asked any more
+
+
+def test_team_counts_bills_asks_and_job_items(shop):
+    jobs, biz, store, db, clock = shop
+    day = clock["now"].date().isoformat()
+    from app.services import counter_camera  # noqa: F401  (table owner)
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS counter_camera_asks (business_id TEXT, local_date TEXT, status TEXT)")
+        for st in ("billed", "billed", "expired", "by_hand", "stopped"):
+            conn.execute("INSERT INTO counter_camera_asks (business_id, local_date, status) VALUES (?, ?, ?)",
+                         (biz, day, st))
+    _yes(jobs, biz)
+    jobs.signal(biz, "counter_wait", FakePush())
+    bill = jobs.view(biz, OWNER)["team"]["rows"][0]
+    assert bill["asks"] == {"yes": 2, "expired": 1, "by_hand": 1}
+    assert bill["jobs"]["spotted"] == 1 and bill["jobs"]["open"] == 1
+
+
+def test_team_setting_is_bounded():
+    from app.services import platform_schema
+
+    assert platform_schema.SETTING_BOUNDS["team.goods_wait_min"] == (0, 1440, 180)

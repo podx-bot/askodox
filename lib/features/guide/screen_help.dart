@@ -2084,10 +2084,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Owner / manager: the page suggests who gets which camera job (billing counter, goods in, filling racks). Yes sends the work to their phones; stop sends it to nobody.',
     'Staff: your work comes as an alert. Tap "On my way", then "Done". For racks and the DVR counter the camera marks it done itself.',
     'A phone camera alone is enough for the counter alert: set the counter spot and the staff spot in camera eyes. No face, no name, no picture is kept.',
+    'Owner / manager: "Today\'s camera team" shows each camera like a helper with whole-shop numbers, and asks one question at a time (for example goods came, no supplier bill yet). No = ask tomorrow, stop = no more questions.',
   ], [
     'యజమాని / మేనేజర్: ఎవరికి ఏ కెమెరా పని (బిల్లు కౌంటర్, సరుకు దించడం, ర్యాక్ నింపడం) అనేది పేజీ సూచిస్తుంది. అవును అంటే పని వాళ్ళ ఫోన్‌కు వెళ్తుంది; ఆపు అంటే ఎవరికీ పంపం.',
     'స్టాఫ్: మీ పని అలర్ట్‌గా వస్తుంది. "వెళ్తున్నా", తర్వాత "అయింది" నొక్కండి. ర్యాక్, DVR కౌంటర్ పనిని కెమెరానే చూసి అయింది పెడుతుంది.',
     'కౌంటర్ అలర్ట్‌కు ఫోన్ కెమెరా ఒక్కటి చాలు: కెమెరా కళ్ళలో కౌంటర్ చోటు, స్టాఫ్ చోటు పెట్టండి. ముఖం, పేరు, ఫోటో ఏదీ దాచం.',
+    'యజమాని / మేనేజర్: "ఈ రోజు కెమెరా టీమ్" ప్రతి కెమెరాను ఒక సహాయకుడిలా షాప్ మొత్తం లెక్కలతో చూపిస్తుంది, ఒక్కో ప్రశ్న అడుగుతుంది (ఉదా: సరుకు వచ్చింది, సప్లయర్ బిల్లు ఇంకా లేదు). కాదు = రేపు అడుగుతా, ఆపు = ఇక అడగను.',
   ]),
   '/pos/:id/camera-trial': _H('Camera trial', 'కెమెరా ట్రయల్', [
     'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. No face is identified; only up to 8 small pictures of busy or empty-rack moments are kept, with faces and writing blurred, for you and managers, deleted after 30 days.',
