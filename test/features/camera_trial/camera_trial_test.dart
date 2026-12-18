@@ -21,10 +21,16 @@ class _Repo extends AskodoxPosRepository {
   @override
   Future<AskodoxJson> cameraTrialReport(String id) async => report;
   @override
-  Future<AskodoxJson> cameraTrialConsent(String id, String version) async {
-    calls.add('consent $version');
+  Future<AskodoxJson> cameraTrialConsent(String id, String version, {bool pictures = false}) async {
+    calls.add('consent $version${pictures ? ' pictures' : ''}');
     view = {...view, 'state': 'watching'};
     return view;
+  }
+
+  @override
+  Future<AskodoxJson> cameraTrialMomentPicture(String id, int momentId) async {
+    calls.add('picture $momentId');
+    return {'id': momentId, 'mime': 'image/jpeg', 'data': ''};
   }
 
   @override
@@ -132,8 +138,47 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxTrialYes-1')), findsNothing, reason: 'no picking before the report');
     await tester.tap(find.byKey(const Key('askodoxTrialConsentYes')));
     await tester.pumpAndSettle();
-    expect(repo.calls, ['consent v1']);
+    expect(repo.calls, ['consent v1 pictures'], reason: 'this card names the pictures');
     expect(find.byKey(const Key('askodoxTrialWatching')), findsOneWidget);
+  });
+
+  testWidgets('pictures: each with its camera, count and time; none says why', (tester) async {
+    final report = {
+      ..._view('report'),
+      'final': false,
+      'numbers': const [],
+      'findings': const [],
+      'moments_max': 8,
+      'moments_none': '',
+      'moments_delete_on': '2027-01-20T04:00:00+00:00',
+      'moments': [
+        {'id': 7, 'cam_no': 1, 'camera': 'Door', 'reason': 'peak', 'te': 'ఎక్కువ', 'en': 'the most people',
+         'day': '2026-12-18', 'people': 6, 'rack': '', 'at': '2026-12-18T13:30:00+00:00'},
+      ],
+    };
+    final repo = await _pump(tester, _Repo(_view('report'), report: report));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('askodoxTrialMoments')), findsOneWidget);
+    expect(find.text('Pictures (1 of 8)'), findsOneWidget);
+    expect(find.textContaining('Door · 6 people at once'), findsOneWidget);
+    expect(find.textContaining('7:00 PM'), findsOneWidget, reason: 'IST time');
+    expect(find.textContaining('20/1'), findsOneWidget, reason: 'delete date shown');
+    expect(repo.calls, ['picture 7']);
+  });
+
+  testWidgets('no pictures: the reason is said', (tester) async {
+    final empty = {
+      ..._view('report'),
+      'final': false,
+      'numbers': const [],
+      'findings': const [],
+      'moments_max': 8,
+      'moments_none': 'phone_only',
+      'moments': const [],
+    };
+    await _pump(tester, _Repo(_view('report'), report: empty));
+    expect(find.text('Pictures (0 of 8)'), findsOneWidget);
+    expect(find.textContaining('numbers only'), findsOneWidget);
   });
 
   testWidgets('report: graphs per day, a plan yes, and no asks first and clears the phone', (tester) async {

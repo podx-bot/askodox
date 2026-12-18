@@ -12,7 +12,11 @@ after they accept, give the whole setup plan -- for every Business Kit."
 """
 from __future__ import annotations
 
+import base64
+import io
 import json
+import math
+import secrets
 import sqlite3
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -60,7 +64,78 @@ SCHEMA = (
     " answer TEXT NOT NULL DEFAULT '', plan INTEGER NOT NULL DEFAULT 0, answered_by TEXT NOT NULL DEFAULT '',"
     " answered_at TEXT NOT NULL DEFAULT '', summary_json TEXT NOT NULL DEFAULT '{}', hide_until TEXT NOT NULL DEFAULT '',"
     " free_day TEXT NOT NULL DEFAULT '', free_n INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT '')",
+    # Slice 1b (moments_1b.md section 6): one-use picture tokens and the few face-blurred, coarse pictures.
+    "CREATE TABLE IF NOT EXISTS camera_trial_moment_tokens (token TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
+    " trial_at TEXT NOT NULL, user TEXT NOT NULL, cam_no INTEGER NOT NULL, reason TEXT NOT NULL, day TEXT NOT NULL,"
+    " people INTEGER NOT NULL DEFAULT 0, rack TEXT NOT NULL DEFAULT '', fp TEXT NOT NULL, expires_at TEXT NOT NULL,"
+    " used INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS camera_trial_moments (id INTEGER PRIMARY KEY AUTOINCREMENT, business_id TEXT NOT NULL,"
+    " trial_at TEXT NOT NULL, cam_no INTEGER NOT NULL, reason TEXT NOT NULL, day TEXT NOT NULL,"
+    " people INTEGER NOT NULL DEFAULT 0, rack TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, jpeg BLOB NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_camera_trial_moments ON camera_trial_moments(business_id, trial_at)",
 )
+
+# Moments (slice 1b, moments_1b.md section 6, BINDING). Pictures only for these kinds (fail closed), never from a
+# counter camera, never for private / no-guess shops, never from a hand photo.
+MOMENT_KINDS = ("kirana", "supermarket", "wholesale", "vegetables", "bakery", "meat_fish", "hardware", "stationery",
+                "electronics", "repair", "restaurant")
+MOMENT_MAX = 8
+MOMENT_CONSENT = "+pictures"  # stored on consent_version when the card read named the pictures
+MOMENT_TOKEN_MIN = 10
+MOMENT_KEEP_DAYS = 30
+MOMENT_MAX_AGE_DAYS = 34
+MOMENT_MAX_BYTES = 80_000
+MOMENT_MAX_W, MOMENT_MAX_H = 360, 480
+MOMENT_FP_DIST = 14
+MOMENT_WORDS = {
+    "peak": ("ఈ కెమెరాలో ఈ రోజు ఎక్కువ మంది కనిపించిన సమయం", "the most people this camera saw today"),
+    "rack_empty": ("ర్యాక్ ఖాళీ అయిన సమయం", "a rack turned empty"),
+    "counter_alone": ("జనం ఉన్నప్పుడు కౌంటర్ దగ్గర ఎవరూ కనిపించలేదు", "people were in but nobody was seen at the counter"),
+}
+
+
+def picture_fp(data: bytes) -> Optional[str]:
+    """64-bit difference hash of a picture (the same scene after blur / resize stays close). None if unreadable."""
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as pic:
+            px = list(pic.convert("L").resize((9, 8)).getdata())
+    except Exception:
+        return None
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            bits = (bits << 1) | (1 if px[row * 9 + col] > px[row * 9 + col + 1] else 0)
+    return f"{bits:016x}"
+
+
+def fp_distance(a: str, b: str) -> int:
+    try:
+        return bin(int(a, 16) ^ int(b, 16)).count("1")
+    except ValueError:
+        return 64
+
+
+def clean_moment(data: bytes) -> Optional[bytes]:
+    """The phone's small JPEG, re-encoded here (EXIF / GPS / comments dropped). None = refused."""
+    if not data or len(data) > MOMENT_MAX_BYTES or data[:3] != b"\xff\xd8\xff":
+        return None
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as pic:
+            if pic.format != "JPEG" or pic.width > MOMENT_MAX_W or pic.height > MOMENT_MAX_H:
+                return None
+            out = io.BytesIO()
+            pic.convert("RGB").save(out, format="JPEG", quality=75)
+            return out.getvalue()
+    except Exception:
+        return None
+
+
+def day_cap(days: int) -> int:
+    return max(1, math.ceil(MOMENT_MAX / max(1, int(days or 1))))
 
 
 class TrialError(Exception):
@@ -284,8 +359,10 @@ class CameraTrial:
                     now - consented >= timedelta(hours=NO_DATA_HOURS)
         return out
 
-    def consent(self, business_id: str, user: str, version: str, push: Any = None) -> Dict[str, Any]:
-        """Rule 1: the owner / manager's own yes, on their phone. Re-trial after no / stop / expired starts fresh."""
+    def consent(self, business_id: str, user: str, version: str, push: Any = None,
+                pictures: bool = False) -> Dict[str, Any]:
+        """Rule 1: the owner / manager's own yes, on their phone. Re-trial after no / stop / expired starts fresh.
+        [pictures] = the card they read named the trial pictures (slice 1b); an older card never gets pictures."""
         role = self._boss(business_id, user)
         if version != CONSENT_VERSION:
             raise TrialError(409, "version", "The trial card changed. Please read it again.")
@@ -296,6 +373,7 @@ class CameraTrial:
             if row and row["state"] in ("watching", "report", "yes"):
                 raise TrialError(409, "running", "A camera trial is already on for this shop.")
             joined = self._joined(conn, business_id)
+            self._wipe(conn, "business_id = ?", (business_id,))  # a new trial never shows an older trial's pictures
             conn.execute(
                 "INSERT INTO camera_trials (business_id, state, consent_by, consent_role, consent_at, consent_version,"
                 " cams_before, had_eyes, kind, days, started_at, ends_at, ready_at, answer, plan, answered_by,"
@@ -307,7 +385,7 @@ class CameraTrial:
                 " had_eyes = excluded.had_eyes, kind = excluded.kind, days = excluded.days, started_at = '',"
                 " ends_at = '', ready_at = '', answer = '', plan = 0, answered_by = '', answered_at = '',"
                 " summary_json = '{}', hide_until = '', free_day = '', free_n = 0, updated_at = excluded.updated_at",
-                (business_id, user, role, _iso(now), version, json.dumps(joined["dvr"]), 1 if joined["eyes"] else 0,
+                (business_id, user, role, _iso(now), version + (MOMENT_CONSENT if pictures else ""), json.dumps(joined["dvr"]), 1 if joined["eyes"] else 0,
                  kind, kit_row(kind)["days"], _iso(now)))
         owner = self._owner(business_id)
         if role != "owner" and push is not None:
@@ -411,6 +489,11 @@ class CameraTrial:
         numbers, every = self._numbers(business_id, days, _parse(row["consent_at"]))
         out.update({"final": row["state"] != "watching", "trial_days": days, "numbers": numbers,
                     "findings": findings(row["kind"], numbers, every), "every_min": every, "kit": kit})
+        moments = self._moments_list(business_id, row)
+        end = _parse(row["ends_at"])
+        out.update({"moments": moments, "moments_max": MOMENT_MAX,
+                    "moments_none": "" if moments else self._moments_none(business_id),
+                    "moments_delete_on": _iso(end + timedelta(days=MOMENT_KEEP_DAYS)) if end else ""})
         if row["state"] == "yes":
             out["setup"] = setup_plan(kit, next((p for p in out["estimate"] if p["n"] == int(row["plan"] or 0)),
                                                 out["estimate"][-1]), out["private_rooms"])
@@ -467,6 +550,7 @@ class CameraTrial:
         forgot_eyes = False
         consented = _parse(consent)
         with self._connect() as conn:
+            self._wipe(conn, "business_id = ?", (business_id,))  # moment pictures go first (slice 1b)
             if _has(conn, "shop_cameras"):
                 added = [int(r["cam_no"]) for r in conn.execute(
                     "SELECT cam_no FROM shop_cameras WHERE business_id = ?", (business_id,)) if int(r["cam_no"]) not in before]
@@ -489,6 +573,211 @@ class CameraTrial:
                         conn.executemany("DELETE FROM camera_eye_relay WHERE id = ?", [(i,) for i in ids])
                     forgot_eyes = True
         return forgot_eyes
+
+    # ------------------------------------------------------------------------------------------ moments (slice 1b)
+    def moment_allowed(self, business_id: str) -> str:
+        """'' = pictures may be asked for this shop; otherwise the reason none are (fail closed)."""
+        try:
+            plan = self._eyes_plan(business_id)
+        except Exception:
+            return "kind"
+        if plan.get("private_rooms") or plan.get("no_guess") or str(plan.get("kind") or "") not in MOMENT_KINDS:
+            return "kind"
+        return ""
+
+    @staticmethod
+    def _wipe(conn: sqlite3.Connection, where: str, args: Sequence[Any]) -> int:
+        conn.execute("PRAGMA secure_delete = ON")
+        conn.execute("DELETE FROM camera_trial_moment_tokens WHERE " + where, args)
+        return conn.execute("DELETE FROM camera_trial_moments WHERE " + where, args).rowcount
+
+    def moment_ask(self, business_id: str, user: str, cam_no: int, trigger: str, picture: bytes) -> Optional[Dict[str, Any]]:
+        """After a DVR / spare-phone reading: ask the phone for ONE blurred picture when the reading is notable and
+        the caps have room. None = no picture wanted. Never raises."""
+        try:
+            return self._moment_ask(business_id, user, int(cam_no), trigger, picture)
+        except Exception:
+            return None
+
+    def _moment_ask(self, business_id: str, user: str, cam_no: int, trigger: str,
+                    picture: bytes) -> Optional[Dict[str, Any]]:
+        if trigger not in ("timer", "motion"):
+            return None  # a hand photo never becomes a moment
+        with self._connect() as conn:
+            row = self._row(conn, business_id)
+            if row is None or row["state"] != "watching" or not _has(conn, "shop_cameras") or \
+                    not str(row["consent_version"] or "").endswith(MOMENT_CONSENT):
+                return None  # only a yes given on the card that named the pictures
+            cam = conn.execute("SELECT role FROM shop_cameras WHERE business_id = ? AND cam_no = ?",
+                               (business_id, cam_no)).fetchone()
+            if cam is None or str(cam["role"] or "") == "counter":
+                return None
+            reads = conn.execute("SELECT at, people, racks, counter_staffed FROM shop_camera_reads WHERE business_id"
+                                 " = ? AND cam_no = ? ORDER BY id DESC LIMIT 400", (business_id, cam_no)).fetchall()
+        if not reads or self.moment_allowed(business_id):
+            return None
+        cur = reads[0]
+        at = _parse(cur["at"])
+        consented = _parse(row["consent_at"])
+        if at is None or consented is None or at < consented:
+            return None
+        day = at.astimezone(IST).date().isoformat()
+        people = int(cur["people"] or 0)
+        prev_racks: Dict[str, Any] = {}
+        if len(reads) > 1:
+            try:
+                prev_racks = json.loads(reads[1]["racks"] or "{}")
+            except ValueError:
+                prev_racks = {}
+        try:
+            racks = json.loads(cur["racks"] or "{}")
+        except ValueError:
+            racks = {}
+        trial_at = row["consent_at"]
+        now = _now()
+        with self._connect() as conn:
+            kept = conn.execute("SELECT cam_no, reason, day, people FROM camera_trial_moments WHERE business_id = ?"
+                                " AND trial_at = ?", (business_id, trial_at)).fetchall()
+            waiting = conn.execute("SELECT cam_no, reason, day FROM camera_trial_moment_tokens WHERE business_id = ?"
+                                   " AND trial_at = ? AND used = 0 AND expires_at > ?",
+                                   (business_id, trial_at, _iso(now))).fetchall()
+        taken = {(int(k["cam_no"]), k["reason"], k["day"]) for k in kept} | \
+                {(int(w["cam_no"]), w["reason"], w["day"]) for w in waiting}
+        reason, rack = "", ""
+        for name, state in racks.items():
+            if state == "empty" and prev_racks.get(name) in ("full", "half") and \
+                    (cam_no, "rack_empty", day) not in taken:
+                reason, rack = "rack_empty", str(name)[:60]
+                break
+        if not reason and cur["counter_staffed"] == 0 and people >= 2 and \
+                (cam_no, "counter_alone", day) not in taken:
+            reason = "counter_alone"
+        replace = False
+        if not reason and people >= 2:
+            earlier = [int(r["people"] or 0) for r in reads[1:]
+                       if (_parse(r["at"]) or at).astimezone(IST).date().isoformat() == day]
+            best_kept = max((int(k["people"]) for k in kept if int(k["cam_no"]) == cam_no and k["reason"] == "peak"
+                             and k["day"] == day), default=0)
+            if people > max(earlier, default=0) and people > best_kept and \
+                    not any(int(w["cam_no"]) == cam_no and w["reason"] == "peak" and w["day"] == day for w in waiting):
+                reason, replace = "peak", best_kept > 0
+        if not reason:
+            return None
+        if not replace:
+            if len(kept) + len(waiting) >= MOMENT_MAX:
+                return None
+            on_day = sum(1 for k in kept if k["day"] == day) + sum(1 for w in waiting if w["day"] == day)
+            if on_day >= day_cap(int(row["days"])):
+                return None
+        fp = picture_fp(picture)
+        if fp is None:
+            return None
+        token = secrets.token_hex(16)
+        with self._connect() as conn:
+            conn.execute("INSERT INTO camera_trial_moment_tokens (token, business_id, trial_at, user, cam_no, reason,"
+                         " day, people, rack, fp, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         (token, business_id, trial_at, user, cam_no, reason, day, people, rack, fp,
+                          _iso(now + timedelta(minutes=MOMENT_TOKEN_MIN))))
+        return {"token": token, "reason": reason}
+
+    def moment_put(self, business_id: str, user: str, token: str, data: bytes) -> Dict[str, Any]:
+        """The phone's blurred, coarse picture for one token. Every check and cap in ONE transaction."""
+        jpeg = clean_moment(data)
+        if jpeg is None:
+            raise TrialError(400, "picture", "Send the small blurred picture only.")
+        if self.moment_allowed(business_id):
+            raise TrialError(403, "kind", "This shop does not keep trial pictures.")
+        fp = picture_fp(jpeg)
+        now = _now()
+        with self._connect() as conn:
+            cur = conn.execute("UPDATE camera_trial_moment_tokens SET used = 1 WHERE token = ? AND business_id = ? AND"
+                               " user = ? AND used = 0 AND expires_at > ?", (str(token)[:64], business_id, user,
+                                                                            _iso(now)))
+            if cur.rowcount != 1:
+                raise TrialError(410, "token", "This picture is not asked for any more.")
+            tok = conn.execute("SELECT * FROM camera_trial_moment_tokens WHERE token = ?", (str(token)[:64],)).fetchone()
+            row = self._row(conn, business_id)
+            if row is None or row["state"] != "watching" or row["consent_at"] != tok["trial_at"]:
+                raise TrialError(409, "no_trial", "The camera trial is not watching now.")
+            if fp is None or fp_distance(fp, tok["fp"]) > MOMENT_FP_DIST:
+                raise TrialError(400, "picture", "This is not the picture that was read.")
+            kept = conn.execute("SELECT id, cam_no, reason, day, people FROM camera_trial_moments WHERE business_id"
+                                " = ? AND trial_at = ?", (business_id, tok["trial_at"])).fetchall()
+            same = [k for k in kept if int(k["cam_no"]) == int(tok["cam_no"]) and k["reason"] == tok["reason"]
+                    and k["day"] == tok["day"]]
+            if same and tok["reason"] == "peak" and int(tok["people"]) > int(same[0]["people"]):
+                conn.execute("UPDATE camera_trial_moments SET people = ?, at = ?, jpeg = ? WHERE id = ?",
+                             (int(tok["people"]), _iso(now), jpeg, same[0]["id"]))
+                return {"ok": True, "id": int(same[0]["id"]), "replaced": True}
+            if same or len(kept) >= MOMENT_MAX or \
+                    sum(1 for k in kept if k["day"] == tok["day"]) >= day_cap(int(row["days"])):
+                raise TrialError(409, "full", "Enough pictures for this trial.")
+            new = conn.execute("INSERT INTO camera_trial_moments (business_id, trial_at, cam_no, reason, day, people,"
+                               " rack, at, jpeg) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                               (business_id, tok["trial_at"], int(tok["cam_no"]), tok["reason"], tok["day"],
+                                int(tok["people"]), tok["rack"], _iso(now), jpeg)).lastrowid
+        return {"ok": True, "id": int(new), "replaced": False}
+
+    def _moments_list(self, business_id: str, row: sqlite3.Row) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT m.id, m.cam_no, m.reason, m.day, m.people, m.rack, m.at, c.name FROM"
+                                " camera_trial_moments m LEFT JOIN shop_cameras c ON c.business_id = m.business_id"
+                                " AND c.cam_no = m.cam_no WHERE m.business_id = ? AND m.trial_at = ? ORDER BY m.at",
+                                (business_id, row["consent_at"])).fetchall() \
+                if _has(conn, "shop_cameras") else []
+        out = []
+        for m in rows:
+            te, en = MOMENT_WORDS.get(m["reason"], ("", ""))
+            out.append({"id": int(m["id"]), "cam_no": int(m["cam_no"]), "camera": m["name"] or f"Camera {m['cam_no']}",
+                        "reason": m["reason"], "te": te, "en": en, "day": m["day"], "people": int(m["people"]),
+                        "rack": m["rack"], "at": m["at"]})
+        return out
+
+    def _moments_none(self, business_id: str) -> str:
+        why = self.moment_allowed(business_id)
+        if why:
+            return why
+        with self._connect() as conn:
+            roles = [str(r["role"] or "") for r in conn.execute(
+                "SELECT role FROM shop_cameras WHERE business_id = ?", (business_id,))] \
+                if _has(conn, "shop_cameras") else []
+        if not roles:
+            return "phone_only"
+        if all(r == "counter" for r in roles):
+            return "counter_only"
+        return "not_yet"
+
+    def moment_picture(self, business_id: str, user: str, moment_id: int) -> Dict[str, Any]:
+        """One picture for the owner / manager only."""
+        self._boss(business_id, user)
+        with self._connect() as conn:
+            row = self._row(conn, business_id)
+            pic = conn.execute("SELECT jpeg FROM camera_trial_moments WHERE id = ? AND business_id = ? AND trial_at = ?",
+                               (int(moment_id), business_id, row["consent_at"] if row else "")).fetchone()
+        if pic is None:
+            raise TrialError(404, "no_picture", "This picture is not kept.")
+        return {"id": int(moment_id), "mime": "image/jpeg", "data": base64.b64encode(pic["jpeg"]).decode()}
+
+    def _moment_sweep(self) -> int:
+        """Any trial state: pictures of an older trial, 30 days after the trial's end, and anything past 34 days."""
+        now = _now()
+        gone = 0
+        with self._connect() as conn:
+            conn.execute("PRAGMA secure_delete = ON")
+            gone += conn.execute("DELETE FROM camera_trial_moments WHERE at < ?",
+                                 (_iso(now - timedelta(days=MOMENT_MAX_AGE_DAYS)),)).rowcount
+            conn.execute("DELETE FROM camera_trial_moment_tokens WHERE expires_at < ?", (_iso(now - timedelta(days=1)),))
+            shops = [r[0] for r in conn.execute("SELECT DISTINCT business_id FROM camera_trial_moments")]
+            for shop in shops:
+                row = self._row(conn, shop)
+                if row is None or row["state"] in ("none",):
+                    gone += self._wipe(conn, "business_id = ?", (shop,))
+                    continue
+                gone += self._wipe(conn, "business_id = ? AND trial_at != ?", (shop, row["consent_at"]))
+                end = _parse(row["ends_at"])
+                if end is not None and now >= end + timedelta(days=MOMENT_KEEP_DAYS):
+                    gone += self._wipe(conn, "business_id = ?", (shop,))
+        return gone
 
     # ------------------------------------------------------------------------------------------ used by others
     def quiet(self, business_id: str) -> bool:
@@ -562,7 +851,8 @@ class CameraTrial:
                                    " WHERE business_id = ? AND state = 'report'",
                                    (json.dumps(summary), _iso(now), row["business_id"]))
                 expired += cur.rowcount
-        return {"started": started, "ready": ready, "expired": expired}
+        moments_gone = self._moment_sweep()
+        return {"started": started, "ready": ready, "expired": expired, "moments_gone": moments_gone}
 
     def _first_data(self, business_id: str, since: Optional[datetime]) -> Optional[datetime]:
         if since is None:

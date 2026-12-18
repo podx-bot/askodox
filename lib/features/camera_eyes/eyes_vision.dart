@@ -113,6 +113,39 @@ Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg) async {
   }
 }
 
+/// Camera trial moment (slice 1b): faces blurred, then every block of writing pixelated, then 320 wide. Null when
+/// either check fails: then nothing leaves this phone.
+Future<Uint8List?> askodoxTrialMomentPicture(List<int> jpeg) async {
+  final safe = await askodoxEyesBlurForGuess(jpeg);
+  if (safe == null) return null;
+  final pic = img.decodeImage(safe);
+  if (pic == null) return null;
+  final file = await _temp(safe);
+  final reader = TextRecognizer(script: TextRecognitionScript.latin);
+  try {
+    final text = await reader.processImage(InputImage.fromFilePath(file.path));
+    final rects = [
+      for (final b in text.blocks)
+        (
+          (b.boundingBox.left - 4).round(),
+          (b.boundingBox.top - 4).round(),
+          (b.boundingBox.width + 8).round(),
+          (b.boundingBox.height + 8).round(),
+        )
+    ];
+    askodoxEyesPixelate(pic, rects, block: 10);
+    final small = pic.width > 320 ? img.copyResize(pic, width: 320, interpolation: img.Interpolation.average) : pic;
+    var out = img.encodeJpg(small, quality: 70);
+    if (out.length > 80000) out = img.encodeJpg(small, quality: 50);
+    return out.length > 80000 ? null : out;
+  } catch (_) {
+    return null;
+  } finally {
+    await reader.close();
+    await _drop(file);
+  }
+}
+
 /// Reads the scale display on this phone. One recognizer for the whole run (created once, closed at stop).
 class AskodoxEyesDisplayReader {
   final _reader = TextRecognizer(script: TextRecognitionScript.latin);
