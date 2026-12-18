@@ -1053,6 +1053,13 @@ EGM artifact directory: docs/designs
   Dart code: never patch from another base or earlier patches' changes vanish from phones. A patch also cannot change
   the tree-shaken icon font: never drop the last reachable use of an icon, never add an icon (or a framework widget that
   draws one, e.g. CheckedPopupMenuItem = Icons.done) the release did not have -> "Not publishing: assets changed".
+  Removing a page can drop an icon even when its file stays (no longer built = tree-shaken). Check before dispatching:
+  compile with `dartaotruntime <sdk>/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root
+  <flutter>/bin/cache/artifacts/engine/common/flutter_patched_sdk_product/ --target=flutter --aot --tfa
+  -Ddart.vm.product=true --packages .dart_tool/package_config.json --output-dill app.dill lib/main.dart` on the patch
+  base and on your branch, run `dart <engine>/linux-x64/const_finder.dart.snapshot --kernel-file app.dill
+  --class-library-uri package:flutter/src/widgets/icon_data.dart --class-name IconData` on each and compare codePoints;
+  a dropped one goes into `release_icons.dart`. (`flutter build web` does NOT show the difference.)
 - API MONEY (owner 2026-11-29: Rs 10k/month Claude, Rs 4,000 of it on TEST runs; ~40 chat-quality runs in two days,
   102.5M tokens / week): chat-quality = ONE run at a time (workflow concurrency), max 100 questions and max 3 hand runs a
   day unless the owner agrees (`full_ok` = owner-yes), judge = Haiku. Never start parallel slices or a full 1500 run on

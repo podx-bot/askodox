@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/shared/widgets/release_icons.dart';
 
 /// A Shorebird patch cannot change the tree-shaken icon font of the Play release
 /// (1.0.0+2016). An icon the release never drew shows as an empty box after a
@@ -43,6 +45,18 @@ void main() {
       'Icons.assignment_ind_rounded',
     ]) {
       expect(pages.contains(gone), isFalse, reason: gone);
+    }
+  });
+
+  test('icons only the removed old shop pages drew stay in the release list', () {
+    for (final IconData icon in <IconData>[
+      Icons.point_of_sale,
+      Icons.volume_up,
+      Icons.volume_off_outlined,
+      Icons.event_busy_outlined,
+      Icons.groups_2_outlined,
+    ]) {
+      expect(askodoxReleaseIcons, contains(icon));
     }
   });
 }
