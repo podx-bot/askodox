@@ -3,6 +3,7 @@ import 'package:podx/features/camera_eyes/eyes_budget.dart';
 import 'package:podx/features/camera_eyes/eyes_counter.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart';
 import 'package:podx/features/camera_eyes/eyes_spots.dart';
+import 'package:podx/features/camera_eyes/eyes_store.dart';
 
 // Counter camera (design docs/designs/counter-camera, binding 13): goods put down on the bill counter and left still
 // = ONE picture; the same goods lying there = no second picture; more goods added = a new picture.
