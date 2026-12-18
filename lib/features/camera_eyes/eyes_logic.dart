@@ -576,6 +576,49 @@ String askodoxEyesPurchaseNote(
   return '${lang == 'te' ? 'కెమెరా' : (lang == 'hi' ? 'कैमरा' : 'Camera')}: ${parts.join(', ')}';
 }
 
+/// Board 13: the units in which a bill line can be counted against the camera (pieces, bags, boxes). A weight or a
+/// volume line has no count the camera could have seen.
+const askodoxEyesUncountable = {'kg', 'g', 'gm', 'gram', 'grams', 'l', 'ltr', 'litre', 'liter', 'ml', 'm', 'metre', 'meter', 'cm', 'ft', 'sqft'};
+
+/// Board 13: the pieces on a supplier bill the camera could count. Each line is (quantity in thousandths, unit, pack):
+/// a pack line (bag, box) counts its packs; a weight / volume line without a pack makes the bill uncountable (null);
+/// a fraction makes it uncountable too.
+int? askodoxEyesBillPieces(List<({int? qtyMilli, String unit, String? pack})> lines) {
+  if (lines.isEmpty) return null;
+  var milli = 0;
+  for (final l in lines) {
+    final q = l.qtyMilli;
+    if (q == null || q <= 0) return null;
+    if (l.pack == null && askodoxEyesUncountable.contains(l.unit.trim().toLowerCase())) return null;
+    milli += q;
+  }
+  return milli % 1000 == 0 ? milli ~/ 1000 : null;
+}
+
+/// Board 13: the camera's count of what came in, put next to the supplier bill. "Camera count and bill count match."
+/// or, gently and blaming nobody, "Bill says 10, the camera saw 9. Will you look once?". [perTrip] above one means the
+/// camera counted trips, so a gap smaller than one trip still matches. Null when there is nothing to put side by side.
+({bool same, String text})? askodoxEyesBillMatch(
+    {required int trips, required int perTrip, required int? billPieces, String lang = 'te'}) {
+  if (billPieces == null || billPieces <= 0 || trips <= 0) return null;
+  final per = perTrip < 1 ? 1 : perTrip;
+  final cam = trips * per;
+  final same = per == 1 ? cam == billPieces : (cam - billPieces).abs() < per;
+  final camText = per == 1 ? '$cam' : (lang == 'te' ? 'సుమారు $cam' : (lang == 'hi' ? 'लगभग $cam' : 'about $cam'));
+  final text = same
+      ? switch (lang) {
+          'te' => 'కెమెరా లెక్క ($camText), బిల్లు లెక్క ($billPieces) సరిపోయాయి.',
+          'hi' => 'कैमरा गिनती ($camText) और बिल ($billPieces) मिल गए।',
+          _ => 'Camera count ($camText) and bill count ($billPieces) match.',
+        }
+      : switch (lang) {
+          'te' => 'బిల్లులో $billPieces, కెమెరా $camText చూసింది. ఒకసారి చూస్తారా?',
+          'hi' => 'बिल में $billPieces, कैमरे ने $camText देखे। एक बार देख लेंगे?',
+          _ => 'Bill says $billPieces, the camera saw $camText. Will you look once?',
+        };
+  return (same: same, text: text);
+}
+
 // ------------------------------------------------------------------------------------------------ phase 3 E: PTZ
 
 /// Has the whole picture changed, the way it does when someone turns a moving camera? The old view is first brought

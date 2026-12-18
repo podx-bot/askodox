@@ -25,7 +25,8 @@ Rules:
 - sure = true only when the photo itself shows WHICH item it is (a printed name, or a look no other item in the list
   has). Two items of the list that look the same in a photo (tea and coffee in the same cup, two sizes, two flavours):
   sure = false and put the others in maybe.
-- A thing that is not in the list: no = null and its name.
+- A thing that is not in the list: no = null, its common name (like "onion"), and "unit": "kg" when it is sold
+  loose by weight, else "pcs".
 - Nothing being sold is visible: {"items": []}.
 The shop's items:
 %s"""
@@ -77,6 +78,8 @@ def clean(payload: Any, products: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     unseen: set = set()
     asks: List[Dict[str, Any]] = []
     others: List[str] = []
+    other_counts: Dict[str, int] = {}  # board 12: a new thing's seen count and unit, for when the owner teaches it
+    other_units: Dict[str, str] = {}
 
     def pick(no: Any) -> str:
         if isinstance(no, bool) or not isinstance(no, (int, float)) or int(no) != no or not 1 <= int(no) <= len(listed):
@@ -97,6 +100,8 @@ def clean(payload: Any, products: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
             if product is None:
                 if name and name not in others:
                     others.append(name)
+                    other_counts[name] = 0 if weighed(raw.get("unit")) else n
+                    other_units[name] = "kg" if weighed(raw.get("unit")) else "pcs"
                 continue
             found, sure = product["id"], exact and sure
         maybe = [found]
@@ -113,7 +118,9 @@ def clean(payload: Any, products: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         counts[found] = counts.get(found, 0) + n
     items = [{"product_id": pid, "count": 0 if pid in unseen else n, "weigh": weighed(by_id[pid].get("unit"))}
              for pid, n in counts.items()]
-    return {"read": bool(items or asks), "items": items, "asks": asks[:10], "others": others[:6]}
+    return {"read": bool(items or asks), "items": items, "asks": asks[:10], "others": others[:6],
+            "other_counts": {o: other_counts.get(o, 0) for o in others[:6]},
+            "other_units": {o: other_units.get(o, "pcs") for o in others[:6]}}
 
 
 def see(image_service: Any, images: Sequence[Tuple[bytes, str]], products: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
