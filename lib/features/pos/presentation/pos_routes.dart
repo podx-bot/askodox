@@ -26,7 +26,6 @@ import '../../steps/presentation/shop_link_steps_screen.dart';
 
 import 'pos_advance_screens.dart';
 import 'delivery_jobs_screens.dart';
-import 'pos_home_screen.dart';
 import 'my_payment_alerts_screen.dart';
 import 'money_screens.dart';
 import 'my_phone_payments_screen.dart';
@@ -82,6 +81,7 @@ import '../../yield/weekly_report.dart';
 import '../../yield/yield_screen.dart';
 import 'pos_sale_screen.dart';
 import 'pos_shop_tool_screen.dart';
+import '../../../config/router/old_shop_pages.dart';
 
 /// Universal POS routes (entry: My Business -> Shop billing).
 /// Shown in Phase 1 too: a person's own UPI QR / bank, so people pay them directly.
@@ -244,11 +244,12 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'jobs', query: state.uri.query)),
   GoRoute(path: '/my-shop/bookings', builder: (context, state) => AskodoxShopToolScreen(tool: 'bookings', query: state.uri.query)),
   GoRoute(path: '/my-shop/monthly', builder: (context, state) => AskodoxShopToolScreen(tool: 'monthly', query: state.uri.query)),
+  // Owner 2026-12-18: the old "which shop?" page and the old shop dashboard are gone; the shop side page has both
+  // (the shop chooser on its card, every dashboard tile in a step group, the offline-bills card on top).
+  GoRoute(path: '/pos', builder: (context, state) => const AskodoxOldShopPageHop(to: '/mode?seller=1')),
   GoRoute(
-      path: '/pos',
-      builder: (context, state) => AskodoxShopChooserStepsScreen(
-              titleEn: 'Shop billing (POS)', titleTe: 'షాప్ బిల్లింగ్ (POS)', openRoute: (id) => '/pos/$id')),
-  GoRoute(path: '/pos/:id', builder: (context, state) => AskodoxPosDashboardScreen(businessId: state.pathParameters['id']!)),
+      path: '/pos/:id',
+      builder: (context, state) => AskodoxOldShopPageHop(to: askodoxShopSideRoute(state.pathParameters['id']!))),
   GoRoute(
       path: '/pos/:id/collect',
       builder: (context, state) => AskodoxCollectStepsScreen(businessId: state.pathParameters['id']!)),
