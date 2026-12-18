@@ -50,9 +50,13 @@ class AskodoxLaunchEntry {
 }
 
 class AskodoxLaunchLayout {
-  const AskodoxLaunchLayout(this.entries, {this.hidden = const {}});
+  const AskodoxLaunchLayout(this.entries, {this.hidden = const {}, this.version = askodoxLaunchLayoutVersion});
 
   final List<AskodoxLaunchEntry> entries;
+
+  /// The format it was saved in: 1 = before the step groups (owner 2026-12-18), 2 = with them. A screen saved in
+  /// version 1 takes the step groups once ([adoptSteps]); after that the person's own moves stay as they are.
+  final int version;
 
   /// Pages the person hid (brought back from "Hidden").
   final Set<String> hidden;
@@ -63,7 +67,12 @@ class AskodoxLaunchLayout {
   /// Keeps only [available] pages: unknown ones are skipped, a folder with one page left becomes that page, a folder
   /// with none goes, each page appears once, and every available page that is neither placed nor hidden is added at
   /// the end (an app update's new pages). Hidden pages stay hidden.
-  AskodoxLaunchLayout fitTo(List<String> available) {
+  ///
+  /// [shipped] (owner 2026-12-18, step groups): a new page that belongs to a step group on the shipped screen joins
+  /// that group where the person has it; when only one page of the group is left on its own, the group comes back
+  /// around both.
+  AskodoxLaunchLayout fitTo(List<String> available, {AskodoxLaunchLayout? shipped}) {
+    final homes = shipped == null ? const <String, AskodoxLaunchEntry>{} : shipped._stepHomes;
     final ok = available.toSet();
     final seen = <String>{};
     final hid = {for (final h in hidden) if (ok.contains(h)) h};
@@ -89,6 +98,19 @@ class AskodoxLaunchLayout {
       final p = available[i];
       if (seen.contains(p) || hid.contains(p)) continue;
       seen.add(p);
+      final home = homes[p];
+      if (home != null) {
+        final fi = out.indexWhere((e) => e.folder == home.folder);
+        if (fi >= 0) {
+          out[fi] = out[fi].withChildren(_inShippedOrder(out[fi].children, p, home.children));
+          continue;
+        }
+        final si = out.indexWhere((e) => !e.isFolder && homes[e.page]?.folder == home.folder);
+        if (si >= 0) {
+          out[si] = AskodoxLaunchEntry.folder(home.folder!, home.name, _inShippedOrder([out[si].page!], p, home.children));
+          continue;
+        }
+      }
       var at = 0;
       for (var j = i - 1; j >= 0; j--) {
         final before = available[j];
@@ -101,6 +123,44 @@ class AskodoxLaunchLayout {
       out.insert(at, AskodoxLaunchEntry.page(p));
     }
     return AskodoxLaunchLayout(out, hidden: hid);
+  }
+
+  /// Each page inside a step group (`step.` folder ids) -> that group.
+  Map<String, AskodoxLaunchEntry> get _stepHomes => {
+        for (final e in entries)
+          if (e.isFolder && e.folder!.startsWith('step.')) for (final c in e.children) c: e,
+      };
+
+  /// [kids] with [page] put after the last of them that comes before it in [order] (first when none does).
+  static List<String> _inShippedOrder(List<String> kids, String page, List<String> order) {
+    final mine = order.indexOf(page);
+    var at = 0;
+    for (var i = 0; i < kids.length; i++) {
+      final k = order.indexOf(kids[i]);
+      if (k >= 0 && k < mine) at = i + 1;
+    }
+    return [...kids]..insert(at, page);
+  }
+
+  /// A screen saved before the step groups (version 1) takes them (owner 2026-12-18): the pages that stand alone on
+  /// [shipped] come first, then the person's OWN folders as they made them, then the step groups (without pages the
+  /// person keeps in their own folders), then pages the shipped screen does not know. Hidden pages stay hidden. Loose
+  /// pages lose the order the person gave them (they now live in their step group).
+  AskodoxLaunchLayout adoptSteps(AskodoxLaunchLayout shipped) {
+    if (version >= 2) return this;
+    final own = [for (final e in entries) if (e.isFolder && !e.folder!.startsWith('step.')) e];
+    final inOwn = {for (final f in own) ...f.children};
+    final known = shipped.placed;
+    final out = <AskodoxLaunchEntry>[
+      for (final e in shipped.entries)
+        if (!e.isFolder && !inOwn.contains(e.page) && !hidden.contains(e.page)) e,
+      ...own,
+      for (final e in shipped.entries)
+        if (e.isFolder) e.withChildren([for (final c in e.children) if (!inOwn.contains(c) && !hidden.contains(c)) c]),
+      for (final p in placed)
+        if (!known.contains(p) && !inOwn.contains(p)) AskodoxLaunchEntry.page(p),
+    ];
+    return AskodoxLaunchLayout([for (final e in out) if (e.pages.isNotEmpty) e], hidden: hidden);
   }
 
   int indexOf(String id) => entries.indexWhere((e) => e.id == id);
@@ -221,7 +281,8 @@ class AskodoxLaunchLayout {
     for (final id in folderIds) {
       if (l.entry('f:$id') != null) l = l.ungroup(id);
     }
-    return l;
+    // Keeps the saved format, so an old screen still takes the step groups after its retired folders open up.
+    return AskodoxLaunchLayout(l.entries, hidden: l.hidden, version: version);
   }
 
   /// Moves [page] inside its folder to [to] (an index in the folder's list WITHOUT it). A page from elsewhere is
@@ -260,7 +321,7 @@ class AskodoxLaunchLayout {
   }
 
   Map<String, Object?> toJson() => {
-        'v': 1,
+        'v': version,
         'entries': [for (final e in entries) e.toJson()],
         'hidden': hidden.toList(),
       };
@@ -275,12 +336,16 @@ class AskodoxLaunchLayout {
       return AskodoxLaunchLayout(
         (j['entries'] as List).map(AskodoxLaunchEntry.fromJson).whereType<AskodoxLaunchEntry>().toList(),
         hidden: j['hidden'] is List ? {for (final h in j['hidden'] as List) '$h'} : <String>{},
+        version: j['v'] is int ? j['v'] as int : 1,
       );
     } catch (_) {
       return null;
     }
   }
 }
+
+/// The saved-screen format this app writes (2 = with the step groups, owner 2026-12-18).
+const askodoxLaunchLayoutVersion = 2;
 
 /// Splits [entries] into screens: the first holds [firstSlots] (it also carries the account card), the others
 /// [slots]. Never an empty screen; at least one screen.

@@ -39,6 +39,14 @@ abstract final class AskodoxLook {
   /// The ink that can be read on [fill]: dark ink on light fills, white on dark ones.
   static Color inkOn(Color fill) => fill.computeLuminance() > 0.35 ? inkOnLight : const Color(0xFFFFFFFF);
   static const accentText = Color(0xFF0F5E63);
+  /// Page tile tones on the home grid (owner 2026-12-18 step groups): one name per tone, so a new tile never writes
+  /// its own colour.
+  static const tileTeal = accentText;
+  static const tileGreen = Color(0xFF2B823E);
+  static const tileOrange = Color(0xFFCA4816);
+  static const tileRust = Color(0xFFC15315);
+  static const tileSea = Color(0xFF297F74);
+  static const tilePine = Color(0xFF27815C);
   static const good = Color(0xFF167A4B);
   /// Something that cannot wait (camera alerts passed on); text on light cards.
   static const bad = Color(0xFFB42318);
