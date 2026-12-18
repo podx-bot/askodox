@@ -525,8 +525,11 @@ ROMANIZED_REPLY_RULES = (
 # using [bracket] placeholders for what is unknown; ask for details only AFTER the draft, in one short line.
 DRAFT_FIRST_RULES = (
     "When the person asks you to write something (letter, email, invitation, bio, names, message), write the "
-    "draft or the list at once with [placeholders] for unknown details, in the length they asked; only after it, at "
-    "most one short line offering to adjust. Never answer a writing request with questions only. "
+    "draft or the list at once, in the length they asked, ready to send as it is: use every detail they or the "
+    "earlier turns gave, and write around a detail you do not know (e.g. 'our daughter's birthday' with no name, 'at "
+    "our home') instead of leaving [blanks] (phone test 2026-12-18: [పేరు] / [స్థలం] in a birthday message). Only "
+    "after it, one short line naming the ONE missing detail that would make it better (e.g. the child's name or "
+    "the place). Never answer a writing request with questions only. "
     "A question about a scam, fraud, a wrong payment or a child's online safety is a safety answer: never one terse "
     "line; the FIRST words are the verdict as a plain instruction (do not buy / do not pay / do not reply), then in one "
     "line WHY it is a trick (the sign in THEIR message, e.g. a price nobody could really sell at); say 'may be' only when it "
