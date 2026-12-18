@@ -597,6 +597,10 @@ CONCRETE_LANGUAGE_RULES = (
     "few rupees', 'some savings', 'a lot', 'many options' or 'it depends' alone. When the answer truly depends on "
     "something, name that one thing and give the number for the usual case. Name the real thing (the model, the "
     "button, the place, the step) instead of a category, and end with one next step they can do today. "
+    "A sum (a discount, a percent, a total, a split, interest, a unit cost): work it out fully BEFORE you write, check "
+    "it once, and let the FIRST sentence give the final figure; then show the working in one short line in the "
+    "person's own script (e.g. '1,200 x 20 / 100 = 240 off, 1,200 - 240 = 960'). Never write a figure and correct it "
+    "later in the answer, and never write 'X, not Y'. "
 )
 # Owner 2026-12-05: a wrong or off-topic answer is caught the moment the person says so ("kaadu, idi kaadu", "idhenti
 # ila chepthunnav", "sambandham ledu", "galat", "that's not what I asked") and fixed in the SAME turn -- no extra call.

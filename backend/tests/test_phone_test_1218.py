@@ -68,3 +68,12 @@ def test_both_answer_prompts_ask_for_concrete_words():
 
     assert "never 'a few rupees'" in svc.CONCRETE_LANGUAGE_RULES
     assert inspect.getsource(svc).count("+ CONCRETE_LANGUAGE_RULES") == 2
+
+
+def test_sums_are_worked_out_before_the_first_sentence():
+    # Q37 family (2026-12-19 real model): a saree discount answer wrote "1,000" first and corrected itself to 960.
+    from app.services import universal_ai_assistant_service as svc
+    rule = svc.CONCRETE_LANGUAGE_RULES
+    assert "BEFORE you write" in rule
+    assert "FIRST sentence give the final figure" in rule
+    assert "Never write a figure and correct it" in rule
