@@ -32,6 +32,7 @@ final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (qu
           'locale': locale,
           if (pick.offered.isNotEmpty)
             'pages': [for (final p in pick.offered) {'key': p.key, 'name': '${p.en} / ${p.te}'}],
+          if (pick.shop.isNotEmpty) 'business_id': pick.shop,
         });
         if (out case ApiSuccess<Map<String, Object?>>(:final data)) {
           if (data['page'] case final Map<Object?, Object?> page) {

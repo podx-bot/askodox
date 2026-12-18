@@ -21,10 +21,15 @@ class AskodoxGuidePagePick {
   String key = '';
   bool open = false;
 
-  void start(List<AskodoxGuidePage> pages) {
+  /// The shop whose page is in front ("" = none): its own items answer "what does X cost" (owner 2026-12-18: the
+  /// help said a market price on a shop's page).
+  String shop = '';
+
+  void start(List<AskodoxGuidePage> pages, {String shop = ''}) {
     offered = pages;
     key = '';
     open = false;
+    this.shop = shop;
   }
 
   AskodoxGuidePage? get picked {
