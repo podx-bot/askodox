@@ -121,10 +121,10 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     super.dispose();
   }
 
-  Future<VideoPlayerController?> _open(String name, {required bool loop}) async {
+  Future<VideoPlayerController?> _open(String name, {required bool loop, bool soon = false}) async {
     VideoPlayerController? next;
     try {
-      final file = await askodoxPetVideoFile(name);
+      final file = await (soon ? askodoxPetVideoFileSoon(name) : askodoxPetVideoFile(name));
       if (file == null) return null;
       // mixWithOthers: his picture never takes the sound away from his own voice.
       next = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
@@ -139,19 +139,19 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
   }
 
   Future<void> _loadLoops() async {
+    final mouths = widget.loops.contains('talk') ? askodoxBrownieMouths() : null;
     final wanted = [
-      for (final loop in widget.loops) (loop, askodoxBrownieFile(loop)),
-      if (widget.loops.contains('talk')) ('talk', askodoxBrownieBetterTalk), // last: never holds the others up
+      for (final loop in widget.loops)
+        if (loop != 'talk') (loop, askodoxBrownieFile(loop)),
+      if (mouths != null) ...[('talk', askodoxBrownieFile('talk')), ('talk', askodoxBrownieBetterTalk)],
     ];
-    if (widget.loops.contains('talk')) {
-      final mouth = await askodoxBrownieMouths();
-      if (!mounted) return;
-      if (mouth != null) {
-        setState(() => _mouth = mouth);
-        wanted.removeWhere((one) => one.$1 == 'talk'); // her mouth follows the voice: no loop of random talking
-      }
-    }
     for (final (loop, name) in wanted) {
+      if (loop == 'talk' && _mouth == null) {
+        final mouth = await mouths;
+        if (!mounted) return;
+        if (mouth != null) setState(() => _mouth = mouth);
+      }
+      if (loop == 'talk' && _mouth != null) return; // her mouth follows the voice: no loop of random talking
       final player = await _open(name, loop: true);
       if (!mounted) {
         await player?.dispose();
@@ -172,8 +172,9 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     final repeats = widget.clipRepeats;
     _limit = Timer(const Duration(seconds: 12), () => _finished(turn));
     VideoPlayerController? player;
-    for (final name in askodoxBrownieFiles(widget.clip)) {
-      player = await _open(name, loop: repeats);
+    final names = askodoxBrownieFiles(widget.clip);
+    for (final name in names) {
+      player = await _open(name, loop: repeats, soon: name != names.last);
       if (player != null || !mounted || turn != _turn) break;
     }
     if (!mounted || turn != _turn) {

@@ -296,12 +296,16 @@ void main() {
     expect(find.byKey(const Key('askodoxBrownieHints')), findsOneWidget);
     final stage = tester.getRect(find.byKey(const Key('askodoxBuddyStage')));
     await tester.tapAt(stage.topCenter + const Offset(0, 20));
-    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     expect(find.text(askodoxBuddyLine('pat', 'en')), findsOneWidget);
     await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
     await tester.tapAt(stage.bottomCenter - const Offset(0, 20));
-    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     expect(find.text(askodoxBuddyLine('giggle1', 'en')), findsOneWidget);
     await tester.pump(const Duration(seconds: 16));
     await tester.pump(const Duration(seconds: 3));

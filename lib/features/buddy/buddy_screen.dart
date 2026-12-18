@@ -15,7 +15,7 @@ import '../../services/voice_endpointing.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/eye_bar.dart';
 import '../money_home/money_home_store.dart' show askodoxMyShopsProvider, askodoxPickShop;
-import '../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
+import '../phone_os/phone_os.dart' show askodoxFreeMicForRecording, askodoxMicAsks;
 import '../reel_machine/reel_machine_logic.dart' show askodoxReelChoiceOf;
 import 'brownie_face.dart';
 import 'buddy_api.dart';
@@ -82,6 +82,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   bool _forVideo = false;
   bool _restAsked = false;
   double _strokeAt = 0;
+  bool _patting = false;
   _Ask? _ask;
   String _picked = ''; // the animal being looked at in the picker
   File? _clip;
@@ -243,10 +244,14 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     });
   }
 
+  String _micNote() => _t('The mic did not start. Allow the microphone for ASKODOX and tap again.',
+      'మైక్ మొదలవ్వలేదు. ASKODOX కి మైక్ అనుమతి ఇచ్చి మళ్ళీ నొక్కండి.',
+      'माइक शुरू नहीं हुआ। ASKODOX को माइक की अनुमति देकर फिर दबाइए।');
+
   Future<void> _startListening({bool forVideo = false}) async {
     if (!mounted || _busy != _Busy.none) return;
     _moodTimer?.cancel();
-    _turn++;
+    final turn = ++_turn;
     await _player.stop();
     bool? started;
     try {
@@ -255,11 +260,13 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     } catch (_) {
       started = false;
     }
-    if (!mounted) return;
+    if (!mounted || turn != _turn) {
+      // The page was left while the mic was starting: it never stays on.
+      if (started == true) unawaited(_device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null));
+      return;
+    }
     if (started != true) {
-      setState(() => _note = _t('The mic did not start. Allow the microphone for ASKODOX and tap again.',
-          'మైక్ మొదలవ్వలేదు. ASKODOX కి మైక్ అనుమతి ఇచ్చి మళ్ళీ నొక్కండి.',
-          'माइक शुरू नहीं हुआ। ASKODOX को माइक की अनुमति देकर फिर दबाइए।'));
+      setState(() => _note = _micNote());
       return;
     }
     _ear = askodoxBuddyEndpointer();
@@ -512,9 +519,14 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       return;
     }
     if (started != true) {
-      setState(() => _busy = _Busy.none);
+      setState(() {
+        _busy = _Busy.none;
+        _note = _micNote();
+      });
+      _settle(200);
       return;
     }
+    final asks = askodoxMicAsks;
     final music = AskodoxBrownieMusic();
     final clock = Stopwatch()..start();
     _moodTimer?.cancel();
@@ -535,6 +547,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         amplitude = await _device.invokeMethod<int>('voiceRecordingLevel') ?? 0;
       } catch (_) {}
       if (!mounted || _busy != _Busy.music) return;
+      if (asks != askodoxMicAsks) return _endMusic(mine: false); // another mic was pressed: it has the recorder now
       final dance = music.hear(amplitude, clock.elapsed);
       if (dance == null) {
         unawaited(_endMusic());
@@ -544,17 +557,20 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     });
   }
 
-  Future<void> _endMusic() async {
+  Future<void> _endMusic({bool mine = true}) async {
     if (_busy != _Busy.music) return;
     _turn++;
-    await _cancelListening();
+    _micPoll?.cancel();
+    if (mine) await _cancelListening();
     if (!mounted) return;
     setState(() {
+      _busy = _Busy.none;
       _eating = '';
       _clipMoves = true;
       _bubble = '';
     });
     _settle(200);
+    _maybeRest();
   }
 
   /// A tap never waits for a video to end: what she is doing stops and the page is free.
@@ -604,7 +620,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Future<void> _tap({bool pat = false}) async {
     if (_busy == _Busy.music) return _endMusic();
     if (_busy == _Busy.listening || _busy == _Busy.video || _busy == _Busy.thinking) return;
-    final line = pat && _me.animal == askodoxBrownie ? 'pat' : _tickle.tap(DateTime.now());
+    final stroked = pat && _me.animal == askodoxBrownie;
+    if (stroked && _patting) return; // stroking on and on: she goes on enjoying it
+    final line = stroked ? 'pat' : _tickle.tap(DateTime.now());
     if (line == null) return;
     await _stopAct();
     if (!mounted) return;
@@ -612,7 +630,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     await _player.stop();
     if (!mounted) return;
     setState(() => _busy = _Busy.none);
-    await _say(line, clip: line == 'pat' ? 'pat' : (line == 'enough' ? 'angry' : 'tickle'));
+    _patting = stroked;
+    await _say(line, clip: stroked ? 'pat' : (line == 'enough' ? 'angry' : 'tickle'));
+    if (stroked) _patting = false;
     _maybeRest();
   }
 
@@ -901,7 +921,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           // Brownie's videos: the words stand ABOVE the picture, never over what she eats (owner 2026-12-18).
           final brownie = me.animal == askodoxBrownie;
           final most = math.min(box.maxWidth - 16, 420.0);
-          final side = (brownie ? math.min(box.maxHeight - 76, most) : box.maxHeight).clamp(120.0, 420.0);
+          final side = (brownie ? math.min(box.maxHeight - 112, most) : box.maxHeight).clamp(120.0, 420.0);
           return Stack(alignment: brownie ? Alignment.bottomCenter : Alignment.center, children: [
             if (_clipPlayer != null && _clipPlayer!.value.isInitialized)
               AspectRatio(
@@ -952,7 +972,8 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           child: Text(_note, key: const Key('askodoxBuddyNote'),
               textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
         ),
-      if (_note.isEmpty && _ask == null && !_feeding && me.animal == askodoxBrownie && _busy == _Busy.none)
+      if (_note.isEmpty && _ask == null && !_feeding && _clipPlayer == null && me.animal == askodoxBrownie)
+        // Always there, so her picture never jumps when a talk starts.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
           child: Text(

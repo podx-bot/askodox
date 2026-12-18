@@ -222,7 +222,7 @@ def line_text(line: str, lang: str) -> str:
 
 
 def _line_key(line: str, lang: str, character: str, mode: str, voice_id: str) -> str:
-    return hashlib.sha256(f"{line}|{lang}|{character}|{mode}|{voice_id}|{pitch_of(character, mode)}".encode()).hexdigest()[:32]
+    return hashlib.sha256(f"{line}|{line_text(line, lang)}|{lang}|{character}|{mode}|{voice_id}|{pitch_of(character, mode)}".encode()).hexdigest()[:32]
 
 
 def fixed_line(line: str, lang: str, character: str, mode: str, cache_dir: str, speak: Any) -> Dict[str, Any]:

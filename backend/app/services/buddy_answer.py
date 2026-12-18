@@ -53,8 +53,10 @@ def clean(text: str, most: int = MAX_LETTERS, lines: bool = False) -> str:
     """One spoken line: no tags, links, pictures, numbers to call or bad words; cut at a sentence end.
     ``lines`` keeps a song's own lines (six at most)."""
     if lines:
-        rows = [clean(row, most) for row in str(text or "").splitlines() if row.strip()][:6]
-        return "\n".join(row for row in rows if row)[:most] if all(rows) else ""
+        # A line of only tags or pictures is nothing; a line with a bad word or a number refuses the whole song.
+        said = [row for row in str(text or "").splitlines() if re.search(r"\w", _TAG.sub("", row))][:6]
+        rows = [clean(row, most) for row in said]
+        return "\n".join(rows)[:most] if rows and all(rows) else ""
     out = _PICTURES.sub("", _LINK.sub("", _TAG.sub("", str(text or ""))))
     out = " ".join(out.replace("*", "").replace("#", "").replace('"', "").split()).strip()
     if not out:
@@ -129,7 +131,7 @@ def answer(audio: bytes, character: str, mode: str, lang: str, name: str, *,
         raise buddy.BuddyError(503, "NO_ANSWER", "took too long")
     if act == buddy_acts.SING and sing is not None:
         result = sing("\n".join(f"[singing] {row}" for row in text.splitlines()), lang) or {}
-        if not result.get("success"):
+        if not result.get("success") and time.monotonic() - started < MAX_WAIT:  # else the words alone: the phone waits no longer
             result = speak(text, lang) or {}
     else:
         result = speak(text, lang) or {}
