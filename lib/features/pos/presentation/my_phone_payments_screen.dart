@@ -2,6 +2,8 @@ import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -902,7 +904,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     return InkWell(
       key: ValueKey('askodoxMineApp-$pkg'),
       onTap: () => _bridge.openAppNotificationSettings(pkg),
-      child: SizedBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
         height: 48,
         child: Row(children: [
           Icon(_kindIcon(kind), size: 20, color: AskodoxLook.muted),
@@ -942,41 +945,26 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                 ),
               ),
             ),
-          PopupMenuButton<String>(
-            key: ValueKey('askodoxMineAppMenu-$pkg'),
-            tooltip: te ? 'ఇంకా' : 'More',
-            icon: const Icon(Icons.more_vert_rounded, size: 20),
-            onSelected: (v) => _appAction(v, pkg, name, te),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                key: ValueKey('askodoxMineAppSettings-$pkg'),
-                value: 'settings',
-                child: Text(te ? 'ఈ యాప్ నోటిఫికేషన్ సెట్టింగ్' : 'This app\'s notification settings'),
-              ),
-              PopupMenuItem(
-                key: ValueKey('askodoxMineAppEdit-$pkg'),
-                value: 'rename',
-                child: Text(te ? 'పేరు మార్చు' : 'Rename'),
-              ),
-              if (_shopListening)
-                for (final d in const ['mine', 'shop'])
-                  // A plain item with a written ✓ (CheckedPopupMenuItem draws an icon the release's font lacks: a
-                  // patch cannot change fonts).
-                  PopupMenuItem(
-                    key: ValueKey('askodoxMineDest-$d-$pkg'),
-                    value: 'dest:$d',
-                    child: Text('${m.destinationOf(pkg) == d ? '✓ ' : ''}'
-                        '${d == 'shop' ? (te ? 'షాప్ పేమెంట్' : 'Shop payment') : (te ? 'నా ఫోన్ పేమెంట్' : 'My phone payment')}'),
-                  ),
-              PopupMenuItem(
-                key: ValueKey('askodoxMineAppDelete-$pkg'),
-                value: 'remove',
-                child: Text(te ? 'తొలగించు' : 'Remove'),
-              ),
-            ],
-          ),
         ]),
       ),
+      // Owner 2026-12-18: rename / shop or my payment / remove were behind a ⋮ -- now in view under the app.
+      AskodoxOpenActions(key: ValueKey('askodoxMineAppMenu-$pkg'), padding: const EdgeInsets.fromLTRB(30, 0, 0, 6), [
+        AskodoxOpenAction(te ? 'నోటిఫికేషన్ సెట్టింగ్' : 'Notification settings', () => _appAction('settings', pkg, name, te),
+            key: ValueKey('askodoxMineAppSettings-$pkg')),
+        AskodoxOpenAction(te ? 'పేరు మార్చు' : 'Rename', () => _appAction('rename', pkg, name, te),
+            key: ValueKey('askodoxMineAppEdit-$pkg')),
+        if (_shopListening)
+          for (final d in const ['mine', 'shop'])
+            AskodoxOpenAction(
+                '${m.destinationOf(pkg) == d ? '✓ ' : ''}'
+                '${d == 'shop' ? (te ? 'షాప్ పేమెంట్' : 'Shop payment') : (te ? 'నా ఫోన్ పేమెంట్' : 'My phone payment')}',
+                () => _appAction('dest:$d', pkg, name, te),
+                key: ValueKey('askodoxMineDest-$d-$pkg'),
+                selected: m.destinationOf(pkg) == d),
+        AskodoxOpenAction(te ? 'తొలగించు' : 'Remove', () => _appAction('remove', pkg, name, te),
+            key: ValueKey('askodoxMineAppDelete-$pkg'), danger: true),
+      ]),
+      ]),
     );
   }
 

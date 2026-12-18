@@ -132,28 +132,28 @@ void main() {
 
   testWidgets('mark completed, correct, delete one, delete all (confirmed)', (tester) async {
     final api = await _pump(tester);
-    await tester.tap(find.byKey(const ValueKey('askodoxMemoryMenu-1')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxMemoryDone-1')));
     await tester.pumpAndSettle();
     expect(api.calls, contains('PATCH /api/me/memory/1 {status: completed}'));
     expect(find.textContaining('Completed'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('askodoxMemoryMenu-1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Correct'));
+    await tester.tap(find.byKey(const ValueKey('askodoxMemoryEdit-1')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxMemoryEditField')), '50 inch TV');
     await tester.tap(find.byKey(const Key('askodoxMemoryEditSave')));
     await tester.pumpAndSettle();
     expect(find.text('50 inch TV'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('askodoxMemoryMenu-2')));
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMemoryDelete-2')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxMemoryDelete-2')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAskYesYes')));
+    await tester.pumpAndSettle();
     expect(find.text('plumber'), findsNothing);
 
+    await tester.ensureVisible(find.byKey(const Key('askodoxMemoryDeleteAll')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMemoryDeleteAll')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMemoryDeleteAllConfirm')));

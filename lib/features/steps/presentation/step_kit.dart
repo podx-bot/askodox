@@ -100,29 +100,10 @@ class AskodoxStepScaffold extends StatelessWidget {
                           style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
                   ]),
                 ),
-                if (more.isNotEmpty)
-                  PopupMenuButton<int>(
-                    key: const Key('askodoxStepMore'),
-                    tooltip: te ? 'ఇంకా' : 'More',
-                    icon: const Icon(Icons.more_vert_rounded, color: askodoxStepInk),
-                    onSelected: (i) => more[i].onTap(),
-                    itemBuilder: (_) => [
-                      for (var i = 0; i < more.length; i++)
-                        PopupMenuItem<int>(
-                          key: Key(more[i].key),
-                          value: i,
-                          child: Row(children: [
-                            Icon(more[i].icon, size: 20, color: askodoxStepInk),
-                            const SizedBox(width: 10),
-                            Flexible(child: Text(more[i].label)),
-                          ]),
-                        ),
-                    ],
-                  )
-                else
-                  const SizedBox(width: 8),
+                const SizedBox(width: 8),
               ]),
             ),
+            if (more.isNotEmpty) AskodoxStepMoreRow(more: more),
             if (step > 0) AskodoxStepBar(step: step, total: total, color: color),
             if (question != null) AskodoxStepQuestion(question!, hint: hint),
             Expanded(child: body),
@@ -132,6 +113,33 @@ class AskodoxStepScaffold extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Everything that used to hide behind the header's "⋮" (owner 2026-12-18: no page or action stays inside a menu):
+/// buttons under the title, always in view (a second line when there are many).
+class AskodoxStepMoreRow extends StatelessWidget {
+  const AskodoxStepMoreRow({super.key, required this.more});
+  final List<AskodoxStepMore> more;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        key: const Key('askodoxStepMore'),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+        child: Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final m in more)
+            ActionChip(
+              key: Key(m.key),
+              avatar: Icon(m.icon, size: 18, color: askodoxStepInk),
+              label: Text(m.label, style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInk)),
+              backgroundColor: AskodoxLook.raised,
+              side: const BorderSide(color: askodoxStepLine),
+              shape: const StadiumBorder(),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              onPressed: m.onTap,
+            ),
+        ]),
+      );
 }
 
 /// The 1·2·3 bar: where am I in this job.

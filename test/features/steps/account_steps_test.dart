@@ -38,7 +38,7 @@ class _Api implements ApiClient {
 }
 
 Future<void> _pump(WidgetTester tester, _Api api, Widget child) async {
-  tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp
+  tester.view.physicalSize = const Size(1080, 2880); // 360 x 960 dp (the page's extra buttons now sit in view under the title)
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -165,8 +165,6 @@ void main() {
       };
     });
     await _pump(tester, api, const AskodoxCustomerAccountStepsScreen(businessId: 'b1', customerId: 'c1'));
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAccountStepsFull')), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxAccountStepsShare')));
     await tester.pumpAndSettle();

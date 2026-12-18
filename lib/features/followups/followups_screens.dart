@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -296,17 +298,18 @@ class _ReminderRow extends ConsumerWidget {
     return Card(
       child: ListTile(
         title: Text('${plan['title']}'),
-        subtitle: Text('${plan['shop']}'),
-        trailing: PopupMenuButton<String>(
-          key: Key('askodoxFollowUpRemind-${plan['plan_id']}'),
-          onSelected: (v) => v == 'stop' ? set({'stop': true}) : set({'remind': v}),
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'normal', child: Text(te ? 'సాధారణం' : 'Normal')),
-            PopupMenuItem(value: 'less', child: Text(te ? 'తక్కువ' : 'Less')),
-            PopupMenuItem(value: 'off', child: Text(te ? 'రిమైండర్ ఆపేయి' : 'Reminders off')),
-            PopupMenuItem(value: 'stop', child: Text(te ? 'ఈ ప్లాన్ ఆపేయి' : 'Stop this plan')),
-          ],
-        ),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${plan['shop']}'),
+          // Owner 2026-12-18: the reminder choices were inside a menu -- now in view.
+          AskodoxOpenActions(key: Key('askodoxFollowUpRemind-${plan['plan_id']}'), padding: const EdgeInsets.only(top: 6), [
+            AskodoxOpenAction(te ? 'సాధారణం' : 'Normal', () => set({'remind': 'normal'})),
+            AskodoxOpenAction(te ? 'తక్కువ' : 'Less', () => set({'remind': 'less'})),
+            AskodoxOpenAction(te ? 'రిమైండర్ ఆపేయి' : 'Reminders off', () => set({'remind': 'off'})),
+            AskodoxOpenAction(te ? 'ఈ ప్లాన్ ఆపేయి' : 'Stop this plan', () async {
+              if (await askodoxAskYes(context, te ? 'ఈ ప్లాన్ ఆపేయాలా?' : 'Stop this plan?', te: te)) await set({'stop': true});
+            }, danger: true),
+          ]),
+        ]),
       ),
     );
   }
@@ -467,41 +470,45 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                   child: ListTile(
                     key: Key('askodoxFollowUpPlan-${p['id']}'),
                     title: Text('${p['name']} · ${p['title']}'),
-                    subtitle: Text([
-                      askodoxFuBandLabel('${p['band']}', te),
-                      askodoxFuFollowedText(p['followed_pct'], te),
-                      if ('${p['last_reason'] ?? ''}'.isNotEmpty) '"${p['last_reason']}"',
-                    ].join(' · ')),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) async {
-                        final id = '${p['id']}';
-                        if (v == 'remind') return remind([id]);
-                        if (v == 'whatsapp') {
-                          try {
-                            final draft = await repo.followUpWhatsApp(businessId, id);
-                            final link = Uri.tryParse('${draft['url'] ?? ''}');
-                            if (link != null) await launchUrl(link, mode: LaunchMode.externalApplication);
-                          } catch (e) {
-                            if (context.mounted) _say(context, _problem(e, te));
-                          }
-                          return;
-                        }
-                        try {
-                          await repo.followUpStatus(businessId, id, v);
-                        } catch (e) {
-                          if (context.mounted) _say(context, _problem(e, te));
-                        }
-                        reload();
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(value: 'remind', child: Text(te ? 'గుర్తు చేయి' : 'Remind')),
-                        PopupMenuItem(value: 'whatsapp', child: Text(te ? 'WhatsApp డ్రాఫ్ట్' : 'WhatsApp draft')),
-                        PopupMenuItem(
-                            value: p['status'] == 'paused' ? 'active' : 'paused',
-                            child: Text(p['status'] == 'paused' ? (te ? 'మళ్ళీ మొదలు' : 'Resume') : (te ? 'ఆపు' : 'Pause'))),
-                        PopupMenuItem(value: 'done', child: Text(te ? 'పూర్తయింది' : 'Finished')),
-                      ],
-                    ),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text([
+                        askodoxFuBandLabel('${p['band']}', te),
+                        askodoxFuFollowedText(p['followed_pct'], te),
+                        if ('${p['last_reason'] ?? ''}'.isNotEmpty) '"${p['last_reason']}"',
+                      ].join(' · ')),
+                      // Owner 2026-12-18: these were inside a menu -- now in view, one tap each.
+                      AskodoxOpenActions(key: Key('askodoxFollowUpActs-${p['id']}'), padding: const EdgeInsets.only(top: 6), [
+                        for (final (v, label) in [
+                          ('remind', te ? 'గుర్తు చేయి' : 'Remind'),
+                          ('whatsapp', te ? 'WhatsApp డ్రాఫ్ట్' : 'WhatsApp draft'),
+                          (
+                            p['status'] == 'paused' ? 'active' : 'paused',
+                            p['status'] == 'paused' ? (te ? 'మళ్ళీ మొదలు' : 'Resume') : (te ? 'ఆపు' : 'Pause')
+                          ),
+                          ('done', te ? 'పూర్తయింది' : 'Finished'),
+                        ])
+                          AskodoxOpenAction(label, () async {
+                            final id = '${p['id']}';
+                            if (v == 'remind') return remind([id]);
+                            if (v == 'whatsapp') {
+                              try {
+                                final draft = await repo.followUpWhatsApp(businessId, id);
+                                final link = Uri.tryParse('${draft['url'] ?? ''}');
+                                if (link != null) await launchUrl(link, mode: LaunchMode.externalApplication);
+                              } catch (e) {
+                                if (context.mounted) _say(context, _problem(e, te));
+                              }
+                              return;
+                            }
+                            try {
+                              await repo.followUpStatus(businessId, id, v);
+                            } catch (e) {
+                              if (context.mounted) _say(context, _problem(e, te));
+                            }
+                            reload();
+                          }, key: Key('askodoxFollowUpAct-${p['id']}-$v')),
+                      ]),
+                    ]),
                   ),
                 ),
             ]);

@@ -210,6 +210,13 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/posts'),
   AskodoxLaunchPage('b.moneystudy', 'Money study', 'డబ్బు చదువు', Icons.menu_book_rounded, AskodoxLook.accentText,
       route: '/learn/money'),
+  // Owner 2026-12-18 ("bring everything out of the inside"): pages that only opened from another page's menu.
+  AskodoxLaunchPage('b.measures', 'My measurements', 'నా కొలతలు', Icons.straighten_rounded, AskodoxLook.accentText,
+      route: '/me/measurements'),
+  AskodoxLaunchPage('b.myposts', 'My posts', 'నా పోస్ట్‌లు', Icons.dynamic_feed_outlined, AskodoxLook.accentText,
+      route: '/posts/mine'),
+  AskodoxLaunchPage('b.advances', 'Shop advances', 'షాప్ అడ్వాన్సులు', Icons.account_balance_wallet_outlined,
+      AskodoxLook.good, route: '/me/shop-advances'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
@@ -239,10 +246,10 @@ AskodoxLaunchLayout askodoxBuyerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('b.qr'),
       AskodoxLaunchEntry.page('b.voice'),
       AskodoxLaunchEntry.folder('step.bmoney', '',
-          ['b.apps', 'b.language', 'b.bills', 'b.dues', 'b.duephoto', 'b.returns', 'b.vault']),
+          ['b.apps', 'b.language', 'b.bills', 'b.dues', 'b.duephoto', 'b.returns', 'b.vault', 'b.advances']),
       AskodoxLaunchEntry.folder('step.bbuy', '', [
         'b.directory', 'b.following', 'b.shopfeed', 'b.ordercode', 'b.cart', 'b.updates', 'b.groupbuy', 'b.posts',
-        'b.prescription',
+        'b.prescription', 'b.myposts', 'b.measures',
       ]),
       AskodoxLaunchEntry.folder('step.bbook', '',
           ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups', 'b.health']),
@@ -454,6 +461,9 @@ const _sellerSpecs = <_SellerSpec>[
       AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.advance', 'pos.advance', 'Shop advance', 'షాప్ అడ్వాన్స్', Icons.savings_outlined, AskodoxLook.tilePine,
       tool: 'advance', perm: 'settings'),
+  // Owner 2026-12-18: who accepts orders and the order alerts opened only from the order desk's menu.
+  _SellerSpec('s.alerts', 'orders.alerts', 'Order alerts & staff', 'ఆర్డర్ అలర్ట్స్ & సిబ్బంది',
+      Icons.notifications_active_rounded, AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.plans', 'pos.plans', 'Shop plans', 'షాప్ ప్లాన్‌లు', Icons.star_rounded,
       AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.reportset', 'reports.settings', 'Report settings', 'రిపోర్ట్ సెట్టింగ్స్', Icons.edit_calendar_rounded,
@@ -562,5 +572,5 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.folder('step.accounts', '',
           ['s.qr', 's.voice', 's.sales', 's.reports', 's.cashbook', 's.gst', 's.reportset']),
       AskodoxLaunchEntry.folder('step.ai', '', ['s.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy', 's.branches']),
-      AskodoxLaunchEntry.folder('step.settings', '', ['s.details', 's.printer', 's.selfshop', 's.advance', 's.plans']),
+      AskodoxLaunchEntry.folder('step.settings', '', ['s.details', 's.printer', 's.alerts', 's.selfshop', 's.advance', 's.plans']),
     ]);
