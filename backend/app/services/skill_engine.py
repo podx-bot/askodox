@@ -135,6 +135,9 @@ def clean_trigger(raw: Any) -> Optional[Dict[str, Any]]:
 def clean_step(raw: Any, page_keys: frozenset) -> Optional[Dict[str, Any]]:
     if not isinstance(raw, dict):
         return None
+    if isinstance(raw.get("params"), dict):
+        # Real-model run 2026-12-18: the block's values came inside "params" (as the block list names them).
+        raw = {**raw["params"], **{k: v for k, v in raw.items() if k != "params"}}
     block = str(raw.get("block") or "").strip()
     if block == "web_read":
         query = _safe_text(raw.get("query"), 120)

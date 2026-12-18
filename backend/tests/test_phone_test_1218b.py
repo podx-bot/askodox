@@ -40,3 +40,9 @@ def test_a_times_sentence_is_found_and_drawn_as_rows():
 def test_a_picture_with_english_words_inside_is_swapped():
     assert explainer.WORDY_EMOJI["📅"] == "🗓"
     assert explainer.WORDY_EMOJI["🆓"] == ""
+
+
+def test_a_step_with_its_values_inside_params_is_read():
+    step = skill_engine.clean_step({"block": "notify", "params": {"text_te": "కరెంట్ బిల్లు కట్టండి",
+                                                                    "text_en": "Pay the bill"}}, frozenset())
+    assert step == {"block": "notify", "text_te": "కరెంట్ బిల్లు కట్టండి", "text_en": "Pay the bill"}
