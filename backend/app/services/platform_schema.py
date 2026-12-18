@@ -1398,6 +1398,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "jobs.pass_min_bill": (1, 240, 10),
     "jobs.pass_min_goods_in": (1, 240, 15),
     "jobs.pass_min_stock": (1, 480, 30),
+    "jobs.pass_min_floor": (1, 240, 15),
     "team.goods_wait_min": (0, 1440, 180),  # minutes after camera-seen goods before "no supplier bill yet?"
     # Assisted service requests (recharge / bills by shops): timers + trust numbers (assisted_services.SETTINGS).
     "svc.accept_seconds": (30, 900, 120),

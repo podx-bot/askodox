@@ -3,7 +3,7 @@
 The owner / a manager gives each person their camera jobs with one yes; the cameras' work then goes to those phones."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -59,6 +59,30 @@ class TeamIn(BaseModel):
 @router.post(PREFIX + "/team")
 def team(business_id: str, body: TeamIn, request: Request) -> dict:
     return _run(_service(request).team_answer, business_id, _user(request), body.q, body.answer)
+
+
+class ChecksIn(BaseModel):
+    smoke: Optional[Literal["on", "off"]] = None
+    night: Optional[Literal["on", "off"]] = None
+    open: str = Field(default="", max_length=5)
+    close: str = Field(default="", max_length=5)
+    queue_people: Optional[int] = Field(default=None, ge=2, le=20)
+
+
+@router.post(PREFIX + "/checks")
+def checks(business_id: str, body: ChecksIn, request: Request) -> dict:
+    return _run(_service(request).checks_set, business_id, _user(request), smoke=body.smoke, night=body.night,
+                open_at=body.open, close_at=body.close, queue_people=body.queue_people)
+
+
+class RedIn(BaseModel):
+    answer: Literal["no", "stop"]
+
+
+@router.post(PREFIX + "/{item_id}/red")
+def red(business_id: str, item_id: int, body: RedIn, request: Request) -> dict:
+    """A smoke / night-person alarm: "కాదు" (that camera sleeps an hour) or a boss's "ఆపు" (the check is off)."""
+    return _run(_service(request).red_answer, business_id, _user(request), item_id, body.answer)
 
 
 @router.post(PREFIX + "/{item_id}/going")

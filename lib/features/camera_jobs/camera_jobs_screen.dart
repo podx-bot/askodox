@@ -39,6 +39,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   final Map<String, Set<String>> _picks = {};
   bool _loading = true, _busy = false;
   String _note = '';
+  TimeOfDay _open = const TimeOfDay(hour: 9, minute: 0), _close = const TimeOfDay(hour: 21, minute: 0);
 
   @override
   void initState() {
@@ -404,11 +405,14 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   Widget _item(Map<String, Object?> i) {
     final open = i['status'] == 'open' || i['status'] == 'going';
     final place = '${i['place']}';
-    final where = place.startsWith('cam') || place == 'counter' || place == 'unload' ? '' : ' · $place';
+    final red = i['red'] == true;
+    final where = place.startsWith('cam') || const ['counter', 'unload', 'shop', 'queue'].contains(place) ? '' : ' · $place';
     final how = switch ('${i['done_how']}') {
       'camera' => _te ? 'కెమెరా చూసి అయింది పెట్టింది' : 'the camera saw it done',
       'hand' => _te ? 'అయింది' : 'done',
       'time' => _te ? 'కెమెరా మళ్లీ చూడలేదు, మూసేశాం' : 'the camera did not see it again, closed',
+      'gone' => _te ? 'రెండుసార్లు కెమెరాలో లేదు, మూసేశాం' : 'not seen twice, closed',
+      'not' => _te ? 'కాదు అన్నారు' : 'someone said no',
       _ => i['status'] == 'going' ? (_te ? 'వెళ్తున్నారు' : 'someone is going') : (_te ? 'చేయాలి' : 'to do'),
     };
     return Container(
@@ -440,7 +444,12 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             '${_view['boss'] == true && '${_te ? i['to_te'] : i['to_en']}'.isNotEmpty ? ' · ${_te ? i['to_te'] : i['to_en']}' : ''}'
             '${(int.tryParse('${i['cams']}') ?? 0) > 1 ? ' · ${i['cams']} ${_te ? 'కెమెరాలు' : 'cameras'}' : ''}'),
         if (open) _muted(_jobDo('${i['job']}')),
-        if (open && i['camera_clears'] == true)
+        if (open && i['kind'] == 'smoke')
+          _muted(_te
+              ? 'నిజమైన మంట అయితే 101 కి కాల్ చేయండి. ఇది ఫైర్ అలారం కాదు.'
+              : 'For a real fire call 101. This is not a fire alarm.'),
+        if (open && '${i['after_te'] ?? ''}'.isNotEmpty) _muted('${_te ? i['after_te'] : i['after_en']}'),
+        if (open && i['camera_clears'] == true && !red)
           _muted(_te ? 'ఏమీ నొక్కక్కర్లేదు, కెమెరానే చూసి అయింది పెడుతుంది.' : 'No need to tap: the camera marks it done.'),
         if (open)
           Wrap(spacing: 8, children: [
@@ -453,9 +462,131 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                 key: ValueKey('askodoxJobsDone-${i['id']}'),
                 onPressed: _busy ? null : () => _act(() => _repo.cameraJobsMark(widget.businessId, '${i['id']}', 'done')),
                 child: Text(_te ? 'అయింది' : 'Done')),
+            if (red)
+              OutlinedButton(
+                  key: ValueKey('askodoxJobsRedNo-${i['id']}'),
+                  onPressed: _busy ? null : () => _act(() => _repo.cameraJobsRed(widget.businessId, '${i['id']}', 'no')),
+                  child: Text(_te ? 'కాదు' : 'No')),
+            if (red && _view['boss'] == true)
+              OutlinedButton(
+                  key: ValueKey('askodoxJobsRedStop-${i['id']}'),
+                  onPressed: _busy ? null : () => _act(() => _repo.cameraJobsRed(widget.businessId, '${i['id']}', 'stop')),
+                  child: Text(_te ? 'ఆపు' : 'Stop')),
           ]),
+        if (open && red)
+          _muted(_te
+              ? 'కాదు అంటే ఈ కెమెరా చెక్ ఒక గంట ఆగుతుంది. ఆపు అంటే ఈ చెక్ ఆగిపోతుంది (కింద మళ్లీ ఆన్ చేయొచ్చు).'
+              : 'No pauses this camera\'s check for an hour. Stop turns the check off (turn it on again below).'),
       ]),
     );
+  }
+
+  String _hhmm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _pick(bool opening) async {
+    final got = await showTimePicker(context: context, initialTime: opening ? _open : _close);
+    if (got == null || !mounted) return;
+    setState(() {
+      if (opening) {
+        _open = got;
+      } else {
+        _close = got;
+      }
+    });
+  }
+
+  Future<void> _checks(Map<String, Object?> body) => _act(() => _repo.cameraJobsChecks(widget.businessId, body));
+
+  /// Slice 4 (docs/designs/camera-team-more, section 7): smoke / flame, a person at night, a long line.
+  Widget _checksCard() {
+    final c = _map(_view['checks']);
+    final dvr = _n(c['dvr']) > 0;
+    final smokeOn = c['smoke_on'] != false;
+    final nightOn = c['night_watch'] == true;
+    final queue = _n(c['queue_people']) == 0 ? 4 : _n(c['queue_people']);
+    return _card(key: const Key('askodoxJobsChecks'), [
+      _title(_te ? 'కెమెరా చెక్‌లు' : 'Camera checks'),
+      if (!dvr)
+        _muted(_te
+            ? 'ఇవి DVR / IP కెమెరాతోనే పనిచేస్తాయి. ఫోన్ కెమెరా కళ్ళు ఇప్పటికే కౌంటర్, సరుకు, టేబుల్స్, రాత్రి చూస్తాయి.'
+            : 'These need a DVR / IP camera. Camera eyes on a phone already watch the counter, goods, tables and the night.'),
+      const SizedBox(height: 8),
+      Text(_te ? 'పొగ / మంట' : 'Smoke / flame', style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+      _muted(smokeOn
+          ? (_te
+              ? 'ఒక కెమెరా రెండుసార్లు పొగ / మంట చూస్తేనే షాపులో అందరికీ అలారం. పూజ దీపం, అగరబత్తి, పొయ్యి మంట లెక్కలోకి రావు. ఇది ఫైర్ అలారం కాదు.'
+              : 'Only when a camera sees smoke / flame twice does everyone get an alarm. Puja lamps, incense and stove flames do not count. This is not a fire alarm.')
+          : (_te ? 'ఆపారు.' : 'Stopped.')),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: smokeOn
+            ? OutlinedButton(
+                key: const Key('askodoxChecksSmokeStop'),
+                onPressed: _busy ? null : () => _checks({'smoke': 'off'}),
+                child: Text(_te ? 'ఆపు' : 'Stop'))
+            : FilledButton(
+                key: const Key('askodoxChecksSmokeYes'),
+                onPressed: _busy ? null : () => _checks({'smoke': 'on'}),
+                child: Text(_te ? 'అవును' : 'Yes')),
+      ),
+      const SizedBox(height: 10),
+      Text(_te ? 'రాత్రి షాపులో మనిషి' : 'A person at night',
+          style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+      if (nightOn) ...[
+        _muted(_te
+            ? 'షాపు మూసిన సమయంలో (${c['close']} నుండి ${c['open']} వరకు) గేటు / డోర్ / స్టోర్ రూమ్ కెమెరాలో రెండుసార్లు మనిషి కనిపిస్తే అందరికీ అలారం.'
+            : 'While the shop is closed (${c['close']} to ${c['open']}), a person seen twice on a gate / door / store-room camera rings everyone.'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+              key: const Key('askodoxChecksNightStop'),
+              onPressed: _busy ? null : () => _checks({'night': 'off'}),
+              child: Text(_te ? 'ఆపు' : 'Stop')),
+        ),
+      ] else ...[
+        _muted(_te
+            ? 'షాపు మూసాక లోపల ఎవరూ ఉండరా? ఉండరు అయితే టైమ్ చూసి అవును నొక్కండి. రాత్రి ఎవరైనా ఉంటే (వాచ్‌మెన్) ఇది వద్దు.'
+            : 'Does nobody stay inside after closing? Then check the times and tap yes. If someone stays at night (a watchman), leave this off.'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton(
+              key: const Key('askodoxChecksOpen'),
+              onPressed: _busy ? null : () => _pick(true),
+              child: Text('${_te ? 'తెరిచేది' : 'Opens'} ${_hhmm(_open)}')),
+          OutlinedButton(
+              key: const Key('askodoxChecksClose'),
+              onPressed: _busy ? null : () => _pick(false),
+              child: Text('${_te ? 'మూసేది' : 'Closes'} ${_hhmm(_close)}')),
+          FilledButton(
+              key: const Key('askodoxChecksNightYes'),
+              onPressed: _busy ? null : () => _checks({'night': 'on', 'open': _hhmm(_open), 'close': _hhmm(_close)}),
+              child: Text(_te ? 'అవును' : 'Yes')),
+        ]),
+      ],
+      const SizedBox(height: 10),
+      Text(_te ? 'కౌంటర్ దగ్గర పెద్ద లైన్' : 'A long line at the counter',
+          style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+      if (c['queue_ready'] == true)
+        Row(children: [
+          Expanded(
+              child: _muted(_te
+                  ? 'లైన్‌లో $queue మంది లేదా ఎక్కువ రెండుసార్లు కనిపిస్తే ఇంకో కౌంటర్ తెరవమని బిల్లు పని వాళ్ళకు చెప్తా.'
+                  : 'When $queue or more people are seen in line twice, I tell the billing people to open another counter.')),
+          IconButton(
+              key: const Key('askodoxChecksQueueLess'),
+              tooltip: _te ? 'ఒక్కరు తక్కువ' : 'One less',
+              onPressed: _busy || queue <= 2 ? null : () => _checks({'queue_people': queue - 1}),
+              icon: const Icon(Icons.remove_circle_outline)),
+          IconButton(
+              key: const Key('askodoxChecksQueueMore'),
+              tooltip: _te ? 'ఒక్కరు ఎక్కువ' : 'One more',
+              onPressed: _busy || queue >= 20 ? null : () => _checks({'queue_people': queue + 1}),
+              icon: const Icon(Icons.add_circle_outline)),
+        ])
+      else
+        _muted(_te
+            ? 'రెండు లేదా ఎక్కువ కౌంటర్ కెమెరాలు ఉంటేనే (ఇంకో కౌంటర్ తెరవడానికి).'
+            : 'Only with two or more counter cameras (so there is another counter to open).'),
+    ]);
   }
 
   Widget _workCard() {
@@ -495,6 +626,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         if (boss && _view['team'] is Map) _teamCard(),
         if (boss) _assignCard(),
         _workCard(),
+        if (boss && _view['checks'] is Map) _checksCard(),
         if (boss && _view['on'] == true) _nightCard(),
         if (boss) _needsCard(),
         _muted(_te
