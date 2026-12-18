@@ -282,6 +282,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               _tile('camerawork', Icons.photo_camera_outlined, '/pos/$id/camera-work'),
             if (askodoxPosCan(b, 'sell'))
               _tile('cameraai', Icons.center_focus_strong_outlined, '/pos/$id/camera-ai'),
+            _tile('camerajobs', Icons.assignment_ind_outlined, '/pos/$id/camera-jobs'),
           ].where((t) => askodoxPosToolAllowed(b, t.$1)).toList();
           return RefreshIndicator(
             onRefresh: () async {
