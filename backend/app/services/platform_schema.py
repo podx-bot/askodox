@@ -1386,6 +1386,14 @@ _register(Resource(
 
 SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # key: (minimum, maximum, default)
+    # Camera trial (owner 2026-12-18, docs/designs/camera-trial): money is NOT decided -- 0 = "not decided yet" in the app.
+    "trial.fees_decided": (0, 1, 0),  # 1 = the monthly fee below is real
+    "trial.fee_base_inr": (0, 1000000, 0),  # monthly base fee a shop
+    "trial.fee_per_camera_inr": (0, 100000, 0),  # monthly fee a camera
+    "trial.prices_decided": (0, 1, 0),  # 1 = the camera price range below is real
+    "trial.cam_price_low_inr": (0, 1000000, 0),
+    "trial.cam_price_high_inr": (0, 1000000, 0),
+    "trial.free_reads_day": (0, 5000, 300),  # DVR readings a shop a day on ASKODOX during a trial
     # Assisted service requests (recharge / bills by shops): timers + trust numbers (assisted_services.SETTINGS).
     "svc.accept_seconds": (30, 900, 120),
     "svc.complete_minutes": (2, 120, 10),

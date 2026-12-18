@@ -1282,6 +1282,14 @@ class AskodoxPosRepository {
   Future<AskodoxJson> shopCameraRead(String id, int cam, AskodoxJson picture) =>
       _send('POST', '${_b(id)}/cameras/$cam/read', body: picture, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> shopCamerasToday(String id) => _send('GET', '${_b(id)}/cameras/today');
+  /// Camera trial (owner 2026-12-18): the shop's own yes, a 2-3 day look, report + estimate, yes / no / stop.
+  Future<AskodoxJson> cameraTrial(String id) => _send('GET', '${_b(id)}/camera-trial');
+  Future<AskodoxJson> cameraTrialConsent(String id, String version) =>
+      _send('POST', '${_b(id)}/camera-trial/consent', body: {'version': version});
+  Future<AskodoxJson> cameraTrialNotNow(String id) => _send('POST', '${_b(id)}/camera-trial/not-now');
+  Future<AskodoxJson> cameraTrialReport(String id) => _send('GET', '${_b(id)}/camera-trial/report');
+  Future<AskodoxJson> cameraTrialAnswer(String id, String answer, {int plan = 0}) =>
+      _send('POST', '${_b(id)}/camera-trial/answer', body: {'answer': answer, 'plan': plan});
   /// Camera eyes (owner 2026-12-10): plan, the camera phone's own calls (secret header), sealed boxes, night alarm.
   Future<AskodoxJson> eyesPlan(String id) => _send('GET', '${_b(id)}/camera-eyes/plan');
   Future<AskodoxJson> eyesDevice(String id, {String pushToken = '', String kid = ''}) =>

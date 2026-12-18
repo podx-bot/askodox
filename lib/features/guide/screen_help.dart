@@ -49,6 +49,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera-trial': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-ai': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/print': 'finds the shop and opens that tool page (which has its own help)',
@@ -2067,6 +2068,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి కెమెరా ఏం చూస్తుందో కలపండి: దారి, ర్యాక్స్ (ర్యాక్ పేర్లు రాయండి) లేదా కౌంటర్.',
     'షాప్ Wi-Fi లో ఉన్న పాత ఫోన్ లో DVR అడ్రస్, పాస్వర్డ్ రాసి (ఆ ఫోన్ లోనే ఉంటాయి) చదువు నొక్కండి.',
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
+  ]),
+  '/pos/:id/camera-trial': _H('Camera trial', 'కెమెరా ట్రయల్', [
+    'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. Counts only; no face is identified, no photo is kept.',
+    'When the days are over you get a report with graphs and the monthly cost (not decided yet = it says so).',
+    'Yes picks a plan and shows the setup steps; no or stop deletes what the trial added.',
+  ], [
+    'మీకు కావాలంటేనే అవును అనండి: 2-3 రోజులు మీ ఫోన్ కెమెరా లేదా CCTV నుంచి ASKODOX మనుషులు, ఖాళీ ర్యాక్‌లు, బిల్లులు లెక్కిస్తుంది. లెక్కలు మాత్రమే; ఎవరి ముఖమూ గుర్తించం, ఫోటో దాచం.',
+    'రోజులు అయ్యాక గ్రాఫ్‌లతో రిపోర్ట్, నెల ఖర్చు వస్తాయి (ఇంకా నిర్ణయించకపోతే అదే చెబుతుంది).',
+    'అవును అంటే ప్లాన్, సెటప్ స్టెప్స్ వస్తాయి; కాదు / ఆపు అంటే ట్రయల్ కోసం కలిపినవి తొలగిస్తాం.',
   ]),
   '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
     'Unloading now? "Use my phone" records with your own phone. A camera that watches all day, on a phone kept at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
