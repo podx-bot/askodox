@@ -251,6 +251,9 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/print', builder: (context, state) => AskodoxShopToolScreen(tool: 'print', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
+  GoRoute(path: '/my-shop/jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'jobs', query: state.uri.query)),
+  GoRoute(path: '/my-shop/bookings', builder: (context, state) => AskodoxShopToolScreen(tool: 'bookings', query: state.uri.query)),
+  GoRoute(path: '/my-shop/monthly', builder: (context, state) => AskodoxShopToolScreen(tool: 'monthly', query: state.uri.query)),
   GoRoute(
       path: '/pos',
       builder: (context, state) => AskodoxShopChooserStepsScreen(
