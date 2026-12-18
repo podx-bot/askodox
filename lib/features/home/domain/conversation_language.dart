@@ -378,7 +378,7 @@ const _labels = <String, Map<String, String>>{
     'status_think': 'ఆలోచిస్తున్నా…',
     'status_draw': 'బొమ్మలు గీస్తున్నా…',
     'status_make_file': 'మీ ఫైల్ తయారు చేస్తున్నా…',
-    'status_skill': 'మీ కోసం skill తయారు చేస్తున్నా…',
+    'status_skill': 'మీ కోసం ఆటో పని సిద్ధం చేస్తున్నా…',
     'status_idea': 'వ్యాపార ఆలోచనను పరిశీలిస్తున్నా…',
     'status_video': 'మీ వీడియో సిద్ధం చేస్తున్నా…',
     'status_search': "'{s}' కోసం వెతుకుతున్నా…",
