@@ -24,6 +24,7 @@ const askodoxStaffTools = <(String, String, String)>[
   ('selfshop', 'Self-shopping', 'సెల్ఫ్ షాపింగ్'),
   ('camerawork', 'Do it with the camera', 'కెమెరాతో పని'),
   ('cameraai', 'Camera AI', 'కెమెరా AI'),
+  ('camerajobs', 'Camera jobs', 'కెమెరా పనులు'),
   ('price_change', 'Change prices on a bill', 'బిల్లులో ధర మార్చడం'),
 ];
 

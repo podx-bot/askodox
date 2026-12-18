@@ -42,6 +42,7 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/pos/<id>/bargains': ('Price asks', 'బేరాలు'),
   '/pos/<id>/camera-eyes': ('Camera eyes', 'కెమెరా కళ్ళు'),
   '/pos/<id>/camera-trial': ('Camera trial', 'కెమెరా ట్రయల్'),
+  '/pos/<id>/camera-jobs': ('Camera jobs', 'కెమెరా పనులు'),
   '/pos/<id>/camera-work': ('Do it with the camera', 'కెమెరాతో పని'),
   '/pos/<id>/camera-ai': ('Camera AI', 'కెమెరా AI'),
 };
@@ -75,6 +76,7 @@ const askodoxShopToolPages = <String, String>{
   'bargains': '/pos/<id>/bargains',
   'camera-eyes': '/pos/<id>/camera-eyes',
   'camera-trial': '/pos/<id>/camera-trial',
+  'camera-jobs': '/pos/<id>/camera-jobs',
   'camera-work': '/pos/<id>/camera-work',
   'camera-ai': '/pos/<id>/camera-ai',
 };

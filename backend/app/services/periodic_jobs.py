@@ -398,6 +398,13 @@ def _camera_trial_tick(container: Any) -> Any:
     return trial_tick(container)
 
 
+def _camera_jobs_tick(container: Any) -> Any:
+    """Camera jobs (owner 2026-12-18): close stale work (20 min phone, 60 min going, quiet DVR); 30 days kept."""
+    from app.api.routes.camera_jobs import jobs_tick
+
+    return jobs_tick(container)
+
+
 def _camera_eyes_watch(container: Any) -> Any:
     """Camera eyes (owner 2026-12-10): an armed camera phone gone quiet at night -> one alarm; sealed boxes 7 days."""
     from app.api.routes.camera_eyes import watch_tick
@@ -497,6 +504,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("outbound_purge", 21600.0, _outbound_purge),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("camera_trial_tick", 300.0, _camera_trial_tick),
+            ("camera_jobs_tick", 60.0, _camera_jobs_tick),
             ("due_reminders", 3600.0, _due_reminders),
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge)]

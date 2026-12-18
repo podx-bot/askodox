@@ -50,6 +50,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-trial': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera-jobs': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-work': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-ai': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/print': 'finds the shop and opens that tool page (which has its own help)',
@@ -2075,6 +2076,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి కెమెరా ఏం చూస్తుందో కలపండి: దారి, ర్యాక్స్ (ర్యాక్ పేర్లు రాయండి) లేదా కౌంటర్.',
     'షాప్ Wi-Fi లో ఉన్న పాత ఫోన్ లో DVR అడ్రస్, పాస్వర్డ్ రాసి (ఆ ఫోన్ లోనే ఉంటాయి) చదువు నొక్కండి.',
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
+  ]),
+  '/pos/:id/camera-jobs': _H('Camera jobs', 'కెమెరా పనులు', [
+    'Owner / manager: the page suggests who gets which camera job (billing counter, goods in, filling racks). Yes sends the work to their phones; stop sends it to nobody.',
+    'Staff: your work comes as an alert. Tap "On my way", then "Done". For racks and the DVR counter the camera marks it done itself.',
+    'A phone camera alone is enough for the counter alert: set the counter spot and the staff spot in camera eyes. No face, no name, no picture is kept.',
+  ], [
+    'యజమాని / మేనేజర్: ఎవరికి ఏ కెమెరా పని (బిల్లు కౌంటర్, సరుకు దించడం, ర్యాక్ నింపడం) అనేది పేజీ సూచిస్తుంది. అవును అంటే పని వాళ్ళ ఫోన్‌కు వెళ్తుంది; ఆపు అంటే ఎవరికీ పంపం.',
+    'స్టాఫ్: మీ పని అలర్ట్‌గా వస్తుంది. "వెళ్తున్నా", తర్వాత "అయింది" నొక్కండి. ర్యాక్, DVR కౌంటర్ పనిని కెమెరానే చూసి అయింది పెడుతుంది.',
+    'కౌంటర్ అలర్ట్‌కు ఫోన్ కెమెరా ఒక్కటి చాలు: కెమెరా కళ్ళలో కౌంటర్ చోటు, స్టాఫ్ చోటు పెట్టండి. ముఖం, పేరు, ఫోటో ఏదీ దాచం.',
   ]),
   '/pos/:id/camera-trial': _H('Camera trial', 'కెమెరా ట్రయల్', [
     'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. Counts only; no face is identified, no photo is kept.',

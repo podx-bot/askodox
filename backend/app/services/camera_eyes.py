@@ -554,6 +554,14 @@ class CameraEyes:
                              " business_id = ? ORDER BY id LIMIT ?)", (business_id, extra))
             conn.execute("UPDATE camera_eye_devices SET last_seen = ? WHERE business_id = ?", (_iso(now), business_id))
         hint = hint if hint in HINTS else None
+        if hint in ("counter_wait", "arrival") and not self._trial_quiet(business_id):
+            try:  # camera jobs (owner 2026-12-18): routing ON -> the work goes to the job's people instead
+                from app.services.camera_jobs import CameraJobs
+
+                if CameraJobs(self.db_path, self.store).signal(business_id, hint, push):
+                    return {"id": box_id, "server_time": _iso(now)}
+            except Exception:
+                pass
         if (news or hint) and push is not None and not self._trial_quiet(business_id):
             # A hint picks fixed words and its own once-a-day / once-an-hour key; the box itself stays sealed.
             if hint:

@@ -92,8 +92,10 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
         from app.services import camera_trial
 
         if camera_trial.service(container).free_read(business_id):
-            return _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
-                        "motion" if body.trigger == "motion" else "timer")
+            out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
+                       "motion" if body.trigger == "motion" else "timer")
+            _jobs(container, business_id, cam_no, out)
+            return out
     except HTTPException:
         raise
     except Exception:
@@ -112,7 +114,19 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
         raise
     if out.get("people") is None and all(v == "unknown" for v in (out.get("racks") or {}).values()):
         credits.release(user, ref)
+    _jobs(container, business_id, cam_no, out)
     return out
+
+
+def _jobs(container: Any, business_id: str, cam_no: int, out: Dict[str, Any]) -> None:
+    """Camera jobs (owner 2026-12-18): an empty rack / an empty counter becomes work on the right person's phone."""
+    try:
+        from app.services import camera_jobs
+        from app.services.push_service import push_service
+
+        camera_jobs.service(container).from_reading(business_id, int(cam_no), out, push_service(container))
+    except Exception:
+        pass
 
 
 @router.get("/api/pos/businesses/{business_id}/cameras/today")

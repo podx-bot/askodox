@@ -78,6 +78,7 @@ TOOL_PERMISSIONS: Dict[str, frozenset] = {
     "selfshop": frozenset({"sell"}),
     "camerawork": frozenset({"sell"}),  # show it to the camera (owner 2026-12-11); saving still needs each page's role
     "cameraai": frozenset({"sell"}),  # camera + on-phone AI jobs (owner 2026-12-11): counting, ripe / raw, alerts
+    "camerajobs": frozenset(),  # camera jobs (owner 2026-12-18): the work the cameras send to this person
     "price_change": frozenset({"price_override"}),
 }
 TOOLS = tuple(TOOL_PERMISSIONS)
