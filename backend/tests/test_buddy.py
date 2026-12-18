@@ -355,9 +355,9 @@ def test_the_friend_does_what_is_asked(tmp_path):
     for name in ("shake", "walk"):
         (tmp_path / f"pet-brownie-{name}-v1.mp4").write_bytes(b"x")
     acts = buddy_acts.ready("puppy", "fun", str(tmp_path))
-    assert set(acts) == {"shake", "walk", "own_pet"}  # a clip that is not there is never offered
-    assert set(buddy_acts.ready("puppy", "kids", str(tmp_path))) == {"shake", "walk"}
-    assert set(buddy_acts.ready("calf", "fun", str(tmp_path))) == {"own_pet"}
+    assert set(acts) == {"shake", "walk", "sing", "speech", "own_pet"}  # a clip that is not there is never offered
+    assert set(buddy_acts.ready("puppy", "kids", str(tmp_path))) == {"shake", "walk", "sing", "speech"}
+    assert set(buddy_acts.ready("calf", "fun", str(tmp_path))) == {"sing", "speech", "own_pet"}
     assert buddy_acts.split("[do: shake] ఇదిగో నా చెయ్యి!", acts) == ("shake", "ఇదిగో నా చెయ్యి!")
     assert buddy_acts.split("[do:fly] hm", acts) == ("", "hm")
     asked = []
@@ -380,3 +380,93 @@ def test_every_act_has_a_served_name():
     from app.services import buddy_acts
 
     assert all(f"pet-brownie-{name}-v1.mp4" in ALLOWED for name in buddy_acts.BROWNIE)
+
+
+# --- songs, speeches, dancing (owner 2026-12-18) ---------------------------------------------------------------
+
+def _show(folder, said, written, lang="te", character="puppy", sing_ok=True):
+    from app.services import buddy_acts, buddy_answer
+
+    seen = {"prompts": [], "sung": [], "spoken": []}
+
+    def write(prompt):
+        seen["prompts"].append(prompt)
+        return written
+
+    def sing(text, locale):
+        seen["sung"].append(text)
+        return {"success": sing_ok, "content": _mp3()}
+
+    def speak(text, locale):
+        seen["spoken"].append(text)
+        return {"success": True, "content": _mp3()}
+
+    out = buddy_answer.answer(_m4a(1.0), character, "fun", lang, "", hear=lambda a, l: {"transcript": said}, write=write,
+                              speak=speak, sing=sing, folder=str(folder),
+                              acts=buddy_acts.ready(character, "fun", str(folder), ("my_music",)))
+    return out, seen
+
+
+def test_a_song_on_any_topic_is_sung_line_by_line_over_soft_drums(tmp_path):
+    from app.services import buddy_acts
+
+    song = "[do:sing] వాన వాన వచ్చింది\nచెట్టు చేమ మెచ్చింది\nగొడుగు పట్టి నడుద్దాం\nబురదలోన ఆడుద్దాం"
+    plain, seen = _show(tmp_path, "వాన మీద పాట పాడు", song)
+    assert plain["act"] == "sing" and plain["text"].count("\n") == 3 and plain["audio"] and plain["levels"]
+    assert seen["sung"][0].count("[singing]") == 4 and not seen["spoken"]
+    assert "film" in seen["prompts"][0] and "Some songs are ready" not in seen["prompts"][0]
+    (tmp_path / buddy_acts.BED).write_bytes(_mp3())
+    mixed, _ = _show(tmp_path, "వాన మీద పాట పాడు", song)
+    assert mixed["audio"] and mixed["audio"] != plain["audio"]
+    _, seen = _show(tmp_path, "పాట పాడు", song, sing_ok=False)
+    assert len(seen["spoken"]) == 1 and "[singing]" not in seen["spoken"][0]  # the plain voice says it
+
+
+def test_a_ready_song_costs_no_voice_and_only_fits_telugu_brownie(tmp_path):
+    from app.services import buddy_acts
+
+    (tmp_path / buddy_acts.song_file("birthday")).write_bytes(_mp3())
+    out, seen = _show(tmp_path, "పుట్టినరోజు పాట పాడు", "[do:sing][song:birthday]")
+    assert out["text"] == buddy_acts.SONGS["birthday"][1] and out["audio"] == _mp3() and out["act"] == "sing"
+    assert not seen["sung"] and not seen["spoken"] and "birthday = " in seen["prompts"][0]
+    assert buddy_acts.songs(str(tmp_path), "en", "puppy") == {} == buddy_acts.songs(str(tmp_path), "te", "calf")
+    with pytest.raises(buddy.BuddyError):  # a song that is not there is never sung as a tag
+        _show(tmp_path, "జోల పాట", "[do:sing][song:lullaby]")
+
+
+def test_a_speech_may_be_longer_than_an_answer(tmp_path):
+    from app.services import buddy_answer
+
+    talk = "మిత్రులారా, ఈ రోజు బిస్కెట్ల గురించి మాట్లాడతాను. " * 6
+    out, seen = _show(tmp_path, "స్పీచ్ ఇవ్వు", "[do:speech] " + talk)
+    assert out["act"] == "speech" and buddy_answer.MAX_LETTERS < len(out["text"]) <= 340
+    out, _ = _show(tmp_path, "ఎలా ఉన్నావు", talk)
+    assert out["act"] == "" and len(out["text"]) <= buddy_answer.MAX_LETTERS
+
+
+def test_dance_has_its_beat_and_the_persons_own_music(tmp_path):
+    from app.services import buddy_acts
+
+    clip = tmp_path / "pet-brownie-dance-v1.mp4"
+    assert "dance" not in buddy_acts.ready("puppy", "fun", str(tmp_path), ("my_music",))
+    clip.write_bytes(b"x")
+    assert "dance" not in buddy_acts.ready("puppy", "fun", str(tmp_path))  # no beat yet
+    (tmp_path / buddy_acts.BEAT).write_bytes(_mp3())
+    assert "my_music" not in buddy_acts.ready("puppy", "fun", str(tmp_path))  # an older app cannot do it
+    assert {"dance", "my_music"} <= set(buddy_acts.ready("puppy", "fun", str(tmp_path), ("my_music",)))
+    out, _ = _show(tmp_path, "డ్యాన్స్ చెయ్", "[do:dance] చూడు నా స్టెప్పులు!")
+    assert out["act"] == "dance" and 13.5 < _len_of(out["audio"], ".mp3") < 16
+
+
+def test_a_better_clip_is_enough_to_offer_an_act(tmp_path):
+    from app.services import buddy_acts
+
+    (tmp_path / "pet-brownie-chicken-v2.mp4").write_bytes(b"x")
+    assert "chicken" in buddy_acts.ready("puppy", "fun", str(tmp_path))
+
+
+def test_her_talking_face_is_served():
+    from app.api.routes.app_files import ALLOWED, BROWNIE_FACE
+
+    assert len(BROWNIE_FACE) == 6 and set(BROWNIE_FACE) <= set(ALLOWED)
+    assert all(os.path.getsize(os.path.join(APP_FILES_DIR, name)) < 60_000 for name in BROWNIE_FACE)

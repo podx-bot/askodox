@@ -115,9 +115,14 @@ bool askodoxLiveMicErrorIsFinal(int code) => const {-1, 3, 9, 12, 13}.contains(c
 /// Android's recogniser reports loudness roughly from -2 dB (quiet) to 10 dB (loud speech): 0..1 for the mic bars.
 double askodoxLiveLevel(double rmsDb) => ((rmsDb + 2) / 12).clamp(0.0, 1.0).toDouble();
 
+/// Counts every mic button pressed. The phone has ONE recorder: who holds it for long (Brownie dancing to the person's
+/// music) sees here that another mic took it, and then never cancels that one's recording.
+int askodoxMicAsks = 0;
+
 /// Owner 2026-12-10 "mic nokki matladithe record avvatledu": the "Hey Asko" ear holds the phone's mic, so a
 /// recording started while it listens catches only silence. Every mic button calls this first.
 Future<void> askodoxFreeMicForRecording() async {
+  askodoxMicAsks++;
   if (_askodoxWakeOn) {
     _askodoxWakeOn = false;
     _askodoxWakeStoppedAt = DateTime.now();

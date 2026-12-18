@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import 'buddy_logic.dart';
+import 'buddy_store.dart';
 import 'buddy_widgets.dart';
 import 'pet_videos.dart';
 
@@ -26,16 +29,42 @@ String askodoxBrownieMood(int hour, int belly, int turn) {
 /// A better talking loop goes on the server under this name and phones take it with no patch (not there = the first one).
 const askodoxBrownieBetterTalk = 'pet-brownie-talk-v2.mp4';
 
+/// Clips that were made again (owner 2026-12-18: the food could not be seen, the tickle was not his Brownie's laugh): the
+/// new one is asked first, the old one plays when it is not there.
+const askodoxBrownieBetter = {'chicken', 'biscuit', 'tickle'};
+
+List<String> askodoxBrownieFiles(String clip) =>
+    [if (askodoxBrownieBetter.contains(clip)) 'pet-brownie-$clip-v2.mp4', askodoxBrownieFile(clip)];
+
 /// Brownie, the owner's real dog, as a talking friend (owner 2026-12-17, docs/designs/brownie-talks): quiet while he
 /// listens, his mouth moves while he talks, he laughs when touched and really eats ([clip], played once with its sound).
 /// Until a loop is here (or with no net) his photo in that pose shows.
 class AskodoxBrownieFace extends StatefulWidget {
-  const AskodoxBrownieFace({super.key, this.pose = 'idle', this.clip = '', this.clipVolume = 1, this.onClipDone, this.loops = const ['idle', 'talk', 'laugh']});
+  const AskodoxBrownieFace({
+    super.key,
+    this.pose = 'idle',
+    this.clip = '',
+    this.clipVolume = 1,
+    this.clipRepeats = false,
+    this.clipMoves = true,
+    this.level = 0,
+    this.onClipDone,
+    this.loops = const ['idle', 'talk', 'laugh'],
+  });
   final String pose;
   final String clip;
 
   /// The clip's own sound: low while she talks over it, so two sounds never fight.
   final double clipVolume;
+
+  /// The clip goes on again and again (singing, a speech, dancing) until the page takes it away.
+  final bool clipRepeats;
+
+  /// false = she stands still in the clip (the person's music stopped for a moment).
+  final bool clipMoves;
+
+  /// How loud her voice is now (0..1): it opens her mouth.
+  final double level;
   final VoidCallback? onClipDone;
 
   /// The loops this place needs (the picker's small box only needs the quiet one).
@@ -51,6 +80,7 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
   Timer? _limit;
   int _turn = 0; // the newest clip wins
   bool _away = false;
+  List<Uint8List>? _mouth;
 
   @override
   void initState() {
@@ -70,7 +100,7 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
         unawaited(_playOnce());
       }
     }
-    if (old.pose != widget.pose || old.clip != widget.clip) _runShown();
+    if (old.pose != widget.pose || old.clip != widget.clip || old.clipMoves != widget.clipMoves) _runShown();
   }
 
   @override
@@ -91,10 +121,10 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     super.dispose();
   }
 
-  Future<VideoPlayerController?> _open(String name, {required bool loop}) async {
+  Future<VideoPlayerController?> _open(String name, {required bool loop, bool soon = false}) async {
     VideoPlayerController? next;
     try {
-      final file = await askodoxPetVideoFile(name);
+      final file = await (soon ? askodoxPetVideoFileSoon(name) : askodoxPetVideoFile(name));
       if (file == null) return null;
       // mixWithOthers: his picture never takes the sound away from his own voice.
       next = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
@@ -109,11 +139,19 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
   }
 
   Future<void> _loadLoops() async {
+    final mouths = widget.loops.contains('talk') ? askodoxBrownieMouths() : null;
     final wanted = [
-      for (final loop in widget.loops) (loop, askodoxBrownieFile(loop)),
-      if (widget.loops.contains('talk')) ('talk', askodoxBrownieBetterTalk), // last: never holds the others up
+      for (final loop in widget.loops)
+        if (loop != 'talk') (loop, askodoxBrownieFile(loop)),
+      if (mouths != null) ...[('talk', askodoxBrownieFile('talk')), ('talk', askodoxBrownieBetterTalk)],
     ];
     for (final (loop, name) in wanted) {
+      if (loop == 'talk' && _mouth == null) {
+        final mouth = await mouths;
+        if (!mounted) return;
+        if (mouth != null) setState(() => _mouth = mouth);
+      }
+      if (loop == 'talk' && _mouth != null) return; // her mouth follows the voice: no loop of random talking
       final player = await _open(name, loop: true);
       if (!mounted) {
         await player?.dispose();
@@ -131,8 +169,14 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
   Future<void> _playOnce() async {
     final turn = ++_turn;
     _limit?.cancel();
+    final repeats = widget.clipRepeats;
     _limit = Timer(const Duration(seconds: 12), () => _finished(turn));
-    final player = await _open(askodoxBrownieFile(widget.clip), loop: false);
+    VideoPlayerController? player;
+    final names = askodoxBrownieFiles(widget.clip);
+    for (final name in names) {
+      player = await _open(name, loop: repeats, soon: name != names.last);
+      if (player != null || !mounted || turn != _turn) break;
+    }
     if (!mounted || turn != _turn) {
       await player?.dispose();
       return;
@@ -141,7 +185,7 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
       _finished(turn);
       return;
     }
-    await player.setVolume(widget.clipVolume);
+    await player.setVolume(repeats ? 0 : widget.clipVolume);
     if (!mounted || turn != _turn) {
       await player.dispose();
       return;
@@ -149,9 +193,11 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
     final old = _once;
     setState(() => _once = player);
     unawaited(old?.dispose());
+    final playing = player;
+    if (repeats) _limit?.cancel(); // the page ends it
     player.addListener(() {
-      final value = player.value;
-      if (value.hasError || (value.duration > Duration.zero && value.position >= value.duration)) _finished(turn);
+      final value = playing.value;
+      if (value.hasError || (!repeats && value.duration > Duration.zero && value.position >= value.duration)) _finished(turn);
     });
     _runShown();
   }
@@ -175,7 +221,8 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
   void _runShown() {
     final shown = _shown();
     for (final player in [..._loops.values, if (_once != null) _once!]) {
-      unawaited(!_away && identical(player, shown) ? player.play() : player.pause());
+      final moves = widget.clipMoves || !identical(player, _once);
+      unawaited(!_away && moves && identical(player, shown) ? player.play() : player.pause());
     }
   }
 
@@ -197,8 +244,79 @@ class _AskodoxBrownieFaceState extends State<AskodoxBrownieFace> with WidgetsBin
               opacity: identical(player, shown) && !player.value.hasError ? 1 : 0,
               child: VideoPlayer(player),
             ),
+          if (_mouth != null && widget.pose == 'talk' && (widget.clip.isEmpty || _once == null))
+            AskodoxBrownieTalking(pictures: _mouth!, level: widget.level),
         ]),
       ),
     );
   }
+}
+
+/// Her five mouth pictures and her closed eyes (backend app_files.BROWNIE_FACE); null = not all of them came.
+Future<List<Uint8List>?> askodoxBrownieMouths() async {
+  final all = await Future.wait([
+    for (var step = 0; step < 5; step++) AskodoxBuddyPictures.instance.get('brownie-mouth-$step-v1.webp'),
+    AskodoxBuddyPictures.instance.get('brownie-blink-v1.webp'),
+  ]);
+  if (all.any((one) => one == null)) return null;
+  return [for (final one in all) one!];
+}
+
+/// Her face while she talks (owner 2026-12-18: "it does not match, the face looks swollen"): one steady face, and the mouth
+/// opens as far as the voice is loud. She blinks and breathes a little, so she is never a still photo.
+class AskodoxBrownieTalking extends StatefulWidget {
+  const AskodoxBrownieTalking({super.key, required this.pictures, required this.level});
+
+  /// 5 mouths (closed .. wide), then the closed eyes.
+  final List<Uint8List> pictures;
+  final double level;
+
+  @override
+  State<AskodoxBrownieTalking> createState() => _AskodoxBrownieTalkingState();
+}
+
+class _AskodoxBrownieTalkingState extends State<AskodoxBrownieTalking> with SingleTickerProviderStateMixin {
+  late final AnimationController _breath;
+  int _mouth = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _breath = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+    _mouth = askodoxBrownieMouth(widget.level, 0);
+  }
+
+  @override
+  void didUpdateWidget(AskodoxBrownieTalking old) {
+    super.didUpdateWidget(old);
+    _mouth = askodoxBrownieMouth(widget.level, _mouth);
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _breath,
+        builder: (context, _) {
+          final at = _breath.value * 6; // seconds
+          final blink = (at > 1.6 && at < 1.75) || (at > 4.4 && at < 4.55);
+          return Transform.rotate(
+            angle: 0.012 * math.sin(at * math.pi * 2 / 3),
+            child: Transform.scale(
+              scale: 1.03 + 0.006 * math.sin(at * math.pi * 2 / 2),
+              child: Stack(fit: StackFit.expand, children: [
+                // All five stay decoded, so a mouth never blinks in late.
+                for (var step = 0; step < 5; step++)
+                  Opacity(opacity: step == _mouth ? 1 : 0, child: Image.memory(widget.pictures[step], fit: BoxFit.cover, gaplessPlayback: true)),
+                Opacity(opacity: blink ? 1 : 0, child: Image.memory(widget.pictures[5], fit: BoxFit.cover, gaplessPlayback: true)),
+                SizedBox.shrink(key: Key('askodoxBrownieMouth-$_mouth')),
+              ]),
+            ),
+          );
+        },
+      );
 }

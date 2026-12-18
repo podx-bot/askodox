@@ -42,9 +42,9 @@ NAMES: Dict[str, Dict[str, str]] = {
 
 # Fixed lines. None names the friend (a name the person typed never goes to the voice engine) and none asks for money.
 LINES: Dict[str, Dict[str, str]] = {
-    "hello": {"te": "హాయ్! నాతో మాట్లాడు, నీ మాటలు నేను సరదాగా మళ్ళీ చెప్తాను!",
-              "en": "Hi! Talk to me, and I will say it back in my funny voice!",
-              "hi": "हाय! मुझसे बात करो, मैं तुम्हारी बात मज़ेदार आवाज़ में दोहराऊँगा!"},
+    "hello": {"te": "హాయ్! నాతో మాట్లాడు. పాట పాడమను, పాడి వినిపిస్తాను!",
+              "en": "Hi! Talk to me. Ask me for a song, and I will sing it!",
+              "hi": "हाय! मुझसे बात करो। गाना माँगो, मैं गाकर सुनाऊँगी!"},
     "yum": {"te": "ఆహా, చాలా రుచిగా ఉంది!", "en": "Yum, that was tasty!", "hi": "वाह, बहुत स्वादिष्ट था!"},
     "full": {"te": "కడుపు నిండిపోయింది! కాసేపు ఆగి తింటాను.",
              "en": "My tummy is full! I will eat a little later.",
@@ -57,6 +57,9 @@ LINES: Dict[str, Dict[str, str]] = {
     "enough": {"te": "చాలు చాలు! కొంచెం ఊపిరి తీసుకోనివ్వు.",
                "en": "Enough, enough! Let me catch my breath.",
                "hi": "बस बस! थोड़ा साँस लेने दो।"},
+    "pat": {"te": "హాయిగా ఉంది! ఇంకా కొంచెం నిమురు.",
+            "en": "That feels so nice! A little more, please.",
+            "hi": "बहुत अच्छा लग रहा है! थोड़ा और सहलाओ।"},
     "morning": {"te": "శుభోదయం! ఈ రోజు నాకు ఏమైనా తినిపిస్తావా?",
                 "en": "Good morning! Will you give me something to eat today?",
                 "hi": "सुप्रभात! आज मुझे कुछ खिलाओगे?"},
@@ -70,6 +73,7 @@ MAX_AUDIO_BYTES = 600_000          # about 60 s of the phone's 64 kbps AAC; the 
 MAX_SECONDS = 8.0
 VIDEO_SECONDS = 15.0
 LEVEL_MS = 60
+MUSIC_SECONDS = 30.0
 # "answer" costs money (listening + model + voice): a cap per person and one for the whole app ("answer_all").
 DAILY = {"voice": 300, "video": 30, "answer": 25, "answer_all": 500}
 
@@ -218,7 +222,7 @@ def line_text(line: str, lang: str) -> str:
 
 
 def _line_key(line: str, lang: str, character: str, mode: str, voice_id: str) -> str:
-    return hashlib.sha256(f"{line}|{lang}|{character}|{mode}|{voice_id}|{pitch_of(character, mode)}".encode()).hexdigest()[:32]
+    return hashlib.sha256(f"{line}|{line_text(line, lang)}|{lang}|{character}|{mode}|{voice_id}|{pitch_of(character, mode)}".encode()).hexdigest()[:32]
 
 
 def fixed_line(line: str, lang: str, character: str, mode: str, cache_dir: str, speak: Any) -> Dict[str, Any]:
@@ -258,6 +262,31 @@ def fixed_line(line: str, lang: str, character: str, mode: str, cache_dir: str, 
         os.replace(tmp_audio, audio_path)
         os.replace(tmp_meta, meta_path)
     return {"audio": made, "levels": levels, "text": text, "lang": lang}
+
+
+def over_music(voice: bytes, music_path: str, *, music: float = 0.35, at_least: float = 0.0) -> Dict[str, Any]:
+    """Her voice over one of our own drum tracks (looped and faded out); at least ``at_least`` seconds. Raises BuddyError."""
+    work = tempfile.mkdtemp(prefix="buddy_music_")
+    try:
+        said, out = os.path.join(work, "voice.mp3"), os.path.join(work, "out.mp3")
+        with open(said, "wb") as handle:
+            handle.write(voice)
+        seconds = min(MUSIC_SECONDS, max(seconds_of(said) + 0.8, at_least))
+        run = _run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", said, "-stream_loop", "-1", "-i", music_path,
+                    "-filter_complex",
+                    f"[0:a]aresample=44100,aformat=channel_layouts=mono,volume=1.3,apad[v];"
+                    f"[1:a]aresample=44100,aformat=channel_layouts=mono,volume={music:.2f}[m];"
+                    f"[v][m]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.95,"
+                    f"atrim=0:{seconds:.2f},afade=t=out:st={max(0.0, seconds - 0.7):.2f}:d=0.7[a]",
+                    "-map", "[a]", "-t", f"{seconds:.2f}", "-c:a", "libmp3lame", "-b:a", "64k", out], timeout=20)
+        if run.returncode != 0 or not os.path.isfile(out):
+            raise BuddyError(503, "NO_ANSWER", "could not mix the music")
+        with open(out, "rb") as handle:
+            return {"audio": handle.read(), "levels": levels_of(out)}
+    except subprocess.TimeoutExpired as error:
+        raise BuddyError(503, "NO_ANSWER", "took too long") from error
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def pitched(mp3: bytes, character: str, mode: str) -> Tuple[bytes, List[float]]:

@@ -76,8 +76,8 @@ class AskodoxBuddyApi {
   Future<AskodoxBuddyResult<AskodoxBuddyAnswer>> answer(Uint8List recording, String animal, String mode,
       {required String name, required String lang}) async {
     final out = await _api.post<Map<String, Object?>>('/api/buddy/answer',
-        body: {'audio_b64': base64Encode(recording), 'character': animal, 'mode': mode, 'name': name, 'lang': lang},
-        options: const ApiRequestOptions(timeout: Duration(seconds: 25)));
+        body: {'audio_b64': base64Encode(recording), 'character': animal, 'mode': mode, 'name': name, 'lang': lang, 'can': const ['my_music']},
+        options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
     if (out is! ApiSuccess<Map<String, Object?>>) {
       return AskodoxBuddyResult.miss(_missOf((out as ApiError<Map<String, Object?>>).failure));
     }
