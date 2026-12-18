@@ -93,6 +93,20 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraChain() async {
+    calls.add('chain');
+    return {
+      'help_te': 'ఇప్పుడు చూడాల్సిన షాపు: Mart B',
+      'help_en': 'Shop to look at now: Mart B (red alarms 1, open work 2)',
+      'mine': [
+        {'id': 'b2', 'name': 'Mart B', 'red': 1, 'open': 2, 'camera': 0, 'hand': 0, 'avg_fix_min': null, 'bills': 40},
+        {'id': 'b1', 'name': 'Mart A', 'red': 0, 'open': 0, 'camera': 5, 'hand': 1, 'avg_fix_min': 12, 'bills': 90},
+      ],
+      'watched': <Object>[],
+    };
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -382,5 +396,22 @@ void main() {
     await _pump(tester, _Repo(cashier));
     expect(find.byKey(const Key('askodoxJobsGate')), findsNothing);
     expect(find.byKey(const Key('askodoxJobsWhere')), findsOneWidget);
+  });
+
+  testWidgets('slice 6: an owner of many shops opens all shops, the one needing help first', (tester) async {
+    final repo = await _pump(tester, _Repo({..._boss(on: true), 'chain_ok': true}));
+    await tester.tap(find.byKey(const Key('askodoxJobsChain')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Shop to look at now: Mart B'), findsOneWidget);
+    expect(find.text('My shops'), findsOneWidget);
+    expect(find.text('Shops I watch'), findsNothing);
+    expect(find.textContaining('avg 12 min'), findsOneWidget);
+    expect(repo.calls, ['chain']);
+  });
+
+  testWidgets('slice 6: no all-shops button with one shop', (tester) async {
+    await _pump(tester, _Repo(_boss(on: true)));
+    expect(find.byKey(const Key('askodoxJobsChain')), findsNothing);
   });
 }

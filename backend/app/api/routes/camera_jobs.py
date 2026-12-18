@@ -143,6 +143,12 @@ def gate_answer(business_id: str, token: str, body: GateAnswerIn, request: Reque
     return _run(gate_check.service(request.app.state.container).answer, business_id, _user(request), token, body.answer)
 
 
+@router.get("/api/pos/camera-chain")
+def chain(request: Request) -> dict:
+    """Board 30: every shop where the person may read reports, today's camera work, the shop needing help first."""
+    return _run(_service(request).chain, _user(request))
+
+
 class RedIn(BaseModel):
     answer: Literal["no", "stop"]
 

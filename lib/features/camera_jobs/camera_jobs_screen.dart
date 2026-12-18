@@ -713,6 +713,56 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     ]);
   }
 
+  /// Slice 6 (board 30): "all my shops" for an owner of many shops / an area manager; the shop needing help first.
+  Future<void> _openChain() async {
+    Map<String, Object?> chain;
+    try {
+      chain = await _repo.cameraChain();
+    } catch (_) {
+      if (mounted) setState(() => _note = _te ? 'షాపుల లెక్క తెరవలేకపోయాను.' : 'Could not open the shops.');
+      return;
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AskodoxLook.bg,
+      builder: (sheet) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        builder: (sheet, scroll) => ListView(key: const Key('askodoxJobsChainList'), controller: scroll, padding: const EdgeInsets.all(14), children: [
+          _title(_te ? 'నా అన్ని షాపులు, ఈ రోజు' : 'All my shops, today'),
+          Text('${_te ? chain['help_te'] : chain['help_en']}',
+              style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
+          for (final part in const ['mine', 'watched'])
+            if (_list(chain[part]).isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(part == 'mine' ? (_te ? 'నా షాపులు' : 'My shops') : (_te ? 'నేను చూసే షాపులు' : 'Shops I watch'),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+              for (final r in _list(chain[part]))
+                ListTile(
+                  key: ValueKey('askodoxJobsChain-${r['id']}'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${r['name']}', style: const TextStyle(color: AskodoxLook.text)),
+                  subtitle: _muted(_te
+                      ? 'ఎర్ర అలారం ${_n(r['red'])} · తెరిచి ${_n(r['open'])} · కెమెరా చూసి ${_n(r['camera'])}'
+                          ' · చేత్తో ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · సగటు ${_n(r['avg_fix_min'])} ని.'}'
+                          ' · బిల్లులు ${_n(r['bills'])}'
+                      : 'Red ${_n(r['red'])} · open ${_n(r['open'])} · seen done ${_n(r['camera'])}'
+                          ' · by hand ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · avg ${_n(r['avg_fix_min'])} min'}'
+                          ' · bills ${_n(r['bills'])}'),
+                  trailing: const Icon(Icons.chevron_right, color: AskodoxLook.muted),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    context.push('/pos/${r['id']}/camera-jobs');
+                  },
+                ),
+            ],
+        ]),
+      ),
+    );
+  }
+
   Future<void> _ask() async {
     final q = _whereBox.text.trim();
     if (q.isEmpty || _whereBusy) return;
@@ -798,6 +848,15 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     final body = <Widget>[
       if (_note.isNotEmpty) _card([Text(_note, style: const TextStyle(color: AskodoxLook.warnText))], color: AskodoxLook.warnBg),
       if (_view.isNotEmpty) ...[
+        if (boss && _view['chain_ok'] == true)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+                key: const Key('askodoxJobsChain'),
+                onPressed: _openChain,
+                icon: const Icon(Icons.storefront_outlined),
+                label: Text(_te ? 'నా అన్ని షాపులు' : 'All my shops')),
+          ),
         if (boss && _view['team'] is Map) _teamCard(),
         if (boss) _assignCard(),
         _workCard(),

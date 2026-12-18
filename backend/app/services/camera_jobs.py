@@ -441,6 +441,11 @@ class CameraJobs:
             "gate_ok": boss or "security" in my_jobs,
         }
         if boss:
+            try:
+                out["chain_ok"] = len(self._chain_shops(user)) >= 2
+            except Exception:
+                out["chain_ok"] = False
+        if boss:
             offered = self._offered(business_id)
             held: Dict[str, List[str]] = {}
             for r in staff_rows:
@@ -704,6 +709,71 @@ class CameraJobs:
         return {"q": q, "counts": counts, "found": found,
                 "none_te": "ఈ పేరుతో సరుకు గానీ ర్యాక్ గానీ లేదు. ఇంకో పేరుతో అడగండి.",
                 "none_en": "No item or rack by this name. Try another name."}
+
+    def _chain_shops(self, user: str) -> List[Dict[str, Any]]:
+        """Shops where this person may read reports (owner: all of theirs; an area manager: only those)."""
+        out = []
+        with self.store._connect() as conn:
+            for b in self.store.my_businesses(user):
+                role = str(b.get("role") or "")
+                try:
+                    perms = self.store.permissions_of(conn, b["id"], user, role)
+                except Exception:
+                    continue
+                if "reports" in perms:
+                    out.append({"id": b["id"], "name": b["name"], "role": role, "owned": role == "owner"})
+        return out
+
+    def chain(self, user: str) -> Dict[str, Any]:
+        """Board 30: "all my shops" for a CEO / area manager. One GROUP BY over today's camera work for every shop."""
+        shops = self._chain_shops(user)
+        day = _now().astimezone(IST).date().isoformat()
+        ids = [s["id"] for s in shops]
+        work: Dict[str, Dict[str, Any]] = {}
+        bills: Dict[str, int] = {}
+        reads: Dict[str, int] = {}
+        if ids:
+            marks = ",".join("?" * len(ids))
+            reds = ",".join("?" * len(RED_KINDS))
+            with self._connect() as conn:
+                for r in conn.execute(
+                        "SELECT business_id, COUNT(*) AS made, SUM(kind IN (" + reds + ")) AS red,"
+                        " SUM(kind IN (" + reds + ") AND status IN ('open', 'going')) AS red_open,"
+                        " SUM(status IN ('open', 'going')) AS open_, SUM(done_how = 'camera') AS camera,"
+                        " SUM(done_how = 'hand') AS hand, SUM(done_how = 'time') AS time_,"
+                        " AVG(CASE WHEN done_how IN ('camera', 'hand') AND done_at IS NOT NULL AND done_at != ''"
+                        " THEN (julianday(done_at) - julianday(opened_at)) * 1440 END) AS avg_min"
+                        " FROM camera_job_items WHERE day = ? AND business_id IN (" + marks + ") GROUP BY business_id",
+                        [*RED_KINDS, *RED_KINDS, day, *ids]):
+                    work[r["business_id"]] = dict(r)
+                if _has(conn, "shop_camera_reads"):
+                    for r in conn.execute("SELECT business_id, COUNT(*) AS n FROM shop_camera_reads WHERE day = ?"
+                                          " AND business_id IN (" + marks + ") GROUP BY business_id", [day, *ids]):
+                        reads[r["business_id"]] = int(r["n"])
+            with self.store._connect() as conn:
+                for r in conn.execute("SELECT business_id, COUNT(*) AS n FROM pos_invoices WHERE local_date = ?"
+                                      " AND doc_kind = 'invoice' AND status != 'cancelled' AND business_id IN (" + marks + ")"
+                                      " GROUP BY business_id", [day, *ids]):
+                    bills[r["business_id"]] = int(r["n"])
+        rows = []
+        for s in shops:
+            w = work.get(s["id"], {})
+            avg = w.get("avg_min")
+            rows.append({**s, "made": int(w.get("made") or 0), "red": int(w.get("red") or 0),
+                         "red_open": int(w.get("red_open") or 0), "open": int(w.get("open_") or 0),
+                         "camera": int(w.get("camera") or 0), "hand": int(w.get("hand") or 0),
+                         "time": int(w.get("time_") or 0), "avg_fix_min": max(1, round(avg)) if avg else None,
+                         "bills": bills.get(s["id"], 0), "readings": reads.get(s["id"], 0)})
+        rows.sort(key=lambda r: (-r["red_open"], -r["open"], -r["time"], r["name"].lower()))
+        top = rows[0] if rows and (rows[0]["red_open"] or rows[0]["open"]) else None
+        if top:
+            help_te = (f"ఇప్పుడు చూడాల్సిన షాపు: {top['name']} (ఎర్ర అలారం {top['red_open']}, తెరిచి ఉన్న పనులు"
+                       f" {top['open']})")
+            help_en = f"Shop to look at now: {top['name']} (red alarms {top['red_open']}, open work {top['open']})"
+        else:
+            help_te, help_en = "అన్ని షాపుల్లో ఇప్పుడు తెరిచి ఉన్న పని లేదు.", "No open work in any shop right now."
+        return {"day": day, "help_te": help_te, "help_en": help_en,
+                "mine": [r for r in rows if r["owned"]], "watched": [r for r in rows if not r["owned"]]}
 
     def team_answer(self, business_id: str, user: str, q: str, answer: str) -> Dict[str, Any]:
         role = self._role(business_id, user)
