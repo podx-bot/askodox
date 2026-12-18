@@ -2944,7 +2944,8 @@
           "tests/test_pos.py"
         ],
         "flutter": [
-          "test/features/pos/pos_test.dart"
+          "test/features/pos/pos_test.dart",
+          "test/features/pos/pos_queue_card_test.dart"
         ]
       },
       "dependencies": [],
@@ -2961,6 +2962,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosGstDisclaimer -> askodoxGstStepsDisclaimer (GST page shows B2B / B2C, HSN and the CGST / SGST / IGST split itself)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-18 (owner: old inner pages out): the old shop dashboard (/pos/:id) is gone; /pos/:id lands on the shop side page. The offline-bills card (askodoxPosQueue, Send now) moved to the shop side page (AskodoxPosQueueCard) and the counter's 'not accepted' button opens it in a sheet. NOT PHONE VERIFIED."
         }
       ]
     },
@@ -6423,7 +6428,8 @@
         "2026-11-14: owner approved daily shop picture + follower feed (phone-drawn brand, one per day)",
         "2026-11-14: owner approved My business desk in Phase 1 (details, calculator bill + QR + share); full POS stays Phase 2",
         "2026-11-14: category + sub-category dropdowns (Others = own words), mic in every box and in the chat box, Guide button hidden",
-        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill)."
+        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill).",
+        "2026-12-18 (owner: old inner pages out): /me/business without ?new=1 lands on the shop side page (/mode?seller=1); /me/business?new=1 still opens the new shop form, and a new shop opens its own shop side page. /me/business/:id/profile and /bill stay. NOT PHONE VERIFIED."
       ]
     },
     {
@@ -9386,7 +9392,9 @@
         "backend": [
           "tests/test_pos_hub.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/business/old_shop_pages_gone_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
@@ -9400,6 +9408,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; the menu group's search is the 3-step menu's (askodoxBizMenuSearch -> askodoxBizMenuStepsSearch); 'Menu photo' opens /desk/:id/menu?photo=1."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-18 (owner 'అవన్నీ పాత పేజీలు మొత్తం తీసేసేయండి, కొత్తవే ఉంచండి'): the hub (/biz/:id) and its group pages (/biz/:id/:group) no longer open; an old link lands on the shop side page (/mode?shop=<id>, AskodoxOldShopPageHop), whose step groups hold every hub tile. The inner pages (/biz/:id/menu, /staff, /reports, ...) and the ASK bar stay. The hub widgets stay in code for their keys; NOT PHONE VERIFIED."
         }
       ]
     },
@@ -18733,6 +18745,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-18 (owner: old inner pages out): /pos no longer opens a Which shop? page; it lands on the shop side page (/mode?seller=1) where the shop card chooses the shop. /crm keeps the Which shop? page. NOT PHONE VERIFIED."
         }
       ],
       "tests": {

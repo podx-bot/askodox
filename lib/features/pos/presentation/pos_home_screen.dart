@@ -8,6 +8,7 @@ import '../data/pos_repository.dart';
 import '../domain/shop_page_names.dart';
 import 'pos_common.dart';
 import 'pos_payment_alerts_screen.dart';
+import 'pos_queue_card.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 const askodoxPosTemplates = <String, (String, String)>{
@@ -193,42 +194,6 @@ class AskodoxPosDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardScreen> {
-  int _pending = 0;
-  int _rejected = 0;
-  bool _syncing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshQueue();
-  }
-
-  Future<void> _refreshQueue() async {
-    final items = await ref.read(askodoxPosQueueProvider).pending();
-    if (!mounted) return;
-    setState(() {
-      _pending = items.where((i) => i['status'] == 'pending').length;
-      _rejected = items.where((i) => i['status'] == 'rejected').length;
-    });
-  }
-
-  Future<void> _sync() async {
-    final te = askodoxPosTe(context);
-    setState(() => _syncing = true);
-    final queue = ref.read(askodoxPosQueueProvider);
-    final result = await queue.sync();
-    try {
-      await queue.ensureSeries(widget.businessId);
-    } catch (_) {}
-    if (!mounted) return;
-    setState(() {
-      _syncing = false;
-      _pending = result.pending;
-      _rejected = result.rejected;
-    });
-    askodoxPosSnack(context, te ? '${result.sent} బిల్లులు పంపాం.' : '${result.sent} bills sent.');
-  }
-
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
@@ -287,7 +252,6 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(askodoxPosBusinessProvider(id));
-              await _refreshQueue();
             },
             child: ListView(key: const Key('askodoxPosDashboard'), padding: const EdgeInsets.all(12), children: [
               Text(
@@ -300,19 +264,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               ),
               if ('${askodoxPosMap(b['rules'])['einvoice_note'] ?? ''}'.isNotEmpty)
                 Text('${askodoxPosMap(b['rules'])['einvoice_note']}', style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
-              if (_pending > 0 || _rejected > 0)
-                Card(
-                  key: const Key('askodoxPosQueue'),
-                  color: const Color(0xFFF1E9E0),
-                  child: ListTile(
-                    leading: const Icon(Icons.cloud_off_outlined),
-                    title: Text(te ? '$_pending బిల్లులు పంపాలి' : '$_pending bills waiting to send'),
-                    subtitle: _rejected > 0
-                        ? Text(te ? '$_rejected సర్వర్ తిరస్కరించింది — చూడండి' : '$_rejected rejected by the server — please check')
-                        : null,
-                    trailing: TextButton(onPressed: _syncing ? null : _sync, child: Text(te ? 'ఇప్పుడు పంపు' : 'Send now')),
-                  ),
-                ),
+              AskodoxPosQueueCard(key: ValueKey('askodoxPosQueue-$id'), businessId: id),
               AskodoxPosPaymentAlertStrip(businessId: id),
               const SizedBox(height: 8),
               AskodoxTileGrid(
@@ -328,7 +280,6 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
                       pinRoute: route.contains(':') ? null : route,
                       onTap: () async {
                         await context.push(route);
-                        if (mounted) await _refreshQueue();
                       },
                     ),
                 ],
