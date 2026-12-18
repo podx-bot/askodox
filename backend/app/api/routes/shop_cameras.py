@@ -68,7 +68,7 @@ def put_setup(business_id: str, body: SetupIn, request: Request) -> dict:
 class PictureIn(BaseModel):
     data: str = Field(max_length=2_100_000)
     mime: str = Field(default="image/jpeg", max_length=40)
-    trigger: str = Field(default="timer", max_length=10)  # timer | motion
+    trigger: str = Field(default="timer", max_length=10)  # timer | motion | manual (a hand photo: never a moment)
 
 
 @router.post("/api/pos/businesses/{business_id}/cameras/{cam_no}/read")
@@ -95,6 +95,7 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
             out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
                        "motion" if body.trigger == "motion" else "timer")
             _jobs(container, business_id, cam_no, out)
+            _moment(container, business_id, user, cam_no, body.trigger, data, out)
             return out
     except HTTPException:
         raise
@@ -115,6 +116,7 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
     if out.get("people") is None and all(v == "unknown" for v in (out.get("racks") or {}).values()):
         credits.release(user, ref)
     _jobs(container, business_id, cam_no, out)
+    _moment(container, business_id, user, cam_no, body.trigger, data, out)
     return out
 
 
@@ -125,6 +127,19 @@ def _jobs(container: Any, business_id: str, cam_no: int, out: Dict[str, Any]) ->
         from app.services.push_service import push_service
 
         camera_jobs.service(container).from_reading(business_id, int(cam_no), out, push_service(container))
+    except Exception:
+        pass
+
+
+def _moment(container: Any, business_id: str, user: str, cam_no: int, trigger: str, picture: bytes,
+             out: Dict[str, Any]) -> None:
+    """Camera trial slice 1b: a notable reading during a watching trial asks the phone for ONE blurred picture."""
+    try:
+        from app.services import camera_trial
+
+        ask = camera_trial.service(container).moment_ask(business_id, user, int(cam_no), trigger, picture)
+        if ask:
+            out["trial_moment"] = ask
     except Exception:
         pass
 

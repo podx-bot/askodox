@@ -34,7 +34,7 @@ const askodoxEyeBarHeight = 64.0;
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
 
 /// Pages that explain themselves: no "shall I explain this page?", no feedback question by itself (the bar stays).
-const askodoxEyeQuietOn = {'/me/practice'};
+const askodoxEyeQuietOn = {'/me/practice', '/pos/:id/desk-phone'};
 
 /// How long an empty box the person is on waits before the eye says what to write in it and shows ready choices
 /// (owner 2026-12-08: at once, not after the person is already stuck).
