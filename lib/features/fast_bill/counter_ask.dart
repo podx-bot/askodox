@@ -451,7 +451,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                     decoration: InputDecoration(
                         prefixText: '₹ ', hintText: n['unit'] == 'kg' ? (te ? 'కిలో ధర' : 'price a kilo') : (te ? 'ధర' : 'price')),
                   ),
-                )
+                ),
               if (n['from_buy'] == true && askodoxPosInt(n['guess_paise'] ?? 0) > 0)
                 Text(te ? 'ధర మీ చివరి కొనుగోలు బిల్లు నుంచి అంచనా వేశా. తప్పయితే ధర మార్చి అవును చెప్పండి.'
                         : 'I guessed the price from your last purchase bill. If it is wrong, change it and say yes.',
