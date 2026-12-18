@@ -345,8 +345,14 @@ def next_run(trigger: Dict[str, Any], after: datetime) -> Optional[datetime]:
 
 
 # ---------------------------------------------------------------------------------------------------- prompts --
+def _india_now(now: Optional[datetime] = None) -> str:
+    """Owner phone test 2026-12-18: "remind me tomorrow at 7" was set for 2025-01-01 -- the model was never told today."""
+    local = (now or _now()).astimezone(IST)
+    return local.strftime("%Y-%m-%d (%A) %H:%M")
+
+
 def _draft_prompt(words: str, context: str, language: str, templates: List[dict], feedback: str = "",
-                  previous: Optional[dict] = None) -> str:
+                  previous: Optional[dict] = None, now: Optional[datetime] = None) -> str:
     from app.services import business_kit, chat_actions
     from app.services.pos_store import TEMPLATES
 
@@ -366,6 +372,8 @@ something no ASKODOX page does. Make the tool, so the person only has to say yes
 The person's words: {words[:600]}
 Recent chat: {context[:800] or '(none)'}
 Their language: {language}{redo}
+Now in India: {_india_now(now)} ("tomorrow", "next Monday", "on the 5th" are counted from this day; a once trigger is
+always in the future).
 
 Pick ONE type:
 1. "recipe": a skill made of these blocks (cheapest, preferred):
@@ -529,7 +537,7 @@ class SkillEngine:
         with closing(self._connect()) as conn:
             if self._count(conn, owner) >= MAX_SKILLS_PER_PERSON:
                 raise SkillError("too_many", 409, "Remove an old skill first.")
-        spec = _json_of(writer(_draft_prompt(words, context, language, self.live_templates())))
+        spec = _json_of(writer(_draft_prompt(words, context, language, self.live_templates(), now=self.clock())))
         return self._store_draft(owner, words, spec, language)
 
     def _store_draft(self, owner: str, words: str, spec: Optional[dict], language: str,
@@ -540,7 +548,7 @@ class SkillEngine:
         kind = str(spec.get("type") or "").strip()
         if kind == "none":
             reason = _safe_text(spec.get("reason_te" if te else "reason_en"), 240) or (
-                "ఇది ASKODOX లో skill గా చేయలేను." if te else "ASKODOX cannot make this as a skill.")
+                "ఇది ASKODOX లో ఆటో పనిగా చేయలేను." if te else "ASKODOX cannot make this as a skill.")
             page = str(spec.get("page") or "")
             raise SkillError("none", 422, reason + (f"|page:{page}" if page in _page_keys() else ""))
         now = self.clock().isoformat()
@@ -560,6 +568,9 @@ class SkillEngine:
             if recipe is None:
                 raise SkillError("unclear", 422, "Could not make a safe skill: " + ",".join(problems))
             kind = "code" if recipe.get("code") else "recipe"
+            trigger = recipe.get("trigger") or {}
+            if trigger.get("kind") == "once" and next_run(trigger, self.clock()) is None:
+                raise SkillError("past_time", 422, "That time has already passed. Say the day and time again.")
             body = {"recipe": recipe}
             if kind == "code":  # tested once on the server before the person sees it
                 test = skill_sandbox.run(recipe["code"]["source"], recipe["code"].get("sample") or {})
@@ -608,7 +619,7 @@ class SkillEngine:
             raise SkillError("no_model", 503, "AI is not available right now.")
         previous = json.loads(row["body_json"] or "{}")
         spec = _json_of(writer(_draft_prompt(row["words"], "", language, self.live_templates(),
-                                             feedback=_short(said, 300), previous=previous)))
+                                             feedback=_short(said, 300), previous=previous, now=self.clock())))
         return self._store_draft(owner, row["words"], spec, language, skill_id=skill_id,
                                  no_count=int(row["no_count"] or 0) + 1)
 
