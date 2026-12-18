@@ -376,5 +376,7 @@ void main() {
     }
     expect(askodoxEarlyAccessOpen, contains('/me/practice'));
     expect(askodoxEyeQuietOn, contains('/me/practice'));
+    // owner 2026-12-18: the customer desk never gets the owner's page talk
+    expect(askodoxEyeQuietOn, contains('/pos/:id/desk-phone'));
   });
 }
