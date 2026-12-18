@@ -199,8 +199,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
 
   AskodoxLaunchLayout _layoutFor(String? shop, List<String> available) {
     final saved = shop == null ? _buyer : _shops[shop];
-    final shipped = shop == null ? askodoxBuyerShippedLayout() : askodoxSellerShippedLayout();
-    return (saved ?? shipped).withoutFolders(askodoxRetiredFolderIds).fitTo(available);
+    final shipped = askodoxShippedLayout(seller: shop != null, side: _side);
+    final base = (saved ?? shipped).withoutFolders(askodoxRetiredFolderIds);
+    if (!_side) return base.fitTo(available);
+    // Owner 2026-12-18: a side screen saved before the step groups takes them once; new pages join their step group.
+    return base.adoptSteps(shipped).fitTo(available, shipped: shipped);
   }
 
   void _change(String? shop, AskodoxLaunchLayout? next) {
@@ -524,7 +527,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               math.max(1, ((height - _dotsHeight) / _tileHeight).floor()) * _cols);
           // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now, only when the side's pages do not
           // fit one screen (a short side shows everything at once anyway). The layout below stays the person's own.
-          final wantNow = _side && !_editing && _query.trim().isEmpty && _nowOff == false && fit(h).length > 1;
+          // Owner 2026-12-18: with step groups the pages inside a group are out of sight, so the row shows then too.
+          final wantNow = _side &&
+              !_editing &&
+              _query.trim().isEmpty &&
+              _nowOff == false &&
+              (fit(h).length > 1 || layout.entries.any((e) => e.isFolder));
           if (wantNow) h = math.max(_tileHeight * 2, h - _nowHeight);
           final firstRows = math.max(1, ((h - _cardHeight - _dotsHeight) / _tileHeight).floor());
           final otherRows = math.max(1, ((h - _dotsHeight) / _tileHeight).floor());
@@ -989,15 +997,21 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
                       const SizedBox(height: 6),
-                      GridView(
+                      // A step group can hold up to ten pages: on a small screen the folder scrolls instead of overflowing.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+                        child: GridView(
+                        key: const Key('askodoxMoneyFolderGrid'),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: _cols, mainAxisExtent: _tileHeight),
                         shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
                         children: [
                           for (final (i, c) in f.children.indexed)
-                            if (byId[c] != null) _folderTile(te, shop, layout, byId[c]!, f, i, canEdit),
+                            if (byId[c] != null)
+                              _folderTile(te, shop, layout, byId[c]!, f, i, canEdit,
+                                  step: f.children.take(i).where((x) => byId[x] != null).length + 1),
                         ],
+                        ),
                       ),
                     ]),
                   ),
@@ -1011,7 +1025,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   }
 
   Widget _folderTile(bool te, String? shop, AskodoxLaunchLayout layout, AskodoxLaunchPage p, AskodoxLaunchEntry f, int index,
-      bool canEdit) {
+      bool canEdit, {int step = 0}) {
     final face = _pageFace(te, p);
     final tile = InkWell(
       key: ValueKey('askodoxMoneyFolderPage-${p.id}'),
@@ -1021,7 +1035,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         setState(() => _folderOpen = null);
         _open(p, shop);
       },
-      child: p.keyName == null ? face : KeyedSubtree(key: ValueKey(p.keyName), child: face),
+      child: p.keyName == null ? face : KeyedSubtree(key: ValueKey<String>(p.keyName!), child: face),
     );
     final target = DragTarget<String>(
       // Another page of this folder = a new place inside it; a page from the screen = into this folder here.
@@ -1035,6 +1049,21 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           duration: const Duration(milliseconds: 120),
           child: Stack(clipBehavior: Clip.none, children: [
             Positioned.fill(child: tile),
+            // Owner 2026-12-18: inside a step group the pages carry their step (1, 2, 3 ...) in the order the job is done.
+            if (!_editing && step > 0 && askodoxNumberedStepFolders.contains(f.folder))
+              Positioned(
+                left: 4,
+                top: 2,
+                child: Container(
+                  key: ValueKey('askodoxMoneyStep-${p.id}'),
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
+                  child: Text('$step',
+                      style: const TextStyle(color: AskodoxLook.paperWhite, fontSize: 11, fontWeight: FontWeight.w900)),
+                ),
+              ),
             if (_editing) _hideBadge(shop, layout, p.id),
           ]),
         ),
