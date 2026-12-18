@@ -1314,6 +1314,11 @@ class AskodoxPosRepository {
   /// Camera team slice 5: any member's "where is X?" -> stock + the camera racks that carry that word.
   Future<AskodoxJson> cameraJobsWhere(String id, String q) =>
       _send('POST', '${_b(id)}/camera-jobs/where', body: {'q': q});
+  /// Gate check: ONE photo of the cart and the bill (faces already blurred on this phone); the guard's fine / different.
+  Future<AskodoxJson> cameraJobsGate(String id, String b64) =>
+      _send('POST', '${_b(id)}/camera-jobs/gate', body: {'data': b64, 'mime': 'image/jpeg'});
+  Future<AskodoxJson> cameraJobsGateAnswer(String id, String token, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/gate/${Uri.encodeComponent(token)}', body: {'answer': answer});
   /// Camera eyes (owner 2026-12-10): plan, the camera phone's own calls (secret header), sealed boxes, night alarm.
   Future<AskodoxJson> eyesPlan(String id) => _send('GET', '${_b(id)}/camera-eyes/plan');
   Future<AskodoxJson> eyesDevice(String id, {String pushToken = '', String kid = ''}) =>

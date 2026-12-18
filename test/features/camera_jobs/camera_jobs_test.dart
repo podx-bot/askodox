@@ -80,6 +80,19 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraJobsGate(String id, String b64) async {
+    calls.add('gate ${b64.length}');
+    return {'result': 'different', 'cart': 14, 'bill': 12, 'token': 'tk1', 'te': 'బండిలో 14, బిల్లులో 12',
+            'en': '14 in the cart, 12 on the bill: please look once (there may be free goods)'};
+  }
+
+  @override
+  Future<AskodoxJson> cameraJobsGateAnswer(String id, String token, String answer) async {
+    calls.add('gate-answer $token $answer');
+    return {'ok': true};
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -333,5 +346,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No item or rack by this name.'), findsOneWidget);
     expect(repo.calls, ['where sunflower oil', 'where soap']);
+  });
+
+  testWidgets('slice 5: the guard sends a blurred cart + bill photo and only answers fine / different', (tester) async {
+    final guard = {
+      'role': 'attendant', 'boss': false, 'on': true, 'my_jobs': ['security'], 'jobs': _jobs, 'items': <Object>[],
+      'not_yet': <Object>[], 'gate_ok': true, 'totals': {'made': 0, 'camera': 0, 'hand': 0, 'time': 0, 'open': 0},
+    };
+    final repo = _Repo(guard);
+    tester.view.physicalSize = const Size(360, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      askodoxPosRepositoryProvider.overrideWithValue(repo),
+      askodoxGatePhotoProvider.overrideWithValue(() async => [1, 2, 3]),
+    ], child: const MaterialApp(home: AskodoxCameraJobsScreen(businessId: 'b1'))));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('It never stops anyone'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxJobsGatePhoto')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxJobsGateResult-different')), findsOneWidget);
+    expect(find.textContaining('thief'), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxJobsGateFine')));
+    await tester.pumpAndSettle();
+    expect(find.text('Noted.'), findsOneWidget);
+    expect(repo.calls, ['gate 4', 'gate-answer tk1 fine']);
+  });
+
+  testWidgets('slice 5: no gate card for people without the security job', (tester) async {
+    final cashier = {
+      'role': 'cashier', 'boss': false, 'on': true, 'my_jobs': ['bill'], 'jobs': _jobs, 'items': <Object>[],
+      'not_yet': <Object>[], 'gate_ok': false, 'totals': {'made': 0, 'camera': 0, 'hand': 0, 'time': 0, 'open': 0},
+    };
+    await _pump(tester, _Repo(cashier));
+    expect(find.byKey(const Key('askodoxJobsGate')), findsNothing);
+    expect(find.byKey(const Key('askodoxJobsWhere')), findsOneWidget);
   });
 }

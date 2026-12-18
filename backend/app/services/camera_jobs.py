@@ -64,7 +64,6 @@ JOBS: Dict[str, Dict[str, str]] = {
 }
 # Said plainly on the page, never offered as a job (board 24 needs detectors that do not exist yet).
 NOT_YET = (
-    ("గేటు ఫోటో చెక్", "Gate photo check"),
     ("DVR తో క్యాష్ డ్రాయర్ (కౌంటర్ ఫోన్ కెమెరా కళ్ళు చూస్తాయి)", "Cash drawer from the DVR (the counter phone's camera eyes do it)"),
     ("DVR తో టేబుల్స్ (కెమెరా కళ్ళు చూస్తాయి)", "Tables from the DVR (camera eyes do it)"),
     ("గొడవ", "Fights"), ("పాడైన సరుకు", "Spoiled goods"), ("పై కెమెరాతో కార్ట్ vs బిల్లు", "Cart vs bill from a ceiling camera"),
@@ -439,6 +438,7 @@ class CameraJobs:
             "jobs": [{"key": k, **v} for k, v in JOBS.items()], "totals": totals,
             "items": [self._item_out(i) for i in shown],
             "not_yet": [{"te": te, "en": en} for te, en in NOT_YET],
+            "gate_ok": boss or "security" in my_jobs,
         }
         if boss:
             offered = self._offered(business_id)
@@ -538,6 +538,14 @@ class CameraJobs:
             rows.append({"key": "stock", "te": "ర్యాక్ కెమెరా", "en": "Rack camera", "ready": True,
                          "jobs": job_counts("stock"), "racks_empty": sum(1 for v in racks_now.values() if v == "empty"),
                          "racks": len(racks_now), "route": "", "need_te": "", "need_en": ""})
+        try:
+            from app.services.gate_check import GateCheck
+
+            g = GateCheck(self).day(business_id, day)
+            rows.append({"key": "gate", "te": "గేటు చెక్", "en": "Gate check", "ready": True, "route": "",
+                         "need_te": "", "need_en": "", **g})
+        except Exception:
+            pass
         try:
             rows.append(self._goods_age(business_id, day))
         except Exception:  # an old shop without batch columns: the row is simply left out

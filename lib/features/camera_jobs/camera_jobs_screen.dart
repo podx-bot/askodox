@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../camera_eyes/eyes_vision.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -18,6 +21,13 @@ class AskodoxCameraJobsScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<AskodoxCameraJobsScreen> createState() => _AskodoxCameraJobsScreenState();
 }
+
+/// Gate check photo: the phone camera, then faces blurred HERE (null = nothing is sent). Tests swap it.
+final askodoxGatePhotoProvider = Provider<Future<List<int>?> Function()>((ref) => () async {
+      final shot = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1280, maxHeight: 1280, imageQuality: 80);
+      if (shot == null) return null;
+      return askodoxEyesBlurForGuess(await shot.readAsBytes());
+    });
 
 /// Role words for a person's chip line.
 String askodoxJobsRoleWord(String role, {required bool te}) => switch (role) {
@@ -41,6 +51,9 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   String _note = '';
   TimeOfDay _open = const TimeOfDay(hour: 9, minute: 0), _close = const TimeOfDay(hour: 21, minute: 0);
   final _whereBox = TextEditingController();
+  Map<String, Object?> _gate = const {};
+  bool _gateBusy = false;
+  String _gateNote = '';
   Map<String, Object?> _where = const {};
   bool _whereBusy = false;
 
@@ -196,6 +209,14 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             ? 'కెమెరా చూసిన సరుకు ${_n(jobs['spotted'])} సార్లు · ఈ రోజు సప్లయర్ బిల్లులు ${_n(r['supplier_bills'])}'
             : 'Goods seen by the camera ${_n(jobs['spotted'])} times · supplier bills today ${_n(r['supplier_bills'])}');
         route = '';
+      case 'gate':
+        lines.add(_n(r['checked']) == 0
+            ? (_te ? 'ఈ రోజు గేటు చెక్ ఇంకా లేదు.' : 'No gate check yet today.')
+            : (_te
+                ? 'చెక్ చేసినవి ${_n(r['checked'])} · సరిపోయినవి ${_n(r['same'])} · తేడా ${_n(r['different'])}'
+                    ' · గార్డ్ "సరిగానే ఉంది" అన్నవి ${_n(r['guard_fine'])}'
+                : 'Checked ${_n(r['checked'])} · matched ${_n(r['same'])} · different ${_n(r['different'])}'
+                    ' · guard said fine ${_n(r['guard_fine'])}'));
       case 'goods_age':
         if (r['dates'] == true) {
           lines.add(_te
@@ -615,6 +636,83 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     ]);
   }
 
+  Future<void> _gatePhoto() async {
+    if (_gateBusy) return;
+    setState(() {
+      _gateBusy = true;
+      _gateNote = '';
+    });
+    try {
+      final safe = await ref.read(askodoxGatePhotoProvider)();
+      if (safe == null) {
+        _gateNote = _te ? 'ఫోటో పంపలేదు (ముఖాలు మసకబార్చలేకపోయాను లేదా ఫోటో తీయలేదు).' : 'Nothing sent (no photo, or faces could not be blurred).';
+      } else {
+        _gate = await _repo.cameraJobsGate(widget.businessId, base64Encode(safe));
+      }
+    } on AskodoxPosException catch (e) {
+      _gateNote = e.code == 'AI_CREDITS_LOW'
+          ? (_te ? 'AI క్రెడిట్స్ తక్కువ.' : 'AI Credits low.')
+          : (_te ? 'చెక్ చేయలేకపోయాను.' : 'Could not check.');
+    } catch (_) {
+      _gateNote = _te ? 'నెట్ సమస్య' : 'Network problem';
+    }
+    if (mounted) setState(() => _gateBusy = false);
+  }
+
+  Future<void> _gateAnswer(String answer) async {
+    final token = '${_gate['token'] ?? ''}';
+    if (token.isEmpty) return;
+    try {
+      await _repo.cameraJobsGateAnswer(widget.businessId, token, answer);
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _gate = const {};
+        _gateNote = _te ? 'సరే, లెక్కలో వేశాను.' : 'Noted.';
+      });
+    }
+  }
+
+  /// Slice 5 (boards 21, 29): the guard's gate check. Never "thief", never stops anyone; only day counts are kept.
+  Widget _gateCard() {
+    final result = '${_gate['result'] ?? ''}';
+    return _card(key: const Key('askodoxJobsGate'), [
+      _title(_te ? 'గేటు చెక్' : 'Gate check'),
+      _muted(_te
+          ? 'బండి, బిల్లు రెండూ కనిపించేలా ఒక ఫోటో. ముఖాలు ఈ ఫోన్‌లోనే మసకబారుతాయి, ఫోటో ఉంచం. ఇది ఎవరినీ ఆపదు; గేటు దగ్గర "బిల్లు చూపించండి" బోర్డు పెట్టండి.'
+          : 'One photo with the cart and the bill. Faces are blurred on this phone and the photo is not kept. It never stops anyone; keep a "please show your bill" notice at the gate.'),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.icon(
+            key: const Key('askodoxJobsGatePhoto'),
+            onPressed: _gateBusy ? null : _gatePhoto,
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: Text(_te ? 'బండి + బిల్లు ఫోటో' : 'Cart + bill photo')),
+      ),
+      if (_gateNote.isNotEmpty) _muted(_gateNote),
+      if (result.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('${_te ? _gate['te'] : _gate['en']}',
+              key: ValueKey('askodoxJobsGateResult-$result'),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: result == 'different' ? AskodoxLook.warnText : AskodoxLook.text)),
+        ),
+        if (result != 'unclear')
+          Wrap(spacing: 8, children: [
+            OutlinedButton(
+                key: const Key('askodoxJobsGateFine'),
+                onPressed: () => _gateAnswer('fine'),
+                child: Text(_te ? 'సరే, సరిగానే ఉంది' : 'Fine, it is right')),
+            OutlinedButton(
+                key: const Key('askodoxJobsGateDiff'),
+                onPressed: () => _gateAnswer('different'),
+                child: Text(_te ? 'తేడా ఉంది' : 'It is different')),
+          ]),
+      ],
+    ]);
+  }
+
   Future<void> _ask() async {
     final q = _whereBox.text.trim();
     if (q.isEmpty || _whereBusy) return;
@@ -703,6 +801,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         if (boss && _view['team'] is Map) _teamCard(),
         if (boss) _assignCard(),
         _workCard(),
+        if (_view['gate_ok'] == true) _gateCard(),
         _whereCard(),
         if (boss && _view['checks'] is Map) _checksCard(),
         if (boss && _view['on'] == true) _nightCard(),
