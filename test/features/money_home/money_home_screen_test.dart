@@ -113,7 +113,7 @@ void main() {
     // Registry keys stay findable on their pages.
     expect(find.byKey(const ValueKey('askodoxShoppingOrderCode')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxShoppingFollowing')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxMoneyFolderClose')), warnIfMissed: false);
+    await tester.tapAt(const Offset(4, 4)); // outside the open group closes it
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxSidePageSearch')), 'bill');
     await tester.pumpAndSettle();

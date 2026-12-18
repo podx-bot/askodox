@@ -1035,7 +1035,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         setState(() => _folderOpen = null);
         _open(p, shop);
       },
-      child: p.keyName == null ? face : KeyedSubtree(key: ValueKey(p.keyName), child: face),
+      child: p.keyName == null ? face : KeyedSubtree(key: ValueKey<String>(p.keyName!), child: face),
     );
     final target = DragTarget<String>(
       // Another page of this folder = a new place inside it; a page from the screen = into this folder here.
