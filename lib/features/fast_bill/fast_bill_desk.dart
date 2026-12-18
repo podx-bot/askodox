@@ -135,6 +135,9 @@ class AskodoxFastBill {
   bool get totalChanged => totalPaise != shownPaise;
 }
 
+/// A bill whose card must stay until the person acts: the order went but the bill did not.
+bool askodoxFastNeedsEye(AskodoxFastBill bill) => askodoxPosList(bill.result?['problems']).isNotEmpty;
+
 /// The one place that holds and sends fast bills of a shop (owner 2026-12-16). It outlives the page, and every bill is
 /// written on the phone the moment it is made and stays there until the server (or the offline queue) has it: the app
 /// being closed never loses a paid bill, and a bill is only ever sent again under the same id, never made twice.
@@ -301,6 +304,44 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _tell();
   }
 
+  /// The bill swiped off the card (owner 2026-12-18), for "bring it back" a few seconds after.
+  AskodoxFastBill? hidden;
+
+  /// Swiped away: off the card only, never out of the shop's bills. A held bill is made now; a bill waiting for the
+  /// net keeps going by itself. A bill with a problem on it stays, so it is never missed. False = it stays.
+  bool hide(AskodoxFastBill bill) {
+    if (!identical(current, bill) || askodoxFastNeedsEye(bill)) return false;
+    sendNow();
+    hidden = bill;
+    current = null;
+    _tell();
+    return true;
+  }
+
+  /// "Bring it back" after a swipe: the card shows again, unless a newer bill took its place.
+  void unhide() {
+    final bill = hidden;
+    hidden = null;
+    if (bill == null || current != null || bill.stage == AskodoxFastStage.refused) return;
+    tokens.remove(bill); // its own card shows the token again
+    current = bill;
+    _tell();
+  }
+
+  /// The next customer's bill has started: a finished bill's card goes by itself (no undo needed, it is saved).
+  void clearDone() {
+    final bill = current;
+    // A changed price stays until the person has seen it and swiped it away.
+    if (bill == null || askodoxFastNeedsEye(bill) || (bill.stage == AskodoxFastStage.saved && bill.totalChanged)) return;
+    if (bill.stage != AskodoxFastStage.saved && bill.stage != AskodoxFastStage.kept) return;
+    if (bill.token > 0 && !tokens.contains(bill)) {
+      tokens.add(bill); // the customer still waits by this number
+      if (tokens.length > 3) tokens.removeAt(0);
+    }
+    current = null;
+    _tell();
+  }
+
   /// The held bill goes now (the next bill, the app left, the time is over).
   void sendNow() {
     _timer?.cancel();
@@ -326,7 +367,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
         final out = await _repoNow().deskFast(businessId, orderBody(bill));
         bill.result = out;
         bill.token = askodoxPosInt(out['token']);
-        if (bill.token > 0 && !identical(current, bill)) {
+        if (bill.token > 0 && !identical(current, bill) && !identical(hidden, bill)) {
           tokens.add(bill);
           if (tokens.length > 3) tokens.removeAt(0);
         }
