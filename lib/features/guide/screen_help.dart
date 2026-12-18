@@ -2092,11 +2092,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'యజమాని / మేనేజర్: "ఈ రోజు కెమెరా టీమ్" ప్రతి కెమెరాను ఒక సహాయకుడిలా షాప్ మొత్తం లెక్కలతో చూపిస్తుంది, ఒక్కో ప్రశ్న అడుగుతుంది (ఉదా: సరుకు వచ్చింది, సప్లయర్ బిల్లు ఇంకా లేదు). కాదు = రేపు అడుగుతా, ఆపు = ఇక అడగను.',
   ]),
   '/pos/:id/camera-trial': _H('Camera trial', 'కెమెరా ట్రయల్', [
-    'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. Counts only; no face is identified, no photo is kept.',
+    'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. No face is identified; only up to 8 small pictures of busy or empty-rack moments are kept, with faces and writing blurred, for you and managers, deleted after 30 days.',
     'When the days are over you get a report with graphs and the monthly cost (not decided yet = it says so).',
     'Yes picks a plan and shows the setup steps; no or stop deletes what the trial added.',
   ], [
-    'మీకు కావాలంటేనే అవును అనండి: 2-3 రోజులు మీ ఫోన్ కెమెరా లేదా CCTV నుంచి ASKODOX మనుషులు, ఖాళీ ర్యాక్‌లు, బిల్లులు లెక్కిస్తుంది. లెక్కలు మాత్రమే; ఎవరి ముఖమూ గుర్తించం, ఫోటో దాచం.',
+    'మీకు కావాలంటేనే అవును అనండి: 2-3 రోజులు మీ ఫోన్ కెమెరా లేదా CCTV నుంచి ASKODOX మనుషులు, ఖాళీ ర్యాక్‌లు, బిల్లులు లెక్కిస్తుంది. ఎవరి ముఖమూ గుర్తించం; రద్దీ / ఖాళీ ర్యాక్ సమయాల చిన్న ఫోటోలు 8 వరకు మాత్రమే, ముఖాలు, రాతలు మసకబారి, మీకు, మేనేజర్లకు మాత్రమే, 30 రోజులకు తొలగిస్తాం.',
     'రోజులు అయ్యాక గ్రాఫ్‌లతో రిపోర్ట్, నెల ఖర్చు వస్తాయి (ఇంకా నిర్ణయించకపోతే అదే చెబుతుంది).',
     'అవును అంటే ప్లాన్, సెటప్ స్టెప్స్ వస్తాయి; కాదు / ఆపు అంటే ట్రయల్ కోసం కలిపినవి తొలగిస్తాం.',
   ]),

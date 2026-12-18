@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +35,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
   Map<String, Map<String, Object?>> _eyesDays = const {};
   Map<String, (String, String)> _names = const {};
   bool _loading = true, _busy = false;
+  final Map<int, Future<Uint8List?>> _pics = {};
   String _note = '';
 
   String get _state => '${_view['state'] ?? 'none'}';
@@ -128,7 +131,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       true;
 
   Future<void> _consent() =>
-      _act(() => _repo.cameraTrialConsent(widget.businessId, '${_view['consent_version'] ?? ''}'));
+      _act(() => _repo.cameraTrialConsent(widget.businessId, '${_view['consent_version'] ?? ''}', pictures: true));
 
   Future<void> _answer(String answer, {int plan = 0}) async {
     if (answer != 'yes') {
@@ -216,7 +219,9 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
           : 'For $days days we watch with your cameras / this phone\'s camera and give one report with graphs. We look at: ${kit['focus_en'] ?? ''}'),
       _line(_te ? 'ఎవరి ముఖమూ గుర్తు పట్టం. మనుషులను లెక్కపెడతాం, పేర్లు కాదు.' : 'No face is ever recognised. We count people, never names.'),
       _line(_te ? 'DVR / CCTV ని చదువుతాం మాత్రమే. ఏ సెట్టింగ్ మార్చం.' : 'We only read your DVR / CCTV. No setting is changed.'),
-      _line(_te ? 'ఫోటో దాచం. సంఖ్యలు మాత్రమే ఉంటాయి.' : 'Pictures are not kept. Only numbers stay.'),
+      _line(_te
+          ? 'రద్దీ / ఖాళీ ర్యాక్ సమయాల చిన్న ఫోటోలు 8 వరకు మాత్రమే ఉంచుతాం. ముఖాలు, రాతలు ముందే ఈ ఫోన్‌లో మసకబారుస్తాం (అరుదుగా ఒకటి తప్పిపోవచ్చు). మీరు, మేనేజర్లు మాత్రమే చూస్తారు. 30 రోజులకు తొలగిస్తాం.'
+          : 'Only up to 8 small pictures of busy or empty-rack moments are kept. Faces and writing are blurred on the phone first (it can rarely miss one). Only you and managers see them. Deleted after 30 days.'),
       _line(_te ? 'ట్రయల్ సమయంలో అలర్ట్‌లు రావు. చివర్లో ఒకే రిపోర్ట్.' : 'No alerts during the trial. One report at the end.'),
       _line(_te ? 'మీ స్టాఫ్‌కు "కెమెరా చూస్తోంది" అని చెప్పండి.' : 'Tell your staff that the camera is watching.',
           icon: Icons.campaign_outlined, color: AskodoxLook.warnStrong),
@@ -315,6 +320,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
         else
           for (final f in finds) _line(_txt(f), icon: Icons.lightbulb_outline, color: AskodoxLook.warnStrong),
       ]),
+      if (r.containsKey('moments_max')) _momentsCard(r),
       for (final d in numbers)
         Builder(builder: (context) {
           final day = '${d['day']}';
@@ -344,6 +350,102 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
               onPressed: _busy ? null : () => _answer('no'),
               child: Text(_te ? 'కాదు, వద్దు' : 'No, not now')),
         ]),
+    ]);
+  }
+
+  Future<Uint8List?> _pic(int id) => _pics.putIfAbsent(id, () async {
+        try {
+          final out = await _repo.cameraTrialMomentPicture(widget.businessId, id);
+          final bytes = base64Decode('${out['data'] ?? ''}');
+          return bytes.isEmpty ? null : bytes;
+        } catch (_) {
+          return null;
+        }
+      });
+
+  String _ist(String iso) {
+    final t = DateTime.tryParse(iso);
+    if (t == null) return '';
+    final l = t.toUtc().add(const Duration(hours: 5, minutes: 30));
+    final h = l.hour % 12 == 0 ? 12 : l.hour % 12;
+    final m = l.minute.toString().padLeft(2, '0');
+    final ampm = l.hour < 12 ? (_te ? 'ఉదయం' : 'AM') : (_te ? 'సాయంత్రం' : 'PM');
+    final day = '${l.day}/${l.month}';
+    return _te ? '$day $ampm $h:$m' : '$day $h:$m $ampm';
+  }
+
+  /// Slice 1b: the few blurred moment pictures, each with its camera, what was counted and when; tap to enlarge.
+  Widget _momentsCard(Map<String, Object?> r) {
+    final moments = _list(r['moments']);
+    final max = r['moments_max'] ?? 8;
+    final none = '${r['moments_none'] ?? ''}';
+    final deleteOn = _ist('${r['moments_delete_on'] ?? ''}');
+    String why() => switch (none) {
+          'kind' => _te
+              ? 'మీ షాప్ రకానికి ఫోటోలు తీయం (ప్రైవసీ కోసం). సంఖ్యలు మాత్రమే.'
+              : 'No pictures for this kind of shop (privacy). Numbers only.',
+          'phone_only' => _te
+              ? 'ఈ ఫోన్ కెమెరాతో సంఖ్యలు మాత్రమే. DVR లేదా వేరే ఫోన్ కెమెరా కలిపితే ఫోటోలు వస్తాయి.'
+              : 'With this phone\'s camera you get numbers only. Join a DVR or a spare phone camera for pictures.',
+          'counter_only' => _te ? 'కౌంటర్ కెమెరా ఫోటోలు పంపదు.' : 'The counter camera never sends pictures.',
+          _ => _te ? 'ఇంకా చూపించదగ్గ సమయం రాలేదు.' : 'No moment worth showing yet.',
+        };
+    String count(Map<String, Object?> m) {
+      final people = m['people'] ?? 0;
+      return switch ('${m['reason']}') {
+        'rack_empty' => _te ? '${m['rack']} ర్యాక్ ఖాళీ' : '${m['rack']} rack empty',
+        'counter_alone' => _te ? '$people మంది, కౌంటర్ దగ్గర ఎవరూ లేరు' : '$people people, nobody at the counter',
+        _ => _te ? '$people మంది ఒకేసారి' : '$people people at once',
+      };
+    }
+
+    return _card(key: const Key('askodoxTrialMoments'), [
+      _title(_te ? 'ఫోటోలు (${moments.length} / $max)' : 'Pictures (${moments.length} of $max)'),
+      _muted(_te ? 'ముఖాలు, రాతలు మసకబారుస్తాం. మీరు, మేనేజర్లు మాత్రమే చూస్తారు.' : 'Faces and writing are blurred. Only you and managers see them.'),
+      if (moments.isEmpty) _line(why(), icon: Icons.info_outline, color: AskodoxLook.accentText),
+      for (final m in moments)
+        Padding(
+          key: ValueKey('askodoxTrialMoment-${m['id']}'),
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FutureBuilder<Uint8List?>(
+              future: _pic((m['id'] as num?)?.toInt() ?? 0),
+              builder: (context, snap) {
+                final bytes = snap.data;
+                final box = SizedBox(
+                  width: 96,
+                  height: 72,
+                  child: bytes == null
+                      ? Container(
+                          color: AskodoxLook.muted.withValues(alpha: 0.15),
+                          child: Icon(snap.connectionState == ConnectionState.done ? Icons.image_not_supported : Icons.image,
+                              color: AskodoxLook.muted))
+                      : Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
+                );
+                return InkWell(
+                  onTap: bytes == null
+                      ? null
+                      : () => showDialog<void>(
+                          context: context,
+                          builder: (_) => Dialog(
+                              child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)))),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(8), child: box),
+                );
+              },
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${m['camera'] ?? ''} · ${count(m)}',
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+                Text(_txt(m), style: const TextStyle(color: AskodoxLook.text)),
+                Text(_ist('${m['at'] ?? ''}'), style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+              ]),
+            ),
+          ]),
+        ),
+      if (moments.isNotEmpty && deleteOn.isNotEmpty)
+        _muted(_te ? 'ఈ ఫోటోలు $deleteOn న తొలగిస్తాం. "కాదు" అంటే ఇప్పుడే.' : 'These pictures are deleted on $deleteOn, or now if you say no.'),
     ]);
   }
 

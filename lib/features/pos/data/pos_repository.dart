@@ -1284,10 +1284,15 @@ class AskodoxPosRepository {
   Future<AskodoxJson> shopCamerasToday(String id) => _send('GET', '${_b(id)}/cameras/today');
   /// Camera trial (owner 2026-12-18): the shop's own yes, a 2-3 day look, report + estimate, yes / no / stop.
   Future<AskodoxJson> cameraTrial(String id) => _send('GET', '${_b(id)}/camera-trial');
-  Future<AskodoxJson> cameraTrialConsent(String id, String version) =>
-      _send('POST', '${_b(id)}/camera-trial/consent', body: {'version': version});
+  Future<AskodoxJson> cameraTrialConsent(String id, String version, {bool pictures = false}) =>
+      _send('POST', '${_b(id)}/camera-trial/consent', body: {'version': version, 'pictures': pictures});
   Future<AskodoxJson> cameraTrialNotNow(String id) => _send('POST', '${_b(id)}/camera-trial/not-now');
   Future<AskodoxJson> cameraTrialReport(String id) => _send('GET', '${_b(id)}/camera-trial/report');
+  /// Trial moment picture (slice 1b): the phone's blurred small JPEG for one token the server asked for.
+  Future<AskodoxJson> cameraTrialMoment(String id, String token, String data) =>
+      _send('POST', '${_b(id)}/camera-trial/moment', body: {'token': token, 'data': data});
+  Future<AskodoxJson> cameraTrialMomentPicture(String id, int momentId) =>
+      _send('GET', '${_b(id)}/camera-trial/moment/$momentId');
   Future<AskodoxJson> cameraTrialAnswer(String id, String answer, {int plan = 0}) =>
       _send('POST', '${_b(id)}/camera-trial/answer', body: {'answer': answer, 'plan': plan});
   /// Camera jobs (owner 2026-12-18): who gets which camera job (yes / no / stop) and the work the cameras send.

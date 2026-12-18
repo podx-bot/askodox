@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
+import '../camera_eyes/eyes_vision.dart';
 import '../pos/data/pos_repository.dart';
 import 'shop_cameras_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -184,6 +185,8 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
           widget.businessId, cam, {'data': base64Encode(bytes), 'mime': mime, 'trigger': trigger});
       final people = out['people'];
       _readNote = _te ? 'కెమెరా $cam: ${people ?? '?'} మంది కనిపించారు' : 'Camera $cam: ${people ?? '?'} people seen';
+      final moment = out['trial_moment'];
+      if (moment is Map && moment['token'] is String) unawaited(_sendMoment(moment['token'] as String, bytes));
     } on AskodoxPosException catch (e) {
       _readNote = e.code == 'too_soon' || e.code == 'daily_cap'
           ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : 'Camera $cam: again after $_every minutes')
@@ -192,6 +195,16 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       _readNote = _te ? 'నెట్ సమస్య' : 'Network problem';
     }
     if (mounted) setState(() {});
+  }
+
+  /// Camera trial moment: the server asked for this reading's picture. Faces and writing are blurred HERE first; if
+  /// that fails nothing is sent.
+  Future<void> _sendMoment(String token, List<int> bytes) async {
+    try {
+      final safe = await askodoxTrialMomentPicture(bytes);
+      if (safe == null) return;
+      await _repo.cameraTrialMoment(widget.businessId, token, base64Encode(safe));
+    } catch (_) {}
   }
 
   /// One round: every camera's still picture from the DVR -> ASKODOX (numbers only come back).
@@ -240,7 +253,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
   Future<void> _photoNow(int cam) async {
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('camera')).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
-    await _send(cam, picked.first.bytes, picked.first.mimeType);
+    await _send(cam, picked.first.bytes, picked.first.mimeType, trigger: 'manual');
     await _refreshToday();
   }
 
