@@ -474,7 +474,7 @@ def test_team_report_is_for_bosses_with_shop_totals_only(shop):
     team = jobs.view(biz, OWNER)["team"]
     assert team["questions"] == [] and team["stopped"] is False
     keys = [r["key"] for r in team["rows"]]
-    assert keys == ["bill", "eyes", "goods_in"]  # kirana: unloading spot, no DVR racks -> no rack row, no nag
+    assert keys == ["bill", "eyes", "goods_in", "goods_age"]  # kirana: unloading spot, no DVR racks -> no rack row, no nag
     bill = team["rows"][0]
     assert bill["bills"] == 0 and bill["asks"] == {"yes": 0, "expired": 0, "by_hand": 0}
     assert next(r for r in team["rows"] if r["key"] == "eyes")["route"] == "camera-eyes?card=sales"

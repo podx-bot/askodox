@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -40,6 +41,13 @@ EYES_GAP_MIN = 10         # camera eyes rang this recently: no second alarm for 
 QUEUE_DEFAULT, QUEUE_MIN, QUEUE_MAX = 4, 2, 20
 READS_KEEP_DAYS = 30
 NIGHT_ROLES = ("door", "gate", "store_room")
+# Slice 5: expiry and slow goods rows of the team report; "where is X?" for any member.
+EXPIRY_SOON_DAYS = 7
+SLOW_MIN_BILL_DAYS = 14
+SLOW_FAST_KITS = ("kirana", "supermarket", "vegetables", "bakery", "meat_fish", "restaurant")
+SLOW_LONG_KITS = ("jewellery", "hardware", "electronics", "clothing")
+RACK_WORDS = {"full": ("నిండుగా", "full"), "half": ("సగం", "half"), "empty": ("ఖాళీ", "empty"),
+              "unknown": ("కనిపించలేదు", "not clear")}
 
 # Jobs with a live signal today. te, en, what the person does (te, en).
 JOBS: Dict[str, Dict[str, str]] = {
@@ -56,7 +64,7 @@ JOBS: Dict[str, Dict[str, str]] = {
 }
 # Said plainly on the page, never offered as a job (board 24 needs detectors that do not exist yet).
 NOT_YET = (
-    ("గేటు ఫోటో చెక్", "Gate photo check"), ("ఎక్స్‌పైరీ", "Expiry"),
+    ("గేటు ఫోటో చెక్", "Gate photo check"),
     ("DVR తో క్యాష్ డ్రాయర్ (కౌంటర్ ఫోన్ కెమెరా కళ్ళు చూస్తాయి)", "Cash drawer from the DVR (the counter phone's camera eyes do it)"),
     ("DVR తో టేబుల్స్ (కెమెరా కళ్ళు చూస్తాయి)", "Tables from the DVR (camera eyes do it)"),
     ("గొడవ", "Fights"), ("పాడైన సరుకు", "Spoiled goods"), ("పై కెమెరాతో కార్ట్ vs బిల్లు", "Cart vs bill from a ceiling camera"),
@@ -530,6 +538,10 @@ class CameraJobs:
             rows.append({"key": "stock", "te": "ర్యాక్ కెమెరా", "en": "Rack camera", "ready": True,
                          "jobs": job_counts("stock"), "racks_empty": sum(1 for v in racks_now.values() if v == "empty"),
                          "racks": len(racks_now), "route": "", "need_te": "", "need_en": ""})
+        try:
+            rows.append(self._goods_age(business_id, day))
+        except Exception:  # an old shop without batch columns: the row is simply left out
+            pass
         questions: List[Dict[str, Any]] = []
         wait = goods_wait_min()
         if not stopped and "goods_in" in offered.get("jobs", []):
@@ -552,6 +564,138 @@ class CameraJobs:
                 break  # one question at a time
         return {"day": day, "rows": rows, "questions": questions[:1], "stopped": stopped,
                 "goods_wait_min": wait}
+
+    @staticmethod
+    def slow_window(template: str) -> int:
+        """Days without a sale before an item in stock is called slow (fast-moving kits sooner, jewellery later)."""
+        if template in SLOW_FAST_KITS:
+            return 14
+        if template in SLOW_LONG_KITS:
+            return 60
+        return 30
+
+    def _goods_age(self, business_id: str, day: str) -> Dict[str, Any]:
+        """Board 26: expired, expiring within 7 days, and slow goods, counted for the boss's own report."""
+        soon_until = (datetime.fromisoformat(day) + timedelta(days=EXPIRY_SOON_DAYS)).date().isoformat()
+        with self.store._connect() as conn:
+            template = str(self.store._business_row(conn, business_id)["template"] or "general")
+            batches = conn.execute(
+                "SELECT expiry_date, SUM(qty_milli) AS qty FROM pos_stock_moves WHERE business_id = ? AND"
+                " expiry_date IS NOT NULL AND expiry_date != '' GROUP BY product_id, batch_no, expiry_date",
+                (business_id,)).fetchall()
+            first = conn.execute("SELECT MIN(local_date) FROM pos_invoices WHERE business_id = ? AND doc_kind = 'invoice'"
+                                 " AND status != 'cancelled'", (business_id,)).fetchone()[0]
+            bill_days = (datetime.fromisoformat(day) - datetime.fromisoformat(first)).days if first else 0
+            window = min(self.slow_window(template), bill_days)
+            slow: Optional[int] = None
+            if bill_days >= SLOW_MIN_BILL_DAYS:
+                start = (datetime.fromisoformat(day) - timedelta(days=window)).date().isoformat()
+                slow = int(conn.execute(
+                    "SELECT COUNT(*) FROM pos_products p WHERE p.business_id = ? AND p.active = 1 AND p.track_stock = 1"
+                    " AND p.is_service = 0 AND substr(p.created_at, 1, 10) < ? AND (SELECT COALESCE(SUM(m.qty_milli), 0)"
+                    " FROM pos_stock_moves m WHERE m.business_id = p.business_id AND m.product_id = p.id) > 0"
+                    " AND NOT EXISTS (SELECT 1 FROM pos_invoice_lines l JOIN pos_invoices i ON i.id = l.invoice_id"
+                    " WHERE i.business_id = p.business_id AND l.product_id = p.id AND i.local_date >= ?"
+                    " AND i.status != 'cancelled')", (business_id, start, start)).fetchone()[0])
+        held = [str(b["expiry_date"]) for b in batches if int(b["qty"] or 0) > 0]
+        return {"key": "goods_age", "te": "ఎక్స్‌పైరీ, అమ్ముడుపోని సరుకు", "en": "Expiry and slow goods",
+                "ready": True, "route": "stock-report", "need_te": "", "need_en": "",
+                "dates": bool(batches), "expired": sum(1 for d in held if d < day),
+                "soon": sum(1 for d in held if day <= d <= soon_until), "soon_days": EXPIRY_SOON_DAYS,
+                "slow": slow, "slow_days": window if slow is not None else self.slow_window(template),
+                "bill_days": bill_days}
+
+    def where(self, business_id: str, user: str, q: str) -> Dict[str, Any]:
+        """Board 29: "where is sunflower oil 1L?" -> stock from POS and the racks that carry that word. No AI call.
+
+        Exact counts only for people with the stock permission; others see "there / a little / none"."""
+        role = self._role(business_id, user)
+        q = " ".join(str(q or "").split())[:60]
+        words = [w for w in re.findall(r"\w+", q.lower()) if len(w) >= 2][:6]
+        if not words:
+            raise JobsError(400, "q", "Type the item's name.")
+        with self.store._connect() as conn:
+            counts = "stock" in self.store.permissions_of(conn, business_id, user, role)
+            products = [dict(r) for r in conn.execute(
+                "SELECT p.id, p.name, p.name_te, p.unit, p.track_stock, p.low_stock_milli, (SELECT COALESCE(SUM(m.qty_milli), 0)"
+                " FROM pos_stock_moves m WHERE m.business_id = p.business_id AND m.product_id = p.id) AS qty"
+                " FROM pos_products p WHERE p.business_id = ? AND p.active = 1 AND p.is_service = 0"
+                " AND (" + " OR ".join(["lower(p.name) LIKE ? OR p.name_te LIKE ?"] * len(words)) + ") LIMIT 60",
+                [business_id] + [f"%{w}%" for w in words for _ in (0, 1)])]
+        def score(p: Dict[str, Any]) -> int:
+            text = f"{p['name']} {p['name_te']}".lower()
+            return sum(1 for w in words if w in text)
+        products.sort(key=lambda p: (-score(p), len(p["name"])))
+        products = products[:3]
+        with self._connect() as conn:
+            cams = [dict(r) for r in conn.execute("SELECT cam_no, name, racks FROM shop_cameras WHERE business_id = ?"
+                                                  " AND role = 'rack' ORDER BY cam_no", (business_id,))] \
+                if _has(conn, "shop_cameras") else []
+            since = (_now() - timedelta(days=2)).astimezone(IST).date().isoformat()
+            last: Dict[Tuple[int, str], Tuple[str, str]] = {}
+            if cams and _has(conn, "shop_camera_reads"):
+                for r in conn.execute("SELECT cam_no, at, racks FROM shop_camera_reads WHERE business_id = ? AND day >= ?"
+                                      " ORDER BY id", (business_id, since)):
+                    try:
+                        for name, state in json.loads(r["racks"] or "{}").items():
+                            last[(int(r["cam_no"]), str(name))] = (str(state), str(r["at"]))
+                    except (TypeError, ValueError, AttributeError):
+                        continue
+
+        def racks_for(text: str) -> List[Dict[str, Any]]:
+            mine = set(re.findall(r"\w+", text.lower()))
+            out = []
+            for c in cams:
+                try:
+                    names = [str(n) for n in json.loads(c["racks"] or "[]")]
+                except (TypeError, ValueError):
+                    names = []
+                for n in names:
+                    if mine & {w for w in re.findall(r"\w+", n.lower()) if len(w) >= 2}:
+                        state, at = last.get((int(c["cam_no"]), n), ("", ""))
+                        out.append({"cam": int(c["cam_no"]), "cam_name": c["name"], "rack": n, "state": state, "at": at})
+            return out[:3]
+
+        def rack_words(racks: List[Dict[str, Any]]) -> Tuple[str, str]:
+            te, en = [], []
+            for r in racks:
+                at = _parse(r["at"])
+                when = f" ({at.astimezone(IST).strftime('%H:%M')})" if at else ""
+                s_te, s_en = RACK_WORDS.get(r["state"], ("", ""))
+                te.append(f"{r['cam_name']} కెమెరా, ర్యాక్ '{r['rack']}'" + (f": {s_te}{when}" if s_te else ""))
+                en.append(f"{r['cam_name']} camera, rack '{r['rack']}'" + (f": {s_en}{when}" if s_en else ""))
+            return " · ".join(te), " · ".join(en)
+
+        found: List[Dict[str, Any]] = []
+        for p in products:
+            qty = int(p["qty"] or 0)
+            if not p["track_stock"]:
+                stock_te, stock_en = "స్టాక్ లెక్క పెట్టడం లేదు", "stock is not counted"
+            elif counts:
+                n = qty / 1000
+                num = str(int(n)) if n == int(n) else f"{n:.2f}".rstrip("0")
+                stock_te, stock_en = f"{num} {p['unit']} ఉన్నాయి", f"{num} {p['unit']} in stock"
+            elif qty <= 0:
+                stock_te, stock_en = "లేదు", "none left"
+            elif qty <= int(p["low_stock_milli"] or 0):
+                stock_te, stock_en = "కొంచెమే ఉంది", "a little left"
+            else:
+                stock_te, stock_en = "ఉంది", "in stock"
+            racks = racks_for(f"{p['name']} {p['name_te']} {q}")
+            r_te, r_en = rack_words(racks)
+            name_te = p["name_te"] or p["name"]
+            found.append({"name": p["name"], "racks": racks,
+                          "te": f"{name_te}: {stock_te}" + (f" · {r_te}" if r_te else " · ఏ కెమెరా ర్యాక్ పేరులోనూ లేదు"),
+                          "en": f"{p['name']}: {stock_en}" + (f" · {r_en}" if r_en else " · not in any camera rack name")})
+        if not found:
+            racks = racks_for(q)
+            r_te, r_en = rack_words(racks)
+            if racks:
+                found.append({"name": "", "racks": racks, "te": f"ఈ పేరుతో సరుకు లేదు. ర్యాక్: {r_te}",
+                              "en": f"No item by this name. Rack: {r_en}"})
+        return {"q": q, "counts": counts, "found": found,
+                "none_te": "ఈ పేరుతో సరుకు గానీ ర్యాక్ గానీ లేదు. ఇంకో పేరుతో అడగండి.",
+                "none_en": "No item or rack by this name. Try another name."}
 
     def team_answer(self, business_id: str, user: str, q: str, answer: str) -> Dict[str, Any]:
         role = self._role(business_id, user)

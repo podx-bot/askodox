@@ -68,6 +68,18 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraJobsWhere(String id, String q) async {
+    calls.add('where $q');
+    if (q == 'soap') return {'q': q, 'found': <Object>[], 'none_te': 'లేదు', 'none_en': 'No item or rack by this name.'};
+    return {
+      'q': q,
+      'found': [
+        {'name': 'Sunflower Oil 1L', 'te': 'ఆయిల్: 9 pcs', 'en': "Sunflower Oil 1L: 9 pcs in stock · Aisle 4 camera, rack 'Oil': half (10:42)"}
+      ],
+    };
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -293,5 +305,33 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('These need a DVR / IP camera'), findsOneWidget);
     expect(find.byKey(const Key('askodoxChecksQueueMore')), findsNothing);
+  });
+
+  testWidgets('slice 5: anyone asks where an item is; the boss sees expiry and slow goods', (tester) async {
+    final boss = {
+      ..._boss(on: true),
+      'team': {
+        'day': '2026-12-18',
+        'rows': [
+          {'key': 'goods_age', 'te': 'ఎక్స్‌పైరీ', 'en': 'Expiry and slow goods', 'ready': true, 'route': 'stock-report',
+           'dates': true, 'expired': 1, 'soon': 2, 'soon_days': 7, 'slow': 3, 'slow_days': 14},
+        ],
+        'questions': <Object>[],
+        'stopped': false,
+      },
+    };
+    final repo = await _pump(tester, _Repo(boss));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Expired 1 · expire within 7 days 2'), findsOneWidget);
+    expect(find.textContaining('not sold once in 14 days: 3'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxJobsWhereBox')), 'sunflower oil');
+    await tester.tap(find.byKey(const Key('askodoxJobsWhereAsk')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("rack 'Oil': half"), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxJobsWhereBox')), 'soap');
+    await tester.tap(find.byKey(const Key('askodoxJobsWhereAsk')));
+    await tester.pumpAndSettle();
+    expect(find.text('No item or rack by this name.'), findsOneWidget);
+    expect(repo.calls, ['where sunflower oil', 'where soap']);
   });
 }

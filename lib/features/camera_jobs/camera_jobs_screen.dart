@@ -40,11 +40,20 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   bool _loading = true, _busy = false;
   String _note = '';
   TimeOfDay _open = const TimeOfDay(hour: 9, minute: 0), _close = const TimeOfDay(hour: 21, minute: 0);
+  final _whereBox = TextEditingController();
+  Map<String, Object?> _where = const {};
+  bool _whereBusy = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _whereBox.dispose();
+    super.dispose();
   }
 
   List<Map<String, Object?>> _list(Object? v) =>
@@ -187,6 +196,23 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             ? 'కెమెరా చూసిన సరుకు ${_n(jobs['spotted'])} సార్లు · ఈ రోజు సప్లయర్ బిల్లులు ${_n(r['supplier_bills'])}'
             : 'Goods seen by the camera ${_n(jobs['spotted'])} times · supplier bills today ${_n(r['supplier_bills'])}');
         route = '';
+      case 'goods_age':
+        if (r['dates'] == true) {
+          lines.add(_te
+              ? 'గడువు దాటినవి ${_n(r['expired'])} · ${_n(r['soon_days'])} రోజుల్లో గడువు ${_n(r['soon'])}'
+              : 'Expired ${_n(r['expired'])} · expire within ${_n(r['soon_days'])} days ${_n(r['soon'])}');
+        } else {
+          lines.add(_te
+              ? 'ఏ సరుకుకూ ఎక్స్‌పైరీ తేదీ ఎంటర్ చేయలేదు. సరుకు బిల్లులో తేదీ వేస్తే ఇక్కడ లెక్క వస్తుంది.'
+              : 'No expiry dates are entered. Add them on the supplier bill and they are counted here.');
+        }
+        lines.add(r['slow'] == null
+            ? (_te
+                ? '14 రోజుల బిల్లులు అయ్యాక అమ్ముడుపోని సరుకు లెక్క చెప్తా.'
+                : 'After 14 days of bills I count the goods that do not sell.')
+            : (_te
+                ? '${_n(r['slow_days'])} రోజుల్లో ఒక్కటీ అమ్మని, స్టాక్ ఉన్న సరుకు ${_n(r['slow'])}'
+                : 'In stock but not sold once in ${_n(r['slow_days'])} days: ${_n(r['slow'])}'));
       case 'stock':
         lines.add(_te
             ? 'ఇప్పుడు ఖాళీ ర్యాక్‌లు ${_n(r['racks_empty'])} / ${_n(r['racks'])}'
@@ -589,6 +615,57 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     ]);
   }
 
+  Future<void> _ask() async {
+    final q = _whereBox.text.trim();
+    if (q.isEmpty || _whereBusy) return;
+    setState(() => _whereBusy = true);
+    try {
+      _where = await _repo.cameraJobsWhere(widget.businessId, q);
+    } catch (_) {
+      _where = {'error': true};
+    }
+    if (mounted) setState(() => _whereBusy = false);
+  }
+
+  /// Slice 5 (board 29): "where is X?" for anyone in the shop; no AI, stock + the camera racks with that word.
+  Widget _whereCard() {
+    final found = _list(_where['found']);
+    return _card(key: const Key('askodoxJobsWhere'), [
+      _title(_te ? 'సరుకు ఎక్కడ?' : 'Where is it?'),
+      _muted(_te
+          ? 'సరుకు పేరు రాయండి లేదా కీబోర్డ్ మైక్‌తో చెప్పండి. స్టాక్, ఏ కెమెరా ర్యాక్‌లో ఉందో చెప్తా.'
+          : 'Type the item, or say it with the keyboard mic. I tell the stock and which camera rack has it.'),
+      Row(children: [
+        Expanded(
+          child: TextField(
+            key: const Key('askodoxJobsWhereBox'),
+            controller: _whereBox,
+            maxLength: 60,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _ask(),
+            decoration: InputDecoration(
+                counterText: '', isDense: true, hintText: _te ? 'ఉదా: సన్‌ఫ్లవర్ ఆయిల్' : 'e.g. sunflower oil'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+            key: const Key('askodoxJobsWhereAsk'),
+            onPressed: _whereBusy ? null : _ask,
+            child: Text(_te ? 'అడుగు' : 'Ask')),
+      ]),
+      if (_where['error'] == true)
+        _muted(_te ? 'అడగలేకపోయాను. నెట్ చూడండి.' : 'Could not ask. Check the net.')
+      else if (_where.isNotEmpty && found.isEmpty)
+        _muted('${_te ? _where['none_te'] : _where['none_en']}')
+      else
+        for (final f in found)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('${_te ? f['te'] : f['en']}', style: const TextStyle(color: AskodoxLook.text)),
+          ),
+    ]);
+  }
+
   Widget _workCard() {
     final items = _list(_view['items']);
     final t = _view['totals'] is Map ? _view['totals'] as Map : const {};
@@ -626,6 +703,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         if (boss && _view['team'] is Map) _teamCard(),
         if (boss) _assignCard(),
         _workCard(),
+        _whereCard(),
         if (boss && _view['checks'] is Map) _checksCard(),
         if (boss && _view['on'] == true) _nightCard(),
         if (boss) _needsCard(),

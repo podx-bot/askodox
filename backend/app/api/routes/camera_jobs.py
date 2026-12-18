@@ -75,6 +75,16 @@ def checks(business_id: str, body: ChecksIn, request: Request) -> dict:
                 open_at=body.open, close_at=body.close, queue_people=body.queue_people)
 
 
+class WhereIn(BaseModel):
+    q: str = Field(min_length=1, max_length=80)
+
+
+@router.post(PREFIX + "/where")
+def where(business_id: str, body: WhereIn, request: Request) -> dict:
+    """Board 29: any member asks "where is X?"; stock from POS and the camera racks that carry that word."""
+    return _run(_service(request).where, business_id, _user(request), body.q)
+
+
 class RedIn(BaseModel):
     answer: Literal["no", "stop"]
 
