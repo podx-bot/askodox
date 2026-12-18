@@ -121,11 +121,11 @@ def card_of(kind: str, message: str, language: str = "en") -> Optional[Dict[str,
             if pattern.search(q):
                 return {"kind": "smart_tricks", "calculator": key,
                         "title": "స్మార్ట్ ట్రిక్" if te else "ASKODOX Smart Trick",
-                        "evidence_rule": smart_tricks.EVIDENCE_RULE,
+                        "evidence_rule": smart_tricks.evidence_rule(language),
                         "action": {"route": f"/intel/tricks?calc={key}", "label": "లెక్కించు" if te else "Work it out"}}
         return {"kind": "smart_tricks", "calculator": None,
                 "title": "స్మార్ట్ ట్రిక్" if te else "ASKODOX Smart Trick",
-                "evidence_rule": smart_tricks.EVIDENCE_RULE,
+                "evidence_rule": smart_tricks.evidence_rule(language),
                 "action": {"route": "/intel/tricks", "label": "సేవింగ్ కాలిక్యులేటర్లు" if te else "Savings calculators"}}
     return None
 

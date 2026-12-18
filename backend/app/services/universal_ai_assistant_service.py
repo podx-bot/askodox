@@ -584,6 +584,17 @@ CAUTION_RULES = (
     "Whether to follow the advice is the person's choice: when they decide, help them do it well. A real danger "
     "(scam, illegal act, money loss) is still said plainly once, never hidden. "
 )
+# Owner 2026-12-18 ("concrete language" slide; phone test: "a few tens of rupees a month per bulb"): a tip, a size or
+# a saving the person can act on carries a real number or a named thing, never a vague line. Same meaning in every
+# language; no word list.
+CONCRETE_LANGUAGE_RULES = (
+    "Concrete words: write what a person can picture and act on. A saving, a size, a time or a cost carries a real "
+    "number with its unit (from their own facts first, else a typical Indian figure labelled as an estimate), e.g. "
+    "'a 9-watt LED in place of a 40-watt tube saves about 7 units a month, about Rs 50 at Rs 7 a unit' -- never 'a "
+    "few rupees', 'some savings', 'a lot', 'many options' or 'it depends' alone. When the answer truly depends on "
+    "something, name that one thing and give the number for the usual case. Name the real thing (the model, the "
+    "button, the place, the step) instead of a category, and end with one next step they can do today. "
+)
 # Owner 2026-12-05: a wrong or off-topic answer is caught the moment the person says so ("kaadu, idi kaadu", "idhenti
 # ila chepthunnav", "sambandham ledu", "galat", "that's not what I asked") and fixed in the SAME turn -- no extra call.
 COMPLAINT_FIX_RULES = (
@@ -1639,6 +1650,7 @@ class UniversalAIAssistantService:
             "that is still critical, then practical steps for the option they chose).\n"))
             + PERSON_SAFETY_RULES
             + CAUTION_RULES
+            + CONCRETE_LANGUAGE_RULES
             + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
@@ -2298,6 +2310,7 @@ class UniversalAIAssistantService:
             + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES
             + PERSON_SAFETY_RULES
             + CAUTION_RULES
+            + CONCRETE_LANGUAGE_RULES
             + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES

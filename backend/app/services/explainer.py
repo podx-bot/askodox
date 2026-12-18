@@ -109,6 +109,44 @@ SCENES:
 """
 
 
+# Owner phone test 2026-12-18 (rain story): the captions were Telugu but the pictures said "Vapour", "Cloud", "Falls" --
+# the prompt's examples are English and the model copied them. The person reads only the scenes' letters.
+_SCRIPTS = (("\u0c00", "\u0c7f", "Telugu"), ("\u0900", "\u097f", "Devanagari (Hindi)"), ("\u0980", "\u09ff", "Bengali"),
+            ("\u0a00", "\u0a7f", "Gurmukhi (Punjabi)"), ("\u0a80", "\u0aff", "Gujarati"), ("\u0b00", "\u0b7f", "Odia"),
+            ("\u0b80", "\u0bff", "Tamil"), ("\u0c80", "\u0cff", "Kannada"), ("\u0d00", "\u0d7f", "Malayalam"),
+            ("\u0600", "\u06ff", "Urdu (Arabic letters)"))
+# A short formula or symbol reads the same in every language (H2O, CO2, DNA, LED, AC).
+_FORMULA = re.compile(r"[A-Z0-9\u2080-\u2089+\-]{1,6}")
+
+
+def scenes_script(scenes: str) -> str:
+    """The Indian script most of the scenes are written in ('' = English letters / no Indian script)."""
+    counts: dict[str, int] = {}
+    for ch in str(scenes or ""):
+        for low, high, name in _SCRIPTS:
+            if low <= ch <= high:
+                counts[name] = counts.get(name, 0) + 1
+                break
+    latin = len(re.findall(r"[A-Za-z]", str(scenes or "")))
+    best = max(counts, key=counts.get) if counts else ""
+    return best if best and counts[best] >= latin else ""
+
+
+def label_in_script(label: str, script: str) -> str:
+    """A label the person cannot read goes (the caption under the picture still says it): English letters on a picture
+    whose scenes are in an Indian script. A formula / symbol stays."""
+    label = str(label or "").strip()
+    if not script or not label or not re.search(r"[A-Za-z]", label) or _FORMULA.fullmatch(label):
+        return label
+    low, high = next((lo, hi) for lo, hi, name in _SCRIPTS if name == script)
+    return label if any(low <= ch <= high for ch in label) else ""
+
+
+def _script_line(script: str) -> str:
+    return (f"\nLABEL LETTERS: the scenes are written in {script} letters, so every label is written in {script} letters "
+            "too (the examples above are only examples; never English words).\n") if script else ""
+
+
 def real_scenes(writer: Any, scenes: str, count: int) -> list[tuple[str, list[dict[str, Any]]]]:
     """(setting, items) per scene; [] when the model gave nothing that can be drawn."""
     from app.services import scene_draw
@@ -614,8 +652,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    # "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
-    return hashlib.sha256(f"5|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
+    return hashlib.sha256(f"6|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -744,10 +782,15 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
     if not slides or writer is None:
         return None
     scenes = "\n".join(f"{i + 1}. {s['title']}: {s['caption']}" for i, s in enumerate(slides))
+    script = scenes_script(scenes)
+    scenes += _script_line(script)
     from app.services import scene_draw
 
     # Real scenes first; the cards (and countings / fractions) only for the scenes that have none.
     real = [] if any(fractions_said(s["caption"]) for s in slides) else real_scenes(scene_writer or writer, scenes, len(slides))
+    for _, items in real:
+        for item in items:
+            item["label"] = label_in_script(item.get("label", ""), script)
     # A number in the sentence and the same little pictures again and again = maybe a counting scene: ask for the exact
     # "show" too, and let it win (a wrong number of pictures teaches a wrong thing).
     many = any(scene_draw.repeats(items) for _, items in real)
@@ -760,6 +803,12 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
             diagram = None
         if diagram is None and not (real and all(scene_draw.worth_drawing(items) for _, items in real)):
             return None
+        if diagram is not None:
+            for part in diagram["parts"]:
+                part["label"] = label_in_script(part["label"], script)
+            for groups in diagram["show"]:
+                for group in groups:
+                    group["label"] = label_in_script(group.get("label", ""), script)
     counting = diagram is not None and counts_things(diagram["show"])
     if counting and sum(1 for s in diagram["show"] if len(s) > 1) * 2 <= len(slides):
         # Teaching numbers, not sums: one kind of thing a picture ("five" was drawn as a hand + a flower).
