@@ -15488,7 +15488,8 @@
         "flutter": [
           "test/features/money_home/launcher_layout_test.dart",
           "test/features/money_home/money_home_screen_test.dart",
-          "test/features/guide_session/guide_arrange_test.dart"
+          "test/features/guide_session/guide_arrange_test.dart",
+          "test/config/release_icon_guard_test.dart"
         ]
       },
       "dependencies": [
@@ -15501,6 +15502,10 @@
         {
           "date": "2026-12-18",
           "change": "new (owner); not phone verified"
+        },
+        {
+          "date": "2026-12-18",
+          "change": "7 new tile icons swapped for icons the Play release 1.0.0+2016 already draws, so a Shorebird patch can ship the groups; guard test keeps lib/ on release icons"
         }
       ]
     },
