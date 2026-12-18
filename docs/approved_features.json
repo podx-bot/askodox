@@ -25795,6 +25795,7 @@
           "askodoxGmailForwardSteps"
         ]
       }
-    }
+    },
+    {"api": [{"method": "POST", "path": "/api/pos/businesses/{business_id}/desk/assist"}, {"method": "POST", "path": "/api/in-app/guide/ask"}], "dependencies": [], "domains": ["seller", "buyer"], "expected_behavior": "The entrance desk / order desk / counter receptionist reads what the customer means (any language: chai / టీ = Tea) against THIS shop's menu (pos_menu_ai.assist; the word matcher pos_menu_voice.assist only when no model answers, or for repeat / people / name). Every price, total and item name in the reply is written from the menu, never by the model; a price question never adds to the cart; a thing not on the menu = 'not on our menu' + what the shop has. On /pos/:id/desk-phone the bottom bar's words go to the desk (AskodoxEyeBarWords.takeQuick), never to the owner's page help, and the eye stays quiet there. On any shop page the page help gets that shop's own items (business_id, only for its owner / staff) and never gives a market price for them.", "flags": {}, "history": ["2026-12-18: owner's phone -- the desk told a customer 'tea is usually Rs 20-30' while the shop sells Tea at Rs 10; fixed for every shop and every order screen."], "id": "desk_answers_from_own_menu", "name": "Order desk and page help answer from the shop's own menu", "purpose": "A customer at any shop hears that shop's own items and prices, never a market guess.", "roles": ["seller", "buyer"], "status": "approved", "tests": {"backend": ["tests/test_pos_menu_ai.py", "tests/test_guide_shop_items.py"], "flutter": []}, "ui": {"keys": ["askodoxDeskMic"], "symbols": ["AskodoxDeskKioskScreen", "AskodoxEyeBarWords", "askodoxShopOfPath"]}}
   ]
 }

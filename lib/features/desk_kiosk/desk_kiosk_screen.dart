@@ -12,6 +12,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/net/shop_changes_watch.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/askodox_breakpoints.dart';
+import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
@@ -76,6 +77,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
       if (!mounted) return;
       setState(() => _lang = askodoxPosTe(context) ? 'te' : 'en');
     });
+    AskodoxEyeBarWords.takeQuick(_barPattern, _fromBar);
     unawaited(_load());
     unawaited(_screenOn(true));
     _watch = AskodoxShopWatch(
@@ -85,6 +87,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
 
   @override
   void dispose() {
+    AskodoxEyeBarWords.releaseQuick(_barPattern, _fromBar);
     _idle?.cancel();
     _poll?.cancel();
     _watch.stop();
@@ -190,6 +193,23 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     _go(AskodoxDeskStage.order);
     unawaited(_say(_t('నమస్తే! ఏం కావాలో చెప్పండి, లేదా కింద నొక్కండి.', 'Hello! Tell me what you would like, or tap below.',
         'नमस्ते! बताइए क्या चाहिए, या नीचे दबाइए।')));
+  }
+
+  static const _barPattern = '/pos/:id/desk-phone';
+
+  /// Owner 2026-12-18: a customer typed / said "two tea" on the BOTTOM bar and the app guide answered with market
+  /// prices ("tea is usually Rs 20-30"). On the desk every word on the bar is the customer's order: it goes to the
+  /// same receptionist as the desk's own mic, which reads only THIS shop's menu.
+  bool _fromBar(String words) {
+    if (words.trim().isEmpty) return false;
+    if (_stage == AskodoxDeskStage.pay) {
+      unawaited(_say(_t('ముందు ఈ ఆర్డర్ డబ్బు కట్టండి. తర్వాత కొత్త ఆర్డర్ చెప్పండి.', 'Please pay for this order first, then tell me the next one.',
+          'पहले इस ऑर्डर का पैसा दीजिए, फिर अगला ऑर्डर बताइए।')));
+      return true;
+    }
+    if (_stage == AskodoxDeskStage.done) _startOver();
+    unawaited(_heard(words));
+    return true;
   }
 
   /// The same receptionist as the counter (`/desk/assist`): one sentence in, the cart changes and a reply out.

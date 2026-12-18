@@ -148,6 +148,8 @@ class PosFrontDesk:
                  pay_to: Optional[Callable[[str, int, str, str], List[Dict[str, Any]]]] = None,
                  bills: Optional[PosBills] = None) -> None:
         self.store = store
+        # One short model call (prompt -> text) for the order desk; None = the word matcher only (set by the route).
+        self.writer: Optional[Callable[[str], str]] = None
         # Bills go to the customer's own "My bills" (owner 2026-11-16); the same notify / pay_to unless one is given.
         self.bills = bills
         self.restaurant = restaurant
@@ -1205,7 +1207,16 @@ class PosFrontDesk:
             last = self._last_items(conn, business_id, user) if user else []
             popular = {r["product_id"]: r["n"] for r in conn.execute(
                 "SELECT product_id, COUNT(*) AS n FROM pos_order_items WHERE business_id = ? GROUP BY product_id", (business_id,))}
-        return pos_menu_voice.assist(text, menu, te=te, cart=cart or [], last_items=last, popular=popular)
+        # Owner 2026-12-18 (desk said "tea is usually Rs 20-30" while the shop sells it at Rs 10): the AI reads the
+        # customer's meaning against THIS menu and the reply's prices come from the menu only (`pos_menu_ai`). The word
+        # matcher answers when no model does, and keeps "same as last time" / "for 4 people" (it knows the history).
+        heard = pos_menu_voice.assist(text, menu, te=te, cart=cart or [], last_items=last, popular=popular)
+        if heard.get("intent") in ("repeat", "suggest", "name"):
+            return heard
+        from app.services import pos_menu_ai
+
+        read = pos_menu_ai.assist(text, menu, te=te, cart=cart or [], writer=self.writer)
+        return read if read is not None else heard
 
     # ------------------------------------------------------------------ placing
     def _items_from(self, conn: sqlite3.Connection, business_id: str, raw_items: List[Dict[str, Any]],

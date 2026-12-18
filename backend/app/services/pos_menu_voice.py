@@ -182,7 +182,8 @@ REMOVE_WORDS = {"remove", "delete", "తీసేయండి", "తీసేయ
 SPECIAL_WORDS = {"special", "specials", "స్పెషల్", "స్పెషల్స్"}
 MENU_PHRASES = ("menu", "మెనూ", "ఏమున్నాయి", "ఏం ఉన్నాయి", "ఏమి ఉన్నాయి", "what do you have", "what's available", "show items",
                 "list")
-PRICE_WORDS = {"ధర", "రేటు", "ఎంత", "price", "cost", "rate", "how", "much"}
+PRICE_WORDS = {"ధర", "రేటు", "ఎంత", "price", "cost", "rate", "how", "much", "entha", "enta", "yentha", "kitna", "kitne",
+               "कितना", "कितने", "दाम", "daam"}
 AVAILABLE_WORDS = {"ఉందా", "ఉన్నాయా", "ఉన్నదా", "available", "have", "stock", "దొరుకుతుందా"}
 REPEAT_WORDS = {"మళ్ళీ", "మళ్లీ", "అదే", "same", "repeat", "last", "again", "usual", "ఎప్పటిలాగే", "ఎప్పటిలాగా"}
 GREETING_WORDS = {"hi", "hello", "hai", "హాయ్", "హలో", "నమస్తే", "నమస్కారం"}

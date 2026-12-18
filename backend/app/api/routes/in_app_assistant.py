@@ -1626,6 +1626,42 @@ class GuideAskIn(BaseModel):
     # "page" (owner 2026-12-07, the eye on the bottom bar): ONE short line that says what this page is for and the
     # first thing to tap, in the person's language. Fixed per page + language, so it is kept (`_GUIDE_PAGE_LINES`).
     mode: str = Field(default="", pattern="^(|simpler|page|say)$")
+    # The shop whose page is in front (owner 2026-12-18): its own items and prices answer "what does X cost here".
+    business_id: str = Field(default="", max_length=60)
+
+
+def _guide_shop_items(request: Request, business_id: str) -> str:
+    """THIS shop's own items for the page help (owner 2026-12-18, the desk said "tea is usually Rs 20-30" while the
+    shop sells it at Rs 10). Only for the shop's owner / staff (signed token); "" otherwise. Never another shop's."""
+    business_id = (business_id or "").strip()
+    if not business_id:
+        return ""
+    user = _signed_user(request)
+    if not user:
+        return ""
+    try:
+        import sqlite3
+
+        from app.services.pos_menu_voice import rupees
+
+        db = request.app.state.container.settings.database_path
+        with sqlite3.connect(db) as conn:
+            mine = conn.execute(
+                "SELECT 1 FROM pos_businesses WHERE id = ? AND owner_user_id = ? UNION SELECT 1 FROM pos_members"
+                " WHERE business_id = ? AND app_user_id = ? AND active = 1", (business_id, user, business_id, user)).fetchone()
+            if not mine:
+                return ""
+            rows = conn.execute("SELECT name, name_te, price_paise FROM pos_products WHERE business_id = ? AND active = 1"
+                                " ORDER BY name LIMIT 120", (business_id,)).fetchall()
+    except Exception:  # noqa: BLE001 -- the help still answers, just without the list
+        logger.exception("guide shop items failed")
+        return ""
+    lines = [f"{r[0]}{' / ' + r[1] if r[1] else ''} = {rupees(int(r[2] or 0))}" for r in rows]
+    return (
+        "THIS SHOP'S OWN ITEMS AND PRICES (name = price):\n" + ("\n".join(lines) if lines else "(no items yet)") + "\n"
+        "A question about the price or stock of an item is about THIS shop: answer ONLY from this list (match by "
+        "meaning in any language: chai / టీ = Tea). Never give a usual, market or other shops' price for it. An item "
+        "not on the list = say it is not in this shop's items yet and that the owner can add it on the Items page.\n")
 
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
@@ -1780,6 +1816,7 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
             app_block = askodox_self.prompt_block()
         except Exception:
             app_block = ""
+        app_block += _guide_shop_items(request, payload.business_id)
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + grounding + " No markdown, no lists symbols.\n"
