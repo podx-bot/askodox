@@ -1341,13 +1341,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Pick a friend (chick, calf, Brownie the dog or baby elephant) and tap Yes. Tap the pencil to give it a name.',
     'Talk: tap the mic and say something; it answers you and does what you ask (a few answers a day). Feed: pick a food. Tickle: tap the friend. Your recording is not kept.',
     'Video: tap Yes, say a line, watch the 10 second video. It asks before putting it on your WhatsApp status; Kids mode never shares.',
-    'Brownie: AI-made from a real dog\'s photo; feed her and watch her eat. Ask by voice for more: go for a walk, have a party.',
+    'Brownie: AI-made from a real dog\'s photo; feed her and watch her eat. Ask by voice: sing a song, give a speech, dance, shake hands. Say "I make the music, you dance" and clap: she dances while there is sound. Stroke her head: she loves it.',
     'Your own pet: on the page where you pick a friend tap My own pet\'s video, give photos, tap Yes, then tap what it should do. Where it is open, the video comes in a minute or two.',
   ], [
     'ఒక బొమ్మను ఎంచుకుని అవును నొక్కండి (కోడిపిల్ల, దూడ, కుక్క బ్రౌనీ, ఏనుగు పిల్ల). పెన్సిల్ నొక్కి పేరు పెట్టండి.',
     'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; జవాబు ఇస్తుంది, అడిగింది చేస్తుంది (రోజుకి కొన్ని జవాబులు). తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
     'వీడియో: అవును నొక్కి ఒక మాట చెప్పండి, 10 సెకన్ల వీడియో చూడండి. WhatsApp స్టేటస్‌లో పెట్టేముందు అడుగుతుంది; పిల్లల మోడ్‌లో షేర్ ఉండదు.',
-    'బ్రౌనీ: నిజమైన కుక్క ఫోటోతో AI చేసింది; తినిపిస్తే తింటుంది. వాకింగ్ కి వెళ్దామా, పార్టీ చేసుకుందామా అని అడిగితే అది చేస్తుంది.',
+    'బ్రౌనీ: నిజమైన కుక్క ఫోటోతో AI చేసింది; తినిపిస్తే తింటుంది. మైక్ నొక్కి అడగండి: పాట పాడు, స్పీచ్ ఇవ్వు, డ్యాన్స్ చెయ్, షేక్ హ్యాండ్ ఇవ్వు. "నేను మ్యూజిక్ చేస్తా, నువ్వు డ్యాన్స్ వెయ్యి" అని చప్పట్లు కొట్టండి: శబ్దం ఉన్నంతసేపు ఆడుతుంది. తల నిమిరితే సంతోషిస్తుంది.',
     'మీ సొంత పెట్: బొమ్మను ఎంచుకునే పేజీలో నా సొంత పెట్ వీడియో నొక్కి, ఫోటోలు ఇచ్చి, అవును నొక్కి, ఏం చేయాలో నొక్కండి. తెరిచి ఉన్న వాళ్ళకి ఒకటి రెండు నిమిషాల్లో వీడియో వస్తుంది.',
   ]),
   '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [

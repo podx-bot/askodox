@@ -52,8 +52,13 @@ BROWNIE_LOOPS = ("idle", "talk", "laugh")
 PET_VIDEO_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in PET_VIDEOS + BROWNIE_LOOPS)
 # Things Brownie does when asked, touched or left alone (owner 2026-12-17). A name here whose file is not in the folder
 # yet is simply not there (404; `buddy_acts` never offers it): adding the file is enough, no patch.
-BROWNIE_ACTS = ("tickle", "tail", "shake", "hungry", "joy", "sleep")
-BROWNIE_ACT_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in BROWNIE_ACTS) + ("pet-brownie-talk-v2.mp4",)
+BROWNIE_ACTS = ("tickle", "tail", "shake", "hungry", "joy", "sleep", "sing", "speech", "dance", "pat", "shy", "angry")
+# A clip made better goes in as -v2; the app asks for -v2 of these first (brownie_face.dart).
+BROWNIE_BETTER = ("talk", "chicken", "biscuit", "tickle")
+# Her talking face: five mouth pictures (closed .. wide) the app picks by the loudness of the voice, and closed eyes.
+BROWNIE_FACE = tuple(f"brownie-mouth-{step}-v1.webp" for step in range(5)) + ("brownie-blink-v1.webp",)
+BROWNIE_ACT_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in BROWNIE_ACTS) + tuple(
+    f"pet-brownie-{name}-v2.mp4" for name in BROWNIE_BETTER)
 BROWNIE_STILLS = tuple(f"buddy-puppy-{pose}-v2.webp" for pose in BUDDY_POSES)
 
 ALLOWED = frozenset(
@@ -61,7 +66,7 @@ ALLOWED = frozenset(
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
     + list(BUDDY_FILES) + list(BROWNIE_STILLS) + list(PET_VIDEO_FILES)
-    + list(BROWNIE_ACT_FILES)
+    + list(BROWNIE_ACT_FILES) + list(BROWNIE_FACE)
 )
 
 

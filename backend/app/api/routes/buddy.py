@@ -53,6 +53,7 @@ class VoiceIn(BaseModel):
 class AnswerIn(VoiceIn):
     name: str = Field(default="", max_length=60)
     lang: str = Field(default="te", max_length=12)
+    can: list[str] = Field(default_factory=list, max_length=8)  # what this app can do beyond playing a clip
 
 
 class VideoIn(VoiceIn):
@@ -96,12 +97,19 @@ async def answer(request: Request, body: AnswerIn) -> dict:
 
     def write(prompt: str) -> str:
         ai = getattr(container, "universal_ai_assistant_service", None)
-        return (ai.write_text(prompt, max_tokens=120) or "") if ai is not None else ""
+        return (ai.write_text(prompt, max_tokens=500) or "") if ai is not None else ""
 
     def speak(text: str, locale: str) -> dict:
         from app.api.routes.in_app_assistant import _elevenlabs
 
         return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=12, store=False)
+
+    def sing(text: str, locale: str) -> dict:
+        from app.api.routes.in_app_assistant import _elevenlabs
+        from app.services.elevenlabs_tts import KEEP_MODEL  # the fast model does not sing
+
+        return _elevenlabs(container).synthesize(text, voice="automatic", locale=locale, timeout_seconds=14, store=False,
+                                                 model_override=KEEP_MODEL)
 
     def run() -> dict:
         db = _db(request)
@@ -112,8 +120,8 @@ async def answer(request: Request, body: AnswerIn) -> dict:
             raise BuddyError(429, "DAY_DONE", "enough for today")
         try:
             return buddy_answer.answer(data, body.character, body.mode, body.lang, body.name,
-                                       hear=hear, write=write, speak=speak,
-                                       acts=buddy_acts.ready(body.character, body.mode, APP_FILES_DIR))
+                                       hear=hear, write=write, speak=speak, sing=sing, folder=APP_FILES_DIR,
+                                       acts=buddy_acts.ready(body.character, body.mode, APP_FILES_DIR, tuple(body.can)))
         except BuddyError as error:
             if error.code == "NO_ANSWER":  # our side gave nothing: the person keeps the use
                 buddy.give_back(db, user, "answer")
