@@ -401,6 +401,18 @@ def fractions_said(caption: str) -> list[tuple[int, int]]:
     return [f for f in found if 2 <= f[1] <= 12 and 1 <= f[0] <= f[1]]
 
 
+_TIMES = re.compile(r"(?<![\d.])(\d{1,2})\s?[×xX*]\s?(\d{1,2})(?![\d.])")
+
+
+def product_said(caption: str) -> tuple[int, int] | None:
+    """The first a × b the sentence says that fits on one picture (a, b 1-12, at most 60 things); None otherwise."""
+    for a, b in _TIMES.findall(str(caption or "")):
+        a, b = int(a), int(b)
+        if 1 <= a <= 12 and 1 <= b <= 12 and 2 <= a * b <= 60:
+            return a, b
+    return None
+
+
 def fraction_for(slide: dict[str, str], given: list[dict[str, Any]], show: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The fractions to draw for one slide. Phone test 2026-12-16 (class 5, fractions): "an apple cut into 3, one piece is
     1/3" was drawn as "3 apples x 1 apple". The picture always shows the numbers the SENTENCE says: a model fraction the
@@ -424,11 +436,20 @@ _EMOJI_FONTS = ("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "/usr/share
 _emoji_font: Any = None
 
 
+# Owner phone test 2026-12-18 (7 times table): the 📅 picture says "July" in English letters. A picture with English
+# words drawn inside becomes the nearest wordless one ("" = no picture, the card shows its name only).
+WORDY_EMOJI = {"📅": "🗓", "📆": "🗓", "🆗": "👍", "🆕": "✨", "🆓": "", "🔝": "⬆", "🔙": "⬅", "🔜": "➡", "🔚": "",
+               "🔛": "", "🆙": "⬆", "🆒": "😎", "🆘": "🚨", "🏧": "🏦", "🚾": "🚻", "🔤": "", "🔠": "", "🔡": "",
+               "🅰": "", "🅱": "", "🆎": "", "🅾": "", "🆑": "", "🆔": "🪪", "🆚": "", "💯": "", "🔟": "", "™": "",
+               "©": "", "®": "", "🛂": "", "🛃": "", "🛄": "", "🛅": ""}
+
+
 def _emoji_picture(icon: str, size: int):
     """The cartoon picture of a part: the colour emoji drawn big (free Noto Color Emoji font, installed in the
     Dockerfile), as an RGBA image `size` px wide; None when the font or the picture is missing (then the box is
     drawn with the name only, as before)."""
     global _emoji_font
+    icon = WORDY_EMOJI.get(icon.replace("\ufe0f", ""), icon)
     if not icon or size < 24:
         return None
     try:
@@ -606,6 +627,43 @@ def draw_count_scene(show: list[dict[str, Any]], title: str) -> bytes:
     return out.getvalue()
 
 
+def draw_times_scene(a: int, b: int, title: str, icon: str = "") -> bytes:
+    """Phone test 2026-12-18 ("teach the 7 table"): "7 × 3 = 21" was a boy with two hands. a × b = b rows of a things,
+    each row ending with the running total (7, 14, 21), so the picture IS the table."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side, total_w = 112, 40, 150
+    rows_h = (H - top - 30) / b
+    cell = min((W - 2 * side - total_w - 30) / a, rows_h * 0.9)
+    size = int(cell * 0.82)
+    art = _emoji_picture(icon or "⭐", size)
+    for r in range(b):
+        y0 = top + r * rows_h
+        draw.rounded_rectangle([side, y0 + 4, W - side - total_w - 10, y0 + rows_h - 4], radius=16,
+                               fill=(255, 255, 255), outline=(255, 138, 61), width=4)
+        for c in range(a):
+            cx = side + 16 + (c + 0.5) * cell
+            cy = y0 + rows_h / 2
+            if art is not None:
+                image.paste(art, (int(cx - art.width / 2), int(cy - art.height / 2)), art)
+            else:
+                half = size * 0.42
+                draw.ellipse([cx - half, cy - half, cx + half, cy + half], fill=(255, 138, 61), outline=(43, 26, 11), width=3)
+        total = str(a * (r + 1))
+        font, tw, th = _fit(draw, total, total_w - 20, rows_h * 0.8, 64)
+        bx = W - side - total_w
+        draw.rounded_rectangle([bx, y0 + 4, W - side, y0 + rows_h - 4], radius=16, fill=(15, 94, 99))
+        draw.text((bx + (total_w - tw) / 2, y0 + rows_h / 2 - th / 2 - 8), total, font=font, fill=(255, 255, 255))
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
 def _folder(database_path: str) -> str:
     return diagram_file.folder(database_path)
 
@@ -652,8 +710,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    # "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
-    return hashlib.sha256(f"6|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "7" = a × b drawn as rows (2026-12-18). "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
+    return hashlib.sha256(f"7|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -817,6 +875,11 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
     urls = []
     for i, slide in enumerate(slides):
         try:
+            times = None if fractions_said(slide["caption"]) else product_said(slide["caption"])
+            if times:
+                png = draw_times_scene(times[0], times[1], slide["title"])
+                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+                continue
             exact = counting and bool(diagram["show"][i])
             if real and not exact and scene_draw.worth_drawing(real[i][1]):
                 png = scene_draw.draw(real[i][1], real[i][0], slide["title"], _emoji_picture)

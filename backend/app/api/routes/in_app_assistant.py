@@ -944,7 +944,7 @@ def _with_skill(request: Request, container: Any, service: Any, decision: dict, 
         logger.exception("in_app_assistant: skill draft failed")
         return decision
     print(f"ASKODOX SKILL ENGINE: draft kind={made.get('kind')}", flush=True)
-    head = ("మీ కోసం కొత్త skill తయారు చేశాను" if made.get("kind") != "kit" else "మీ business కోసం kit తయారు చేశాను") \
+    head = ("మీ కోసం ఆటో పని సిద్ధం చేశాను" if made.get("kind") != "kit" else "మీ వ్యాపారం కోసం కొత్త పేజీలు సిద్ధం చేశాను") \
         if te else ("I made a new skill for you" if made.get("kind") != "kit" else "I made a kit for your business")
     lines = "\n".join(f"• {line}" for line in (made.get("lines") or [])[:6])
     tail = "చూసి అవును / కాదు / ఆపు చెప్పండి." if te else "Have a look and say yes / no / stop."
