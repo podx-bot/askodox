@@ -374,7 +374,6 @@ void main() {
     expect(find.byKey(const Key('askodoxBookingTime')), findsOneWidget);
 
     // ⋮ -> what can be booked -> add a hall by day.
-    await _tap(tester, 'askodoxStepMore');
     await _tap(tester, 'askodoxBookItems');
     expect(find.byKey(const Key('askodoxBookItem-r1')), findsOneWidget);
     await _tap(tester, 'askodoxBookItemAdd');

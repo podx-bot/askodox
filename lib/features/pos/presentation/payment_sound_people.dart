@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -233,18 +235,15 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
             Text(hears ? (te ? 'వింటారు' : 'Hears') : (te ? 'వినరు' : 'Off'),
                 style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: hears ? AskodoxLook.good : AskodoxLook.muted)),
           ]),
-          if (owner && !isOwnerRow)
-            PopupMenuButton<String>(
-              key: Key('askodoxSoundMore-$key'),
-              tooltip: te ? 'ఇంకా' : 'More',
-              icon: const Icon(Icons.more_vert_rounded, size: 20),
-              onSelected: (v) => unawaited(_more(p, v)),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'rename', child: Text(te ? 'పేరు మార్చు' : 'Change the name')),
-                PopupMenuItem(value: 'remove', child: Text(te ? 'తీసేయి' : 'Remove')),
-              ],
-            ),
         ]),
+        // Owner 2026-12-18: change the name / remove were behind a ⋮ -- now in view.
+        if (owner && !isOwnerRow)
+          AskodoxOpenActions(key: Key('askodoxSoundMore-$key'), padding: const EdgeInsets.only(top: 4), [
+            AskodoxOpenAction(te ? 'పేరు మార్చు' : 'Change the name', () => unawaited(_more(p, 'rename')),
+                key: Key('askodoxSoundRename-$key')),
+            AskodoxOpenAction(te ? 'తీసేయి' : 'Remove', () => unawaited(_more(p, 'remove')),
+                key: Key('askodoxSoundRemove-$key'), danger: true),
+          ]),
         const SizedBox(height: 4),
         if (phoneText.isNotEmpty)
           Text(phoneText, key: Key('askodoxSoundPhone-$key'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: phoneColor)),

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -329,21 +331,23 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
                 fontWeight: FontWeight.w700,
                 decoration: done ? TextDecoration.lineThrough : null,
                 color: done ? askodoxStepMuted : askodoxStepInk)),
-        subtitle: sub.isEmpty ? null : Text(sub),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (sub.isNotEmpty) Text(sub),
+          // Owner 2026-12-18: edit / not now / delete were inside a menu -- now in view.
+          AskodoxOpenActions(key: ValueKey('askodoxFamilyItemMenu-${i['id']}'), padding: const EdgeInsets.only(top: 4), [
+            AskodoxOpenAction(te ? 'మార్చు' : 'Edit', () => unawaited(_edit(i)), key: ValueKey('askodoxFamilyItemEdit-${i['id']}')),
+            AskodoxOpenAction(
+                paused ? (te ? 'మళ్ళీ కావాలి' : 'Needed again') : (te ? 'ఇప్పుడు వద్దు' : 'Not now'),
+                () => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': paused ? 'open' : 'paused'}))),
+                key: ValueKey('askodoxFamilyItemPause-${i['id']}')),
+            AskodoxOpenAction(te ? 'తీసేయి' : 'Delete', () async {
+              if (await askodoxAskYes(context, te ? 'ఇది తీసేయాలా?' : 'Delete this?', te: te)) {
+                unawaited(_run(() => _repo.familyItemDelete(_id, '${i['id']}')));
+              }
+            }, key: ValueKey('askodoxFamilyItemDelete-${i['id']}'), danger: true),
+          ]),
+        ]),
         onTap: () => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': done ? 'open' : 'done'}))),
-        trailing: PopupMenuButton<String>(
-          key: ValueKey('askodoxFamilyItemMenu-${i['id']}'),
-          onSelected: (v) => switch (v) {
-            'edit' => unawaited(_edit(i)),
-            'pause' => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': paused ? 'open' : 'paused'}))),
-            _ => unawaited(_run(() => _repo.familyItemDelete(_id, '${i['id']}'))),
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'edit', child: Text(te ? 'మార్చు' : 'Edit')),
-            PopupMenuItem(value: 'pause', child: Text(paused ? (te ? 'మళ్ళీ కావాలి' : 'Needed again') : (te ? 'ఇప్పుడు వద్దు' : 'Not now'))),
-            PopupMenuItem(value: 'delete', child: Text(te ? 'తీసేయి' : 'Delete')),
-          ],
-        ),
       ),
     );
   }

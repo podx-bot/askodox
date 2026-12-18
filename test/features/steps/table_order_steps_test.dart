@@ -137,8 +137,6 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.textContaining('Old page'), findsNothing);
     expect(find.text('Full page'), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxTableOrderStepsChoose')));

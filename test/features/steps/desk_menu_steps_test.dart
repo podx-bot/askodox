@@ -302,8 +302,6 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsAdd')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuStepsPhoto')), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuStepsSort')), findsOneWidget);
     expect(find.byKey(const Key('askodoxDeskMenuStepsFull')), findsNothing);
     await tester.tapAt(const Offset(10, 10));

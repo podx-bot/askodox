@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -97,15 +99,17 @@ class BusinessPromotionsScreen extends ConsumerWidget {
                       key: ValueKey('askodoxOffer-${offer['id']}'),
                       child: ListTile(
                         title: Text('${(offer['data'] as Map?)?['title'] ?? offer['title'] ?? ''}'),
-                        subtitle: Text(statusLabel('${offer['status'] ?? ''}', te)),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (verb) => action('${offer['id']}', verb),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(value: 'pause', child: Text(t('Pause', 'ఆపు'))),
-                            PopupMenuItem(value: 'resume', child: Text(t('Resume', 'మళ్లీ ప్రారంభించు'))),
-                            PopupMenuItem(value: 'archive', child: Text(t('Archive', 'ఆర్కైవ్'))),
-                          ],
-                        ),
+                        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(statusLabel('${offer['status'] ?? ''}', te)),
+                          AskodoxOpenActions(padding: const EdgeInsets.only(top: 6), [
+                            AskodoxOpenAction(t('Pause', 'ఆపు'), () => action('${offer['id']}', 'pause'),
+                                key: ValueKey('askodoxOfferPause-${offer['id']}')),
+                            AskodoxOpenAction(t('Resume', 'మళ్లీ ప్రారంభించు'), () => action('${offer['id']}', 'resume'),
+                                key: ValueKey('askodoxOfferResume-${offer['id']}')),
+                            AskodoxOpenAction(t('Archive', 'ఆర్కైవ్'), () => action('${offer['id']}', 'archive'),
+                                key: ValueKey('askodoxOfferArchive-${offer['id']}')),
+                          ]),
+                        ]),
                       ),
                     ),
                 ],

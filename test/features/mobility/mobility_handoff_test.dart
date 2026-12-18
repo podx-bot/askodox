@@ -55,8 +55,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Who delivers is not decided yet'), findsOneWidget,
         reason: 'an ACCEPTED order is not a delivery confirmation');
-    await tester.tap(find.byKey(const ValueKey('askodoxFulfilmentChoose-42')));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('I will pick it up').last);
     await tester.pumpAndSettle();
     expect(repo.calls, ['CUSTOMER_PICKUP']);

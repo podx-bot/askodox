@@ -177,8 +177,6 @@ void main() {
     final rejected = api.calls.entries.firstWhere((e) => e.key.endsWith('/desk/orders/o1/reject')).value as Map;
     expect(rejected.values, contains('Closed early'));
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.textContaining('Old orders desk'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
@@ -316,8 +314,6 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxTablesStepsOrder-o1')), findsNothing);
     expect(find.textContaining('KOT not sent'), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxTablesStepsReservations')), findsOneWidget);
     expect(find.text('Full page'), findsNothing);
     expect(find.textContaining('Old page'), findsNothing);

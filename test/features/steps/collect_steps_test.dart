@@ -38,7 +38,7 @@ class _Api implements ApiClient {
 }
 
 Future<void> _pump(WidgetTester tester, _Api api, Widget child) async {
-  tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp
+  tester.view.physicalSize = const Size(1080, 2880); // 360 x 960 dp (the page's extra buttons now sit in view under the title)
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -132,8 +132,6 @@ void main() {
     expect(api.calls['POST /api/pos/businesses/b1/collect/requests'], {'amount_paise': 25000, 'label': 'Bill 12'});
     expect(find.byKey(const Key('askodoxCollectStepsLabel')), findsOneWidget);
     // ⋮: send to a number, copy the link; the old page is gone.
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCollectStepsSend')), findsOneWidget);
     expect(find.byKey(const Key('askodoxCollectStepsFull')), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxCollectStepsCopy')));
