@@ -1191,7 +1191,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final pick = ref.read(askodoxGuidePagePickProvider);
     final pages = await ref.read(askodoxGuidePagesProvider)(path);
     if (!mounted) return;
-    pick.start(pages);
+    pick.start(pages, shop: askodoxShopOfPath(path));
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,
         help?.title(te) ?? path,
