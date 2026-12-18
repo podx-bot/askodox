@@ -66,7 +66,8 @@ def test_cost_guard_refuses_faster_than_the_shop_setting(shop):
 
 def test_bad_answer_becomes_unknown():
     out = clean_reading({"people": "lots", "racks": {"Rice": "maybe"}}, ["Rice", "Oil"])
-    assert out == {"people": None, "counter_staffed": None, "racks": {"Rice": "unknown", "Oil": "unknown"}}
+    assert out == {"people": None, "counter_staffed": None, "racks": {"Rice": "unknown", "Oil": "unknown"},
+                   "smoke": None, "floor": None, "queue": None}
 
 
 def test_today_puts_people_beside_bills_and_counts_empty_racks(shop, monkeypatch):

@@ -67,4 +67,13 @@ void main() {
     expect(askodoxMotionSendReason(score: 0.01, minutesSinceSent: 29, everyMin: 15), isNull);
     expect(askodoxMotionSendReason(score: 0.01, minutesSinceSent: 30, everyMin: 15), 'timer');
   });
+
+  test('slice 4: new camera places and the second look', () {
+    expect(askodoxCamRoles, containsAll(['gate', 'kitchen', 'store_room']));
+    expect(askodoxCamRoleName('store_room', true), 'స్టోర్ రూమ్ / గోడౌన్');
+    final now = DateTime(2026, 12, 18, 11);
+    expect(askodoxRelookDue(null, now), isFalse);
+    expect(askodoxRelookDue(now.add(const Duration(seconds: 30)), now), isFalse);
+    expect(askodoxRelookDue(now, now), isTrue);
+  });
 }

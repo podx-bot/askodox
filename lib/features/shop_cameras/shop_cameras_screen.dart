@@ -69,6 +69,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
   Timer? _timer;
   final Map<int, List<int>> _lastGrey = {};
   final Map<int, DateTime> _lastSent = {};
+  final Map<int, DateTime> _relookAt = {};
   final _host = TextEditingController();
   final _user = TextEditingController(text: 'admin');
   final _pass = TextEditingController();
@@ -184,6 +185,10 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       final out = await _repo.shopCameraRead(
           widget.businessId, cam, {'data': base64Encode(bytes), 'mime': mime, 'trigger': trigger});
       final people = out['people'];
+      if (out['relook'] == true) {
+        final secs = out['relook_in_sec'] is num ? (out['relook_in_sec'] as num).toInt() : 120;
+        _relookAt[cam] = DateTime.now().add(Duration(seconds: secs));
+      }
       _readNote = _te ? 'కెమెరా $cam: ${people ?? '?'} మంది కనిపించారు' : 'Camera $cam: ${people ?? '?'} people seen';
       final moment = out['trial_moment'];
       if (moment is Map && moment['token'] is String) unawaited(_sendMoment(moment['token'] as String, bytes));
@@ -219,7 +224,9 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       got++;
       final grey = await _grey(bytes);
       final sent = _lastSent[c.no];
-      final reason = askodoxMotionSendReason(
+      final relook = askodoxRelookDue(_relookAt[c.no], DateTime.now());
+      if (relook) _relookAt.remove(c.no);
+      final reason = relook ? 'relook' : askodoxMotionSendReason(
         score: grey == null ? 1 : askodoxMotionScore(_lastGrey[c.no] ?? const [], grey),
         minutesSinceSent: sent == null ? null : DateTime.now().difference(sent).inMinutes,
         everyMin: _every,

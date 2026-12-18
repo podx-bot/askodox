@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 IST = timezone(timedelta(hours=5, minutes=30))
-ROLES = ("door", "rack", "counter", "other")
+ROLES = ("door", "rack", "counter", "gate", "kitchen", "store_room", "other")
 RACK_STATES = ("full", "half", "empty", "unknown")
 MIN_EVERY_MIN, MAX_EVERY_MIN, DEFAULT_EVERY_MIN = 5, 120, 15
 MAX_CAMERAS = 16
@@ -45,15 +45,48 @@ SCHEMA = (
     " en TEXT NOT NULL, route TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'NEW', source TEXT NOT NULL,"
     " fingerprint TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, decided_by TEXT, decided_at TEXT)",
 )
+# Camera team slice 4 (docs/designs/camera-team-more, section 7.7): the smoke / floor / queue answers of a reading.
+ADDED_COLUMNS = (("shop_camera_reads", "checks", "TEXT NOT NULL DEFAULT '{}'"),)
+TRIGGERS = ("timer", "motion", "relook", "manual")
+FLOOR_STATES = ("spill", "broken", "none")
 
 PROMPT = """You are looking at ONE still picture from a shop's CCTV camera.
 Count only. Never describe, name or identify any person; never judge anyone (no "thief", no "suspicious").
 Reply ONLY with JSON:
 {"people": number of people you can see (0 if none),
  "counter_staffed": true if someone stands behind a billing counter, false if a counter is seen with nobody, null if no counter,
- "racks": {%(racks)s}}
+ "racks": {%(racks)s},
+ "smoke": true ONLY for smoke or flames where they should not be (a burning box, wire, rack, bin or wall), else false,
+ "floor": "spill" for a liquid spill or "broken" for broken glass / a fallen broken item on the walking floor, else "none",
+ "queue": number of people standing in line at a billing counter (0 if none, null if no counter)}
 For each rack name give "full", "half", "empty" or "unknown" (unknown when you cannot see it).
-Racks to judge: %(names)s."""
+Racks to judge: %(names)s.
+NOT smoke: a puja lamp, aarti, diyas, agarbatti / incense, camphor, candles, mosquito coils, a stove / tandoor / kadai
+flame or cooking, steam, or dust. NOT a spill: a floor that is being mopped or is wet from mopping."""
+
+
+def _suspect(checks: Any) -> bool:
+    """The last reading saw smoke or asked for a second look (night person): a relook may come before the floor."""
+    try:
+        data = json.loads(checks or "{}")
+    except (TypeError, ValueError):
+        return False
+    return bool(isinstance(data, dict) and (data.get("smoke") is True or data.get("relook")))
+
+
+def mark_relook(db_path: str, business_id: str, cam_no: int) -> None:
+    """camera_jobs asked the phone for a second look at this camera: let the next picture come early once."""
+    with sqlite3.connect(db_path, timeout=30) as conn:
+        row = conn.execute("SELECT id, checks FROM shop_camera_reads WHERE business_id = ? AND cam_no = ? ORDER BY id"
+                           " DESC LIMIT 1", (business_id, int(cam_no))).fetchone()
+        if row is None:
+            return
+        try:
+            data = json.loads(row[1] or "{}")
+        except (TypeError, ValueError):
+            data = {}
+        data["relook"] = True
+        conn.execute("UPDATE shop_camera_reads SET checks = ? WHERE id = ?", (json.dumps(data), row[0]))
 
 
 class CameraError(Exception):
@@ -94,7 +127,17 @@ def clean_reading(payload: Any, racks: Sequence[str]) -> Dict[str, Any]:
     lowered = {str(k).strip().lower(): str(v).strip().lower() for k, v in seen.items()}
     states = {name: (lowered.get(name.lower()) if lowered.get(name.lower()) in RACK_STATES else "unknown")
               for name in racks}
-    return {"people": people, "counter_staffed": staffed, "racks": states}
+    smoke = data.get("smoke")
+    smoke = smoke if isinstance(smoke, bool) else None
+    floor = str(data.get("floor") or "").strip().lower()
+    floor = floor if floor in FLOOR_STATES else None
+    try:
+        queue = int(data.get("queue"))
+        queue = queue if 0 <= queue <= 200 else None
+    except (TypeError, ValueError):
+        queue = None
+    return {"people": people, "counter_staffed": staffed, "racks": states, "smoke": smoke, "floor": floor,
+            "queue": queue}
 
 
 class ShopCameras:
@@ -104,6 +147,9 @@ class ShopCameras:
         with self._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            for table, column, kind in ADDED_COLUMNS:
+                if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -170,13 +216,16 @@ class ShopCameras:
                                (business_id, int(cam_no))).fetchone()
             settings = conn.execute("SELECT every_min FROM shop_camera_settings WHERE business_id = ?",
                                     (business_id,)).fetchone()
-            last = conn.execute("SELECT at FROM shop_camera_reads WHERE business_id = ? AND cam_no = ? ORDER BY id"
-                                " DESC LIMIT 1", (business_id, int(cam_no))).fetchone()
+            last = conn.execute("SELECT at, checks FROM shop_camera_reads WHERE business_id = ? AND cam_no = ? ORDER BY"
+                                " id DESC LIMIT 1", (business_id, int(cam_no))).fetchone()
         if cam is None:
             raise CameraError(404, "no_camera", "Set this camera up first.")
         every = int(settings["every_min"]) if settings else DEFAULT_EVERY_MIN
         now = _now()
-        motion = trigger == "motion"  # the phone saw the picture change; quiet scenes are sent slowly by the phone
+        trigger = trigger if trigger in TRIGGERS else "timer"
+        if trigger == "relook" and not (last is not None and _suspect(last["checks"])):
+            trigger = "timer"  # a second look is only for a camera that just saw smoke / someone at night
+        motion = trigger in ("motion", "relook")  # the phone saw the picture change (or the server asked again)
         if last is not None:
             gap = (now - datetime.fromisoformat(last["at"])).total_seconds() / 60
             floor = MOTION_MIN_GAP_MIN if motion else max(MIN_EVERY_MIN, every)
@@ -205,13 +254,15 @@ class ShopCameras:
                 payload = None
         reading = clean_reading(payload, racks)
         staffed = reading["counter_staffed"]
+        checks = {k: reading[k] for k in ("smoke", "floor", "queue") if reading.get(k) is not None}
         with self._connect() as conn:
             conn.execute("INSERT INTO shop_camera_reads (business_id, cam_no, at, day, hour, people, racks,"
-                         " counter_staffed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         " counter_staffed, checks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          (business_id, int(cam_no), now.isoformat(), now.date().isoformat(), now.hour,
                           reading["people"], json.dumps(reading["racks"], ensure_ascii=False),
-                          None if staffed is None else (1 if staffed else 0)))
-        return {"cam_no": int(cam_no), "at": now.isoformat(), **reading, "next_in_min": every}
+                          None if staffed is None else (1 if staffed else 0), json.dumps(checks)))
+        return {"cam_no": int(cam_no), "at": now.isoformat(), **reading, "next_in_min": every, "trigger": trigger,
+                "role": cam["role"], "name": cam["name"]}
 
     # ---- what the owner sees ----
     def today(self, business_id: str, user: str, day: Optional[str] = None) -> Dict[str, Any]:
@@ -234,7 +285,7 @@ class ShopCameras:
         empties: Counter = Counter()
         unstaffed = 0
         for r in reads:
-            if r["people"] is not None and r["role"] in ("door", "counter", "other", None):
+            if r["people"] is not None and r["role"] in ("door", "counter", "gate", "other", None):
                 per_reading[r["at"][:16]] += int(r["people"])
             for name, state in json.loads(r["racks"] or "{}").items():
                 if state == "empty" and (rack_now.get(name) or {}).get("state") != "empty":

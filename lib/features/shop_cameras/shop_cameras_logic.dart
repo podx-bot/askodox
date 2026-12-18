@@ -11,14 +11,21 @@ import 'package:crypto/crypto.dart';
 /// Brands whose DVRs answer a still picture over HTTP (most CCTV in Indian shops).
 const askodoxCamBrands = ['hikvision', 'cpplus', 'dahua', 'other'];
 
-const askodoxCamRoles = ['door', 'rack', 'counter', 'other'];
+const askodoxCamRoles = ['door', 'rack', 'counter', 'gate', 'kitchen', 'store_room', 'other'];
 
 String askodoxCamRoleName(String role, bool te) => switch (role) {
       'door' => te ? 'లోపలికి వచ్చే దారి' : 'Door',
       'rack' => te ? 'ర్యాక్స్ / సామాను' : 'Racks',
       'counter' => te ? 'కౌంటర్' : 'Counter',
+      'gate' => te ? 'గేటు / బయటికి వెళ్ళే దారి' : 'Gate / exit',
+      'kitchen' => te ? 'వంటగది' : 'Kitchen',
+      'store_room' => te ? 'స్టోర్ రూమ్ / గోడౌన్' : 'Store room',
       _ => te ? 'ఇతర' : 'Other',
     };
+
+/// Camera team slice 4: the server saw smoke / someone at night once and asked for a second look at that camera.
+/// It goes before the motion / timer rule, once, when its time comes.
+bool askodoxRelookDue(DateTime? due, DateTime now) => due != null && !now.isBefore(due);
 
 String askodoxCamBrandName(String brand) => switch (brand) {
       'hikvision' => 'Hikvision',

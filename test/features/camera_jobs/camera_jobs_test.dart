@@ -46,6 +46,28 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraJobsChecks(String id, Map<String, Object?> body) async {
+    calls.add('checks ${body.entries.map((e) => '${e.key}=${e.value}').join(',')}');
+    final c = Map<String, Object?>.from(view['checks'] as Map);
+    if (body['smoke'] != null) c['smoke_on'] = body['smoke'] == 'on';
+    if (body['night'] != null) {
+      c['night_watch'] = body['night'] == 'on';
+      c['open'] = body['open'] ?? c['open'];
+      c['close'] = body['close'] ?? c['close'];
+    }
+    if (body['queue_people'] != null) c['queue_people'] = body['queue_people'];
+    view = {...view, 'checks': c};
+    return view;
+  }
+
+  @override
+  Future<AskodoxJson> cameraJobsRed(String id, String item, String answer) async {
+    calls.add('red $answer $item');
+    view = {...view, 'items': <Object>[]};
+    return view;
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -229,5 +251,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Questions are off.'), findsNothing);
     expect(repo.calls, ['team no goods:9', 'night stop', 'team stop goods:9', 'team on ']);
+  });
+
+  testWidgets('slice 4: smoke / night / long line switches; a red alarm says 101 and takes no / stop', (tester) async {
+    final boss = {
+      ..._boss(on: true),
+      'checks': {'dvr': 3, 'counters': 2, 'smoke_on': true, 'night_watch': false, 'open': '', 'close': '',
+                 'queue_people': 4, 'queue_ready': true},
+      'items': [
+        {'id': 9, 'job': 'security', 'kind': 'smoke', 'place': 'shop', 'src': 'dvr', 'status': 'open',
+         'opened_at': '2026-12-18T05:30:00+00:00', 'te': 'కెమెరాలో పొగ / మంట లాగా ఉంది',
+         'en': 'Smoke or flame seen on a camera', 'to_te': 'అందరికీ', 'to_en': 'to everyone', 'cams': 1,
+         'camera_clears': true, 'level': 'red', 'red': true, 'after_te': '', 'after_en': ''},
+      ],
+    };
+    final repo = await _pump(tester, _Repo(boss));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('call 101'), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxJobsLevel-9-red')), findsOneWidget);
+    expect(find.textContaining('No need to tap'), findsNothing, reason: 'a red alarm is looked at by a person');
+    await tester.tap(find.byKey(const Key('askodoxChecksQueueMore')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxChecksNightYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxChecksNightStop')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxChecksSmokeStop')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxChecksSmokeYes')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxJobsRedNo-9')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['checks queue_people=5', 'checks night=on,open=09:00,close=21:00', 'checks smoke=off', 'red no 9']);
+  });
+
+  testWidgets('slice 4: a phone-only shop is told plainly that these checks need a DVR', (tester) async {
+    final boss = {
+      ..._boss(on: true),
+      'checks': {'dvr': 0, 'counters': 0, 'smoke_on': true, 'night_watch': false, 'open': '', 'close': '',
+                 'queue_people': 4, 'queue_ready': false},
+    };
+    await _pump(tester, _Repo(boss));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('These need a DVR / IP camera'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChecksQueueMore')), findsNothing);
   });
 }
