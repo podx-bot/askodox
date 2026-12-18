@@ -1418,6 +1418,11 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "automation.stopped_push_gap_days": (1, 90, 7),  # one help push per shop in this many days
     "automation.ai_cost_daily_inr": (0, 1000000, 0),  # AI cost guard: the day's budget in rupees (0 = off)
     "automation.ai_cost_user_daily_inr": (0, 100000, 0),  # one person's AI cost in a day worth a look (0 = off)
+    # Stock loop (owner 2026-12-18, counter camera P8): speed from the shop's own sales, never a fixed list.
+    "automation.stock_speed_days": (7, 120, 28),  # sales speed is measured over this many days
+    "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
+    "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
+    "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
     # Workers' independent (స్వతంత్రుడు) badge (owner plan 2026-11-24 rule 9).
     "workforce.badge_days": (0, 730, 90),
     "workforce.badge_jobs": (0, 1000, 50),

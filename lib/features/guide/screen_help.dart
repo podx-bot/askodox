@@ -1439,11 +1439,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రీఛార్జ్ రాలేదా? "రీఛార్జ్ రాలేదా?" నొక్కండి; షాప్ 24 గంటల్లో డబ్బు వెనక్కి పంపాలి.',
   ]),
   '/pos/:id/automations': _H('ASKODOX noticed', 'ASKODOX గమనించింది', [
-    'Running low: items at their low mark, grouped by the supplier you last bought them from. "Make an order draft" only makes a draft in Purchase orders; you check and send it.',
+    'Running low: items at their low mark, or that will run out within a week at your own sales speed, grouped by the supplier you last bought them from. The order covers about two weeks of sales. "Make an order draft" only makes a draft in Purchase orders; you check and send it.',
+    'Selling fast / Not selling: how much goes a day, and items that did not sell at all for weeks. "Change the price" opens your items; nothing changes by itself.',
     'Regulars not seen: customers who used to come often. Change the message, then "Open in WhatsApp" and send it yourself.',
     'Every card has "Not now" and "Do not show again". ASKODOX never orders, pays or messages by itself.',
   ], [
-    'Stock తక్కువ: low mark కి చేరిన ఐటమ్స్, చివరిగా కొన్న supplier వారీగా. "Order draft చేయి" నొక్కితే Purchase orders లో draft మాత్రమే తయారవుతుంది; మీరు చూసి పంపాలి.',
+    'Stock తక్కువ: low mark కి చేరిన ఐటమ్స్, లేదా మీ అమ్మకం వేగంతో వారంలో అయిపోయేవి, చివరిగా కొన్న supplier వారీగా. ఆర్డర్ దాదాపు రెండు వారాల అమ్మకానికి సరిపోతుంది. "Order draft చేయి" నొక్కితే Purchase orders లో draft మాత్రమే తయారవుతుంది; మీరు చూసి పంపాలి.',
+    'వేగంగా / నెమ్మదిగా అమ్ముడవుతున్నవి: రోజుకు ఎంత పోతోంది, వారాలుగా ఒక్కటీ అమ్ముడుపోనివి. "ధర మార్చు" మీ ఐటమ్స్ తెరుస్తుంది; తనంతట ఏదీ మారదు.',
     'రాని regular customers: ముందు తరచూ వచ్చినవాళ్ళు. Message మార్చుకుని "WhatsApp లో తెరువు" నొక్కి మీరే పంపండి.',
     'ప్రతి card కి "వద్దు", "ఇక చూపించకు" ఉంటాయి. ASKODOX తనంతట order, payment, message ఏదీ చేయదు.',
   ]),

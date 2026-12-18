@@ -9,7 +9,11 @@ Six things ASKODOX notices by itself. The owner's rules for all of them:
 
 1. Buyer "same again?" card ........ ``habit``            (reads the person's own finished orders)
 2. Bill reminder by voice .......... on the phone (``askodoxAutoBillDues`` in the app; nothing on the server)
-3. Low stock -> supplier order draft ``low_stock`` / ``low_stock_draft`` (a ``draft`` purchase order, never sent)
+3. Low stock -> supplier order draft ``low_stock`` / ``low_stock_draft`` (a ``draft`` purchase order, never sent).
+   Since 2026-12-18 (counter camera P8, stock loop) an item is also "low" when its own sales speed says it runs out
+   within ``automation.stock_soon_days``, even with no low mark; the order quantity covers
+   ``automation.stock_cover_days`` of that speed. ``stock_speed`` lists fast movers and items that did not sell at
+   all in the window (``slow_stock`` cards, an offer is only suggested).
 4. Regulars not seen for N days .... ``winback``          (a list + a message draft; the owner sends it himself)
 5. Stopped shops: help push + list . ``stopped_shops`` / ``nudge_stopped`` (staff press the button; once a week a shop)
 6. AI cost guard ................... ``cost_guard``       (today's AI bill against the staff's daily budget)
@@ -33,7 +37,9 @@ HABIT_WINDOW_DAYS = 70
 WINBACK_REGULAR_BILLS = 3  # bills in the 90 days before they went quiet
 WINBACK_LOOK_BACK_DAYS = 120  # older than this is a lost customer, not one to win back with a message
 LIST_LIMIT = 50
-KINDS = ("habit", "low_stock", "winback")
+KINDS = ("habit", "low_stock", "winback", "slow_stock")
+# Stock that leaves the shelf: sold, used in a recipe, and the undo of either (cancel, return).
+OUT_KINDS = ("sale", "recipe", "cancel", "return")
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS automation_dismissals (user_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL,"
     " until TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, PRIMARY KEY (user_id, kind, ref))",
@@ -143,18 +149,57 @@ class Automations:
         return sorted(cards, key=lambda c: -c["times"])[:3]
 
     # ----------------------------------- 3. low stock -> supplier order draft --
+    def _speed(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, Dict[str, Any]]:
+        """Per tracked item: stock now, how much left the shelf in the last ``automation.stock_speed_days`` (net of
+        cancels and returns), the speed a day and the days until it runs out. A new item is measured over the days
+        it has existed, and gets no speed before ``automation.stock_min_days`` (too little to go by)."""
+        window = int(_setting("automation.stock_speed_days"))
+        min_days = int(_setting("automation.stock_min_days"))
+        now = self.clock().astimezone(timezone.utc)
+        since = (now - timedelta(days=window)).isoformat()
+        items = {r["id"]: dict(r) for r in conn.execute(
+            "SELECT id, name, unit, price_paise, low_stock_milli FROM pos_products WHERE business_id = ? AND active = 1"
+            " AND track_stock = 1 AND is_service = 0 ORDER BY name", (business_id,))}
+        have = {r["product_id"]: int(r["qty"] or 0) for r in conn.execute(
+            "SELECT product_id, SUM(qty_milli) AS qty FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id",
+            (business_id,))}
+        first = {r["product_id"]: r["at"] for r in conn.execute(
+            "SELECT product_id, MIN(at) AS at FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id",
+            (business_id,))}
+        marks = ",".join("?" * len(OUT_KINDS))
+        used = {r["product_id"]: -int(r["qty"] or 0) for r in conn.execute(
+            f"SELECT product_id, SUM(qty_milli) AS qty FROM pos_stock_moves WHERE business_id = ? AND kind IN ({marks})"
+            " AND at >= ? GROUP BY product_id", (business_id, *OUT_KINDS, since))}
+        out: Dict[str, Dict[str, Any]] = {}
+        for pid, item in items.items():
+            start = None
+            try:
+                start = datetime.fromisoformat(str(first.get(pid) or ""))
+                if start.tzinfo is None:
+                    start = start.replace(tzinfo=timezone.utc)
+            except ValueError:
+                start = None
+            known = window if start is None else min(window, max(0.0, (now - start).total_seconds() / 86400))
+            left = have.get(pid, 0)
+            gone = max(0, used.get(pid, 0))
+            per_day = gone / known if known >= max(1, min_days) and gone > 0 else 0.0
+            days_left = None
+            if per_day > 0:
+                days_left = 0 if left <= 0 else int(left / per_day)
+            out[pid] = {**item, "stock_milli": left, "used_milli": gone, "per_day_milli": int(round(per_day)),
+                        "days_left": days_left, "known_days": int(known), "window": window}
+        return out
+
     def low_stock(self, store: Any, business_id: str, user: str) -> Dict[str, Any]:
-        """Items at or under their own low-stock mark, grouped by the supplier they were last bought from, with the
-        quantity bought last time. Items already on an open purchase order are left out."""
+        """Items at or under their own low-stock mark, or running out soon by their own sales speed, grouped by the
+        supplier they were last bought from. Items already on an open purchase order are left out. The quantity is
+        the larger of: what was bought last time / what brings the shelf above its mark (mark items), and what covers
+        ``automation.stock_cover_days`` of sales (speed items); never under one unit."""
+        soon = int(_setting("automation.stock_soon_days"))
+        cover = int(_setting("automation.stock_cover_days"))
         with store._connect() as conn:
             store._require(conn, business_id, user, "purchases")
-            stock = {r["product_id"]: int(r["qty"] or 0) for r in conn.execute(
-                "SELECT product_id, SUM(qty_milli) AS qty FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id",
-                (business_id,))}
-            low = [dict(r) for r in conn.execute(
-                "SELECT id, name, unit, low_stock_milli FROM pos_products WHERE business_id = ? AND active = 1 AND"
-                " track_stock = 1 AND low_stock_milli > 0 AND is_service = 0 ORDER BY name", (business_id,))
-                   if stock.get(r["id"], 0) <= r["low_stock_milli"]]
+            speed = self._speed(conn, business_id)
             on_order = set()
             for r in conn.execute("SELECT lines FROM pos_purchase_orders WHERE business_id = ? AND status IN"
                                   " ('draft', 'sent', 'partly_received')", (business_id,)):
@@ -168,16 +213,23 @@ class Automations:
             put_away = self._dismissed(conn, user, "low_stock")
         groups: Dict[str, Dict[str, Any]] = {}
         no_supplier: List[Dict[str, Any]] = []
-        for item in low:
-            if item["id"] in on_order:
+        for pid, item in speed.items():
+            have, mark = item["stock_milli"], int(item["low_stock_milli"] or 0)
+            by_mark = mark > 0 and have <= mark
+            by_speed = item["days_left"] is not None and item["days_left"] <= soon
+            if not (by_mark or by_speed) or pid in on_order:
                 continue
-            have = stock.get(item["id"], 0)
-            bought = last.get(item["id"])
-            line = {"product_id": item["id"], "name": item["name"], "unit": item["unit"], "stock_milli": have,
-                    "low_milli": item["low_stock_milli"],
-                    # what was bought last time, and never less than what brings the shelf above its mark again
-                    "qty_milli": max(int(bought["qty_milli"]) if bought else 0, 2 * item["low_stock_milli"] - have, 1000),
-                    "cost_paise": int(bought["cost_paise"]) if bought else None}
+            bought = last.get(pid)
+            qty = 1000
+            if by_mark:  # what was bought last time, and never less than what brings the shelf above its mark again
+                qty = max(qty, int(bought["qty_milli"]) if bought else 0, 2 * mark - have)
+            if by_speed:  # enough for the next cover days at today's speed, in whole units
+                need = item["per_day_milli"] * cover - max(0, have)
+                qty = max(qty, -(-need // 1000) * 1000)
+            line = {"product_id": pid, "name": item["name"], "unit": item["unit"], "stock_milli": have,
+                    "low_milli": mark, "qty_milli": qty, "cost_paise": int(bought["cost_paise"]) if bought else None,
+                    "days_left": item["days_left"], "per_day_milli": item["per_day_milli"],
+                    "why": "mark" if by_mark and not by_speed else ("speed" if not by_mark else "both")}
             if not bought:
                 no_supplier.append(line)
                 continue
@@ -188,8 +240,34 @@ class Automations:
                                                               "supplier_id": bought["supplier_id"],
                                                               "supplier": bought["supplier"], "lines": []})
             group["lines"].append(line)
+        for group in groups.values():  # the one that runs out first leads
+            group["lines"].sort(key=lambda l: (l["days_left"] if l["days_left"] is not None else 10 ** 6, l["name"]))
         return {"suppliers": sorted(groups.values(), key=lambda g: -len(g["lines"])), "no_supplier": no_supplier,
-                "draft_only": True}
+                "draft_only": True, "cover_days": cover}
+
+    def stock_speed(self, store: Any, business_id: str, user: str) -> Dict[str, Any]:
+        """Fast movers (the most a day) and items that did not sell at all in the whole window while they sit on the
+        shelf (a ``slow_stock`` card: an offer is only suggested, nothing changes by itself). Read only."""
+        with store._connect() as conn:
+            store._require(conn, business_id, user, "purchases")
+            speed = self._speed(conn, business_id)
+        with closing(self._connect()) as conn:
+            put_away = self._dismissed(conn, user, "slow_stock")
+        rows = list(speed.values())
+        window = int(_setting("automation.stock_speed_days"))
+        fast = sorted((r for r in rows if r["per_day_milli"] > 0), key=lambda r: (-r["per_day_milli"], r["name"]))[:5]
+        slow = [r for r in rows if r["stock_milli"] > 0 and r["used_milli"] <= 0 and r["known_days"] >= window
+                and f"{business_id}:{r['id']}" not in put_away]
+        slow.sort(key=lambda r: (-(r["stock_milli"] * int(r["price_paise"] or 0)), r["name"]))
+
+        def short(r: Dict[str, Any]) -> Dict[str, Any]:
+            return {"product_id": r["id"], "name": r["name"], "unit": r["unit"], "stock_milli": r["stock_milli"],
+                    "per_day_milli": r["per_day_milli"], "days_left": r["days_left"]}
+
+        return {"days": window,
+                "fast": [short(r) for r in fast],
+                "slow": [{**short(r), "kind": "slow_stock", "ref": f"{business_id}:{r['id']}",
+                          "value_paise": r["stock_milli"] * int(r["price_paise"] or 0) // 1000} for r in slow[:5]]}
 
     def low_stock_draft(self, store: Any, purchases: Any, business_id: str, user: str, supplier_id: str) -> Dict[str, Any]:
         """Makes ONE draft purchase order for that supplier's low items. A draft: the owner checks and sends it."""

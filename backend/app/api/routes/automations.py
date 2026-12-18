@@ -218,7 +218,8 @@ def shop_cards(business_id: str, request: Request) -> Dict[str, Any]:
     service = automations(request.app.state.container)
     out: Dict[str, Any] = {}
     seen = False
-    for key, read in (("low_stock", service.low_stock), ("winback", service.winback)):
+    for key, read in (("low_stock", service.low_stock), ("stock_speed", service.stock_speed),
+                      ("winback", service.winback)):
         try:
             out[key] = read(store, business_id, user)
             seen = True
