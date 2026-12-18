@@ -932,6 +932,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
             else
               GestureDetector(
                 key: const Key('askodoxBuddyStage'),
+                behavior: HitTestBehavior.opaque, // the whole picture feels a touch
                 onTapUp: (at) => unawaited(_tap(pat: at.localPosition.dy < side * 0.4)),
                 onPanStart: (at) => _strokeAt = at.localPosition.dy,
                 onPanEnd: (_) => unawaited(_tap(pat: _strokeAt < side * 0.5)),
