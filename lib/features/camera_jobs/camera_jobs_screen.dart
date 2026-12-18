@@ -182,6 +182,46 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         _muted(_te
             ? 'ఆపు అంటే పనులు ఎవరికీ పంపం; అలర్ట్‌లు మునుపటిలా మీకు, మేనేజర్‌కు మాత్రమే.'
             : 'Stop sends work to nobody; alerts go to you and the manager as before.'),
+      ..._passLines(),
+    ]);
+  }
+
+  /// Section 8.2 / 8.9 of docs/designs/camera-alerts: say plainly when work goes on to the next person.
+  List<Widget> _passLines() {
+    final waits = _view['waits'] is Map ? _view['waits'] as Map : const {};
+    if (waits.isEmpty) return const [];
+    final parts = [
+      for (final j in _strs(_view['offered']))
+        if (waits[j] != null) '${_jobName(j)} ${waits[j]} ${_te ? 'ని.' : 'min'}',
+    ];
+    return [
+      _muted(_te
+          ? 'DVR కెమెరా పని ఎవరూ తీసుకోకపోతే, తర్వాతి కెమెరా చూపులో కూడా అలాగే ఉంటే మేనేజర్‌కు, తర్వాత మీకు వెళ్తుంది: ${parts.join(', ')}.'
+          : 'A DVR camera job nobody takes goes on to the manager, then you, if the next camera check still sees it: ${parts.join(', ')}.'),
+      if (_view['has_staff'] == true)
+        _muted(_te ? 'ఫోన్ కెమెరా పని మేనేజర్‌కు వెళ్ళదు.' : 'Phone camera work does not go on to the manager.'),
+    ];
+  }
+
+  Widget _nightCard() {
+    final on = _view['night_on'] != false;
+    return _card(key: const Key('askodoxJobsNight'), [
+      _title(_te ? 'రోజు చివర కెమెరా పనుల లెక్క' : 'The day\'s camera work summary'),
+      _muted(on
+          ? (_te
+              ? 'షాప్ మూసిన అరగంటకు మీకు, మేనేజర్‌కు ఒక మెసేజ్: ఎన్ని పనులు, ఎన్ని ముందుకు వెళ్ళాయి, సుమారు ఎంత సమయం.'
+              : 'Half an hour after closing, one message to you and the manager: how many, how many went on, about how long.')
+          : (_te ? 'ఆపారు. మళ్లీ కావాలంటే అవును నొక్కండి.' : 'Stopped. Tap yes to get it again.')),
+      const SizedBox(height: 8),
+      on
+          ? OutlinedButton(
+              key: const Key('askodoxJobsNightStop'),
+              onPressed: _busy ? null : () => _act(() => _repo.cameraJobsNight(widget.businessId, 'stop')),
+              child: Text(_te ? 'ఆపు' : 'Stop'))
+          : FilledButton(
+              key: const Key('askodoxJobsNightYes'),
+              onPressed: _busy ? null : () => _act(() => _repo.cameraJobsNight(widget.businessId, 'yes')),
+              child: Text(_te ? 'అవును' : 'Yes')),
     ]);
   }
 
@@ -212,6 +252,20 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     return '$h:${at.minute.toString().padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
   }
 
+  Color _levelColor(String level) => switch (level) {
+        'red' => AskodoxLook.bad,
+        'green' => AskodoxLook.good,
+        'grey' => AskodoxLook.muted,
+        _ => AskodoxLook.warnStrong,
+      };
+
+  String _levelWord(String level) => switch (level) {
+        'red' => _te ? 'వెంటనే' : 'Now',
+        'green' => _te ? 'అయింది' : 'Done',
+        'grey' => _te ? 'మూసేశాం' : 'Closed',
+        _ => _te ? 'చేయాలి' : 'To do',
+      };
+
   Widget _item(Map<String, Object?> i) {
     final open = i['status'] == 'open' || i['status'] == 'going';
     final place = '${i['place']}';
@@ -219,7 +273,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     final how = switch ('${i['done_how']}') {
       'camera' => _te ? 'కెమెరా చూసి అయింది పెట్టింది' : 'the camera saw it done',
       'hand' => _te ? 'అయింది' : 'done',
-      'time' => _te ? 'సమయం అయిపోయింది' : 'closed by time',
+      'time' => _te ? 'కెమెరా మళ్లీ చూడలేదు, మూసేశాం' : 'the camera did not see it again, closed',
       _ => i['status'] == 'going' ? (_te ? 'వెళ్తున్నారు' : 'someone is going') : (_te ? 'చేయాలి' : 'to do'),
     };
     return Container(
@@ -231,8 +285,22 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           border: Border.all(color: AskodoxLook.line),
           borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+              key: ValueKey('askodoxJobsLevel-${i['id']}-${i['level'] ?? 'orange'}'),
+              width: 10,
+              height: 10,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(color: _levelColor('${i['level']}'), shape: BoxShape.circle)),
+          Text(_levelWord('${i['level']}'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _levelColor('${i['level']}'))),
+        ]),
         Text('${_te ? i['te'] : i['en']}$where',
             style: TextStyle(fontWeight: FontWeight.w600, color: open ? AskodoxLook.warnText : AskodoxLook.text)),
+        if (open && i['passed'] == true)
+          _muted(_te
+              ? 'చివరి కెమెరా చూపులో కూడా అలాగే ఉంది, అందుకే ముందుకు పంపాను.'
+              : 'Still like this at the last camera check, so it was sent on.'),
         _muted('${_time(i['opened_at'])} · $how'
             '${_view['boss'] == true && '${_te ? i['to_te'] : i['to_en']}'.isNotEmpty ? ' · ${_te ? i['to_te'] : i['to_en']}' : ''}'
             '${(int.tryParse('${i['cams']}') ?? 0) > 1 ? ' · ${i['cams']} ${_te ? 'కెమెరాలు' : 'cameras'}' : ''}'),
@@ -269,6 +337,13 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       _muted(_te
           ? 'షాప్ మొత్తం ఈ రోజు: ${t['made'] ?? 0} పనులు, కెమెరా చూసి ${t['camera'] ?? 0}, చేత్తో ${t['hand'] ?? 0}, ఇంకా ${t['open'] ?? 0}'
           : 'Whole shop today: ${t['made'] ?? 0} jobs, ${t['camera'] ?? 0} seen done by the camera, ${t['hand'] ?? 0} by hand, ${t['open'] ?? 0} open'),
+      if ((int.tryParse('${t['passed']}') ?? 0) > 0 || t['avg_fix_min'] != null)
+        _muted([
+          if ((int.tryParse('${t['passed']}') ?? 0) > 0)
+            _te ? '${t['passed']} పనులు ముందుకు పంపాల్సి వచ్చింది' : '${t['passed']} had to be sent on',
+          if (t['avg_fix_min'] != null)
+            _te ? 'పూర్తికి సుమారు ${t['avg_fix_min']} నిమిషాలు' : 'about ${t['avg_fix_min']} minutes to finish',
+        ].join(' · ')),
       if (items.isEmpty) _muted(_te ? 'ఇప్పుడు ఏ పనీ లేదు.' : 'Nothing to do right now.'),
       for (final i in items) _item(i),
       if (boss && _view['on'] != true)
@@ -284,6 +359,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       if (_view.isNotEmpty) ...[
         if (boss) _assignCard(),
         _workCard(),
+        if (boss && _view['on'] == true) _nightCard(),
         if (boss) _needsCard(),
         _muted(_te
             ? 'కెమెరా ఎవరి ముఖమూ గుర్తు పట్టదు. పనిలో చోటు, పని పేరు మాత్రమే; ఎవరు నొక్కారో దాచం.'

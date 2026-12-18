@@ -42,6 +42,15 @@ def assign(business_id: str, body: AssignIn, request: Request) -> dict:
     return _run(_service(request).assign, business_id, _user(request), body.answer, body.members)
 
 
+class NightIn(BaseModel):
+    answer: Literal["yes", "stop"]
+
+
+@router.post(PREFIX + "/night")
+def night(business_id: str, body: NightIn, request: Request) -> dict:
+    return _run(_service(request).night_switch, business_id, _user(request), body.answer)
+
+
 @router.post(PREFIX + "/{item_id}/going")
 def going(business_id: str, item_id: int, request: Request) -> dict:
     return _run(_service(request).mark, business_id, _user(request), item_id, "going")
@@ -53,4 +62,10 @@ def done(business_id: str, item_id: int, request: Request) -> dict:
 
 
 def jobs_tick(container: Any) -> Any:
-    return camera_jobs.service(container).tick()
+    try:
+        from app.services.push_service import push_service
+
+        push = push_service(container)
+    except Exception:
+        push = None
+    return camera_jobs.service(container).tick(push)
