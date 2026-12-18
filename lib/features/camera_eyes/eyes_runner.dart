@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import '../shop_cameras/shop_cameras_logic.dart';
 import 'eyes_budget.dart';
+import 'eyes_counter.dart';
 import 'eyes_crypto.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
@@ -32,7 +33,14 @@ class AskodoxEyesRunnerIo {
     this.motionAt,
     this.ptzHome,
     this.people,
+    this.counterSee,
   });
+
+  /// Counter camera (design counter-camera, binding 14): ONE picture of camera [cam] -> PIN pad [mask] pixelated, faces
+  /// blurred, cut to [box] -> the server asks the shop "బిల్లు వేయనా?". [seq] stays the same when the same picture is
+  /// tried again. Returns 'seen', 'none' (nothing to bill), 'stopped' (off / stopped today: no more pictures today)
+  /// or 'fail' (no net / not safe to send).
+  final Future<String> Function(int cam, AskodoxEyesBox box, AskodoxEyesBox? mask, int seq)? counterSee;
 
   /// Phase 3 E: turn a moving (PTZ) camera back to its saved ASKODOX place; true when the camera said done.
   final Future<bool> Function(int cam)? ptzHome;
@@ -84,14 +92,20 @@ class _SpotState {
       : watch = spot.dwell ? AskodoxEyesSpotWatch(spot) : null,
         unload = spot.scale && !spot.sales ? AskodoxEyesScale(decimals: spot.decimals) : null,
         sale = spot.sales ? AskodoxEyesSaleScale(decimals: spot.decimals, maxKg: maxKg) : null,
-        table = spot.place == 'table' && spot.tableId.isNotEmpty ? AskodoxEyesTableRule() : null;
+        table = spot.place == 'table' && spot.tableId.isNotEmpty ? AskodoxEyesTableRule() : null,
+        handover = spot.place == 'counter_bill' ? AskodoxCounterHandover() : null;
   final AskodoxEyesCam cam;
   final AskodoxEyesSpot spot;
   final AskodoxEyesSpotWatch? watch;
   final AskodoxEyesScale? unload;
   final AskodoxEyesSaleScale? sale;
   final AskodoxEyesTableRule? table;
+  final AskodoxCounterHandover? handover;
   final day = AskodoxEyesSpotDay();
+
+  /// Counter camera: the picture being sent now, and the seq of one that could not be sent (tried again).
+  bool counterBusy = false;
+  int? counterSeq;
   DateTime? lastMove, lastOcr, peopleAt;
   bool paused = false;
   int saleIx = -1;
@@ -484,6 +498,7 @@ class AskodoxEyesRunner {
         _countsChanged = true;
       }
       await _people(c, sp, w, now);
+      _counter(c, sp, w, grey, now);
       final rule = sp.table, call = io.table;
       if (rule != null && call != null && phone.tablesOn) {
         final biz = _business(now);
@@ -500,6 +515,48 @@ class AskodoxEyesRunner {
     }
     if (sp.unload != null && _unloadingRecently(now)) await _readScale(c, sp, now);
     if (sp.sale != null) await _readSale(c, sp, now);
+  }
+
+  /// Counter camera: the day the server said "no more pictures today" (off, stopped, day closed, night, cap).
+  String? _counterStopped;
+
+  /// Pictures sent to ask "బిల్లు వేయనా?" this run.
+  int counterAsks = 0;
+
+  /// True when a counter's empty picture could not follow the light for 3 h (the run card asks for a new one).
+  bool get counterStale {
+    final now = ist;
+    return _spots.any((sp) => sp.handover != null && sp.watch != null && askodoxCounterStale(sp.watch!, now));
+  }
+
+  /// True when the server said the counter camera is off / stopped for today.
+  bool get counterStopped => _counterStopped == _day(ist);
+
+  void _counter(_CamState c, _SpotState sp, AskodoxEyesSpotWatch w, List<int> grey, DateTime now) {
+    final hand = sp.handover, see = io.counterSee, ref = w.reference;
+    if (hand == null || see == null || ref == null || sp.counterBusy || _counterStopped == _day(now)) return;
+    final cells = askodoxEyesCellsIn(sp.spot.box, grey, askodoxEyesGridW, askodoxEyesGridH);
+    if (!hand.feed(ref, cells, now)) return;
+    final seq = sp.counterSeq ?? now.millisecondsSinceEpoch;
+    sp.counterSeq = seq;
+    sp.counterBusy = true;
+    unawaited(() async {
+      var out = 'fail';
+      try {
+        out = await see(c.cam.no, sp.spot.box, sp.spot.mask, seq);
+      } catch (_) {}
+      sp.counterBusy = false;
+      if (out == 'fail') {
+        hand.forget(); // the same goods get another try on the next still look, with the same seq
+        return;
+      }
+      sp.counterSeq = null;
+      if (out == 'stopped') _counterStopped = _day(ist);
+      if (out == 'seen') {
+        counterAsks++;
+        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked to bill');
+      }
+    }());
   }
 
   /// Phase 3 G: while a people spot is taken and moving, the on-phone AI counts the people in it once every 10 s

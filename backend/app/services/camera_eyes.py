@@ -104,6 +104,13 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "cash drawer", "en": "Cash drawer", "opt_in": True,
                "what_te": "drawer ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
                "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
+    # counter camera (owner 2026-12-18): goods put down for a customer -> "bill it?" on the owner's phone. Never on by
+    # itself; not offered where children / patients / private rooms are (design counter-camera 2).
+    "counter_bill": {"key": "counter_bill", "pieces": ["dwell"], "te": "బిల్లు అడిగే కౌంటర్", "en": "Counter that asks to bill",
+                     "opt_in": True,
+                     "what_te": "కౌంటర్ మీద పెట్టిన సరుకు చూసి \"బిల్లు వేయనా?\" అడుగుతుంది",
+                     "what_en": "Sees goods put on the counter and asks \"make the bill?\"",
+                     "fills_te": "మీ ఫోన్‌లో అవును / కాదు / ఆపు", "fills_en": "Yes / no / stop on your phone"},
     "queue": {"key": "queue", "pieces": ["dwell", "zone"], "te": "వేచి ఉండే చోటు", "en": "Waiting area",
               "what_te": "ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait and for how long",
               "fills_te": "రోజు report: సగటు వేచి ఉన్న సమయం", "fills_en": "Day report: average wait"},
@@ -183,7 +190,9 @@ Reply ONLY with JSON:
 {"place": one key from the list,
  "line": [x1, y1, x2, y2] a line across the path things move through (0..1 of width / height), or null,
  "inside": "a" if the shop's inside is on the left of the line going from (x1,y1) to (x2,y2), "b" if on the right,
- "display": [left, top, right, bottom] of a weighing scale's WEIGHT digits (0..1), or null if no scale display}"""
+ "display": [left, top, right, bottom] of a weighing scale's WEIGHT digits (0..1), or null if no scale display,
+ "handover": [left, top, right, bottom] of the counter top where goods are put down for a customer (0..1), or null,
+ "pin": [left, top, right, bottom] of a card machine / PIN pad / phone keypad on that counter (0..1), or null}"""
 
 ASK_PROMPT = """This is a small crop of a weighing scale's display. Read ONLY the weight it shows, in kg.
 Reply ONLY with JSON: {"kg": the number with its decimal point, or null if you cannot read it for sure}"""
@@ -306,6 +315,8 @@ def plan_for(kind: str, flows: Iterable[str] = (), subs: Iterable[str] = (), has
     no_guess = bool(flows & set(NO_GUESS_FLOWS) or cats & set(NO_GUESS_CATEGORIES))
     private = bool(plan.get("private_rooms") or "9" in flows or sub_keys & set(PRIVATE_SUBS)
                    or ("3" in flows and "beauty" in cats))
+    if not no_guess and not private:
+        add("counter_bill")
     places = [_place(ref, plan) for ref in refs]
     return {"kind": kind if kind in PLANS else "general", "places": places,
             "private_rooms": private, "no_guess": no_guess,
@@ -335,11 +346,13 @@ def clean_guess(payload: Any, place_keys: Sequence[str]) -> Dict[str, Any]:
         if None not in pts and (abs(pts[0] - pts[2]) + abs(pts[1] - pts[3])) >= 0.1:
             out["line"] = pts
             out["inside"] = "b" if str(data.get("inside") or "").lower() == "b" else "a"
-    box = data.get("display")
-    if isinstance(box, list) and len(box) == 4:
-        b = [_unit(v) for v in box]
-        if None not in b and b[2] > b[0] + 0.02 and b[3] > b[1] + 0.02:
-            out["display"] = b
+    for name, least in (("display", 0.02), ("handover", 0.1), ("pin", 0.02)):
+        box = data.get(name)
+        out.setdefault(name, None)
+        if isinstance(box, list) and len(box) == 4:
+            b = [_unit(v) for v in box]
+            if None not in b and b[2] > b[0] + least and b[3] > b[1] + least:
+                out[name] = b
     return out
 
 

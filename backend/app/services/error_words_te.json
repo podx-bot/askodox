@@ -804,5 +804,18 @@
 "Draft not found.": "ఈ ఫైళ్ళు దొరకలేదు — మళ్ళీ పంపండి.",
 "pay must be cash, upi or card.": "క్యాష్, UPI లేదా కార్డ్ ఎంచుకోండి.",
 "The shop already has the place.": "షాప్ దగ్గర మీ చోటు ఇప్పటికే ఉంది.",
-"Only a delivery order needs a delivery person.": "డెలివరీ ఆర్డర్‌కి మాత్రమే డెలివరీ వ్యక్తి కావాలి."
+"Only a delivery order needs a delivery person.": "డెలివరీ ఆర్డర్‌కి మాత్రమే డెలివరీ వ్యక్తి కావాలి.",
+"Answer the questions on the card first.": "ముందు కార్డ్‌లో ఉన్న ప్రశ్నలకు జవాబు ఇవ్వండి.",
+"Cash or UPI.": "క్యాష్ లేదా UPI ఎంచుకోండి.",
+"Nothing to bill.": "బిల్లు వేయడానికి ఏమీ లేదు.",
+"Only the owner or a manager stops the counter camera.": "కౌంటర్ కెమెరాను యజమాని లేదా మేనేజర్ మాత్రమే ఆపగలరు.",
+"Only the owner or a manager turns the counter camera on or off.": "కౌంటర్ కెమెరాను యజమాని లేదా మేనేజర్ మాత్రమే ఆన్ / ఆఫ్ చేయగలరు.",
+"Say yes, no or stop.": "అవును, కాదు లేదా ఆపు అనండి.",
+"Someone already answered this one.": "దీనికి ఇప్పటికే ఎవరో జవాబు ఇచ్చారు.",
+"That payment is already linked to another bill.": "ఆ పేమెంట్ ఇప్పటికే వేరే బిల్లుకు జత అయింది.",
+"The total changed. Please look again.": "మొత్తం మారింది. మళ్ళీ ఒకసారి చూడండి.",
+"This bill can't be priced here. Open the bill.": "ఈ బిల్లు ధర ఇక్కడ వేయలేను. బిల్లు పేజీ తెరవండి.",
+"This counter ask is gone.": "ఈ కౌంటర్ ప్రశ్న ఇక లేదు.",
+"This item can't be billed from the card. Open the bill.": "ఈ సరుకు కార్డ్ నుంచి బిల్లు వేయలేను. బిల్లు పేజీ తెరవండి.",
+"This one needs the bill page.": "దీనికి బిల్లు పేజీ కావాలి."
 }

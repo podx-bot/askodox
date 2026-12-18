@@ -28,6 +28,7 @@ import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
 import 'eyes_budget.dart';
 import 'eyes_rtsp.dart';
+import 'eyes_counter.dart';
 import 'eyes_runner.dart';
 import 'eyes_session.dart';
 import 'eyes_source.dart';
@@ -1313,6 +1314,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         final place = '${g['place'] ?? ''}';
         final line = AskodoxEyesLine.from(g['line'], g['inside']);
         final display = AskodoxEyesBox.from(g['display']);
+        // counter camera: where goods are handed over, and the card machine's PIN pad (pixelated before any picture)
+        if (AskodoxEyesBox.from(g['handover']) case final b?) _h._handover[cam.no] = b;
+        if (AskodoxEyesBox.from(g['pin']) case final b?) _h._pin[cam.no] = b;
         _h._draft[at] = cam.copyWith(
           place: _placeKeys.contains(place) ? place : null,
           line: line,
@@ -1357,9 +1361,21 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   void _afterSpots() {
+    unawaited(_counterOnOff());
     setState(
         () => _h._step = _h._phone.cams.any((c) => c.on && c.allSpots.any((s) => s.scale)) ? _Step.scale : _Step.perTrip);
     if (_h._step == _Step.scale) unawaited(_guessDecimals());
+  }
+
+  /// Counter camera ON only when the owner kept a "bill counter" spot (the server keeps the switch; owner / manager).
+  Future<void> _counterOnOff() async {
+    if (!_spotPlaces.any((p) => p['key'] == 'counter_bill')) return;
+    final on = _h._phone.cams.any((c) => c.on && c.allSpots.any((s) => s.on && s.place == 'counter_bill'));
+    try {
+      await _repo.setCounterState(widget.businessId, on);
+    } catch (_) {
+      // staff phone or no net: the owner turns it on from their phone
+    }
   }
 
   AskodoxEyesCam? get _spotCam => _h._spotAt < _spotCams.length ? _spotCams[_h._spotAt] : null;
@@ -1381,10 +1397,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     };
     final table = place == 'table' ? tables.where((t) => !used.contains('${t['id']}')).firstOrNull : null;
     final product = place == 'counter_scale' ? products.firstOrNull : null;
+    final counter = place == 'counter_bill';
     final spot = AskodoxEyesSpot(
       id: id,
       place: place,
-      box: const AskodoxEyesBox(0.35, 0.35, 0.65, 0.65),
+      box: counter
+          ? (_h._handover[cam.no] ?? askodoxCounterDefaultBox)
+          : const AskodoxEyesBox(0.35, 0.35, 0.65, 0.65),
+      mask: counter ? _h._pin[cam.no] : null,
       digits: place == 'counter_scale' && !askodoxEyesIsRtsp(cam.no)
           ? (cam.display ?? const AskodoxEyesBox(0.4, 0.15, 0.6, 0.25))
           : null,
@@ -1630,6 +1650,19 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             return true;
           } catch (_) {
             return false;
+          }
+        },
+        counterSee: (cam, box, mask, seq) async {
+          final jpeg = await sources.picture(cam, sub: false);
+          if (jpeg == null) return 'fail';
+          final safe = await askodoxEyesCounterPicture(jpeg, box, mask);
+          if (safe == null) return 'none'; // the face check failed: nothing leaves this phone
+          try {
+            final out = await _repo.counterSee(widget.businessId, _h._phone.secret, base64Encode(safe), seq);
+            if (out['stopped'] == true) return 'stopped';
+            return out['seen'] == true || out['again'] == true ? 'seen' : 'none';
+          } catch (_) {
+            return 'fail';
           }
         },
         table: (tableId, sat) async {
@@ -2617,6 +2650,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                     onBox: spots.isEmpty ? null : _spotBox,
                   ),
           ));
+          if (spots.any((s) => s.place == 'counter_bill')) {
+            cards.add(Text(
+                te
+                    ? 'బిల్లు కౌంటర్: సరుకు పెట్టి ఆగినప్పుడు ఒక్క ఫోటో వెళ్తుంది. PIN ప్యాడ్, ముఖాలు ఈ ఫోన్ లోనే మసక చేస్తాను. ఫోటో దాచను.'
+                    : 'Bill counter: one picture goes when goods are put down and stay still. The PIN pad and faces are blurred on this phone first. The picture is not kept.',
+                key: const ValueKey('askodoxEyesCounterPrivacy'),
+                style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+          }
           cards.add(Text(
               te
                   ? 'నారింజ డబ్బా = ఇంకా ఖాళీ ఫోటో లేదు. ముఖాలు, మనుషుల పేర్లు ఏమీ గుర్తుపెట్టుకోను: ఎంతసేపు నిండింది అనే అంకెలు మాత్రమే.'
@@ -2887,6 +2928,20 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
             for (final (i, l) in _rtspLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesRtspLine-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
+            if (_h._runner case final r? when r.counterStale)
+              Text(
+                  te
+                      ? 'బిల్లు కౌంటర్ 3 గంటలుగా ఖాళీగా కనిపించలేదు. ఖాళీ కౌంటర్ ఫోటో మళ్ళీ తీయండి (Setup లో "అవును, ఖాళీ").'
+                      : 'The bill counter has not looked empty for 3 hours. Take the empty counter picture again in setup.',
+                  key: const ValueKey('askodoxEyesCounterStale'),
+                  style: const TextStyle(color: AskodoxLook.warnStrong)),
+            if (_h._runner case final r? when r.counterAsks > 0 || r.counterStopped)
+              Text(
+                  r.counterStopped
+                      ? (te ? 'బిల్లు కౌంటర్: ఈ రోజు ఆపారు.' : 'Bill counter: stopped for today.')
+                      : (te ? 'బిల్లు కౌంటర్: ${r.counterAsks} సార్లు బిల్లు వేయనా అని అడిగాను.' : 'Bill counter: asked ${r.counterAsks} times.'),
+                  key: const ValueKey('askodoxEyesCounterLine'),
+                  style: const TextStyle(color: AskodoxLook.muted)),
             if (_tooManyCard(te) case final w?) w,
             if (_ptzCard(te) case final w?) w,
             if (_peopleCard(te) case final w?) w,
@@ -3013,6 +3068,8 @@ class _EyesHold {
 
   // cameras step
   final Map<int, List<int>> _pictures = {};
+  // counter camera: the AI's guess of the hand-over zone and the PIN pad, per camera
+  final Map<int, AskodoxEyesBox> _handover = {}, _pin = {};
   List<AskodoxEyesCam> _draft = const [];
   int _camAt = 0;
 

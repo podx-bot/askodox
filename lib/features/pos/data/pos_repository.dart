@@ -1315,6 +1315,22 @@ class AskodoxPosRepository {
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> eyesAsk(String id, String secret, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/ask',
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, headers: _eyes(secret), timeout: const Duration(seconds: 60));
+  // Counter camera (design counter-camera): on / off, the camera phone's one hand-over picture, the asks on the counter
+  // page, the price check before a yes, and the answer (yes / no / stop).
+  Future<AskodoxJson> counterState(String id) => _send('GET', '${_b(id)}/counter-camera/state');
+  Future<AskodoxJson> setCounterState(String id, bool on) =>
+      _send('POST', '${_b(id)}/counter-camera/state', body: {'on': on});
+  Future<AskodoxJson> counterSee(String id, String secret, String base64Jpeg, int seq) =>
+      _send('POST', '${_b(id)}/counter-camera/see',
+          body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'seq': seq},
+          headers: _eyes(secret),
+          timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> counterAsks(String id, {String ask = ''}) =>
+      _send('GET', '${_b(id)}/counter-asks', query: {if (ask.isNotEmpty) 'ask': ask});
+  Future<AskodoxJson> counterPrice(String id, String askId, List<AskodoxJson> lines) =>
+      _send('POST', '${_b(id)}/counter-asks/$askId/price', body: {'lines': lines});
+  Future<AskodoxJson> counterAnswer(String id, String askId, AskodoxJson body) =>
+      _send('POST', '${_b(id)}/counter-asks/$askId/answer', body: body);
   Future<AskodoxJson> cameraStudies(String id) => _send('GET', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyStart(String id) => _send('POST', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyDecide(String id, String sid, bool yes) =>
