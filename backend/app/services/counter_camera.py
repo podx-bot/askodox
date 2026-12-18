@@ -43,13 +43,24 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS counter_camera_upi (event_id TEXT PRIMARY KEY, ask_id TEXT NOT NULL UNIQUE)",
     "CREATE TABLE IF NOT EXISTS counter_camera_daily (business_id TEXT NOT NULL, day TEXT NOT NULL,"
     " sees INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (business_id, day))",
+    # board 12: a new thing the camera saw is asked about ONCE -- the owner's yes made an item, a no is remembered
+    "CREATE TABLE IF NOT EXISTS counter_camera_names (business_id TEXT NOT NULL, name_key TEXT NOT NULL,"
+    " said TEXT NOT NULL, product_id TEXT NOT NULL DEFAULT '', by_user TEXT NOT NULL DEFAULT '', at TEXT NOT NULL,"
+    " PRIMARY KEY (business_id, name_key))",
 )
+# board 11 / 12 columns added to an existing table
+ASK_COLUMNS = (("news_json", "TEXT NOT NULL DEFAULT '[]'"), ("codes_json", "TEXT NOT NULL DEFAULT '[]'"),
+               ("moving", "INTEGER NOT NULL DEFAULT 0"))
+MAX_NEWS = 3
+MARKUP_DEFAULT = 1.2  # a new shop with no priced purchases yet: cost + 20% (the owner corrects it on the card)
 
 WORDS = {
     "te": {"title": "కౌంటర్ కెమెరా", "ask": "{items}. బిల్లు వేయనా?", "doubt": "{items}. ఒక ప్రశ్న ఉంది, చూడండి.",
-           "open": "కౌంటర్ దగ్గర సరుకు కనిపించింది. బిల్లులో చూడండి.", "more": "ఇంకా {n}"},
+           "open": "కౌంటర్ దగ్గర సరుకు కనిపించింది. బిల్లులో చూడండి.", "more": "ఇంకా {n}",
+           "new": "కొత్త సరుకు: {name}. గుర్తుంచుకోనా?"},
     "en": {"title": "Counter camera", "ask": "{items}. Make the bill?", "doubt": "{items}. One question, please look.",
-           "open": "Goods seen at the counter. Please look in the bill.", "more": "{n} more"},
+           "open": "Goods seen at the counter. Please look in the bill.", "more": "{n} more",
+           "new": "New item: {name}. Remember it?"},
 }
 
 
@@ -108,6 +119,52 @@ def build_ask(seen: Dict[str, Any], products: Sequence[Dict[str, Any]]) -> Dict[
             "others": [str(o)[:60] for o in (seen.get("others") or [])][:6]}
 
 
+def with_codes(ask: Dict[str, Any], coded: Dict[str, Dict[str, Any]],
+               products: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Board 12: a barcode read off the goods says WHICH item it is (never how many). ``coded`` = product_id ->
+    {"pack": bool}. A look-alike question it settles becomes a line; an item the photo missed is asked "how many";
+    a box / pack barcode or an item a card may not bill opens the bill."""
+    by_id = {p["id"]: p for p in products}
+    lines = list(ask["lines"])
+    questions = list(ask["questions"])
+    open_bill = ask["open_bill"]
+    known: List[str] = []
+    for pid, how in coded.items():
+        p = by_id.get(pid)
+        if p is None:
+            continue
+        known.append(pid)
+        if how.get("pack") or not p.get("plain"):
+            open_bill = True
+            continue
+        if any(l["product_id"] == pid for l in lines):
+            continue
+        which = next((q for q in questions if q["kind"] == "which" and pid in q["options"]), None)
+        if which is not None:
+            questions.remove(which)
+            if which.get("count") and not bill_weighed(p):
+                lines.append({"product_id": pid, "qty_milli": int(which["count"]) * 1000})
+            else:
+                questions.append({"kind": "count", "product_id": pid, "weigh": bill_weighed(p)})
+            continue
+        if not any(q["kind"] == "count" and q.get("product_id") == pid for q in questions):
+            questions.append({"kind": "count", "product_id": pid, "weigh": bill_weighed(p)})
+    return {**ask, "lines": lines[:MAX_LINES], "questions": questions[:6], "open_bill": open_bill, "known": known}
+
+
+def bill_weighed(p: Dict[str, Any]) -> bool:
+    from app.services import bill_goods
+
+    return bill_goods.weighed(p.get("unit"))
+
+
+def nice_price(paise: float) -> int:
+    """Rs 37.40 -> Rs 37; Rs 143 -> Rs 145 (a price the owner would say out loud)."""
+    rupees = paise / 100
+    step = 1 if rupees < 100 else 5
+    return max(100, int(round(rupees / step) * step) * 100)
+
+
 class CounterCamera:
     def __init__(self, store: Any, eyes: Any = None, *, clock: Optional[Callable[[], datetime]] = None) -> None:
         self.store = store
@@ -116,6 +173,10 @@ class CounterCamera:
         with self.store._tx() as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            have = {r[1] for r in conn.execute("PRAGMA table_info(counter_camera_asks)")}
+            for col, kind in ASK_COLUMNS:
+                if col not in have:
+                    conn.execute(f"ALTER TABLE counter_camera_asks ADD COLUMN {col} {kind}")
 
     # ---------------------------------------------------------------------------------------------- basics
     def _today(self) -> str:
@@ -178,9 +239,97 @@ class CounterCamera:
                            (business_id, today)).fetchone()
         return bool(row and row["sees"] >= DAILY_SEES)
 
+    @staticmethod
+    def _codes(conn: sqlite3.Connection, business_id: str,
+               codes: Sequence[str]) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
+        """Barcodes read on the phone -> {product_id: {"pack": bool}} for this shop's active items (item or box
+        barcode), and the codes no item has (one may go onto a new item the owner teaches)."""
+        found: Dict[str, Dict[str, Any]] = {}
+        unknown: List[str] = []
+        for code in codes:
+            row = conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND barcode = ? AND active = 1"
+                               " AND COALESCE(buy_only, 0) = 0 LIMIT 1", (business_id, code)).fetchone()
+            if row is not None:
+                found.setdefault(row["id"], {"pack": False})
+                continue
+            row = conn.execute("SELECT k.product_id FROM pos_product_packs k JOIN pos_products p ON p.id = k.product_id"
+                               " WHERE k.business_id = ? AND k.barcode = ? AND p.active = 1 LIMIT 1",
+                               (business_id, code)).fetchone()
+            if row is not None:
+                found[row["product_id"]] = {"pack": True}
+                continue
+            if code not in unknown:
+                unknown.append(code)
+        return found, unknown
+
+    @staticmethod
+    def _markup(conn: sqlite3.Connection, business_id: str) -> float:
+        """This shop's own selling price / last purchase cost, middle of its items (a guess is the shop's own)."""
+        ratios = []
+        for r in conn.execute(
+                "SELECT p.price_paise AS price, (SELECT l.cost_paise FROM pos_purchase_lines l JOIN pos_purchases u ON"
+                " u.id = l.purchase_id WHERE u.business_id = p.business_id AND l.product_id = p.id AND u.status !="
+                " 'cancelled' ORDER BY u.created_at DESC LIMIT 1) AS cost FROM pos_products p WHERE p.business_id = ?"
+                " AND p.active = 1 AND COALESCE(p.buy_only, 0) = 0 AND p.price_paise > 0 LIMIT 400",
+                (business_id,)) if _has(conn, "pos_purchase_lines") else []:
+            if r["cost"] and r["cost"] > 0:
+                ratio = r["price"] / r["cost"]
+                if 1.0 <= ratio <= 3.0:
+                    ratios.append(ratio)
+        if len(ratios) < 2:
+            return MARKUP_DEFAULT
+        ratios.sort()
+        return ratios[len(ratios) // 2]
+
+    def _news(self, conn: sqlite3.Connection, business_id: str, seen: Dict[str, Any],
+              unknown: Sequence[str]) -> List[Dict[str, Any]]:
+        """Board 12: things the camera saw that are not this shop's items yet -> "looks like onion. Remember it at
+        Rs 40 a kilo?" Asked ONCE a name. The price is a guess from the shop's own last purchase of it (a buy-only
+        item) times the shop's own markup; with no purchase the owner says the price."""
+        from app.services.camera_work import match_item
+        from app.services.pos_bill_photo import norm
+
+        bought = [dict(r) for r in conn.execute(
+            "SELECT id, name, name_te, unit FROM pos_products WHERE business_id = ? AND active = 1 AND"
+            " COALESCE(buy_only, 0) = 1 ORDER BY name LIMIT 2000", (business_id,))]
+        counts = seen.get("other_counts") or {}
+        units = seen.get("other_units") or {}
+        markup = None
+        out: List[Dict[str, Any]] = []
+        for name in (seen.get("others") or [])[:6]:
+            key = norm(name)
+            if len(key) < 2 or conn.execute("SELECT 1 FROM counter_camera_names WHERE business_id = ? AND name_key = ?",
+                                            (business_id, key)).fetchone():
+                continue
+            product, exact = match_item(bought, name) if bought else (None, False)
+            item = {"name": str(name)[:60], "unit": units.get(name) or "pcs", "count": int(counts.get(name) or 0),
+                    "guess_paise": None, "from_buy": "", "code": ""}
+            if product is not None and exact:
+                item["from_buy"] = product["id"]
+                item["unit"] = product["unit"] or item["unit"]
+                item["name"] = product["name"]
+                cost = conn.execute(
+                    "SELECT l.cost_paise FROM pos_purchase_lines l JOIN pos_purchases u ON u.id = l.purchase_id WHERE"
+                    " u.business_id = ? AND l.product_id = ? AND u.status != 'cancelled' ORDER BY u.created_at DESC"
+                    " LIMIT 1", (business_id, product["id"])).fetchone() if _has(conn, "pos_purchase_lines") else None
+                if cost is not None and cost["cost_paise"] > 0:
+                    markup = markup or self._markup(conn, business_id)
+                    item["guess_paise"] = nice_price(cost["cost_paise"] * markup)
+            if bill_weighed(item):
+                item["count"] = 0
+            out.append(item)
+            if len(out) >= MAX_NEWS:
+                break
+        if len(out) == 1 and unknown:
+            out[0]["code"] = str(unknown[0])[:64]  # one new thing + one unknown barcode: the code is its own
+        return out
+
     def see(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str, seq: int,
-            image_service: Any, push: Any = None) -> Dict[str, Any]:
-        """ONE hand-over picture (PIN pad pixelated, faces blurred, cropped to the counter) -> one ask, or nothing."""
+            image_service: Any, push: Any = None, barcodes: Sequence[str] = (), crossed: int = 0) -> Dict[str, Any]:
+        """ONE hand-over picture (PIN pad pixelated, faces blurred, cropped to the counter) -> one ask, or nothing.
+        Board 12: ``barcodes`` read on the camera phone itself name the item for sure (the photo still counts).
+        Board 11: ``crossed`` = things the phone numbered crossing the counter's line (shown next to the bill, never
+        billed by itself)."""
         device = None
         if self.eyes is not None:
             device = self.eyes._device(business_id, user, secret)
@@ -198,20 +347,27 @@ class CounterCamera:
             conn.execute("INSERT INTO counter_camera_daily (business_id, day, sees) VALUES (?, ?, 1) ON CONFLICT"
                          " (business_id, day) DO UPDATE SET sees = sees + 1", (business_id, self._today()))
             products = bill_goods.sellable(conn, business_id)
+            codes = [str(c).strip()[:64] for c in barcodes if str(c).strip()][:8]
+            coded, unknown = self._codes(conn, business_id, codes) if codes else ({}, [])
         if not picture or not products:
             return {"seen": False}
         out = bill_goods.see(image_service, [(picture, mime or "image/jpeg")], products)
-        ask = build_ask(out, products)
-        if not ask["lines"] and not ask["questions"] and not ask["open_bill"]:
+        ask = with_codes(build_ask(out, products), coded, products)
+        with self.store._connect() as conn:
+            news = self._news(conn, business_id, out, unknown)
+        if not ask["lines"] and not ask["questions"] and not ask["open_bill"] and not news:
             return {"seen": False}
+        ask["news"] = news
         at = self.clock()
         ask_id = uuid.uuid4().hex[:20]
         with self.store._tx() as conn:
             try:
                 conn.execute("INSERT INTO counter_camera_asks (id, business_id, seq, at, local_date, seen_by, lines_json,"
-                             " asks_json, others_json, open_bill, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')",
+                             " asks_json, others_json, open_bill, status, news_json, codes_json, moving) VALUES (?, ?, ?,"
+                             " ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)",
                              (ask_id, business_id, int(seq), _iso(at), self._today(), user, json.dumps(ask["lines"]),
-                              json.dumps(ask["questions"]), json.dumps(ask["others"]), 1 if ask["open_bill"] else 0))
+                              json.dumps(ask["questions"]), json.dumps(ask["others"]), 1 if ask["open_bill"] else 0,
+                              json.dumps(news), json.dumps(ask["known"]), max(0, min(int(crossed or 0), 200))))
             except sqlite3.IntegrityError:
                 row = conn.execute("SELECT id FROM counter_camera_asks WHERE business_id = ? AND seq = ?",
                                    (business_id, int(seq))).fetchone()
@@ -245,7 +401,9 @@ class CounterCamera:
         if len(ask["lines"]) > 3:
             names.append(w["more"].format(n=len(ask["lines"]) - 3))
         items = ", ".join(names)
-        if ask["open_bill"] or not items:
+        if not items and not ask["open_bill"] and not ask["questions"] and ask.get("news"):
+            body = w["new"].format(name=ask["news"][0]["name"])
+        elif ask["open_bill"] or not items:
             body = w["open"]
         elif ask["questions"]:
             body = w["doubt"].format(items=items)
@@ -320,17 +478,24 @@ class CounterCamera:
             return {"product_id": pid, "name": p.get("name") or "", "name_te": p.get("name_te") or "",
                     "unit": p.get("unit") or "pcs", "price_paise": int(p.get("price_paise") or 0)}
 
-        lines = [{**item(l["product_id"]), "qty_milli": l["qty_milli"]} for l in json.loads(row["lines_json"])]
+        known = set(json.loads(row["codes_json"] or "[]"))
+        lines = [{**item(l["product_id"]), "qty_milli": l["qty_milli"], "by_code": l["product_id"] in known}
+                 for l in json.loads(row["lines_json"])]
         questions = []
         for q in json.loads(row["asks_json"]):
             if q["kind"] == "which":
                 questions.append({"kind": "which", "count": q.get("count") or 0, "name": q.get("name") or "",
                                   "options": [item(pid) for pid in q["options"]]})
             else:
-                questions.append({"kind": "count", "weigh": bool(q.get("weigh")), **item(q["product_id"])})
+                questions.append({"kind": "count", "weigh": bool(q.get("weigh")), "by_code": q["product_id"] in known,
+                                  **item(q["product_id"])})
+        news = [{"name": n["name"], "unit": n["unit"], "guess_paise": n.get("guess_paise"),
+                 "from_buy": bool(n.get("from_buy")), "code": bool(n.get("code"))}
+                for n in json.loads(row["news_json"] or "[]")]
         return {"id": row["id"], "at": row["at"], "status": row["status"], "lines": lines, "questions": questions,
                 "open_bill": bool(row["open_bill"]), "others": json.loads(row["others_json"]),
-                "total_paise": total, "upi": upi, "can_stop": role in BOSSES}
+                "new_items": news, "moving": int(row["moving"] or 0),
+                "total_paise": total, "upi": upi, "can_stop": role in BOSSES, "can_teach": role in BOSSES}
 
     def asks(self, business_id: str, user: str, ask_id: str = "") -> Dict[str, Any]:
         """The owner's counter page (every 5 s while ON): the open asks, newest first, each with its exact total and a
@@ -370,7 +535,8 @@ class CounterCamera:
         # totals are worked out outside the read transaction (each is its own rolled-back issue)
         shaped = []
         for row, total, upi in out:
-            if total is None and not json.loads(row["asks_json"]) and not row["open_bill"]:
+            if total is None and not json.loads(row["asks_json"]) and not row["open_bill"] and json.loads(
+                    row["lines_json"]):
                 total = self._price(business_id, user, json.loads(row["lines_json"]))
                 if total is not None:
                     with self.store._tx() as conn:
@@ -499,6 +665,76 @@ class CounterCamera:
                          " upi_event_id = ? WHERE id = ?",
                          (invoice["id"], total, upi_event_id if pay == "upi" else "", ask_id))
         return {"status": "billed", "invoice": invoice}
+
+    def teach(self, business_id: str, user: str, ask_id: str, name: str, said: str, *,
+              price_paise: Optional[int] = None, unit: str = "") -> Dict[str, Any]:
+        """Board 12: "looks like onion. Remember it at Rs 40 a kilo?" -- yes makes it the shop's item (or puts a
+        buy-only item on sale) at that price, or at the price the owner said, and adds it to this ask; no is
+        remembered so the same name is never asked again. Owner / manager only."""
+        from app.services import bill_goods
+        from app.services.pos_bill_photo import norm
+        from app.services.pos_store import UNITS
+
+        if said not in ("yes", "no"):
+            raise PosError(400, "said", "Say yes or no.")
+        now = self.clock()
+        key = norm(name)
+        with self.store._tx() as conn:
+            role = self.store._require(conn, business_id, user, "sell")
+            if role not in BOSSES:
+                raise PosError(403, "permission", "Only the owner or a manager adds a new item.")
+            row = self._row(conn, business_id, ask_id)
+            news = json.loads(row["news_json"] or "[]")
+            entry = next((n for n in news if norm(n["name"]) == key), None)
+            if entry is None:
+                raise PosError(404, "new_item", "This new item is not on the card any more.")
+            if said == "no":
+                conn.execute("INSERT OR REPLACE INTO counter_camera_names (business_id, name_key, said, by_user, at)"
+                             " VALUES (?, ?, 'no', ?, ?)", (business_id, key, user, _iso(now)))
+                left = [n for n in news if n is not entry]
+                conn.execute("UPDATE counter_camera_asks SET news_json = ? WHERE id = ?", (json.dumps(left), ask_id))
+                if (not left and not json.loads(row["lines_json"]) and not json.loads(row["asks_json"])
+                        and row["status"] == "pending"):
+                    # only a new thing was on the card and it is not for sale: nothing is left to ask
+                    conn.execute("UPDATE counter_camera_asks SET status = 'done', answer_by = ?, answered_at = ?"
+                                 " WHERE id = ?", (user, _iso(now), ask_id))
+                return {"said": "no"}
+        price = int(price_paise) if price_paise is not None else entry.get("guess_paise")
+        if not price or price <= 0:
+            raise PosError(400, "price", "Say the selling price.")
+        unit = unit or entry.get("unit") or "pcs"
+        if unit not in UNITS:
+            raise PosError(400, "unit", "Unknown unit.")
+        if entry.get("from_buy"):
+            data: Dict[str, Any] = {"price_paise": price, "unit": unit}
+            if entry.get("code"):
+                with self.store._connect() as conn:
+                    had = conn.execute("SELECT barcode FROM pos_products WHERE id = ?", (entry["from_buy"],)).fetchone()
+                if had is not None and not had["barcode"]:
+                    data["barcode"] = entry["code"]
+            product = self.store.update_product(business_id, user, entry["from_buy"], data)
+        else:
+            product = self.store.add_product(business_id, user, {"name": entry["name"], "unit": unit,
+                                                                 "price_paise": price, "barcode": entry.get("code") or ""})
+        pid = product["id"]
+        with self.store._tx() as conn:
+            row = self._row(conn, business_id, ask_id)
+            news = [n for n in json.loads(row["news_json"] or "[]") if norm(n["name"]) != key]
+            conn.execute("INSERT OR REPLACE INTO counter_camera_names (business_id, name_key, said, product_id, by_user,"
+                         " at) VALUES (?, ?, 'yes', ?, ?, ?)", (business_id, key, pid, user, _iso(now)))
+            lines, questions = json.loads(row["lines_json"]), json.loads(row["asks_json"])
+            count = int(entry.get("count") or 0)
+            if row["status"] in ("pending", "answering"):
+                if count > 0 and not bill_goods.weighed(unit):
+                    lines.append({"product_id": pid, "qty_milli": count * 1000})
+                else:
+                    questions.append({"kind": "count", "product_id": pid, "weigh": bill_goods.weighed(unit)})
+            conn.execute("UPDATE counter_camera_asks SET news_json = ?, lines_json = ?, asks_json = ?, total_paise ="
+                         " NULL WHERE id = ?", (json.dumps(news), json.dumps(lines[:MAX_LINES]),
+                                                json.dumps(questions[:6]), ask_id))
+            self.store._audit(conn, business_id, user, "counter_camera.new_item", pid,
+                              {"name": entry["name"], "price_paise": price, "unit": unit}, _iso(now))
+        return {"said": "yes", "product_id": pid}
 
     # ---------------------------------------------------------------------------------------------- day close
     @staticmethod

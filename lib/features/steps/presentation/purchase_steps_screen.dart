@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../camera_eyes/eyes_logic.dart';
+import '../../camera_eyes/eyes_store.dart';
 import '../../camera_eyes/eyes_sync.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
@@ -67,6 +68,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
   final List<_Line> _made = [];
   final _txn = askodoxNewTxnId();
   String _eyesNote = '';
+  AskodoxEyesBookArrival? _arrival;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -86,8 +88,10 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
     final a = book.arrival(widget.eyes);
     if (!mounted || a == null) return;
     final lang = switch (Localizations.localeOf(context).languageCode) { 'te' => 'te', 'hi' => 'hi', _ => 'en' };
-    setState(() =>
-        _eyesNote = askodoxEyesPurchaseNote(trips: a.trips, kg: a.kg, at: a.at, last: a.last, lang: lang));
+    setState(() {
+      _arrival = a;
+      _eyesNote = askodoxEyesPurchaseNote(trips: a.trips, kg: a.kg, at: a.at, last: a.last, lang: lang);
+    });
     // the supplier bill fills the rows: open its photo once (never written blind)
     await _photo();
   }
@@ -448,6 +452,18 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
     final te = _te;
     final computed = _computed(ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull);
     final printed = askodoxParsePaise(_total.text);
+    final a = _arrival;
+    // board 13: the camera's count next to the bill's, when the bill can be counted
+    final match = a == null
+        ? null
+        : askodoxEyesBillMatch(
+            trips: a.trips,
+            perTrip: a.perTrip,
+            billPieces: askodoxEyesBillPieces([
+              for (final l in _lines)
+                (qtyMilli: askodoxParseMilli(l.qty.text), unit: '${l.product['unit'] ?? ''}', pack: l.pack)
+            ]),
+            lang: switch (Localizations.localeOf(context).languageCode) { 'te' => 'te', 'hi' => 'hi', _ => 'en' });
     return AskodoxStepScaffold(
       key: const Key('askodoxPurchaseSteps'),
       title: title,
@@ -457,6 +473,17 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
       onBack: () => setState(() => _step = 2),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        if (match != null)
+          Padding(
+            key: const Key('askodoxPurchaseStepsEyesMatch'),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(children: [
+              Icon(match.same ? Icons.check_circle_outline : Icons.videocam_outlined,
+                  size: 20, color: match.same ? askodoxStepDone : askodoxStepWarn),
+              const SizedBox(width: 8),
+              Expanded(child: Text(match.text, style: const TextStyle(fontWeight: FontWeight.w700))),
+            ]),
+          ),
         if (_lines.isNotEmpty)
           AskodoxStepBigNumber(computed == null ? '—' : askodoxPaise(computed),
               key: const Key('askodoxPurchaseStepsComputed'),

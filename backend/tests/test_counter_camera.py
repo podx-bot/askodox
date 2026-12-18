@@ -179,3 +179,108 @@ def test_counter_bill_is_never_offered_where_children_or_patients_are():
     place = [p for p in ce.plan_for("general")["places"] if p["key"] == "counter_bill"][0]
     assert place["opt_in"] is True and place["default_on"] is False
     assert "counter_bill" not in [p["key"] for p in ce.plan_for("salon")["places"]]
+
+
+# ---- board 12 (owner 2026-12-18): a barcode names the item for sure; a new thing is asked once, at the shop's price
+def _named(name, count=None, unit=None):
+    item = {"no": None, "name": name, "count": count, "sure": True, "maybe": []}
+    if unit:
+        item["unit"] = unit
+    return item
+
+
+def _see_codes(env, payload, seq, codes, push=None):
+    return env["cam"].see(env["biz"], OWNER, env["secret"], b"jpeg", "image/jpeg", seq, FakeImages(payload), push,
+                          codes)
+
+
+def _ask(env, ask_id, who=OWNER):
+    return [a for a in env["cam"].asks(env["biz"], who)["asks"] if a["id"] == ask_id][0]
+
+
+def test_a_barcode_names_the_item_but_never_the_count(env):
+    store, biz = env["store"], env["biz"]
+    env["cam"].set_state(biz, OWNER, True)
+    store.update_product(biz, OWNER, env["tea"], {"barcode": "8901000000011"})
+    store.update_product(biz, OWNER, env["coffee"], {"barcode": "8901000000028"})
+    cup = {"items": [{"no": 2, "name": "cup", "count": 3, "sure": False, "maybe": [1]}]}
+    ask = _ask(env, _see_codes(env, cup, 1, ["8901000000011"])["ask_id"])
+    assert ask["questions"] == [] and ask["lines"][0]["product_id"] == env["tea"]
+    assert ask["lines"][0]["qty_milli"] == 3000 and ask["lines"][0]["by_code"] is True
+    assert ask["total_paise"] == 3000
+    # the photo missed it, the barcode did not: asked how many, never guessed
+    ask = _ask(env, _see_codes(env, {"items": []}, 2, ["8901000000028"])["ask_id"])
+    assert ask["lines"] == [] and ask["questions"][0]["kind"] == "count"
+    assert ask["questions"][0]["product_id"] == env["coffee"] and ask["questions"][0]["by_code"] is True
+    # a box barcode is a pack: the bill page, not the card
+    with store._connect() as conn:
+        conn.execute("INSERT INTO pos_product_packs (business_id, product_id, name, factor_milli, price_paise, barcode,"
+                     " created_at) VALUES (?, ?, 'box', 10000, 9000, '8901000000035', '2026-12-18')", (biz, env["tea"]))
+    assert _ask(env, _see_codes(env, TWO_TEA, 3, ["8901000000035"])["ask_id"])["open_bill"] is True
+
+
+def test_a_new_thing_is_asked_once_at_the_shops_own_price(env):
+    from app.services.pos_purchases import PosPurchases
+
+    store, cam, biz = env["store"], env["cam"], env["biz"]
+    cam.set_state(biz, OWNER, True)
+    onion = store.add_product(biz, OWNER, {"name": "Onion", "unit": "kg", "price_paise": 0, "buy_only": True})["id"]
+    pur = PosPurchases(store)
+    sup = pur.add_supplier(biz, OWNER, {"name": "Mandi"})["id"]
+    pur.record_purchase(biz, OWNER, {"client_txn_id": "buy-0000001", "supplier_id": sup, "supplier_bill_no": "M1",
+                                     "lines": [{"product_id": env["tea"], "qty_milli": 10000, "cost_paise": 800},
+                                               {"product_id": env["coffee"], "qty_milli": 10000, "cost_paise": 1200},
+                                               {"product_id": onion, "qty_milli": 50000, "cost_paise": 3200}]})
+    push = FakePush()
+    seen = {"items": [_named("Tea", 2), _named("onion", None, "kg")]}
+    ask = _ask(env, _see_codes(env, seen, 1, [], push)["ask_id"])
+    assert ask["lines"][0]["product_id"] == env["tea"] and ask["total_paise"] == 2000
+    # last bought at Rs 32 a kilo x this shop's own markup (1.25) = Rs 40
+    assert ask["new_items"] == [{"name": "Onion", "unit": "kg", "guess_paise": 4000, "from_buy": True, "code": False}]
+    assert ask["can_teach"] is True and _ask(env, ask["id"], CASHIER)["can_teach"] is False
+    with pytest.raises(PosError):
+        cam.teach(biz, CASHIER, ask["id"], "Onion", "yes")
+    assert cam.teach(biz, OWNER, ask["id"], "Onion", "yes")["product_id"] == onion
+    assert store.product(biz, OWNER, onion)["price_paise"] == 4000
+    ask = _ask(env, ask["id"])
+    assert ask["new_items"] == [] and ask["questions"][0]["product_id"] == onion and ask["questions"][0]["weigh"]
+    # next time it is the shop's own item: weighed, so asked, not a new thing
+    again = _ask(env, _see_codes(env, {"items": [_named("Onion")]}, 2, [])["ask_id"])
+    assert again["new_items"] == [] and again["questions"][0]["product_id"] == onion
+
+    # never bought: the owner says the price; a no is never asked again
+    fruit = {"items": [_named("dragon fruit", 2)]}
+    env["now"][0] += timedelta(seconds=30)
+    a = _see_codes(env, fruit, 3, [], push)["ask_id"]
+    assert push.sent[-1][1]["body"] == "కొత్త సరుకు: dragon fruit. గుర్తుంచుకోనా?"
+    assert _ask(env, a)["new_items"][0]["guess_paise"] is None
+    with pytest.raises(PosError) as e:
+        cam.teach(biz, OWNER, a, "dragon fruit", "yes")
+    assert e.value.code == "price"
+    assert cam.teach(biz, OWNER, a, "Dragon Fruit", "no") == {"said": "no"}
+    # only the new thing was on that card, so nothing is left to ask
+    assert all(x["id"] != a for x in cam.asks(biz, OWNER)["asks"] if x["status"] in ("pending", "answering"))
+    assert _see_codes(env, fruit, 4, []) == {"seen": False}
+
+    # a new packet with its own barcode: the price the owner said, the barcode kept, the seen count billed
+    b = _see_codes(env, {"items": [_named("chips", 2)]}, 5, ["8909999000017"])["ask_id"]
+    assert _ask(env, b)["new_items"][0]["code"] is True
+    chips = cam.teach(biz, OWNER, b, "chips", "yes", price_paise=2000)["product_id"]
+    assert store.product(biz, OWNER, chips)["barcode"] == "8909999000017"
+    ask = _ask(env, b)
+    assert ask["lines"] == [{"product_id": chips, "name": "chips", "name_te": "", "unit": "pcs", "price_paise": 2000,
+                             "qty_milli": 2000, "by_code": False}]
+    assert cam.answer(biz, OWNER, b, "yes", total_paise=4000)["status"] == "billed"
+    seen_again = _ask(env, _see_codes(env, {"items": []}, 6, ["8909999000017"])["ask_id"])
+    assert seen_again["questions"][0]["product_id"] == chips and seen_again["new_items"] == []
+
+
+def test_the_moving_count_rides_with_the_card_as_a_hint(env):
+    env["cam"].set_state(env["biz"], OWNER, True)
+    out = env["cam"].see(env["biz"], OWNER, env["secret"], b"jpeg", "image/jpeg", 1,
+                         FakeImages({"items": [_named("Tea", 2)]}), None, (), crossed=4)
+    ask = _ask(env, out["ask_id"])
+    assert ask["moving"] == 4 and ask["lines"][0]["qty_milli"] == 2000  # the count stays the photo's, never the hint's
+    out = env["cam"].see(env["biz"], OWNER, env["secret"], b"jpeg", "image/jpeg", 2,
+                         FakeImages({"items": [_named("Coffee", 1)]}), None, (), crossed=999)
+    assert _ask(env, out["ask_id"])["moving"] == 200

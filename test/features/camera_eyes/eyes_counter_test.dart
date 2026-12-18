@@ -91,4 +91,92 @@ void main() {
     expect(g.t, closeTo(0.16, 1e-9));
     expect(g.b, closeTo(0.64, 1e-9));
   });
+
+  // ---- board 11: moving goods, each numbered, counted once after the line
+  List<int> frame(List<int> lefts) {
+    final c = List<int>.filled(40, 100); // a zone 10 cells across, 4 down
+    for (final l in lefts) {
+      for (final y in [1, 2]) {
+        for (final x in [l, l + 1]) {
+          c[y * 10 + x] = 200;
+        }
+      }
+    }
+    return c;
+  }
+
+  final flat = List<num>.filled(40, 100);
+
+  test('blobs: each thing on the counter is one blob with its own centre', () {
+    final b = askodoxCounterBlobs(flat, frame([0, 6]), 10);
+    expect(b.length, 2);
+    expect(b.first.$1, closeTo(0.1, 1e-9));
+    expect(askodoxCounterBlobs(flat, frame([]), 10), isEmpty);
+    expect(askodoxCounterCols(const AskodoxEyesBox(0.25, 0, 0.75, 1), 48), 24);
+  });
+
+  test('things slid across the line are counted once each, also when one joins the pile', () {
+    final m = AskodoxCounterMoving();
+    var ms = 0;
+    void look(List<int> lefts) {
+      m.feed(flat, frame(lefts), 10, at(ms));
+      ms += 500;
+    }
+
+    for (final x in [0, 2, 4, 6, 8, 8, 8]) {
+      look([x]);
+    }
+    expect(m.crossed, 1, reason: 'counted only after it was seen past the line twice');
+    look([0, 8]);
+    look([2, 8]);
+    look([4, 8]); // past the line once ...
+    look([6]); // ... then it joined the pile (one blob): still counted, once
+    look([6]);
+    expect(m.crossed, 2);
+    expect(m.numbered, 2);
+    expect(m.due(at(ms)), isFalse, reason: 'goods may still be coming');
+    expect(m.due(at(ms + 4000)), isTrue);
+    expect(m.take(), 2);
+    expect(m.crossed, 0);
+    look([6]);
+    look([6]);
+    expect(m.crossed, 0, reason: 'the same pile is never counted again');
+  });
+
+  test('a hand going back across the line is not a second thing', () {
+    final m = AskodoxCounterMoving();
+    var ms = 0;
+    void look(List<int> lefts) {
+      m.feed(flat, frame(lefts), 10, at(ms));
+      ms += 500;
+    }
+
+    for (final x in [0, 2, 4, 6, 6, 4, 2, 0]) {
+      look([x]);
+    }
+    for (var i = 0; i < 3; i++) {
+      look([]);
+    }
+    for (final x in [8, 6, 4, 2, 0]) {
+      look([x]);
+    }
+    expect(m.crossed, 1);
+  });
+
+  test('only product codes leave the phone, never the shop UPI QR', () {
+    expect(askodoxCounterProductCodes(['8901234567890', 'upi://pay?pa=shop@ybl', '8901234567890', 'abc', ' 0123456 ']),
+        ['8901234567890', '0123456']);
+  });
+
+  test('after the moving count took the picture, the same goods coming to rest are not asked again', () {
+    final h = AskodoxCounterHandover();
+    h.heldBy(at(0));
+    expect(h.feed(_empty, _goods(20), at(0)), isFalse);
+    expect(h.feed(_empty, _goods(20), at(500)), isFalse);
+    expect(h.feed(_empty, _goods(20), at(2000)), isFalse);
+    expect(h.feed(_empty, _goods(20), at(25000)), isFalse, reason: 'still the same goods');
+    expect(h.feed(_empty, _goods(30), at(26000)), isFalse);
+    expect(h.feed(_empty, _goods(30), at(26500)), isFalse);
+    expect(h.feed(_empty, _goods(30), at(28000)), isTrue, reason: 'more goods added later get their own picture');
+  });
 }

@@ -817,5 +817,10 @@
 "This bill can't be priced here. Open the bill.": "ఈ బిల్లు ధర ఇక్కడ వేయలేను. బిల్లు పేజీ తెరవండి.",
 "This counter ask is gone.": "ఈ కౌంటర్ ప్రశ్న ఇక లేదు.",
 "This item can't be billed from the card. Open the bill.": "ఈ సరుకు కార్డ్ నుంచి బిల్లు వేయలేను. బిల్లు పేజీ తెరవండి.",
-"This one needs the bill page.": "దీనికి బిల్లు పేజీ కావాలి."
+"This one needs the bill page.": "దీనికి బిల్లు పేజీ కావాలి.",
+"Say yes or no.": "అవును లేదా కాదు చెప్పండి.",
+"Say the selling price.": "అమ్మే ధర చెప్పండి.",
+"Unknown unit.": "ఈ కొలత తెలియదు.",
+"Only the owner or a manager adds a new item.": "కొత్త సరుకును యజమాని లేదా మేనేజర్ మాత్రమే చేర్చగలరు.",
+"This new item is not on the card any more.": "ఈ కొత్త సరుకు ఇప్పుడు కార్డులో లేదు."
 }
