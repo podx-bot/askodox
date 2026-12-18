@@ -8,6 +8,8 @@ void main() {
     expect(askodoxAsksOwnMoney('did the payment come to my account'), isTrue);
     expect(askodoxAsksOwnMoney('मेरे बैंक से पैसे कट गए क्या'), isTrue);
     expect(askodoxAsksOwnMoney('Money deducted but order not confirmed'), isFalse, reason: 'an order complaint goes to support');
+    expect(askodoxAsksOwnMoney('ఎనిమిది వందల రూపాయల చొక్కా మీద పదిహేను శాతం తగ్గింపు ఉంది. ఎంత కట్టాలి?'), isFalse,
+        reason: 'phone test 2026-12-18: "how much to pay" for a discount is not money moving');
   });
 
   test('shop, price and how-to questions are not own-money questions', () {
