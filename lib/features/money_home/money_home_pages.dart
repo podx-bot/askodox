@@ -50,7 +50,8 @@ class AskodoxLaunchPage {
 /// like"): their pages go back on the screen; the person's own folders stay.
 const askodoxRetiredFolderIds = {'shops', 'mine', 'money', 'hotel', 'items', 'shopset', 'staff'};
 
-/// The default folders' names (the person renames them; the ids stay).
+/// The folders' names by id (the person renames them; the ids stay): the retired ones above, and the step groups
+/// (owner 2026-12-18): one folder per job, its pages in the order the job is done.
 const askodoxLaunchFolderNames = <String, (String, String)>{
   'shops': ('Shops', 'షాప్‌లు'),
   'mine': ('My settings', 'నా సెట్టింగ్స్'),
@@ -59,7 +60,51 @@ const askodoxLaunchFolderNames = <String, (String, String)>{
   'items': ('Items', 'ఐటమ్స్'),
   'shopset': ('Shop settings', 'షాప్ సెట్టింగ్స్'),
   'staff': ('Staff', 'సిబ్బంది'),
+  ...askodoxStepFolderNames,
 };
+
+/// The step groups (owner 2026-12-18: "one group per job, step 1 to the last step; the person can still move / regroup
+/// / hide like a phone"). Ids start with `step.` so they are never taken for the retired folders.
+const askodoxStepFolderNames = <String, (String, String)>{
+  'step.sell': ('Selling & bills', 'అమ్మకం & బిల్లులు'),
+  'step.orders': ('Orders & delivery', 'ఆర్డర్లు & డెలివరీ'),
+  'step.kit': ('Bookings & visits', 'బుకింగ్స్ & సేవలు'),
+  'step.items': ('Items', 'ఐటమ్స్'),
+  'step.camera': ('Cameras', 'కెమెరాలు'),
+  'step.me': ('My work', 'నా పని'),
+  'step.staff': ('Staff', 'సిబ్బంది'),
+  'step.customers': ('Customers', 'కస్టమర్లు'),
+  'step.accounts': ('Accounts & reports', 'లెక్కలు & రిపోర్ట్స్'),
+  'step.ai': ('AI help', 'AI సహాయం'),
+  'step.settings': ('Shop settings', 'షాప్ సెట్టింగ్స్'),
+  'step.bmoney': ('My money', 'నా డబ్బు'),
+  'step.bbuy': ('Buying', 'కొనడం'),
+  'step.bbook': ('Bookings & visits', 'బుకింగ్స్ & సేవలు'),
+  'step.bwork': ('Work', 'పని'),
+  'step.bcamera': ('Camera', 'కెమెరా'),
+  'step.bhome': ('My home', 'నా ఇల్లు'),
+  'step.bhelp': ('Advice & help', 'సలహా & సహాయం'),
+};
+
+/// Step groups whose pages are a real order of work (step 1, 2, 3 show inside the open folder). The others are a set
+/// of pages of one kind with no order.
+const askodoxNumberedStepFolders = {
+  'step.sell', 'step.orders', 'step.items', 'step.camera', 'step.staff', 'step.customers', 'step.bbuy', 'step.bwork',
+};
+
+/// The shipped screen for one side. The step groups are for the side page (కొను / అమ్ము, the home grid the owner
+/// asked about on 2026-12-18); the Money tab is a short money-only screen, so there every page stays on its own.
+AskodoxLaunchLayout askodoxShippedLayout({required bool seller, required bool side}) {
+  final l = seller ? askodoxSellerShippedLayout() : askodoxBuyerShippedLayout();
+  if (side) return l;
+  return AskodoxLaunchLayout([for (final e in l.entries) for (final p in e.pages) AskodoxLaunchEntry.page(p)]);
+}
+
+/// Which step group each page belongs to in [shipped] (pages standing on their own have none).
+Map<String, String> askodoxStepHomes(AskodoxLaunchLayout shipped) => {
+      for (final e in shipped.entries)
+        if (e.isFolder && e.folder!.startsWith('step.')) for (final c in e.children) c: e.folder!,
+    };
 
 String askodoxLaunchFolderName(String id, bool te) {
   final n = askodoxLaunchFolderNames[id];
@@ -178,7 +223,9 @@ const askodoxMoneySectionIds = {
 
 /// Owner phone 2026-12-16 ("the bill page is not on my business page -- bill, invoice and counter must be here"): the
 /// billing pages are a shop's main work, so they stand on the business page AND in Money.
-const askodoxBothSectionIds = {'s.bill', 's.counter', 's.history'};
+/// Owner 2026-12-18 (step groups): the whole selling job, step by step (collect, bills, dues, day close), stands on the
+/// business page in its group too, and stays in Money.
+const askodoxBothSectionIds = {'s.bill', 's.counter', 's.history', 's.collect', 's.bills', 's.dues', 's.day'};
 
 /// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
 List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) => [
@@ -186,9 +233,25 @@ List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String se
         if (askodoxBothSectionIds.contains(p.id) || askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p
     ];
 
-/// Every page on its own (no folders): the person makes their own.
-AskodoxLaunchLayout askodoxBuyerShippedLayout() =>
-    AskodoxLaunchLayout([for (final p in askodoxBuyerPages) AskodoxLaunchEntry.page(p.id)]);
+/// The Buyer screen as shipped (owner 2026-12-18): QR and Payment voice first on their own, then one step group per
+/// job. A group keeps only the pages this phone has; one page left = that page on its own (`fitTo`).
+AskodoxLaunchLayout askodoxBuyerShippedLayout() => const AskodoxLaunchLayout([
+      AskodoxLaunchEntry.page('b.qr'),
+      AskodoxLaunchEntry.page('b.voice'),
+      AskodoxLaunchEntry.folder('step.bmoney', '',
+          ['b.apps', 'b.language', 'b.bills', 'b.dues', 'b.duephoto', 'b.returns', 'b.vault']),
+      AskodoxLaunchEntry.folder('step.bbuy', '', [
+        'b.directory', 'b.following', 'b.shopfeed', 'b.ordercode', 'b.cart', 'b.updates', 'b.groupbuy', 'b.posts',
+        'b.prescription',
+      ]),
+      AskodoxLaunchEntry.folder('step.bbook', '',
+          ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups', 'b.health']),
+      AskodoxLaunchEntry.folder('step.bwork', '', ['b.work', 'b.hire', 'b.deliveries']),
+      AskodoxLaunchEntry.folder('step.bcamera', '', ['b.cameraai', 'b.creatorcam', 'b.buddy', 'b.reels']),
+      AskodoxLaunchEntry.folder('step.bhome', '', ['b.myhome', 'b.kitchen']),
+      AskodoxLaunchEntry.folder('step.bhelp', '',
+          ['b.meeting', 'b.mentor', 'b.skills', 'b.solutions', 'b.story', 'b.rights', 'b.moneystudy']),
+    ]);
 
 // ------------------------------------------------------------------------------------------------ Seller (అమ్ము)
 
@@ -275,7 +338,7 @@ const _sellerSpecs = <_SellerSpec>[
       tool: 'suppliers', perm: 'purchases', need: 'yield'),
   _SellerSpec('s.op', 'orders.op', 'OP & doctors', 'OP & డాక్టర్లు', Icons.local_hospital_rounded, AskodoxLook.accentText,
       tool: 'customers|sale', perm: 'customers', flow: '9'),
-  _SellerSpec('s.kiosk', 'orders.kiosk', 'Entrance tab', 'ఎంట్రన్స్ టాబ్', Icons.tablet_mac_rounded, AskodoxLook.accentText,
+  _SellerSpec('s.opkiosk', 'orders.kiosk', 'Entrance tab', 'ఎంట్రన్స్ టాబ్', Icons.tablet_mac_rounded, AskodoxLook.accentText,
       tool: 'customers|sale', perm: 'customers', flow: '9'),
   _SellerSpec('s.pharmacy', 'orders.pharmacy', 'Pharmacy prescriptions', 'మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు',
       Icons.medication_rounded, AskodoxLook.good, tool: 'customers|sale', perm: 'customers', flow: '9'),
@@ -354,6 +417,45 @@ const _sellerSpecs = <_SellerSpec>[
   _SellerSpec('s.selfshop', 'settings.selfshop', 'Self-shopping', 'సెల్ఫ్ షాపింగ్', Icons.shopping_cart_rounded,
       Color(0xFF2B823E), tool: 'selfshop', perm: 'settings', need: 'selfshop'),
   // Owner 2026-11-24: the "AI agents" page was unclear -- asking / doing things by voice lives in the guide + chat.
+  // Owner 2026-12-18 (audit): pages that only opened from inside other pages (the old dashboard, a chat word, another
+  // page's button) get a tile of their own, in their step group. Each one's gate matches the server's tool ticks.
+  _SellerSpec('s.collect', 'pos.collect', 'Collect by UPI', 'UPI తో కట్టించుకోండి', Icons.qr_code_scanner_rounded,
+      Color(0xFF2B823E), tool: 'collect|customers', perm: 'collect'),
+  _SellerSpec('s.bills', 'pos.invoices', 'Bills', 'బిల్లులు', Icons.receipt_long_rounded, Color(0xFF0F5E63),
+      tool: 'bills', perm: 'return|cancel'),
+  _SellerSpec('s.prices', 'pos.prices', 'Change prices at once', 'ధరలు ఒకేసారి మార్చు', Icons.price_change_rounded,
+      Color(0xFFCA4816), tool: 'items', perm: 'products'),
+  _SellerSpec('s.expiry', 'pos.stock-report', 'Expiry & stock value', 'ఎక్స్‌పైరీ & స్టాక్ విలువ', Icons.event_busy_rounded,
+      Color(0xFFC15315), tool: 'stock', perm: 'stock'),
+  _SellerSpec('s.purchaseorders', 'pos.purchase-orders', 'Purchase orders', 'కొనుగోలు ఆర్డర్లు', Icons.assignment_rounded,
+      Color(0xFFC15315), tool: 'suppliers', perm: 'purchases'),
+  _SellerSpec('s.camtrial', 'pos.camera-trial', 'Camera trial', 'కెమెరా ట్రయల్', Icons.videocam_outlined,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.cameraeyes', 'pos.camera-eyes', 'Camera eyes', 'కెమెరా కళ్ళు', Icons.visibility_rounded,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.camerawork', 'pos.camera-work', 'Do it with the camera', 'కెమెరాతో పని', Icons.photo_camera_rounded,
+      AskodoxLook.accentText, tool: 'camerawork', perm: 'sell'),
+  _SellerSpec('s.cameraai', 'pos.camera-ai', 'Camera AI', 'కెమెరా AI', Icons.center_focus_strong_rounded,
+      AskodoxLook.accentText, tool: 'cameraai', perm: 'sell'),
+  _SellerSpec('s.camerajobs', 'pos.camera-jobs', 'Camera jobs', 'కెమెరా పనులు', Icons.assignment_ind_rounded,
+      AskodoxLook.accentText, tool: 'camerajobs', perm: 'sell'),
+  // The staff list: every person's month opens from it (it had no tile of its own).
+  _SellerSpec('s.staffall', 'biz.staff', 'Staff & attendance', 'సిబ్బంది & హాజరు', Icons.people_alt_rounded,
+      Color(0xFF27815C), tool: 'staff', perm: 'members'),
+  _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.call_split_rounded, Color(0xFF297F74),
+      tool: 'staff', perm: 'members'),
+  _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, Color(0xFFCA4816),
+      who: 'owner'),
+  _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, Color(0xFFCA4816),
+      who: 'owner'),
+  _SellerSpec('s.brief', 'pos.brief', 'Today in the shop', 'షాప్‌లో ఈ రోజు', Icons.wb_sunny_rounded,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.noticed', 'pos.automations', 'ASKODOX noticed', 'ASKODOX గమనించింది', Icons.notifications_active_rounded,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.advance', 'pos.advance', 'Shop advance', 'షాప్ అడ్వాన్స్', Icons.savings_rounded, Color(0xFF27815C),
+      tool: 'advance', perm: 'settings'),
+  _SellerSpec('s.plans', 'pos.plans', 'Shop plans', 'షాప్ ప్లాన్‌లు', Icons.workspace_premium_rounded,
+      AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.reportset', 'reports.settings', 'Report settings', 'రిపోర్ట్ సెట్టింగ్స్', Icons.edit_calendar_rounded,
       Color(0xFF4E3C2A), who: 'owner'),
 ];
@@ -366,6 +468,10 @@ String _sellerRoute(String id, String page) => switch (page) {
       'staff.kiosk' => '/biz/$id/staff/kiosk',
       'staff.setup' => '/biz/$id/staff/setup',
       'staff.me' => '/biz/$id/staff/person/me',
+      'staff.split' => '/biz/$id/staff/split',
+      'biz.staff' => '/biz/$id/staff',
+      // Owner 2026-12-18: the shop's own pages that had no tile ('pos.collect' -> /pos/<id>/collect).
+      _ when page.startsWith('pos.') => '/pos/$id/${page.substring(4)}',
       _ => askodoxBizRoute(id, page),
     };
 
@@ -427,66 +533,34 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
   return out;
 }
 
-/// Every page on its own (no folders): the person makes their own.
+/// The Seller screen as shipped (owner 2026-12-18): bill, counter bill and bill history first on their own (owner
+/// 2026-12-16), check in for everyone, then one step group per job, its pages in the order the job is done. A group
+/// keeps only the pages this person / this shop has (role, ticks, kind of business); one page left = that page alone.
 AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.bill'),
       AskodoxLaunchEntry.page('s.counter'),
       AskodoxLaunchEntry.page('s.history'),
-      AskodoxLaunchEntry.page('s.orders'),
-      AskodoxLaunchEntry.page('s.send'),
-      AskodoxLaunchEntry.page('s.team'),
-      AskodoxLaunchEntry.page('s.branches'),
-      AskodoxLaunchEntry.page('s.meeting'),
-      AskodoxLaunchEntry.page('s.mentor'),
-      AskodoxLaunchEntry.page('s.reels'),
-      AskodoxLaunchEntry.page('s.agentstudy'),
-      AskodoxLaunchEntry.page('s.deskphone'),
-      AskodoxLaunchEntry.page('s.camstudy'),
-      AskodoxLaunchEntry.page('s.shopcams'),
-      AskodoxLaunchEntry.page('s.bookings'),
-      AskodoxLaunchEntry.page('s.seats'),
-      AskodoxLaunchEntry.page('s.jobs'),
-      AskodoxLaunchEntry.page('s.monthly'),
-      AskodoxLaunchEntry.page('s.op'),
-      AskodoxLaunchEntry.page('s.kiosk'),
-      AskodoxLaunchEntry.page('s.pharmacy'),
-      AskodoxLaunchEntry.page('s.rx'),
-      AskodoxLaunchEntry.page('s.print'),
-      AskodoxLaunchEntry.page('s.followups'),
-      AskodoxLaunchEntry.page('s.members'),
-      AskodoxLaunchEntry.page('s.school'),
-      AskodoxLaunchEntry.page('s.yield'),
       AskodoxLaunchEntry.page('s.checkin'),
-      AskodoxLaunchEntry.page('s.attendance'),
-      AskodoxLaunchEntry.page('s.mymonth'),
-      AskodoxLaunchEntry.page('s.dues'),
-      AskodoxLaunchEntry.page('s.qr'),
-      AskodoxLaunchEntry.page('s.link'),
-      AskodoxLaunchEntry.page('s.voice'),
-      AskodoxLaunchEntry.page('s.sales'),
-      AskodoxLaunchEntry.page('s.reports'),
-      AskodoxLaunchEntry.page('s.tables'),
-      AskodoxLaunchEntry.page('s.kitchen'),
-      AskodoxLaunchEntry.page('s.menu'),
-      AskodoxLaunchEntry.page('s.tasks'),
-      AskodoxLaunchEntry.page('s.customers'),
-      AskodoxLaunchEntry.page('s.crm'),
-      AskodoxLaunchEntry.page('s.cashbook'),
-      AskodoxLaunchEntry.page('s.day'),
-      AskodoxLaunchEntry.page('s.gst'),
-      AskodoxLaunchEntry.page('s.purchases'),
-      AskodoxLaunchEntry.page('s.sort'),
-      AskodoxLaunchEntry.page('s.salary'),
-      AskodoxLaunchEntry.page('s.people'),
-      AskodoxLaunchEntry.page('s.kiosk'),
-      AskodoxLaunchEntry.page('s.attsetup'),
-      AskodoxLaunchEntry.page('s.post'),
-      AskodoxLaunchEntry.page('s.page'),
-      AskodoxLaunchEntry.page('s.orderalerts'),
-      AskodoxLaunchEntry.page('s.qrcodes'),
-      AskodoxLaunchEntry.page('s.details'),
-      AskodoxLaunchEntry.page('s.printer'),
-      AskodoxLaunchEntry.page('s.selfshop'),
-      AskodoxLaunchEntry.page('s.agents'),
-      AskodoxLaunchEntry.page('s.reportset'),
+      AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.bills', 's.dues', 's.day']),
+      AskodoxLaunchEntry.folder('step.orders', '', [
+        's.qrcodes', 's.deskphone', 's.orders', 's.split', 's.tables', 's.kitchen', 's.print', 's.rx', 's.send',
+      ]),
+      AskodoxLaunchEntry.folder('step.kit', '', [
+        's.bookings', 's.seats', 's.jobs', 's.monthly', 's.members', 's.school', 's.opkiosk', 's.op', 's.pharmacy',
+        's.followups',
+      ]),
+      AskodoxLaunchEntry.folder('step.items', '', [
+        's.menu', 's.additem', 's.sort', 's.prices', 's.stock', 's.expiry', 's.purchaseorders', 's.purchases', 's.yield',
+      ]),
+      AskodoxLaunchEntry.folder('step.camera', '', [
+        's.camtrial', 's.camstudy', 's.shopcams', 's.cameraeyes', 's.camerawork', 's.cameraai', 's.camerajobs',
+      ]),
+      AskodoxLaunchEntry.folder('step.me', '', ['s.attendance', 's.tasks', 's.mymonth']),
+      AskodoxLaunchEntry.folder('step.staff', '', ['s.people', 's.attsetup', 's.kiosk', 's.staffall', 's.salary', 's.team']),
+      AskodoxLaunchEntry.folder('step.customers', '',
+          ['s.link', 's.page', 's.customers', 's.crm', 's.bargains', 's.returns', 's.post', 's.reels']),
+      AskodoxLaunchEntry.folder('step.accounts', '',
+          ['s.qr', 's.voice', 's.sales', 's.reports', 's.cashbook', 's.gst', 's.reportset']),
+      AskodoxLaunchEntry.folder('step.ai', '', ['s.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy', 's.branches']),
+      AskodoxLaunchEntry.folder('step.settings', '', ['s.details', 's.printer', 's.selfshop', 's.advance', 's.plans']),
     ]);

@@ -45,6 +45,13 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/pos/<id>/camera-jobs': ('Camera jobs', 'కెమెరా పనులు'),
   '/pos/<id>/camera-work': ('Do it with the camera', 'కెమెరాతో పని'),
   '/pos/<id>/camera-ai': ('Camera AI', 'కెమెరా AI'),
+  // Owner 2026-12-18 (step groups): pages that only opened from inside other pages now have a tile of their own.
+  '/pos/<id>/prices': ('Change prices at once', 'ధరలు ఒకేసారి మార్చు'),
+  '/pos/<id>/purchase-orders': ('Purchase orders', 'కొనుగోలు ఆర్డర్లు'),
+  '/pos/<id>/automations': ('ASKODOX noticed', 'ASKODOX గమనించింది'),
+  '/pos/<id>/brief': ('Today in the shop', 'షాప్‌లో ఈ రోజు'),
+  '/pos/<id>/plans': ('Shop plans', 'షాప్ ప్లాన్‌లు'),
+  '/biz/<id>/staff': ('Staff & attendance', 'సిబ్బంది & హాజరు'),
 };
 
 /// `/my-shop/<tool>` (chat + pins, "the person's own shop") -> the shop page it opens.
