@@ -68,6 +68,45 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraJobsWhere(String id, String q) async {
+    calls.add('where $q');
+    if (q == 'soap') return {'q': q, 'found': <Object>[], 'none_te': 'లేదు', 'none_en': 'No item or rack by this name.'};
+    return {
+      'q': q,
+      'found': [
+        {'name': 'Sunflower Oil 1L', 'te': 'ఆయిల్: 9 pcs', 'en': "Sunflower Oil 1L: 9 pcs in stock · Aisle 4 camera, rack 'Oil': half (10:42)"}
+      ],
+    };
+  }
+
+  @override
+  Future<AskodoxJson> cameraJobsGate(String id, String b64) async {
+    calls.add('gate ${b64.length}');
+    return {'result': 'different', 'cart': 14, 'bill': 12, 'token': 'tk1', 'te': 'బండిలో 14, బిల్లులో 12',
+            'en': '14 in the cart, 12 on the bill: please look once (there may be free goods)'};
+  }
+
+  @override
+  Future<AskodoxJson> cameraJobsGateAnswer(String id, String token, String answer) async {
+    calls.add('gate-answer $token $answer');
+    return {'ok': true};
+  }
+
+  @override
+  Future<AskodoxJson> cameraChain() async {
+    calls.add('chain');
+    return {
+      'help_te': 'ఇప్పుడు చూడాల్సిన షాపు: Mart B',
+      'help_en': 'Shop to look at now: Mart B (red alarms 1, open work 2)',
+      'mine': [
+        {'id': 'b2', 'name': 'Mart B', 'red': 1, 'open': 2, 'camera': 0, 'hand': 0, 'avg_fix_min': null, 'bills': 40},
+        {'id': 'b1', 'name': 'Mart A', 'red': 0, 'open': 0, 'camera': 5, 'hand': 1, 'avg_fix_min': 12, 'bills': 90},
+      ],
+      'watched': <Object>[],
+    };
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -293,5 +332,86 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('These need a DVR / IP camera'), findsOneWidget);
     expect(find.byKey(const Key('askodoxChecksQueueMore')), findsNothing);
+  });
+
+  testWidgets('slice 5: anyone asks where an item is; the boss sees expiry and slow goods', (tester) async {
+    final boss = {
+      ..._boss(on: true),
+      'team': {
+        'day': '2026-12-18',
+        'rows': [
+          {'key': 'goods_age', 'te': 'ఎక్స్‌పైరీ', 'en': 'Expiry and slow goods', 'ready': true, 'route': 'stock-report',
+           'dates': true, 'expired': 1, 'soon': 2, 'soon_days': 7, 'slow': 3, 'slow_days': 14},
+        ],
+        'questions': <Object>[],
+        'stopped': false,
+      },
+    };
+    final repo = await _pump(tester, _Repo(boss));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Expired 1 · expire within 7 days 2'), findsOneWidget);
+    expect(find.textContaining('not sold once in 14 days: 3'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxJobsWhereBox')), 'sunflower oil');
+    await tester.tap(find.byKey(const Key('askodoxJobsWhereAsk')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("rack 'Oil': half"), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxJobsWhereBox')), 'soap');
+    await tester.tap(find.byKey(const Key('askodoxJobsWhereAsk')));
+    await tester.pumpAndSettle();
+    expect(find.text('No item or rack by this name.'), findsOneWidget);
+    expect(repo.calls, ['where sunflower oil', 'where soap']);
+  });
+
+  testWidgets('slice 5: the guard sends a blurred cart + bill photo and only answers fine / different', (tester) async {
+    final guard = {
+      'role': 'attendant', 'boss': false, 'on': true, 'my_jobs': ['security'], 'jobs': _jobs, 'items': <Object>[],
+      'not_yet': <Object>[], 'gate_ok': true, 'totals': {'made': 0, 'camera': 0, 'hand': 0, 'time': 0, 'open': 0},
+    };
+    final repo = _Repo(guard);
+    tester.view.physicalSize = const Size(360, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      askodoxPosRepositoryProvider.overrideWithValue(repo),
+      askodoxGatePhotoProvider.overrideWithValue(() async => [1, 2, 3]),
+    ], child: const MaterialApp(home: AskodoxCameraJobsScreen(businessId: 'b1'))));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('It never stops anyone'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxJobsGatePhoto')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxJobsGateResult-different')), findsOneWidget);
+    expect(find.textContaining('thief'), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxJobsGateFine')));
+    await tester.pumpAndSettle();
+    expect(find.text('Noted.'), findsOneWidget);
+    expect(repo.calls, ['gate 4', 'gate-answer tk1 fine']);
+  });
+
+  testWidgets('slice 5: no gate card for people without the security job', (tester) async {
+    final cashier = {
+      'role': 'cashier', 'boss': false, 'on': true, 'my_jobs': ['bill'], 'jobs': _jobs, 'items': <Object>[],
+      'not_yet': <Object>[], 'gate_ok': false, 'totals': {'made': 0, 'camera': 0, 'hand': 0, 'time': 0, 'open': 0},
+    };
+    await _pump(tester, _Repo(cashier));
+    expect(find.byKey(const Key('askodoxJobsGate')), findsNothing);
+    expect(find.byKey(const Key('askodoxJobsWhere')), findsOneWidget);
+  });
+
+  testWidgets('slice 6: an owner of many shops opens all shops, the one needing help first', (tester) async {
+    final repo = await _pump(tester, _Repo({..._boss(on: true), 'chain_ok': true}));
+    await tester.tap(find.byKey(const Key('askodoxJobsChain')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Shop to look at now: Mart B'), findsOneWidget);
+    expect(find.text('My shops'), findsOneWidget);
+    expect(find.text('Shops I watch'), findsNothing);
+    expect(find.textContaining('avg 12 min'), findsOneWidget);
+    expect(repo.calls, ['chain']);
+  });
+
+  testWidgets('slice 6: no all-shops button with one shop', (tester) async {
+    await _pump(tester, _Repo(_boss(on: true)));
+    expect(find.byKey(const Key('askodoxJobsChain')), findsNothing);
   });
 }
