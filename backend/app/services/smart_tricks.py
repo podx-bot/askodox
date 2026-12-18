@@ -27,6 +27,19 @@ def _num(name: str, value: Any, *, minimum: float = 0.0, allow_zero: bool = True
 
 EVIDENCE_RULE = ("Computed only from the numbers you entered. ASKODOX does not invent prices, discounts or "
                  "availability; check current prices before deciding.")
+# Owner phone test 2026-12-18: a Telugu reader got this line in English on the chat card. The card shows the line in
+# the person's language, or not at all (the answer above it already says the same in their words).
+EVIDENCE_RULE_BY_LANGUAGE = {
+    "en": EVIDENCE_RULE,
+    "te": "మీరు ఇచ్చిన అంకెలతో మాత్రమే లెక్క వేస్తాం. ధరలు, తగ్గింపులు మేము ఊహించం; కొనే ముందు ఈరోజు ధర చూసుకోండి.",
+    "hi": "हिसाब सिर्फ़ आपके दिए नंबरों से होता है। ASKODOX दाम या छूट अपनी तरफ़ से नहीं बताता; खरीदने से पहले आज का दाम देख लें।",
+}
+
+
+def evidence_rule(language: str | None) -> str:
+    """The line in the person's language; '' for a language without one (never English to a non-English reader)."""
+    lang = str(language or "en").lower().split("-")[0].split("_")[0] or "en"
+    return EVIDENCE_RULE_BY_LANGUAGE.get(lang, "")
 
 
 def unit_price(options: List[Dict[str, Any]]) -> Dict[str, Any]:
