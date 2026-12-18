@@ -16,7 +16,7 @@ final _moneyWord = RegExp(
 );
 final _moveWord = RegExp(
   r'debit|credit|deduct|\bcut\b|cut off|received|\bcame\b|\bcome\b|\bgot\b|sent|spent|'
-  r'కట్|డెబిట్|క్రెడిట్|పడ్డ|పడింది|వచ్చ|అంద|జమ|కొట్టే|తీసు|వెళ్ళ|వెళ్లా|పోయ|'
+  r'కట్ అయ|కట్అయ|కట్ ఆయ|కట్ చేశ|డెబిట్|క్రెడిట్|పడ్డ|పడింది|వచ్చ|అంద|జమ|కొట్టే|తీసు|వెళ్ళ|వెళ్లా|పోయ|'
   r'कट|जमा|आए|आया|गए|गया|निकल',
   caseSensitive: false,
 );
@@ -53,7 +53,9 @@ String askodoxMoneyFactsGuidance(Iterable<Map<String, Object?>> events, {int lim
         '${_rupees(i.amountPaise)} · ${i.title} · via $how · '
         '${i.confirmed.isNotEmpty ? 'confirmed by a registered bank SMS' : 'seen only in an app notification / SMS, not bank-confirmed'}');
   }
-  return 'The person asks whether money was cut from their bank or came in. ASKODOX cannot see any bank account. '
+  return 'These records are for a question about whether money was cut from the person\'s bank or came in. If '
+      'their message is about something else (a price, a discount, a bill to work out, a sum), ignore the records '
+      'below completely and just answer their question. ASKODOX cannot see any bank account. '
       'The ONLY facts available are this phone\'s own payment records below (what this phone\'s payment-app '
       'notifications and bank SMS showed, newest first). Answer ONLY from them, in the language of the conversation, '
       'in two or three short sentences: say the matching record (amount, in or out, time, app or bank) if there is '
