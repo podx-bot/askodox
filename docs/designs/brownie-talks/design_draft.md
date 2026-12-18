@@ -25,3 +25,19 @@ is hidden), and the old app's drawn puppy "Banti" gets the real dog in its share
 - The answer model may start with `[do:<id>]` (`buddy_acts.py`, decided by meaning, no word list); the app plays that clip under her voice. An act whose clip is not on the server is never offered: adding the file needs no patch.
 - The separate "Walk, party" strip is gone (owner: not needed); "My own pet's video" moved to the picker.
 - Touch = tickle clip, page open / after food = tail, left alone 20 s = tail / joy, hungry on an empty tummy, asleep at night (6 times at most). Any tap ends what she is doing.
+
+## Sings, gives speeches, dances; her mouth matches (owner 2026-12-18)
+Owner, after testing on his phone: any song or speech when asked; "I make the music, you dance"; the talking does not match and
+the face looks swollen; the biscuit / chicken could not be seen; tickle = rolling on her back like his photos; head stroked;
+shy; cross.
+1. Mouth: no talking loop any more. One steady face + five mouth pictures + closed eyes (`brownie-mouth-0..4`, `brownie-blink`, cut
+   from her own talking clip), picked by the loudness of the voice every 90 ms (`askodoxBrownieMouth`). Loop = fallback only.
+2. Song = ready ones first (`buddy_acts.SONGS`, our own words and tune, Telugu), else four new lines on the asked topic, sung by
+   the app voice (`[singing]`, full model) over our soft drums (`brownie-bed`). Never words or tune of a real song.
+3. Speech = about 40 words, the podium clip goes on until the voice ends.
+4. Dance = her line, then our beat (`brownie-beat`), 15 s. "I make the music" = act `my_music`, only for an app that says it can: the
+   mic is a loudness meter, the recording is thrown away, 12 s of quiet or 60 s ends it, a tap ends it.
+5. Singing, speech and dance clips repeat as long as the sound does (`askodoxBrownieGoesOn`).
+6. Food clips made again as -v2 (asked first, -v1 after). Words stand above the picture, never over it.
+7. Touch on the head (upper 40 %, or a stroke there) = `pat`; elsewhere = tickle; too much tickling = she sulks.
+8. An older app: sing / speech / dance play the clip once and the sound goes on (its -v1 food clips stay).

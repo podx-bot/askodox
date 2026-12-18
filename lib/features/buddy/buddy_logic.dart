@@ -70,9 +70,9 @@ const askodoxBuddyFoods = <String, List<AskodoxBuddyFood>>{
 /// The server's fixed lines, word for word (backend/app/services/buddy.py LINES).
 const askodoxBuddyLines = <String, Map<String, String>>{
   'hello': {
-    'te': 'హాయ్! నాతో మాట్లాడు, నీ మాటలు నేను సరదాగా మళ్ళీ చెప్తాను!',
-    'en': 'Hi! Talk to me, and I will say it back in my funny voice!',
-    'hi': 'हाय! मुझसे बात करो, मैं तुम्हारी बात मज़ेदार आवाज़ में दोहराऊँगा!',
+    'te': 'హాయ్! నాతో మాట్లాడు. పాట పాడమను, పాడి వినిపిస్తాను!',
+    'en': 'Hi! Talk to me. Ask me for a song, and I will sing it!',
+    'hi': 'हाय! मुझसे बात करो। गाना माँगो, मैं गाकर सुनाऊँगी!',
   },
   'yum': {'te': 'ఆహా, చాలా రుచిగా ఉంది!', 'en': 'Yum, that was tasty!', 'hi': 'वाह, बहुत स्वादिष्ट था!'},
   'full': {
@@ -91,6 +91,11 @@ const askodoxBuddyLines = <String, Map<String, String>>{
     'te': 'చాలు చాలు! కొంచెం ఊపిరి తీసుకోనివ్వు.',
     'en': 'Enough, enough! Let me catch my breath.',
     'hi': 'बस बस! थोड़ा साँस लेने दो।',
+  },
+  'pat': {
+    'te': 'హాయిగా ఉంది! ఇంకా కొంచెం నిమురు.',
+    'en': 'That feels so nice! A little more, please.',
+    'hi': 'बहुत अच्छा लग रहा है! थोड़ा और सहलाओ।',
   },
   'morning': {
     'te': 'శుభోదయం! ఈ రోజు నాకు ఏమైనా తినిపిస్తావా?',
@@ -180,6 +185,33 @@ double askodoxBuddyLevelAt(List<double> levels, int positionMs, {int stepMs = 60
 /// How tall the picture stands while talking (a gentle squash and stretch; the poses are not frame-aligned, so the
 /// mouth is shown by the talk pose + this bounce, never by swapping pictures every 60 ms).
 double askodoxBuddyStretch(double level) => 1.0 + 0.06 * level.clamp(0, 1) - 0.02;
+
+/// Which of Brownie's five mouth pictures fits the voice now (0 = closed). The mouth closes one step at a time, so it
+/// never flickers; it opens at once, because a late mouth is what looks wrong.
+int askodoxBrownieMouth(double level, int last) {
+  final wanted = level < 0.10 ? 0 : (level < 0.26 ? 1 : (level < 0.46 ? 2 : (level < 0.70 ? 3 : 4)));
+  return wanted >= last - 1 ? wanted : last - 1;
+}
+
+/// Acts that go on as long as the sound does (their video repeats).
+const askodoxBrownieGoesOn = {'sing', 'speech', 'dance'};
+
+/// "I make the music, you dance": the sound the mic hears, as dancing or standing still. Knocks and claps have gaps, so she
+/// goes on for 700 ms after each; 12 s of quiet (or a minute in all) ends it. Nothing is kept or sent.
+class AskodoxBrownieMusic {
+  AskodoxBrownieMusic({this.quiet = 1200});
+
+  /// Mic amplitude (0..32767) under which it is only the room.
+  final int quiet;
+  Duration? _heard;
+
+  /// true = dance, false = stand still, null = over.
+  bool? hear(int amplitude, Duration at) {
+    if (amplitude >= quiet) _heard = at;
+    if (at >= const Duration(seconds: 60) || at - (_heard ?? Duration.zero) >= const Duration(seconds: 12)) return null;
+    return _heard != null && at - _heard! <= const Duration(milliseconds: 700);
+  }
+}
 
 // --- the friend's name -----------------------------------------------------------------------------------------
 

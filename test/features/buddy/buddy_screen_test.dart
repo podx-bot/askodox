@@ -263,4 +263,58 @@ void main() {
     expect(askodoxBrownieMood(12, 20, 0), 'hungry');
     expect([askodoxBrownieMood(12, 90, 0), askodoxBrownieMood(12, 90, 1)], ['tail', 'joy']);
   });
+
+  // --- songs, dancing, a mouth that matches (owner 2026-12-18) -----------------------------------------------
+
+  test('the mouth opens at once with the voice and closes one step at a time', () {
+    expect([for (final level in [0.0, 0.2, 0.4, 0.6, 1.0]) askodoxBrownieMouth(level, 0)], [0, 1, 2, 3, 4]);
+    expect(askodoxBrownieMouth(0, 4), 3);
+    expect(askodoxBrownieMouth(0, 1), 0);
+  });
+
+  test('she dances while there is sound, stands still when it stops, and a long quiet ends it', () {
+    final music = AskodoxBrownieMusic();
+    expect(music.hear(200, const Duration(milliseconds: 100)), isFalse); // only the room
+    expect(music.hear(9000, const Duration(seconds: 1)), isTrue);
+    expect(music.hear(200, const Duration(milliseconds: 1500)), isTrue); // between two claps
+    expect(music.hear(200, const Duration(seconds: 3)), isFalse);
+    expect(music.hear(9000, const Duration(seconds: 5)), isTrue);
+    expect(music.hear(200, const Duration(seconds: 17)), isNull);
+    expect(AskodoxBrownieMusic().hear(9000, const Duration(seconds: 60)), isNull);
+  });
+
+  test('a clip made again is asked first, the old one after it', () {
+    expect(askodoxBrownieFiles('chicken'), ['pet-brownie-chicken-v2.mp4', 'pet-brownie-chicken-v1.mp4']);
+    expect(askodoxBrownieFiles('sing'), ['pet-brownie-sing-v1.mp4']);
+  });
+
+  testWidgets('a touch on the head is a stroke, lower down a tickle; she tells what to ask', (tester) async {
+    await _pump(tester, const AskodoxBuddyScreen(),
+        prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'puppy'})});
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBrownieHints')), findsOneWidget);
+    final stage = tester.getRect(find.byKey(const Key('askodoxBuddyStage')));
+    await tester.tapAt(stage.topCenter + const Offset(0, 20));
+    await tester.pump();
+    expect(find.text(askodoxBuddyLine('pat', 'en')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    await tester.tapAt(stage.bottomCenter - const Offset(0, 20));
+    await tester.pump();
+    expect(find.text(askodoxBuddyLine('giggle1', 'en')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('her talking face shows the mouth that fits the loudness', (tester) async {
+    final dot = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+    Widget at(double level) => MaterialApp(
+        home: SizedBox(width: 200, height: 200, child: AskodoxBrownieTalking(pictures: List.filled(6, dot), level: level)));
+    await tester.pumpWidget(at(0));
+    expect(find.byKey(const Key('askodoxBrownieMouth-0')), findsOneWidget);
+    await tester.pumpWidget(at(0.9));
+    expect(find.byKey(const Key('askodoxBrownieMouth-4')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
