@@ -119,6 +119,22 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
     }
   }
 
+  /// "On average N seconds a bill (M bills)" from today's timed bills, and the camera's own figure once it asks.
+  String _speedLine(bool te) {
+    final speed = askodoxPosMap(_day?['bill_speed']);
+    final person = askodoxPosMap(speed['by_person']);
+    final camera = askodoxPosMap(speed['camera']);
+    String part(AskodoxJson m, String teWho, String enWho) {
+      final n = askodoxPosInt(m['bills']);
+      final avg = m['avg_s'];
+      if (n == 0 || avg is! num) return '';
+      final s = avg.round();
+      return te ? '$teWho ఒక బిల్లుకు సగటు $s సెకన్లు ($n బిల్లులు)' : '$enWho $s seconds a bill on average ($n bills)';
+    }
+
+    return [part(person, 'చేతితో', 'By hand'), part(camera, 'కెమెరాతో', 'By camera')].where((p) => p.isNotEmpty).join('\n');
+  }
+
   String _summaryText(bool te) {
     final d = _day ?? const <String, Object?>{};
     final closed = askodoxPosMap(d['closed']);
@@ -130,6 +146,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
             'క్యాష్ ${askodoxStepRupees(_cash)} · ఆన్‌లైన్ ${askodoxStepRupees(_online)}',
             if (closed.isNotEmpty)
               'డ్రాయర్ ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))} · తేడా ${askodoxStepRupees(askodoxPosInt(closed['difference_paise']))}',
+            if (_speedLine(te).isNotEmpty) _speedLine(te),
           ]
         : [
             '$shop · day close ${_date.substring(8)}/${_date.substring(5, 7)}',
@@ -137,6 +154,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
             'Cash ${askodoxStepRupees(_cash)} · online ${askodoxStepRupees(_online)}',
             if (closed.isNotEmpty)
               'Drawer ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))} · difference ${askodoxStepRupees(askodoxPosInt(closed['difference_paise']))}',
+            if (_speedLine(te).isNotEmpty) _speedLine(te),
           ];
     return lines.join('\n');
   }
@@ -254,6 +272,13 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         child: Text(te ? '${askodoxPosInt(_day?['invoices'])} బిల్లులు ఈ రోజు' : '${askodoxPosInt(_day?['invoices'])} bills today',
             style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ),
+      if (_speedLine(te).isNotEmpty)
+        Center(
+          child: Text(_speedLine(te),
+              key: const Key('askodoxDayStepsSpeed'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+        ),
       const SizedBox(height: 18),
       AskodoxStepChoice(
         key: const Key('askodoxDayStepsOnlineOk'),

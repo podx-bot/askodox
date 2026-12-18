@@ -198,6 +198,9 @@ class QuickBillIn(BaseModel):
     rate_bp: int = Field(default=0, ge=0, le=4000)
     notes: str = Field(default="", max_length=200)
     client_txn_id: str = Field(min_length=8, max_length=64)
+    # Counter camera P0: how the bill was made and how long the person took (measured only).
+    way: Optional[str] = Field(default=None, pattern="^(tap|pad|voice|photo)$")
+    took_ms: Optional[int] = Field(default=None, ge=0, le=86_400_000)
 
 
 class AssigneeIn(BaseModel):

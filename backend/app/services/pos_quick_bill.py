@@ -164,6 +164,8 @@ class PosQuickBill:
         if old_number:
             notes = _clean(f"సవరించిన బిల్ ({old_number} బదులు) {notes}", 200)
         invoice_data: Dict[str, Any] = {"lines": lines, "payments": payments, "client_txn_id": txn, "notes": notes}
+        if data.get("way") and data.get("took_ms"):
+            invoice_data.update(way=data["way"], took_ms=data["took_ms"])  # counter camera P0 timing, never checked
         has_customer = any(data.get(k) for k in ("customer_id", "name", "phone"))
         if has_customer:
             customer_id = self._customer(business_id, user, data)
