@@ -124,6 +124,141 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   Widget _muted(String t) =>
       Padding(padding: const EdgeInsets.only(top: 6), child: Text(t, style: const TextStyle(color: AskodoxLook.muted)));
 
+  int _n(Object? v) => int.tryParse('${v ?? ''}') ?? 0;
+
+  Map<String, Object?> _map(Object? v) => v is Map ? Map<String, Object?>.from(v) : const {};
+
+  /// Boards 18/19 (docs/designs/camera-team): each camera is like a helper; shop totals only, one question at a
+  /// time, the boss answers yes / no (later) / stop. Scale and drawer numbers stay sealed on the counter phone.
+  Widget _teamCard() {
+    final team = _map(_view['team']);
+    final rows = _list(team['rows']);
+    final qs = _list(team['questions']);
+    final stopped = team['stopped'] == true;
+    return _card(key: const Key('askodoxTeamReport'), [
+      _title(_te ? 'ఈ రోజు కెమెరా టీమ్' : 'Today\'s camera team'),
+      _muted(_te
+          ? 'ప్రతి కెమెరా ఒక సహాయకుడిలా. ఇవి షాప్ మొత్తం లెక్కలు మాత్రమే, ఎవరి పేరూ లేదు.'
+          : 'Each camera is like a helper. Whole-shop numbers only, no one\'s name.'),
+      for (final r in rows) _teamRow(r),
+      if (qs.isNotEmpty && !stopped) _teamQuestion(qs.first),
+      if (stopped)
+        Row(children: [
+          Expanded(child: _muted(_te ? 'లెక్కల ప్రశ్నలు ఆపారు.' : 'Questions are off.')),
+          TextButton(
+              key: const Key('askodoxTeamOn'),
+              onPressed: _busy ? null : () => _act(() => _repo.cameraJobsTeam(widget.businessId, '', 'on')),
+              child: Text(_te ? 'మళ్లీ అడుగు' : 'Ask again')),
+        ]),
+    ]);
+  }
+
+  String _jobLine(Map<String, Object?> j) => _te
+      ? 'కెమెరా చూసింది ${_n(j['spotted'])} · కెమెరా చూసి అయింది ${_n(j['camera'])} · చేత్తో ${_n(j['hand'])}'
+          '${_n(j['open']) > 0 ? ' · ఇంకా ${_n(j['open'])}' : ''}'
+      : 'Camera spotted ${_n(j['spotted'])} · seen done by the camera ${_n(j['camera'])} · by hand ${_n(j['hand'])}'
+          '${_n(j['open']) > 0 ? ' · ${_n(j['open'])} open' : ''}';
+
+  Widget _teamRow(Map<String, Object?> r) {
+    final key = '${r['key']}';
+    final jobs = _map(r['jobs']);
+    final lines = <String>[];
+    var route = '${r['route'] ?? ''}';
+    switch (key) {
+      case 'bill':
+        final a = _map(r['asks']);
+        lines.add(_te ? 'ఈ రోజు బిల్లులు ${_n(r['bills'])}' : 'Bills today ${_n(r['bills'])}');
+        if (_n(a['yes']) + _n(a['expired']) + _n(a['by_hand']) > 0) {
+          lines.add(_te
+              ? 'కెమెరా అడిగితే అవును ${_n(a['yes'])} · కెమెరా అడిగిన ${_n(a['expired'])} కి జవాబు రాలేదు · చేత్తో బిల్లు ${_n(a['by_hand'])}'
+              : 'Camera asked, yes ${_n(a['yes'])} · no answer came to ${_n(a['expired'])} · billed by hand ${_n(a['by_hand'])}');
+        }
+        if (_n(jobs['spotted']) > 0) lines.add(_jobLine(jobs));
+      case 'eyes':
+        lines.add(r['ready'] == true
+            ? (_te
+                ? 'కాటా బరువులు vs బిల్లులు, డ్రాయర్ తెరిచినవి: కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి నొక్కండి.'
+                : 'Scale weighings vs bills, drawer opens: kept locked on the counter phone. Tap to see.')
+            : '${_te ? r['need_te'] : r['need_en']}');
+        if (r['ready'] != true) route = 'camera-eyes';
+      case 'goods_in':
+        lines.add(_te
+            ? 'కెమెరా చూసిన సరుకు ${_n(jobs['spotted'])} సార్లు · ఈ రోజు సప్లయర్ బిల్లులు ${_n(r['supplier_bills'])}'
+            : 'Goods seen by the camera ${_n(jobs['spotted'])} times · supplier bills today ${_n(r['supplier_bills'])}');
+        route = '';
+      case 'stock':
+        lines.add(_te
+            ? 'ఇప్పుడు ఖాళీ ర్యాక్‌లు ${_n(r['racks_empty'])} / ${_n(r['racks'])}'
+            : 'Racks empty now ${_n(r['racks_empty'])} of ${_n(r['racks'])}');
+        if (_n(jobs['spotted']) > 0) {
+          lines.add(_jobLine(jobs));
+          if (_n(jobs['time']) > 0) {
+            lines.add(_te
+                ? '${_n(jobs['time'])} సార్లు కెమెరా మళ్లీ చూడలేదు, సమయం దాటి మూసేశాం'
+                : '${_n(jobs['time'])} closed by time (the camera did not see them again)');
+          }
+        }
+    }
+    return Container(
+      key: ValueKey('askodoxTeamRow-$key'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+          color: AskodoxLook.cardB, border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(10)),
+      child: InkWell(
+        onTap: route.isEmpty ? null : () => context.push('/pos/${widget.businessId}/$route'),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${_te ? r['te'] : r['en']}',
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+              for (final l in lines) _muted(l),
+            ]),
+          ),
+          if (route.isNotEmpty) const Icon(Icons.chevron_right, color: AskodoxLook.muted),
+        ]),
+      ),
+    );
+  }
+
+  Widget _teamQuestion(Map<String, Object?> q) {
+    final id = '${q['q']}';
+    return Container(
+      key: ValueKey('askodoxTeamQ-$id'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+          color: AskodoxLook.warnBg, border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${_te ? q['te'] : q['en']}', style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
+        _muted(_te
+            ? 'కాదు అంటే రేపు మళ్లీ అడుగుతా. ఆపు అంటే ఈ ప్రశ్నలు అడగను.'
+            : 'No asks again tomorrow. Stop asks no more of these.'),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton(
+              key: const Key('askodoxTeamYes'),
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      final route = '${q['route'] ?? ''}';
+                      await _act(() => _repo.cameraJobsTeam(widget.businessId, id, 'yes'));
+                      if (mounted && route.isNotEmpty) unawaited(context.push('/pos/${widget.businessId}/$route'));
+                    },
+              child: Text(_te ? 'అవును' : 'Yes')),
+          OutlinedButton(
+              key: const Key('askodoxTeamNo'),
+              onPressed: _busy ? null : () => _act(() => _repo.cameraJobsTeam(widget.businessId, id, 'no')),
+              child: Text(_te ? 'కాదు' : 'No')),
+          OutlinedButton(
+              key: const Key('askodoxTeamStop'),
+              onPressed: _busy ? null : () => _act(() => _repo.cameraJobsTeam(widget.businessId, id, 'stop')),
+              child: Text(_te ? 'ఆపు' : 'Stop')),
+        ]),
+      ]),
+    );
+  }
+
   Widget _assignCard() {
     final on = _view['on'] == true;
     final offered = _strs(_view['offered']);
@@ -357,6 +492,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     final body = <Widget>[
       if (_note.isNotEmpty) _card([Text(_note, style: const TextStyle(color: AskodoxLook.warnText))], color: AskodoxLook.warnBg),
       if (_view.isNotEmpty) ...[
+        if (boss && _view['team'] is Map) _teamCard(),
         if (boss) _assignCard(),
         _workCard(),
         if (boss && _view['on'] == true) _nightCard(),

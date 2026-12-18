@@ -1298,6 +1298,9 @@ class AskodoxPosRepository {
       _send('POST', '${_b(id)}/camera-jobs/night', body: {'answer': answer});
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) =>
       _send('POST', '${_b(id)}/camera-jobs/$item/${what == 'going' ? 'going' : 'done'}');
+  /// Team report (boards 18/19): a boss's yes / no (later) / stop / on to one cross-check question.
+  Future<AskodoxJson> cameraJobsTeam(String id, String q, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/team', body: {'q': q, 'answer': answer});
   /// Camera eyes (owner 2026-12-10): plan, the camera phone's own calls (secret header), sealed boxes, night alarm.
   Future<AskodoxJson> eyesPlan(String id) => _send('GET', '${_b(id)}/camera-eyes/plan');
   Future<AskodoxJson> eyesDevice(String id, {String pushToken = '', String kid = ''}) =>

@@ -51,6 +51,16 @@ def night(business_id: str, body: NightIn, request: Request) -> dict:
     return _run(_service(request).night_switch, business_id, _user(request), body.answer)
 
 
+class TeamIn(BaseModel):
+    q: str = Field(default="", max_length=60)
+    answer: Literal["yes", "no", "stop", "on"]
+
+
+@router.post(PREFIX + "/team")
+def team(business_id: str, body: TeamIn, request: Request) -> dict:
+    return _run(_service(request).team_answer, business_id, _user(request), body.q, body.answer)
+
+
 @router.post(PREFIX + "/{item_id}/going")
 def going(business_id: str, item_id: int, request: Request) -> dict:
     return _run(_service(request).mark, business_id, _user(request), item_id, "going")

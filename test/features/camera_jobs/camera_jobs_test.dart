@@ -31,6 +31,21 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraJobsTeam(String id, String q, String answer) async {
+    calls.add('team $answer $q');
+    final team = Map<String, Object?>.from(view['team'] as Map);
+    view = {
+      ...view,
+      'team': {
+        ...team,
+        'questions': <Object>[],
+        'stopped': answer == 'stop' ? true : (answer == 'on' ? false : team['stopped']),
+      },
+    };
+    return view;
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -164,5 +179,55 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxJobsNightYes')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['night stop', 'night yes']);
+  });
+
+  AskodoxJson withTeam({List<Object> questions = const [], bool eyesReady = true}) => {
+        ..._boss(on: true),
+        'team': {
+          'day': '2026-12-18',
+          'stopped': false,
+          'questions': questions,
+          'rows': [
+            {'key': 'bill', 'te': 'బిల్లు కెమెరా', 'en': 'Billing camera', 'ready': true, 'bills': 42,
+             'asks': {'yes': 40, 'expired': 2, 'by_hand': 3},
+             'jobs': {'spotted': 5, 'camera': 3, 'hand': 1, 'time': 0, 'open': 1}, 'route': ''},
+            {'key': 'eyes', 'te': 'కాటా, క్యాష్ డ్రాయర్ (కౌంటర్ ఫోన్)', 'en': 'Scale and cash drawer (counter phone)',
+             'ready': eyesReady, 'route': 'camera-eyes?card=sales', 'need_te': 'కెమెరా కళ్ళు తెరవండి',
+             'need_en': 'These numbers stay locked on the counter phone. Open camera eyes to see them'},
+            {'key': 'goods_in', 'te': 'సరుకు కెమెరా', 'en': 'Goods-in camera', 'ready': true, 'supplier_bills': 0,
+             'jobs': {'spotted': 1, 'camera': 0, 'hand': 0, 'time': 0, 'open': 1}, 'route': 'purchase/new'},
+          ],
+        },
+      };
+
+  testWidgets('team report: one row per camera helper with shop totals only', (tester) async {
+    await _pump(tester, _Repo(withTeam(eyesReady: false)));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('askodoxTeamReport')), findsOneWidget);
+    expect(find.text('Bills today 42'), findsOneWidget);
+    expect(find.textContaining('no answer came to 2'), findsOneWidget);
+    expect(find.textContaining('Camera spotted 5'), findsOneWidget);
+    expect(find.textContaining('Open camera eyes to see them'), findsOneWidget);
+    expect(find.textContaining('supplier bills today 0'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTeamYes')), findsNothing);
+  });
+
+  testWidgets('team question: no asks later, stop turns questions off, ask again turns them on', (tester) async {
+    final q = {'q': 'goods:9', 'route': 'purchase/new', 'te': 'సప్లయర్ బిల్లు', 'en': 'No supplier bill yet. Enter the bill now?'};
+    final repo = await _pump(tester, _Repo(withTeam(questions: [q])));
+    expect(find.text('No supplier bill yet. Enter the bill now?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxTeamNo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTeamNo')), findsNothing);
+    repo.view = withTeam(questions: [q]);
+    await tester.tap(find.byKey(const Key('askodoxJobsNightStop')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxTeamStop')));
+    await tester.pumpAndSettle();
+    expect(find.text('Questions are off.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxTeamOn')));
+    await tester.pumpAndSettle();
+    expect(find.text('Questions are off.'), findsNothing);
+    expect(repo.calls, ['team no goods:9', 'night stop', 'team stop goods:9', 'team on ']);
   });
 }
