@@ -75,6 +75,9 @@ const askodoxShopToolPages = <String, String>{
   'camera-eyes': '/pos/<id>/camera-eyes',
   'camera-work': '/pos/<id>/camera-work',
   'camera-ai': '/pos/<id>/camera-ai',
+  'jobs': '/biz/<id>/jobs',
+  'bookings': '/biz/<id>/bookings',
+  'monthly': '/biz/<id>/monthly',
 };
 
 final _templates = [

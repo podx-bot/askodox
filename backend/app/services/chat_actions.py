@@ -70,6 +70,16 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner canvas 2026-11-29 (StaffAdd): "Sujatha came today, mark attendance" opens today's attendance.
     ("shop_attendance", "/my-shop/attendance", "Today's attendance", "ఈ రోజు హాజరు",
      "mark today's staff attendance: a worker came today, who is absent, half day, staff present list"),
+    # Owner phone test 2026-12-18 (tailoring shop, milk booth): the answer named Job cards / Monthly members but the
+    # button opened Bills -- there was no button for the kit's ways 3-5.
+    ("shop_jobs", "/my-shop/jobs", "Job cards", "జాబ్ కార్డ్స్",
+     "job cards: clothes / items taken in for stitching, repair or service, token number, ready date, tell the "
+     "customer when it is ready (tailor, repair shop, laundry, service centre)"),
+    ("shop_bookings", "/my-shop/bookings", "Bookings", "బుకింగ్స్",
+     "appointments and bookings: who comes when, chairs / rooms / slots, beauty parlour, salon, clinic, lodge rooms"),
+    ("shop_monthly", "/my-shop/monthly", "Monthly members", "నెలవారీ సభ్యులు",
+     "monthly customers and their dues: milk booth (daily litres, monthly bill), tiffin / mess, newspaper, water can, "
+     "tuition fees, who paid this month"),
     # Owner canvas 2026-11-29 (Order): a spoken order split among the staff (each part -> a task to its usual person).
     ("shop_order_split", "/my-shop/split", "Split an order", "ఆర్డర్ పంచు",
      "split a spoken order among my staff: which worker makes / packs which item, send each part as a task to them"),
