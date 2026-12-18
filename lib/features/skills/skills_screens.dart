@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/open_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -148,12 +150,16 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
         title: Text(_te ? 'ఆటో పని' : 'Auto job'),
         actions: [
           if (skill != null)
-            PopupMenuButton<String>(
+            TextButton(
               key: const Key('askodoxSkillMenu'),
-              onSelected: (v) => unawaited(_act(v)),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'remove', child: Text(te ? 'తీసేయి' : 'Remove')),
-              ],
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      if (await askodoxAskYes(context, te ? 'ఈ ఆటో పని తీసేయాలా?' : 'Remove this auto job?', te: te)) {
+                        unawaited(_act('remove'));
+                      }
+                    },
+              child: Text(te ? 'తీసేయి' : 'Remove'),
             ),
         ],
       ),

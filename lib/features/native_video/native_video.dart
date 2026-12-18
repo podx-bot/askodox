@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
@@ -408,20 +410,21 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
                 key: ValueKey('my-video-${v.id}'),
                 child: ListTile(
                   title: Text(v.title),
-                  subtitle: Text(askodoxVideoLifecycleLabel(v.status, _te)),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(askodoxVideoLifecycleLabel(v.status, _te)),
+                    // Owner 2026-12-18: the video's actions were inside a menu -- now in view.
+                    AskodoxOpenActions(padding: const EdgeInsets.only(top: 6), [
+                      for (final a in askodoxVideoOwnerActions(v.status))
+                        AskodoxOpenAction(_actionLabel(a), () async {
+                          await ref.read(nativeVideoRepositoryProvider).act(v.id, a);
+                          _load();
+                        }, key: ValueKey('askodoxMyVideoAct-${v.id}-$a')),
+                    ]),
+                  ]),
                   onTap: () async {
                     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MyVideoDetailScreen(video: v)));
                     _load();
                   },
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (a) async {
-                      await ref.read(nativeVideoRepositoryProvider).act(v.id, a);
-                      _load();
-                    },
-                    itemBuilder: (_) => [
-                      for (final a in askodoxVideoOwnerActions(v.status)) PopupMenuItem(value: a, child: Text(_actionLabel(a))),
-                    ],
-                  ),
                 ),
               ),
           ],

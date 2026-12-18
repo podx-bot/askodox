@@ -91,8 +91,6 @@ void main() {
   testWidgets('desk settings: table asks and welcome open from the menu', (tester) async {
     final api = _Api(reply);
     await _pump(tester, api, const AskodoxDeskSettingsStepsScreen(businessId: 'b1'));
-    await tester.tap(find.byTooltip('More'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxDeskStepsMoreTable')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskStepsTable')), findsOneWidget);

@@ -230,10 +230,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('askodoxMineMore')));
     await tester.tap(find.byKey(const Key('askodoxMineMore')));
     await tester.pumpAndSettle();
-    // remove an app (owner 2026-12-10: the row is one thin line; remove sits behind its ⋮)
+    // remove an app (owner 2026-12-18: remove sits in view under the app)
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.example.bank')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.example.bank')));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppDelete-com.example.bank')));
     await tester.tap(find.byKey(const ValueKey('askodoxMineAppDelete-com.example.bank')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMineConfirmYes')));
@@ -320,15 +319,10 @@ void main() {
     expect(apps.containsKey('com.example.bank'), isTrue);
     // business app -> shop by default; the person can move PhonePe to the shop too (choice inside the row's ⋮)
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app.business')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app.business')));
-    await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app.business')), matching: find.textContaining('✓')), findsOneWidget);
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app')));
-    await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const ValueKey('askodoxMineDest-mine-com.phonepe.app')), matching: find.textContaining('✓')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app')));
     await tester.tap(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app')));
     await tester.pumpAndSettle();
     expect((lastConfig['destinations'] as Map)['com.phonepe.app'], 'shop');

@@ -61,7 +61,7 @@ class _Place extends DeviceLocationGateway {
 }
 
 Future<void> _pump(WidgetTester tester, _Api api, Widget child, {DeviceLocationGateway? place}) async {
-  tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp phone
+  tester.view.physicalSize = const Size(1080, 2880); // 360 x 960 dp (the page's extra buttons now sit in view under the title) phone
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -169,8 +169,6 @@ void main() {
       return _common(method, path) ?? {};
     });
     await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillStepsCalc')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxBillCalcName-0')), 'Rope');

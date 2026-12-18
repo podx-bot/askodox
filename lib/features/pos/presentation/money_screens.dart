@@ -2,6 +2,8 @@ import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -439,10 +441,10 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
 
   // ------------------------------------------------------------------ the one page (owner 2026-11-17)
 
-  String _periodLabel(bool te) {
+  String _periodLabel(bool te, [String? period]) {
     const monthsTe = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
     const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    return switch (_period) {
+    return switch (period ?? _period) {
       'today' => te ? 'ఈ రోజు' : 'Today',
       'week' => te ? 'ఈ వారం' : 'This week',
       'all' => te ? 'అన్నీ' : 'All time',
@@ -570,25 +572,13 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                   icon: const Icon(Icons.search, color: AskodoxLook.sheet),
                   onPressed: () => _openList(search: true),
                 ),
-                PopupMenuButton<String>(
-                  key: const Key('askodoxMoneyPeriod'),
-                  initialValue: _period,
-                  onSelected: (p) => setState(() => _period = p),
-                  itemBuilder: (_) => [
-                    for (final p in const ['today', 'week', 'month', 'all'])
-                      PopupMenuItem(value: p, child: Text(switch (p) {
-                        'today' => te ? 'ఈ రోజు' : 'Today',
-                        'week' => te ? 'ఈ వారం' : 'This week',
-                        'month' => te ? 'ఈ నెల' : 'This month',
-                        _ => te ? 'అన్నీ' : 'All time',
-                      })),
-                  ],
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(color: AskodoxLook.sheet.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
-                    child: Text('${_periodLabel(te)} ▾', style: const TextStyle(color: AskodoxLook.sheet, fontSize: 13)),
-                  ),
-                ),
+              ]),
+              // Owner 2026-12-18: the period was a "▾" menu -- all four choices are in view now, one tap.
+              AskodoxOpenActions(key: const Key('askodoxMoneyPeriod'), onDark: true, padding: const EdgeInsets.fromLTRB(8, 2, 0, 0), [
+                for (final p in const ['today', 'week', 'month', 'all'])
+                  AskodoxOpenAction(_periodLabel(te, p), () => setState(() => _period = p),
+                      key: ValueKey('askodoxMoneyPeriod-$p'),
+                      selected: _period == p),
               ]),
               if (_ownerChoices) ...[
                 const SizedBox(height: 6),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../location/presentation/map_pin_picker.dart';
@@ -73,19 +75,14 @@ class _AskodoxFulfilmentPanelState extends ConsumerState<AskodoxFulfilmentPanel>
           Expanded(
               child: Text('${t('Delivery', 'డెలివరీ')}: ${askodoxFulfilmentLabel(v.responsibility, widget.te)}',
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-          if (!closed)
-            PopupMenuButton<String>(
-              key: ValueKey('askodoxFulfilmentChoose-${widget.orderId}'),
-              enabled: !_busy,
-              tooltip: t('Who delivers?', 'ఎవరు డెలివరీ చేస్తారు?'),
-              onSelected: _choose,
-              itemBuilder: (_) => [
-                for (final m in askodoxFulfilmentModes)
-                  PopupMenuItem(value: m, child: Text(askodoxFulfilmentLabel(m, widget.te))),
-              ],
-              child: Text(t('Change', 'మార్చు'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
         ]),
+        // Owner 2026-12-18: who delivers was inside a "Change" menu -- every choice is in view now, one tap.
+        if (!closed)
+          AskodoxOpenActions(key: ValueKey('askodoxFulfilmentChoose-${widget.orderId}'), padding: const EdgeInsets.only(top: 4, bottom: 2), [
+            for (final m in askodoxFulfilmentModes)
+              AskodoxOpenAction(askodoxFulfilmentLabel(m, widget.te), _busy ? null : () => _choose(m),
+                  key: ValueKey('askodoxFulfilmentMode-${widget.orderId}-$m'), selected: m == v.responsibility),
+          ]),
         Text(askodoxDeliveryStatusLabel(v.deliveryStatus, widget.te),
             key: ValueKey('askodoxDeliveryStatus-${widget.orderId}'),
             style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),

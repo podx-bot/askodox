@@ -171,8 +171,6 @@ void main() {
     await _pump(tester, api, const AskodoxMyWorkStepsScreen());
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxMyWorkStepsFull')), findsNothing);
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMyWorkStepsCard')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMyWorkStepsEdit')));

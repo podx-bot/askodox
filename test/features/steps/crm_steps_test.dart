@@ -133,8 +133,6 @@ void main() {
       return _lead(stage: stage);
     });
     await _pump(tester, api, const AskodoxCrmLeadStepsScreen(businessId: 'b1', leadId: 'lead1'));
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCrmStepsFull')), findsNothing);
     expect(find.byKey(const Key('askodoxCrmStepsQuote')), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));

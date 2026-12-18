@@ -296,8 +296,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   shop: {...business, 'role': shop['role'], 'status': business['status'] ?? shop['status']})
               : null,
           // Owner 2026-12-18: the offline-bills card moved here from the old shop dashboard (removed).
-          banner: AskodoxPosQueueCard(
-              key: ValueKey('askodoxPosQueue-$id'), businessId: id, padding: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
+          // Owner 2026-12-18: the shops were inside a switch menu -- now every shop and "+ new shop" sit in view.
+          banner: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _shopChips(te, list, id),
+            AskodoxPosQueueCard(
+                key: ValueKey('askodoxPosQueue-$id'), businessId: id, padding: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
+          ]),
         );
       },
     );
@@ -381,43 +385,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   Widget _sellerCard(bool te, List<AskodoxJson> shops, AskodoxJson shop, AskodoxJson? hub) {
     final id = '${shop['id']}';
     final staff = '${shop['role']}' != 'owner';
-    final owned = [for (final s in shops) if ('${s['role']}' == 'owner') s];
-    final working = [for (final s in shops) if ('${s['role']}' != 'owner') s];
-    PopupMenuItem<String> shopItem(AskodoxJson s) => PopupMenuItem(
-        value: '${s['id']}',
-        key: ValueKey('askodoxMoneyShop-${s['id']}'),
-        child: Text('${s['name'] ?? ''}', style: TextStyle(fontWeight: '${s['id']}' == id ? FontWeight.w900 : FontWeight.w500)));
-    PopupMenuItem<String> heading(String text) => PopupMenuItem(
-        enabled: false,
-        height: 30,
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF54402D))));
     return _card(
       key: Key(_side ? 'askodoxShopPageCard' : 'askodoxMoneyHomeCard'),
       color: _sellerColor,
       onTap: () => context.push(_side ? askodoxBizRoute(id, 'orders.incoming') : '/money?owner=$id&lock=1'),
       // Owner 2026-11-22: one person can own a shop AND work in another -- each shows that person's side of it.
       title: '${shop['name'] ?? ''}${staff ? (te ? ' · నేను ఇక్కడ సిబ్బంది' : ' · I work here') : ''}',
-      trailing: PopupMenuButton<String>(
-        key: const Key('askodoxMoneyShopChooser'),
-        tooltip: te ? 'షాప్ మార్చు' : 'Change shop',
-        icon: Icon(Icons.swap_horiz_rounded, color: AskodoxLook.inkOn(_sellerColor)),
-        onSelected: (v) {
-          if (v == '__add__') {
-            context.push('/me/business?new=1');
-          } else {
-            setState(() => _page = 0);
-            if (_pager.hasClients) _pager.jumpToPage(0);
-            unawaited(ref.read(askodoxMoneyShopProvider.notifier).choose(v));
-          }
-        },
-        itemBuilder: (_) => [
-          if (owned.isNotEmpty) heading(te ? 'నా బిజినెస్‌లు' : 'My businesses'),
-          for (final s in owned) shopItem(s),
-          if (working.isNotEmpty) heading(te ? 'నేను పనిచేసే చోట్లు' : 'Where I work'),
-          for (final s in working) shopItem(s),
-          PopupMenuItem(value: '__add__', child: Text(te ? '+ కొత్త షాప్' : '+ Add a shop')),
-        ],
-      ),
       numbers: _side
           ? [
               (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
@@ -437,6 +410,20 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           : const [],
     );
   }
+
+  Widget _shopChips(bool te, List<AskodoxJson> shops, String id) => AskodoxShopChips(
+        shops: shops,
+        current: id,
+        te: te,
+        onChoose: _editing
+            ? null
+            : (sid) {
+                setState(() => _page = 0);
+                if (_pager.hasClients) _pager.jumpToPage(0);
+                unawaited(ref.read(askodoxMoneyShopProvider.notifier).choose(sid));
+              },
+        onAdd: () => context.push('/me/business?new=1'),
+      );
 
   static const _cardHeight = 150.0;
 
@@ -1394,5 +1381,65 @@ class _MeasuredState extends State<_Measured> {
       }
     });
     return widget.child;
+  }
+}
+
+/// Owner 2026-12-18: the shops sat inside a switch menu ("నా బిజినెస్‌లు"). Now every shop -- owned first, then where the
+/// person works -- and "+ new shop" sit in view on one row: one tap changes the shop.
+class AskodoxShopChips extends StatelessWidget {
+  const AskodoxShopChips({
+    super.key,
+    required this.shops,
+    required this.current,
+    required this.te,
+    required this.onChoose,
+    required this.onAdd,
+  });
+
+  final List<AskodoxJson> shops;
+  final String current;
+  final bool te;
+  final ValueChanged<String>? onChoose;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final owned = [for (final s in shops) if ('${s['role']}' == 'owner') s];
+    final working = [for (final s in shops) if ('${s['role']}' != 'owner') s];
+    Widget heading(String text) => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF54402D))));
+    Widget chip(AskodoxJson s) {
+      final sid = '${s['id']}';
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: ChoiceChip(
+          key: ValueKey('askodoxMoneyShop-$sid'),
+          label: Text('${s['name'] ?? ''}', style: TextStyle(fontWeight: sid == current ? FontWeight.w900 : FontWeight.w600)),
+          selected: sid == current,
+          visualDensity: VisualDensity.compact,
+          onSelected: onChoose == null || sid == current ? null : (_) => onChoose!(sid),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      key: const Key('askodoxMoneyShopChooser'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Row(children: [
+        if (owned.isNotEmpty) heading(te ? 'నా బిజినెస్‌లు' : 'My businesses'),
+        for (final s in owned) chip(s),
+        if (working.isNotEmpty) heading(te ? 'నేను పనిచేసే చోట్లు' : 'Where I work'),
+        for (final s in working) chip(s),
+        ActionChip(
+          key: const Key('askodoxMoneyShopAdd'),
+          avatar: const Icon(Icons.add_rounded, size: 18),
+          label: Text(te ? 'కొత్త షాప్' : 'Add a shop'),
+          visualDensity: VisualDensity.compact,
+          onPressed: onAdd,
+        ),
+      ]),
+    );
   }
 }
