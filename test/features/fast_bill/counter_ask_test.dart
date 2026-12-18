@@ -53,4 +53,28 @@ void main() {
     expect(askodoxCounterQuickQty(false).first, 1000);
     expect(askodoxCounterQuickQty(true).first, 250);
   });
+
+  test('board 11: the pieces on the card, to set beside the moving count (weighed goods: none)', () {
+    final two = {
+      'lines': [
+        {'product_id': 'tea', 'qty_milli': 2000, 'unit': 'pcs'}
+      ],
+      'questions': [
+        {'kind': 'which', 'count': 1, 'options': const []}
+      ],
+    };
+    expect(askodoxCounterPieces(two, {}, {}), 3);
+    expect(askodoxCounterPieces({'lines': const [], 'questions': [{'kind': 'count', 'weigh': false}]}, {}, {}), isNull);
+    expect(askodoxCounterPieces({'lines': const [], 'questions': [{'kind': 'count', 'weigh': false}]}, {}, {0: 4000}), 4);
+    expect(askodoxCounterPieces(ask, {0: 'lime'}, {1: 500}), isNull);
+  });
+
+  test('board 12: a new thing is asked in plain words, with the guessed price', () {
+    expect(askodoxCounterNewText({'name': 'Onion', 'unit': 'kg', 'guess_paise': 4000}, te: true),
+        'ఇది Onion లాగా ఉంది. కిలో ₹40 అని గుర్తుంచుకోనా?');
+    expect(askodoxCounterNewText({'name': 'chips', 'unit': 'pcs', 'guess_paise': null}, te: true),
+        'కొత్త సరుకు: chips. ధర ఎంత?');
+    expect(askodoxCounterNewText({'name': 'chips', 'unit': 'pcs', 'guess_paise': 2000}, te: false),
+        'This looks like chips. Remember it at ₹20 each?');
+  });
 }

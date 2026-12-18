@@ -40,7 +40,8 @@ class AskodoxEyesRunnerIo {
   /// blurred, cut to [box] -> the server asks the shop "బిల్లు వేయనా?". [seq] stays the same when the same picture is
   /// tried again. Returns 'seen', 'none' (nothing to bill), 'stopped' (off / stopped today: no more pictures today)
   /// or 'fail' (no net / not safe to send).
-  final Future<String> Function(int cam, AskodoxEyesBox box, AskodoxEyesBox? mask, int seq)? counterSee;
+  /// [crossed] = board 11: things counted crossing the counter's line since the last picture (0 = not counted).
+  final Future<String> Function(int cam, AskodoxEyesBox box, AskodoxEyesBox? mask, int seq, int crossed)? counterSee;
 
   /// Phase 3 E: turn a moving (PTZ) camera back to its saved ASKODOX place; true when the camera said done.
   final Future<bool> Function(int cam)? ptzHome;
@@ -93,7 +94,8 @@ class _SpotState {
         unload = spot.scale && !spot.sales ? AskodoxEyesScale(decimals: spot.decimals) : null,
         sale = spot.sales ? AskodoxEyesSaleScale(decimals: spot.decimals, maxKg: maxKg) : null,
         table = spot.place == 'table' && spot.tableId.isNotEmpty ? AskodoxEyesTableRule() : null,
-        handover = spot.place == 'counter_bill' ? AskodoxCounterHandover() : null;
+        handover = spot.place == 'counter_bill' ? AskodoxCounterHandover() : null,
+        moving = spot.place == 'counter_bill' ? AskodoxCounterMoving() : null;
   final AskodoxEyesCam cam;
   final AskodoxEyesSpot spot;
   final AskodoxEyesSpotWatch? watch;
@@ -101,6 +103,10 @@ class _SpotState {
   final AskodoxEyesSaleScale? sale;
   final AskodoxEyesTableRule? table;
   final AskodoxCounterHandover? handover;
+  final AskodoxCounterMoving? moving;
+
+  /// Board 11: the count that went with the picture being sent now (kept for a retry with the same seq).
+  int counterCrossed = 0;
   final day = AskodoxEyesSpotDay();
 
   /// Counter camera: the picture being sent now, and the seq of one that could not be sent (tried again).
@@ -548,14 +554,21 @@ class AskodoxEyesRunner {
     final hand = sp.handover, see = io.counterSee, ref = w.reference;
     if (hand == null || see == null || ref == null || sp.counterBusy || _counterStopped == _day(now)) return;
     final cells = askodoxEyesCellsIn(sp.spot.box, grey, askodoxEyesGridW, askodoxEyesGridH);
-    if (!hand.feed(ref, cells, now)) return;
+    final moving = sp.moving;
+    moving?.feed(ref, cells, askodoxCounterCols(sp.spot.box, askodoxEyesGridW), now);
+    // the goods lie still (P1), or board 11: things crossed the line and then nothing crossed for a while
+    final still = hand.feed(ref, cells, now);
+    if (!still && !(moving?.due(now) ?? false)) return;
+    if (!still) hand.heldBy(now);
+    if (sp.counterSeq == null) sp.counterCrossed = moving?.take() ?? 0;
     final seq = sp.counterSeq ?? now.millisecondsSinceEpoch;
+    final crossed = sp.counterCrossed;
     sp.counterSeq = seq;
     sp.counterBusy = true;
     unawaited(() async {
       var out = 'fail';
       try {
-        out = await see(c.cam.no, sp.spot.box, sp.spot.mask, seq);
+        out = await see(c.cam.no, sp.spot.box, sp.spot.mask, seq, crossed);
       } catch (_) {}
       sp.counterBusy = false;
       if (out == 'fail') {

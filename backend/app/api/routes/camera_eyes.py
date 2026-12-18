@@ -240,6 +240,8 @@ class CounterStateIn(BaseModel):
 
 class CounterSeeIn(PictureIn):
     seq: int = Field(ge=0, le=2**53)
+    barcodes: List[str] = Field(default_factory=list, max_length=8)  # board 12: read on the camera phone itself
+    crossed: int = Field(default=0, ge=0, le=200)  # board 11: things counted crossing the counter's line
 
 
 class CounterLineIn(BaseModel):
@@ -249,6 +251,13 @@ class CounterLineIn(BaseModel):
 
 class CounterPriceIn(BaseModel):
     lines: List[CounterLineIn] = Field(min_length=1, max_length=30)
+
+
+class CounterNewItemIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    said: Literal["yes", "no"]
+    price_paise: Optional[int] = Field(default=None, gt=0, le=10_00_00_000_00)
+    unit: str = Field(default="", max_length=12)
 
 
 class CounterAnswerIn(BaseModel):
@@ -277,7 +286,7 @@ def counter_see(business_id: str, body: CounterSeeIn, request: Request) -> dict:
     container: Any = request.app.state.container
     images = getattr(container, "universal_image_service", None)
     out = _run(_counter(request).see, business_id, _user(request), _secret(request), _picture(body.data), body.mime,
-               body.seq, images, _push(request))
+               body.seq, images, _push(request), [str(c)[:64] for c in body.barcodes], body.crossed)
     if out.get("seen"):
         try:
             from app.api.routes.shop_plans import shop_plans
@@ -296,6 +305,13 @@ def counter_asks(business_id: str, request: Request, ask: str = "") -> dict:
 @router.post("/api/pos/businesses/{business_id}/counter-asks/{ask_id}/price")
 def counter_price(business_id: str, ask_id: str, body: CounterPriceIn, request: Request) -> dict:
     return _run(_counter(request).price, business_id, _user(request), ask_id[:40], [l.model_dump() for l in body.lines])
+
+
+@router.post("/api/pos/businesses/{business_id}/counter-asks/{ask_id}/new-item")
+def counter_new_item(business_id: str, ask_id: str, body: CounterNewItemIn, request: Request) -> dict:
+    """Board 12: "looks like onion, remember it at Rs 40 a kilo?" -- the owner / manager says yes (or the price) / no."""
+    return _run(_counter(request).teach, business_id, _user(request), ask_id[:40], body.name, body.said,
+                price_paise=body.price_paise, unit=body.unit)
 
 
 @router.post("/api/pos/businesses/{business_id}/counter-asks/{ask_id}/answer")
