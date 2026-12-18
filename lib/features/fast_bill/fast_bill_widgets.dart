@@ -40,7 +40,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
     final bill = order.isNotEmpty && askodoxPosList(now?.result?['problems']).isEmpty && (live?.call(order) ?? false) ? null : now;
     if (bill == null && desk.refused.isEmpty && desk.rejected == 0 && desk.tokens.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (desk.rejected > 0)
           TextButton(
@@ -68,7 +68,27 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 deleteButtonTooltipMessage: te ? 'తీసేయి' : 'Remove',
               ),
           ]),
-        if (bill != null) _card(context, desk, bill, te),
+        if (bill != null)
+          // Swipe it left or right when the order is over (owner 2026-12-18): it leaves the screen, the bill stays.
+          Dismissible(
+            key: ValueKey('askodoxFastBillSwipe-${bill.txn}'),
+            direction: askodoxFastNeedsEye(bill) ? DismissDirection.none : DismissDirection.horizontal,
+            confirmDismiss: (_) async => identical(desk.current, bill) && !askodoxFastNeedsEye(bill),
+            onDismissed: (_) {
+              if (!desk.hide(bill)) return;
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              messenger?.hideCurrentSnackBar();
+              messenger?.showSnackBar(SnackBar(
+                key: const Key('askodoxFastBillGone'),
+                duration: const Duration(seconds: 4),
+                content: Text(te ? 'కార్డు తీసేశాను, బిల్లు భద్రంగా ఉంది' : 'Card removed, the bill is kept',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                action: SnackBarAction(
+                    key: const Key('askodoxFastBillBack'), label: te ? 'తిరిగి తెచ్చు' : 'Bring back', onPressed: desk.unhide),
+              ));
+            },
+            child: _card(context, desk, bill, te),
+          ),
       ]),
     );
   }

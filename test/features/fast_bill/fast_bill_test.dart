@@ -246,4 +246,90 @@ void main() {
     expect(jsonDecode(prefs.getString(askodoxFastHeldPrefsKey)!), isEmpty);
     desk.dispose();
   });
+
+  // Owner 2026-12-18: after the order is over, a swipe sends the card away; the bill stays saved.
+  Future<void> savedBill(WidgetTester tester, FastBillTestApi api) async {
+    await _pump(tester, api);
+    _say(tester, 'one coffee two tea four biscuit cash'); // ₹55, the test server's total too
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(api.posts, hasLength(1));
+    expect(find.byKey(const Key('askodoxFastBillOpen')), findsOneWidget);
+  }
+
+  testWidgets('a done bill swiped left or right leaves the screen; "bring back" shows it again; the bill stays', (tester) async {
+    final api = FastBillTestApi();
+    await savedBill(tester, api);
+    await tester.drag(find.byKey(const Key('askodoxFastBillCard')), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxFastBillCard')), findsNothing);
+    expect(find.byKey(const Key('askodoxFastBillGone')), findsOneWidget);
+    expect(api.posts, hasLength(1), reason: 'only the card went, never the bill');
+    await tester.tap(find.byKey(const Key('askodoxFastBillBack')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxFastBillCard')), findsOneWidget);
+    await tester.drag(find.byKey(const Key('askodoxFastBillCard')), const Offset(700, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxFastBillCard')), findsNothing);
+    expect(api.posts, hasLength(1));
+  });
+
+  testWidgets('the next customer\'s first tap clears a done bill\'s card by itself', (tester) async {
+    final api = FastBillTestApi();
+    await savedBill(tester, api);
+    await tester.tap(find.byKey(const Key('askodoxBillTile-cof')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxFastBillCard')), findsNothing);
+    expect(api.posts, hasLength(1));
+  });
+
+  testWidgets('a held bill swiped away is made at once, never lost', (tester) async {
+    final api = FastBillTestApi();
+    await _pump(tester, api);
+    _say(tester, 'two tea cash');
+    await tester.pump();
+    expect(api.posts, isEmpty);
+    await tester.drag(find.byKey(const Key('askodoxFastBillCard')), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    expect(api.posts, hasLength(1));
+    expect(find.byKey(const Key('askodoxFastBillCard')), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('a bill with a problem cannot be swiped or cleared away; a changed price waits for a swipe', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final api = FastBillTestApi();
+    final repo = AskodoxPosRepository(api, authToken: 't');
+    final desk = AskodoxFastBillDesk(() => repo, () => AskodoxPosOfflineQueue(repo), 'b1');
+    final bill = AskodoxFastBill(
+        lines: const [AskodoxFastLine(id: 'tea', name: 'Tea', qtyMilli: 2000, pricePaise: 1000)], summary: '2 Tea')
+      ..stage = AskodoxFastStage.saved
+      ..result = {
+        'problems': [
+          {'step': 'bill'},
+        ],
+      };
+    desk.current = bill;
+    expect(desk.hide(bill), isFalse);
+    desk.clearDone();
+    expect(desk.current, same(bill));
+    bill.result = null;
+    expect(desk.hide(bill), isTrue);
+    expect(desk.current, isNull);
+    desk.unhide();
+    expect(desk.current, same(bill));
+    final dearer = AskodoxFastBill(
+        lines: const [AskodoxFastLine(id: 'tea', name: 'Tea', qtyMilli: 2000, pricePaise: 1000)], summary: '2 Tea')
+      ..stage = AskodoxFastStage.saved
+      ..invoice = {
+        'totals': {'grand_total_paise': 2400}, // the server's total differs from the one shown
+      };
+    desk.current = dearer;
+    desk.clearDone();
+    expect(desk.current, same(dearer), reason: 'the changed price is seen first');
+    expect(desk.hide(dearer), isTrue);
+    await tester.pump(const Duration(milliseconds: 50));
+    desk.dispose();
+  });
 }
