@@ -715,6 +715,10 @@ def create_app() -> FastAPI:
     from app.api.routes.camera_trial import router as camera_trial_router
 
     app.include_router(camera_trial_router)
+    # Owner 2026-12-18: camera jobs -- each person's camera work goes to their own phone (yes / no / stop).
+    from app.api.routes.camera_jobs import router as camera_jobs_router
+
+    app.include_router(camera_jobs_router)
     # Owner 2026-12-10: camera eyes -- the shop's spare phone counts / reads the scale / guards at night itself.
     from app.api.routes.camera_eyes import router as camera_eyes_router
 

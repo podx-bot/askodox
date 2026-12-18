@@ -1,0 +1,56 @@
+"""Camera jobs routes (owner 2026-12-18, docs/designs/camera-jobs/design_draft.md).
+
+The owner / a manager gives each person their camera jobs with one yes; the cameras' work then goes to those phones."""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Literal
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.api.routes.pos import _call, _user
+from app.services import camera_jobs
+from app.services.camera_jobs import CameraJobs, JobsError
+
+router = APIRouter(tags=["Camera jobs"])
+PREFIX = "/api/pos/businesses/{business_id}/camera-jobs"
+
+
+def _service(request: Request) -> CameraJobs:
+    return camera_jobs.service(request.app.state.container)
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return _call(fn, *args, **kwargs)
+    except JobsError as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})
+
+
+class AssignIn(BaseModel):
+    answer: Literal["yes", "no", "stop"]
+    members: Dict[str, List[str]] = Field(default_factory=dict, max_length=500)
+
+
+@router.get(PREFIX)
+def view(business_id: str, request: Request) -> dict:
+    return _run(_service(request).view, business_id, _user(request))
+
+
+@router.post(PREFIX + "/assign")
+def assign(business_id: str, body: AssignIn, request: Request) -> dict:
+    return _run(_service(request).assign, business_id, _user(request), body.answer, body.members)
+
+
+@router.post(PREFIX + "/{item_id}/going")
+def going(business_id: str, item_id: int, request: Request) -> dict:
+    return _run(_service(request).mark, business_id, _user(request), item_id, "going")
+
+
+@router.post(PREFIX + "/{item_id}/done")
+def done(business_id: str, item_id: int, request: Request) -> dict:
+    return _run(_service(request).mark, business_id, _user(request), item_id, "done")
+
+
+def jobs_tick(container: Any) -> Any:
+    return camera_jobs.service(container).tick()
