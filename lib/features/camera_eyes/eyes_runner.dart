@@ -729,7 +729,7 @@ class AskodoxEyesRunner {
     ];
     if (!askodoxEyesCounterWait([
       for (final s in watches)
-        if (s.spot.place == 'counter') s.watch!
+        if (const {'counter', 'counter_scale', 'counter_bill'}.contains(s.spot.place)) s.watch!
     ], [
       for (final s in watches)
         if (s.spot.place == 'staff') s.watch!
@@ -804,7 +804,7 @@ class AskodoxEyesRunner {
     _arrival = null;
     // one person stepping over the line is not a delivery
     if (!a.worthAsking) return;
-    await _seal({...a.toJson(), 't': 'arrival', 'item': phone.item, 'per_trip': phone.perTrip}, news: true);
+    await _seal({...a.toJson(), 't': 'arrival', 'item': phone.item, 'per_trip': phone.perTrip}, news: true, hint: 'arrival');
   }
 
   Future<void> _sendCounts({bool force = false}) async {
